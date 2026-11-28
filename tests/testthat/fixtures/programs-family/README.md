@@ -84,3 +84,10 @@ taken out, `force:` added), and so was the study spec frozen in
 and that defaults card taken out, `study$force` added; every other value
 checked identical when rewritten).  No program's text in
 `out/` changed.
+
+## Changed on purpose since
+
+- 2026-11-28 (CANON-3): the ARD programs write a report's code lists as
+  codes only (`cl_sex <- c("F", "M")`), so `out/*/ard/<id>.R` of the
+  reports with labelled lists were written again; only their `cl_*` lines,
+  the `#  Checksum` line and the fingerprint changed.
