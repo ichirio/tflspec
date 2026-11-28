@@ -581,6 +581,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     note(NA_character_, "options", paste0(
       "defaults.yml options: (", paste(names(s$options), collapse = ", "), ") is not kept: no sheet or column holds it"))
   }
+  # (the study's page, spec/defaults.yml `page: defaults:`, has no sheet of
+  # its own: it is in the default rows and each `@<name>` set's rows, the
+  # pages the study's reports take; back in YAML each set holds it)
+  if (length(s$defaults$page)) {
+    note(NA_character_, "page", paste0(
+      "defaults.yml page: defaults: (the study's page over every set) is not kept as its own: no sheet ",
+      "holds it; it is in the default rows and in each @<name> set's rows, and tfl_yaml_from_sheets() ",
+      "writes it into each set"))
+  }
   for (id in names(outs)) {
     st <- outs[[id]]$style
     if (length(st) && !(is.character(st) && length(st) == 1L && (st %in% names(s$styles) || st == dflt))) {

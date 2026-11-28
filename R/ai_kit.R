@@ -396,7 +396,6 @@
         "  program_dir: programs/tfl    # where the report programs are",
         "  program: \"{output_id}.R\"     # each report's program",
         "  file: \"{output_id}.rtf\"      # each report's RTF file",
-        "  style: standard              # the page set (spec/defaults.yml styles:)",
         "keys:",
         "  id: USUBJID                  # the subject key of the data"),
     blk("spec/data.yml",

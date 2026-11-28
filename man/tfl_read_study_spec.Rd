@@ -30,10 +30,15 @@ has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
 \code{styles} (the study's named sets by name, a report picks one with
 \verb{style:}: each holds \code{page}, the page set of that name, complete --
 its keys a closed list --, \code{NULL} when the study has none of that name
-(a series' or a built-in one's is the page then), and the data and
+(a series' is the page then; with none, the page step chooses nothing
+and the page is the study's default set's), and the data and
 content steps' sets of that name, \code{data} and \code{content}, what differs
 from each step's default; a set may not take the name of a built-in
-one),
+one; \verb{<name>: \{\}} holds the name alone, no page set),
+\code{series_styles} (the copied series' page sets by name, each the pages
+of that name by series: read once, with the study, so a study in
+memory resolves as read; a report on a series' template takes its own
+series' set of a name two series share),
 \code{figure_style}
 (\code{defaults.yml}'s \verb{figure_style:}: the study's figure style standard,
 tflspec's built-in one for a part it does not give),
@@ -49,7 +54,9 @@ read, every such key of the read in one error of class
 \code{tflspec_spec_keys} (fields \code{file}, \code{keys}, \code{problems}: a row a key,
 with what to write instead; for \code{tfl_read_study_spec()} also \code{spec},
 the study read with those keys left out).  \code{\link[=tfl_check_spec]{tfl_check_spec()}} gives
-them as rows.
+them as rows.  The study read beside such a stop has the attribute
+\code{defaults_stopped}, the top-level keys of \code{defaults.yml} it stopped on:
+\code{\link[=tfl_write_study_part]{tfl_write_study_part()}} keeps those blocks of the file as they are.
 }
 \description{
 \code{tfl_read_study_spec()} reads the study-level files (every one optional)
@@ -143,7 +150,9 @@ page:
 A report's \verb{style: <name>} picks the page set of that name (the
 study's, its copied series' -- \verb{spec/series/<series>/series.yml}
 \verb{styles:} --, else a built-in one) and the data and content steps' sets
-of that name (a step that has none does nothing).  A report's page is
+of that name (a step that has none does nothing: a name of the
+content step only leaves the page the study's default set's).  A
+report's page is
 the set's < the study's \verb{page: defaults:} < the template's < the
 report's < the force; its data and content the step's default < the
 set < the template < the report < the force.  Nothing else is read at

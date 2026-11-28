@@ -31,9 +31,9 @@
     # (a set of the content step, after the step's default)
     end <- grep("^[^ ]", y)
     end <- end[end > grep("^content:", y)[1L]][1L] - 1L
+    # (no page set of that name: the page step chooses nothing, the
+    # study's default set's page)
     y <- append(y, c("  styles:", "    paged:", paste0("    ", style)), after = end)
-    # (and its page set, which the report's page says nothing of: an empty one)
-    y <- append(y, "  paged: {}", after = grep("^styles:", y)[1L])
     writeLines(y, f)
     ext <- c(ext, "style: paged")
   }

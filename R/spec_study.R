@@ -117,7 +117,9 @@
 #' A report's `style: <name>` picks the page set of that name (the
 #' study's, its copied series' -- `spec/series/<series>/series.yml`
 #' `styles:` --, else a built-in one) and the data and content steps' sets
-#' of that name (a step that has none does nothing).  A report's page is
+#' of that name (a step that has none does nothing: a name of the
+#' content step only leaves the page the study's default set's).  A
+#' report's page is
 #' the set's < the study's `page: defaults:` < the template's < the
 #' report's < the force; its data and content the step's default < the
 #' set < the template < the report < the force.  Nothing else is read at
@@ -145,10 +147,15 @@
 #'   `styles` (the study's named sets by name, a report picks one with
 #'   `style:`: each holds `page`, the page set of that name, complete --
 #'   its keys a closed list --, `NULL` when the study has none of that name
-#'   (a series' or a built-in one's is the page then), and the data and
+#'   (a series' is the page then; with none, the page step chooses nothing
+#'   and the page is the study's default set's), and the data and
 #'   content steps' sets of that name, `data` and `content`, what differs
 #'   from each step's default; a set may not take the name of a built-in
-#'   one),
+#'   one; `<name>: {}` holds the name alone, no page set),
+#'   `series_styles` (the copied series' page sets by name, each the pages
+#'   of that name by series: read once, with the study, so a study in
+#'   memory resolves as read; a report on a series' template takes its own
+#'   series' set of a name two series share),
 #'   `figure_style`
 #'   (`defaults.yml`'s `figure_style:`: the study's figure style standard,
 #'   tflspec's built-in one for a part it does not give),
@@ -164,7 +171,9 @@
 #'   `tflspec_spec_keys` (fields `file`, `keys`, `problems`: a row a key,
 #'   with what to write instead; for `tfl_read_study_spec()` also `spec`,
 #'   the study read with those keys left out).  [tfl_check_spec()] gives
-#'   them as rows.
+#'   them as rows.  The study read beside such a stop has the attribute
+#'   `defaults_stopped`, the top-level keys of `defaults.yml` it stopped on:
+#'   [tfl_write_study_part()] keeps those blocks of the file as they are.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
@@ -239,6 +248,8 @@ tfl_read_study_spec <- function(dir) {
     # the data and content steps' sets of that name, what differs from the
     # step's default)
     styles = steps$styles,
+    # (its copied series' page sets, by name: read once, here)
+    series_styles = .study_series_styles(dir),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
     toc = rd(file.path(spec, "toc.yml")) %||% list(),
@@ -246,9 +257,10 @@ tfl_read_study_spec <- function(dir) {
     # options:, by rtfreporter's names: rtfreporter.png_device ...)
     options = dflt$options %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
-    class = "tfl_study_spec")
-  # (a set's name has a page set: the study's, a series', a built-in one)
-  .style_pages_check(out)
+    class = "tfl_study_spec",
+    # (the top-level keys of defaults.yml the read stopped on: a writer of
+    # the study read without them keeps the file's blocks, .defaults_keep_blocks())
+    defaults_stopped = if (NROW(p)) unique(sub(": .*$", "", p$key)))
   out
 }
 
@@ -1182,9 +1194,11 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
       # step, canon 11-28 CANON-1)
       y <- c(if (length(study$force$content)) list(force = .force_out(study$force)),
              .defaults_steps_out(study))
-      # (a force the read stopped at, tflspec_spec_keys' spec: the file's
-      # own block is kept, not dropped)
-      keep_force <- isTRUE(attr(study$force, "stopped"))
+      # (a block the read stopped at, tflspec_spec_keys' spec -- the force,
+      # a step's block of an old form ...: the file's own block is kept,
+      # not dropped)
+      keep_own <- c(attr(study, "defaults_stopped"),
+                    if (isTRUE(attr(study$force, "stopped"))) "force")
       y
     },
     data = .calls_out(study$data),
@@ -1200,7 +1214,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
       identical(normalizePath(path, "/"), normalizePath(own, "/"))) {
     old <- readLines(path, encoding = "UTF-8", warn = FALSE)
     txt <- paste0(paste(.defaults_keep_blocks(strsplit(txt, "\n", fixed = TRUE)[[1L]], old,
-                                              keep = if (isTRUE(keep_force)) "force"),
+                                              keep = keep_own),
                         collapse = "\n"), "\n")
   }
   writeLines(txt, path, useBytes = TRUE)
@@ -1228,7 +1242,9 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   out <- list()
   if (length(pages)) {
     out$styles <- lapply(sets[pages], function(st) {
-      if (length(st$page)) list(page = .calls_out(st$page)) else empty_map
+      # (no page set: the name alone, `{}`; a page set with nothing in it,
+      # `{page: {}}`)
+      if (is.null(st$page)) empty_map else list(page = if (length(st$page)) .calls_out(st$page) else empty_map)
     })
   }
   for (s in .defaults_steps) {
@@ -1244,27 +1260,29 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   out
 }
 
-# `lines` (the writer's defaults.yml) with the whole-study blocks of `old`
-# (the file it writes over) that `lines` has not, as `old` has them: the
-# key's line to the next top-level key, the comment lines just above the
-# key included.  A block kept is one of the whole study's keys of the
-# closed list (.spec_keys' part "defaults": codelists, adam_meta,
-# figure_style, options, ard_statistics) that the writer did not write;
-# `keep`, the writer's keys kept all the same (force, when the read stopped
-# at it).  The kept blocks keep their order and go before the page sets
-# and the step blocks (styles, data, content, page), the whole study's
-# things first (canon 11-28 CANON-1); at the end when the writer wrote
-# none of those.
+# `lines` (the writer's defaults.yml) with the blocks of `old` (the file
+# it writes over) that `lines` has not, as `old` has them: the key's line
+# to the next top-level key, the comment lines just above the key
+# included.  Every top-level block the writer does not write is kept --
+# the whole study's keys (codelists, adam_meta, figure_style, options,
+# ard_statistics) and any key the reader stopped on (an old form, a key
+# it does not take): never dropped.  The writer's own keys (force, styles,
+# data, content, page) are its: one it did not write is gone (the study
+# has none now), unless `keep` names it (the read stopped on it, so the
+# study read has nothing of it to write).  The kept blocks keep their
+# order and go before the page sets and the step blocks (styles, data,
+# content, page), the whole study's things first (canon 11-28 CANON-1);
+# at the end when the writer wrote none of those.
 .defaults_keep_blocks <- function(lines, old, keep = NULL) {
-  is_key <- function(x) grepl("^[A-Za-z_][A-Za-z0-9_]*:", x)
+  is_key <- function(x) grepl("^[A-Za-z_][A-Za-z0-9_.-]*:", x)
   key_of <- function(x) sub(":.*$", "", x)
   top <- is_key(old)
   keys <- ifelse(top, key_of(old), NA_character_)
-  whole <- c(setdiff(.spec_keys_of("defaults"), c("styles", .defaults_steps, "force")), keep)
+  own <- setdiff(c("styles", .defaults_steps, "force"), keep)
   wrote <- key_of(lines[is_key(lines)])
   kept <- character()
   for (i in which(top)) {
-    if (!keys[i] %in% setdiff(whole, wrote) || keys[i] %in% keys[which(top)[which(top) < i]]) next
+    if (keys[i] %in% c(own, wrote) || keys[i] %in% keys[which(top)[which(top) < i]]) next
     nxt <- which(top & seq_along(old) > i)
     j <- if (length(nxt)) nxt[1L] - 1L else length(old)
     while (j > i && grepl("^#", old[j])) j <- j - 1L

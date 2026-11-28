@@ -172,9 +172,12 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   expect_identical(keys_err(tfl_read_study_spec(d))$keys, "content: styles")
   writeLines(c("styles: [a, b]"), f)
   expect_identical(keys_err(tfl_read_study_spec(d))$keys, "styles")
-  # a name of the content step with no page set anywhere stops
+  # a name of the content step only reads: the page step has no set of it
+  # (CANON-1: a step with none does nothing)
   writeLines(c("content:", "  styles:", "    tight:", "      - plan_blanks: {}"), f)
-  expect_error(tfl_read_study_spec(d), "content: styles: tight: no page set of that name")
+  s <- tfl_read_study_spec(d)
+  expect_null(s$styles$tight$page)
+  expect_identical(s$styles$tight$content[[1L]]$fn, "plan_blanks")
   # a page set named as a built-in one stops
   writeLines(c("styles:", "  tfl_small:", "    page: {}"), f)
   expect_error(tfl_read_study_spec(d), "styles: tfl_small is a built-in: copy it")

@@ -280,9 +280,11 @@ test_that("a listing in a study with no settings.style: tfl_small's look, the st
   # (the series's style_listing, tfl_small: its smaller font and margins)
   expect_identical(x$spec$style, "tfl_small")
   expect_match(x$txt, "\\fs14", fixed = TRUE)
-  # (the study's running header and footer, which lie over every set)
+  # (the study's running header, which lies over every set; tfl_small's own
+  # footer, once -- the sample's footer is its own sets')
   expect_match(x$txt, "Sample Pharma", fixed = TRUE)
-  expect_match(x$txt, "simulated", fixed = TRUE)
+  expect_false(grepl("simulated", x$txt, fixed = TRUE))
+  expect_false(grepl("Generated on:", x$txt, fixed = TRUE))
 })
 
 test_that("a listing's style: the study's copy keeps the line and resolves the same way", {

@@ -54,8 +54,10 @@
   }
   nm <- names(x)
   if (length(nm) && all(nm %in% .page_blocks)) {
-    out <- lapply(x, .page_lines_norm)
-    return(out[vapply(out, length, 1L) > 0L])
+    # (a block's `!unset` kept: the study's page takes that block away from
+    # the set below, .page_band_over(); .drop_unset() removes it then)
+    out <- lapply(x, function(b) if (inherits(b, "tfl_unset")) b else .page_lines_norm(b))
+    return(out[vapply(out, function(b) inherits(b, "tfl_unset") || length(b) > 0L, NA)])
   }
   if (length(nm) && any(nm %in% .page_blocks)) {
     stop(sprintf("%s: page: %s mixes numbered lines and the blocks first / last; a configuration's lines are its blocks.",
@@ -90,9 +92,12 @@
     stop(sprintf("tfl_read_study_spec(): spec/defaults.yml %sstyles: ", at),
          .page_builtin_note(reserved[1L]), call. = FALSE)
   }
+  # (`<name>: {}`, a name with nothing under it, is no page set: the page
+  # step chooses nothing for it, as for a name it does not have -- the set
+  # holds the name; `<name>: {page: {}}` is a page set with nothing in it)
   styles <- stats::setNames(lapply(nm, function(n) {
     .style_set_from_steps(list(data = b$data$styles[[n]], content = b$content$styles[[n]],
-                               page = sets[[n]]), n, page = n %in% names(sets))
+                               page = sets[[n]]), n, page = length(sets[[n]]) > 0L)
   }), nm)
   list(defaults = defaults, styles = styles)
 }
@@ -102,8 +107,9 @@
 # `styles: <name>:`): a layer -- `data` (a map) and `content` (cards, from
 # "style:<name>"), what differs from the step's default; `page`, the set's
 # complete page (its keys a closed list, its bands in blocks), none when
-# the study has no page set of that name (`page` FALSE: a series' or a
-# built-in one's is the page then, .tpl_style_set()).
+# the study has no page set of that name (`page` FALSE: a series' is the
+# page then, else the page step chooses nothing -- the study's default
+# set's page: .tpl_style_set()).
 .style_set_from_steps <- function(parts, name, page = TRUE) {
   v <- parts$data
   if (!is.null(v) && length(v) && !.is_map(v)) {
@@ -157,47 +163,30 @@
 
 # The page sets of a study's copied series (spec/series/<series>/series.yml
 # `styles:`), by name: each the complete pages of that name, named by the
-# series that has one.  A name two series have is not the study's to pick
-# by name: it stops when picked (.tpl_style_set()).  None for a study with
-# no folder.  (A series.yml is read once while it is unchanged:
-# .series_styles_cache, by its path, its time and size.)
-.series_styles_cache <- new.env(parent = emptyenv())
+# series that has one.  Read once, with the study (tfl_read_study_spec():
+# study$series_styles, .study_series_styles()), so a study in memory -- or
+# one saved and read back from a file -- resolves as it did when read; none
+# for a study with none.  A name two series have is the report's
+# template's series' (.style_page_of()), else it stops when picked.
 .series_style_sets <- function(study) {
-  dir <- study$dir
+  ss <- study$series_styles
+  if (is.list(ss)) ss else list()
+}
+# (`dir`, the study folder: its copied series' page sets, as
+# .series_style_sets() gives them)
+.study_series_styles <- function(dir) {
   if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !dir.exists(dir)) return(list())
   root <- .study_series_root(dir)
   ss <- sort(list.dirs(root, full.names = FALSE, recursive = FALSE))
   ss <- ss[file.exists(file.path(root, ss, "series.yml"))]
   out <- list()
   for (s in ss) {
-    f <- normalizePath(file.path(root, s, "series.yml"), "/", mustWork = FALSE)
-    stamp <- paste(format(file.mtime(f), "%Y-%m-%d %H:%M:%OS6"), file.size(f))
-    hit <- .series_styles_cache[[f]]
-    st <- if (!is.null(hit) && identical(hit$stamp, stamp)) hit$styles else {
-      v <- .series_read_at(file.path(root, s), s, "tfl_read_study_spec()")$styles
-      assign(f, list(stamp = stamp, styles = v), envir = .series_styles_cache)
-      v
-    }
+    st <- .series_read_at(file.path(root, s), s, "tfl_read_study_spec()")$styles
     for (n in names(st)) {
       out[[n]] <- c(out[[n]], stats::setNames(list(st[[n]]), s))
     }
   }
   out
-}
-
-# Each of the study's sets of the data and content steps has a page set
-# of its name: the study's (`styles:`), a copied series', or a built-in
-# one (which a study's set may not be named as: the reader stops it first)
-.style_pages_check <- function(study) {
-  nopage <- names(Filter(function(st) is.null(st$page), study$styles %||% list()))
-  nopage <- setdiff(nopage, names(.series_style_sets(study)))
-  if (!length(nopage)) return(invisible())
-  n <- nopage[1L]
-  step <- if (length(study$styles[[n]]$content)) "content" else "data"
-  stop(sprintf(paste0("tfl_read_study_spec(): spec/defaults.yml %s: styles: %s: no page set of that name ",
-                      "(spec/defaults.yml `styles:`, a copied series' `styles:` or a built-in one): ",
-                      "write its page set, `styles: %s: {page: ...}` (copy one of tfl_styles())."),
-               step, n, n), call. = FALSE)
 }
 
 # The study's page (spec/defaults.yml `page: defaults:`) over a set's
@@ -207,24 +196,17 @@
   .drop_unset(.page_over(page %||% list(), study$defaults$page %||% list()))
 }
 
-# The verbs of a summary table's statistics and roles (the ARD it reads,
-# its rows and groups): a listing, a plan of records, takes none of them
-.content_table_verbs <- c("normalize_ard", "table_plan", "plan_cells", "plan_levels", "plan_labels",
-                          "plan_digits", "plan_stat_groups", "plan_compare", "plan_filter",
-                          "plan_nest", "plan_total", "plan_stub", "plan_append")
-
 # A set's content as a report of `kind` takes it (canon 11-28 CANON-1: a
-# set's content reaches every kind its verbs fit): a table all of it; a
-# listing its plan verbs that lay out records (not .content_table_verbs);
-# a figure its items that are no plan verb (a figure's own layers); any
-# other kind, and R code (`!r`) for any kind but a table, none
+# set's content reaches every kind its verbs fit), by an allow-list: a
+# table all of it; a listing the verbs a listing's content calls (the
+# listing's own list, .ai_listing_functions: no table column's header,
+# width or cell style); a figure none for now; any other kind, and R code
+# (`!r`) for any kind but a table, none
 .content_for_kind <- function(items, kind) {
   if (identical(kind, "table")) return(items)
-  if (inherits(items, "tfl_r") || !length(items) || !kind %in% c("listing", "figure")) return(list())
+  if (inherits(items, "tfl_r") || !length(items) || !identical(kind, "listing")) return(list())
   fn <- vapply(items, function(it) .schema_fn_name(as.character(it$fn %||% "")), "")
-  plan <- startsWith(fn, "plan_") | fn %in% .content_table_verbs
-  keep <- if (identical(kind, "listing")) plan & !fn %in% .content_table_verbs else !plan
-  items[keep]
+  items[fn %in% .ai_listing_functions]
 }
 
 # The study's tokens (study.yml `tokens:`), a map NAME -> text
@@ -306,6 +288,7 @@
     o <- own[[b]]
     if (inherits(o, "tfl_unset")) next
     blocks <- .page_config_band(cfg[[b]], b, "the page configuration") %||% list()
+    blocks <- lapply(blocks, function(v) if (inherits(v, "tfl_unset")) list() else v)
     first <- blocks$first %||% list()
     last <- blocks$last %||% list()
     ob <- .page_own_band(o)
@@ -524,13 +507,23 @@ tfl_page_origins <- function(output, study) {
     .ard_stop(sprintf("%s: `style` is one of the study's styles' names.", output$id))
   }
   if (!nm %in% .style_names(study)) {
-    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml's styles:, the study's series' ",
-                             "styles: or the built-in ones (%s)."),
-                      output$id, sQuote(nm, FALSE), paste(.style_names(study), collapse = ", ")))
+    near <- .near_name(nm, .style_names(study))
+    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml (its styles: or a step's styles:), ",
+                             "the study's series' styles: or the built-in ones (%s)%s."),
+                      output$id, sQuote(nm, FALSE), paste(.style_names(study), collapse = ", "),
+                      if (is.na(near)) "" else sprintf("; did you mean %s?", sQuote(near, FALSE))))
   }
-  st <- .tpl_style_set(nm, study)
+  st <- .tpl_style_set(nm, study, .output_series(output))
   st$content <- .content_for_kind(st$content, output$kind)
   st
+}
+
+# The series of a report's template (`series/template`), NULL for a report
+# on no series template: the series whose page sets it looks in first
+.output_series <- function(output) {
+  ts <- .tpl_spec_of(output)
+  if (is.null(ts) || !is.character(ts$name) || !grepl("/", ts$name, fixed = TRUE)) return(NULL)
+  sub("/.*$", "", ts$name)
 }
 
 # The style set and its name a report's page comes from

@@ -80,9 +80,24 @@ adam_meta:
     value: OTHER
     order: 6
 styles:
-  standard: {}
+  standard:
+    page:
+      footer:
+        last:
+          '98':
+            left: 'Source: tflspec''s oncology sample study XYZ-ONC-01 (simulated
+              ADaM data; not real patients).'
+          '99':
+            left: '{PROGRAM}       Generated on: {DATETIME}'
   compact:
     page:
+      footer:
+        last:
+          '98':
+            left: 'Source: tflspec''s oncology sample study XYZ-ONC-01 (simulated
+              ADaM data; not real patients).'
+          '99':
+            left: '{PROGRAM}       Generated on: {DATETIME}'
       rtf_page:
         margin_top_in: 0.5
         margin_bottom_in: 0.5
@@ -146,10 +161,3 @@ page:
           center: '{OUTPUT_TITLE}'
         '6':
           center: ({OUTPUT_POPULATION})
-    footer:
-      last:
-        '98':
-          left: 'Source: tflspec''s oncology sample study XYZ-ONC-01 (simulated
-            ADaM data; not real patients).'
-        '99':
-          left: '{PROGRAM}       Generated on: {DATETIME}'

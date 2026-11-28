@@ -100,6 +100,18 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   e <- tryCatch(tfl_read_study_spec(d3), error = function(e) e)
   expect_identical(e$form, "content_rounding")
   expect_match(conditionMessage(e), "`content: styles: house:`", fixed = TRUE)
+  # cards' option, by cards' names: the force that says the same, `rounding: r`
+  for (v in list(c("round-to-even", "r"), c("round-half-up", "sas"))) {
+    d4 <- sr_dir(c("options:", paste0("  cards.round_type: ", v[1L])))
+    e <- tryCatch(tfl_read_study_spec(d4), tflspec_spec_keys = function(e) e)
+    unlink(d4, recursive = TRUE)
+    expect_identical(e$problems$form, "options_rounding")
+    expect_match(conditionMessage(e), paste0("rounding: ", v[2L], "
+|rounding: ", v[2L], "$"), info = v[1L])
+    expect_match(conditionMessage(e), paste0("(", v[2L], "; tfl_study_rounding() sets it)"), fixed = TRUE)
+  }
+  expect_match(tflspec:::.old_forms()$was[tflspec:::.old_forms()$id == "options_rounding"],
+               "`rtfreporter.rounding`, `cards.round_type`", fixed = TRUE)
   # both are in the old forms' list the spec_version stop gives
   expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
 })

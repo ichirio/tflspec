@@ -24,9 +24,7 @@ te_layers <- function(settings = list()) {
     "    - plan_paginate_rows: {max_rows: 40}",
     "  styles:",
     "    compact:",
-    "      - plan_style: {font: S, header_align: center}",
-    "styles:",
-    "  compact: {}"),
+    "      - plan_style: {font: S, header_align: center}"),
     settings = settings)
 }
 
@@ -180,11 +178,7 @@ test_that("T5: the range -- the style set over the defaults, !unset, no value", 
     "      - plan_stub: {name: Pstub}",
     "    pu:",
     "      - plan_paginate_rows:",
-    "          max_rows: !unset",
-    "styles:",
-    "  compact: {}",
-    "  px: {}",
-    "  pu: {}"))
+    "          max_rows: !unset"))
   o <- te_demog(style = "px")
   rt <- tfl_template_routes(o, s)
   expect_identical(rt$value[rt$param == "stub_name"], "Pstub")
@@ -205,8 +199,7 @@ test_that("T5: the range -- the style set over the defaults, !unset, no value", 
   # no report: the defaults and the settings.style set
   expect_identical(tfl_study_value(s, "plan_stub.name")$value, "Dstub")
   s2 <- te_study(readLines(textConnection(c("content:", "  defaults:", "    - plan_stub: {name: Dstub}",
-                                            "  styles:", "    compact:", "      - plan_stub: {name: Sstub}",
-                                            "styles:", "  compact: {}"))),
+                                            "  styles:", "    compact:", "      - plan_stub: {name: Sstub}"))),
                  settings = list(style = "compact"))
   expect_identical(tfl_study_value(s2, "plan_stub.name")[c("value", "from")],
                    list(value = "Sstub", from = "style:compact"))

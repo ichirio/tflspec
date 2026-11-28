@@ -176,7 +176,11 @@
 # the YAML to write ("" none); `value`, the key's value; `dir`, the study
 # folder
 .spec_keys_old_text <- function(form, value, dir = NULL) {
-  r <- function(v) if (is.character(v) && length(v) == 1L && v %in% c("sas", "r")) v else "sas"
+  # (cards' names of the two roundings too: cards.round_type)
+  r <- function(v) {
+    if (!is.character(v) || length(v) != 1L || is.na(v)) return("sas")
+    switch(v, sas = , `round-half-up` = "sas", r = , `round-to-even` = "r", "sas")
+  }
   switch(form,
     settings_rounding = list(text = .force_instead(r(value), "and remove the setting"),
                              more = paste(.force_yaml(r(value)), collapse = "\n")),

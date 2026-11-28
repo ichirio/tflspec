@@ -88,7 +88,7 @@
       paste0("`options:` holds rtfreporter's and tflspec's options (`rtfreporter.*`, `tflspec.*`); ",
              "set another package's in the setup code (study.yml `setup:`)"),
       "465"),
-    c("options_rounding", "the rounding in spec/defaults.yml `options:` (`rtfreporter.rounding`)",
+    c("options_rounding", "the rounding in spec/defaults.yml `options:` (`rtfreporter.rounding`, `cards.round_type`)",
       .force_instead("sas", "and remove the option"), "368, 465"),
     c("series_settings", "study.yml `series_settings:`",
       paste0("a study changes a series's values in its copy of the series: move them into ",

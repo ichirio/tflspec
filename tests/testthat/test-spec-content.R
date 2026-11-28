@@ -594,7 +594,7 @@ test_that("a stub heading goes in the layout sheet's stub_heading and comes back
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   ff <- list.files(out, recursive = TRUE, full.names = TRUE)
   st <- Filter(function(it) identical(names(it), "plan_stub"),
-               yaml::read_yaml(ff[basename(ff) == "defaults.yml"])$content)
+               yaml::read_yaml(ff[basename(ff) == "defaults.yml"])$content$defaults)
   expect_length(st, 1L)
   expect_identical(st[[1L]]$plan_stub$heading, "")
   expect_identical(st[[1L]]$plan_stub$name, "row_label")

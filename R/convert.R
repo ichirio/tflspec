@@ -313,8 +313,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       defaults$styles <- stats::setNames(list(set), dn)
       study$settings$style <- dn
     } else if (!identical(dn, "standard")) {
-      # (a default named in study.yml with no rows of its own: an empty set, so the name holds)
-      defaults$styles <- stats::setNames(list(list(page = list())), dn)
+      # (a default named in study.yml with no rows of its own: the name
+      # alone, `{}`, no page set -- a copied series' set of that name, or
+      # the built-in default, is its page; an empty page set would hide it)
+      defaults$styles <- stats::setNames(list(.conv_empty_map), dn)
       study$settings$style <- dn
     }
   }
@@ -338,8 +340,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     pg$tokens <- NULL
     pg <- split_page(pg, substring(p, 2L))
     set <- .conv_style_set(pg, note, substring(p, 2L))
-    # (a set with nothing in it keeps its name, as the default's does)
-    pat_styles[[substring(p, 2L)]] <- if (length(set)) set else list(page = list())
+    # (a set with nothing in it keeps its name, as the default's does: the
+    # name alone, no page set)
+    pat_styles[[substring(p, 2L)]] <- if (length(set)) set else .conv_empty_map
   }
   if (length(pat_styles)) defaults$styles <- c(defaults$styles, pat_styles)
   style_names <- names(defaults$styles)
@@ -723,6 +726,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }, NA)
   substring(ids[keep], 2L)
 }
+
+# A YAML map with nothing in it, `{}`
+.conv_empty_map <- stats::setNames(list(), character())
 
 # The study's default configuration's name: study.yml's settings.style when it
 # is a name of the study's own, else "standard"
