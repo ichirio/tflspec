@@ -27,16 +27,16 @@ ss_an <- function(ro, id) Filter(function(a) identical(a$id, id), ro$ard$analyse
 
 test_that("the report's population: the template's population, written in its program", {
   s <- ss_study(NULL)
-  ro <- ss_resolve("ae_soc_pt", list(), s)
+  ro <- ss_resolve("hierarchical", ae_soc_args(), s)
   expect_identical(attr(ro, "template")$args$population, "SAF")
   # (the set is the report's, A2-T: no study default)
   expect_false("population" %in% attr(ro, "template")$study)
   code <- tfl_content_code(ro, pipe = "|>")
-  expect_match(paste(code, collapse = "\n"), "\"ae_soc_pt\",\\s+population = \"SAF\"")
+  expect_match(paste(code, collapse = "\n"), "\"hierarchical\",\\s+population = \"SAF\"")
   # the report's own argument and another `common: population`: the set is
   # written twice (A2-T Q6), an error
-  expect_error(ss_resolve("ae_soc_pt", list(population = "SCRF"), s), "the set is written twice")
-  ro2 <- ss_resolve("ae_soc_pt", list(population = "SCRF"), s, population = "SCRF")
+  expect_error(ss_resolve("hierarchical", ae_soc_args(population = "SCRF"), s), "the set is written twice")
+  ro2 <- ss_resolve("hierarchical", ae_soc_args(population = "SCRF"), s, population = "SCRF")
   expect_identical(attr(ro2, "template")$args$population, "SCRF")
   # demog: its set parameter (A2-T Q2), the report's `common: population` until it goes
   ro3 <- ss_resolve("demog", list(by = "TRT01A", continuous = "AGE"), s)
@@ -47,10 +47,10 @@ test_that("the report's population: the template's population, written in its pr
 
 test_that("study.yml's settings: treatment: the templates' by", {
   s <- ss_study("TRT01P")
-  ro <- ss_resolve("ae_soc_pt", list(), s)
+  ro <- ss_resolve("hierarchical", ae_soc_args(), s)
   expect_identical(ss_an(ro, "AE")$by, "TRT01P")
   # the report's own by wins
-  ro <- suppressMessages(ss_resolve("ae_soc_pt", list(by = "SEX"), s))
+  ro <- suppressMessages(ss_resolve("hierarchical", ae_soc_args(by = "SEX"), s))
   expect_identical(ss_an(ro, "AE")$by, "SEX")
   # demog, summary, disposition, ae_overview, param_change: `by` is required, never the
   # study's treatment (canon 1.14)
@@ -74,7 +74,7 @@ test_that("study.yml's settings: treatment: the templates' by", {
   expect_error(fig("forest_hr", list(param = "PFS", population = "SAF")), "needs 'group'")
   expect_error(fig("km", list(param = "PFS")), "needs 'by'")
   # (a table template's `by` with a default: the study's treatment, as before)
-  expect_identical(ss_an(ss_resolve("ae_soc_pt", list(), ss_study("TRT01P")), "AE")$by, "TRT01P")
+  expect_identical(ss_an(ss_resolve("hierarchical", ae_soc_args(), ss_study("TRT01P")), "AE")$by, "TRT01P")
 })
 
 test_that("study.yml's settings: sd_missing: what prints for a missing SD; the report's argument wins (#673)", {
@@ -105,18 +105,6 @@ test_that("study.yml's settings: sd_missing: what prints for a missing SD; the r
   expect_error(ss_resolve("demog", dm, s), "sd_missing")
 })
 
-test_that("first to last: the report's argument, the study standard, the variant's, from's", {
-  on.exit(rm("demog_arm", envir = .tpl_registry))
-  # (a template whose `by` still reads the study's treatment)
-  tfl_template_variant("demog_arm", from = "ae_soc_pt", defaults = list(by = "ARM"))
-  # the study's treatment over the variant's default
-  ro <- ss_resolve("demog_arm", list(), ss_study("TRT01P"))
-  expect_identical(ss_an(ro, "AE")$by, "TRT01P")
-  # no study setting: the variant's
-  ro <- ss_resolve("demog_arm", list(), ss_study(NULL))
-  expect_identical(ss_an(ro, "AE")$by, "ARM")
-})
-
 test_that("tfl_test_templates(): the analysis set or the treatment with no study source", {
   expect_false(any(grepl("no study source", tfl_test_templates()$status)))
   d <- .tpl_get("summary", "test")
@@ -130,7 +118,7 @@ test_that("tfl_test_templates(): the analysis set or the treatment with no study
   expect_null(tfl_template_params("ss_arm")$by$study)
 })
 
-test_that("km_survival: the analysis set is the data's, no step keeps it; one the study does not define stops", {
+test_that("km: the analysis set is the data's, no step keeps it; one the study does not define stops", {
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   dir.create(d)

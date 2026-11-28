@@ -24,12 +24,13 @@ common:
   population: SAF
 extends: [defaults]
 template:
-  name: ae_soc_pt
-  args: {any_row_label: "Subjects with at least one TEAE"}
+  name: hierarchical
+  args: {hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == "Y", any_row: true,
+         any_row_label: "Subjects with at least one TEAE"}
 page:
   titles:
     "1": {center: "Table 14.3.1"}
 ai:
   assumptions:
-    - {where: template, item: ae_soc_pt, assumption: "the standard SOC / PT table: the shell has the same rows and columns", value: ae_soc_pt}
+    - {where: template, item: hierarchical, assumption: "the standard SOC / PT table: the shell has the same rows and columns", value: hierarchical}
 ```

@@ -82,10 +82,6 @@ test_that("a template that declares its parts: a name in the other part stops, n
   # the flat form is read as written
   flat <- tp_output(list(name = "tp_parts", args = list(continuous = "AGE", widths = 5)))
   expect_identical(tflspec:::.tpl_spec_of(flat)$args, list(continuous = "AGE", widths = 5))
-  # a variant of it keeps the parts
-  tfl_template_variant("tp_parts_v", from = "tp_parts", defaults = list(continuous = "SEX"))
-  withr::defer(rm(list = "tp_parts_v", envir = tflspec:::.tpl_registry))
-  expect_identical(tflspec:::.tpl_part_of("tp_parts_v", "widths"), "content")
 })
 
 test_that("a two-part SPEC survives a YAML round trip", {
@@ -101,7 +97,7 @@ test_that("a two-part SPEC survives a YAML round trip", {
 
 test_that("population: not given, it is the report's `population:`", {
   s <- tp_study()
-  o <- tp_output(list(name = "ae_soc_pt", args = list()), population = "SAF")
+  o <- tp_output(list(name = "ae_pt_freq", args = list()), population = "SAF")
   r <- tfl_resolve_output(o, s)
   expect_identical(r$ard$analysis_data[[1L]]$population, "SAF")
   expect_identical(attr(r, "template")$args$population, "SAF")
@@ -110,16 +106,16 @@ test_that("population: not given, it is the report's `population:`", {
 
 test_that("population: args equal to the report's, or the report has none: used, no message", {
   s <- tp_study()
-  base <- tfl_resolve_output(tp_output(list(name = "ae_soc_pt", args = list())), s)
-  same <- tp_output(list(name = "ae_soc_pt", args = list(population = "SAF")))
+  base <- tfl_resolve_output(tp_output(list(name = "ae_pt_freq", args = list())), s)
+  same <- tp_output(list(name = "ae_pt_freq", args = list(population = "SAF")))
   expect_no_message(r <- tfl_resolve_output(same, s))
   expect_identical(r$content, base$content)
   expect_identical(r$ard, base$ard)
   # ard: says it too
-  two <- tp_output(list(name = "ae_soc_pt", ard = list(population = "SAF")))
+  two <- tp_output(list(name = "ae_pt_freq", ard = list(population = "SAF")))
   expect_identical(tfl_resolve_output(two, s)$content, base$content)
   # the report has no `population:`: the template's is used
-  none <- tp_output(list(name = "ae_soc_pt", args = list(population = "SAF")),
+  none <- tp_output(list(name = "ae_pt_freq", args = list(population = "SAF")),
                     population = NULL)
   expect_true(is.na(tflspec:::.out_population(none)))
   r <- tfl_resolve_output(none, s)
@@ -129,20 +125,20 @@ test_that("population: args equal to the report's, or the report has none: used,
 
 test_that("population: args differing from the report's `common: population`: written twice, an error (A2-T Q6)", {
   s <- tp_study()
-  o <- tp_output(list(name = "ae_soc_pt", args = list(population = "ITT")))
+  o <- tp_output(list(name = "ae_pt_freq", args = list(population = "ITT")))
   expect_error(tfl_resolve_output(o, s), "the set is written twice")
-  o <- tp_output(list(name = "ae_soc_pt", ard = list(population = "ITT")))
+  o <- tp_output(list(name = "ae_pt_freq", ard = list(population = "ITT")))
   expect_error(tfl_resolve_output(o, s), "the set is written twice")
   # the argument alone: built with it
-  r <- tfl_resolve_output(tp_output(list(name = "ae_soc_pt", args = list(population = "ITT")), population = NULL), s)
+  r <- tfl_resolve_output(tp_output(list(name = "ae_pt_freq", args = list(population = "ITT")), population = NULL), s)
   expect_identical(r$ard$analysis_data[[1L]]$population, "ITT")
 })
 
 test_that("tfl_check_spec(): a template's set argument and the report's own row over its subjects row: an error (A2-T Q6)", {
-  mk <- function(args, population = NULL) tp_output(list(name = "ae_soc_pt", args = args), population)
+  mk <- function(args, population = NULL) tp_output(list(name = "ae_pt_freq", args = args), population)
   expect_identical(nrow(tflspec:::.check_static_rows(mk(list(population = "SAF")), "T1")), 0L)
   # the template's subjects row (its id) written over with another set
-  x <- tfl_template_expand("ae_soc_pt", list(population = "SAF"))
+  x <- tfl_template_expand("ae_pt_freq", list(population = "SAF"))
   subj <- Filter(function(a) identical(a$population, "SAF") && is.null(a$subjects_in),
                  c(if (is.null(names(x$data))) x$data, x$ard$analysis_data))[[1L]]$id
   o <- mk(list(population = "SAF"))
@@ -162,7 +158,7 @@ test_that("tfl_check_spec(): a template's set argument and the report's own row 
   # resolve's stop, which tfl_check_spec() says as an error row; no row of
   # the look before the build
   expect_identical(nrow(tflspec:::.check_static_rows(mk(list(population = "ITT"), population = "SAF"), "T1")), 0L)
-  f <- tp_output(list(name = "ae_soc_pt", args = list(population = "ITT")), NULL)
+  f <- tp_output(list(name = "ae_pt_freq", args = list(population = "ITT")), NULL)
   f$data <- list(source = "code", population = "SAF")
   expect_identical(nrow(tflspec:::.check_static_rows(f, "T1")), 0L)
   expect_error(tfl_resolve_output(f, tp_study()), "the set is written twice", fixed = TRUE)
@@ -200,7 +196,4 @@ test_that("the look as a template parameter is no warning, and no finding", {
       x
     }))
   expect_identical(setdiff(tfl_test_templates("tp_wide")$status, "no subset"), character(0))
-  # an unknown parameter is still found
-  expect_error(tfl_template_variant("tp_bad", from = "tp_wide", defaults = list(colour = 1)),
-               "no parameter 'colour'")
 })

@@ -1,5 +1,5 @@
-# F-14-2-3 as a template SPEC: the report type km_survival without its
-# number at risk, median line and p-value, and the report's own items
+# F-14-2-3 as a template SPEC: the template km as the survival S(t) without
+# its number at risk, median line and p-value, and the report's own items
 # after it (the median line, three numbers from T-14-2-2's ARD, the y
 # axis' title).  Its PNG is the same as the sample study's design-form
 # F-14-2-3 (data-raw/check of 2026-10-17).
@@ -15,13 +15,17 @@ data:
     - {step: join, dataset: ADSL, where: SAFFL == "Y", by: USUBJID, how: semi}
     - {step: param, value: TTSKIN}
 template:
-  name: km_survival
+  name: km
   args:
     by: TRT01A
     time_unit: days
     risk_table: false
     median_line: false
     pvalue: false
+    y_type: survival
+    ci: none
+    censor_marks: true
+    legend: inside
 content:
   - geom_hline: {yintercept: 0.5, linetype: dashed, colour: grey50, linewidth: 0.3}
   - tfl_ard_number: {analysis_id: KM, variable: prob, level: 0.5, stat: estimate,

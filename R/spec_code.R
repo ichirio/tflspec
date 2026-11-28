@@ -1901,7 +1901,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   report's own after it); `"items"` writes the items
 #'   it stands for, as for any report (and so does `"call"`, with a message,
 #'   when the call cannot say the report's own table roles, data or
-#'   normalization).  A figure's template (`km_survival`): its data steps
+#'   normalization).  A figure's template (`km`): its data steps
 #'   written out, then `content <- tfl_tpl(<data>, "<name>", ...)` and the
 #'   report's own items `+`-ed after it; `"items"` (or a report that
 #'   replaces one of the template's layers) writes its design.  A figure

@@ -49,7 +49,7 @@ its \verb{page: footnotes:} below the last.  \code{\link[=tfl_run_output]{tfl_ru
   demog: [\{table_plan: \{cols: TRT01A\}\}, ...]
   km:
     data: \{steps: [\{step: read, dataset: ADTTE\}, \{step: param, value: OS\}]\}
-    template: \{name: km_survival, args: \{by: TRT01A\}\}
+    template: \{name: km, args: \{by: TRT01A\}\}
 page:
   layout:
     - \{object: demog\}

@@ -1,6 +1,7 @@
-# The km layout and its report types (km_survival, km_cumulative), called
-# as a table's are: tfl_tpl(<data>, "<name>", ...); FDA STF Figures 1, 4
-# and 13 as report definitions on km_cumulative.
+# The km layout, written as the survival or the cumulative form (the
+# arguments km_survival_args() / km_cumulative_args() give), called as a
+# table's are: tfl_tpl(<data>, "km", ...); FDA STF Figures 1, 4 and 13 as
+# report definitions on km.
 
 # ADTTE's parameter TTDISC (time to permanent discontinuation of
 # treatment) made from ADSL: the first dose to the last, CNSR 0 when the
@@ -19,35 +20,13 @@ tplkm_pd <- function(p) {
   lapply(ggplot2::ggplot_build(p)$data, function(d) d[setdiff(names(d), "PANEL")])
 }
 
-test_that("km_survival / km_cumulative: the report types' defaults; the look hidden", {
-  want <- list(
-    km_survival = list(y_type = "survival", median_line = TRUE, risk_table = TRUE, ci = "none",
-                       pvalue = TRUE, censor_marks = TRUE, legend = "inside"),
-    km_cumulative = list(y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE,
-                         median_line = FALSE, pvalue = TRUE, censor_marks = FALSE,
-                         legend = "bottom"))
+test_that("km: the survival and the cumulative form; the layers they expand into", {
   tt <- tfl_templates()
-  look <- c("censor_shape", "censor_size", "censor_stroke", "median_linetype", "median_colour",
-            "median_linewidth", "risk_title", "risk_height", "risk_size", "linewidth", "palette",
-            "theme", "base_size", "ci_alpha")
-  for (nm in names(want)) {
-    p <- tfl_template_params(nm)
-    for (k in names(want[[nm]])) expect_identical(p[[k]]$default, want[[nm]][[k]], info = paste(nm, k))
-    expect_identical(tt$from[tt$name == nm], "km")
-    expect_true(tt$ai[tt$name == nm])
-    # the study's variable required, no default; the look and y_type not the type's
-    expect_true(p$by$required)
-    expect_null(p$by$default)
-    shown <- strsplit(tt$params[tt$name == nm], ", ", fixed = TRUE)[[1L]]
-    stage <- c("population", "subset", "data", "param", "where", "event")
-    expect_false(any(c(look, "y_type", stage) %in% shown), info = nm)
-    expect_true(all(c("by", "time", "censor", "time_unit", "risk_statistics", "x_step", "y_step",
-                      "conf_level", "linetype_by", "legend_title") %in% shown), info = nm)
-    expect_false(any(c(look, "y_type", stage) %in% tfl_tpl_args(nm)$param), info = nm)
-    expect_true(all(vapply(p[c(look, "y_type", stage)], function(x) isTRUE(x$hidden), NA)), info = nm)
-  }
-  # the layout keeps them
-  expect_true(all(c(look, "y_type") %in% strsplit(tt$params[tt$name == "km"], ", ", fixed = TRUE)[[1L]]))
+  expect_true(tt$ai[tt$name == "km"])
+  p <- tfl_template_params("km")
+  # the study's variable required, no default
+  expect_true(p$by$required)
+  expect_null(p$by$default)
   # the former templates and FDA STF's: gone (report definitions now)
   gone <- c("km_simple", "km_risk_table", "km_ci", "km_disc", "km_ae_onset", "km_lfu")
   expect_false(any(gone %in% tt$name))
@@ -55,33 +34,33 @@ test_that("km_survival / km_cumulative: the report types' defaults; the look hid
   # the expansion: the defaults' layers
   fns <- function(e) vapply(e$content, `[[`, "", "fn")
   calls <- function(e) unlist(lapply(e$content, function(it) if (identical(it$fn, "call")) it$args$fn))
-  s <- tfl_template_expand("km_survival", list(param = "PFS", by = "TRT01A"))
+  s <- tfl_template_expand("km", km_survival_args(param = "PFS", by = "TRT01A"))
   expect_identical(fns(s), c("km_curve", "censor_mark", "hline", "call", "call"))
   expect_identical(calls(s), c("add_risktable", "add_pvalue"))
   expect_null(s$content[[1L]]$args$type)
   expect_identical(s$plot$legend, "inside")
-  k <- tfl_template_expand("km_cumulative", list(param = "TTDISC", by = "TRT01A", time_unit = "weeks"))
+  k <- tfl_template_expand("km", km_cumulative_args(param = "TTDISC", by = "TRT01A", time_unit = "weeks"))
   expect_identical(fns(k), c("km_curve", "call", "call", "call"))
   expect_identical(calls(k), c("geom_errorbar", "add_risktable", "add_pvalue"))
   expect_identical(k$content[[1L]]$args$type, "risk")
   expect_identical(k$plot$legend, "bottom")
   expect_identical(k$plot$y_label, "Cumulative Percentage of Subjects")
   # `by`: required
-  expect_error(tfl_template_expand("km_survival", list(param = "PFS")), "by")
+  expect_error(tfl_template_expand("km", km_survival_args(param = "PFS")), "by")
 })
 
-test_that("the former km_simple / km_risk_table / km_ci: km_survival with arguments, the same expansion", {
+test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the same expansion", {
   before <- readRDS(test_path("fixtures", "tpl-km-before.rds"))
   # (the p-value off: the former templates had none)
   as_of <- list(km_simple = list(risk_table = FALSE, median_line = FALSE, pvalue = FALSE),
                 km_risk_table = list(pvalue = FALSE),
                 km_ci = list(ci = "band", pvalue = FALSE))
   for (nm in names(as_of)) {
-    x <- tfl_template_expand("km_survival", c(list(param = "PFS", by = "TRT01A"), as_of[[nm]]))
+    x <- tfl_template_expand("km", do.call(km_survival_args, c(list(param = "PFS", by = "TRT01A"), as_of[[nm]])))
     # (the items say the template they are from)
     want <- before[[nm]]
     want$content <- lapply(want$content, function(it) {
-      it$from <- "template:km_survival"
+      it$from <- "template:km"
       it
     })
     # (the time's unit: now the call's first step, the steps the same)
@@ -95,17 +74,17 @@ test_that("the former km_simple / km_risk_table / km_ci: km_survival with argume
       list(step = "code",
            label = "one parameter only: several in the data would be pooled",
            code = paste0("if (\"PARAMCD\" %in% names(df) && length(unique(df$PARAMCD)) > 1) {\n",
-                         "  stop(\"km_survival: the data has more than one PARAMCD (\", ",
+                         "  stop(\"km: the data has more than one PARAMCD (\", ",
                          "toString(sort(unique(df$PARAMCD))),\n",
                          "       \"); keep one in the data steps (a param step)\", call. = FALSE)\n}")),
       list(step = "filter",
            expr = "!is.na(TRT01A)",
            label = "the subjects with an empty TRT01A have no curve: left out, with a warning",
-           warn = "km_survival: {n} subjects with an empty TRT01A were left out"),
+           warn = "km: {n} subjects with an empty TRT01A were left out"),
       list(step = "filter",
            expr = "!is.na(AVAL) & !is.na(CNSR)",
            label = "the subjects with no AVAL or CNSR have no place on a curve: left out, with a warning",
-           warn = "km_survival: {n} subjects with a missing AVAL or CNSR were left out")), at - 1L)
+           warn = "km: {n} subjects with a missing AVAL or CNSR were left out")), at - 1L)
     want$call_steps <- want$call_steps + 3L
     for (k in c("content", "plot", "data", "call_steps")) {
       expect_identical(x[[k]], want[[k]], info = paste(nm, k))
@@ -119,12 +98,14 @@ test_that("tfl_tpl(): a column bare or as text draws the same; the other figures
   # ggplot2 / ggsurvfit versions and platforms, so no stored copy)
   adtte <- tflspec::adtte  # (not ggsurvfit's, attached before tflspec)
   df <- adtte[adtte$PARAMCD == "PFS", ]
-  for (nm in c("km_survival", "km_cumulative")) {
-    expect_equal(tplkm_pd(tfl_tpl(df, nm, by = TRT01A)), tplkm_pd(tfl_tpl(df, nm, by = "TRT01A")),
+  for (nm in c("survival", "cumulative")) {
+    form <- if (nm == "survival") km_survival_args() else km_cumulative_args()
+    expect_equal(tplkm_pd(do.call(tfl_tpl, c(list(df, "km", by = quote(TRT01A)), form))),
+                 tplkm_pd(do.call(tfl_tpl, c(list(df, "km", by = "TRT01A"), form))),
                  tolerance = 1e-8, info = nm)
   }
-  # the type's arguments: the layout's with its defaults
-  expect_equal(tplkm_pd(tfl_tpl(df, "km_survival", by = TRT01A, ci = "band")),
+  # the survival form's arguments: the layout's with its defaults
+  expect_equal(tplkm_pd(do.call(tfl_tpl, c(list(df, "km", by = quote(TRT01A)), km_survival_args(ci = "band")))),
                tplkm_pd(tfl_tpl(df, "km", by = TRT01A, ci = "band", median_line = TRUE, pvalue = TRUE,
                                 legend = "inside")), tolerance = 1e-8)
   # the other figures: tfl_tpl() as their functions
@@ -195,21 +176,21 @@ test_that("km: the arguments and what the design has for them", {
 test_that("tfl_tpl(): a figure's call; the data step's parameters are not its", {
   skip_if_not_installed("ggsurvfit")
   df <- tplkm_ttdisc(adsl)
-  p <- tfl_tpl(df, "km_cumulative", by = TRT01A, time_unit = "weeks", x_max = 52, x_step = 4)
+  p <- tfl_tpl(df, "km", by = TRT01A, y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE, median_line = FALSE, pvalue = TRUE, censor_marks = FALSE, legend = "bottom", time_unit = "weeks", x_max = 52, x_step = 4)
   expect_s3_class(p, "ggsurvfit")
   b <- ggplot2::ggplot_build(p)
   expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomErrorbar"), NA)))
   # the y axis: 1 - S(t), from 0 up
   expect_identical(b$data[[1L]]$y[1L], 0)
-  expect_error(tfl_tpl(df, "km_cumulative", by = TRT01A, param = "TTDISC"), "the program's data step")
-  expect_error(tfl_tpl(df, "km_cumulative", by = TRT01A, colour = "red"), "no parameter")
-  expect_error(tfl_tpl(df, "km_cumulative", TRT01A), "by name")
-  expect_error(tfl_tpl(df, "km_cumulative"), "by")
+  expect_error(tfl_tpl(df, "km", by = TRT01A, y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE, median_line = FALSE, pvalue = TRUE, censor_marks = FALSE, legend = "bottom", param = "TTDISC"), "the program's data step")
+  expect_error(tfl_tpl(df, "km", by = TRT01A, y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE, median_line = FALSE, pvalue = TRUE, censor_marks = FALSE, legend = "bottom", colour = "red"), "no parameter")
+  expect_error(tfl_tpl(df, "km", TRT01A), "by name")
+  expect_error(tfl_tpl(df, "km"), "by")
   # the escape hatch: `plot =`
-  q <- tfl_tpl(df, "km_cumulative", by = TRT01A, plot = list(title = "Figure 1"))
+  q <- tfl_tpl(df, "km", by = TRT01A, y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE, median_line = FALSE, pvalue = TRUE, censor_marks = FALSE, legend = "bottom", plot = list(title = "Figure 1"))
   expect_identical(q$labels$title, "Figure 1")
   # a draft's `plot$add` goes after the template's own, not instead of them
-  q <- tfl_tpl(df, "km_cumulative", by = TRT01A, time_unit = "weeks", y_percent = TRUE, x_step = 4,
+  q <- tfl_tpl(df, "km", by = TRT01A, y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE, median_line = FALSE, pvalue = TRUE, censor_marks = FALSE, legend = "bottom", time_unit = "weeks", x_step = 4,
                plot = list(add = list(list(fn = "annotate", args = list(
                  geom = "label", x = -Inf, y = Inf, label = "Median 10 (95% CI 8, 12)")))))
   expect_true(any(vapply(q$layers, function(l) inherits(l$geom, "GeomLabel"), NA)))
@@ -221,7 +202,7 @@ test_that("tfl_tpl(): a figure's call; the data step's parameters are not its", 
   expect_true(any(vapply(r$layers, function(l) inherits(l$geom, "GeomVline"), NA)))
 })
 
-test_that("in a study: km_cumulative (STF Figure 1's sample) from ADTTE and from ADSL; A = B; PNG and RTF", {
+test_that("in a study: km as the cumulative form (STF Figure 1's sample) from ADTTE and from ADSL; A = B; PNG and RTF", {
   skip_on_cran()
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("haven")
@@ -246,8 +227,11 @@ test_that("in a study: km_cumulative (STF Figure 1's sample) from ADTTE and from
   expect_match(txt, "filter(PARAMCD == \"TTDISC\")", fixed = TRUE)
   expect_match(txt, "semi_join(", fixed = TRUE)
   expect_false(grepl("days_per_week", txt, fixed = TRUE))
-  expect_match(txt, paste0("\"km_cumulative\", time_unit = \"weeks\", by = TRT01A, x_max = 52, ",
-                           "x_step = 4, x_label = \"Time (Weeks)\""), fixed = TRUE)
+  expect_match(txt, "\"km\",", fixed = TRUE)
+  expect_match(txt, "time_unit = \"weeks\"", fixed = TRUE)
+  expect_match(txt, "x_max = 52", fixed = TRUE)
+  expect_match(txt, "x_step = 4", fixed = TRUE)
+  expect_match(txt, "x_label = \"Time (Weeks)\"", fixed = TRUE)
   expect_match(txt, "y_label = \"Cumulative Percentage of Subjects Discontinued\") +", fixed = TRUE)
   expect_match(txt, "labs(caption = \"Log-rank test.\")", fixed = TRUE)
   items <- paste(tfl_content_code(x$ro, template = "items"), collapse = "\n")
@@ -294,12 +278,14 @@ test_that("in a study: km_cumulative (STF Figure 1's sample) from ADTTE and from
                      list(step = "filter", expr = "SAFFL == \"Y\""),
                      list(step = "derive", variable = "CNSR",
                           expr = "as.integer(!(EOTSTT == \"DISCONTINUED\"))"))),
-                   template = list(name = "km_cumulative", args = list(
+                   template = list(name = "km", args = km_cumulative_args(
                      by = "TRT01A", time = "TRTDURD", time_unit = "weeks")))
   y <- tplfig_check(o2, d, data)
   txt <- paste(y$a, collapse = "\n")
   expect_match(txt, "mutate(CNSR = as.integer(!(EOTSTT == \"DISCONTINUED\")))", fixed = TRUE)
-  expect_match(txt, "\"km_cumulative\", time = TRTDURD, time_unit = \"weeks\", by = TRT01A)", fixed = TRUE)
+  expect_match(txt, "\"km\",", fixed = TRUE)
+  expect_match(txt, "time = TRTDURD", fixed = TRUE)
+  expect_match(txt, "by = TRT01A", fixed = TRUE)
   expect_false(grepl("PARAMCD", txt, fixed = TRUE))
   # the report's whole program's end: its PNG and RTF
   st <- tfl_read_study_spec(d)
@@ -322,7 +308,7 @@ test_that("the study's figure style: a km parameter's study value, in the call",
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
   o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km_survival", args = list(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
+                  template = list(name = "km", args = km_survival_args(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
   ro <- tfl_resolve_output(o, s)
   tp <- attr(ro, "template")
   expect_true("censor_shape" %in% tp$study)
@@ -332,37 +318,9 @@ test_that("the study's figure style: a km parameter's study value, in the call",
   options(op)
   tp <- attr(tfl_resolve_output(o, s), "template")
   expect_false("censor_shape" %in% tp$study)
-  # the look is the study standard's: a report's `template: args:` gives none
-  o$template$args$censor_shape <- "plus"
-  expect_error(tfl_resolve_output(o, s), "censor_shape")
-  o$template$args$censor_shape <- NULL
-  o$template$args$y_type <- "risk"
-  expect_error(tfl_resolve_output(o, s), "y_type")
 })
 
-test_that("a company's variant of km: its root called, its defaults written out", {
-  skip_if_not_installed("ggsurvfit")
-  op <- options(tflspec.template_source = "acmetpl")
-  on.exit({
-    options(op)
-    rm(list = "acme_km", envir = tflspec:::.tpl_registry)
-  })
-  tfl_template_variant("acme_km", from = "km_cumulative", defaults = list(ci = "band", x_step = 8))
-  df <- tplkm_ttdisc(adsl)
-  expect_s3_class(tfl_tpl(df, "acme_km", by = TRT01A), "ggsurvfit")
-  d <- system.file("extdata", "spec-yaml", package = "tflspec")
-  s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "acme_km", args = list(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
-  code <- paste(tfl_content_code(tfl_resolve_output(o, s)), collapse = "\n")
-  expect_match(code, "# template acme_km (a variant of km_cumulative, acmetpl", fixed = TRUE)
-  expect_match(code, ", \"km\",", fixed = TRUE)
-  expect_match(code, "ci = \"band\"", fixed = TRUE)
-  expect_match(code, "y_type = \"risk\"", fixed = TRUE)
-  expect_false(grepl("param = ", code, fixed = TRUE))
-})
-
-test_that("FDA STF Figures 1, 4 and 13: report definitions on km_cumulative, built in a study (A = B)", {
+test_that("FDA STF Figures 1, 4 and 13: report definitions on km, built in a study (A = B)", {
   skip_on_cran()
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("haven")
@@ -384,7 +342,7 @@ test_that("FDA STF Figures 1, 4 and 13: report definitions on km_cumulative, bui
   rd <- system.file("extdata", "report-definitions", package = "tflspec")
   for (nm in names(want)) {
     o <- tfl_read_output(file.path(rd, paste0(nm, ".yml")))
-    expect_identical(o$template$name, "km_cumulative", info = nm)
+    expect_identical(o$template$name, "km", info = nm)
     # the data stage: the report's own steps; the args no data step's
     expect_identical(vapply(o$data$steps, `[[`, "", "step"), c("read", "join", "param"), info = nm)
     expect_identical(o$data$steps[[3L]]$value, want[[nm]], info = nm)
@@ -393,22 +351,17 @@ test_that("FDA STF Figures 1, 4 and 13: report definitions on km_cumulative, bui
     txt <- paste(x$a, collapse = "\n")
     expect_match(txt, sprintf("filter(PARAMCD == \"%s\")", want[[nm]]), fixed = TRUE, info = nm)
     expect_match(txt, "semi_join(", fixed = TRUE, info = nm)
-    expect_match(txt, "\"km_cumulative\", time_unit = \"weeks\", by = TRT01A", fixed = TRUE, info = nm)
+    expect_match(txt, "\"km\",", fixed = TRUE, info = nm)
+    expect_match(txt, "time_unit = \"weeks\"", fixed = TRUE, info = nm)
     expect_true(attr(x$ro, "template")$ok, info = nm)
     expect_identical(x$ro$plot$y_label, o$template$args$y_label, info = nm)
     expect_match(o$template$args$y_label, "^Cumulative Percentage of Subjects", info = nm)
   }
 })
 
-test_that("a report type's data stage in `template: args:` stops, pointing to `data:`", {
+test_that("km keeps the data stage as arguments", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  for (k in c("param", "data", "where", "event", "subset")) {
-    args <- c(list(by = "TRT01A"), stats::setNames(list("X"), k))
-    o <- tfl_output("F-9", "figure", extends = "none",
-                    template = list(name = "km_cumulative", args = args))
-    expect_error(tfl_resolve_output(o, s), "the report's own `data:`", info = k)
-  }
   # the layout km keeps them as arguments
   o <- tfl_output("F-9", "figure", extends = "none",
                   template = list(name = "km", args = list(by = "TRT01A", param = "PFS")))

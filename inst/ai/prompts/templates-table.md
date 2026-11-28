@@ -31,13 +31,14 @@ outputs:
     common: {population: SAF}
     extends: [defaults]
     template:
-      name: ae_soc_pt
-      args: {any_row_label: "Subjects with at least one TEAE"}
+      name: hierarchical
+      args: {hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == "Y", any_row: true,
+             any_row_label: "Subjects with at least one TEAE"}
     content:
       - plan_paginate_rows: {max_rows: 18}
     page:
       titles:
         "1": {center: Table 14.3.1}
 assumptions:
-  - {output_id: T-14-3-1, where: template, item: ae_soc_pt, assumption: "Template: the standard SOC / PT table, because the shell has the same rows and columns", value: ae_soc_pt, question: ~}
+  - {output_id: T-14-3-1, where: template, item: hierarchical, assumption: "Template: the standard SOC / PT table, because the shell has the same rows and columns", value: hierarchical, question: ~}
 ```

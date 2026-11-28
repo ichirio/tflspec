@@ -1,10 +1,9 @@
 # The stack templates' `denominator`: NULL, "data", a number, numbers named by
 # the values of `by`, or an analysis data's id (D2a).  Templates: hierarchical,
-# ae_soc_pt, ae_ser_soc_pt, ae_disc_soc_pt, ae_pt_freq, ae_max_grade.
+# ae_pt_freq, ae_max_grade.
 
 dv_args <- list(
   hierarchical = list(hierarchy = c("AEBODSYS", "AEDECOD")),
-  ae_soc_pt = list(), ae_ser_soc_pt = list(), ae_disc_soc_pt = list(),
   ae_pt_freq = list(), ae_max_grade = list())
 dv_codelists <- list(TRT01A = c("Drug X", "Control"))
 dv_pops <- list(list(id = "SAF", label = "Safety Analysis Set"),
@@ -87,8 +86,8 @@ test_that("an analysis set's data id: the template makes it from ADSL, narrowed 
     }
   }
   # (another report's own data: the report's `ard:` makes it, so it is not added)
-  x <- dv_expand("ae_soc_pt", denominator = "adsl_part")
-  expect_identical(dv_ids(x), dv_ids(dv_expand("ae_soc_pt")))
+  x <- dv_expand("hierarchical", denominator = "adsl_part")
+  expect_identical(dv_ids(x), dv_ids(dv_expand("hierarchical")))
   expect_identical(dv_dens(x)[[1L]], "adsl_part")
 })
 
@@ -102,7 +101,7 @@ test_that("ae_pt_freq and ae_max_grade take denominator, with its documentation"
     expect_match(doc(tpl), "analysis data", fixed = TRUE, info = tpl)
     expect_match(doc(tpl), "\"data\"", fixed = TRUE, info = tpl)
   }
-  expect_identical(doc("ae_pt_freq"), doc("ae_soc_pt"))
+  expect_identical(doc("ae_pt_freq"), doc("hierarchical"))
   expect_identical(doc("ae_max_grade"), doc("hierarchical"))
 })
 
@@ -117,13 +116,13 @@ test_that("a number that is not a positive whole number stops", {
                    fixed = TRUE, info = paste(tpl, v))
     }
   }
-  expect_error(dv_expand("ae_soc_pt", denominator = "0"),
-               "ae_soc_pt: denominator = 0: a number is the subjects of every column: a positive whole number.",
+  expect_error(dv_expand("hierarchical", denominator = "0"),
+               "hierarchical: denominator = 0: a number is the subjects of every column: a positive whole number.",
                fixed = TRUE)
 })
 
 test_that("numbers named by the values of by: the names, the numbers, the arms", {
-  tpl <- "ae_soc_pt"
+  tpl <- "hierarchical"
   # no names, or a blank one
   expect_error(dv_expand(tpl, denominator = c(10, 8)),
                dv_msg(tpl, paste0("denominator: several numbers are named by the values of TRT01A, ",
@@ -172,7 +171,7 @@ test_that("anything else stops with the list of what denominator takes", {
                    info = paste(tpl, deparse(v)))
     }
   }
-  expect_error(dv_expand("ae_soc_pt", denominator = "-5"), dv_all_msg("ae_soc_pt"), fixed = TRUE)
+  expect_error(dv_expand("hierarchical", denominator = "-5"), dv_all_msg("hierarchical"), fixed = TRUE)
 })
 
 # ---- header_n follows the denominator ----
@@ -211,8 +210,8 @@ test_that("header_n: \"denominator\" is the denominator's N, \"none\" takes it a
     expect_identical(x, dv_expand(tpl, denominator = "data"), info = tpl)
   }
   ch <- function(nm) tfl_tpl_args(nm)$doc[tfl_tpl_args(nm)$param == "header_n"]
-  expect_identical(ch("ae_pt_freq"), ch("ae_soc_pt"))
-  expect_identical(ch("ae_max_grade"), ch("ae_soc_pt"))
+  expect_identical(ch("ae_pt_freq"), ch("hierarchical"))
+  expect_identical(ch("ae_max_grade"), ch("hierarchical"))
 })
 
 # ---- a report: the unknown data id ----
@@ -302,11 +301,11 @@ test_that("an analysis data the report does not have stops, naming what it has",
   dv_skip()
   s <- dv_study(withr::local_tempdir())
   o <- tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
-                  template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                  template = list(name = "hierarchical", args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
                                                                   denominator = "adsl_zzz")))
   st <- tfl_read_study_spec(s$dir)
   expect_error(tfl_resolve_output(o, st),
-                 paste0("T-DV: template ae_soc_pt: denominator \"adsl_zzz\" is not an analysis data ",
+                 paste0("T-DV: template hierarchical: denominator \"adsl_zzz\" is not an analysis data ",
                         "of the report (adsl_sub, adae_sub). The template makes adsl_sub and, for another ",
                         "analysis set, adsl_<id> (the object adsl_den); the report's own come from its `ard:`."),
                  fixed = TRUE)
@@ -351,7 +350,7 @@ test_that("hand counts of the fixture: the checks below rest on them", {
                    c(2L, 1L))
 })
 
-test_that("ae_soc_pt, ae_pt_freq: n, N and % of each denominator, and the header's N", {
+test_that("hierarchical, ae_pt_freq: n, N and % of each denominator, and the header's N", {
   dv_skip()
   s <- dv_study(withr::local_tempdir())
   h <- dv_by_hand(s)
@@ -367,10 +366,11 @@ test_that("ae_soc_pt, ae_pt_freq: n, N and % of each denominator, and the header
     vec = list(den = c("Drug X" = 10, Control = 8), N = c("Drug X" = 10L, Control = 8L)),
     itt = list(den = "adsl_itt", N = h$itt),
     own = list(den = "adsl_female", N = fem))
-  for (tpl in c("ae_soc_pt", "ae_pt_freq")) {
+  for (tpl in c("hierarchical", "ae_pt_freq")) {
     for (nm in names(forms)) {
       f <- forms[[nm]]
-      a <- c(if (!is.null(f$den)) list(denominator = f$den), if (tpl == "ae_pt_freq") list(overall = "Any TEAE"))
+      a <- c(if (!is.null(f$den)) list(denominator = f$den), if (tpl == "ae_pt_freq") list(overall = "Any TEAE"),
+             if (tpl == "hierarchical") list(any_row = TRUE))
       r <- dv_report(s, tpl, a, own = if (nm == "own") own)
       info <- paste(tpl, nm)
       # the header: each arm's N
@@ -395,7 +395,7 @@ test_that("ae_soc_pt, ae_pt_freq: n, N and % of each denominator, and the header
   }
 })
 
-test_that("ae_soc_pt: a subset narrows the analysis sets the denominator reads", {
+test_that("hierarchical: a subset narrows the analysis sets the denominator reads", {
   dv_skip()
   s <- dv_study(withr::local_tempdir())
   h <- dv_by_hand(s)
@@ -404,7 +404,7 @@ test_that("ae_soc_pt: a subset narrows the analysis sets the denominator reads",
   sl <- s$adsl
   f <- sl[sl$SEX == "F", ]
   itt_f <- vapply(h$arms, function(a) sum(f$TRT01A == a), 0L)
-  r <- dv_report(s, "ae_soc_pt", list(denominator = "adsl_itt", subset = "SEX == \"F\""))
+  r <- dv_report(s, "hierarchical", list(denominator = "adsl_itt", subset = "SEX == \"F\""))
   for (arm in h$arms) {
     expect_true(any(grepl(sprintf("%s (N=%d)", arm, itt_f[[arm]]), r$header, fixed = TRUE)),
                 info = paste(arm, paste(r$header, collapse = " | ")))
@@ -454,8 +454,9 @@ test_that("a named vector is a small data frame in the program; a number is a nu
   f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
   code <- function(den) {
     tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
-                                template = list(name = "ae_soc_pt",
-                                                args = list(population = "SAF", denominator = den))), f)
+                                template = list(name = "hierarchical",
+                                                args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
+                                                            denominator = den))), f)
     st <- tfl_read_study_spec(s$dir)
     paste(suppressMessages(tfl_ard_code(st, output_id = "T-DV")), collapse = "\n")
   }

@@ -3,12 +3,12 @@
 # template expanded, no template left), and a `plot:` key a template reads
 # itself (the risk table's title) must pass its check, an unknown key not.
 
-fig_routed_report <- function(plot = NULL, nm = "km_survival", id = "F-9-routed") {
+fig_routed_report <- function(plot = NULL, args = km_survival_args(by = "TRT01A"), id = "F-9-routed") {
   o <- tfl_output(id, "figure", common = list(population = "SAF"), label = "KM",
                   extends = "defaults",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = nm, args = list(by = "TRT01A")))
+                  template = list(name = "km", args = args))
   if (length(plot)) o$plot <- plot
   o
 }
@@ -25,8 +25,9 @@ test_that("a km report with plot.risk_title passes the design check, expanded or
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   tplfig_study(d, c("adsl", "adtte"), "FRT-1")
-  for (nm in c("km_survival", "km_cumulative")) {
-    o <- fig_routed_report(list(risk_title = "Subjects at risk", x_max = 24), nm)
+  for (nm in c("survival", "cumulative")) {
+    o <- fig_routed_report(list(risk_title = "Subjects at risk", x_max = 24),
+                           if (nm == "survival") km_survival_args(by = "TRT01A") else km_cumulative_args(by = "TRT01A"))
     # as written (the template named)
     expect_identical(nrow(tfl_check_fig_design(tflspec:::.fig_design_of_output(o))), 0L, info = nm)
     # as tflplanner opens it (no template, the plot settings joined)

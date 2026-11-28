@@ -28,7 +28,7 @@ pair).  A parameter that is the look (the rows a page, column widths,
 the digits, the blank rows, the style) is not listed: the look is a
 parameter with a default, like any other.
 tflspec's own templates have no finding; a company's package tests its
-own with it (one line in its tests, \code{\link[=tfl_use_company_templates]{tfl_use_company_templates()}}).
+own with it (one line in its tests).
 }
 \examples{
 tfl_test_templates("demog")
