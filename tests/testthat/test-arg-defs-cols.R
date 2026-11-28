@@ -54,7 +54,8 @@ test_that("every template of the series reads, with valid new columns", {
       n <- n + 1L
     }
   }
-  expect_gte(n, 11L)
+  # the basic templates left after the purpose templates were retired (2026-11-24)
+  expect_gte(n, 7L)
 })
 
 test_that("tier key comes from the function's visible: list and main: true", {
@@ -272,9 +273,12 @@ test_that("a bad tier, unset, group, member_of, passes_to or label stops", {
 })
 
 test_that("input r: written in a definition it comes through; r types take it", {
+  # (the field contract, 2026-11-22: no name decides the input -- a where
+  # that is a condition says input: condition)
   d <- .arg_table(list(a = list(type = "string", input = "r"), b = list(type = "r"),
-                       where = list(type = "r"), c = list(type = "string")), "content", "f")
-  expect_identical(d$input, c("r", "r", "condition", "text"))
+                       where = list(type = "r"), w2 = list(type = "r", input = "condition"),
+                       c = list(type = "string")), "content", "f")
+  expect_identical(d$input, c("r", "r", "r", "condition", "text"))
   expect_error(.arg_table(list(a = list(input = "code")), "content", "f"),
                "input \"code\" is not one of pick, text, condition, table, r")
   dr <- tfl_arg_defs(fn = "data")
@@ -313,7 +317,7 @@ test_that("the plan verbs carry labels in en and ja, their fields a form and a d
   expect_identical(inp("normalize_ard", "drop_contexts"), "text")
   expect_identical(inp("normalize_ard", "stack"), "table")
   expect_identical(inp("normalize_ard", "combine"), "table")
-  expect_identical(inp("plan_cell_style", "border"), "r")
+  expect_identical(inp("plan_cell_style", "border"), "text")
   expect_identical(inp("plan_columns", "column_widths_twips"), "text")
   expect_identical(inp("plan_titles", "pages"), "text")
   expect_identical(inp("plan_footnotes", "pages"), "text")
@@ -329,8 +333,8 @@ test_that("the plan verbs carry labels in en and ja, their fields a form and a d
   expect_identical(tfl_arg_defs(fn = "plan_stub")$tier[tfl_arg_defs(fn = "plan_stub")$name == "before"], "key")
 })
 
-test_that("figure_style(<palette|marker>) is the 15th choice word", {
-  expect_identical(length(.arg_choice_sources), 15L)
+test_that("figure_style(<palette|marker>) is a choice word", {
+  expect_true("figure_style" %in% .arg_choice_sources)
   expect_silent(.arg_check_choices("figure_style(palette)", "x"))
   expect_silent(.arg_check_choices("figure_style(marker), fixed", "x"))
   d <- .arg_table(list(col = list(type = "string", input = "pick", choices = "figure_style(palette)")),

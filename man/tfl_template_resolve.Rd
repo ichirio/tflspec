@@ -12,14 +12,16 @@ tfl_template_resolve(report, template = NULL, study = NULL)
 \item{template}{A template, \code{"<series>/<template>"}; default the report's
 \verb{template: name:}.}
 
-\item{study}{The study: its \code{study.yml} read as a list (\verb{settings:},
-\verb{series_settings:}), the file, or the study folder; \code{NULL} for none.}
+\item{study}{The study: the study folder, its \code{study.yml} file, or
+\code{study.yml} read as a list (\verb{settings:}; with attribute \code{"study_dir"},
+the study folder, it reads that study's copies); \code{NULL} for none.}
 }
 \value{
 A \code{tfl_output} (the report as a code SPEC).  Its attribute
 \code{"args"} holds the template's arguments as used, and \code{"origins"} where
-each came from (\code{"report"}, \code{"template"}, \code{"series"}, \code{"study"},
-\code{"fixed"}).
+each came from (\code{"report"}, \code{"template"}, \code{"series"} -- a \code{!series}
+value, from the study's copy of \code{series.yml} --, \code{"study"} -- a
+\code{!study} value, from \code{study.yml}, or its fallback's origin --, \code{"fixed"}).
 }
 \description{
 Reads the report's template (\verb{template: name: <series>/<template>}), puts
@@ -33,6 +35,30 @@ data, and replaces the template's row of its id.  The result is a plain
 code SPEC, as \code{\link[=tfl_read_output]{tfl_read_output()}} reads one.
 }
 \details{
+The template's \verb{page:} holds the page's defaults; the report's \verb{page:}
+changes only what it writes: a call's arguments (\code{rtf_page}, ...) and
+\code{tokens} name by name, a band's lines by number (and the blocks \code{first}
+and \code{last}), a line's cells one by one.  An unnamed sequence of lines
+replaces the band's numbered lines.  \code{!unset} stays in the page, to drop
+that cell, line, block or band when the page is resolved over the page
+settings (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}); \code{\link[=tfl_page_origins]{tfl_page_origins()}} says which layer
+gave each field.
+
+A report's value replaces the default, but for an argument of a map type
+whose default is the series' (\verb{!series K}, such as \code{formats}): the
+report's map is put over the series' map name by name.  A name the report
+writes replaces the series' value of that name (a map value merges into
+the series' map of that name, in the same way), a name whose value is
+\code{!unset} is removed, and the names the report does not write keep the
+series' values.
+
+An argument the report writes \code{~} (YAML null) is not given: the
+default applies, as when it is left out.  None (the argument not
+passed) is \code{!unset}; \code{NULL} itself is \verb{!r NULL}.  A list argument
+(\verb{list<...>}) the report gives is never empty, has no \code{""} or \code{NA}
+entry, and is not a map where a sequence is declared: such a value
+stops, naming the argument.
+
 An analysis item's \verb{analyses:} (\code{per}, \code{ids}) says its analyses: \code{per: variable} one a variable (its id the variable's entry in \code{ids}, else the
 variable's name); \code{per: level} or \verb{per: [columns]} one row whose
 \code{analysis_per} tells the generator how to name the analyses; no \code{per}
@@ -83,9 +109,17 @@ item has two keys: \verb{fail:} (one \verb{derive:} operation, as above) and
 order once \verb{derive:} is; when an item's \code{fail} is something (the \verb{if:}
 rule), resolving stops with \verb{<template>: <message>}.  An unknown key, a
 missing \code{fail} or \code{message}, or a \verb{check:} that is not a list stops too.
-An operation inside \code{then}/\code{else} is not worked out: derive a name for it
+An operation inside \code{then}/\verb{else} is not worked out: derive a name for it
 and write \code{"{name}"}.
+
+A study reads its own copy of the series and the template
+(\verb{<study>/spec/series/<series>/}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) and nothing
+else: a template it has not copied stops, with the call that copies it.
+Only a study given without its folder (\code{study.yml} read as a list, or
+\code{NULL}) reads the source folders (\code{\link[=tfl_series_dir]{tfl_series_dir()}}).  A \code{study.yml}
+with \verb{series_settings:} stops: a study's series values are in its copy
+of \code{series.yml} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).
 }
 \seealso{
-\code{\link[=tfl_arg_defs]{tfl_arg_defs()}}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}
+\code{\link[=tfl_arg_defs]{tfl_arg_defs()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}
 }
