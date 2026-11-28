@@ -170,10 +170,10 @@ test_that("own content code that leaves a named list: the layout places its obje
   expect_error(suppressMessages(tfl_content_run(o, list(ard = po_ard()))),
                "places zz, which the content does not make \\(it makes demog, again\\)",
                class = "tfl_page_layout")
-  # with no layout: the content contract, as before (a table_plan)
+  # with no layout: the content contract, as before (#1024: a list of
+  # table_plans is content too)
   o$page <- list()
-  expect_error(suppressMessages(tfl_content_run(o, list(ard = po_ard()))),
-               class = "tfl_content_contract")
+  expect_type(suppressMessages(tfl_content_run(o, list(ard = po_ard()))), "list")
 })
 
 test_that("tfl_bign_drop() keeps the rows it takes out aside: a second table from the ARD reads them", {
@@ -296,7 +296,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
   code2 <- tfl_report_program(r2, study = st, shared = list(ard = tflspec:::.ard_spec_of_study(st)$spec),
                               date = as.Date("2026-01-01"), generator = "tflspec 0.0.0")
   expect_true(all(c("one <- content[[\"one\"]]", "two <- content[[\"two\"]]") %in% code2))
-  expect_false("content <- report_content_check(content, \"table\", report_id)" %in% code2)
+  expect_false("content <- report_content(content)" %in% code2)
   expect_true("  rtf_tables(two, page_break = FALSE)" %in% code2)
   expect_true(file.exists(tfl_run_output("M-2", d)))
 })

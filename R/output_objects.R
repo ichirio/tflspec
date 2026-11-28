@@ -112,7 +112,7 @@
   kind <- output$kind %||% "table"
   ro <- stage("resolving the report", tfl_resolve_output(output, st))
   own <- inherits(ro$content, "tfl_r")
-  if (own && kind %in% .own_contract_kinds && !identical(ro$data$source, "dataset")) {
+  if (own && kind %in% .own_data_kinds && !identical(ro$data$source, "dataset")) {
     # the report's own content code: the objects it reads, as its program
     # reads them (.own_content_data()), never tflspec's sample data
     data <- stage(paste0("the ", kind, "'s data"), .own_content_data(ro, st, "."))
