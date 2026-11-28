@@ -10,7 +10,7 @@
 #    tfl_arg_defs(fn = "plan_cells")             a schema function's args
 #    tfl_arg_defs(fn = "data")                   the keys of a data: row
 #    tfl_arg_defs(fn = "analysis")               the keys of an analysis item
-#    tfl_arg_defs(template = "tflspec_v1/demog") a template's params:
+#    tfl_arg_defs(template = "tflspec_v1/tflspec_summary") a template's params:
 # ============================================================================
 
 # the 5 input forms: pick (choose from a list; one or several follows the
@@ -20,23 +20,20 @@
 # field; canon 17dfbb8)
 .arg_input_forms <- c("pick", "text", "condition", "table", "r")
 
-# the closed list of choice sources (15 words, canon 11-14 and the
-# figure_style word of 2026-11-18).  An entry writes one with what it
-# depends on in brackets ("vars(adsl_sub)", "levels(SEX)",
-# "from_args(continuous, categorical)", "figure_style(palette)"); several
-# separated by ", " give the list's groups in that order
-# ("report_data, study_data").
-.arg_choice_sources <- c("vars", "levels", "codelist", "populations", "report_data",
-                         "study_data", "ard", "columns", "study_info", "tokens",
-                         "stats", "fixed", "styles", "from_args", "figure_style")
+# the closed list of tflplanner's special editors (contract v3 section 9,
+# point 16).  A definition (an argument, or a `dots:` entry) writes
+# `editor: <word>` to name the editor the planner draws for it; unset, the
+# planner draws the field from its input and type.  An argument with an
+# editor still has its `input:` (the value form, for the CUI and the AI kit).
+#   roles         table_plan's ordered column roles (cols, rows, label)
+#   cells         plan_cells' per-variable statistic templates
+#   header_lines  plan_col_header's header lines
+#   digits        plan_digits' decimals per variable and statistic
+#   levels        plan_levels' ordered values per variable
+#   sort_keys     plan_sort's per-level sort keys
+.arg_editors <- c("roles", "cells", "header_lines", "digits", "levels", "sort_keys")
 
-# what figure_style(<kind>) lists: the study's figure style's colours in
-# their order, or its marker shapes
-.arg_figure_style_kinds <- c("palette", "marker")
-
-# the words that let a pick take a value not in the list (`free`) unless the
-# definition says otherwise
-.arg_free_sources <- c("tokens", "study_info", "codelist")
+# the closed list of choice sources: R/arg_choice_sources.R (tfl_choice_sources())
 
 .arg_steps <- c("data", "analysis", "content", "page")
 .arg_default_kinds <- c("value", "study", "series", "unset", "fixed")
@@ -51,54 +48,6 @@
 # the YAML tags a template's values may carry, kept as written (the value is
 # resolved for a study later: tfl_template_resolve())
 .arg_tags <- c("series", "study", "fixed", "unset", "r")
-
-# the source words of a choices entry, in order, without their brackets
-.arg_choice_words <- function(choices) {
-  if (is.null(choices) || !length(choices) || all(is.na(choices))) {
-    return(character())
-  }
-  x <- paste(as.character(choices), collapse = ", ")
-  # commas inside brackets belong to the word's argument
-  depth <- 0L
-  chars <- strsplit(x, "", fixed = TRUE)[[1L]]
-  for (i in seq_along(chars)) {
-    if (chars[i] == "(") depth <- depth + 1L
-    if (chars[i] == ")") depth <- depth - 1L
-    if (chars[i] == "," && depth > 0L) chars[i] <- "\001"
-  }
-  parts <- trimws(strsplit(paste(chars, collapse = ""), ",", fixed = TRUE)[[1L]])
-  parts <- gsub("\001", ",", parts, fixed = TRUE)
-  parts[nzchar(parts)]
-}
-
-.arg_check_choices <- function(choices, where) {
-  entries <- .arg_choice_words(choices)
-  words <- sub("[(].*$", "", entries)
-  bad <- setdiff(words, .arg_choice_sources)
-  # vars(<name>) is a data row id; vars(from_args(<arg>)) the columns of the
-  # data another argument names.  Nothing else nests in vars().
-  inner <- sub("^vars[(](.*)[)]$", "\\1", entries[words == "vars" & grepl("^vars[(].*[)]$", entries)])
-  inner <- inner[grepl("[(]", inner) & !grepl("^from_args[(].*[)]$", inner)]
-  if (length(inner)) {
-    stop(sprintf("%s: vars() takes a data row id or from_args(<arg>), not %s.", where,
-                 paste(encodeString(inner, quote = "\""), collapse = ", ")), call. = FALSE)
-  }
-  # figure_style(<kind>): the kind one of palette, marker
-  fs <- entries[words == "figure_style"]
-  fs_kind <- sub("^figure_style[(]\\s*(.*?)\\s*[)]$", "\\1", fs, perl = TRUE)
-  fs_bad <- fs[!grepl("^figure_style[(].*[)]$", fs) | !fs_kind %in% .arg_figure_style_kinds]
-  if (length(fs_bad)) {
-    stop(sprintf("%s: %s: write figure_style(<kind>), the kind one of %s.", where,
-                 paste(encodeString(fs_bad, quote = "\""), collapse = ", "),
-                 paste(.arg_figure_style_kinds, collapse = ", ")), call. = FALSE)
-  }
-  if (length(bad)) {
-    stop(sprintf("%s: unknown choice source %s; the sources are %s.", where,
-                 paste(encodeString(bad, quote = "\""), collapse = ", "),
-                 paste(.arg_choice_sources, collapse = ", ")), call. = FALSE)
-  }
-  invisible(choices)
-}
 
 # A tagged YAML value as written: the value with its tag (a template's
 # defaults stay unresolved here).
@@ -125,16 +74,77 @@
   "value"
 }
 
-# the input form a type takes when the definition does not say
-.arg_input_for_type <- function(type, name = "") {
-  type <- as.character(type %||% "string")
-  if (identical(type, "logical") || startsWith(type, "enum[")) return("pick")
-  if (grepl("^(list<)?(column|level)>?$", type)) return("pick")
-  if (type %in% c("r", "formula", "guard")) {
-    return(if (identical(name, "where")) "condition" else "r")
+# A type's members: split at `|` outside <> and [] (`enum[a|b]` and
+# `map<string, column|r>` are one member each)
+.type_members <- function(type, sep = "|") {
+  ch <- strsplit(as.character(type %||% "string")[1L], "", fixed = TRUE)[[1L]]
+  depth <- cumsum(ch %in% c("<", "[")) - cumsum(ch %in% c(">", "]"))
+  cut <- which(ch == sep & depth == 0L)
+  if (!length(cut)) return(trimws(paste(ch, collapse = "")))
+  from <- c(1L, cut + 1L)
+  to <- c(cut - 1L, length(ch))
+  trimws(vapply(seq_along(from), function(i) {
+    paste(ch[seq_len(to[i] - from[i] + 1L) + from[i] - 1L], collapse = "")
+  }, ""))
+}
+
+# A table's columns from its type, where the definition writes none (the
+# field contract, section 4): the first table member's.  map<K, V> and
+# vec<K, V> (or a list of them) give a key column of K and a value column of
+# V, each with the input section 2 gives it, a value that is itself a map its
+# own key and value; rows<f1, f2, ..> gives a column a field.  NULL: no
+# table member (step<content>, whose items are cards).
+.arg_type_columns <- function(type) {
+  m <- sub("^list<((map|vec)<.*>)>$", "\\1", .type_members(type))
+  t <- m[grepl("^(map|vec|rows)<", m)][1L]
+  if (is.na(t)) return(NULL)
+  inner <- .type_members(sub("^[a-z]+<(.*)>$", "\\1", t), sep = ",")
+  if (startsWith(t, "rows<")) {
+    out <- lapply(inner, function(f) list(label = list(en = f, ja = f)))
+    return(stats::setNames(out, inner))
   }
-  if (grepl("^(rows|map|vec)<", type)) return("table")
+  list(key = .arg_type_column(inner[1L], "key"),
+       value = .arg_type_column(inner[length(inner)], "value"))
+}
+
+# ... one column: its type, input and label (by what the key is: a column,
+# a statistic, else a name; the value "Value")
+.arg_type_column <- function(type, role) {
+  label <- if (identical(role, "value")) list(en = "Value", ja = "\u5024") else
+    switch(.type_deciding(type),
+           column = list(en = "Column", ja = "\u5217"),
+           stat = list(en = "Statistic", ja = "\u7d71\u8a08\u91cf"),
+           list(en = "Name", ja = "\u540d\u524d"))
+  col <- list(type = type, input = .arg_input_for_type(type), label = label)
+  if (grepl("^(map|vec)<", .type_deciding(type))) col$columns <- .arg_type_columns(.type_deciding(type))
+  col
+}
+
+# The member that decides the field: the first that is not `r` ("r" when r
+# is all there is)
+.type_deciding <- function(type) {
+  m <- .type_members(type)
+  m <- m[m != "r"]
+  if (length(m)) m[1L] else "r"
+}
+
+# the input one member takes (the field contract, 2026-11-22, section 2)
+.arg_member_input <- function(m) {
+  if (grepl("^(rows|map|vec|step)<", m) || grepl("^list<(map|vec)<", m)) return("table")
+  if (identical(m, "logical") || startsWith(m, "enum[") ||
+      grepl("^(list<)?(column|level|stat)>?$", m) || startsWith(m, "list<enum[")) return("pick")
+  if (m %in% c("r", "formula", "guard") || grepl("^list<(r|call)[<>]", m)) return("r")
+  # (the rest -- string, number, colour, template, date, and object, call and
+  # call<fn>, which the planner draws by the type: a pick of the objects, the
+  # call's own small form -- is text: decided 2026-11-22, the call form in F3)
   "text"
+}
+
+# the input form a type takes when the definition does not say: the first
+# member that is not `r` decides it.  (A `where` says `input: condition`
+# itself; no argument's name decides it.)
+.arg_input_for_type <- function(type) {
+  .arg_member_input(.type_deciding(type))
 }
 
 # a schema function's stage as a step: the content stage's mapping and
@@ -146,33 +156,34 @@
 # the plan_paginate_*() functions are the page step
 .arg_page_fns <- c("plan_paginate_rows", "plan_paginate_cols", "plan_paginate_group")
 
-# What a schema function's argument gets where schema.yml is silent: a column
-# argument without choices picks from the ARD (normalize_ard) or from the
-# table's columns (plan_*); normalize_ard's hierarchy is ordered.
-.arg_schema_fill <- function(fn, args) {
-  column_type <- function(d) {
-    is.list(d) && grepl("^(list<)?column>?$", as.character(d$type %||% ""))
-  }
+# What a schema function's argument gets where schema.yml is silent: a
+# statistic member (`stat`, `list<stat>`) picks from the statistics' names.
+# That is a rule of the type.  A column argument's choices (columns(ard), columns,
+# vars) and an ordered list (`ordered: true`) are written in the definition,
+# not worked out here from the function's name or package.
+.arg_schema_fill <- function(args) {
   for (n in names(args)) {
     d <- args[[n]]
-    if (column_type(d) && is.null(d$choices)) {
-      if (identical(fn, "normalize_ard")) {
-        args[[n]]$choices <- "ard"
-      } else if (startsWith(fn, "plan_")) {
-        args[[n]]$choices <- "columns"
-      }
-    }
-    if (identical(fn, "normalize_ard") && n %in% c("hierarchy", ".hierarchy")) {
-      args[[n]]$ordered <- TRUE
+    if (is.list(d) && is.null(d$choices) &&
+        any(grepl("^(list<)?stat>?$", .type_members(as.character(d$type %||% "string"))))) {
+      args[[n]]$choices <- "stats"
     }
   }
   args
 }
 
-# (the enum's own brackets only: `enum[TRUE|FALSE]|logical` is TRUE, FALSE)
+# The fixed values of a type's members: each `enum[..]` member's words (a
+# `list<enum[..]>`'s too), and TRUE / FALSE when a `logical` is beside other
+# members (`logical|enum[single|double]`: TRUE, FALSE, single, double;
+# `logical|string`: TRUE, FALSE; a plain logical has none: a switch)
 .arg_enum_values <- function(type) {
-  if (!startsWith(type %||% "", "enum[")) return(NULL)
-  strsplit(sub("^enum\\[([^]]*)\\].*$", "\\1", type), "|", fixed = TRUE)[[1L]]
+  m <- .type_members(type %||% "")
+  m <- sub("^list<(enum[[].*[]])>$", "\\1", m)
+  e <- m[startsWith(m, "enum[")]
+  vals <- unlist(lapply(e, function(x) strsplit(sub("^enum[[]([^]]*)[]].*$", "\\1", x), "|", fixed = TRUE)[[1L]]))
+  if ("logical" %in% m && sum(m != "r") > 1L) vals <- c("TRUE", "FALSE", vals)
+  if (!length(vals)) return(NULL)
+  unique(vals)
 }
 
 # A label or a help as written: `{en: , ja: }` or a plain text (English, ja
@@ -247,9 +258,28 @@
     cd$label_ja <- l[["ja"]]
     cd$help_en <- if (is.na(h[["en"]])) as.character(cd[["description"]] %||% NA_character_) else h[["en"]]
     cd$help_ja <- h[["ja"]]
+    # a map's value that is itself a map has its own key / value columns
+    if (is.list(cd[["columns"]])) cd$columns <- .arg_columns(cd[["columns"]], NULL, w)
     cols[[k]] <- cd
   }
   cols
+}
+
+# A table's new_row as written: the values a row the user adds starts
+# with, by column; each a named column of `cols`.  NULL for none.
+.arg_new_row <- function(nr, cols, where) {
+  if (is.null(nr)) return(NULL)
+  if (!is.list(nr) || is.null(names(nr)) || !all(nzchar(names(nr)))) {
+    stop(sprintf("%s: new_row is a map, column: value.", where), call. = FALSE)
+  }
+  known <- if (is.list(cols)) names(cols)[nzchar(names(cols))] else character()
+  bad <- setdiff(names(nr), known)
+  if (length(bad)) {
+    stop(sprintf("%s: new_row column `%s` is not one of the table's columns (%s).", where, bad[1L],
+                 if (length(known)) paste(known, collapse = ", ") else "none written"),
+         call. = FALSE)
+  }
+  nr
 }
 
 # A passes_to as written (`passes_to:`, or `maps_to:` in a template, the
@@ -306,11 +336,18 @@
   if (!is.list(d)) d <- list(default = d)
   where_arg <- sprintf("%s: argument `%s`", where, name)
   type <- as.character(d$type %||% "string")
-  input <- as.character(d$input %||% .arg_input_for_type(type, name))
+  input <- as.character(d$input %||% .arg_input_for_type(type))
   if (!input %in% .arg_input_forms) {
     stop(sprintf("%s: argument `%s`: input %s is not one of %s.", where, name,
                  encodeString(input, quote = "\""), paste(.arg_input_forms, collapse = ", ")),
          call. = FALSE)
+  }
+  editor <- d[["editor"]] %||% NA_character_
+  if (!(is.character(editor) && length(editor) == 1L &&
+        (is.na(editor) || editor %in% .arg_editors))) {
+    stop(sprintf("%s: argument `%s`: editor %s is not one of %s.", where, name,
+                 encodeString(paste(as.character(editor), collapse = ", "), quote = "\""),
+                 paste(.arg_editors, collapse = ", ")), call. = FALSE)
   }
   st <- as.character(d$step %||% step)
   if (!st %in% .arg_steps) {
@@ -324,8 +361,14 @@
   if (is.null(choices) && length(values)) choices <- "fixed"
   .arg_check_choices(choices, where_arg)
   words <- sub("[(].*$", "", .arg_choice_words(choices))
-  free <- d$free %||% (if (input == "pick" && length(words)) any(words %in% .arg_free_sources) else NA)
-  ordered <- d$ordered %||% (if (input == "pick" && startsWith(type, "list<")) FALSE else NA)
+  # (a text member beside a pick -- a string, a number, an integer, or a
+  # list of them -- lets it take a value not in the list: row_title's
+  # column numbers, wrap's text)
+  beside <- any(grepl("^(list<)?(string|number|integer)>?$", .type_members(type)))
+  free <- d$free %||% (if (input == "pick" && (length(words) || beside)) {
+    any(words %in% .arg_free_sources) || beside
+  } else NA)
+  ordered <- d$ordered %||% (if (input == "pick" && startsWith(.type_deciding(type), "list<")) FALSE else NA)
   has_default <- "default" %in% names(d)
   default <- if (has_default) d$default else NULL
   required <- isTRUE(d$required) || (identical(d$tier, "required") && !has_default)
@@ -371,12 +414,21 @@
   row$value_labels <- I(list(vl$labels))
   row$free <- as.logical(free)
   row$ordered <- as.logical(ordered)
-  row$columns <- I(list(.arg_columns(d[["columns"]], d[["labels"]], where_arg)))
+  # (a table whose definition writes no columns: gets them from its type)
+  cols <- d[["columns"]] %||% (if (identical(input, "table")) .arg_type_columns(type))
+  row$columns <- I(list(.arg_columns(cols, d[["labels"]], where_arg)))
+  row$new_row <- I(list(.arg_new_row(d[["new_row"]], d[["columns"]], where_arg)))
   row$fixed_rows <- I(list(NULL))
   row$tier <- tier
   row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
   row$member_of <- member_of
   row$description <- description
+  row$editor <- editor
+  # the `...` row only (from .arg_schema_dots()): how the dots' entries are
+  # written; NA on every other row
+  row$dots_style <- as.character(d[["dots_style"]] %||% NA_character_)
+  row$dots_key <- as.character(d[["dots_key"]] %||% NA_character_)
+  row$dots_map <- as.logical(d[["dots_map"]] %||% NA)
   row
 }
 
@@ -391,6 +443,9 @@
     rows <- Map(function(n, d) .arg_row(n, d, step, where), names(defs), defs)
     out <- do.call(rbind, rows)
     rownames(out) <- NULL
+  }
+  for (i in seq_len(nrow(out))) {
+    .arg_check_choice_deps(out$choices[[i]], out$name, sprintf("%s: argument `%s`", where, out$name[i]))
   }
   bad <- !is.na(out$group) & !out$group %in% g$id
   if (any(bad)) {
@@ -415,12 +470,12 @@
   list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The row's name; the analysis items read it by this id."),
-    from = list(type = "string", input = "pick", choices = "report_data, study_data", free = FALSE,
+    from = list(type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
                 required = TRUE, tier = "required",
                 description = "The dataset the row reads: a study dataset or a row above."),
     population = list(type = "string", input = "pick", choices = "populations", free = FALSE,
                       description = "The analysis set the row keeps (data.yml's where)."),
-    subjects_in = list(type = "string", input = "pick", choices = "report_data, fixed", free = FALSE,
+    subjects_in = list(type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
                        values = "none",
                        description = "The row whose subjects are kept (inner join); none keeps all."),
     add = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
@@ -453,7 +508,7 @@
     method = list(type = "string", input = "pick", choices = "fixed", values = methods, free = TRUE,
                   required = TRUE, tier = "required",
                   description = "The function called (categorical, continuous, hierarchical, ...)."),
-    data = list(type = "string", input = "pick", choices = "report_data", free = FALSE,
+    data = list(type = "string", input = "pick", choices = "objects(data)", free = FALSE,
                 required = TRUE, tier = "required", description = "The data: row the item reads."),
     params = list(type = "list<string>", input = "text", tier = "other",
                   description = "The columns of the conditions table, in order."),
@@ -476,7 +531,7 @@
                      description = "The analysis variables."),
     statistics = list(type = "list<string>", input = "pick", choices = "stats", ordered = TRUE,
                       description = "The statistics kept."),
-    denominator = list(type = "string", input = "pick", choices = "report_data", free = FALSE,
+    denominator = list(type = "string", input = "pick", choices = "objects(data)", free = FALSE,
                        description = "The data: row of the % denominator."),
     overall = list(type = "logical", input = "pick", description = "A total over the by groups."),
     formats = list(type = "map<string,number|string>", input = "table", choices = "stats", free = TRUE,
@@ -537,12 +592,13 @@
   df
 }
 
-# The template file of "<series>/<template>": the first series folder that has
-# it (the option tflspec.series_dir, tflplanner's home standards/series/, the
-# package's own series).
-.template_file <- function(template) {
+# The template file of "<series>/<template>": with `study_dir`, the study's
+# copy (spec/series/<series>/templates/<template>.yml) and nothing else; else
+# the first series folder that has it (the option tflspec.series_dir,
+# tflplanner's home standards/series/, the package's own series).
+.template_file <- function(template, study_dir = NULL) {
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
-    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/demog\".",
+    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)
   }
   parts <- strsplit(template, "/", fixed = TRUE)[[1L]]
@@ -550,17 +606,25 @@
     stop(sprintf("series %s: a series name is lower case letters, digits and _, starting with a letter.",
                  encodeString(parts[1L], quote = "\"")), call. = FALSE)
   }
-  dirs <- c(getOption("tflspec.series_dir"),
-            file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series"),
-            system.file("series", package = "tflspec"))
+  if (!is.null(study_dir)) {
+    f <- file.path(.study_series_root(study_dir), parts[1L], "templates", paste0(parts[2L], ".yml"))
+    if (file.exists(f)) return(f)
+    # (a retired template: its replacement, not a copy that cannot be made)
+    note <- .series_retired_note(template)
+    stop(sprintf("template %s is not copied into the study (no %s): %s.", template, f,
+                 if (nzchar(note)) note else .study_copy_hint(study_dir, template)), call. = FALSE)
+  }
+  dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]
   for (d in dirs) {
     f <- file.path(d, parts[1L], "templates", paste0(parts[2L], ".yml"))
     if (file.exists(f)) return(f)
   }
-  stop(sprintf("template %s: no file %s in the series folders (%s).", template,
+  note <- .series_retired_note(template)
+  stop(sprintf("template %s: no file %s in the series folders (%s).%s", template,
                file.path(parts[1L], "templates", paste0(parts[2L], ".yml")),
-               paste(dirs, collapse = ", ")), call. = FALSE)
+               paste(dirs, collapse = ", "), if (nzchar(note)) paste0(" ", note, ".") else ""),
+       call. = FALSE)
 }
 
 # The `groups:` of the series a template file belongs to (its folder's
@@ -571,8 +635,8 @@
   yaml::read_yaml(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
 
-.template_read <- function(template) {
-  f <- .template_file(template)
+.template_read <- function(template, study_dir = NULL) {
+  f <- .template_file(template, study_dir)
   y <- yaml::read_yaml(f, handlers = .arg_yaml_handlers())
   attr(y, "file") <- f
   y
@@ -588,9 +652,12 @@
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
-#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/demog"`).
+#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/tflspec_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`,
 #'   tflplanner's home `standards/series/`, the series tflspec ships.
+#' @param study_dir A study folder: the template is read from the study's
+#'   copy ([tfl_copy_templates()]) instead, a template of the study's own
+#'   (copied with `as`) too.  `NULL` (default) for the series folders.
 #' @return A data frame, one row an argument in the definition's order (the
 #'   card's order); a schema function with `...` (its `dots:`) has a last
 #'   row `...`, of the dots' type.  Its attribute `"groups"` is the card's
@@ -598,7 +665,10 @@
 #'   the function's `groups:` list or, for a template, its series'
 #'   `series.yml` (a template's own `groups:` replaces it), entries `{id: ,
 #'   label: {en: , ja: }}`; no rows when none is written (one unnamed
-#'   group).  The columns:
+#'   group).  For `fn`, its attribute `"fn"` is the function's one-row data
+#'   frame of [tfl_fn_defs()] (its join, the argument the pipe fills, what
+#'   it gives; `"data"` is the `data_row` row), `NULL` when it has none.
+#'   The columns:
 #'   \describe{
 #'     \item{name}{the argument.}
 #'     \item{label_en, label_ja}{its label, from `label: {en: , ja: }`; a
@@ -619,8 +689,11 @@
 #'     \item{required}{`TRUE` for an argument that has no default and must be
 #'       given.}
 #'     \item{default}{(a list column) the default as written; a tagged value
-#'       (`!series K`, `!study K`, `!fixed v`, `!r`) is a `tfl_tagged` object.
-#'       It is resolved for a study by [tfl_template_resolve()].}
+#'       (`!series K`, `!study K`, `!study {key: K, fallback: V}`, `!fixed v`, `!r`) is a `tfl_tagged` object.
+#'       It is resolved for a study by [tfl_template_resolve()].  A schema
+#'       function's argument with no default written takes the function's own
+#'       default when that is one `TRUE` or `FALSE` and the argument's type is
+#'       a logical kind; any other formal default gives none.}
 #'     \item{default_kind}{`value`, `study`, `series`, `unset` or `fixed`;
 #'       `NA` when there is no default.}
 #'     \item{unset}{what "(none)" (`!unset`) does, from `unset:` (the words
@@ -628,12 +701,14 @@
 #'       (its step is not made) or `stop` (it needs a value: "(none)" is not
 #'       offered); by default `stop` for a required argument, else `omit`.}
 #'     \item{choices}{(a list column) the sources of the choices, in order:
-#'       the closed words `vars(<data>)`, `levels(<var>)`, `codelist(<name>)`,
-#'       `populations`, `report_data`, `study_data`, `ard`, `columns(<object>)`,
-#'       `study_info`, `tokens`, `stats`, `fixed`, `styles`,
-#'       `from_args(<arg>, ...)`, `figure_style(<palette|marker>)` (the
-#'       study's figure style's colours in their order, or its marker
-#'       shapes).  Another word stops.}
+#'       the closed words of [tfl_choice_sources()] (14: `vars(<data>)`,
+#'       `levels(<var>)`, `codelist(<name>)`, `columns(<object>)`,
+#'       `populations`, `study_data`, `objects(<kind>)`, `stats`,
+#'       `format_sets`, `styles`, `figure_style(<palette|marker>)`, `tokens`,
+#'       `fixed`, `from_args(<arg>, ...)`).  Another word stops; an old
+#'       word (`report_data`, `ard`, `study_info`) stops naming the new one,
+#'       and so does `levels(<arg>)` of an argument of the card (write
+#'       `levels(from_args(<arg>))`).}
 #'     \item{values}{(a list column) the fixed values (`fixed`, an `enum`).
 #'       `values:` writes each as a value or `{value: , label: {en: , ja: }}`.}
 #'     \item{value_labels}{(a list column) the values' labels, a data frame
@@ -648,7 +723,11 @@
 #'       `analysis_id`).  A named column's definition also has `label_en`,
 #'       `label_ja`, `help_en`, `help_ja`, from its own `label:` / `help:`
 #'       or the argument's `labels:` map (column: label).  A `map<K, V>`'s
-#'       two columns are written `columns: {key: {label: }, value: {label: }}`.}
+#'       two columns are written `columns: {key: {label: }, value: {label: }}`;
+#'       a value that is itself a map has its own `columns:` (the same form).}
+#'     \item{new_row}{(a list column) a table's values for a row the user
+#'       adds, by column (`new_row: {key: subgroup}`); `NULL` when none.  Each
+#'       name must be one of the argument's `columns:`.}
 #'     \item{fixed_rows}{(a list column) a template's table param: the rows
 #'       the template writes with fixed values next to its `"{name}"` (the
 #'       ALL row of forest_hr's conditions), a data frame whose attribute
@@ -665,25 +744,41 @@
 #'     \item{member_of}{the list argument it is a member of (written
 #'       `member_of:`, after its parent); `NA` otherwise.}
 #'     \item{description}{one line.}
+#'     \item{editor}{the tflplanner special editor the definition names, from
+#'       `editor:`: one of `roles`, `cells`, `header_lines`, `digits`,
+#'       `levels`, `sort_keys` (the closed list kept here); `NA` when none (the
+#'       planner draws the field from `input` and `type`).  A row with an
+#'       editor still has its `input`, the value form for the CUI and the AI
+#'       kit.  A schema function's `dots:` may write it too (the `...` row).}
+#'     \item{dots_style}{the `...` row only: `named` (the item's other keys are
+#'       the entries, by name) or `positional` (the entries are the value of
+#'       the one key `dots_key`), from the `dots:` entry's `style:`; `NA` on
+#'       every other row.}
+#'     \item{dots_key}{the `...` row only: the key of positional dots
+#'       (`plan_sort`: `keys`); `NA` for named dots and on other rows.}
+#'     \item{dots_map}{the `...` row only: `TRUE` when R code may also give
+#'       the entries as one named vector (`plan_labels(c(AGE = "Age"))`);
+#'       `NA` on other rows.}
 #'   }
 #'
 #'   A definition stops, saying what to write, for an unknown `tier` or
-#'   `unset` word, a `group` not in `groups:`, a `member_of` that is not
+#'   `unset` or `editor` word, a `group` not in `groups:`, a `member_of` that is not
 #'   another argument, a malformed `passes_to`, a label or help that is
-#'   neither a text nor `{en: , ja: }`, and a choice word outside the 15.
-#' @seealso [tfl_schema()] (the schema's functions), [tfl_template_resolve()]
+#'   neither a text nor `{en: , ja: }`, and a choice word outside the 14.
+#' @seealso [tfl_schema()] (the schema's functions), [tfl_choice_sources()] (the choice
+#'   sources), [tfl_template_resolve()]
 #'   (a report's template with its values filled in, and where each came from).
 #' @examples
 #' d <- tfl_arg_defs(fn = "analysis")
 #' d[, c("name", "input", "type", "tier")]
 #' head(tfl_arg_defs(fn = "plan_cells")[, c("name", "input", "type")])
 #' @export
-tfl_arg_defs <- function(fn = NULL, template = NULL) {
+tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   if (is.null(fn) == is.null(template)) {
     stop("tfl_arg_defs(): give `fn` or `template`, one of them.", call. = FALSE)
   }
   if (!is.null(template)) {
-    y <- .template_read(template)
+    y <- .template_read(template, study_dir)
     defs <- y$params %||% list()
     if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
       stop(sprintf("template %s: params: is a map of argument definitions.", template),
@@ -700,28 +795,72 @@ tfl_arg_defs <- function(fn = NULL, template = NULL) {
   }
   fn <- as.character(fn)[1L]
   if (identical(fn, "data")) {
-    return(.arg_table(.data_row_arg_defs(), "data", "data row"))
+    out <- .arg_table(.data_row_arg_defs(), "data", "data row")
+    attr(out, "fn") <- .fn_def_row(fn)
+    return(out)
   }
   if (identical(fn, "analysis")) {
-    return(.arg_table(.analysis_item_arg_defs(), "analysis", "analysis item"))
+    out <- .arg_table(.analysis_item_arg_defs(), "analysis", "analysis item")
+    attr(out, "fn") <- .fn_def_row(fn)
+    return(out)
   }
   ent <- tfl_schema(fn)
   if (is.null(ent)) {
     stop(sprintf("tfl_arg_defs(): %s is not a function of the schema.",
                  encodeString(fn, quote = "\"")), call. = FALSE)
   }
-  args <- .arg_schema_key(.arg_schema_dots(.arg_schema_fill(fn, ent$args %||% list()), ent$dots),
+  args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
                           ent$visible)
+  args <- .arg_formal_defaults(args, ent$formal_defaults)
   step <- if (fn %in% .arg_page_fns) "page" else .arg_step_for_stage(ent$stage)
-  .arg_table(args, step, fn, ent[["groups"]])
+  out <- .arg_table(args, step, fn, ent[["groups"]])
+  attr(out, "fn") <- .fn_def_row(fn)
+  out
+}
+
+# An argument whose definition writes no `default` takes the function's own
+# default when that is one non-NA logical (`formal_defaults`, from
+# .schema_add_formals()) and the argument's type is a logical kind (its
+# deciding member is `logical`), as the planner's card does.  A written
+# default wins; `...` gets none; a required argument keeps its tier, so
+# `required` does not change.
+.arg_formal_defaults <- function(args, formal_defaults) {
+  for (n in setdiff(names(formal_defaults), "...")) {
+    d <- args[[n]]
+    v <- formal_defaults[[n]]
+    if (!is.list(d) || "default" %in% names(d) || isTRUE(d$required) ||
+        identical(d$tier, "required")) next
+    if (!(is.logical(v) && length(v) == 1L && !is.na(v)) ||
+        !identical(.type_deciding(as.character(d$type %||% "string")), "logical")) next
+    args[[n]]["default"] <- list(v)
+  }
+  args
 }
 
 # A schema function's `...` (its `dots:`): one row, last, with the dots'
 # type and description; an args entry `...` (its label) adds to it.  No
-# dots: an args entry `...` stays as written.
+# dots: an args entry `...` stays as written.  An args entry with no type
+# of its own names what the dots take (the positional dots' `key:`, a
+# named dots' name: plan_sort keys, plan_filter where, plan_cells
+# default): it takes the dots' type
 .arg_schema_dots <- function(args, dots) {
   if (!is.list(dots)) return(args)
+  for (n in setdiff(names(args), "...")) {
+    if (is.list(args[[n]]) && is.null(args[[n]]$type)) {
+      args[[n]]$type <- dots$type %||% "string"
+      if (is.null(args[[n]]$input)) args[[n]]$input <- dots$input
+    }
+  }
   d <- list(type = dots$type %||% "string", description = dots$description %||% "")
+  if (!is.null(dots$input)) d$input <- dots$input
+  if (!is.null(dots$choices)) d$choices <- dots$choices
+  if (!is.null(dots$values)) d$values <- dots$values
+  if (isTRUE(dots$free)) d$free <- TRUE
+  if (!is.null(dots$label)) d$label <- dots$label
+  if (!is.null(dots$editor)) d$editor <- dots$editor
+  d$dots_style <- dots$style %||% NA_character_
+  d$dots_key <- dots$key %||% NA_character_
+  d$dots_map <- isTRUE(dots$map)
   own <- args[["..."]]
   if (is.list(own)) for (k in names(own)) d[k] <- list(own[[k]])
   args[["..."]] <- NULL
