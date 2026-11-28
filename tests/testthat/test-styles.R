@@ -111,7 +111,8 @@ test_that("titles_at / footnotes_at stop (canon :433); titles and footnotes prin
     e <- tryCatch(tfl_read_study_spec(d), error = function(e) e)
     expect_s3_class(e, "tflspec_spec_keys")
     expect_identical(e$problems$form, k)
-    expect_match(conditionMessage(e), paste0("`settings: ", k, "`: an old form, no longer read: a "))
+    expect_match(conditionMessage(e), paste0("`settings: ", k, "`: study.yml `settings: ", k,
+                                             "` is no longer read: a "))
     expect_error(tflspec:::.tr_study(d, "tfl_tpl()"), k, class = "tflspec_spec_form")
     expect_error(tfl_yaml_from_sheets(list(study = list(settings = stats::setNames(list("header"), k))),
                                       file.path(d, "out")), k, class = "tflspec_spec_form")

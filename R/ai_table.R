@@ -357,7 +357,7 @@
     if (!is.null(id)) at <- paste(at, id)
     for (k in setdiff(names(o), .ai_table_keys)) {
       p <- .ai_problem(p, paste(at, k), if (identical(k, "population")) {
-        .common_old_line
+        .old_form_text("population")
       } else if (identical(k, "ard")) {
         .old_form_text("ard_key")
       } else {

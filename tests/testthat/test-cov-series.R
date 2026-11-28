@@ -350,14 +350,17 @@ test_that("a !study value that is a map is the study's as it is (not walked into
 # ---- series_settings: and the formats --------------------------------------
 
 test_that("study.yml series_settings: stops naming each series; nothing else does", {
-  expect_invisible(tflspec:::.series_settings_gone(NULL))
-  expect_invisible(tflspec:::.series_settings_gone("text"))
-  expect_invisible(tflspec:::.series_settings_gone(list(study_id = "S-1")))
-  expect_error(tflspec:::.series_settings_gone(list(series_settings = list(a_v1 = list(x = 1),
+  # (an old key of study.yml: a row of its one keys stop, R/spec_keys.R)
+  expect_invisible(tflspec:::.study_yml_form_check(NULL))
+  expect_invisible(tflspec:::.study_yml_form_check("text"))
+  expect_invisible(tflspec:::.study_yml_form_check(list(study_id = "S-1")))
+  expect_error(tflspec:::.study_yml_form_check(list(series_settings = list(a_v1 = list(x = 1),
                                                                            b_v1 = list()))),
-               "a_v1: move these values into <study>/spec/series/a_v1/series.yml.*b_v1: move")
-  expect_error(tflspec:::.series_settings_gone(list(series_settings = list(1, 2)), "C:/studies/S-1"),
-               "<series>: move these values into C:/studies/S-1/spec/series/<series>/")
+               "a_v1: move these values into <study>/spec/series/a_v1/series.yml.*b_v1: move",
+               class = "tflspec_spec_keys")
+  expect_error(tflspec:::.study_yml_form_check(list(series_settings = list(1, 2)), "C:/studies/S-1"),
+               "<series>: move these values into C:/studies/S-1/spec/series/<series>/",
+               class = "tflspec_spec_keys")
 })
 
 test_that(".series_fmt_list(): empty, unnamed, VAR:stat, and numbers that stay numbers", {

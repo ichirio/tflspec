@@ -43,8 +43,9 @@ test_that("study.yml: every key it does not take in one classed stop, each with 
   expect_match(m, "study.yml: 10 keys it does not take:", fixed = TRUE)
   expect_match(m, "`titel`: not a key: a typo? did you mean `title:`?", fixed = TRUE)
   expect_match(m, "`my_memo`: not a key. Your own memo: write it in a `#` comment. A new need", fixed = TRUE)
-  expect_match(m, "`ai: footnotes_at`: an old form, no longer read: write `ai: shell_footnotes:`", fixed = TRUE)
-  expect_match(m, "`settings: shell_code`: an old form, no longer read: .* `ai: shell_code:`")
+  expect_match(m, "`ai: footnotes_at`: study.yml `ai: footnotes_at` is no longer read: write `ai: shell_footnotes:`",
+               fixed = TRUE)
+  expect_match(m, "`settings: shell_code`: study.yml `settings: shell_code` is no longer read: .* `ai: shell_code:`")
   expect_match(m, "        rounding: r", fixed = TRUE)
   expect_match(m, "study.yml takes `spec_version`", fixed = TRUE)
   expect_match(m, "study.yml `settings:` takes `output_path`", fixed = TRUE)

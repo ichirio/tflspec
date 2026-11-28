@@ -78,7 +78,8 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$problems$form, "settings_rounding")
   expect_match(conditionMessage(e), "study.yml: a key it does not take:", fixed = TRUE)
-  expect_match(conditionMessage(e), "`settings: rounding`: an old form, no longer read", fixed = TRUE)
+  expect_match(conditionMessage(e), "`settings: rounding`: study.yml `settings: rounding` is no longer read",
+               fixed = TRUE)
   expect_match(conditionMessage(e), "write it in spec/defaults.yml `force:`", fixed = TRUE)
   expect_match(conditionMessage(e), paste(
     "      force:", "        content:", "          - plan_digits:", "              rounding: r", sep = "\n"),

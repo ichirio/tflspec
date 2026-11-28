@@ -8,7 +8,8 @@
 #  error, `tflspec_spec_keys` (of the family `tflspec_spec_form`, as
 #  `tflspec_old_form` is), its fields `file`, `keys` (the key paths) and
 #  `problems` (a row a key: what it is, what to do).  Each key's line ends
-#  in what to do -- a typo (the nearest name), an old form (where it moved),
+#  in what to do -- a typo (the nearest name), an old form (its line of the
+#  old forms' table, .old_form_text(): what to write instead),
 #  your own memo (`note:` or a `#` comment), a new need (an Issue) -- and
 #  the keys the file takes follow.  tfl_check_spec() gives the same rows.
 #  No key is dropped in silence and none is only warned of.
@@ -127,9 +128,8 @@
     old <- .spec_keys_old$form[.spec_keys_old$part == part & .spec_keys_old$key == k]
     if (length(old)) {
       o <- .spec_keys_old_text(old[1L], x[[k]], dir)
-      return(.spec_keys_rows(file, paste0(pre, k), "old_form",
-                             paste("an old form, no longer read:", o$text), form = old[1L],
-                             more = o$more, takes = takes))
+      return(.spec_keys_rows(file, paste0(pre, k), "old_form", .old_form_text(old[1L], o$instead),
+                             form = old[1L], more = o$more, takes = takes))
     }
     all_kinds <- .spec_keys[.spec_keys$part == part & .spec_keys$key == k, , drop = FALSE]
     if (nrow(all_kinds)) {
@@ -150,19 +150,18 @@
   do.call(rbind, rows)
 }
 
-# An old key's line: `text`, where it moved (the old form's), and `more`,
-# the YAML to write ("" none); `value`, the key's value; `dir`, the study
-# folder
+# An old key's line beyond its old form's own: `instead`, what to write
+# where the key's value says it (NULL: the table's text), and `more`, the
+# YAML to write ("" none); `value`, the key's value; `dir`, the study folder
 .spec_keys_old_text <- function(form, value, dir = NULL) {
   r <- function(v) if (is.character(v) && length(v) == 1L && v %in% c("sas", "r")) v else "sas"
   switch(form,
-    settings_rounding = list(text = .force_instead(r(value), "and remove the setting"),
+    settings_rounding = list(instead = .force_instead(r(value), "and remove the setting"),
                              more = paste(.force_yaml(r(value)), collapse = "\n")),
-    ard_study_rounding = list(text = .force_instead(r(value), "and remove the row"),
+    ard_study_rounding = list(instead = .force_instead(r(value), "and remove the row"),
                               more = paste(.force_yaml(r(value)), collapse = "\n")),
-    series_settings = list(text = .series_settings_instead(value, dir), more = ""),
-    list(text = sub("[.]+$", ".", paste0(.old_forms()$instead[.old_forms()$id == form], ".")),
-         more = ""))
+    series_settings = list(instead = .series_settings_instead(value, dir), more = ""),
+    list(instead = NULL, more = ""))
 }
 
 # Raise the problems `p` (.spec_keys_rows()): none, nothing; else, while a
@@ -330,8 +329,7 @@
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
-    p <- rbind(p, row("template: ard", "old_form", paste("an old form, no longer read:",
-                                                        .old_form_instead("template_ard")),
+    p <- rbind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
                       form = "template_ard"))
   }
   if (.is_map(y[["ai"]])) p <- rbind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
