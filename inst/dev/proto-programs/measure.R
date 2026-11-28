@@ -15,8 +15,7 @@
 #            run's "all": ARD before the reports).
 # Prototype: run = "full" (the full programs, then collect_ard()), and
 #            run = "ard" (the ARD programs, then collect_ard()) in another
-#            folder.  "both" writes both kinds and runs the full ones, so
-#            it is "full" as a run.
+#            folder.  The run choice is full or ard only (no "both").
 # Fictional data only (tflspec's simulated oncology study).
 
 args <- commandArgs(TRUE)

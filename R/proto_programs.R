@@ -243,9 +243,7 @@ tfl_onepass_program <- function(report, kind = c("full", "ard"), spec = NULL,
 #' [tfl_onepass_program()] wrote, each in a child R from the study folder,
 #' as `run` says, then makes the study ARD with `collect_ard()`:
 #' * `"full"`: each report's full program (data, analysis, content, page);
-#' * `"ard"`: each report's ARD program (data and analysis);
-#' * `"both"`: both kinds of program were written, the full ones run (never
-#'   both: the ARD would be computed twice).
+#' * `"ard"`: each report's ARD program (data and analysis).
 #'
 #' A report reading another report's ARD runs after it (`needs`); one whose
 #' producer failed in the run is not run.  Nothing else orders the run.
@@ -253,7 +251,7 @@ tfl_onepass_program <- function(report, kind = c("full", "ard"), spec = NULL,
 #' @param dir The study folder.
 #' @param programs A data frame: `output_id`, `full` (the full program,
 #'   relative to `dir`) and `ard` (the ARD program, `NA` for none).
-#' @param run `"full"`, `"ard"` or `"both"`.
+#' @param run `"full"` or `"ard"`.
 #' @param needs A named list: an output id -> the output ids whose ARD it
 #'   reads.
 #' @return A data frame, a row a program run: `output_id`, `program`,
@@ -262,17 +260,16 @@ tfl_onepass_program <- function(report, kind = c("full", "ard"), spec = NULL,
 #'   attribute `collect`, the collector's row.
 #' @keywords internal
 #' @export
-tfl_onepass_run <- function(dir, programs, run = c("full", "ard", "both"), needs = list()) {
+tfl_onepass_run <- function(dir, programs, run = c("full", "ard"), needs = list()) {
   run <- match.arg(run)
-  col <- if (run == "ard") "ard" else "full"
-  todo <- programs[!is.na(programs[[col]]), , drop = FALSE]
+  todo <- programs[!is.na(programs[[run]]), , drop = FALSE]
   ids <- .op_run_order(todo$output_id, needs)
   todo <- todo[match(ids, todo$output_id), , drop = FALSE]
   failed <- character()
   rows <- list()
   for (i in seq_len(nrow(todo))) {
     id <- todo$output_id[i]
-    p <- todo[[col]][i]
+    p <- todo[[run]][i]
     if (length(intersect(needs[[id]], failed))) {
       rows[[i]] <- data.frame(output_id = id, program = p, status = NA_integer_,
                               seconds = 0, peak_kb = NA_real_, stringsAsFactors = FALSE)

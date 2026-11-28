@@ -171,7 +171,7 @@ test_that("the reports' ARD files: saved with what made them, read, collected", 
   expect_error(e$save_report_ard(list(1), "T-1"), "is a data frame")
 })
 
-test_that("the run choice: full and both run the full programs, ard the ARD programs", {
+test_that("the run choice: full runs the full programs, ard the ARD programs", {
   skip_on_cran()
   skip_if_not_installed("dplyr")
   d <- withr::local_tempdir()
@@ -198,9 +198,7 @@ test_that("the run choice: full and both run the full programs, ard the ARD prog
   expect_identical(attr(r, "collect")$status, 0L)
   expect_identical(ran(), c("programs/tfl/T-1.R", "programs/tfl/F-1.R"))
   expect_identical(readRDS(file.path(d, "output", "ard", "ard.rds"))$stat_name, c("tfl", "tfl"))
-  unlink(file.path(d, "ran.txt"))
-  tfl_onepass_run(d, p, "both", needs = list(`F-1` = "T-1"))
-  expect_identical(ran(), c("programs/tfl/T-1.R", "programs/tfl/F-1.R"))
+  expect_error(tfl_onepass_run(d, p, "both"), "should be one of")
   unlink(file.path(d, c("ran.txt", "output")), recursive = TRUE)
   r <- tfl_onepass_run(d, p, "ard")
   expect_identical(r$program, "programs/ard/T-1.R")

@@ -4,7 +4,7 @@
 \alias{tfl_onepass_run}
 \title{PROTOTYPE: run a study's full or ARD programs}
 \usage{
-tfl_onepass_run(dir, programs, run = c("full", "ard", "both"), needs = list())
+tfl_onepass_run(dir, programs, run = c("full", "ard"), needs = list())
 }
 \arguments{
 \item{dir}{The study folder.}
@@ -12,7 +12,7 @@ tfl_onepass_run(dir, programs, run = c("full", "ard", "both"), needs = list())
 \item{programs}{A data frame: \code{output_id}, \code{full} (the full program,
 relative to \code{dir}) and \code{ard} (the ARD program, \code{NA} for none).}
 
-\item{run}{\code{"full"}, \code{"ard"} or \code{"both"}.}
+\item{run}{\code{"full"} or \code{"ard"}.}
 
 \item{needs}{A named list: an output id -> the output ids whose ARD it
 reads.}
@@ -29,9 +29,7 @@ Not adopted (\code{c/proto-programs}).  Runs the programs
 as \code{run} says, then makes the study ARD with \code{collect_ard()}:
 \itemize{
 \item \code{"full"}: each report's full program (data, analysis, content, page);
-\item \code{"ard"}: each report's ARD program (data and analysis);
-\item \code{"both"}: both kinds of program were written, the full ones run (never
-both: the ARD would be computed twice).
+\item \code{"ard"}: each report's ARD program (data and analysis).
 }
 }
 \details{

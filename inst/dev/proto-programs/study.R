@@ -115,9 +115,9 @@ pp_rscript <- function(dir, file) {
 }
 
 # the prototype's programs: a full program per report (programs/tfl), and
-# its ARD program (programs/ard) when `ard` is TRUE (run choices "ard" and
-# "both"); the helpers next to study_helpers.R.  The programs, and what
-# each report reads (needs).
+# its ARD program (programs/ard) when `ard` is TRUE (run choice "ard");
+# the helpers next to study_helpers.R.  The programs, and what each report
+# reads (needs).
 pp_write_onepass <- function(x, dir, ard = TRUE) {
   std <- x$standards
   file.copy(system.file("helpers", "onepass_helpers.R", package = "tflspec"),

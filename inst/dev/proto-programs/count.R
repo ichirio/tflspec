@@ -79,7 +79,7 @@ items <- rbind(
           from = ".op_begin <- ", to = "# The ARD program: the same data"),
   pp_item("R/proto_programs.R", ".op_ard_program()", "prototype", "the ARD program from the same lines", fun = ".op_ard_program"),
   pp_item("R/proto_programs.R", "tfl_onepass_program()", "prototype", "the maker (full / ard)", fun = "tfl_onepass_program"),
-  pp_item("R/proto_programs.R", "tfl_onepass_run()", "prototype", "the run choice (full / ard / both), then collect_ard()", fun = "tfl_onepass_run"),
+  pp_item("R/proto_programs.R", "tfl_onepass_run()", "prototype", "the run choice (full / ard), then collect_ard()", fun = "tfl_onepass_run"),
   pp_item("R/proto_programs.R", ".op_run_order()", "prototype", "a report after the reports whose ARD it reads", fun = ".op_run_order"),
   pp_item("R/proto_programs.R", ".op_rscript()", "prototype", "a program in a child R (the runner has its own)", fun = ".op_rscript"),
   pp_item("inst/helpers/onepass_helpers.R", "save_report_ard()", "prototype", "a report's ARD into its own file, what made it", fun = "save_report_ard"),
