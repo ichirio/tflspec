@@ -289,8 +289,9 @@ tfl_check <- function(plot, levels = NULL, quiet = FALSE) {
 # (cardx::ard_survival_survfit(times = ) -- e.g. its rows of the study ARD),
 # so the figure and the table agree.  With `fit`, the curve's own count at
 # the same times is checked against it (a warning when they differ).
-# `divisor` turns the ARD's time unit into the axis's (30.4375: days to
-# months).  A data frame: time, strata, n_risk.
+# The ARD's times are in the analysis data's unit; `divisor` turns them into
+# the axis's (1 when they already are, e.g. when the table's data was
+# converted by tte_time()).  A data frame: time, strata, n_risk.
 tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
   a <- ard[ard$variable == "time" & ard$stat_name == "n.risk", , drop = FALSE]
   strata <- if ("group1_level" %in% names(a)) {
@@ -318,18 +319,21 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
 
 
 # ---- a report of your own code: its `content` as rtfreporter takes it
-# (a ggplot becomes a figure; what is not a data frame, rtftable pages, a
-# ggplot or an rtfplot, or a list of them, stops, saying which item)
-report_content <- function(x) {
+# (a ggplot becomes a figure; what is not a ggplot, an rtfplot, a table_plan,
+# a data frame or rtftable pages, or a list of them, stops, saying which item)
+report_content <- function(x, id = NULL) {
   ok <- function(p) is.data.frame(p) ||
-    inherits(p, c("rtftable", "rtfplot", "ggplot"))
+    inherits(p, c("rtftable", "rtfplot", "ggplot", "table_plan"))
   fig <- function(p) if (inherits(p, "ggplot")) rtfplot(p) else p
   one <- ok(x)
   items <- if (one) list(x) else if (is.list(x)) x else list(x)
   for (i in seq_along(items)) if (!ok(items[[i]])) {
-    stop(sprintf("`content`%s is %s: make it a data frame, rtftable pages, a ggplot or an rtfplot (or a list of them).",
-                 if (one || !is.list(x)) "" else sprintf(" (item %d)", i),
-                 class(items[[i]])[1L]), call. = FALSE)
+    msg <- sprintf("%s`content`%s is %s: make it a ggplot, an rtfplot, a table_plan, a data frame or rtftable pages (or a list of them).",
+                   if (length(id)) paste0(id, ": ") else "",
+                   if (one || !is.list(x)) "" else sprintf(" (item %d)", i),
+                   class(items[[i]])[1L])
+    stop(structure(class = c("tfl_content_contract", "error", "condition"),
+                   list(message = msg, call = NULL)))
   }
   if (one) fig(x) else lapply(items, fig)
 }
