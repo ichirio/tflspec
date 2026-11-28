@@ -1459,13 +1459,14 @@
       one_dn <- dn
     }
     # (an item named `ard` is it already)
-    code <- c(code, "", if (!identical(bound, "ard")) .pipe_code("ard", bound), if (several) {
+    last <- c(if (!identical(bound, "ard")) .pipe_code("ard", bound), if (several) {
       "ards[[report_id]] <- ard"
     } else if (length(save)) {
       # the report's ARD into the study's
       c(if (!is.null(save$comment)) save$comment,
         .lay(.cl("save_ard", c(list("ard", "report_id"), save$args))))
     })
+    if (length(last)) code <- c(code, "", last)
   }
   # bind_items(), not cards::bind_ard(): bind_ard() does not count output_id
   # / analysis_id as part of a row's key, so the same statistic in two
