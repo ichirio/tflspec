@@ -12,8 +12,15 @@ data:
     from: ADAE
     subjects_in: adsl_saf
     where: !r TRTEMFL == "Y"
-ard:
+analysis:
   analyses:
+    - id: BIGN
+      label: Subjects per group
+      method: categorical
+      data: adsl_saf
+      variables:
+        - TRT01A
+      purpose: PRIMARY OUTCOME MEASURE
     - id: TEAE
       label: TEAE by SOC / PT
       method: hierarchical

@@ -43,7 +43,9 @@ study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
 names its report (a blank \code{output_id} stops).  A report's rows of the
 variables its analyses read (\code{by}, \code{strata}, \code{variables}, and the
 names in \code{args}, \code{code} and \code{post}) count: the program writes them at
-its head (\code{cl_sex <- c(F = "Female", M = "Male")}) and puts them on
+its head, codes only (\code{cl_sex <- c("F", "M")}: no label is the ARD's,
+so a label-only change leaves the program and its fingerprint as they
+were), and puts them on
 the data the analyses read (\code{set_levels(SEX = cl_sex)}): each column a
 factor of the codes in the list's order -- the ARD holds \code{"F"}, not
 \code{"Female"}, and counts a level no record has (\code{n = 0}).  The factor is
@@ -71,9 +73,11 @@ study key \code{output} (default \code{output/ard/ard.rds}).  The code runs from
 the study folder, and reads as a person writes it: the tidyverse layout
 (a call on one line when it fits in 80 characters, else an argument a
 line), dplyr verbs for the data (\code{filter()}, \code{mutate()}, \code{select()}), and
-a \code{custom} analysis's code with the program's names in place of \code{data}
-and \code{population} (in \code{local()} only when it needs a scope of its own: it
-defines a function, or assigns a name the program has).
+a \code{custom} analysis's code: one expression as it is, with the program's
+names in place of \code{data} and \code{population}; code of several expressions
+(or one that assigns a name) as written, in a scope of its own,
+\verb{.ard_<id> <- local(\{ data <- <analysis data>; ... \})}, so what it
+assigns (\verb{data$TRT01A <- }, a model) changes nothing of the program's.
 }
 \details{
 The data comes in three stages: the denominator (ADSL filtered to the

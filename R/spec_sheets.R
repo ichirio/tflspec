@@ -10,20 +10,20 @@
 #' `tfl_sheets_from_yaml()` reads a study's YAML spec and gives the sheets
 #' the workbooks held: for the app's grids and for the generators that
 #' still read sheets.  The study's defaults are the rows with a blank
-#' `output_id`, a pattern's the `@<name>` rows, a report's its own rows (the
-#' files as written, not layered -- the sheets' readers layer them as they
-#' always did).  `tfl_sheets_from_spec()` does the same from a spec already
-#' read (or changed in memory, not written yet): `tfl_sheets_from_yaml(dir)`
-#' is `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
+#' `output_id`, a page configuration's the `@<name>` rows, a report's its own
+#' rows (the files as written, not layered -- the sheets' readers layer them
+#' as they always did).  `tfl_sheets_from_spec()` does the same from a spec
+#' already read (or changed in memory, not written yet):
+#' `tfl_sheets_from_yaml(dir)` is
+#' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
 #'
 #' What a report extends: its row on the `report` sheet has a `pattern` cell
-#' (the first pattern, `@<name>`), and an `extends` cell (`a | b`, or `none`)
-#' only when the chain is not `[<pattern>, defaults]` as the `pattern` cell
-#' alone says it: `extends: none`, a pattern after the defaults, a pattern
-#' alone, two patterns; a map by step as `content=none; page=patterns/a |
-#' defaults`.  `tfl_yaml_from_sheets()` reads the cell as the chain,
-#' in its order; an `extends` cell whose first pattern is not the `pattern`
-#' cell's is an error (one of the two was edited).
+#' (the page configuration it picks, its `style:`, `@<name>`), and an
+#' `extends` cell only when the chain is not `[defaults]`: `none`, or a map
+#' by step as `content=none; data=defaults`.  `tfl_yaml_from_sheets()` reads
+#' the cell as written.  A `pattern` cell that names no page configuration,
+#' and a pattern in the `extends` cell (`patterns/<name>`), stop: a pattern
+#' file is an old form.
 #'
 #' @param dir The study folder (or its `spec/`).
 #' @param templates What a report written as a template SPEC becomes.
@@ -48,7 +48,10 @@
 #'   fields), `templates` and `template_rows` (the template reports; with
 #'   `templates = "expand"` both are empty), `template_maps` (`output_id`,
 #'   `param`: a template report's arguments that are maps, which the sheets
-#'   do not hold), `not_converted` (what the sheets cannot hold).
+#'   do not hold), `study_codelists` (the study's code lists,
+#'   `spec/defaults.yml` `codelists:`: `name`, `value`, `label`, `order`, a
+#'   code a row, `label` blank when the list has none), `not_converted`
+#'   (what the sheets cannot hold).
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' sh <- tfl_sheets_from_yaml(d)
@@ -163,17 +166,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   norm_rows <- list()
   more_rows <- list()
   table_rows(s$defaults$content, NA_character_)
-  # (a pattern has rows of the report and page sheets only -- no tables row
-  # -- so its content cannot be put on the sheets: said, by pattern, #689)
-  for (nm in names(s$patterns)) {
-    pc <- s$patterns[[nm]]$content
-    if (inherits(pc, "tfl_r") || length(pc)) {
-      fns <- if (inherits(pc, "tfl_r")) "R code" else unique(vapply(pc, function(it) it$fn, ""))
-      note(paste0("@", nm), "content", paste0(
-        "a pattern's content (", paste(fns, collapse = ", "), ") is not kept: a pattern's rows are the ",
-        "report and page sheets', none holds its layers; the reports that extend it do not get them back"))
-    }
-  }
 
   # -- the page parts ----------------------------------------------------------
   # the highest line number of a band among the reports' own (body) lines:
@@ -330,10 +322,25 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     o <- outs[[id]]
     e <- toc_index[[id]] %||% list()
     tpl <- .tpl_spec_of(o)
+    pset <- .planner_set(o, e[["population"]], tpl)
+    if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
+      warning(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
+                             "%s, and the sheets' population column is the report's set"),
+                      id, .na_scalar(unlist(e[["population"]])),
+                      if (is.na(.report_set(o))) "none" else .report_set(o)),
+              call. = FALSE)
+      note(id, "planner", paste0("the TOC's analysis set ", .na_scalar(unlist(e[["population"]])),
+                                 " is not kept: the report's data does not name it"))
+    }
     planner[[length(planner) + 1L]] <- list(
       output_id = id, description = cell(e$label %||% o$label), setup_code = NA_character_,
       process_code = .first_r_step(o$data$steps),
-      section = cell(e$section), population = cell(e$population %||% .out_population(o)),
+      # (the report's analysis set: its data's own, a listing's or a figure's,
+      # else `common: population` until `common` goes -- canon 11-15; the
+      # TOC's line only where it adds nothing to the report, .planner_set();
+      # tfl_check_spec() says a TOC line that differs, .check_set_rows())
+      section = cell(e$section),
+      population = cell(pset),
       datasets = cell(e$datasets %||% .records_dataset(o)), batches = cell(e$sets))
     if (!is.null(.records_dataset(o)) && !is.null(o$data$where)) {
       note(id, "data", "a records table's where (its dataset's condition) stays in YAML")
@@ -349,23 +356,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       rr$extends <- paste(sprintf("%s=%s", names(o$extends),
                                   vapply(o$extends, paste, "", collapse = " | ")), collapse = "; ")
     }
-    pat <- if (!is.list(o$extends)) grep("^patterns/", o$extends, value = TRUE)
     # (a report's own configuration, a study set that is not the default, is
-    # the `@name` of its rows: the pattern cell says it, the extends cell the
-    # chain when that is not [<pattern>, defaults])
+    # the `@name` of its rows: the pattern cell says it; the extends cell the
+    # chain when that is not [defaults], which the pattern cell alone reads
+    # back as)
     sty <- if (is.character(o$style) && length(o$style) == 1L && o$style != dflt &&
-               o$style %in% names(s$styles) && !length(pat) &&
+               o$style %in% names(s$styles) &&
                (is.null(o$extends) || identical(as.character(unlist(o$extends)), "defaults")) &&
                !is.list(o$extends)) o$style
-    if (length(pat)) rr$pattern <- paste0("@", substring(pat[1L], 10L))
-    else if (!is.null(sty)) rr$pattern <- paste0("@", sty)
-    pat_cell <- if (length(pat)) pat[1L] else if (!is.null(sty)) paste0("patterns/", sty)
-    # (the pattern cell alone reads back as [<pattern>, defaults], a style's too)
-    # (what the pattern cell alone reads back as is [first pattern, defaults];
-    # any other chain -- the order flipped, `none`, a pattern alone, two
-    # patterns -- is said in the `extends` cell)
+    if (!is.null(sty)) rr$pattern <- paste0("@", sty)
     if (!is.null(o$extends) && !is.list(o$extends) && is.null(sty) &&
-        !identical(as.character(unlist(o$extends)), c(pat_cell, "defaults"))) {
+        !identical(as.character(unlist(o$extends)), "defaults")) {
       rr$extends <- .sheet_cell(o$extends)
     }
     for (k in c("file", "program")) if (!is.null(e[[k]])) rr[[k]] <- cell(e[[k]])
@@ -387,15 +388,24 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       if (!is.null(o$data$object) && !identical(o$data$object, "ard")) rr$ard_object <- cell(o$data$object)
     }
     add("report", rr)
-    for (v in names(o$codelists)) for (i in seq_along(o$codelists[[v]])) {
-      cl <- o$codelists[[v]][[i]]
-      add("codelists", list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label), order = as.character(i),
-                            under = cell(cl$under)))
+    # (a reference to the study's list: its rows as the programs get them,
+    # each with the reference in its `list` cell, which is what is read back;
+    # a list or code the study has not got: the cell alone, no codes -- the
+    # study opens, the check and the programs say it)
+    for (v in names(o$codelists)) {
+      ref <- if (.cl_is_ref(o$codelists[[v]])) o$codelists[[v]]
+      vrows <- if (is.null(ref)) o$codelists[[v]] else .cl_ref_rows_or_cell(ref, v, s$codelists, id)
+      for (i in seq_along(vrows)) {
+        cl <- vrows[[i]]
+        add("codelists", list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label),
+                              order = if (is.null(cl$value)) NA_character_ else as.character(i),
+                              under = cell(cl$under), list = if (!is.null(ref)) .cl_ref_cell(ref, paste0("tfl_sheets_from_spec(): ", id, ", ", v)) else NA_character_))
+      }
     }
     # a template report: its name and arguments on the templates sheet, and
     # that is all of the template; the items are made again from them
     if (!is.null(tpl)) {
-      enc <- .tpl_sheets_encode(id, o$kind, .na_scalar(o$label), tpl, .out_population(o))
+      enc <- .tpl_sheets_encode(id, o$kind, .na_scalar(o$label), tpl, .tpl_set_given(o, s$dir))
       trows[[length(trows) + 1L]] <- enc$row
       tparam_rows <- c(tparam_rows, enc$rows)
       # (its condition rows: the conditions sheet's, analysis_id blank)
@@ -409,7 +419,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         note(id, "template", paste0("template arguments the templates sheet cannot hold: ",
                                     paste(enc$lost, collapse = ", ")))
       }
-      own <- c(if (length(o$content)) "content", if (length(o$ard)) "ard",
+      own <- c(if (length(o$content)) "content", if (length(o$ard)) "analysis",
                if (length(o$data$steps)) "data steps")
       if (length(own)) {
         warning(sprintf("%s: the report's own %s stay in YAML; the templates sheet has no place for them",
@@ -429,7 +439,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
     # the report's ARD analyses and analysis data, whatever its kind
     for (a in o$ard$analysis_data %||% list()) {
-      a <- .entry_pop_inject(a, .out_population(o), .pop_from(s$data$populations, .out_population(o)))
+      a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
       m <- lapply(a, cell); m$data_id <- m$id; m$id <- NULL
       if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
       adata[[length(adata) + 1L]] <- c(list(output_id = id), m)
@@ -455,6 +465,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
       # (a map on a column as its pieces, the function's other arguments in
       # args: nothing left for cell() to drop)
+      # (`name:` / `from:`: the item's R name and its input, columns of the
+      # analyses sheet, written into the ARD program; a nested item is part
+      # of its parent's call and has neither)
+      if (!is.null(a$parent) && (!is.null(a$name) || !is.null(a$from))) {
+        .ard_stop(sprintf(paste0("`name:` / `from:` on a nested item (%s, in %s) cannot be written: ",
+                                 "it is a part of its parent's call, not an object of its own; ",
+                                 "put them on the parent."), a$id %||% "?", a$parent))
+      }
       a <- .analysis_keys_carried(a, id)
       m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
       if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
@@ -469,7 +487,12 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     } else if (o$kind == "listing") {
       lr <- list(output_id = id)
       for (k in c("dataset", "data", "where", "sort")) if (!is.null(o$data[[k]])) lr[[k]] <- cell(o$data[[k]])
-      if (!is.null(o$data$population)) lr$population_id <- cell(o$data$population)
+      # (its analysis set: its own, else the report's, .data_population();
+      # a listing of an analysis data has that data's, on the data's row:
+      # only a set written beside it is kept, which the checks refuse,
+      # .data_both())
+      pop <- if (is.null(o$data[["data"]])) .data_population(o$data, o) else o$data[["population"]]
+      if (!all(is.na(unlist(pop)))) lr$population_id <- cell(pop)
       # what the listing sheets' columns cannot say is kept as YAML: the
       # items in the listing's content_more, a column's other arguments in
       # its row's more (read back by .conv_output(): nothing lost)
@@ -513,7 +536,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       for (k in c("ggplot2_version", "plot", "plots", "compose", "figure")) if (!is.null(o[[k]])) fd[[k]] <- o[[k]]
       figures[[id]] <- fd
       # what the design list has no place for is said, by the report
-      lost <- c(setdiff(names(o$data), c("steps", "code", "datasets", "ard", "source")),
+      # (its analysis set is the planner's population column, .report_set())
+      lost <- c(setdiff(names(o$data), c("steps", "code", "datasets", "ard", "source", "population")),
                 if (!is.null(o$data$source) && !identical(o$data$source, "code")) "source")
       lost <- c(lost, setdiff(names(o), c(.output_fields, "template", "ggplot2_version", "plot", "plots", "compose", "figure")))
       if (length(lost)) {
@@ -532,13 +556,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       if (!(code_content && identical(names(fd), "layers"))) figures[[id]] <- fd
     }
   }
-  # a pattern with no page rows keeps its place: one report row, `@<name>`
-  # and nothing else (#662)
-  for (nm in names(s$patterns)) {
-    has <- any(vapply(.ard_spec_pattern_sheets, function(sh) any(vapply(
-      rows[[sh]] %||% list(), function(r) identical(r$output_id, paste0("@", nm)), NA)), NA))
-    if (!has) add("report", list(output_id = paste0("@", nm)))
-  }
   # defaults.yml's options: and styles:, and the style: a report picks, have
   # no sheet or column to be put on: said (#689)
   if (length(s$options)) {
@@ -552,12 +569,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                                " is a built-in configuration or not the study's: no sheet or column holds it"))
     }
   }
-  # (the study's own lists, by name, and its ADaM metadata: no sheet holds them)
-  if (length(s$codelists)) {
-    note(NA_character_, "codelists", paste0(
-      "the study's code lists (defaults.yml: ", paste(names(s$codelists), collapse = ", "),
-      ") stay in YAML, not on the sheets: a study written from the sheets has not got them"))
-  }
+  # the study's own lists, by name (defaults.yml `codelists:`): the
+  # study_codelists sheet, a code a row in its order, its label when the list
+  # has labels (a report's `{list: SEX}` names one); its ADaM metadata: no
+  # sheet holds it
+  scl_rows <- unlist(lapply(names(s$codelists), function(nm) {
+    x <- s$codelists[[nm]]
+    codes <- as.character(names(x) %||% unname(x))
+    lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
+    lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],
+                                              order = as.character(i)))
+  }), recursive = FALSE)
   if (nrow(s$adam_meta$variables %||% data.frame())) {
     note(NA_character_, "adam_meta", paste0(
       "the study's ADaM metadata (defaults.yml adam_meta:) stays in YAML, not on the sheets: ",
@@ -662,6 +684,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                                      "where", "args")),
        template_rows = .rows_df(tparam_rows, c("output_id", "param", "value", "label")),
        template_maps = .rows_df(tmap_rows, c("output_id", "param")),
+       study_codelists = .rows_df(scl_rows %||% list(), .study_codelists_columns),
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
 }

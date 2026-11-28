@@ -16,8 +16,8 @@ report_id <- "F-14-2-4"
 # ---- code lists: each value in its order, as it is in the ARD ----
 # (a value a list does not have stops the program: add it to the list)
 cl_trt01a <- c("Control", "Drug X")
-cl_sex <- c(F = "Female", M = "Male")
-cl_agegr1 <- c("<65" = "<65 years", ">=65" = ">=65 years")
+cl_sex <- c("F", "M")
+cl_agegr1 <- c("<65", ">=65")
 
 # ---- data ----
 adsl <- order_levels(adsl)
@@ -27,7 +27,7 @@ adtte <- order_levels(adtte, from = adsl)
 adsl_sub <- filter(adsl, SAFFL == "Y")
 
 # adtte_saf_ttskin: the records. ADTTE of the subjects of adsl_sub, SEX, AGEGR1
-# from ADSL; where
+# from ADSL
 adtte_saf_ttskin <- adtte |>
   select(-any_of(c("SEX", "AGEGR1"))) |>
   inner_join(
@@ -40,8 +40,11 @@ adtte_saf_ttskin <- adtte |>
 
 # ---- analyses ----
 # HR: Hazard ratio, all subjects
-cox <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_saf_ttskin)
-.ard_hr <- cardx::ard_regression(cox, exponentiate = TRUE) |>
+.ard_hr <- local({
+  data <- adtte_saf_ttskin
+  cox <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = data)
+  cardx::ard_regression(cox, exponentiate = TRUE)
+}) |>
   fmt_ard(fmt_default) |>
   relevel_ard(TRT01A = cl_trt01a) |>
   tag_ard(report_id, "HR", population = "SAF")
@@ -50,7 +53,18 @@ cox <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sa
 .ard_hr_sex <- ard_strata(
   adtte_saf_ttskin,
   .strata = SEX,
-  .f = ~ cardx::ard_regression(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = .x), exponentiate = TRUE)
+  .f = ~ tryCatch(
+    cardx::ard_regression(
+      survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = .x),
+      exponentiate = TRUE
+    ),
+    error = function(e) {
+      warning("HR_SEX: the Cox model of a subgroup failed (",
+              conditionMessage(e), "); the figure prints its hazard ratio NE",
+              call. = FALSE)
+      NULL
+    }
+  )
 ) |>
   fmt_ard(fmt_default) |>
   relevel_ard(TRT01A = cl_trt01a, SEX = cl_sex) |>
@@ -60,7 +74,18 @@ cox <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sa
 .ard_hr_agegr1 <- ard_strata(
   adtte_saf_ttskin,
   .strata = AGEGR1,
-  .f = ~ cardx::ard_regression(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = .x), exponentiate = TRUE)
+  .f = ~ tryCatch(
+    cardx::ard_regression(
+      survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = .x),
+      exponentiate = TRUE
+    ),
+    error = function(e) {
+      warning("HR_AGEGR1: the Cox model of a subgroup failed (",
+              conditionMessage(e), "); the figure prints its hazard ratio NE",
+              call. = FALSE)
+      NULL
+    }
+  )
 ) |>
   fmt_ard(fmt_default) |>
   relevel_ard(TRT01A = cl_trt01a, AGEGR1 = cl_agegr1) |>
@@ -69,7 +94,7 @@ cox <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sa
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1) |>
-  save_ard(report_id, definition = "9c3061789671d5610a48f25e923c5a95")
+  save_ard(report_id, definition = "0417906f1135d50d22fcfcd8e26cc00d")
 
 # the end of this run
 options(tflplanner.run = NULL)

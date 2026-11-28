@@ -1,8 +1,8 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-1-1S.R
 #  Output     : T-14-1-1S -> its rows of output/ard/ard.rds
-#  Analyses   : DEMOG (Demographics, run together), CONT (Continuous), CAT
-#               (Categorical)
+#  Analyses   : BIGN (Subjects per group), DEMOG (Demographics, run
+#               together), CONT (Continuous), CAT (Categorical)
 #  Generated  : <masked>
 # ============================================================================
 
@@ -16,21 +16,21 @@ report_id <- "T-14-1-1S"
 # ---- code lists: each value in its order, as it is in the ARD ----
 # (a value a list does not have stops the program: add it to the list)
 cl_trt01a <- c("Drug X", "Control")
-cl_sex <- c(F = "Female", M = "Male")
-cl_agegr1 <- c("<65" = "<65 years", ">=65" = ">=65 years")
+cl_sex <- c("F", "M")
+cl_agegr1 <- c("<65", ">=65")
 cl_race <- c(
-  WHITE = "White",
-  "BLACK OR AFRICAN AMERICAN" = "Black or African American",
-  ASIAN = "Asian",
-  "AMERICAN INDIAN OR ALASKA NATIVE" = "American Indian or Alaska Native",
-  "NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER" = "Native Hawaiian or Other Pacific Islander",
-  OTHER = "Other"
+  "WHITE",
+  "BLACK OR AFRICAN AMERICAN",
+  "ASIAN",
+  "AMERICAN INDIAN OR ALASKA NATIVE",
+  "NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER",
+  "OTHER"
 )
 cl_ethnic <- c(
-  "HISPANIC OR LATINO" = "Hispanic or Latino",
-  "NOT HISPANIC OR LATINO" = "Not Hispanic or Latino",
-  "NOT REPORTED" = "Not reported",
-  UNKNOWN = "Unknown"
+  "HISPANIC OR LATINO",
+  "NOT HISPANIC OR LATINO",
+  "NOT REPORTED",
+  "UNKNOWN"
 )
 
 # ---- data ----
@@ -48,6 +48,13 @@ adsl_saf <- adsl |>
   )
 
 # ---- analyses ----
+# BIGN: Subjects per group
+.ard_bign <- adsl_saf |>
+  mutate(across(where(is.character), ~ na_if(.x, ""))) |>
+  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  apply_fmt_fun() |>
+  tag_ard(report_id, "BIGN", population = "SAF")
+
 # DEMOG: Demographics, run together (runs CONT, CAT)
 .ard_demog <- adsl_saf |>
   ard_stack(
@@ -63,7 +70,8 @@ adsl_saf <- adsl |>
       variables = c(AGEGR1, SEX, RACE, ETHNIC),
       statistic = ~ c("n", "p"),
       fmt_fun = everything() ~ fmt_default
-    )
+    ),
+    .by_stats = FALSE
   ) |>
   fmt_ard(fmt_default, skip = c("AGE", "AGEGR1", "SEX", "RACE", "ETHNIC")) |>
   tag_ard(
@@ -75,8 +83,8 @@ adsl_saf <- adsl |>
 
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-.ard_demog |>
-  save_ard(report_id, definition = "80a54f66cd47cc62b247ea49a881a102")
+bind_items(.ard_bign, .ard_demog) |>
+  save_ard(report_id, definition = "fd3f5931d947022771e568188cd055b3")
 
 # the end of this run
 options(tflplanner.run = NULL)

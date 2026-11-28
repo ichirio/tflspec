@@ -44,7 +44,7 @@
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
 #'     figure style;
-#'   * `"output.<field>"`: the report's own field (`"output.common.population"`).
+#'   * `"output.<field>"`: the report's own field (`"output.style"`).
 #'
 #'   A character vector names several keys one setting can be written under
 #'   (`c("plan_cells.categorical", "plan_cells.default")`): read in order, the
@@ -54,7 +54,7 @@
 #'   with neither `default` nor `required`, the study's value else the
 #'   parameter is left unset (the inner function's own default applies:
 #'   a rounding); with `required = TRUE`, the study's value else a stop.
-#'   `NULL`: tflspec's for its name (`population`, `by`, `group`), else the
+#'   `NULL`: tflspec's for its name (`by`, `group`), else the
 #'   template's own default only.  `FALSE`: none, for a parameter that
 #'   shares such a name and is not the study's (the listing's `by`, the
 #'   variables that divide it).
@@ -70,7 +70,10 @@
 #' @param of For `type = "levels"`: whose values they are.  A name of the
 #'   template's parameters first (the variable it names: `by_levels`, `of =
 #'   "by"`), else a variable's name (`params`, `of = "PARAMCD"`).
-#' @param choices For `type = "choice"`: the values it may take.
+#' @param choices For `type = "choice"`: the values it may take.  `"populations"`
+#'   marks the template's analysis set: the parameter that picks one of the
+#'   study's sets (`data.yml`'s populations) and fills the subjects row's
+#'   set; the report's set is that argument ([tfl_report_set()]).
 #' @param fields For `type = "list"`: a record's fields, `c("vars",
 #'   "label", "width")`; a named vector's are `c("name", "text")`.
 #' @param group The input form's group it is shown in: `"target"` (shown
@@ -265,23 +268,18 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     k("columns", "list", TRUE, fields = c("vars", "label", "width", "collapse_repeats")))
 })
 
-# A figure's data step keeping an analysis set's subjects: a semi join of
-# its dataset's records (data.yml's definition: dataset, where), so any
-# where works, whatever the figure's data has
-.tpl_population_step <- function(id, populations) {
-  # as a table's analysis data: an analysis set the study does not
-  # define stops (no figure of the wrong subjects)
+# A figure template's analysis set (its `population`, written on its
+# data: the report program joins the records to its subjects, A2): as a
+# table's analysis data, an analysis set the study does not define stops
+# (no figure of the wrong subjects)
+.tpl_population_check <- function(id, populations) {
   def <- Filter(function(p) identical(p$id, id), populations %||% list())
   if (!length(def)) {
     .ard_stop(sprintf("template: population %s is not in `populations` (data.yml: %s).",
                       id, paste(vapply(populations %||% list(), `[[`, "", "id"),
                                 collapse = ", ")))
   }
-  def <- def[[1L]]
-  w <- def$where
-  list(Filter(Negate(is.null), list(
-    step = "join", dataset = def$dataset %||% "ADSL",
-    where = if (!is.null(w)) as.character(w), by = "USUBJID", how = "semi")))
+  invisible(TRUE)
 }
 
 # A parameter of several lines (a heading) as the one text of a header cell:
@@ -290,13 +288,24 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tpl_lines <- function(x) if (length(x)) paste(x, collapse = "\n")
 
 # A parameter's study reference by its name, until each family drops it:
-# the analysis set is the report's (`common: population`), the treatment the study's
-# (a parameter's own `study =` wins).  (`by` and `group` are required with
-# no reference in the new design, canon 1.14; each family's batch drops the
-# fill, so this table is the last per-name rule.)  One reader reads them
-# and every other key: .tpl_study_read().
-.tpl_study_by_name <- c(population = "output.common.population", by = "settings.treatment",
-                        group = "settings.treatment")
+# the treatment the study's (a parameter's own `study =` wins).  (`by` and
+# `group` are required with no reference in the new design, canon 1.14;
+# each family's batch drops the fill, so this table is the last per-name
+# rule.)  One reader reads them and every other key: .tpl_study_read().
+# (The analysis set is no study reference: the template's set parameter,
+# `choices = "populations"`, is the report's set, .tpl_set_fill(), A2-T.)
+.tpl_study_by_name <- c(by = "settings.treatment", group = "settings.treatment")
+
+# A treatment argument the report must write: `by` / `group` required with
+# no default (a figure's group and km's by, canon 1.14).  The study's
+# settings.treatment does not fill it (it is the planner's suggestion,
+# canon 1.15): not written, it stops.  (A table template's `by` with a
+# declared default still reads settings.treatment until its family's
+# batch decides it -- A2-T.)
+.tpl_report_writes <- function(p) {
+  identical(unname(.tpl_study_by_name[p$name]), "settings.treatment") &&
+    isTRUE(p$required) && is.null(p$default)
+}
 
 # A parameter's type filled in: as declared, by its name, else from its
 # default (a company's template that says none: `guessed`, which
@@ -309,7 +318,8 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     p$study <- NULL
     p$no_study <- TRUE
   }
-  if (is.null(p$study) && !isTRUE(p$no_study) && p$name %in% names(.tpl_study_by_name)) {
+  if (is.null(p$study) && !isTRUE(p$no_study) && p$name %in% names(.tpl_study_by_name) &&
+      !.tpl_report_writes(p)) {
     p$study <- .tpl_study_by_name[[p$name]]
   }
   by_name <- .tpl_param_kinds[[p$name]]
@@ -337,7 +347,8 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 # function(args, context) returning list(ard = , data = , content = ): the
 # report's items, `content` a list of tfl_item().  `parts`: where each
 # parameter acts, list(ard = <names>, content = <names>), for a SPEC written
-# as `template: {name, ard:, content:}`; NULL: the template takes the two
+# as `template: {name, analysis:, content:}` (the `ard` part's key is
+# `analysis:`, .tpl_part_keys); NULL: the template takes the two
 # parts' names as written (every name in either).  `extends`: what its
 # reports extend when they write none (its set's value, canon 1.27; NULL: a
 # template not yet migrated, the old layer order); `extends_fixed`: the
@@ -816,7 +827,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
       out <- c(out, list(tfl_item(v, study[[i]], from = "defaults")))
     } else {
       out[[j]]$args <- if (k == "dots") .merge_dots(out[[j]]$args, study[[i]])
-                       else .merge_by_arg(out[[j]]$args, study[[i]])
+                       else .merge_by_arg(.drop_alternatives(v, out[[j]]$args, study[[i]]), study[[i]])
     }
   }
   out
@@ -1124,7 +1135,7 @@ tfl_templates <- function(source = NULL) {
   "an analysis data (`adsl_itt`, or one of the report's own): its subjects in each column")
 
 .tpl_hier_params <- list(
-  tfl_param("population", required = TRUE, doc = "the analysis set's id (SAF)"),
+  tfl_param("population", required = TRUE, choices = "populations", doc = "the analysis set's id (SAF)"),
   .tpl_subset_param(),
   tfl_param("hierarchy", required = TRUE, doc = "the levels, outer first"),
   tfl_param("data", "ADAE", doc = "the dataset of records"),
@@ -1353,8 +1364,9 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
   list(ard = ard, data = list(source = "ard", object = "ard"), content = content)
 }
 
-.tfl_template("hierarchical", kind = "table", layout = "hierarchical",
-              params = .tpl_hier_params, body = .tpl_hier_body)
+.tfl_template("hierarchical", ai = TRUE, kind = "table", layout = "hierarchical",
+              params = .tpl_hier_params, body = .tpl_hier_body,
+              label = "Counts by a hierarchy")
 
 # ae_soc_pt: treatment-emergent AEs by SOC and PT -- hierarchical's
 # parameters, its own defaults; FDA's serious and discontinuation tables
@@ -1410,7 +1422,7 @@ tpl_hierarchical <- function(ard, population, hierarchy, ..., codelists = NULL) 
 # ---- ae_pt_freq: PTs alone, by decreasing frequency (>= x%) -----------------
 
 .tpl_pt_params <- list(
-  tfl_param("population", required = TRUE, doc = "the analysis set's id (SAF)"),
+  tfl_param("population", required = TRUE, choices = "populations", doc = "the analysis set's id (SAF)"),
   .tpl_subset_param(),
   tfl_param("term", "AEDECOD", tier = "key", doc = "the term variable (the PT)"),
   tfl_param("by", "TRT01A", doc = "the column variable"),
@@ -1464,8 +1476,9 @@ names(.tpl_pt_params) <- vapply(.tpl_pt_params, `[[`, "", "name")
   out
 }
 
-.tfl_template("ae_pt_freq", kind = "table", layout = "hierarchical",
-              params = .tpl_pt_params, body = .tpl_pt_body)
+.tfl_template("ae_pt_freq", ai = TRUE, kind = "table", layout = "hierarchical",
+              params = .tpl_pt_params, body = .tpl_pt_body,
+              label = "Adverse events by preferred term, most frequent first")
 
 #' Adverse events by preferred term, most frequent first: the template `ae_pt_freq`
 #'
@@ -1494,7 +1507,7 @@ tpl_ae_pt_freq <- function(ard, population, ..., codelists = NULL) {
 # ---- ae_max_grade: SOC / PT by the maximum severity or grade -----------------
 
 .tpl_mg_params <- list(
-  tfl_param("population", required = TRUE, doc = "the analysis set's id (SAF)"),
+  tfl_param("population", required = TRUE, choices = "populations", doc = "the analysis set's id (SAF)"),
   .tpl_subset_param(),
   tfl_param("grade", "AESEV", tier = "key", doc = "the severity or grade variable (AESEV, AETOXGR)"),
   tfl_param("grade_levels", NULL,
@@ -1620,8 +1633,9 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   list(ard = ard, data = list(source = "ard", object = "ard"), content = content)
 }
 
-.tfl_template("ae_max_grade", kind = "table", layout = "hierarchical",
-              params = .tpl_mg_params, body = .tpl_mg_body)
+.tfl_template("ae_max_grade", ai = TRUE, kind = "table", layout = "hierarchical",
+              params = .tpl_mg_params, body = .tpl_mg_body,
+              label = "Adverse events by SOC and PT at the maximum severity or grade")
 
 #' Adverse events by SOC and PT at the maximum severity or grade: the template `ae_max_grade`
 #'
@@ -1678,7 +1692,7 @@ tpl_disposition <- function(ard, population, ..., codelists = NULL) {
   "titles by `page_heading`; unset: no page a value, one table, the parameter a row heading")
 
 .tpl_shift_params <- list(
-  tfl_param("population", required = TRUE, doc = "the analysis set's id (SAF)"),
+  tfl_param("population", required = TRUE, choices = "populations", doc = "the analysis set's id (SAF)"),
   .tpl_subset_param(),
   tfl_param("by", "TRT01A", doc = "the column variable"),
   tfl_param("data", "ADLB", doc = "the dataset of records"),
@@ -1927,11 +1941,13 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
        codelists = .tpl_shift_codelists(a, worst, ctx$codelists))
 }
 
-.tfl_template("shift", kind = "table", layout = "shift",
-              params = .tpl_shift_params, body = .tpl_shift_body)
+.tfl_template("shift", ai = TRUE, kind = "table", layout = "shift",
+              params = .tpl_shift_params, body = .tpl_shift_body,
+              label = "Shift table")
 
 # lab_shift: the normal range indicator at baseline by a visit's, on shift
-.tfl_template("lab_shift", kind = "table", layout = "shift",
+.tfl_template("lab_shift", ai = TRUE, kind = "table", layout = "shift",
+  label = "Laboratory normal range shift by visit",
   params = c(.tpl_shift_params[c("population", "subset")],
              list(tfl_param("visit", required = TRUE, doc = "the visit (AVISIT)"),
                   tfl_param("params", required = TRUE, doc = "the PARAMCD values"),
@@ -1994,7 +2010,8 @@ tpl_lab_shift <- function(ard, population, ..., codelists = NULL) {
 
 # ---- listing: one row a record, the layout ---------------------------------------
 
-.tfl_template("listing", kind = "listing", layout = "listing",
+.tfl_template("listing", ai = TRUE, kind = "listing", layout = "listing",
+  label = "Listing",
   params = list(
     tfl_param("data", required = TRUE, doc = "the dataset (ADAE)"),
     tfl_param("columns", required = TRUE,
@@ -2196,10 +2213,11 @@ tpl_listing <- function(x, ...) {
 }
 
 # ---- km_table: Kaplan-Meier estimates (median, rates by time), from the ARD -----
-# The ARD's survival analyses are the report's own (`ard:`, cardx's
+# The ARD's survival analyses are the report's own (`analysis:`, cardx's
 # ard_survival_survfit()): the template does ARD -> table only.
 
-.tfl_template("km_table", kind = "table", layout = "km_table",
+.tfl_template("km_table", ai = TRUE, kind = "table", layout = "km_table",
+  label = "Kaplan-Meier estimates (median and event-free probability by time)",
   params = list(
     tfl_param("by", "TRT01A", doc = "the column variable"),
     tfl_param("by_levels", NULL, doc = "its values in order; NULL: its code list's"),
@@ -2277,7 +2295,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
 .tpl_pc_params <- function() {
   p <- c(
     list(
-      tfl_param("population", required = TRUE, doc = "the analysis set's id (SAF)"),
+      tfl_param("population", required = TRUE, choices = "populations", doc = "the analysis set's id (SAF)"),
       .tpl_subset_param(),
       tfl_param("data", required = TRUE, unset = "stop", doc = "the BDS dataset (ADLB, ADVS, ADEG)"),
       tfl_param("params", NULL, unset = "step_off", doc = "the PARAMCD values, in the data's order; NULL: all"),
@@ -2490,8 +2508,9 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
 .tpl_pc_register <- function() {
   # (`extends`: its family's `[defaults]`, canon 1.27: the study's defaults are
   # laid under the template's items, and its references read them)
-  .tfl_template("param_change", kind = "table", layout = "summary",
-                params = .tpl_pc_params(), body = .tpl_pc_body, extends = "defaults")
+  .tfl_template("param_change", ai = TRUE, kind = "table", layout = "summary",
+                params = .tpl_pc_params(), body = .tpl_pc_body, extends = "defaults",
+                label = "Parameters' value and change by visit")
 }
 
 #' Parameters' value and change: a table plan from the template `param_change`
@@ -2602,7 +2621,8 @@ tpl_param_change <- function(ard, population, ..., codelists = NULL) {
       tfl_item("plan_row_group", list(mode = "value", collapse = as.list(names(keys)))))
 }
 
-.tfl_template("stat_block", kind = "table", layout = "stat_block",
+.tfl_template("stat_block", ai = TRUE, kind = "table", layout = "stat_block",
+  label = "Statistics by rows and columns",
   params = list(
     tfl_param("by", "TRT01A", doc = "the column key (the arms)"),
     tfl_param("by_levels", NULL, doc = "its values in order; NULL: its code list's"),
@@ -2651,9 +2671,10 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
   }
 }
 
-.tfl_template("orr", kind = "table", layout = "stat_block",
+.tfl_template("orr", ai = TRUE, kind = "table", layout = "stat_block",
+  label = "Objective response",
   params = list(
-    tfl_param("population", "ITT", doc = "the analysis set's id"),
+    tfl_param("population", "ITT", choices = "populations", doc = "the analysis set's id"),
     .tpl_subset_param(),
     tfl_param("by", "TRT01P", doc = "the column variable"),
     tfl_param("by_levels", NULL, doc = "its values in order; NULL: its code list's"),
@@ -2794,7 +2815,7 @@ tpl_orr <- function(ard, population = "ITT", ..., codelists = NULL) {
 .tpl_ae_overview_params <- function() c(
   list(
     tfl_param("population", required = TRUE,
-              doc = "the analysis set's id: the report's `common: population`"),
+              choices = "populations", doc = "the analysis set's id (SAF)"),
     .tpl_subset_param(),
     tfl_param("by", required = TRUE, study = FALSE, unset = "stop",
               doc = "the column variable (the arms); not a default and not the study's treatment"),
@@ -2819,7 +2840,8 @@ tpl_orr <- function(ard, population = "ITT", ..., codelists = NULL) {
 
 # (`extends`: its family's `[defaults]`, canon 1.27: the study's defaults are
 # laid under the template's items, and its references read them)
-.tpl_ae_overview_register <- function() .tfl_template("ae_overview", kind = "table", layout = "summary",
+.tpl_ae_overview_register <- function() .tfl_template("ae_overview", ai = TRUE, kind = "table", layout = "summary",
+  label = "Overview of adverse events",
   params = .tpl_ae_overview_params(), extends = "defaults",
   body = function(a, ctx) {
     tn <- ctx$template$name %||% "ae_overview"
