@@ -345,7 +345,7 @@
   a <- .ai_example_assumptions()
   where <- c(populations = "spec/data.yml populations", datasets = "spec/data.yml datasets",
              variables = "content", codelists = "codelists", tables = "content",
-             analyses = "ard.analyses", listing_cols = "content", listings = "data",
+             analyses = "analysis.analyses", listing_cols = "content", listings = "data",
              data = "data")
   rows <- lapply(seq_len(nrow(a)), function(i) {
     r <- list(output_id = if (nzchar(a$output_id[i])) a$output_id[i],
@@ -389,6 +389,7 @@
     "What each function's arguments take is `03_spec_schema.yml`.",
     "",
     blk("study.yml",
+        sprintf("spec_version: %d                # the SPEC's form (kept as written)", .spec_version),
         "study_id: XYZ-001              # the study's id, as the TOC writes it",
         "title: A study title",
         "settings:",
@@ -431,7 +432,7 @@
         "common:                        # what several steps of the report read",
         "  population: SAF",
         "extends: [defaults]            # the study's defaults under this report",
-        "ard:                           # the report's part of the study ARD",
+        "analysis:                      # the report's analyses: its part of the study ARD",
         "  analyses:",
         "    - id: AGE",
         "      method: continuous       # continuous | categorical | hierarchical | ...",
@@ -502,7 +503,7 @@
     blk("spec/_assumptions.yml",
         "# one item for everything decided without being told",
         "- output_id: T-1",
-        "  where: ard.analyses",
+        "  where: analysis.analyses",
         "  item: arm",
         "  assumption: \"Treatment variable for the columns: TRT01A (actual), because the analysis set is the safety set (SAF)\"",
         "  value: TRT01A",

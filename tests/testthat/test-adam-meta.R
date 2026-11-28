@@ -123,7 +123,7 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
   if (!is.null(levels)) {
     st <- yaml::read_yaml(file.path(d, "study.yml"))
     st$settings$adam_levels <- levels
-    yaml::write_yaml(st, file.path(d, "study.yml"))
+    write_study_yml(d, st)
   }
   cat("adam_meta:",
       "  variables: [{dataset: ADSL, variable: SEX, codelist: CL.SEX}]",
@@ -133,7 +133,7 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
   writeLines(c("id: T-AM", "kind: table", "common: {population: SAF}", "extends: none",
-               "ard:", "  analyses:", "    - id: A1", "      method: categorical",
+               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AM.yml"))
@@ -235,7 +235,7 @@ test_that("a data whose filter keeps one level of an adam_meta column has that l
   d <- amt_run_study()
   writeLines(c("id: T-AN", "kind: table", "common: {population: SAF}", "extends: none",
                "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
-               "ard:", "  analyses:", "    - id: A1", "      method: categorical",
+               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      data: adsl_f", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AN.yml"))
@@ -268,7 +268,8 @@ test_that("a data whose filter keeps one level of an adam_meta column has that l
              file.path(d, "spec", "outputs", "T-AN.yml"))
   code <- tfl_ard_code(tfl_read_study_spec(d), "T-AN", save = FALSE)
   expect_false(any(grepl("intersect(adam_codes", code, fixed = TRUE)))
-  expect_true(any(grepl('cl_sex[c("F")]', code, fixed = TRUE)))
+  # (the ARD program's list is codes only: narrowed by its values)
+  expect_true(any(grepl('intersect(cl_sex, c("F"))', code, fixed = TRUE)))
 })
 
 test_that("adam_meta's columns count as listed for the analysis's dataset and ADSL", {
@@ -299,7 +300,7 @@ test_that("tfl_check_spec() warns of a study code list named like an ADaM column
   # under adam_levels: none, nothing
   st <- yaml::read_yaml(file.path(d, "study.yml"))
   st$settings$adam_levels <- "none"
-  yaml::write_yaml(st, file.path(d, "study.yml"))
+  write_study_yml(d, st)
   p <- suppressMessages(tfl_check_spec(d))
   expect_identical(sum(p$part %in% "study"), 0L)
 })

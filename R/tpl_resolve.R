@@ -30,6 +30,15 @@
 #' data, and replaces the template's row of its id.  The result is a plain
 #' code SPEC, as [tfl_read_output()] reads one.
 #'
+#' The template's `page:` holds the page's defaults; the report's `page:`
+#' changes only what it writes: a call's arguments (`rtf_page`, ...) and
+#' `tokens` name by name, a band's lines by number (and the blocks `first`
+#' and `last`), a line's cells one by one.  An unnamed sequence of lines
+#' replaces the band's numbered lines.  `!unset` stays in the page, to drop
+#' that cell, line, block or band when the page is resolved over the page
+#' settings ([tfl_resolve_output()]); [tfl_page_origins()] says which layer
+#' gave each field.
+#'
 #' A report's value replaces the default, but for an argument of a map type
 #' whose default is the series' (`!series K`, such as `formats`): the
 #' report's map is put over the series' map name by name.  A name the report
@@ -191,6 +200,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
 
+  # (a header's cells the report gives, col_header: their {name}s of the
+  # template's arguments filled, as the written-out default's span: "{by}")
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+    env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
+  }
+  .tr_header_cells(env, defs, given, template, who)
   args_env <- env
   env <- .tr_derive(tpl$derive, env, defs$name, template, origins)
   .tr_check(tpl$check, env, defs$name, origins, template, who)
@@ -258,8 +273,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a variable's heading under `variable`, as every path writes it)
   content <- .tr_labels_args(content)
   if (is.list(report$content)) content <- c(content, report$content)
-  page <- .tr_fill(tpl$page %||% list(), env)
-  for (k in names(report$page)) page[k] <- list(report$page[[k]])
+  # the page: the template's `page:` (the defaults) under the report's,
+  # which changes only what it writes (.page_over(): a call's arguments by
+  # name, a band's lines by number, a line's cells); `!unset` stays a marker
+  # for the final resolve over the page settings (.page_resolve())
+  tpl_page <- .tr_fill(tpl$page %||% list(), env)
+  page <- .page_over(tpl_page %||% list(), report$page)
   # the style: the report's, else the template's; `!unset` (a study's
   # `settings.style: !unset` read by the template's `!study`) is no style,
   # so the report gets the study's default as a report without one does
@@ -272,14 +291,16 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
             common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
             extends = report$extends %||% tpl$extends, style = style,
             figure = tpl$figure, data = rows,
-            ard = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
-                                       list(analyses = items)),
+            analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
+                                            list(analyses = items)),
             codelists = report$codelists, content = content, page = page)
   y <- y[!vapply(y, is.null, NA)]
   out <- .output_from_list(y)
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   attr(out, "origins") <- origins
+  # (the template's page layer, for tfl_page_origins())
+  attr(out, "page_template") <- tpl_page
   out
 }
 
@@ -450,12 +471,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # The study as a list: a list as given, study.yml, or a folder that holds
 # it.  Read from a file or a folder, it has attribute "study_dir" (the
-# study folder: the series are read from its copies).  A study.yml with
-# series_settings: stops (.series_settings_gone()).
+# study folder: the series are read from its copies).  Its old forms stop
+# (.study_yml_form_check()).
 .tr_study <- function(study, who) {
   if (is.null(study)) return(study)
   if (is.list(study)) {
-    .series_settings_gone(study, attr(study, "study_dir"))
+    .study_yml_form_check(study, attr(study, "study_dir"))
     return(study)
   }
   if (!is.character(study) || length(study) != 1L) {
@@ -466,7 +487,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   sd <- normalizePath(if (is_dir) study else dirname(study), winslash = "/", mustWork = FALSE)
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
-  .series_settings_gone(out, sd)
+  .study_yml_form_check(out, sd, f)
   structure(out, study_dir = sd)
 }
 
@@ -551,6 +572,36 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   stop(who, ": ", template, "'s ", p, " is a list (", type, "); the report gives ", why,
        ". Leave ", p, " out for the template's default, or write !unset for none.",
        call. = FALSE)
+}
+
+# The type of a header's cells (col_header): the tables sheet's col_header
+# columns, plan_col_header(header = )
+.tr_header_cells_type <- "rows<line, cols, span, text>"
+
+# A header's cells the report gives: each a map of line, cols, span and
+# text, with a line and cols.  The old row form of tflspec_summary's
+# col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
+# saying how a cell is written (canon 11-28: no alias for the old shape)
+.tr_header_cells <- function(env, defs, given, template, who) {
+  ok <- c("line", "cols", "span", "text")
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+    v <- env[[p]]
+    if (is.null(v) || is.object(v)) next
+    rows <- if (is.list(v) && is.null(names(v))) v else list(v)
+    keys <- unique(unlist(lapply(rows, function(r) if (is.list(r)) names(r) else NA_character_)))
+    bad <- setdiff(keys, ok)
+    miss <- !all(vapply(rows, function(r) is.list(r) && all(c("line", "cols") %in% names(r)), NA))
+    if (!length(bad) && !miss) next
+    stop(who, ": ", template, "'s ", p, " is the header's cells, one row a cell (",
+         paste(ok, collapse = ", "), "; a line and cols in each), as the tables sheet's col_header",
+         if (length(bad)) paste0("; not a cell's key: ", paste(bad[!is.na(bad)], collapse = ", ")),
+         if (any(c("row_label", ".values") %in% bad))
+           paste0(". The old row form ({row_label: , .values: }) is gone: write each cell as a row,",
+                  " {line: \"1\", cols: row_label, text: \"\"} and",
+                  " {line: \"1\", cols: .values, text: \"{col}\"}"),
+         ".", call. = FALSE)
+  }
+  invisible()
 }
 
 # A map as read (a named list, not a tagged value); an empty list is one too
