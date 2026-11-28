@@ -305,6 +305,53 @@
 
 # ---- a report ----------------------------------------------------------------
 
+# The keys an analysis item takes (coordinator rule 11-29, #924): its own
+# (.yaml_known_keys$analysis) and the arguments of its method's function,
+# which reach the ARD program as its args (.analysis_keys_carried()) -- the
+# schema's arguments (tfl_schema()), else the installed function's formals.
+# A name of both is the analysis's own: the argument is written in `args:`
+# (ard_categorical_ci's `method`).  list(keys, any, fn): `fn` the function
+# (NA: the method names none, a keyword such as `custom`); `any` TRUE when
+# the function takes any other key -- its `...` (the schema's `dots` of
+# style named, or a `...` formal) -- or when it cannot be found (its own
+# check says so: the ARD sheets' validator, the program)
+.analysis_item_keys <- function(method) {
+  own <- .yaml_known_keys$analysis
+  none <- list(keys = own, any = FALSE, fn = NA_character_)
+  m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
+  if (!nzchar(m)) return(none)
+  km <- tfl_ard_methods()
+  k <- .method_key(m, km)
+  fn <- if (is.na(k)) m else km$call[k]
+  if (is.na(fn) || !nzchar(fn) || startsWith(fn, "(")) return(none)
+  ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  if (length(ent$args)) {
+    dots <- ent$dots
+    return(list(keys = unique(c(own, names(ent$args),
+                                if (identical(dots$style, "positional")) dots$key)),
+                any = identical(dots$style, "named"), fn = fn))
+  }
+  f <- .method_fun(m)
+  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn))
+  fm <- names(formals(f))
+  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm, fn = fn)
+}
+
+# An analysis item's keys where its function takes any key (`ak`,
+# .analysis_item_keys()): none stops; one a typo away from a key or an
+# argument (`stat_lable`) is warned of, with the name it is close to
+.analysis_keys_near_warn <- function(a, ak, file, path) {
+  pre <- paste0(paste(path, collapse = ": "), ": ")
+  keys <- names(a)[nzchar(names(a))]
+  for (k in setdiff(keys, ak$keys)) {
+    near <- .near_name(k, ak$keys)
+    if (is.na(near)) next
+    warning(sprintf(paste0("%s: `%s%s`: a typo? did you mean `%s%s:`? It is given to %s as its ",
+                           "argument `%s`."), file, pre, k, pre, near, ak$fn, k), call. = FALSE)
+  }
+  invisible()
+}
+
 # The names a figure's `plot:` holds: the designer's figure-wide settings
 # (.fig_plot_fields()) and the ones a template reads from it
 .plot_setting_names <- function() {
@@ -343,9 +390,15 @@
     p <- rbind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
-      if (named(a)) {
-        p <- rbind(p, .spec_keys_find(a, "analysis", file, c("analysis", "analyses", a$id %||% "?"),
-                                      ok = .yaml_known_keys$analysis, label = "an analysis"))
+      if (!named(a)) next
+      ak <- .analysis_item_keys(a[["method"]])
+      path <- c("analysis", "analyses", a[["id"]] %||% "?")
+      if (ak$any) {
+        .analysis_keys_near_warn(a, ak, file, path)
+      } else {
+        p <- rbind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
+                                      label = if (is.na(ak$fn)) "an analysis" else
+                                        sprintf("an analysis of %s", ak$fn)))
       }
     }
   }
