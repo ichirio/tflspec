@@ -88,7 +88,7 @@ test_that("tflspec_listing resolves: no analysis, the rows' add and arrange, one
   expect_length(r0$ard$analysis_data[[2L]]$add, 0L)
   # empty_text "" or unset: no plan_empty
   expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = "")))
-  expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = NULL)))
+  expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = tfl_unset())))
 })
 
 test_that("tflspec_listing: by divides the listing, by page or by block", {
@@ -207,7 +207,7 @@ lstb_style <- function(study, name = "tflspec_v1/tflspec_listing", report_style 
 lstb_folder <- function(root, name, settings) {
   st <- file.path(root, name)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c(paste0("study_id: ", name), "settings:", settings), file.path(st, "study.yml"))
+  write_study_yml(st, c(paste0("study_id: ", name), "settings:", settings))
   invisible(tfl_copy_templates(st, "tflspec_v1/tflspec_listing"))
   st
 }
