@@ -33,8 +33,10 @@ b1_folder <- function(env = parent.frame(), na = TRUE, defaults = b1_defaults) {
   }
   haven::write_xpt(sl, file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "B1-01"))
-  # (the study's default configuration, `standard`, which tfl_ai_study_init() names, empty)
-  writeLines(c(defaults, "styles:", "  standard:", "    page: {}"), file.path(d, "spec", "defaults.yml"))
+  # (the study's default configuration, `standard`, which tfl_ai_study_init() names, empty;
+  # `defaults`, the content step's default cards, under `content: defaults:`)
+  writeLines(c("content:", "  defaults:", paste0("  ", defaults[-1L]), "styles:", "  standard:", "    page: {}"),
+             file.path(d, "spec", "defaults.yml"))
   d
 }
 b1_run <- function(d, o) {
@@ -454,7 +456,7 @@ test_that("style: demog follows settings.style, stf_t02_demog is fixed; a built-
   expect_identical(tflspec:::.tpl_registry$stf_t02_demog$params$style$default, "stf_t02")
   expect_null(tflspec:::.tpl_registry$stf_t02_demog$params$style$study)
   # a name nobody has stops, naming the sets there are
-  expect_error(size(b1_out("demog", c(a, list(style = "nope")))), "no style \"nope\".*stf_t02")
+  expect_error(size(b1_out("demog", c(a, list(style = "nope")))), "no set \"nope\".*stf_t02")
   # .tpl_style_set(): the study's
   expect_identical(tflspec:::.tpl_style_set("compact", s)$content[[1L]]$args$font_size_half_points, 14L)
   expect_length(tflspec:::.tpl_style_set("tfl_standard", s)$content, 0L)

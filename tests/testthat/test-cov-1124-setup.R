@@ -84,20 +84,25 @@ test_that("a copy of a retired template whose source is gone: the stop says it w
 
 # ---- defaults.yml written over: the study's other blocks kept ---------------------------
 
-test_that("defaults.yml written over keeps the study's other blocks, by the styles", {
-  old <- c("# the code lists", "codelists:", "  SEX: [F, M]", "# the styles",
-           "styles:", "  tfl_standard: {}", "# the options", "options:", "  digits: 1")
-  new <- c("content:", "  - table_plan: {}", "styles:", "  tfl_standard: {}")
+test_that("defaults.yml written over keeps the study's whole-study blocks, before the step blocks", {
+  old <- c("# the code lists", "codelists:", "  SEX: [F, M]", "# the page",
+           "page:", "  defaults: {}", "# the options", "options:", "  rtfreporter.font_size_half_points: 16")
+  new <- c("content:", "  defaults:", "    - table_plan: {}", "page:", "  defaults: {}")
   expect_identical(.defaults_keep_blocks(new, old),
-                   c("content:", "  - table_plan: {}", "# the code lists", "codelists:", "  SEX: [F, M]",
-                     "styles:", "  tfl_standard: {}", "# the options", "options:", "  digits: 1"))
+                   c("# the code lists", "codelists:", "  SEX: [F, M]", "# the options", "options:",
+                     "  rtfreporter.font_size_half_points: 16", new))
+  # (a step block of the old file is the writer's: not kept)
+  expect_identical(.defaults_keep_blocks(c("page:", "  defaults: {}"),
+                                         c("content:", "  defaults: []", "codelists:", "  SEX: [F]")),
+                   c("codelists:", "  SEX: [F]", "page:", "  defaults: {}"))
 })
 
-test_that("defaults.yml with no styles: the kept blocks at the end", {
-  old <- c("adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial")
-  new <- c("content:", "  - table_plan: {}")
+test_that("defaults.yml with no step block: the kept blocks at the end", {
+  old <- c("adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial", "ard_statistics:", "  n: N")
+  new <- c("force:", "  content: []")
   expect_identical(.defaults_keep_blocks(new, old),
-                   c(new, "adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial"))
+                   c(new, "adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial", "ard_statistics:",
+                     "  n: N"))
   # (a key the writer writes is its, not kept twice)
   expect_identical(.defaults_keep_blocks(c("codelists:", "  SEX: [M]"), c("codelists:", "  SEX: [F]")),
                    c("codelists:", "  SEX: [M]"))
@@ -107,12 +112,14 @@ test_that("tfl_write_study_part() over the study's defaults.yml keeps its code l
   st <- withr_tempdir()
   dir.create(file.path(st, "spec"))
   writeLines(c("spec_version: 2", "study_id: STUDY-D"), file.path(st, "study.yml"))
-  writeLines(c("content:", "  - table_plan: {}", "# the study's own", "options:", "  digits: 2"),
+  writeLines(c("content:", "  defaults:", "    - table_plan: {}", "# the study's own", "options:",
+               "  rtfreporter.font_size_half_points: 16"),
              file.path(st, "spec", "defaults.yml"))
   s <- tfl_read_study_spec(st)
   p <- tfl_write_study_part(s, "defaults")
   got <- readLines(p)
-  expect_true(all(c("# the study's own", "options:", "  digits: 2") %in% got))
+  expect_true(all(c("# the study's own", "options:", "  rtfreporter.font_size_half_points: 16") %in% got))
+  expect_lt(match("options:", got), match("content:", got))
 })
 
 # ---- a template reads a report's own value -------------------------------------------

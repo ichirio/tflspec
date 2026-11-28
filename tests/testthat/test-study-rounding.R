@@ -83,23 +83,23 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   expect_match(conditionMessage(e), paste(
     "      force:", "        content:", "          - plan_digits:", "              rounding: r", sep = "\n"),
     fixed = TRUE)
-  # a plan_digits(rounding = ) card in defaults.yml's content
-  d2 <- sr_dir(c("content:", "  - plan_digits: {rounding: sas}"))
+  # a plan_digits(rounding = ) card in defaults.yml's content step
+  d2 <- sr_dir()
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  x <- readLines(file.path(d2, "defaults.yml"))
-  x <- x[-(grep("^content:", x)[2L])]
-  writeLines(x, file.path(d2, "defaults.yml"))
+  writeLines(c("content:", "  defaults:", "    - plan_digits: {rounding: sas}"), file.path(d2, "defaults.yml"))
   e <- tryCatch(tfl_read_study_spec(d2), error = function(e) e)
   expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "spec/defaults.yml `content:`", fixed = TRUE)
+  expect_match(conditionMessage(e), "spec/defaults.yml `content: defaults:`", fixed = TRUE)
   expect_match(conditionMessage(e), "force:\n    content:\n      - plan_digits:\n          rounding: sas",
                fixed = TRUE)
-  # ... and in a style set's content
-  d3 <- sr_dir(c("styles:", "  house:", "    content:", "      - plan_digits: {rounding: r, AGE: 1}"))
+  # ... and in a set of the content step
+  d3 <- sr_dir()
   on.exit(unlink(d3, recursive = TRUE), add = TRUE)
+  writeLines(c("content:", "  styles:", "    house:", "      - plan_digits: {rounding: r, AGE: 1}"),
+             file.path(d3, "defaults.yml"))
   e <- tryCatch(tfl_read_study_spec(d3), error = function(e) e)
   expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "`styles: house: content:`", fixed = TRUE)
+  expect_match(conditionMessage(e), "`content: styles: house:`", fixed = TRUE)
   # both are in the old forms' list the spec_version stop gives
   expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
 })

@@ -4,7 +4,8 @@
 
 # A study (ADAE and ADSL as xpt) with one listing report, `content` its items
 # (YAML text lines); `defaults` / `style` the study's layers' content lines
-# (`style`: a style set `paged` of defaults.yml's styles:, the report's style).
+# (`style`: the content step's set `paged`, with an empty page set of that
+# name in defaults.yml's styles:, the report's style).
 .lp_study <- function(content, defaults = NULL, style = NULL, extra = NULL,
                       extends = "none") {
   d <- tempfile("lp")
@@ -18,16 +19,21 @@
   if (length(defaults)) {
     f <- file.path(sp, "defaults.yml")
     y <- readLines(f, warn = FALSE)
-    at <- grep("^content:", y)
-    # (the study's defaults may have a content: already)
-    y <- if (length(at)) append(y, defaults, after = at[1L]) else c(y, "content:", defaults)
+    at <- grep("^  defaults:", y)[1L]
+    # (the content step's default: the study's defaults.yml has one already)
+    y <- append(y, paste0("  ", defaults), after = at)
     writeLines(y, f)
   }
   ext <- paste0("extends: ", extends)
   if (length(style)) {
     f <- file.path(sp, "defaults.yml")
     y <- readLines(f, warn = FALSE)
-    y <- append(y, c("  paged:", "    content:", paste0("    ", style)), after = grep("^styles:", y)[1L])
+    # (a set of the content step, after the step's default)
+    end <- grep("^[^ ]", y)
+    end <- end[end > grep("^content:", y)[1L]][1L] - 1L
+    y <- append(y, c("  styles:", "    paged:", paste0("    ", style)), after = end)
+    # (and its page set, which the report's page says nothing of: an empty one)
+    y <- append(y, "  paged: {}", after = grep("^styles:", y)[1L])
     writeLines(y, f)
     ext <- c(ext, "style: paged")
   }
@@ -105,15 +111,14 @@ test_that("a report's own page size wins: one item, its rows", {
   expect_lte(b$pages, ceiling(455 / 14))
 })
 
-test_that("a style's or the study's defaults' page size does not reach a listing: its own default", {
+test_that("a set's page size reaches a listing (its verbs fit one); the study's defaults' does not", {
   skip_lp()
-  # (a page configuration's content is a table's, as the defaults' is: a
-  # listing takes its page only, so the listing's own default is; a pattern,
-  # whose content a listing took, is an old form: canon 11-12 :380)
+  # (a set's content applies to every kind its verbs fit, listings too:
+  # canon 11-28 CANON-1; the content step's default is a table's)
   d <- .lp_study(.lp_cols, style = "  - plan_paginate_rows: {max_rows: 35}")
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   expect_identical(.lp_fns(.lp_resolved(d)), c("plan_listing", "plan_paginate_rows"))
-  expect_identical(.lp_rows(d)[2L], "22")
+  expect_identical(.lp_rows(d)[2L], "35")
   d2 <- .lp_study(.lp_cols, defaults = "  - plan_paginate_rows: {max_rows: 40}",
                   extends = "[defaults]")
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)

@@ -183,8 +183,8 @@ tfl_study_rounding <- function(study, value) {
 
 # ---- the old forms of the rounding -------------------------------------------
 
-# A study's content layer (spec/defaults.yml `content:`, a style set's
-# `content:`): a plan_digits(rounding = ) card there is an old form (canon
+# A study's content layer (spec/defaults.yml `content: defaults:`, a set
+# of `content: styles:`): a plan_digits(rounding = ) card there is an old form (canon
 # 11-10 :369, :378) and stops.  `from`: the layer ("defaults", "style:<name>").
 .layer_rounding_gone <- function(items, from) {
   if (inherits(items, "tfl_r")) return(invisible())
@@ -193,8 +193,8 @@ tfl_study_rounding <- function(study, value) {
         !is.null(it$args$rounding)) {
       r <- it$args$rounding
       r <- if (is.character(r) && length(r) == 1L && r %in% c("sas", "r")) r else "sas"
-      where <- if (identical(from, "defaults")) "spec/defaults.yml `content:`" else
-        sprintf("spec/defaults.yml `styles: %s: content:`", sub("^style:", "", from))
+      where <- if (identical(from, "defaults")) "spec/defaults.yml `content: defaults:`" else
+        sprintf("spec/defaults.yml `content: styles: %s:`", sub("^style:", "", from))
       .old_form_stop("content_rounding", where,
                      instead = .force_instead(r, "and take `rounding` out of the card"),
                      more = .force_yaml(r))

@@ -10,8 +10,11 @@
 #' `spec/ard_definition.json` (or `spec/ard_spec.xlsx`),
 #' `spec/listing_figure_spec.xlsx`, `spec/figures/<id>.yml` -- and writes
 #' the YAML spec to `to`: `study.yml`, `spec/data.yml`, `spec/defaults.yml`
-#' (a sheets' `@<name>` is a page configuration there, `styles: <name>:`;
-#' one that names none stops; the `study` sheet's `rounding` is the study's
+#' (the default rows of the page sheets are the study's default page set,
+#' complete, `styles: <name>:`, and study.yml `settings: style`; a sheets'
+#' `@<name>` is a page set there too, `styles: <name>:`; one that names
+#' none stops; the default tables' rows are `content: defaults:`; the
+#' `study` sheet's `rounding` is the study's
 #' force, `force: {content: [{plan_digits: {rounding: sas}}]}`), `spec/toc.yml` and one
 #' `spec/outputs/<id>.yml` a report.  Loose files (a table and a report
 #' workbook alone) convert too: `from` may be a folder holding them.
@@ -291,7 +294,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
         # normalize_ard()): once, for all of them
         # (unless the defaults say their own, with arguments)
         has_nz <- any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))
-        defaults$content <- .items_to_list(c(if (!has_nz) list(tfl_item("normalize_ard", list())), items))
+        defaults$content <- list(defaults = .items_to_list(c(
+          if (!has_nz) list(tfl_item("normalize_ard", list())), items)))
       }
     } else if (any(vapply(c("tables", "variables", "cells", "layout", "columns", "style", "col_header", "cell_styles"),
                         function(s) nrow(scope(sp[[s]], NA)) > 0L, NA))) {

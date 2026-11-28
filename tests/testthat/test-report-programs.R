@@ -226,3 +226,33 @@ test_that("the makers say what is wrong with their arguments", {
   expect_error(tfl_ard_program(sp, c("T1", "T2")), "`output_id` is one output")
   expect_error(tfl_ard_program(sp, "T9"), "No analyses for T9")
 })
+
+test_that("the sample studies' spec/defaults.yml: the running header and footer in page: defaults:, every set's page as the frozen study's", {
+  # (canon 11-29, the page sets row: the sample studies' header and footer lines moved by
+  # hand from each page set into `page: defaults:`, over every set; the
+  # frozen study, in/<study>.rds, has them in each set: the pages a report
+  # takes are the same, and so is the setup code, the header_<name> and
+  # footer_<name> objects)
+  for (study in c("sample", "sample-company")) {
+    x <- prog_fx_inputs(study)
+    y <- tfl_read_study_spec(prog_fx("study", study))
+    expect_true(length(y$defaults$page$header$first) > 0L, info = study)
+    expect_length(y$styles$standard$page, 0L)
+    by_name <- function(p) p[order(names(p))]
+    for (nm in unique(c(names(x$study$styles), tflspec:::.style_default_name(x$study)))) {
+      expect_identical(by_name(tflspec:::.tpl_style_set(nm, y)$page),
+                       by_name(tflspec:::.tpl_style_set(nm, x$study)$page), info = paste(study, nm))
+    }
+    expect_identical(tflspec:::.study_setup_code(y), tflspec:::.study_setup_code(x$study), info = study)
+    # (every report's program made from the spec as read is the frozen one's)
+    x2 <- x
+    x2$study <- y
+    for (id in names(x$reports)) {
+      expect_identical(prog_fx_report(x2, id), prog_fx_report(x, id), label = paste(study, id))
+    }
+    # (a listing on the series's tfl_small keeps the study's header)
+    small <- tflspec:::.tpl_style_set("tfl_small", y)$page
+    expect_identical(small$header$first[["1"]]$left, "Sample Pharma (tflplanner sample)", info = study)
+    expect_identical(small$rtf_style$font_size_half_points, 14L, info = study)
+  }
+})

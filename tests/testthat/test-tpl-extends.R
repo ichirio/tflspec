@@ -17,14 +17,16 @@ te_study <- function(defaults, settings = list()) {
 te_layers <- function(settings = list()) {
   te_study(c(
     "content:",
-    "  - plan_style: {font: D, header_bold: true, border_header: {fn: rtf_border, args: {top: true}}}",
-    "  - plan_stub: {name: Dstub, before: true, heading: Study heading}",
-    "  - plan_blanks: {where: between_groups, first: true, last: true}",
-    "  - plan_paginate_rows: {max_rows: 40}",
+    "  defaults:",
+    "    - plan_style: {font: D, header_bold: true, border_header: {fn: rtf_border, args: {top: true}}}",
+    "    - plan_stub: {name: Dstub, before: true, heading: Study heading}",
+    "    - plan_blanks: {where: between_groups, first: true, last: true}",
+    "    - plan_paginate_rows: {max_rows: 40}",
+    "  styles:",
+    "    compact:",
+    "      - plan_style: {font: S, header_align: center}",
     "styles:",
-    "  compact:",
-    "    content:",
-    "      - plan_style: {font: S, header_align: center}"),
+    "  compact: {}"),
     settings = settings)
 }
 
@@ -168,19 +170,21 @@ test_that("T4: one rule -- a reference wins, the study's argument does not reach
 test_that("T5: the range -- the style set over the defaults, !unset, no value", {
   s <- te_study(c(
     "content:",
-    "  - plan_stub: {name: Dstub}",
-    "  - plan_paginate_rows: {max_rows: 40}",
-    "styles:",
-    "  compact:",
-    "    content:",
+    "  defaults:",
+    "    - plan_stub: {name: Dstub}",
+    "    - plan_paginate_rows: {max_rows: 40}",
+    "  styles:",
+    "    compact:",
     "      - plan_stub: {name: Sstub}",
-    "  px:",
-    "    content:",
+    "    px:",
     "      - plan_stub: {name: Pstub}",
-    "  pu:",
-    "    content:",
+    "    pu:",
     "      - plan_paginate_rows:",
-    "          max_rows: !unset"))
+    "          max_rows: !unset",
+    "styles:",
+    "  compact: {}",
+    "  px: {}",
+    "  pu: {}"))
   o <- te_demog(style = "px")
   rt <- tfl_template_routes(o, s)
   expect_identical(rt$value[rt$param == "stub_name"], "Pstub")
@@ -200,8 +204,9 @@ test_that("T5: the range -- the style set over the defaults, !unset, no value", 
   expect_null(te_item(ro, "plan_cells")$args$categorical)
   # no report: the defaults and the settings.style set
   expect_identical(tfl_study_value(s, "plan_stub.name")$value, "Dstub")
-  s2 <- te_study(readLines(textConnection(c("content:", "  - plan_stub: {name: Dstub}", "styles:",
-                                            "  compact:", "    content:", "      - plan_stub: {name: Sstub}"))),
+  s2 <- te_study(readLines(textConnection(c("content:", "  defaults:", "    - plan_stub: {name: Dstub}",
+                                            "  styles:", "    compact:", "      - plan_stub: {name: Sstub}",
+                                            "styles:", "  compact: {}"))),
                  settings = list(style = "compact"))
   expect_identical(tfl_study_value(s2, "plan_stub.name")[c("value", "from")],
                    list(value = "Sstub", from = "style:compact"))

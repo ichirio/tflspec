@@ -3,9 +3,10 @@
 #
 #   study.yml                 the study: id, title ..., keys, setup
 #   spec/data.yml             datasets, populations (the data catalog)
-#   spec/defaults.yml         what every report starts from (a report's shape),
-#                             and the study's styles: the look a report picks
-#                             (`styles: {compact: {content, page}}`, `style:`)
+#   spec/defaults.yml         the whole study's things (codelists, force ...),
+#                             then a block a step (data, content, page): what
+#                             every report starts from (`defaults:`) and the
+#                             named sets a report picks (`styles:`, `style:`)
 #   spec/toc.yml              the reports in order
 #   spec/outputs/**/*.yml     one report a file (or several, `outputs:`)
 #   spec/series/<series>/     the study's copy of a series and of the templates
@@ -41,8 +42,8 @@
 #' another value, or its `!unset`, is warned of and takes the forced value
 #' ([tfl_resolve_output()]).  Any other step or card under `force:` stops;
 #' so do the old places of the rounding, study.yml's `settings: rounding`
-#' and a `plan_digits: {rounding: }` card in `defaults.yml`'s `content:` or a
-#' style set's.
+#' and a `plan_digits: {rounding: }` card in `defaults.yml`'s `content:
+#' defaults:` or a set of its `content: styles:`.
 #'
 #' `spec/defaults.yml` holds the study's code lists and its ADaM metadata,
 #' two things kept apart:
@@ -77,30 +78,88 @@
 #'   ([tfl_study_setup_code()]); a value that reads as yes or no in YAML (`Y`,
 #'   `N`) is written in quotes.
 #'
+#' `spec/defaults.yml` is written by step (canon 11-28 CANON-1, 11-29).
+#' First what the whole study has: `codelists:`, `adam_meta:`,
+#' `figure_style:`, `options:` (rtfreporter's and tflspec's options by
+#' name, `rtfreporter.*`, `tflspec.*`), `force:` and `ard_statistics:`.
+#' Then the study's page sets, `styles:`, each complete (`<name>: page:`:
+#' every page setting and the fixed lines of the bands; copy one of
+#' [tfl_styles()] and change it): study.yml's `settings: style` picks the
+#' study's, a report's `style:` another.  Then a block a step: `data:` and
+#' `content:`, each the study's default for that step (`defaults:`) and
+#' its named sets (`styles:`, by name), a set only what differs from the
+#' step's default; `page:`, only what the study changes over every page
+#' set (`defaults:`, a footer line, a header line ...; `!unset` takes one
+#' away):
+#'
+#' ```yaml
+#' styles:
+#'   standard:                  # the study's page set, complete
+#'     page:
+#'       rtf_tables: {auto_section: true}
+#'       header:
+#'         first:
+#'           - {left: "{COMPANY}", right: "Page {PAGE} of {TOTAL_PAGES}"}
+#'           - {center: "{OUTPUT_TITLE}"}
+#' content:
+#'   defaults:                  # what every table starts from
+#'     - normalize_ard: {}
+#'   styles:
+#'     standard:                # the table look that goes with the set
+#'       - plan_style: {font_size_half_points: 16}
+#' page:
+#'   defaults:                  # the study's changes, over every set
+#'     footer:
+#'       last:
+#'         '1': {left: "Source: XYZ-001"}
+#' ```
+#'
+#' A report's `style: <name>` picks the page set of that name (the
+#' study's, its copied series' -- `spec/series/<series>/series.yml`
+#' `styles:` --, else a built-in one) and the data and content steps' sets
+#' of that name (a step that has none does nothing).  A report's page is
+#' the set's < the study's `page: defaults:` < the template's < the
+#' report's < the force; its data and content the step's default < the
+#' set < the template < the report < the force.  Nothing else is read at
+#' the top: a key the list has not, and an old form (a page set's
+#' `content:` or `data:` part, `content:` holding the cards, `page:`
+#' holding the page's keys, `page: styles:`, `ai:` -- study.yml's `ai:`
+#' now --, `ard:` / `analysis:`, an option of another package or the
+#' rounding's), stop with the classed error below, each saying where it
+#' moved.
+#'
 #' @param dir The study folder (holds `study.yml` and `spec/`).
 #' @param skip_bad `TRUE` to leave out a report file that cannot be read, with a
 #'   warning naming it (`tfl_read_outputs()`); `FALSE` (default) to stop there.
 #' @return `tfl_read_study_spec()`: a list of class `tfl_study_spec` --
 #'   `study` (`study.yml`, its `tokens:` the study's tokens), `data`,
-#'   `defaults`, `force` (`defaults.yml`'s `force:`: `content`, the one
+#'   `defaults` (each step's study default, a layer: `data`, `content`,
+#'   `page`, the study's page -- what it changes over every page set, an
+#'   `!unset` kept --, empty when it writes none), `force`
+#'   (`defaults.yml`'s `force:`: `content`, the one
 #'   `plan_digits(rounding = )` item; empty when the study forces none),
 #'   `codelists` (the study's code lists by name, each a
 #'   character vector of the codes in order, named by the code when the list
 #'   has labels: `c(F = "Female", M = "Male")`), `adam_meta` (a
 #'   `tfl_define`, its tables empty when `defaults.yml` has no `adam_meta:`),
-#'   `styles` (by name: `defaults.yml`'s `styles:`, the page
-#'   configurations a report picks with `style:`; a set holds `page` and
-#'   `content` only, its page keys a closed list, and may not take the name
-#'   of a built-in one), `figure_style`
+#'   `styles` (the study's named sets by name, a report picks one with
+#'   `style:`: each holds `page`, the page set of that name, complete --
+#'   its keys a closed list --, `NULL` when the study has none of that name
+#'   (a series' or a built-in one's is the page then), and the data and
+#'   content steps' sets of that name, `data` and `content`, what differs
+#'   from each step's default; a set may not take the name of a built-in
+#'   one),
+#'   `figure_style`
 #'   (`defaults.yml`'s `figure_style:`: the study's figure style standard,
 #'   tflspec's built-in one for a part it does not give),
 #'   `toc`, `dir`.  A `spec/patterns/` file stops the read (an old form:
-#'   a page is a page configuration, `styles:`).  `tfl_read_outputs()`: a
-#'   named list of `tfl_output`, by id.
+#'   a page is a page set, `styles: <name>: page:`).
+#'   `tfl_read_outputs()`: a named list of `tfl_output`, by id.
 #'
 #'   The keys a file takes are a closed list (spec-keys-v2): a key of
 #'   `study.yml` (its top level, `settings:`, `ai:`, `keys:`), a report file
-#'   or `defaults.yml`'s `force:` that the list does not have stops the
+#'   or `defaults.yml` (its top level, a step's block, `options:`, `force:`)
+#'   that the list does not have stops the
 #'   read, every such key of the read in one error of class
 #'   `tflspec_spec_keys` (fields `file`, `keys`, `problems`: a row a key,
 #'   with what to write instead; for `tfl_read_study_spec()` also `spec`,
@@ -145,17 +204,12 @@ tfl_read_study_spec <- function(dir) {
                    was = sprintf("%s (a pattern file)", paste(pat_files, collapse = ", ")))
   }
   dflt <- rd(file.path(spec, "defaults.yml"))
-  # (the study standard's `ai:`: the keys study.yml's `ai:` takes; the rest
-  # of defaults.yml's top level is keys v2 part b)
-  if (.is_map(dflt$ai)) .spec_keys_raise(.ai_key_problems(dflt$ai, "spec/defaults.yml"))
-  if (!is.null(dflt$page)) {
-    .old_form_stop("defaults_page", "tfl_read_study_spec(): defaults.yml", was = "`page:`")
-  }
-  styles <- dflt$styles %||% list()
-  reserved <- intersect(names(styles), .tpl_style_builtin_names)
-  if (length(reserved)) {
-    stop("tfl_read_study_spec(): defaults.yml styles: ", .page_builtin_note(reserved[1L]), call. = FALSE)
-  }
+  # (its keys a closed list, an old form among them: every one it does not
+  # take raised, the rest read; R/spec_keys.R)
+  p <- .defaults_yml_key_problems(dflt)
+  .spec_keys_raise(p)
+  dflt <- .defaults_yml_clean(dflt, p)
+  steps <- .defaults_steps_read(dflt)
   if (file.exists(file.path(spec, "codelists.yml"))) {
     message("spec/codelists.yml is not read: a code list is the study's or a report's ",
             "(`codelists:` in spec/defaults.yml or the report's file).")
@@ -169,19 +223,22 @@ tfl_read_study_spec <- function(dir) {
          "cards after the template's; remove the folder. The templates a study uses are ",
          "copied into spec/series/<series>/ (tfl_copy_templates()).", call. = FALSE)
   }
-  structure(list(
+  out <- structure(list(
     study = study,
     data = .calls_in(rd(file.path(spec, "data.yml")) %||% list()),
-    # (the study's code lists are not a layer's: a report refers to them by
+    # (each step's study default, the layer `extends: defaults` lays; the
+    # study's code lists are not a layer's: a report refers to them by
     # name, study$codelists, and none reaches it through extends:)
-    defaults = .layer_from_list(dflt[setdiff(names(dflt), c("codelists", "adam_meta", "force"))], "defaults"),
+    defaults = steps$defaults,
     # what every report uses, whatever a layer or the report says: the
     # rounding (defaults.yml's force:, canon 1.33; R/spec_force.R)
     force = .force_read(dflt$force, "spec/defaults.yml"),
     codelists = .study_codelists_read(dflt$codelists),
     adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
-    styles = stats::setNames(lapply(names(styles), function(nm)
-      .style_set_from_list(styles[[nm]], nm)), names(styles)),
+    # (the named sets, by name: the page set of that name, complete, and
+    # the data and content steps' sets of that name, what differs from the
+    # step's default)
+    styles = steps$styles,
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
     toc = rd(file.path(spec, "toc.yml")) %||% list(),
@@ -190,6 +247,9 @@ tfl_read_study_spec <- function(dir) {
     options = dflt$options %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
+  # (a set's name has a page set: the study's, a series', a built-in one)
+  .style_pages_check(out)
+  out
 }
 
 # spec/ of a study folder, or the folder itself when it is a spec folder
@@ -252,8 +312,10 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #'
 #' `tfl_resolve_output()` puts a report's own file over the layers its
 #' `extends` names (`defaults`), nearest last.  The
-#' page has no file layer: it is the report's page configuration (its style
-#' set, `style:`) under the template's and the report's own `page:`, with
+#' page has no file layer: it is the report's page configuration (the page
+#' set its `style:` picks, complete, with the study's `spec/defaults.yml`
+#' `page: defaults:` over it) under the template's and the report's own
+#' `page:`, with
 #' the study's `tokens:` (`study.yml`) under the report's tokens; a band
 #' prints the configuration's `first` lines, then the body lines (the
 #' report's, by number), then the configuration's `last` lines, and the
@@ -265,11 +327,14 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' report does not have keeps the layers' items; a function only the
 #' report has goes after them.  The `content` of `defaults` is a table's
 #' (normalize_ard, the digits ...): a figure or a listing takes its other
-#' parts (`page`, `codelists`), not its content.
-#' `extends: none` uses no layer.  The report's style (`style: compact`, a
-#' set of `defaults.yml`'s `styles:`, or a built-in one; the study's
+#' parts (`data`, `codelists`), not its content.
+#' `extends: none` uses no layer.  The report's style (`style: compact`:
+#' the page set of that name, the study's, a series' or a built-in one,
+#' and the data and content steps' sets of that name; the study's
 #' `settings.style`, else `tfl_standard`, when it names none) is the
-#' nearest layer below its own: the look it picks, content and page.  A
+#' nearest layer below its own: its data, its content -- every kind its
+#' cards fit, a listing its layout's cards ([tfl_styles()]) -- and its
+#' page, with the study's `page: defaults:` over it.  A
 #' template SPEC (`template: {name, args}`) puts the template's items
 #' ([tfl_template_expand()], marked `template:<name>`) between the layers
 #' and the report's own -- for a template whose set holds its `extends`
@@ -501,7 +566,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
 }
 
 # The layers a report extends (nearest first): its style (the look it
-# picks, `style:`, the study's `styles:`), then the files of `extends`; and
+# picks, `style:`, the sets of that name in the steps), then the files of `extends`; and
 # their content, data, code lists and page put together (the farthest first).
 # Each part is laid by its step's files (tfl_output_extends()): a file only
 # some steps name keeps only their parts.  `range`: the content a study
@@ -570,7 +635,8 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   if (is.list(x) && length(x) && !is.null(names(x))) {
     if ("page" %in% names(x)) {
       stop(sprintf(paste0("%s: `extends` has no step page: the page comes from the page ",
-                          "configuration (styles:), picked with `style:`."), who), call. = FALSE)
+                          "configuration (styles:), picked with `style:`, with the study's ",
+                          "`page: defaults:` over it."), who), call. = FALSE)
     }
     if ("ard" %in% names(x)) .old_form_stop("extends_ard", who)
     unknown <- setdiff(names(x), .extends_steps)
@@ -1078,14 +1144,18 @@ tfl_output_extends <- function(output, step = NULL) {
 #' result -- what a builder changes for the whole study (the rounding every
 #' report is forced to, `study$force`; a page configuration) -- in the form
 #' the reader reads.  For
-#' `"defaults"` written over the study's own `spec/defaults.yml`, the blocks
-#' that are not layers (`codelists:`, `adam_meta:`, `figure_style:`,
-#' `options:`) are kept as the file has them.
+#' `"defaults"` the file is written by step (`force:`, the page sets
+#' `styles:`, each complete, then `data:` and `content:`, each the step's
+#' `defaults:` and its sets' parts, `styles:`, and `page:`, the study's
+#' page, `defaults:`); written over the study's own `spec/defaults.yml`,
+#' the whole study's blocks it does not write (`codelists:`, `adam_meta:`,
+#' `figure_style:`, `options:`, `ard_statistics:`) are kept as the file has
+#' them, before the page sets and the steps.
 #'
 #' @param study A `tfl_study_spec`.
 #' @param part `"defaults"`, `"data"` or `"toc"`.  (`"patterns"` stops: a
-#'   pattern file is an old form, its page a page configuration in
-#'   `"defaults"`' `styles:`.)
+#'   pattern file is an old form, its page a page set in `"defaults"`'
+#'   `styles:`.)
 #' @param path The file; `NULL`: the study's own (`spec/defaults.yml` ...).
 #' @param name Removed with `part = "patterns"`; a value stops.
 #' @return `path`, invisibly.
@@ -1095,7 +1165,7 @@ tfl_output_extends <- function(output, step = NULL) {
 #' f <- tempfile(fileext = ".yml")
 #' tfl_write_study_part(s, "defaults", f)
 #' identical(tfl_read_study_spec(d)$defaults$content[[1]]$fn,
-#'           yaml::read_yaml(f)$content[[1]] |> names())
+#'           yaml::read_yaml(f)$content$defaults[[1]] |> names())
 #' @export
 tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
                                  path = NULL, name = NULL) {
@@ -1105,26 +1175,16 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
     .old_form_stop("patterns_dir", fn, was = "a pattern file (`part = \"patterns\"`, `name`)")
   }
   part <- match.arg(part)
-  layer_out <- function(l) {
-    y <- list()
-    if (length(l$content)) {
-      y$content <- if (inherits(l$content, "tfl_r")) l$content else .items_to_list(l$content)
-    }
-    if (length(l$page)) y$page <- .calls_out(l$page)
-    if (length(l$data)) y$data <- .calls_out(l$data)
-    if (length(l$codelists)) y$codelists <- l$codelists
-    y
-  }
   keep_force <- FALSE
   y <- switch(part,
     defaults = {
-      # (the study's force first: the rounding, canon 1.33)
+      # (the study's force first: the rounding, canon 1.33; then a block a
+      # step, canon 11-28 CANON-1)
       y <- c(if (length(study$force$content)) list(force = .force_out(study$force)),
-             layer_out(study$defaults))
+             .defaults_steps_out(study))
       # (a force the read stopped at, tflspec_spec_keys' spec: the file's
       # own block is kept, not dropped)
       keep_force <- isTRUE(attr(study$force, "stopped"))
-      if (length(study$styles)) y$styles <- lapply(study$styles, layer_out)
       y
     },
     data = .calls_out(study$data),
@@ -1132,8 +1192,9 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
-  # (written over the study's own defaults.yml: its blocks that are not
-  # layers -- codelists:, adam_meta:, figure_style:, options: ... -- kept)
+  # (written over the study's own defaults.yml: its whole-study blocks the
+  # writer does not write -- codelists:, adam_meta:, figure_style:,
+  # options:, ard_statistics: -- kept)
   own <- if (identical(part, "defaults") && !is.null(study$dir)) file.path(.spec_dir(study$dir), "defaults.yml")
   if (!is.null(own) && file.exists(path) && file.exists(own) &&
       identical(normalizePath(path, "/"), normalizePath(own, "/"))) {
@@ -1146,37 +1207,73 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   invisible(path)
 }
 
-# `lines` (the writer's defaults.yml) with every top-level block of `old`
-# (the file it writes over) whose key `lines` has not, as `old` has it: the
-# key's line to the next top-level key, the comment lines just above the key
-# included.  The writer's own keys (force, content, page, data, styles) are
-# not kept: it leaves one out when it is empty.  The kept blocks keep their order
-# and their place by `styles:`: those before the old `styles:` (all, when it
-# has none) just before the new one (at the end when there is none), those
-# after it at the end.  `keep`, the writer's keys kept all the same (force,
-# when the read stopped at it).
+# spec/defaults.yml's page sets and step blocks of `study` as the file
+# has them (canon 11-28 CANON-1; 11-29, the page sets): `styles:`, the study's page
+# sets, each complete (`<name>: {page: ...}`; a set of no page, `{}`, and
+# so is a name that has nothing in any step, so that it holds); then, for
+# each step that has any, `<step>: {defaults:, styles:}` -- the step's
+# study default and, the data and content steps, each set's part of that
+# step; the page step's `defaults:` only, the study's page
+.defaults_steps_out <- function(study) {
+  part_out <- function(x, step) {
+    if (identical(step, "content")) {
+      if (inherits(x, "tfl_r")) x else .items_to_list(x)
+    } else .calls_out(x)
+  }
+  empty_map <- stats::setNames(list(), character())
+  sets <- study$styles %||% list()
+  steps <- c("data", "content")
+  bare <- vapply(sets, function(st) !any(vapply(steps, function(s) length(st[[s]]) > 0L, NA)), NA)
+  pages <- names(sets)[!vapply(sets, function(st) is.null(st$page), NA) | bare]
+  out <- list()
+  if (length(pages)) {
+    out$styles <- lapply(sets[pages], function(st) {
+      if (length(st$page)) list(page = .calls_out(st$page)) else empty_map
+    })
+  }
+  for (s in .defaults_steps) {
+    b <- list()
+    d <- study$defaults[[s]]
+    if (length(d)) b$defaults <- part_out(d, s)
+    if (s %in% steps) {
+      has <- vapply(sets, function(st) length(st[[s]]) > 0L, NA)
+      if (any(has)) b$styles <- lapply(sets[has], function(st) part_out(st[[s]], s))
+    }
+    if (length(b)) out[[s]] <- b
+  }
+  out
+}
+
+# `lines` (the writer's defaults.yml) with the whole-study blocks of `old`
+# (the file it writes over) that `lines` has not, as `old` has them: the
+# key's line to the next top-level key, the comment lines just above the
+# key included.  A block kept is one of the whole study's keys of the
+# closed list (.spec_keys' part "defaults": codelists, adam_meta,
+# figure_style, options, ard_statistics) that the writer did not write;
+# `keep`, the writer's keys kept all the same (force, when the read stopped
+# at it).  The kept blocks keep their order and go before the page sets
+# and the step blocks (styles, data, content, page), the whole study's
+# things first (canon 11-28 CANON-1); at the end when the writer wrote
+# none of those.
 .defaults_keep_blocks <- function(lines, old, keep = NULL) {
   is_key <- function(x) grepl("^[A-Za-z_][A-Za-z0-9_]*:", x)
   key_of <- function(x) sub(":.*$", "", x)
   top <- is_key(old)
   keys <- ifelse(top, key_of(old), NA_character_)
-  skip <- setdiff(c(key_of(lines[is_key(lines)]), "force", "content", "page", "data", "styles"), keep)
-  st <- which(keys %in% "styles")[1L]
-  before <- character()
-  after <- character()
+  whole <- c(setdiff(.spec_keys_of("defaults"), c("styles", .defaults_steps, "force")), keep)
+  wrote <- key_of(lines[is_key(lines)])
+  kept <- character()
   for (i in which(top)) {
-    if (keys[i] %in% skip) next
-    skip <- c(skip, keys[i])
+    if (!keys[i] %in% setdiff(whole, wrote) || keys[i] %in% keys[which(top)[which(top) < i]]) next
     nxt <- which(top & seq_along(old) > i)
     j <- if (length(nxt)) nxt[1L] - 1L else length(old)
     while (j > i && grepl("^#", old[j])) j <- j - 1L
     from <- i
     while (from > 1L && grepl("^#", old[from - 1L])) from <- from - 1L
-    if (!is.na(st) && i > st) after <- c(after, old[from:j]) else before <- c(before, old[from:j])
+    kept <- c(kept, old[from:j])
   }
-  at <- which(grepl("^styles:", lines))[1L]
-  lines <- if (is.na(at)) c(lines, before) else append(lines, before, after = at - 1L)
-  c(lines, after)
+  at <- which(is_key(lines) & key_of(lines) %in% c("styles", .defaults_steps))[1L]
+  if (is.na(at)) c(lines, kept) else append(lines, kept, after = at - 1L)
 }
 
 # A table's normalize_ard() without `overall`, of a report whose hierarchy
@@ -1229,27 +1326,39 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   if (grepl("^([A-Za-z]:)?[/\\]", o)) o else file.path(dir, o)
 }
 
-#' The page configurations of a study
+#' The named sets of a study
 #'
-#' A study's page configurations: the style sets a report picks with
-#' `style:` -- the built-in ones tflspec ships (`tfl_standard`, `tfl_small`
-#' and `stf_t02`) and the study's own (`defaults.yml`'s `styles:`).  A set
-#' is the report's whole page for the page step -- the settings (`rtf_page`,
-#' `rtf_style`, `rtf_document`, `rtf_tables`, `rtf_figures`, `rtf_titles`,
-#' `rtf_footnotes`, `rtf_header`, `rtf_footer`) and the fixed lines of
-#' the header, footer, titles and footnotes in the blocks `first` and
-#' `last` -- and, as an option, the table look that goes with it (the
-#' `content` half: `plan_style`, `plan_paginate_rows` ...), laid over
-#' `defaults.yml`'s `content:`.  A study's set may not take the name of a
-#' built-in one.  The study's default is the set `settings.style` of
-#' `study.yml` names (`tfl_standard` when it names none).
+#' A study's named sets: the names a report picks with `style:` -- the
+#' built-in ones tflspec ships (`tfl_standard`, `tfl_small` and
+#' `stf_t02`), its copied series' (`spec/series/<series>/series.yml`
+#' `styles:`) and the study's own (`spec/defaults.yml`'s `styles:`, and
+#' the names of the sets of its `data: styles:` and `content: styles:`).
+#' A name's page set is complete: the report's whole page for the page
+#' step -- the settings (`rtf_page`, `rtf_style`, `rtf_document`,
+#' `rtf_tables`, `rtf_figures`, `rtf_titles`, `rtf_footnotes`,
+#' `rtf_header`, `rtf_footer`) and the fixed lines of the header, footer,
+#' titles and footnotes in the blocks `first` and `last` --, found in the
+#' study's own sets, then its series', then the built-in ones; the
+#' study's `page: defaults:` (what it changes over every set) lies over
+#' it.  The data and content steps' sets of that name are what differs
+#' from the step's default (`plan_style`, `plan_paginate_rows` ... over
+#' the study's content; a built-in set's own: `tfl_small`'s and
+#' `stf_t02`'s table look).  A set's content reaches every kind its cards
+#' fit: a table all of them, a listing its layout's (not the cards of a
+#' table's statistics, rows and groups), a figure none of the plan cards.
+#' A study's or a series' set may not take the name of a built-in one;
+#' copy one and save it under your own name.  The study's default is the
+#' set `settings.style` of `study.yml` names (`tfl_standard` when it names
+#' none).
 #'
 #' @param study The study: a `tfl_study_spec` ([tfl_read_study_spec()]) or
 #'   the path of the study's folder.
-#' @return A data frame, one row a set: `name`; `source` (`"built-in"` or
-#'   `"study"`); `default` (`TRUE` for the one a report without `style:`
-#'   gets); `page_keys` and `content_verbs` (what the set holds, comma
-#'   joined; empty for none).
+#' @return A data frame, one row a set: `name`; `source` (`"built-in"`,
+#'   `"series"` or `"study"`: where its page set is); `default` (`TRUE`
+#'   for the one a report without `style:` gets); `page_keys` (its page
+#'   set's keys, as written: the study's page not over it),
+#'   `content_verbs` and `data_keys` (what the set holds in the content
+#'   and data steps), each comma joined, empty for none.
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_styles(s)
@@ -1263,16 +1372,30 @@ tfl_styles <- function(study) {
     .ard_stop(sprintf("%s: `study` is a tfl_study_spec, or the path of a study's folder.", fn))
   }
   own <- setdiff(names(study$styles), .tpl_style_builtin_names)
-  nm <- c(.tpl_style_builtin_names, own)
-  sets <- lapply(nm, function(n) .tpl_style_set(n, study))
+  ser <- .series_style_sets(study)
+  nm <- unique(c(.tpl_style_builtin_names, names(ser), own))
+  # (each set as written: its page set, what it changes in the other steps)
+  src <- character(length(nm))
+  sets <- lapply(seq_along(nm), function(i) {
+    n <- nm[[i]]
+    st <- if (n %in% .tpl_style_builtin_names) .tpl_style_builtin_set(n) else
+      study$styles[[n]] %||% list()
+    src[[i]] <<- if (n %in% .tpl_style_builtin_names) "built-in" else
+      if (is.null(st$page) && length(ser[[n]])) "series" else "study"
+    if (is.null(st$page) && length(ser[[n]])) st$page <- ser[[n]][[1L]]
+    st
+  })
   dflt <- .style_default_name(study)
   data.frame(
     name = nm,
-    source = ifelse(nm %in% .tpl_style_builtin_names, "built-in", "study"),
+    source = src,
     default = nm == dflt,
     page_keys = vapply(sets, function(x) paste(names(x$page), collapse = ", "), ""),
-    content_verbs = vapply(sets, function(x)
-      paste(unique(vapply(x$content, function(it) it$fn, "")), collapse = ", "), ""),
+    content_verbs = vapply(sets, function(x) {
+      if (inherits(x$content, "tfl_r")) return("!r")
+      paste(unique(vapply(x$content, function(it) it$fn, "")), collapse = ", ")
+    }, ""),
+    data_keys = vapply(sets, function(x) paste(names(x$data), collapse = ", "), ""),
     stringsAsFactors = FALSE)
 }
 

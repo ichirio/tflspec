@@ -1,7 +1,8 @@
-# A page configuration is a style set: complete for the page step (the
+# A page configuration is a page set: complete for the page step (the
 # settings and the fixed lines of the four bands in two blocks, `first` and
-# `last`); the page step reads it, the template, the report and what is
-# forced over it, and nothing from the study's files.
+# `last`); the page step reads it, the study's page (`page: defaults:`,
+# what it changes over every set), the template, the report and what is
+# forced over it (canon 11-29, the page sets row).
 
 pc_dir <- function(defaults = NULL, study = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
@@ -11,8 +12,12 @@ pc_dir <- function(defaults = NULL, study = NULL, env = parent.frame()) {
   if (!is.null(study)) write_study_yml(d, study)
   d
 }
-pc_defaults <- c("content:", "  - plan_cells: {categorical: \"{n} ({p:.1f%})\"}")
+pc_defaults <- c("content:", "  defaults:", "    - plan_cells: {categorical: \"{n} ({p:.1f%})\"}")
+# (after pc_defaults: acme's content, the content step's set, then its page set)
 pc_acme <- c(
+  "  styles:",
+  "    acme:",
+  "      - plan_paginate_rows: {max_rows: 20}",
   "styles:",
   "  acme:",
   "    page:",
@@ -26,17 +31,15 @@ pc_acme <- c(
   "      footer:",
   "        last:",
   "          - {left: \"{PROGRAM}\", right: \"{DATETIME}\"}",
-  "          - {left: \"Confidential\"}",
-  "    content:",
-  "      - plan_paginate_rows: {max_rows: 20}")
+  "          - {left: \"Confidential\"}")
 pc_code <- function(o, s) paste(tfl_report_code(tfl_resolve_output(o, s), content = "plan", study = s),
                                 collapse = "\n")
 pc_report <- function(d) tfl_read_outputs(d)[["T-14-1-1"]]
 
 test_that("a defaults.yml with page: stops, naming the page configuration", {
   d <- pc_dir(c(pc_defaults, "page:", "  header:", "    1: {left: X}"))
-  expect_error(tfl_read_study_spec(d), "`page:` is no longer read: it moved to a page configuration \\(styles:\\)",
-               class = "tflspec_old_form")
+  expect_error(tfl_read_study_spec(d), "a page set is complete, under `styles: <name>: page:`",
+               class = "tflspec_spec_keys")
 })
 
 test_that("extends: {page: ...} stops: the page comes from the page configuration", {
@@ -59,7 +62,8 @@ test_that("a configuration's keys are a closed list", {
   env <- environment()
   bad <- function(lines) pc_dir(c(pc_defaults, "styles:", "  acme:", lines), env = env)
   expect_error(tfl_read_study_spec(bad(c("    page: {rtf_bogus: {a: 1}}"))), "no key 'rtf_bogus'")
-  expect_error(tfl_read_study_spec(bad(c("    data: {}"))), "unknown key 'data'")
+  expect_error(tfl_read_study_spec(bad(c("    data: {}"))), "move its keys to `data: styles: <name>:`",
+               class = "tflspec_spec_keys")
   expect_error(tfl_read_study_spec(bad(c("    page: {tokens: {A: b}}"))), "tokens moved to study.yml")
   expect_error(tfl_read_study_spec(bad(c("    page: {header: {first: [{left: a}], 1: {left: b}}}"))),
                "mixes numbered lines and the blocks")
@@ -122,7 +126,89 @@ test_that("the default configuration: study.yml settings.style, else tfl_standar
   # no settings.style: tfl_standard
   s2 <- tfl_read_study_spec(pc_dir())
   expect_identical(tfl_styles(s2)$name[tfl_styles(s2)$default], "tfl_standard")
-  expect_error(tfl_resolve_output({o2 <- pc_report(d); o2$style <- "nope"; o2}, s), "no style 'nope'")
+  expect_error(tfl_resolve_output({o2 <- pc_report(d); o2$style <- "nope"; o2}, s), "no set 'nope'")
+})
+
+test_that("the study's page (page: defaults:) lies over the set a report picks, a built-in one too; template and report over both", {
+  # (canon 11-29, the page sets row: the set complete, the study's differences over it)
+  page <- c("page:", "  defaults:",
+            "    header:", "      first:", "        '1': {left: STUDY}",
+            "    footer:", "      last:", "        '1': !unset", "        '9': {left: Source}")
+  d <- pc_dir(c(pc_defaults, pc_acme, page), "settings: {style: acme}")
+  s <- tfl_read_study_spec(d)
+  expect_identical(s$defaults$page$header$first[["1"]]$left, "STUDY")
+  o <- pc_report(d)
+  ro <- tfl_resolve_output(o, s)
+  hl <- vapply(ro$page$header, function(l) paste(unlist(l), collapse = "|"), "")
+  # (line 1 a cell at a time: its left the study's, its right the set's)
+  expect_identical(unname(hl), c("STUDY|Page {PAGE} of {TOTAL_PAGES}", "{OUTPUT_LABEL}"))
+  fl <- vapply(ro$page$footer, function(l) paste(unlist(l), collapse = "|"), "")
+  expect_identical(unname(fl), c("Confidential", "Source"))
+  expect_identical(ro$page$rtf_page$margin_left_in, 0.75)
+  # a built-in set: its complete page, the study's over it
+  o$style <- "tfl_small"
+  ro <- tfl_resolve_output(o, s)
+  expect_identical(ro$page$header[[1L]]$left, "STUDY")
+  expect_identical(ro$page$header[[1L]]$right, "{STATUS}")
+  expect_identical(ro$page$rtf_style$font_size_half_points, 14L)
+  expect_false(any(grepl("{PROGRAM}", unlist(ro$page$footer), fixed = TRUE)))
+  # the report's own line over both
+  o$page$header <- list(first = list(`1` = list(left = "OWN")))
+  expect_identical(tfl_resolve_output(o, s)$page$header[[1L]]$left, "OWN")
+  # written and read back: the study's page and the set as they were
+  s$dir <- d
+  tfl_write_study_part(s, "defaults")
+  back <- tfl_read_study_spec(d)
+  expect_identical(back$defaults$page, s$defaults$page)
+  expect_identical(back$styles$acme$page, s$styles$acme$page)
+  expect_identical(back$styles$acme$content[[1L]]$fn, "plan_paginate_rows")
+})
+
+test_that("a series' page sets: after the study's, before the built-in ones; a built-in name or two series' one stops", {
+  d <- pc_dir(c(pc_defaults, "page:", "  defaults:", "    footer:", "      last:",
+                "        '9': {left: Source}"))
+  sd <- file.path(d, "series", "acme_v1")
+  dir.create(sd, recursive = TRUE)
+  writeLines(c("name: acme_v1", "values: {}", "styles:", "  acme_small:", "    page:",
+               "      rtf_style: {font_size_half_points: 12}",
+               "      header:", "        first:", "          '1': {left: ACME}"),
+             file.path(sd, "series.yml"))
+  s <- tfl_read_study_spec(d)
+  expect_identical(tfl_series_read("acme_v1", dir = file.path(d, "series"))$styles$acme_small$rtf_style,
+                   list(font_size_half_points = 12L))
+  ts <- tfl_styles(s)
+  expect_identical(ts$source[ts$name == "acme_small"], "series")
+  o <- pc_report(d)
+  o$style <- "acme_small"
+  ro <- tfl_resolve_output(o, s)
+  expect_identical(ro$page$header[[1L]]$left, "ACME")
+  expect_identical(ro$page$rtf_style$font_size_half_points, 12L)
+  expect_identical(ro$page$footer[[1L]]$left, "Source")
+  # the study's own set of that name comes first
+  writeLines(c(pc_defaults, "styles:", "  acme_small:", "    page: {header: {first: {'1': {left: MINE}}}}"),
+             file.path(d, "defaults.yml"))
+  s2 <- tfl_read_study_spec(d)
+  expect_identical(tfl_resolve_output(o, s2)$page$header[[1L]]$left, "MINE")
+  expect_identical(tfl_styles(s2)$source[tfl_styles(s2)$name == "acme_small"], "study")
+  # a content set named after the series' page set reads (its page the series')
+  writeLines(c(pc_defaults, "  styles:", "    acme_small:", "      - plan_paginate_rows: {max_rows: 9}"),
+             file.path(d, "defaults.yml"))
+  s3 <- tfl_read_study_spec(d)
+  # (the report's own page size taken out: the set's is the one then)
+  o$content <- Filter(function(it) it$fn != "plan_paginate_rows", o$content)
+  ro3 <- tfl_resolve_output(o, s3)
+  expect_identical(ro3$page$header[[1L]]$left, "ACME")
+  fns <- vapply(ro3$content, `[[`, "", "fn")
+  expect_identical(ro3$content[[match("plan_paginate_rows", fns)]]$args$max_rows, 9L)
+  # the same name in two series: stops when picked
+  sd2 <- file.path(d, "series", "beta_v1")
+  dir.create(sd2)
+  writeLines(c("name: beta_v1", "styles:", "  acme_small: {page: {}}"), file.path(sd2, "series.yml"))
+  expect_error(tfl_resolve_output(o, tfl_read_study_spec(d)), "in more than one of the study's series")
+  unlink(sd2, recursive = TRUE)
+  # a series' set named as a built-in one stops
+  writeLines(c("name: acme_v1", "styles:", "  tfl_small: {page: {}}"), file.path(sd, "series.yml"))
+  expect_error(tfl_read_study_spec(d), "styles: tfl_small is a built-in: copy it")
 })
 
 test_that("the setup file writes each configuration's header and footer as header_<name> / footer_<name>", {

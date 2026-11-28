@@ -376,12 +376,21 @@
 
 # The set a `style` parameter names, for the parameter that takes it
 # (a template's `style`, `tfl_param("style", study = "settings.style",
-# default = "tfl_standard")`).  A name tflspec ships ("tfl_standard",
-# "tfl_small", "stf_t02") is tflspec's set: a study's `styles:` may not take
-# it (tfl_read_study_spec() stops).  Any other name is the study's own set
-# (spec/defaults.yml `styles:`).  A set is a page configuration: its `page`
-# (complete for the page step) and its `content`.  A name neither has stops,
-# naming the sets there are.
+# default = "tfl_standard")`).  A name is found in this order (canon 11-29,
+# the page sets row): the study's own sets (spec/defaults.yml `styles:`), its copied
+# series' (spec/series/<series>/series.yml `styles:`), the ones tflspec
+# ships ("tfl_standard", "tfl_small", "stf_t02"; a study's or a series'
+# set may not take one's name).  The page set of that name is complete;
+# the study's page (`page: defaults:`) lies over it (.page_study_over()).
+# The data and content steps' sets of that name are the study's (a
+# built-in set's content its own).  A name none has stops, naming the
+# sets there are.
+#
+# The built-in sets, each a complete page and, for tfl_small and stf_t02,
+# a content part (the content step's set of that name): tfl_standard the
+# page a study's set is copied from; tfl_small a smaller page and table
+# look; stf_t02 FDA STF IG v2.0, section 2.1.2, Table 2's look (not an
+# FDA format), a landscape page with no running header or footer.
 .tpl_style_page_yaml <- function(margin = NULL) c(
   "page:",
   if (!is.null(margin)) sprintf("  rtf_page: {margin_left_in: %s, margin_right_in: %s}", margin, margin),
@@ -397,16 +406,13 @@
   "    last:",
   "      - {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")
 .tpl_style_builtin_yaml <- c(
-  tfl_standard = paste(.tpl_style_page_yaml(), collapse = "
-"),
+  tfl_standard = paste(.tpl_style_page_yaml(), collapse = "\n"),
   tfl_small = paste(c(
     .tpl_style_page_yaml(0.5),
     "  rtf_style: {font_size_half_points: 14}",
     "content:",
     "  - plan_style: {font_size_half_points: 14}",
-    "  - plan_paginate_rows: {max_rows: 42}"), collapse = "
-"),
-  # FDA STF IG v2.0, section 2.1.2, Table 2's look (not an FDA format)
+    "  - plan_paginate_rows: {max_rows: 42}"), collapse = "\n"),
   stf_t02 = paste(
     "content:",
     "  - plan_style:",
@@ -423,22 +429,39 @@
     "  rtf_page: {orientation: landscape}",
     sep = "\n"))
 .tpl_style_builtin_names <- names(.tpl_style_builtin_yaml)
+# A built-in set as written: a layer, its page complete
 .tpl_style_builtin_set <- function(name) {
   y <- yaml::yaml.load(.tpl_style_builtin_yaml[[name]], handlers = .yaml_handlers())
-  .style_set_from_list(if (length(y)) y else list(), name)
+  if (!length(y)) y <- list()
+  l <- .layer_from_list(list(content = y$content), paste0("style:", name))
+  l$page <- .page_set_read(list(page = y$page), sprintf("the built-in set %s", name))
+  l
 }
 .tpl_style_set <- function(name, study = NULL) {
   if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
-    .ard_stop("`style` is one style's name (a set of defaults.yml's styles:, or a built-in one).")
+    .ard_stop("`style` is one set's name (spec/defaults.yml's styles:, a series', or a built-in one).")
   }
-  # a built-in name is always the built-in set (the reader stops a study's)
-  if (name %in% .tpl_style_builtin_names) return(.tpl_style_builtin_set(name))
-  set <- study$styles[[name]]
-  if (is.null(set)) {
-    .ard_stop(sprintf("no style %s in defaults.yml's styles: or among the built-in sets (%s).",
-                      dQuote(name, FALSE),
-                      paste(.style_names(study), collapse = ", ")))
+  # (the study's: a built-in name is never one, the reader stops it)
+  own <- if (!name %in% .tpl_style_builtin_names) study$styles[[name]]
+  page <- own$page
+  if (is.null(page)) {
+    ser <- .series_style_sets(study)[[name]]
+    if (length(ser) > 1L) {
+      .ard_stop(sprintf(paste0("the set %s is in more than one of the study's series (%s): copy the ",
+                               "one it uses into spec/defaults.yml styles: under a name of its own."),
+                        dQuote(name, FALSE), paste(names(ser), collapse = ", ")))
+    }
+    if (length(ser)) page <- ser[[1L]]
   }
+  bi <- if (name %in% .tpl_style_builtin_names) .tpl_style_builtin_set(name)
+  if (is.null(page)) page <- bi$page
+  if (is.null(page)) {
+    .ard_stop(sprintf(paste0("no set %s (a page set) in spec/defaults.yml's styles:, the study's ",
+                             "series' styles: or the built-in ones (%s)."),
+                      dQuote(name, FALSE), paste(.style_names(study), collapse = ", ")))
+  }
+  set <- own %||% bi %||% .layer_from_list(list(), paste0("style:", name))
+  set$page <- .page_study_over(page, study)
   set
 }
 

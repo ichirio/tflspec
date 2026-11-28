@@ -149,14 +149,19 @@ mention them in the assumptions only when they change what you write
   assumption when they differ from `label`) then the population, each `{center: ...}` (`left` when the
   shell shows them left-aligned); `footnotes:` by line number, each
   `{left: ...}`.  Line numbers are quoted keys: `'1':`, `'2':`.
-- **a page configuration in `spec/defaults.yml`'s `styles:`** (named by
-  `study.yml`'s `settings: {style: ...}`) for what every output shares:
-  under its `page:`, the running `header:` and `footer:` lines the shells
-  show at the top and bottom of the page (`{PAGE}`, `{TOTAL_PAGES}`,
-  `{PROGRAM}`, `{DATETIME}` where the shell shows "Page x of y", a program
-  name, a run date; lines at the top of the band under `first:`, at the
-  bottom under `last:`), and the page itself when the shells say it
-  (`rtf_page: {orientation: landscape}`).  A `page:` in `defaults.yml` stops.
+- **a page set in `spec/defaults.yml`'s `styles:`** (named by
+  `study.yml`'s `settings: {style: ...}`; complete: the whole page) for
+  what every output shares: under its `page:`, the running `header:` and
+  `footer:` lines the shells show at the top and bottom of the page
+  (`{PAGE}`, `{TOTAL_PAGES}`, `{PROGRAM}`, `{DATETIME}` where the shell
+  shows "Page x of y", a program name, a run date; lines at the top of the
+  band under `first:`, at the bottom under `last:`), and the page itself
+  when the shells say it (`rtf_page: {orientation: landscape}`).  A look
+  only some reports have (smaller, landscape) is another complete set,
+  which a report picks with `style: <name>`; what the study changes over
+  every set (a footer line) may go in `page: defaults:`.  A `page:` that
+  holds the page's own keys (no `defaults:`), `page: styles:`, or a
+  `content:` part in a page set stops.
 - `study.yml`'s `settings:` `program` / `file` only when the TOC names the
   programs or the files by a rule (`{output_id}.R`); else leave them out.
 
@@ -169,7 +174,7 @@ mention them in the assumptions only when they change what you write
 A table shell has, top to bottom:
 
 1. The **running header** (study, "Page x of y", "Confidential") --
-   `defaults.yml`'s `page.header`.
+   the page set's `header:` (`defaults.yml` `styles:`).
 2. The **titles** -- the TOC has them; the shell's title lines for the
    report are the ones printed.
 3. The **column header**: the arms ("Placebo", "Drug X 10 mg"), often a
@@ -321,7 +326,7 @@ named by the shell's label:
 - Columns that do not fit one page (many visits): `plan_paginate_cols`.
 
 What every table of the study shares (the stub, the blank rows,
-`normalize_ard`) can go once in `spec/defaults.yml`'s `content:`; a
+`normalize_ard`) can go once in `spec/defaults.yml`'s `content: defaults:`; a
 report's own item of the same function replaces it.  The rounding is not
 a card there: it is the study's force, `spec/defaults.yml` `force:`
 (`sas` or `r`), and a report does not write it:
@@ -596,8 +601,9 @@ The figure's titles and footnotes are its `page:`, as a table's.
 ## 7. The page
 
 From the shell (else the TOC, §2.4): each report's `page.titles` and `page.footnotes`.
-From the shells' page, once in a page configuration (`spec/defaults.yml`'s
-`styles:`, named by `study.yml`'s `settings: {style: ...}`): the
+From the shells' page, once in a page set (`spec/defaults.yml`'s
+`styles:`, named by `study.yml`'s `settings: {style: ...}`; the study's
+changes over every set in `page: defaults:`): the
 `header` and `footer` lines, the page (`rtf_page: {orientation:
 landscape, paper_size: letter}` -- ask when not shown), the font when the
 shell names it.  `tokens:` (in `study.yml`) only for a text the shells repeat as a
@@ -751,7 +757,7 @@ assumption).
 `label` (Title2), `section` (`'14.1'` ...), `population: SAF` (a TOC entry's; the report file writes it as `common: {population: SAF}`).
 → each report's `page.titles`: `'1'` Title1, `'2'` Title2, `'3'` the
 population, all `center`; T-2's `page.footnotes` its two lines, `left`.
-→ `spec/defaults.yml`'s `page`: `header` line 1 (`left` "XYZ-001",
+→ `spec/defaults.yml`'s page set (`styles: standard: page:`): `header` line 1 (`left` "XYZ-001",
 `right` "Page {PAGE} of {TOTAL_PAGES}") and `footer` line 1 (`left`
 "{PROGRAM}", `right` "Generated on: {DATETIME}"), as the shells' page
 shows.

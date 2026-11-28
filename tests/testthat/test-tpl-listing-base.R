@@ -253,7 +253,7 @@ test_that("a listing's style: settings.style !unset is no style (a report's defa
   expect_identical(tflspec:::.style_default_name(list(study = un)), "tfl_standard")
 })
 
-test_that("a listing in a study whose settings.style is !unset runs on tfl_standard's page", {
+test_that("a listing in a study whose settings.style is !unset runs on tfl_standard's page, the study's page over it", {
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-unset"))
   on.exit(unlink(d, recursive = TRUE))
@@ -263,9 +263,26 @@ test_that("a listing in a study whose settings.style is !unset runs on tfl_stand
   writeLines(sub("^  style: standard$", "  style: !unset", y), sy)
   x <- lstb_run(d, "L-5", lstb_report("L-5"))
   expect_null(x$spec$style)
-  # not the study's standard (its company line), but tfl_standard's tokens
-  expect_false(grepl("Sample Pharma", x$txt, fixed = TRUE))
-  expect_match(x$txt, "COMPANY", fixed = TRUE)
+  # tfl_standard's page, and over it the study's (spec/defaults.yml `page:
+  # defaults:`, canon 11-29, the page sets row): its company line in place of {COMPANY}
+  expect_match(x$txt, "Sample Pharma", fixed = TRUE)
+  expect_false(grepl("{COMPANY}", x$txt, fixed = TRUE))
+})
+
+test_that("a listing in a study with no settings.style: tfl_small's look, the study's header over it", {
+  lstb_skip()
+  d <- lstb_study(file.path(tempdir(), "lstb-small"))
+  on.exit(unlink(d, recursive = TRUE))
+  sy <- file.path(d, "study.yml")
+  y <- readLines(sy, warn = FALSE)
+  writeLines(y[y != "  style: standard"], sy)
+  x <- lstb_run(d, "L-6", lstb_report("L-6"))
+  # (the series's style_listing, tfl_small: its smaller font and margins)
+  expect_identical(x$spec$style, "tfl_small")
+  expect_match(x$txt, "\\fs14", fixed = TRUE)
+  # (the study's running header and footer, which lie over every set)
+  expect_match(x$txt, "Sample Pharma", fixed = TRUE)
+  expect_match(x$txt, "simulated", fixed = TRUE)
 })
 
 test_that("a listing's style: the study's copy keeps the line and resolves the same way", {

@@ -23,7 +23,7 @@ test_that("a style: the report picks it, its content and page over the defaults,
   r0 <- tfl_resolve_output(st_report(), s)
   expect_identical(r0$content[[match("plan_style", vapply(r0$content, `[[`, "", "fn"))]]$from, "defaults")
   o$style <- "tight"
-  expect_error(tfl_resolve_output(o, s), "no style 'tight'")
+  expect_error(tfl_resolve_output(o, s), "no set 'tight'")
   # written into defaults.yml and read back
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec"))

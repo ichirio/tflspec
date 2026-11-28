@@ -81,11 +81,22 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     nm <- get_file("study.yml")$settings$style
     if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else "tfl_standard"
   }
+  # (a study with a page of its own, spec/defaults.yml `page: defaults:`:
+  # the default rows are the default set with that page over it, as the
+  # workbook was written; they are read, and a change to them stops -- it
+  # is made in spec/defaults.yml, whose two parts the rows do not tell apart)
   page_orig <- list()
+  page_study <- FALSE
   page_get <- function(rel) {
     y <- get_file(rel)
     if (!identical(rel, "defaults.yml")) return(y$page %||% list())
     nm <- default_name()
+    if (.is_map(y$page) && length(y$page$defaults)) {
+      page_study <<- TRUE
+      pg <- .page_resolve(.study_default_rows_page(tfl_read_study_spec(dir)), NULL, NULL)
+      if (is.null(page_orig[[rel]])) page_orig[[rel]] <<- pg
+      return(pg)
+    }
     if (is.null(y$styles[[nm]])) {
       stop("tfl_import_spec_xlsx(): the default page rows are the study's default page configuration, ",
            "and ", nm, " is not a set of defaults.yml's styles: (a built-in one); copy it into ",
@@ -99,6 +110,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   page_set <- function(rel, page) {
     # (the default page as the file says it, unchanged: the file is not written)
     if (identical(rel, "defaults.yml") && identical(page, page_orig[[rel]])) return(invisible())
+    if (identical(rel, "defaults.yml") && page_study) {
+      stop("tfl_import_spec_xlsx(): the default page rows are the study's default set (study.yml's ",
+           "settings: style) with the study's page (spec/defaults.yml `page: defaults:`) over it; ",
+           "change them in spec/defaults.yml, not in the workbook.", call. = FALSE)
+    }
     y <- get_file(rel)
     if (identical(rel, "defaults.yml")) y$styles[[default_name()]]$page <- page else y$page <- page
     set_file(rel, y)

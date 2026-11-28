@@ -111,7 +111,7 @@ test_that("golden RTFs: every template in three studies, a company's copy the sa
   expect_true("force:" %in% force)
   company <- c(std, sets)
   studies <- c(shipped = d,
-               plain = golden_study(d, c(force, "content: []", sets), file.path(root, "plain")),
+               plain = golden_study(d, c(force, "content:", "  defaults: []", sets), file.path(root, "plain")),
                company = golden_study(d, company, file.path(root, "company")))
   expect_true(all(dir.exists(studies)))
 
