@@ -33,12 +33,17 @@
   invisible(series)
 }
 
-# the folders a series is looked for in, in order
+# the folders a series is looked for in, in order.  While a program's text
+# is made (.with_code_context()) the tflplanner home is not one of them: the
+# series folders are then a value, the context's `series_dir`.
 .series_search_dirs <- function(dir = NULL) {
   c(dir,
     getOption("tflspec.series_dir"),
-    file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series"),
+    if (!.in_code_context()) .series_home_dir(),
     system.file("series", package = "tflspec"))
+}
+.series_home_dir <- function() {
+  file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
 }
 
 #' Series of templates
@@ -65,7 +70,8 @@
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")`, then
-#' `file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")`,
+#' `file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")`
+#' (not while a study's program is made: its series are a value then),
 #' then the series that come with tflspec (`system.file("series", package =
 #' "tflspec")`); the first folder that holds `<series>/series.yml` wins.
 #' `tfl_series_read()` reads its `series.yml`.
@@ -106,7 +112,8 @@ tfl_series_dir <- function(series, dir = NULL) {
 # with source "dir", "option", "user" or "package"; NULL when none has it.
 .series_find <- function(series, dir = NULL) {
   opt <- getOption("tflspec.series_dir")
-  src <- c(rep("dir", length(dir)), rep("option", length(opt)), "user", "package")
+  src <- c(rep("dir", length(dir)), rep("option", length(opt)),
+           if (!.in_code_context()) "user", "package")
   dirs <- .series_search_dirs(dir)
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
@@ -342,7 +349,8 @@ print.tfl_series <- function(x, ...) {
 }
 
 # study.yml `series_settings:` is no longer read: a study changes a series's
-# values in its copy of series.yml.  Stops naming each series in it.
+# values in its copy of series.yml.  Stops naming each series in it (an
+# old form, R/spec_old_forms.R).
 # `study` is study.yml read as a list; `study_dir` the study folder, or NULL.
 .series_settings_gone <- function(study, study_dir = NULL) {
   if (is.null(study) || !is.list(study) || is.null(study$series_settings)) return(invisible())
@@ -353,8 +361,8 @@ print.tfl_series <- function(x, ...) {
     paste0(s, ": move these values into ", where, "/spec/series/", s,
            "/series.yml values: (tfl_series_values_set()), after tfl_copy_templates()")
   }, "")
-  stop("study.yml series_settings: is no longer read. ", paste(to, collapse = "; "), ".",
-       call. = FALSE)
+  .old_form_stop("series_settings", "study.yml", was = "`series_settings:`",
+                 instead = paste(to, collapse = "; "))
 }
 
 # ---- formats ----------------------------------------------------------------
