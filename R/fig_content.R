@@ -422,12 +422,11 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 # binomial)), or its call (binomial(link = "probit")); NULL for any other
 .fig_glm_families <- c("binomial", "gaussian", "Gamma", "inverse.gaussian", "poisson",
                        "quasibinomial", "quasipoisson", "quasi")
+.fig_list_arg_types <- list(method.args = list(
+  family = sprintf("function<%1$s>|call<%1$s>", paste(.fig_glm_families, collapse = ", "))))
 .fig_list_arg_type <- function(arg, key) {
-  if (identical(arg, "method.args") && identical(key, "family")) {
-    fam <- paste(.fig_glm_families, collapse = ", ")
-    return(.schema_type(sprintf("function<%s>|call<%s>", fam, fam)))
-  }
-  NULL
+  ty <- .fig_list_arg_types[[arg]][[key]]
+  if (is.null(ty)) NULL else .schema_type(ty)
 }
 
 # a function as the code calls it: bare for the packages the figure's
@@ -906,12 +905,15 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 # and facet_grid(), and ggh4x's of their kind (facet_wrap2(),
 # facet_nested_wrap(); facet_grid2(), facet_nested()), bare or ggh4x::;
 # NA for any other
+.fig_facet_bases <- c(facet_wrap = "facet_wrap", facet_grid = "facet_grid",
+                      facet_wrap2 = "facet_wrap", facet_nested_wrap = "facet_wrap",
+                      facet_grid2 = "facet_grid", facet_nested = "facet_grid",
+                      "ggh4x::facet_wrap2" = "facet_wrap",
+                      "ggh4x::facet_nested_wrap" = "facet_wrap",
+                      "ggh4x::facet_grid2" = "facet_grid", "ggh4x::facet_nested" = "facet_grid")
 .fig_facet_base <- function(f) {
-  nm <- sub("^ggh4x::", "", f)
-  if (!identical(nm, f) && nm %in% c("facet_wrap", "facet_grid")) return(NA_character_)
-  if (nm %in% c("facet_wrap", "facet_wrap2", "facet_nested_wrap")) return("facet_wrap")
-  if (nm %in% c("facet_grid", "facet_grid2", "facet_nested")) return("facet_grid")
-  NA_character_
+  b <- .fig_facet_bases[f]
+  if (length(f) != 1L || is.na(b)) NA_character_ else unname(b)
 }
 
 # A facet's variables as its columns, the SPEC's form (facets: PARAMCD,

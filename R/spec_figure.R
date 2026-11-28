@@ -489,12 +489,11 @@
 
 # a scales function of numbers whose `...` are label_number()'s
 # (label_percent, label_comma, percent_format ...)
-.schema_scales_number <- function(nm) {
-  nm %in% c("label_comma", "label_percent", "label_dollar", "label_currency", "label_bytes",
-            "label_number_si", "label_ordinal", "comma_format",
-            "percent_format", "dollar_format", "unit_format", "number_bytes_format",
-            "ordinal_format")
-}
+.schema_scales_number_fns <- c("label_comma", "label_percent", "label_dollar", "label_currency",
+                               "label_bytes", "label_number_si", "label_ordinal", "comma_format",
+                               "percent_format", "dollar_format", "unit_format",
+                               "number_bytes_format", "ordinal_format")
+.schema_scales_number <- function(nm) nm %in% .schema_scales_number_fns
 
 # the extension packages a figure may call a function of by pkg::fn
 .schema_ext_pkgs <- c("ggsurvfit", "ggrepel", "ggh4x", "ggtext", "ggnewscale", "patchwork")
@@ -548,6 +547,8 @@
 .schema_gpar_args <- c("col", "fill", "alpha", "lty", "lwd", "lex", "lineend", "linejoin",
                        "linemitre", "fontsize", "cex", "fontfamily", "fontface", "font",
                        "lineheight")
+# the arguments a function takes by its `...`, by pkg::fn
+.schema_dots_args <- list("grid::gpar" = .schema_gpar_args)
 
 # The arguments a function takes by name: its formals, and a scale's
 # `...` -- the arguments of the constructor it passes them on to
@@ -566,7 +567,7 @@
     if (length(to) == 1L) return(.schema_gg_takes(to, pkg))
   }
   if ("..." %in% fa && startsWith(nm, "scale_")) fa <- c(fa, .schema_scale_dots(nm, f))
-  if (identical(pkg, "grid") && identical(nm, "gpar")) fa <- c(fa, .schema_gpar_args)
+  fa <- c(fa, .schema_dots_args[[paste0(pkg, "::", nm)]])
   if ("..." %in% fa && identical(pkg, "scales") && .schema_scales_number(nm)) {
     fa <- c(fa, names(formals(scales::label_number)))
   }
@@ -687,7 +688,8 @@
     if (!is.null(old$type) && !identical(old$type, .schema_gg_generic)) next
     new <- list(type = g$type[i], label = list(en = g$en[i], ja = g$ja[i]))
     if (!is.na(g$help[i])) new$description <- g$help[i]
-    if (identical(kind, "layer") && identical(a, "position") && identical(g$type[i], "call|string|r")) {
+    if (identical(kind, "layer") && identical(a, "position") &&
+        g$type[i] %in% c("call|string|r", "call<position_*>|string|r")) {
       new$values <- .fig_position_values
     }
     ent$args[[a]] <- c(new, old[setdiff(names(old), names(new))])

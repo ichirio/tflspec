@@ -630,7 +630,9 @@ tfl_fig_content_from_r <- function(code) {
     pd <- d$name
     if (d$i > 0L) {
       fit <- identical(names(d$call)[d$i], "x")
-      pd <- fresh(paste0(if (identical(nm, "content")) "plot" else nm, if (fit) "_fit" else "_data"))
+      # (the plot named content, the content's own, gives plot_data)
+      stem <- if (nm == "content") "plot" else nm
+      pd <- fresh(paste0(stem, if (fit) "_fit" else "_data"))
       data_lines <<- c(data_lines, paste(pd, "<-", .fig_deparse_r(d$call[[d$i]])))
       line_const <<- c(line_const, "")
       d$call[[d$i]] <- as.name(pd)

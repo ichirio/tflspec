@@ -774,6 +774,9 @@ tfl_schema_check <- function(item) {
 .schema_r_numbers_fns <- c("+", "-", "*", "/", "^", "(", ":", "c", "seq", "seq_len", "rev",
                            "sort", "range", "min", "max", "abs", "sqrt", "exp", "log", "log2",
                            "log10", "round", "signif", "rep")
+# (named: seq()'s by / length.out ..., rep()'s times / each, log()'s base)
+.schema_r_numbers_args <- c("", "from", "to", "by", "length.out", "times", "each", "base",
+                            "digits", "decreasing")
 .schema_r_numbers <- function(v) {
   e <- tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
   ok <- function(x) {
@@ -784,8 +787,7 @@ tfl_schema_check <- function(item) {
     a <- as.list(x)[-1L]
     # (named: seq()'s by / length.out ..., rep()'s times / each, log()'s base)
     nm <- names(a) %||% rep("", length(a))
-    all(nm %in% c("", "from", "to", "by", "length.out", "times", "each", "base", "digits",
-                  "decreasing")) &&
+    all(nm %in% .schema_r_numbers_args) &&
       all(vapply(a, function(y) ok(y) || is.logical(y), NA))
   }
   if (is.null(e) || !ok(e)) return(NULL)
