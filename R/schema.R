@@ -685,10 +685,21 @@ tfl_schema_check <- function(item) {
   sprintf("is %s; it takes %s", .schema_what(v), .schema_show(ty))
 }
 
+# The members a value is checked against: a bare `call` next to a family
+# of calls (call|call<position_*>|string|r, a layer's position) is the
+# field's pick of names, the family the calls it takes
+.schema_either_members <- function(ty) {
+  m <- ty$args
+  is_call <- vapply(m, function(t) identical(t$kind, "call"), NA)
+  bare <- is_call & !lengths(lapply(m, function(t) unlist(t$args)))
+  fam <- is_call & vapply(m, function(t) any(endsWith(as.character(unlist(t$args)), "_*")), NA)
+  if (any(bare) && any(fam)) m[!bare] else m
+}
+
 # `nx`: a slot of only R, where a neutral string (R/neutral.R) is a condition
 .schema_ok <- function(v, ty, nx = FALSE) {
   k <- ty$kind
-  if (k == "either") return(any(vapply(ty$args, function(t) .schema_ok(v, t, nx), NA)))
+  if (k == "either") return(any(vapply(.schema_either_members(ty), function(t) .schema_ok(v, t, nx), NA)))
   if (k %in% c("r", "formula", "guard")) {
     return(inherits(v, c("tfl_r", "tfl_spec_expr", "tfl_spec_formula", "formula")) ||
              (nx && is.character(v) && length(v) == 1L && isTRUE(.neutral_expr(v))))

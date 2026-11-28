@@ -504,10 +504,7 @@ test_that("a bare call lists the names a person picks, and a border call is not 
   for (fn in names(tfl_schema())) {
     d <- tfl_arg_defs(fn = fn)
     for (i in seq_len(nrow(d))) {
-      # (a call of a family, call<position_*>, is a pick of names as a bare
-      # call is)
-      dec <- .type_deciding(d$type[[i]])
-      if (grepl("^(call|call<[A-Za-z0-9_.:]+_[*]>)$", dec) && !d$name[[i]] %in% no_names) {
+      if (identical(.type_deciding(d$type[[i]]), "call") && !d$name[[i]] %in% no_names) {
         bare <- c(bare, paste0(fn, ".", d$name[[i]]))
         expect_gt(length(d$values[[i]]), 0L, label = paste(fn, d$name[[i]], "values"))
       }
@@ -516,11 +513,7 @@ test_that("a bare call lists the names a person picks, and a border call is not 
   expect_gte(length(bare), 21L)
   # (a layer from the shared catalog, geom_bar, has the names too)
   expect_true(all(c("dodge", "stack") %in% tfl_arg_defs(fn = "geom_bar")$values[[which(tfl_arg_defs(fn = "geom_bar")$name == "position")]]))
-  expect_true(all(c("geom_line.position", "guides.colour", "ard_strata..f") %in% bare))
-  # (labeller()'s .rows is a labeller by its name first, function<..>: the
-  # same names)
-  l <- tfl_arg_defs(fn = "labeller")
-  expect_true(all(c("label_value", "label_both") %in% l$values[[which(l$name == ".rows")]]))
+  expect_true(all(c("geom_line.position", "guides.colour", "labeller..rows", "ard_strata..f") %in% bare))
   p <- tfl_arg_defs(fn = "geom_line")
   expect_true(all(c("dodge", "stack", "jitter") %in% p$values[[which(p$name == "position")]]))
   g <- tfl_arg_defs(fn = "guides")

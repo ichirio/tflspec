@@ -689,7 +689,7 @@
     new <- list(type = g$type[i], label = list(en = g$en[i], ja = g$ja[i]))
     if (!is.na(g$help[i])) new$description <- g$help[i]
     if (identical(kind, "layer") && identical(a, "position") &&
-        g$type[i] %in% c("call|string|r", "call<position_*>|string|r")) {
+        g$type[i] %in% c("call|string|r", "call|call<position_*>|string|r")) {
       new$values <- .fig_position_values
     }
     ent$args[[a]] <- c(new, old[setdiff(names(old), names(new))])

@@ -11,7 +11,7 @@ layer,xend,number|string|list<number|string|date>|r,X end,x の終点,
 layer,yend,number|string|list<number|string|date>|r,Y end,y の終点,
 layer,stat,string|r,Statistic,統計変換,"What the layer draws from the data: identity, summary (mean +/- SE), ecdf, count, bin, ellipse ...; its parameters (fun.data, pad, level ...) follow."
 layer,geom,string,Geom,描画の種類,"A stat_*() layer's drawing: point, line, step, errorbar, pointrange, path ..."
-layer,position,call<position_*>|string|r,Position,位置,"identity, dodge, jitter, stack, fill, nudge, or {fn: position_dodge, args: {width: 0.3}}; an extension's too ({fn: position_nudge_repel, args: {x: 0.1}})."
+layer,position,call|call<position_*>|string|r,Position,位置,"identity, dodge, jitter, stack, fill, nudge, or {fn: position_dodge, args: {width: 0.3}}; an extension's too ({fn: position_nudge_repel, args: {x: 0.1}})."
 layer,na.rm,logical,Drop missing silently,欠測を黙って除く,
 layer,show.legend,"logical|vec<string, logical>|r",In the legend,凡例に出す,"TRUE, FALSE, or by aesthetic ({colour: true, fill: false})."
 layer,inherit.aes,logical,Use the plot's mapping,plot のマッピングを使う,
