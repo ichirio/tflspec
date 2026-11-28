@@ -33,7 +33,7 @@ fs_code_report <- function(id, formats = NULL, content = character(), cells = NU
                            variables = "[AGE, BSLD]") {
   c(paste0("id: ", id), "kind: table", "label: Demographics", "extends: [defaults]",
     "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
-    "ard:", "  analyses:",
+    "analysis:", "  analyses:",
     "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
     "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",
     paste0("    variables: ", variables), "    statistics: [N, mean, sd, median, min, max]",
