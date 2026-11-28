@@ -1362,7 +1362,7 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
 
 .tfl_template("hierarchical", ai = TRUE, kind = "table", layout = "hierarchical",
               params = .tpl_hier_params, body = .tpl_hier_body,
-              label = "Counts by a hierarchy")
+              label = "Counts by a hierarchy, such as adverse events by SOC and PT")
 
 #' A hierarchy's counts: a table plan from the layout `hierarchical`
 #'

@@ -152,16 +152,19 @@ test_that("numbers named by the values of by: the names, the numbers, the arms",
   # (a code list as the YAML holds it: rows of value / label)
   cl <- list(TRT01A = list(list(value = "Drug X", label = "Drug X (mg)"),
                            list(value = "Control", label = "Control")))
-  expect_error(tfl_template_expand(tpl, list(population = "SAF", denominator = c("Drug X (mg)" = 10,
-                                                                                  Control = 8)),
+  expect_error(tfl_template_expand(tpl, c(list(population = "SAF", denominator = c("Drug X (mg)" = 10,
+                                                                                    Control = 8)),
+                                          ae_soc_args()),
                                    codelists = cl),
                "denominator names \"Drug X (mg)\", not a value of TRT01A (Drug X, Control).",
                fixed = TRUE)
-  expect_silent(tfl_template_expand(tpl, list(population = "SAF", denominator = c("Drug X" = 10,
-                                                                                   Control = 8)),
+  expect_silent(tfl_template_expand(tpl, c(list(population = "SAF", denominator = c("Drug X" = 10,
+                                                                                     Control = 8)),
+                                           ae_soc_args()),
                                     codelists = cl))
   # (no code list: the arms are the data's, which a template cannot see)
-  expect_silent(tfl_template_expand(tpl, list(population = "SAF", denominator = c("Drug X" = 10))))
+  expect_silent(tfl_template_expand(tpl, c(list(population = "SAF", denominator = c("Drug X" = 10)),
+                                           ae_soc_args())))
 })
 
 test_that("anything else stops with the list of what denominator takes", {
@@ -370,7 +373,7 @@ test_that("hierarchical, ae_pt_freq: n, N and % of each denominator, and the hea
     for (nm in names(forms)) {
       f <- forms[[nm]]
       a <- c(if (!is.null(f$den)) list(denominator = f$den), if (tpl == "ae_pt_freq") list(overall = "Any TEAE"),
-             if (tpl == "hierarchical") list(any_row = TRUE))
+             if (tpl == "hierarchical") ae_soc_args())
       r <- dv_report(s, tpl, a, own = if (nm == "own") own)
       info <- paste(tpl, nm)
       # the header: each arm's N
@@ -404,7 +407,7 @@ test_that("hierarchical: a subset narrows the analysis sets the denominator read
   sl <- s$adsl
   f <- sl[sl$SEX == "F", ]
   itt_f <- vapply(h$arms, function(a) sum(f$TRT01A == a), 0L)
-  r <- dv_report(s, "hierarchical", list(denominator = "adsl_itt", subset = "SEX == \"F\""))
+  r <- dv_report(s, "hierarchical", ae_soc_args(denominator = "adsl_itt", subset = "SEX == \"F\""))
   for (arm in h$arms) {
     expect_true(any(grepl(sprintf("%s (N=%d)", arm, itt_f[[arm]]), r$header, fixed = TRUE)),
                 info = paste(arm, paste(r$header, collapse = " | ")))

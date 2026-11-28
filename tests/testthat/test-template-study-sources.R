@@ -32,7 +32,8 @@ test_that("the report's population: the template's population, written in its pr
   # (the set is the report's, A2-T: no study default)
   expect_false("population" %in% attr(ro, "template")$study)
   code <- tfl_content_code(ro, pipe = "|>")
-  expect_match(paste(code, collapse = "\n"), "\"hierarchical\",\\s+population = \"SAF\"")
+  expect_match(paste(code, collapse = "\n"), "\"hierarchical\",", fixed = TRUE)
+  expect_match(paste(code, collapse = "\n"), "population = \"SAF\"", fixed = TRUE)
   # the report's own argument and another `common: population`: the set is
   # written twice (A2-T Q6), an error
   expect_error(ss_resolve("hierarchical", ae_soc_args(population = "SCRF"), s), "the set is written twice")

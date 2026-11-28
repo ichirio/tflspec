@@ -47,7 +47,7 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   t1 <- paste(readLines(file.path(d1, "ai", "requests", "ae-1.md"), encoding = "UTF-8"), collapse = "
 ")
   expect_match(t1, "- T-14-3-1: [^
-]*`hierarchical`")
+]*`ae_pt_freq`")
   expect_false(grepl("`km`", t1, fixed = TRUE))
   f1 <- paste(readLines(file.path(d1, "ai", "requests", "figure-1.md"), encoding = "UTF-8"), collapse = "
 ")
@@ -57,7 +57,7 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   # all of them, with their arguments, in the file every request names
   tp <- paste(readLines(file.path(d1, "ai", "templates.md"), encoding = "UTF-8"), collapse = "
 ")
-  expect_match(tp, "- `hierarchical`: Counts by a hierarchy (table, layout hierarchical)", fixed = TRUE)
+  expect_match(tp, "- `hierarchical`: Counts by a hierarchy, such as adverse events by SOC and PT (table, layout hierarchical)", fixed = TRUE)
   expect_match(tp, "  - `population` [target]*", fixed = TRUE)
   expect_match(tp, "  - `where` [target] (text)", fixed = TRUE)
   expect_match(tp, "- `km`:", fixed = TRUE)
@@ -230,7 +230,7 @@ test_that("what every request repeats is a file, written once", {
   ae <- paste(readLines(file.path(d1, "ai", "requests", "ae-1.md"), encoding = "UTF-8"), collapse = "\n")
   expect_lt(nchar(ae), 8000)
   expect_match(ae, "Follow `instructions-table.md`", fixed = TRUE)
-  expect_match(ae, "- T-14-3-1: [^\n]*`hierarchical`")
+  expect_match(ae, "- T-14-3-1: [^\n]*`ae_pt_freq`")
   expect_match(ae, "`adam_summary.md`: name only", fixed = TRUE)
   expect_false(grepl("```yaml", ae, fixed = TRUE))
   expect_false(grepl("### ADSL", ae, fixed = TRUE))
@@ -529,7 +529,7 @@ test_that("shift: a study that cannot be read does not stop the check of the dra
   expect_identical(nrow(chk("defaults", codelists = TRUE)), 0L)
 })
 
-test_that("templates.md never cuts a default, and names the km settings that are not parameters", {
+test_that("templates.md never cuts a default, and lists km's look as its parameters", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("ggsurvfit")
@@ -547,7 +547,7 @@ test_that("templates.md never cuts a default, and names the km settings that are
   expect_true(length(i) >= 1L)
   expect_match(txt[i[1L] + 1L], "^    ")
   expect_true(any(grepl("cells", txt, fixed = TRUE)))
-  # the km types: risk_title and the look, from the registry
+  # km: risk_title and the look are parameters, listed as such
   for (nm in "km") {
     at <- grep(sprintf("^- `%s`:", nm), txt)
     expect_length(at, 1L)
@@ -555,9 +555,10 @@ test_that("templates.md never cuts a default, and names the km settings that are
     blk <- txt[at:(c(nxt[nxt > at], length(txt) + 1L)[1L] - 1L)]
     blk <- paste(blk, collapse = "
 ")
-    expect_match(blk, "`risk_title`", fixed = TRUE, info = nm)
-    expect_match(blk, "plot: {risk_title:", fixed = TRUE, info = nm)
-    expect_match(blk, "`censor_shape`", fixed = TRUE, info = nm)
+    expect_match(blk, "(^|
+)  - `risk_title`", info = nm)
+    expect_match(blk, "(^|
+)  - `censor_shape`", info = nm)
   }
   # a report written as the block says passes the draft check
   d <- tempfile()

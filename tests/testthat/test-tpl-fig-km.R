@@ -76,7 +76,7 @@ test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the 
            code = paste0("if (\"PARAMCD\" %in% names(df) && length(unique(df$PARAMCD)) > 1) {\n",
                          "  stop(\"km: the data has more than one PARAMCD (\", ",
                          "toString(sort(unique(df$PARAMCD))),\n",
-                         "       \"); keep one in the data steps (a param step)\", call. = FALSE)\n}")),
+                         "       \"); give `param`, the one to analyse\", call. = FALSE)\n}")),
       list(step = "filter",
            expr = "!is.na(TRT01A)",
            label = "the subjects with an empty TRT01A have no curve: left out, with a warning",
@@ -232,7 +232,9 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   expect_match(txt, "x_max = 52", fixed = TRUE)
   expect_match(txt, "x_step = 4", fixed = TRUE)
   expect_match(txt, "x_label = \"Time (Weeks)\"", fixed = TRUE)
-  expect_match(txt, "y_label = \"Cumulative Percentage of Subjects Discontinued\") +", fixed = TRUE)
+  expect_match(txt, "y_label = \"Cumulative Percentage of Subjects Discontinued\"", fixed = TRUE)
+  # (y_label is not the call's last argument: the variant's defaults follow it; the call ends before the item)
+  expect_match(txt, "\\) \\+\\s+labs\\(caption = ")
   expect_match(txt, "labs(caption = \"Log-rank test.\")", fixed = TRUE)
   items <- paste(tfl_content_code(x$ro, template = "items"), collapse = "\n")
   expect_match(items, "ggsurvfit(fit, type = \"risk\"", fixed = TRUE)
