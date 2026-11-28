@@ -32,8 +32,8 @@ if (!nrow(ard)) stop("The ARD taken in has no rows for T-93.")
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-93.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(ard)
-ard <- tflspec::tfl_bign_drop(ard)
+bign <- bign_values(ard)
+ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>

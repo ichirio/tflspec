@@ -27,7 +27,7 @@ options(warn = 1)
 # this report's rows of the study ARD (made by programs/ard/T-14-1-1C.R)
 ard <- readRDS(file.path(path_ard, "ard.rds")) |>
   filter(output_id == report_id) |>
-  select(-c(output_id, analysis_id, population_id))
+  select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-1-1C.R first.")
 }
@@ -35,8 +35,8 @@ if (!nrow(ard)) {
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-14-1-1C.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(ard, labels = c("Drug X" = "Drug X 200 mg", Control = "Control 100 mg"))
-ard <- tflspec::tfl_bign_drop(ard)
+bign <- bign_values(ard, labels = c("Drug X" = "Drug X 200 mg", Control = "Control 100 mg"))
+ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>

@@ -30,7 +30,7 @@ ard <- report_data(ard, "ard")
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-ard <- tflspec::tfl_bign_drop(ard)
+ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>
