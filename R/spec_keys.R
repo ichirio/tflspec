@@ -8,7 +8,8 @@
 #  error, `tflspec_spec_keys` (of the family `tflspec_spec_form`, as
 #  `tflspec_old_form` is), its fields `file`, `keys` (the key paths) and
 #  `problems` (a row a key: what it is, what to do).  Each key's line ends
-#  in what to do -- a typo (the nearest name), an old form (where it moved),
+#  in what to do -- a typo (the nearest name), an old form (its line of the
+#  old forms' table, .old_form_text(): what to write instead),
 #  your own memo (`note:` or a `#` comment), a new need (an Issue) -- and
 #  the keys the file takes follow.  tfl_check_spec() gives the same rows.
 #  No key is dropped in silence and none is only warned of.
@@ -149,9 +150,8 @@
     old <- .spec_keys_old$form[.spec_keys_old$part == part & .spec_keys_old$key == k]
     if (length(old)) {
       o <- .spec_keys_old_text(old[1L], x[[k]], dir)
-      return(.spec_keys_rows(file, paste0(pre, k), "old_form",
-                             paste("an old form, no longer read:", o$text), form = old[1L],
-                             more = o$more, takes = takes))
+      return(.spec_keys_rows(file, paste0(pre, k), "old_form", .old_form_text(old[1L], o$instead),
+                             form = old[1L], more = o$more, takes = takes))
     }
     all_kinds <- .spec_keys[.spec_keys$part == part & .spec_keys$key == k, , drop = FALSE]
     if (nrow(all_kinds)) {
@@ -172,9 +172,9 @@
   do.call(rbind, rows)
 }
 
-# An old key's line: `text`, where it moved (the old form's), and `more`,
-# the YAML to write ("" none); `value`, the key's value; `dir`, the study
-# folder
+# An old key's line beyond its old form's own: `instead`, what to write
+# where the key's value says it (NULL: the table's text), and `more`, the
+# YAML to write ("" none); `value`, the key's value; `dir`, the study folder
 .spec_keys_old_text <- function(form, value, dir = NULL) {
   # (cards' names of the two roundings too: cards.round_type)
   r <- function(v) {
@@ -182,15 +182,14 @@
     switch(v, sas = , `round-half-up` = "sas", r = , `round-to-even` = "r", "sas")
   }
   switch(form,
-    settings_rounding = list(text = .force_instead(r(value), "and remove the setting"),
+    settings_rounding = list(instead = .force_instead(r(value), "and remove the setting"),
                              more = paste(.force_yaml(r(value)), collapse = "\n")),
-    options_rounding = list(text = .force_instead(r(value), "and remove the option"),
+    options_rounding = list(instead = .force_instead(r(value), "and remove the option"),
                             more = paste(.force_yaml(r(value)), collapse = "\n")),
-    ard_study_rounding = list(text = .force_instead(r(value), "and remove the row"),
+    ard_study_rounding = list(instead = .force_instead(r(value), "and remove the row"),
                               more = paste(.force_yaml(r(value)), collapse = "\n")),
-    series_settings = list(text = .series_settings_instead(value, dir), more = ""),
-    list(text = sub("[.]+$", ".", paste0(.old_forms()$instead[.old_forms()$id == form], ".")),
-         more = ""))
+    series_settings = list(instead = .series_settings_instead(value, dir), more = ""),
+    list(instead = NULL, more = ""))
 }
 
 # Raise the problems `p` (.spec_keys_rows()): none, nothing; else, while a
@@ -364,8 +363,9 @@
   p <- .spec_keys_find(y[setdiff(names(y), old)], "defaults", file)
   for (s in old) {
     form <- .defaults_old_step_form[[s]]
-    p <- rbind(p, .spec_keys_rows(file, s, "old_form", paste(
-      "an old form, no longer read:", .old_form_instead(form)), form = form, takes = takes))
+    # (its line the old forms' table's, .old_form_text())
+    p <- rbind(p, .spec_keys_rows(file, s, "old_form", .old_form_text(form), form = form,
+                                  takes = takes))
   }
   for (s in setdiff(intersect(.defaults_steps, names(y)), old)) {
     b <- y[[s]]
@@ -412,7 +412,7 @@
       if (is.null(form)) next
       t <- .spec_keys_old_text(form, o[[k]])
       p <- rbind(p, .spec_keys_rows(file, paste0("options: ", k), "old_form",
-                                    paste("not read here:", t$text), form = form, more = t$more,
+                                    .old_form_text(form, t$instead), form = form, more = t$more,
                                     takes = opt_takes))
     }
   }
@@ -440,6 +440,53 @@
 
 # ---- a report ----------------------------------------------------------------
 
+# The keys an analysis item takes (coordinator rule 11-29, #924): its own
+# (.yaml_known_keys$analysis) and the arguments of its method's function,
+# which reach the ARD program as its args (.analysis_keys_carried()) -- the
+# schema's arguments (tfl_schema()), else the installed function's formals.
+# A name of both is the analysis's own: the argument is written in `args:`
+# (ard_categorical_ci's `method`).  list(keys, any, fn): `fn` the function
+# (NA: the method names none, a keyword such as `custom`); `any` TRUE when
+# the function takes any other key -- its `...` (the schema's `dots` of
+# style named, or a `...` formal) -- or when it cannot be found (its own
+# check says so: the ARD sheets' validator, the program)
+.analysis_item_keys <- function(method) {
+  own <- .yaml_known_keys$analysis
+  none <- list(keys = own, any = FALSE, fn = NA_character_)
+  m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
+  if (!nzchar(m)) return(none)
+  km <- tfl_ard_methods()
+  k <- .method_key(m, km)
+  fn <- if (is.na(k)) m else km$call[k]
+  if (is.na(fn) || !nzchar(fn) || startsWith(fn, "(")) return(none)
+  ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  if (length(ent$args)) {
+    dots <- ent$dots
+    return(list(keys = unique(c(own, names(ent$args),
+                                if (identical(dots$style, "positional")) dots$key)),
+                any = identical(dots$style, "named"), fn = fn))
+  }
+  f <- .method_fun(m)
+  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn))
+  fm <- names(formals(f))
+  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm, fn = fn)
+}
+
+# An analysis item's keys where its function takes any key (`ak`,
+# .analysis_item_keys()): none stops; one a typo away from a key or an
+# argument (`stat_lable`) is warned of, with the name it is close to
+.analysis_keys_near_warn <- function(a, ak, file, path) {
+  pre <- paste0(paste(path, collapse = ": "), ": ")
+  keys <- names(a)[nzchar(names(a))]
+  for (k in setdiff(keys, ak$keys)) {
+    near <- .near_name(k, ak$keys)
+    if (is.na(near)) next
+    warning(sprintf(paste0("%s: `%s%s`: a typo? did you mean `%s%s:`? It is given to %s as its ",
+                           "argument `%s`."), file, pre, k, pre, near, ak$fn, k), call. = FALSE)
+  }
+  invisible()
+}
+
 # The names a figure's `plot:` holds: the designer's figure-wide settings
 # (.fig_plot_fields()) and the ones a template reads from it
 .plot_setting_names <- function() {
@@ -464,8 +511,7 @@
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
-    p <- rbind(p, row("template: ard", "old_form", paste("an old form, no longer read:",
-                                                        .old_form_instead("template_ard")),
+    p <- rbind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
                       form = "template_ard"))
   }
   if (.is_map(y[["ai"]])) p <- rbind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
@@ -479,9 +525,15 @@
     p <- rbind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
-      if (named(a)) {
-        p <- rbind(p, .spec_keys_find(a, "analysis", file, c("analysis", "analyses", a$id %||% "?"),
-                                      ok = .yaml_known_keys$analysis, label = "an analysis"))
+      if (!named(a)) next
+      ak <- .analysis_item_keys(a[["method"]])
+      path <- c("analysis", "analyses", a[["id"]] %||% "?")
+      if (ak$any) {
+        .analysis_keys_near_warn(a, ak, file, path)
+      } else {
+        p <- rbind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
+                                      label = if (is.na(ak$fn)) "an analysis" else
+                                        sprintf("an analysis of %s", ak$fn)))
       }
     }
   }

@@ -143,9 +143,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
          call. = FALSE)
   }
   kind <- match.arg(kind)
-  if (!is.null(population)) {
-    stop("tfl_output(): ", id, ": ", .common_old_line, call. = FALSE)
-  }
+  if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
   common <- .common_in(common, paste0("tfl_output(): ", id))
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
@@ -417,12 +415,6 @@ tfl_read_output <- function(path) {
   }
   out
 }
-
-# The old top-level `population:` of a report, and where it went
-.common_old_line <- paste0("`population:` -> the report's data: its analysis set is written where ",
-                           "its data says it -- a subjects row's `population:`, a data map's ",
-                           "`population:`, or the template's set argument (tfl_set_report_set() ",
-                           "writes it).")
 
 # The keys of a report's `common:` (what several steps read): a closed list
 .common_keys <- c("population", "treatment", "population_label")

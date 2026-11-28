@@ -44,8 +44,9 @@ test_that("study.yml: every key it does not take in one classed stop, each with 
   expect_match(m, "study.yml: 10 keys it does not take:", fixed = TRUE)
   expect_match(m, "`titel`: not a key: a typo? did you mean `title:`?", fixed = TRUE)
   expect_match(m, "`my_memo`: not a key. Your own memo: write it in a `#` comment. A new need", fixed = TRUE)
-  expect_match(m, "`ai: footnotes_at`: an old form, no longer read: write `ai: shell_footnotes:`", fixed = TRUE)
-  expect_match(m, "`settings: shell_code`: an old form, no longer read: .* `ai: shell_code:`")
+  expect_match(m, "`ai: footnotes_at`: study.yml `ai: footnotes_at` is no longer read: write `ai: shell_footnotes:`",
+               fixed = TRUE)
+  expect_match(m, "`settings: shell_code`: study.yml `settings: shell_code` is no longer read: .* `ai: shell_code:`")
   expect_match(m, "        rounding: r", fixed = TRUE)
   expect_match(m, "study.yml takes `spec_version`", fixed = TRUE)
   expect_match(m, "study.yml `settings:` takes `output_path`", fixed = TRUE)
@@ -407,4 +408,64 @@ test_that("CG-3: the tables sheet's header_n is col_header_values; header_n stop
   expect_identical(tflspec:::.ard_spec_table_args(sp)$col_header_values, list(n = "page", N = "table"))
   expect_error(tfl_table_spec(tables = data.frame(cols = "BGRADE", header_n = "table")),
                "it is named `col_header_values`", fixed = TRUE)
+})
+
+# ---- an analysis's keys: its own and its function's arguments -----------------
+# (coordinator rule 11-29, #924)
+
+# A report file of one analysis (its method and keys `extra`), read
+ak_read <- function(method, extra = character()) {
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: T-1", "kind: table", "data:", "  - {id: adsl_sub, from: ADSL}",
+               "analysis:", "  analyses:", "    - id: A", paste0("      method: ", method),
+               "      data: adsl_sub", "      variables: [AGE]", paste0("      ", extra),
+               "content: []"), f)
+  tfl_read_output(f)
+}
+
+test_that("an analysis takes its own keys and the schema's arguments of its method", {
+  # cards::ard_summary (the schema's): stat_label, statistic are its arguments
+  expect_no_warning(o <- ak_read("cards::ard_summary", c("stat_label: {AGE: {mean: Average}}",
+                                                         "statistic: !r 'list(AGE = c(\"mean\"))'")))
+  expect_false(is.null(o$ard$analyses[[1L]]$stat_label))
+  # a keyword's function: categorical is cards::ard_tabulate
+  expect_no_warning(ak_read("categorical", "stat_label: {AGE: {n: Count}}"))
+  # neither a key nor an argument: a stop, the hint among the arguments too
+  e <- keys_err(ak_read("cards::ard_summary", "stat_lable: {AGE: {mean: Average}}"))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e),
+               "`analysis: analyses: A: stat_lable`: not a key: a typo? did you mean `analysis: analyses: A: stat_label:`?",
+               fixed = TRUE)
+  expect_match(conditionMessage(e), "an analysis of cards::ard_summary takes `id`", fixed = TRUE)
+  expect_error(ak_read("cards::ard_summary", "nmae: x"), "`analysis: analyses: A: nmae`: not a key.",
+               fixed = TRUE, class = "tflspec_spec_keys")
+  # a name of both is the analysis's own: ard_categorical_ci's `method` goes in args
+  expect_no_warning(o <- ak_read("cardx::ard_categorical_ci", "args: !r 'method = \"wilson\"'"))
+  expect_identical(o$ard$analyses[[1L]]$method, "cardx::ard_categorical_ci")
+  # a keyword with no function (custom) takes its own keys only
+  expect_error(ak_read("custom", "stat_label: x"), "not a key", class = "tflspec_spec_keys")
+})
+
+test_that("a function the schema does not know: its formals; one that cannot be found: any key", {
+  # a study's own function (fictional), found as the program finds it
+  assign("ak_fn_plain", function(data, variables, conf_level = 0.95) NULL, envir = globalenv())
+  assign("ak_fn_dots", function(data, variables, ...) NULL, envir = globalenv())
+  on.exit(rm(list = c("ak_fn_plain", "ak_fn_dots"), envir = globalenv()), add = TRUE)
+  expect_no_warning(ak_read("ak_fn_plain", "conf_level: 0.9"))
+  expect_error(ak_read("ak_fn_plain", "conf_levl: 0.9"), "did you mean `analysis: analyses: A: conf_level:`?",
+               fixed = TRUE, class = "tflspec_spec_keys")
+  expect_error(ak_read("ak_fn_plain", "anything: 1"), "an analysis of ak_fn_plain takes", fixed = TRUE,
+               class = "tflspec_spec_keys")
+  # a function with `...`: any key goes to it; one a typo away from a key is warned of
+  expect_no_warning(o <- ak_read("ak_fn_dots", "anything: 1"))
+  expect_false(is.null(o$ard$analyses[[1L]]$anything))
+  expect_warning(ak_read("ak_fn_dots", "variabls: [SEX]"),
+                 "`analysis: analyses: A: variabls`: a typo? did you mean `analysis: analyses: A: variables:`?",
+                 fixed = TRUE)
+  # a function that cannot be found: no stop here (its own check says so),
+  # a typo warned of
+  expect_no_warning(ak_read("ak_fn_gone", "conf_level: 0.9"))
+  expect_warning(ak_read("cards::ard_no_such_fn", "variabls: [SEX]"), "did you mean `analysis: analyses: A: variables:`?",
+                 fixed = TRUE)
 })

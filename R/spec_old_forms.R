@@ -12,7 +12,8 @@
 
 # The old forms: `id`; the form as it was written (`was`); what to write
 # instead (`instead`); the canon's line (PRINCIPLES.md) that ended it.
-# (A function: the population line is the report reader's, R/spec_yaml.R.)
+# (A function: some lines are made by functions of other files,
+# .force_instead().)
 .old_forms <- function() {
   rows <- list(
     c("spec_version", "a study.yml with no `spec_version`, or one below 2",
@@ -45,7 +46,9 @@
              "the table, a line of its `page: footer` in the running footer; remove the setting"),
       "433"),
     c("population", "a report's top-level `population:`",
-      sub("^`population:` -> ", "", .common_old_line), "380"),
+      paste0("the report's data: its analysis set is written where its data says it -- a ",
+             "subjects row's `population:`, a data map's `population:`, or the template's set ",
+             "argument (tfl_set_report_set() writes it)"), "380"),
     c("defaults_page", "spec/defaults.yml `page:` holding the page's own keys (rtf_page, header ...)",
       paste0("a page set is complete, under `styles: <name>: page:` (study.yml `settings: style` ",
              "picks the study's, a report's `style: <name>` another); `page:` holds only what the ",
@@ -144,19 +147,15 @@
 # step of `extends`)
 .ard_why <- "a report's second step is its analysis step, which makes its ARD (canon 11-15, `ard:` -> `analysis:`)"
 
-# What to write instead of the old form `id`, one sentence
-.old_form_instead <- function(id) {
-  f <- .old_forms()
-  sub("[.]+$", ".", paste0(f$instead[f$id == id], "."))
-}
-
 # The old form `id` as one line, "<was> is no longer read: <instead>." (a
-# check's problem text, where nothing stops)
-.old_form_text <- function(id) {
+# check's problem text, where nothing stops; an old key's line in a file's
+# one stop of its keys, R/spec_keys.R).  `instead` replaces the table's
+# text where the place knows better (a series by name, the value written).
+.old_form_text <- function(id, instead = NULL) {
   f <- .old_forms()
   r <- f[f$id == id, , drop = FALSE]
   if (!nrow(r)) stop(".old_form_text(): no old form ", id, call. = FALSE)
-  sprintf("%s is no longer read: %s.", r$was, r$instead)
+  sub("[.]+$", ".", sprintf("%s is no longer read: %s.", r$was, instead %||% r$instead))
 }
 
 # Stop on the old form `id` found at `where` (a file, a report: "tfl_read_
