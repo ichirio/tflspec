@@ -130,6 +130,23 @@ test_that("tflspec looks for series in no home folder; while a program is made, 
   expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
 })
 
+test_that("series folders with no package: the option tflspec.series_dir holds several, each a source of its own (PRINCIPLES 1.43)", {
+  d1 <- tempfile("series1")
+  d2 <- tempfile("series2")
+  dir.create(file.path(d2, "site_v1"), recursive = TRUE)
+  writeLines(c("name: site_v1", "label: Site"), file.path(d2, "site_v1", "series.yml"))
+  on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
+  withr::local_options(tflspec.series_dir = c(d1, d2), tflspec.series_packages = NULL)
+  s <- .series_search()
+  expect_identical(s$source, c("option", "option", "package"))
+  expect_identical(tfl_series_dir("site_v1"),
+                   normalizePath(file.path(d2, "site_v1"), winslash = "/"))
+  l <- tfl_series_list()
+  expect_identical(l$source[l$name == "site_v1"], "option")
+  # (`dir` first, the same way)
+  expect_identical(.series_search(d1)$source, c("dir", "option", "option", "package"))
+})
+
 test_that("a company package's series: the option tflspec.series_packages names it (PRINCIPLES 1.43)", {
   withr::local_options(tflspec.series_dir = NULL,
                        tflspec.series_packages = c("tflspec", "no.such.package.x"))
