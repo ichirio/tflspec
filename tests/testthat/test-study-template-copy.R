@@ -33,7 +33,7 @@ stc_study <- function(root) {
   writeLines(c("id: T-1", "kind: table", "template:", "  name: acme_v1/demog"),
              file.path(st, "spec", "outputs", "T-1.yml"))
   writeLines(c("outputs:", "  - id: L-1", "    kind: listing", "    template: {name: acme_v1/listing}",
-               "  - id: F-1", "    kind: figure", "    template: {name: km_survival}"),
+               "  - id: F-1", "    kind: figure", "    template: {name: km}"),
              file.path(st, "spec", "outputs", "sub", "L-1.yml"))
   st
 }

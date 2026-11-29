@@ -76,7 +76,7 @@ test_that("build = TRUE: a report the checks pass is built; one that cannot be m
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   # a KM of ADTTE, which the study does not have: read, it cannot be made
   tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "km_survival", args = list(by = "TRT01A")),
+                              template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                               data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                                        list(step = "param", value = "PFS")))),
                    file.path(d, "spec", "outputs", "F-KM.yml"))

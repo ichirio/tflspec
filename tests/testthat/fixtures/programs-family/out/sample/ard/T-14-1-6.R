@@ -168,10 +168,10 @@ adsl_enr <- adsl_sub |>
   apply_fmt_fun() |>
   tag_ard(report_id, "CAT", population = "ENR")
 
+ard <- bind_items(.ard_bign, .ard_race, .ard_asiansub, .ard_cont, .ard_cat)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_bign, .ard_race, .ard_asiansub, .ard_cont, .ard_cat) |>
-  save_ard(report_id, definition = "cd757bd36bc5fa251e6ec3e3f8e63987")
+save_ard(ard, report_id, definition = "cd757bd36bc5fa251e6ec3e3f8e63987")
 
 # the end of this run
 options(tflplanner.run = NULL)

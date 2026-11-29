@@ -47,7 +47,7 @@ b1_run <- function(d, o) {
        st = st, ro = ro, ard = ard)
 }
 
-test_that("demog and stf_t02_demog are templates of their own: no variant, no parent", {
+test_that("demog and stf_t02_demog are templates of their own: no parent", {
   for (n in c("demog", "stf_t02_demog")) {
     t <- tflspec:::.tpl_registry[[n]]
     expect_null(t$from)
@@ -55,57 +55,9 @@ test_that("demog and stf_t02_demog are templates of their own: no variant, no pa
     expect_identical(t$body, tflspec:::.tpl_demog_body)
     expect_identical(tflspec:::.tpl_get(n, "t")$params, t$params)
   }
-  expect_false(any(c("demog", "stf_t02_demog") %in% tfl_templates()$name[!is.na(tfl_templates()$from)]))
   expect_match(tflspec:::.tpl_registry$stf_t02_demog$label, "(FDA STF Table 2)", fixed = TRUE)
   # the summary is as it was
   expect_null(tflspec:::.tpl_registry$summary$from)
-})
-
-test_that("the standalone templates equal what the variants gave: defaults and the table", {
-  d <- b1_folder(na = FALSE)
-  # the variants as they were (of summary, of demog)
-  tfl_template_variant("b1_old_demog", from = "summary", label = "old",
-    defaults = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX", "RACE", "ETHNIC"),
-                    labels = c(AGE = "Age (years)", AGEGR1 = "Age group, n (%)",
-                               SEX = "Sex, n (%)", RACE = "Race, n (%)", ETHNIC = "Ethnicity, n (%)")))
-  tfl_template_variant("b1_old_stf", from = "b1_old_demog", label = "old",
-    defaults = list(categorical = c("SEX", "AGEGR1", "RACE", "ETHNIC", "COUNTRY"),
-                    order = c("SEX", "AGE", "AGEGR1", "RACE", "ETHNIC", "COUNTRY"),
-                    labels = c(SEX = "Sex, n (%)", AGE = "Age, years",
-                               AGEGR1 = "Age groups (years), n (%)", RACE = "Race, n (%)",
-                               ETHNIC = "Ethnicity, n (%)", COUNTRY = "Country, n (%)"),
-                    cells = list(`Mean (SD)` = "{mean:.1f} ({sd:.2f})",
-                                 `Median (min, max)` = "{median:.1f} ({min:.0f}, {max:.0f})"),
-                    total = TRUE))
-  withr::defer(rm(list = c("b1_old_demog", "b1_old_stf"), envir = tflspec:::.tpl_registry))
-  new <- tfl_template_params("demog")
-  old <- tfl_template_params("b1_old_demog")
-  # the defaults that stay: the labels, the dataset, no Total
-  for (k in c("labels", "data", "total", "subset")) expect_identical(new[[k]]$default, old[[k]]$default, info = k)
-  # the table of a report on a bare study: the same
-  vars <- list(continuous = "AGE", categorical = c("AGEGR1", "SEX", "RACE", "ETHNIC"))
-  a <- b1_run(d, b1_out("b1_old_demog", vars))$table
-  b <- b1_run(d, b1_out("demog", c(list(by = "TRT01A"), vars)))$table
-  expect_identical(a, b)
-  a <- b1_run(d, b1_out("b1_old_demog", list(total = TRUE, labels = list(SEX = "Gender"), continuous = "AGE",
-                                            categorical = "SEX")))$table
-  b <- b1_run(d, b1_out("demog", list(by = "TRT01A", total = TRUE, labels = list(SEX = "Gender"),
-                                     continuous = "AGE", categorical = "SEX")))$table
-  expect_identical(a, b)
-  # (values missing -- RACE blank, SEX NA: demog adds a Missing row, last, for each of
-  # the two and its percentages are over the analysis set (canon 1.31); summary, on
-  # the same body since batch 2, too)
-  d2 <- b1_folder(na = TRUE)
-  a <- b1_run(d2, b1_out("b1_old_demog", vars))$table
-  b <- b1_run(d2, b1_out("demog", c(list(by = "TRT01A"), vars)))$table
-  expect_identical(sum(trimws(as.character(b$label)) == "Missing"), 2L)
-  expect_identical(b, a)
-  x <- tfl_template_expand("demog", b1_args())
-  expect_identical(Filter(function(a) identical(a$id, "CAT"), x$ard$analyses)[[1L]]$denominator, "adsl_sub")
-  # the FDA variant: the same rows (the new look adds the heading, the Missing row ...)
-  new_stf <- tfl_template_params("stf_t02_demog")
-  old_stf <- tfl_template_params("b1_old_stf")
-  for (k in c("order", "total", "data")) expect_identical(new_stf[[k]]$default, old_stf[[k]]$default, info = k)
 })
 
 test_that("a required argument left empty is a classed error a GUI reads (template, args)", {
@@ -158,7 +110,7 @@ test_that("`by` is not filled from the study's treatment", {
     expect_null(tfl_template_params(n)$by$study, info = n)
   }
   # other templates still take it (their batches are later)
-  expect_identical(tflspec:::.tpl_get("ae_soc_pt", "t")$params$by$study, "settings.treatment")
+  expect_identical(tflspec:::.tpl_get("hierarchical", "t")$params$by$study, "settings.treatment")
 })
 
 test_that("continuous_statistics, categorical_statistics, stack and where are gone: the plain unknown-parameter error", {
@@ -816,9 +768,9 @@ test_that("the `unset` flag is shown for the migrated templates, NA for the othe
     expect_identical(unname(vapply(tflspec:::.tpl_registry[[n]]$params, `[[`, "", "unset")),
                      unname(vapply(pr, `[[`, "", "unset")))
   }
-  # (extends [defaults], batch 2 (ii)): ae_soc_pt, not migrated, is the NA case
-  expect_true(all(is.na(tfl_tpl_args("ae_soc_pt")$unset)))
-  expect_true(all(is.na(vapply(tfl_template_params("ae_soc_pt"), function(p) p$unset, ""))))
+  # (extends [defaults], batch 2 (ii)): hierarchical, not migrated, is the NA case
+  expect_true(all(is.na(tfl_tpl_args("hierarchical")$unset)))
+  expect_true(all(is.na(vapply(tfl_template_params("hierarchical"), function(p) p$unset, ""))))
 })
 
 sr_study_b1 <- function(settings) {
