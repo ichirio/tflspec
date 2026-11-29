@@ -55,6 +55,7 @@ params:
     input: pick
     choices: study_data
     default: ADPC
+    unset: stop
     step: data
     tier: usual
     description: The dataset of the concentrations (the data row pc_sub's from).
