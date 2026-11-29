@@ -169,7 +169,8 @@ mention them in the assumptions only when they change what you write
 A table shell has, top to bottom:
 
 1. The **running header** (study, "Page x of y", "Confidential") --
-   `defaults.yml`'s `page.header`.
+   the page configuration's `page: header` (`spec/defaults.yml`'s
+   `styles: <name>: page:`).
 2. The **titles** -- the TOC has them; the shell's title lines for the
    report are the ones printed.
 3. The **column header**: the arms ("Placebo", "Drug X 10 mg"), often a
@@ -743,7 +744,8 @@ assumption).
 `label` (Title2), `section` (`'14.1'` ...), `population: SAF` (a TOC entry's; the report file writes it as `common: {population: SAF}`).
 → each report's `page.titles`: `'1'` Title1, `'2'` Title2, `'3'` the
 population, all `center`; T-2's `page.footnotes` its two lines, `left`.
-→ `spec/defaults.yml`'s `page`: `header` line 1 (`left` "XYZ-001",
+→ the page configuration in `spec/defaults.yml`'s `styles:` (`styles: <name>: page:`, the name
+`study.yml`'s `settings: {style: ...}`): `header` line 1 (`left` "XYZ-001",
 `right` "Page {PAGE} of {TOTAL_PAGES}") and `footer` line 1 (`left`
 "{PROGRAM}", `right` "Generated on: {DATETIME}"), as the shells' page
 shows.

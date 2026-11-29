@@ -2521,10 +2521,10 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' its defaults' `page:` (`spec/defaults.yml`) are the study's --
-#' `rtf_document: font_table` (the first font's name) and
-#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `tokens`, `header` and
-#' `footer` -- and the lines are the ones
+#' its default page configuration (`spec/defaults.yml` `styles:`) gives the
+#' study's `rtf_document: font_table` (the first font's name),
+#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
+#' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
 #' `tfl_report_code(output, setup = TRUE, study = )` refers to.
 #'
 #' @param spec A report definition (the study's default rows: one with
