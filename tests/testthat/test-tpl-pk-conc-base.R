@@ -151,3 +151,18 @@ test_that("tflspec_pk_conc: by is required; blq_label needs blq", {
     name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", blq_label = "<LLOQ"))),
     "blq_label needs blq")
 })
+
+test_that("tflspec_pk_conc: the ARD computes the statistics the cells name, then statistics", {
+  res <- function(...) {
+    tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", ...)))
+  }
+  st <- function(r) as.character(unlist(r$ard$analyses[[1L]]$statistics))
+  # no default: the default cells' eight
+  expect_identical(st(res()), c("N", "mean", "sd", "se", "cv", "median", "min", "max"))
+  # a report's own cells: only theirs; statistics adds, each once
+  cl <- list(N = "{N}", "Mean (SD)" = "{mean} ({sd})")
+  expect_identical(st(res(cells = cl)), c("N", "mean", "sd"))
+  expect_identical(st(res(cells = cl, statistics = list("median", "mean"))),
+                   c("N", "mean", "sd", "median"))
+})

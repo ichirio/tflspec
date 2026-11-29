@@ -115,10 +115,12 @@ params:
     input: pick
     choices: stats
     ordered: true
-    default: [N, mean, sd, se, cv, median, min, max]
+    default: ~
     step: analysis
     tier: other
-    description: The statistics the ARD computes (every one the cells name).
+    description: More statistics for the ARD, by their names in
+      tfl_ard_statistics(); the ARD has the statistics the cells name, then
+      these.
   analysis_ids:
     type: map<string,string>
     input: table
@@ -238,8 +240,12 @@ params:
     tier: other
     description: The most rows a page holds.
 extends: !series extends
-style: !series style_listing
+style: !study {key: settings.style, fallback: !series style_listing}
 derive:
+  # the statistics: those the cells name, then the report's more
+  # (statistics), once each (canon 2026-11-28)
+  pk_cell_statistics: {tokens: "{cells}"}
+  pk_statistics: {unique: ["{pk_cell_statistics}", "{statistics}"]}
   # the analyte and the groups: a page each
   pk_pages: {value: ["{param_var}", "{by}"]}
   # with blq: the listing's value pk_value, -Inf for a BLQ record (the data
@@ -294,7 +300,7 @@ analysis:
     where: !r '!is.na({value})'
     by: ["{by}", "{param_var}", "{time}"]
     variables: ["{value}"]
-    statistics: "{statistics}"
+    statistics: "{pk_statistics}"
     # (a time point with no value makes no row: its summary cells are empty)
     post: !r drop_empty_groups()
 content:
