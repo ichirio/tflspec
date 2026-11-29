@@ -3,8 +3,9 @@
 A draft is a report file, `ai/spec/outputs/<id>.yml`, in the form above
 (one report; no `tflspec_ai` header, no `reports` list).  Its keys are
 these only: `id`, `kind`, `label`, `common`, `template`, `style`,
-`extends`, `codelists` (before `data`), `data`, `analysis`, `content` (or
-`contents`), `page`, `note`, and `ai` last; a figure also `plot`,
+`extends`, `codelists` (before `data`), `data`, `analysis`, `content`
+(several objects: its named items, placed by `page: layout:`), `page`,
+`note`, and `ai` last; a figure also `plot`,
 `figure`, `plots`, `compose`, `ggplot2_version`.  Any other key stops the
 read: one message a file, each key and how to fix it.  It holds the
 report's skeleton and nothing of its look:
