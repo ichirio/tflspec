@@ -117,14 +117,30 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
   expect_error(tfl_setup_program("study_setup", layout = c(adam = "a")), "`layout`")
 })
 
-test_that("while a program is made, the series are not looked for in the tflplanner home", {
-  home <- .series_home_dir()
-  expect_true(home %in% .series_search_dirs())
+test_that("tflspec looks for series in no home folder; while a program is made, the context's folder first (PRINCIPLES 1.43)", {
+  home <- file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
+  withr::local_options(tflspec.series_dir = NULL, tflspec.series_packages = NULL)
+  expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
   d <- tempfile("series")
   inside <- .with_code_context(.series_search_dirs(), list(series_dir = d))
-  expect_false(home %in% inside)
   expect_identical(inside[1L], d)
-  # (and the home again afterwards, an error too)
-  try(.with_code_context(stop("x")), silent = TRUE)
-  expect_true(home %in% .series_search_dirs())
+  expect_false(home %in% inside)
+  # (the option given back afterwards, an error too)
+  try(.with_code_context(stop("x"), list(series_dir = d)), silent = TRUE)
+  expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
+})
+
+test_that("a company package's series: the option tflspec.series_packages names it (PRINCIPLES 1.43)", {
+  withr::local_options(tflspec.series_dir = NULL,
+                       tflspec.series_packages = c("tflspec", "no.such.package.x"))
+  s <- .series_search()
+  # (a package not installed adds no folder)
+  expect_identical(s$source, c("company", "package"))
+  expect_identical(s$dirs[1L], system.file("series", package = "tflspec"))
+  l <- tfl_series_list()
+  expect_true(nrow(l) > 0L)
+  expect_true(all(l$source == "company"))
+  expect_identical(tfl_series_dir("tflspec_v1"),
+                   normalizePath(file.path(system.file("series", package = "tflspec"), "tflspec_v1"),
+                                 winslash = "/"))
 })

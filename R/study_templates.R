@@ -15,8 +15,8 @@
 #     at: 2026-11-19 10:00:00
 #     md5: 3f9c1a...
 #
-# `from:` is the source folder, where it was found ("package", "user", "dir"
-# or "option"), tflspec's version for the package's own series, and, for a
+# `from:` is the source folder, where it was found ("package", "company",
+# "dir" or "option"), tflspec's version for the package's own series, and, for a
 # template, the source template's name (another one for a copy made with
 # `as`).  `md5` is the file's when it was copied.  When a study is given, a
 # series is read only from its copy (tfl_template_resolve()).
