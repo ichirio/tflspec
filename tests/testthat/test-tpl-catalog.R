@@ -20,9 +20,9 @@ test_that("the catalog: every STF item once, aliases unique, templates registere
 test_that("an alias runs its template as itself", {
   a <- list(population = "SAF")
   # the same items; each says the name it was written with
-  ea <- tfl_template_expand("stf_t14_ae_soc_pt", a)
-  et <- tfl_template_expand("ae_soc_pt", a)
-  expect_identical(unique(vapply(ea$content, `[[`, "", "from")), "template:stf_t14_ae_soc_pt")
+  ea <- tfl_template_expand("stf_t15_ae_common", a)
+  et <- tfl_template_expand("ae_pt_freq", a)
+  expect_identical(unique(vapply(ea$content, `[[`, "", "from")), "template:stf_t15_ae_common")
   drop_from <- function(e) {
     e$content <- lapply(e$content, function(it) {
       it$from <- NULL
@@ -31,8 +31,8 @@ test_that("an alias runs its template as itself", {
     e
   }
   expect_identical(drop_from(ea), drop_from(et))
-  expect_identical(tfl_template_params("stf_t14_ae_soc_pt"), tfl_template_params("ae_soc_pt"))
-  expect_identical(tfl_tpl_args("stf_t14_ae_soc_pt"), tfl_tpl_args("ae_soc_pt"))
+  expect_identical(tfl_template_params("stf_t15_ae_common"), tfl_template_params("ae_pt_freq"))
+  expect_identical(tfl_tpl_args("stf_t15_ae_common"), tfl_tpl_args("ae_pt_freq"))
   # an item no template writes yet: says so
   miss <- tfl_templates(source = "FDA STF IG v2")
   miss <- miss$alias[miss$status == "missing"][1L]
@@ -43,7 +43,7 @@ test_that("an alias runs its template as itself", {
 test_that("tfl_templates(): the templates with their aliases; a collection's items", {
   tt <- tfl_templates()
   expect_true("aliases" %in% names(tt))
-  expect_match(tt$aliases[tt$name == "ae_soc_pt"], "stf_t14_ae_soc_pt", fixed = TRUE)
+  expect_match(tt$aliases[tt$name == "ae_pt_freq"], "stf_t15_ae_common", fixed = TRUE)
   own <- tfl_templates(source = "tflspec")
   expect_identical(sort(own$template), sort(tt$name))
   expect_error(tfl_templates(source = "FDA"), "one of")
@@ -51,18 +51,18 @@ test_that("tfl_templates(): the templates with their aliases; a collection's ite
 
 test_that("the AI's list names a template once, its aliases on a line; an alias answers", {
   l <- tflspec:::.ai_templates_list("table")
-  expect_identical(sum(grepl("^- `ae_soc_pt`", l)), 1L)
-  expect_false(any(grepl("^- `stf_t14_ae_soc_pt`", l)))
-  expect_true(any(grepl("aliases (the same template): `stf_t14_ae_soc_pt`", l, fixed = TRUE)))
-  p <- tflspec:::.ai_check_template(list(name = "stf_t14_ae_soc_pt",
+  expect_identical(sum(grepl("^- `ae_pt_freq`", l)), 1L)
+  expect_false(any(grepl("^- `stf_t15_ae_common`", l)))
+  expect_true(any(grepl("aliases (the same template): `stf_t15_ae_common`", l, fixed = TRUE)))
+  p <- tflspec:::.ai_check_template(list(name = "stf_t15_ae_common",
                                          args = list(population = "SAF")), "T-1")
   expect_false(any(p$severity == "error"))
 })
 
 test_that("a template's help page lists its aliases, and says FDA endorses none", {
-  rd <- paste(tflspec:::.tpl_rd("ae_soc_pt"), collapse = "\n")
+  rd <- paste(tflspec:::.tpl_rd("ae_pt_freq"), collapse = "\n")
   expect_match(rd, "@section Aliases:", fixed = TRUE)
-  expect_match(rd, "stf_t14_ae_soc_pt", fixed = TRUE)
+  expect_match(rd, "stf_t15_ae_common", fixed = TRUE)
   expect_match(rd, "not endorsed or recommended by FDA", fixed = TRUE)
   expect_false(grepl("@section Aliases:", paste(tflspec:::.tpl_rd("ancova"), collapse = "\n"),
                      fixed = TRUE))
@@ -74,9 +74,14 @@ test_that("every collection is cited: its publication, version, date, URL and te
   expect_true(all(unique(cat$source) %in% src$source))
   expect_false(any(is.na(src$document) | is.na(src$url) | is.na(src$accessed) | is.na(src$terms)))
   expect_true(all(grepl("^https://", src$url)))
-  rd <- paste(tflspec:::.tpl_rd("ae_soc_pt"), collapse = "\n")
+  rd <- paste(tflspec:::.tpl_rd("ae_pt_freq"), collapse = "\n")
   expect_match(rd, "Sources:", fixed = TRUE)
-  expect_match(rd, "not endorsed or recommended by FDA, PhUSE or CDISC", fixed = TRUE)
+  # (ae_pt_freq is reached by an FDA alias alone; the collections' section names every organisation)
+  expect_match(rd, "not endorsed or recommended by FDA.", fixed = TRUE)
   expect_match(rd, "fda.gov/media/187065", fixed = TRUE)
-  expect_match(paste(tflspec:::.tpl_rd_sources(), collapse = "\n"), "@section Sources:", fixed = TRUE)
+  rs <- paste(tflspec:::.tpl_rd_sources(), collapse = "\n")
+  expect_match(rs, "@section Sources:", fixed = TRUE)
+  expect_match(rs, "PhUSE CSS", fixed = TRUE)
+  expect_match(rs, "CDISC ARS", fixed = TRUE)
+  expect_match(rs, "not endorsed or recommended by FDA, PhUSE or CDISC", fixed = TRUE)
 })

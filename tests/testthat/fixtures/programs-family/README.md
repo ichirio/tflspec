@@ -72,9 +72,33 @@ frozen) say `spec_version: 2` since the old forms stop (canon 11-10
 is tflplanner's one source (#891): a change to it is a PR there, not a
 data-raw run.
 
+## The rounding: `force:`
+
+The study's rounding has one place since canon 1.33 (11-10 :368, :369):
+`spec/defaults.yml` `force: {content: [{plan_digits: {rounding: sas}}]}`.
+The `sample` and `sample-company` copies (study.yml, spec/defaults.yml)
+and the setup-family's study were moved to it by hand (study.yml's
+`settings: rounding` and the defaults' `plan_digits: {rounding: sas}` card
+taken out, `force:` added), and so was the study spec frozen in
+`in/sample.rds` and `in/sample-company.rds` (its `study$study$settings$rounding`
+and that defaults card taken out, `study$force` added; every other value
+checked identical when rewritten).  No program's text in
+`out/` changed.
+
 ## Changed on purpose since
 
 - 2026-11-28 (CANON-3): the ARD programs write a report's code lists as
   codes only (`cl_sex <- c("F", "M")`), so `out/*/ard/<id>.R` of the
   reports with labelled lists were written again; only their `cl_*` lines,
   the `#  Checksum` line and the fingerprint changed.
+- 2026-11-29 (tflspec#1037): only the object named `ard` joins the study
+  ARD, so a report's ARD program names it: `ard <- bind_items(...)` (or
+  `ard <- .ard_<id>`), then `save_ard(ard, report_id, definition = ...)`.
+  `out/*/ard/<id>.R` were written again; only those last lines changed (the
+  fingerprint kept as frozen: it is masked in the comparison).
+- 2026-11-29 (#954): the ARD fingerprint is the same on every platform
+  (R/fingerprint.R: no `print()`, UTF-8 bytes with `\n`, the C locale's
+  order, a function file's line ends as `\n`).  Every fingerprint changed
+  once, so the `definition = "<md5>"` line of each `out/*/ard/<id>.R` was
+  written again (48 files), from `tfl_ard_spec_hash()` of the file's own
+  inputs; no other byte changed.  The golden test no longer masks it.

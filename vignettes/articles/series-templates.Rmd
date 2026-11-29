@@ -29,15 +29,14 @@ A base template holds two things:
 - **a full set of defaults**: a value for each argument that does not
   have to come from the report.
 
-A report names the template under `template:` and gives its arguments
-under `args:`:
+A report names the template under `template:` and writes its arguments
+there too, next to `name:`:
 
 ```yaml
 template:
   name: tflspec_v1/tflspec_summary
-  args:
-    by: [TRT01A]
-    continuous: [AGE]
+  by: [TRT01A]
+  continuous: [AGE]
 ```
 
 The template fills its `"{name}"` spots with these values. Where the
@@ -48,8 +47,9 @@ not passed at all), write `!unset`; to pass `NULL` itself, write
 
 A report changes the table in two ways:
 
-- **by an argument**: `args:` gives a value in place of the default. A
-  map whose default is a series value (`formats`) is the exception: the
+- **by an argument**: an argument under `template:` gives a value in
+  place of the default. A map whose default is a series value
+  (`formats`) is the exception: the
   report's names go over the series' map one by one, a name whose value
   is `!unset` is removed (for `formats`, that statistic then takes the
   ARD catalog's format), and the names the report does not write keep
@@ -102,6 +102,15 @@ With no templates named, it copies every template the study's report
 SPECs name that it has not copied yet. A study that needs a template of
 its own copies one under a new name (`as = "summary_wide"`), then edits
 the copy.
+
+A study can also take a whole series at once: `series = "tflspec_v1"`
+copies its `series.yml` and every template in it, and keeps the files the
+study has already (`"present"`).
+
+```{r}
+whole <- tfl_copy_templates(study, series = "tflspec_v1")
+table(whole$status)
+```
 
 One helper does the same steps for each report. It fills the template in
 (`tfl_template_resolve()`), saves the report in the study, and returns
@@ -166,12 +175,11 @@ kind: table
 label: Demographic characteristics
 template:
   name: tflspec_v1/tflspec_summary
-  args:
-    by: [TRT01A]
-    continuous: [AGE]
-    categorical: [SEX, RACE]
-    labels: {AGE: "Age (years)", SEX: Sex, RACE: Race}
-    value_labels: {SEX: {F: Female, M: Male}}
+  by: [TRT01A]
+  continuous: [AGE]
+  categorical: [SEX, RACE]
+  labels: {AGE: "Age (years)", SEX: Sex, RACE: Race}
+  value_labels: {SEX: {F: Female, M: Male}}
 ```
 
 ```{r}
@@ -221,10 +229,9 @@ kind: table
 label: Demographic characteristics, shorter pages
 template:
   name: tflspec_v1/tflspec_summary
-  args:
-    by: [TRT01A]
-    continuous: [AGE]
-    categorical: [SEX, RACE]
+  by: [TRT01A]
+  continuous: [AGE]
+  categorical: [SEX, RACE]
 content:
   - plan_paginate_rows: {max_rows: 20}
 ```
@@ -283,10 +290,9 @@ data:
     where: !r TRTEMFL == "Y"
 template:
   name: tflspec_v1/tflspec_hierarchy
-  args:
-    from: ADAE
-    by: [TRT01A]
-    hierarchy: [AEBODSYS, AEDECOD]
+  from: ADAE
+  by: [TRT01A]
+  hierarchy: [AEBODSYS, AEDECOD]
 ```
 
 ```{r}
@@ -427,8 +433,7 @@ changes only the names it writes. With the series's `formats` above,
 ```yaml
 template:
   name: tflspec_v1/tflspec_summary
-  analysis:
-    formats: {mean: 3, "AGE:sd": !unset}
+  formats: {mean: 3, "AGE:sd": !unset}
 ```
 
 gives `mean` 3 decimals, drops `AGE:sd`, and keeps `N`, `sd`, `median`

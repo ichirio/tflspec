@@ -33,6 +33,10 @@ withr::defer(if (!is.null(hn_env$dir)) unlink(hn_env$dir, recursive = TRUE),
 # a template's own arguments on the example study; a call changes them
 hn_base <- list(
   hierarchical = list(hierarchy = c("AEBODSYS", "AEDECOD")),
+  # (the forms the removed ae_* templates had: `hierarchical` with their arguments)
+  ae_soc_pt = ae_soc_args(),
+  ae_ser_soc_pt = ae_ser_args(),
+  ae_disc_soc_pt = ae_disc_args(),
   ae_max_grade = list(grade_levels = c("MILD", "MODERATE", "SEVERE")),
   ae_pt_freq = list(min_pct = 5),
   lab_abnormal = list(levels = c("LOW", "HIGH"), where = "ONTRTFL == \"Y\""),
@@ -49,6 +53,7 @@ hn_base <- list(
 # the report: its template built to the table step; NULL, or what stopped it
 hn_try <- function(tpl, ..., pop = "SAF") {
   args <- utils::modifyList(as.list(hn_base[[tpl]]), list(...))
+  if (tpl %in% c("ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt")) tpl <- "hierarchical"
   d <- hn_study()
   o <- tfl_output("T-1", "table", common = list(population = pop), label = "T-1", extends = "defaults",
                   template = list(name = tpl, args = args))
