@@ -1496,6 +1496,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 # BIGN's rows among a shift table's made a page of their own).  Which rows
 # are BIGN's, and their n, is the study helpers' rule (study_helpers.R:
 # bign_values(), bign_drop()), written once for the programs and tflspec.
+# BIGN's analysis_id, as tflspec's checks of a spec name it (the helpers,
+# base R run without tflspec, name the same id)
+.bign_id <- "BIGN"
 
 # Does the BIGN rule apply to the report?  Every table made from an ARD
 # (not a table of records): the program splits BIGN's rows off whatever

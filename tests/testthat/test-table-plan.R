@@ -867,7 +867,7 @@ test_that("the codelists sheet: the values' place (plan_levels) and text (plan_l
   expect_match(pl, 'SEX = c(M = "Male", F = "Female")', fixed = TRUE)
   expect_match(pl, 'AGEGR1 = c("<65" = "Under 65")', fixed = TRUE)
   expect_identical(lengths(regmatches(pl, gregexpr("plan_labels(", pl, fixed = TRUE))), 1L)
-  e <- new.env()
+  e <- study_env()
   e$data <- d
   suppressMessages(eval(parse(text = code), envir = e))
   expect_identical(page(e$plan), x)
