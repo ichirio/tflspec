@@ -665,12 +665,17 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
 # value -- or by its label, `labels` being code = label as the table's
 # plan_labels() entry -- with `total` (a Total column's heading) as their
 # sum; one unnamed number when BIGN has no group; NULL when the ARD has no
-# BIGN row (or no analysis_id).  bign_drop() leaves the table's rows.  So a
-# report program runs without tflspec (tflspec's tfl_bign_values() and
+# BIGN row (or no analysis_id).  bign_drop() leaves the table's rows and
+# keeps BIGN's aside (attribute tfl_bign), where bign_values() reads them
+# when the ARD has none: a report of several tables from one ARD, its
+# program dropping them once, has the headings' N for each.  So a report
+# program runs without tflspec (tflspec's tfl_bign_values() and
 # tfl_bign_drop() are these two).
 #   bign <- bign_values(ard, labels = c(A = "Drug A"), total = "Total")
 #   ard <- bign_drop(ard)
 bign_values <- function(ard, labels = NULL, total = NULL) {
+  kept <- attr(ard, "tfl_bign", exact = TRUE)
+  if (!any(as.character(ard$analysis_id) %in% "BIGN") && is.data.frame(kept)) ard <- kept
   if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
@@ -693,7 +698,11 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
 }
 bign_drop <- function(ard) {
   if (!"analysis_id" %in% names(ard)) return(ard)
-  ard[!as.character(ard$analysis_id) %in% "BIGN", , drop = FALSE]
+  is_b <- as.character(ard$analysis_id) %in% "BIGN"
+  if (!any(is_b)) return(ard)
+  out <- ard[!is_b, , drop = FALSE]
+  attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
+  out
 }
 
 # One statistic of an ARD, as text: the row of the analysis, the variable

@@ -1063,8 +1063,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'
 #' One cards / cardx call per analysis row, each result under a name of its
 #' own (`.ard_<analysis_id>`) and tagged with its `output_id`, `analysis_id`
-#' and `population_id` (`tag_ard()`), bound into one ARD and saved to the
-#' study key `output` (default `output/ard/ard.rds`).  The code runs from
+#' and `population_id` (`tag_ard()`), bound into one ARD named `ard` and
+#' saved to the study key `output` (default `output/ard/ard.rds`).  Only the
+#' object named `ard` joins the study ARD: a report of several ARDs binds
+#' them into it (`ard <- bind_items(.ard_a, .ard_b)`), and a report with
+#' analyses that make no ARD (models only) stops (class
+#' `tflspec_no_report_ard`).  The code runs from
 #' the study folder, and reads as a person writes it: the tidyverse layout
 #' (a call on one line when it fits in 80 characters, else an argument a
 #' line), dplyr verbs for the data (`filter()`, `mutate()`, `select()`), and
@@ -1116,8 +1120,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' `library(dplyr)`, the computed statistics the analyses use
 #' (`tfl_stats`) and each statistic's format (`fmt_default`); `"body"` is the analyses of
 #' `output_id`, starting with `report_id <- "..."` and its code lists
-#' (`cl_<variable>`), and ending in `save_ard()` (one report, `save =
-#' TRUE`) or `ard`.  `"data"` is one report's data alone: the datasets,
+#' (`cl_<variable>`), and ending in `ard <- ...` and, for one report with
+#' `save = TRUE`, `save_ard(ard, report_id, ...)`.  `"data"` is one report's data alone: the datasets,
 #' the analysis sets and the analysis data it reads (`ard.analysis_data`,
 #' each made once under its `data_id`), what a figure's or a listing's
 #' program starts with before its own steps read them by name.
@@ -1128,8 +1132,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   its code lists the reports' own (when `codelists` is `NULL`).
 #' @param output_id Only these outputs' analyses; `NULL` for all.
 #' @param save `FALSE` leaves out the final `saveRDS()`.  For one report's
-#'   `"body"`, `TRUE` ends it in `save_ard()` (its rows into the
-#'   study ARD, with the definition's fingerprint), `FALSE` in `ard`.
+#'   `"body"`, `TRUE` ends it in `save_ard(ard, ...)` (`ard`'s rows into
+#'   the study ARD, with the definition's fingerprint), `FALSE` in `ard`.
 #' @param part `"all"` (the whole program), `"setup"`, `"body"` or
 #'   `"data"` (one report's data part).
 #' @param data For `part = "data"`: the analysis data to make (their
