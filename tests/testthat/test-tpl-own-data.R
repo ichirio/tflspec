@@ -56,7 +56,7 @@ test_that("a report's own steps other than the template's: theirs, then the call
   own <- list(list(step = "read", dataset = "ADTTE"),
               list(step = "param", value = "PFS"))
   o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km_cumulative", args = list(by = "TRT01A")),
+                  template = list(name = "km", args = km_cumulative_args(by = "TRT01A")),
                   data = list(steps = own))
   ro <- tfl_resolve_output(o, s)
   n <- attr(ro, "template")$call_steps
@@ -68,17 +68,9 @@ test_that("a report's own steps other than the template's: theirs, then the call
                    c("code", "filter", "filter", "time_unit", "survfit"))
 })
 
-test_that("no own steps (the layout km), or a table template: as before; a KM type wants them", {
+test_that("no own steps (the layout km), or a table template: as before", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km_cumulative", args = list(by = "TRT01A")))
-  # (a KM type: its data stage the report's -- none said, no report)
-  expect_error(tfl_resolve_output(o, s), "its own `data:` steps", fixed = TRUE)
-  o$data <- list(steps = list(list(step = "read", dataset = "ADTTE")))
-  expect_error(tfl_resolve_output(o, s), "keep no parameter", fixed = TRUE)
-  o$data <- list(steps = list(list(step = "read", dataset = "ADSL")))
-  expect_true(attr(tfl_resolve_output(o, s), "template")$ok)
   o <- tfl_output("F-9", "figure", extends = "none",
                   template = list(name = "km", args = list(by = "TRT01A")))
   ro <- tfl_resolve_output(o, s)
@@ -95,10 +87,10 @@ test_that("a report's own step of the template's call (a survfit): a clear stop 
               list(step = "param", value = "PFS"),
               list(step = "survfit", name = "fit", time = "AVAL", censor = "CNSR", by = "TRT01A"))
   o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km_survival", args = list(by = "TRT01A")),
+                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                   data = list(steps = own))
   expect_error(tfl_resolve_output(o, s),
-               "F-9 uses template km_survival, which makes its own survfit step", fixed = TRUE)
+               "F-9 uses template km, which makes its own survfit step", fixed = TRUE)
   expect_error(tfl_resolve_output(o, s), "remove survfit; keep plot and layers", fixed = TRUE)
 })
 
@@ -107,7 +99,7 @@ test_that("tfl_content_run(): a dataset the figure reads and the data do not hol
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
   o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km_survival", args = list(by = "TRT01A")),
+                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))))
   ro <- tfl_resolve_output(o, s)

@@ -43,8 +43,8 @@ test_that("tfl_template_expand(): the items, marked as the template's", {
   expect_s3_class(z$ard$analysis_data[[2L]]$where, "tfl_r")
 })
 
-test_that("ae_soc_pt: the hierarchical layout with its own defaults", {
-  x <- tfl_template_expand("ae_soc_pt", list(population = "SAF"))
+test_that("hierarchical with the TEAE table's arguments", {
+  x <- tfl_template_expand("hierarchical", ae_soc_args(population = "SAF"))
   expect_identical(x$ard$analyses[[1L]]$variables, c("AEBODSYS", "AEDECOD"))
   expect_s3_class(x$ard$analysis_data[[2L]]$where, "tfl_r")
   expect_identical(x$content[[1L]]$args$overall, "Any TEAE")
@@ -54,7 +54,7 @@ test_that("ae_soc_pt: the hierarchical layout with its own defaults", {
                                                 hierarchy = c("AEBODSYS", "AEDECOD")))
   expect_null(h$content[[1L]]$args$overall)
   expect_null(h$ard$analyses[[1L]]$args)
-  expect_true(all(c("hierarchical", "ae_soc_pt") %in% tfl_templates()$name))
+  expect_true("hierarchical" %in% tfl_templates()$name)
 })
 
 test_that("tfl_template_expand(): an unknown or missing parameter is said", {
@@ -821,7 +821,7 @@ test_that("tfl_read_template_sheets(): the population column (or the args cell's
   f <- withr::local_tempfile(fileext = ".xlsx")
   t <- data.frame(output_id = c("A", "B", "C", "D", "E"), kind = "table", label = "x",
                   population = c("ITT", NA, "SAF", "SAF", "ITT"),
-                  template = c("demog", "demog", "demog", "demog", "ae_soc_pt"), by = "TRT01A", where = NA,
+                  template = c("demog", "demog", "demog", "demog", "hierarchical"), by = "TRT01A", where = NA,
                   args = c(NA, "population=ITT", "population=SAF", "population=ITT", NA))
   rows <- data.frame(output_id = c("A", "B", "C", "D", "E"), param = "continuous", value = "AGE", label = NA)
   writexl::write_xlsx(list(templates = t, template_rows = rows), f)

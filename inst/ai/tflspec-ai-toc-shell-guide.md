@@ -169,7 +169,8 @@ mention them in the assumptions only when they change what you write
 A table shell has, top to bottom:
 
 1. The **running header** (study, "Page x of y", "Confidential") --
-   `defaults.yml`'s `page.header`.
+   the page configuration's `page: header` (`spec/defaults.yml`'s
+   `styles: <name>: page:`).
 2. The **titles** -- the TOC has them; the shell's title lines for the
    report are the ones printed.
 3. The **column header**: the arms ("Placebo", "Drug X 10 mg"), often a
@@ -560,10 +561,13 @@ shells:
 | forest plot of subgroups | `forest_hr` / `forest_or` | `ggplot`, `geom_vline`, `geom_errorbar`, `geom_point`, `scale_x_log10`; the text at its right a plot of its own, `tfl_text_column` (`wrap_plots`) | the subgroups listed; the comparison arm |
 
 - A request that answers with templates (`tfl_templates()`, not the
-  designer's presets above) has two for a Kaplan-Meier shell:
-  `km_survival` (the survival, a median line) and `km_cumulative` (the
-  cumulative percentage, CI bars -- FDA STF Figures 1, 4 and 13, whose
-  report definitions are in `extdata/report-definitions/`).
+  designer's presets above) has one for a Kaplan-Meier shell, `km`, with
+  the form written as arguments: the survival (`y_type: survival,
+  median_line: true, risk_table: true, ci: none, pvalue: true,
+  censor_marks: true, legend: inside`) or the cumulative percentage (`y_type:
+  risk, y_percent: true, ci: bars, risk_table: true, median_line: false,
+  pvalue: true, censor_marks: false, legend: bottom` -- FDA STF Figures 1,
+  4 and 13, whose report definitions are in `extdata/report-definitions/`).
 - The data steps: `read` the dataset, `param` the `PARAMCD`, `flag` the
   population flag, `filter`, `levels`, `summary` / `survfit` (an object
   of its own by `name`: `sm`, `fit`).  The time unit: a KM shell in
@@ -743,7 +747,8 @@ assumption).
 `label` (Title2), `section` (`'14.1'` ...), `population: SAF` (a TOC entry's; the report file writes it as `common: {population: SAF}`).
 → each report's `page.titles`: `'1'` Title1, `'2'` Title2, `'3'` the
 population, all `center`; T-2's `page.footnotes` its two lines, `left`.
-→ `spec/defaults.yml`'s `page`: `header` line 1 (`left` "XYZ-001",
+→ the page configuration in `spec/defaults.yml`'s `styles:` (`styles: <name>: page:`, the name
+`study.yml`'s `settings: {style: ...}`): `header` line 1 (`left` "XYZ-001",
 `right` "Page {PAGE} of {TOTAL_PAGES}") and `footer` line 1 (`left`
 "{PROGRAM}", `right` "Generated on: {DATETIME}"), as the shells' page
 shows.

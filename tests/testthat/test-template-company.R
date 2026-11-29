@@ -1,7 +1,6 @@
 # The company layer: a template registered from outside (tfl_template()),
 # run (tfl_template_run()), tested for look parameters
-# (tfl_test_templates()), and a company's package to start from
-# (tfl_use_company_templates()).
+# (tfl_test_templates()).
 
 tc_forget <- function(names) {
   reg <- get(".tpl_registry", envir = asNamespace("tflspec"))
@@ -79,31 +78,4 @@ test_that("tfl_template_run() and tfl_template_params(); a company's template in
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
                   template = list(name = "tc_demog", args = list()))
   expect_match(tfl_content_code(tfl_resolve_output(o, s)), "plan <- tc_demog(", fixed = TRUE, all = FALSE)
-})
-
-test_that("tfl_use_company_templates(): a package to start from, whose templates register, run and pass their test", {
-  d <- file.path(withr::local_tempdir(), "acmetpl")
-  f <- tfl_use_company_templates(d, templates = c("demog", "ae_soc_pt"))
-  expect_true(all(file.exists(file.path(d, c("DESCRIPTION", "NAMESPACE", "LICENSE", "README.md",
-    "R/templates.R", "R/zzz.R", "tests/testthat.R", "tests/testthat/test-templates.R",
-    "inst/standards/defaults.yml")))))
-  expect_identical(read.dcf(file.path(d, "DESCRIPTION"))[, "Package"], c(Package = "acmetpl"))
-  expect_false(any(grepl("^export", readLines(file.path(d, "NAMESPACE")))))
-  for (r in list.files(d, "[.]R$", recursive = TRUE, full.names = TRUE)) expect_silent(parse(r))
-  expect_true(is.list(yaml::read_yaml(file.path(d, "inst/standards/defaults.yml"))))
-  # its templates, registered as its .onLoad() does
-  withr::defer(tc_forget(c("acmetpl_demog", "acmetpl_ae_soc_pt")))
-  e <- new.env()
-  sys.source(file.path(d, "R", "templates.R"), envir = e)
-  e$register_templates()
-  tt <- tfl_templates()
-  expect_identical(tt$from[match(c("acmetpl_demog", "acmetpl_ae_soc_pt"), tt$name)],
-                   c("demog", "ae_soc_pt"))
-  # its tests' checks
-  found <- tfl_test_templates(c("acmetpl_demog", "acmetpl_ae_soc_pt"))
-  expect_identical(nrow(found), 0L)
-  x <- tfl_template_expand("acmetpl_ae_soc_pt", list(population = "SAF"))
-  expect_true(all(vapply(x$content, `[[`, "", "from") == "template:acmetpl_ae_soc_pt"))
-  expect_error(tfl_use_company_templates(d), "not empty")
-  expect_error(tfl_use_company_templates(file.path(tempdir(), "x"), package = "1bad"), "not a package name")
 })
