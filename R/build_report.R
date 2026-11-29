@@ -114,6 +114,12 @@ tfl_build_report <- function(spec, data, study = NULL, series_dir = NULL, file =
   is.character(path) && length(path) == 1L && !is.na(path) && startsWith(path, .memory_prefix)
 }
 
+# A study dataset's path from the folder `dir`: a path in memory or an
+# absolute one as it is, any other under `dir`
+.study_data_path <- function(path, dir) {
+  if (.is_memory_path(path) || grepl("^([A-Za-z]:)?[/\\\\]", path)) path else file.path(dir, path)
+}
+
 # A dataset of the call's `data`, by name (the code a memory path reads with)
 .memory_dataset <- function(name) {
   d <- .memory$data[[toupper(name)]]

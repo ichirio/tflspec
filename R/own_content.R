@@ -100,6 +100,20 @@
   unique(ids[!is.na(ids) & nzchar(ids)])
 }
 
+# The analysis data a report's own code reads, by id -- one rule for the
+# session (.own_content_data()) and the program (.rp_own_content_inputs()):
+# the report's own (ard.analysis_data), else the report's rows of the
+# study's ARD definition `ard` (a template report's data rows, `data:
+# [{id: ...}]`, expanded there)
+.own_report_adata_ids <- function(output, ard) {
+  ids <- .own_adata_ids(output)
+  ad <- ard$analysis_data
+  if (!length(ids) && is.data.frame(ad) && !is.null(ad$data_id)) {
+    ids <- unique(stats::na.omit(ad$data_id[ad$output_id %in% output$id]))
+  }
+  ids
+}
+
 # Whether the report has analyses of its own (an ARD to read)
 .own_has_analyses <- function(output) length(output$ard$analyses %||% list()) > 0L
 
@@ -111,7 +125,12 @@
 # and `ard` -- the report's rows of the study ARD -- when it has analyses
 .own_content_data <- function(output, study, dir = ".") {
   data <- if (identical(output$kind, "figure")) .contents_fig_data(output, study, dir) else list()
-  ids <- setdiff(.own_adata_ids(output), names(data))
+  # (the study's ARD definition only when the report has no analysis data
+  # of its own)
+  def <- if (!length(.own_adata_ids(output))) {
+    tryCatch(.ard_spec_of_study(study, output_id = output$id)$spec, error = function(e) NULL)
+  }
+  ids <- setdiff(.own_report_adata_ids(output, def), names(data))
   if (length(ids)) {
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)
@@ -131,7 +150,7 @@
     z <- ds[[match(r, have)]]
     p <- z$path
     .data_file_must_exist(toupper(r), p, dir)
-    if (!.is_memory_path(p) && !grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+    p <- .study_data_path(p, dir)
     data[[r]] <- .ai_read_adam(p, toupper(r), study)
   }
   if (.own_has_analyses(output) && is.null(data$ard)) {
@@ -178,6 +197,9 @@
     .ard_stop("tfl_content_run(): the report's own code leaves no `content`.")
   }
   content <- get("content", envir = env, inherits = FALSE)
+  # a report that places several objects (`page: layout:`): its code leaves
+  # them as a named list, each held to the layout's rule (R/page_objects.R)
+  if (.has_layout(output)) return(.layout_objects_check(output, content))
   .own_content_contract(content, output$id %||% "the report")
   content
 }
