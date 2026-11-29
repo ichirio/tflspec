@@ -23,7 +23,6 @@ hn_den_why <- paste0("differs from the percentages' denominator; a header N apar
 
 hn_stack <- list(
   hierarchical = list(hierarchy = c("AEBODSYS", "AEDECOD")),
-  ae_soc_pt = list(), ae_ser_soc_pt = list(), ae_disc_soc_pt = list(),
   ae_pt_freq = list(), ae_max_grade = list(),
   ae_max_grade_cols = list(grade_in = "cols"))
 
@@ -36,7 +35,7 @@ test_that("stack templates: the default is today's expansion; \"denominator\" an
     expect_identical(hn_expand(tpl, hn_stack[[nm]], header_n = "set"), x, info = nm)
   }
   # (the text as it was)
-  expect_identical(hn_texts(hn_expand("ae_soc_pt"))[[2L]], "{col}\n(N={n})\nn (%)")
+  expect_identical(hn_texts(hn_expand("hierarchical", hn_stack$hierarchical))[[2L]], "{col}\n(N={n})\nn (%)")
   expect_identical(hn_texts(hn_expand("ae_pt_freq"))[[2L]], "{col}\n(N={n})\nn (%)")
   expect_identical(hn_texts(hn_expand("ae_max_grade"))[[2L]], "{col}\n(N={n})\nn (%)")
   expect_identical(hn_texts(hn_expand("ae_max_grade", grade_in = "cols"))[[2L]],
@@ -60,8 +59,8 @@ test_that("stack templates: \"none\" is the header text without the N, the ARD a
 })
 
 test_that("stack templates: \"tested\" is the denominator only with denominator = \"data\"", {
-  for (tpl in c("hierarchical", "ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt")) {
-    a <- if (tpl == "hierarchical") hn_stack$hierarchical else list()
+  for (tpl in "hierarchical") {
+    a <- hn_stack$hierarchical
     x <- hn_expand(tpl, a, denominator = "data")
     expect_identical(hn_expand(tpl, a, denominator = "data", header_n = "tested"), x, info = tpl)
     expect_identical(hn_expand(tpl, a, denominator = "data", header_n = "denominator"), x)
@@ -84,12 +83,12 @@ test_that("stack templates: \"tested\" is the denominator only with denominator 
                hn_msg("ae_max_grade", "tested", hn_den_why), fixed = TRUE)
   expect_error(hn_expand("ae_max_grade", grade_in = "cols", header_n = "tested"),
                hn_msg("ae_max_grade", "tested", hn_den_why), fixed = TRUE)
-  expect_error(hn_expand("ae_soc_pt", header_n = "nothing"), "header_n takes", fixed = TRUE)
+  expect_error(hn_expand("hierarchical", hn_stack$hierarchical, header_n = "nothing"), "header_n takes", fixed = TRUE)
 })
 
 test_that("stack templates: header_n is a parameter with its choices", {
   ch <- function(nm) tfl_tpl_args(nm)$doc[tfl_tpl_args(nm)$param == "header_n"]
-  for (nm in c("hierarchical", "ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt", "ae_pt_freq",
+  for (nm in c("hierarchical", "ae_pt_freq",
                "ae_max_grade", "lab_abnormal", "orr", "ae_overview")) {
     expect_true("header_n" %in% tfl_tpl_args(nm)$param, info = nm)
     expect_match(ch(nm), "none", info = nm)
