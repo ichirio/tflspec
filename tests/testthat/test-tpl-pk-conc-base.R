@@ -133,7 +133,7 @@ test_that("tflspec_pk_conc: the arguments' steps when resolved", {
   expect_identical(dg$mean, "4s")
   expect_null(r$ard$analyses[[1L]]$formats)
   r <- res(blq = tfl_r("BLQFL == \"Y\""), page_heading = "Analyte: {PARAMCD}",
-           time_heading = NULL, decimal_align = FALSE, split_at = "4 hr",
+           time_heading = tfl_unset(), decimal_align = FALSE, split_at = "4 hr",
            analysis_ids = list(DRUGX = "CONC_X"))
   expect_match(as.character(r$ard$analysis_data[[2L]]$derive), "pk_value = ", fixed = TRUE)
   expect_identical(item(r, "table_plan")$value, "pk_value")
