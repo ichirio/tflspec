@@ -263,6 +263,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   # a template reads the report's lists)
   output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id,
                                       "tfl_resolve_output()")
+  series_tpl <- .series_tpl_name(output)
   output <- .series_as_code(output, study)
   # (a template with an `extends` in its set: the style its `style`
   # parameter names, resolved first)
@@ -314,6 +315,10 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   own$content <- .stub_keep_name(own$content, below)
   if (!is.null(tpl)) own$content <- .hdr_keep_stub(own$content, below)
   acc <- .layer_over(acc, own)
+  # a series template's table: its ARD normalized first, as a catalog
+  # template's is (.tpl_expand_for()), when no layer has the step (a study
+  # whose layers have none, tfl_build_report() with no study)
+  if (!is.null(series_tpl)) acc$content <- .tpl_normalize_first(acc$content, output$kind, series_tpl)
   if ((isTRUE(provenance) || !is.null(tpl)) && !inherits(acc$content, "tfl_r")) {
     prov <- .content_provenance(acc$content, output$content, layers, below)
     if (!is.null(tpl)) {
@@ -365,6 +370,20 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   output
 }
 
+# The name of a report's series template (`<series>/<template>`), NULL for
+# any other report
+.series_tpl_name <- function(output) {
+  ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
+  if (!is.null(ts) && grepl("/", ts$name, fixed = TRUE)) ts$name
+}
+
+# A table's items with normalize_ard first when none of them is one (the
+# template's own step, marked as the template's)
+.tpl_normalize_first <- function(items, kind, name) {
+  if (!identical(kind %||% "table", "table") || inherits(items, "tfl_r")) return(items)
+  if (any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))) return(items)
+  c(list(tfl_item("normalize_ard", list(), from = paste0("template:", name))), items)
+}
 # A report's own plan_stub with no `name` keeps the name of the plan_stub it
 # replaces from the layers below (the study's, `row_label`): a plan_stub item
 # replaces that one as a whole, and the stub column would be called by its

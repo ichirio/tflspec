@@ -186,7 +186,7 @@ tfl_output_contents <- function(output, study, dir = ".") {
     i <- match(r, have)
     if (is.na(i)) .ard_stop(sprintf("%s reads %s, which spec/data.yml does not list.", o$id, r))
     p <- ds[[i]]$path
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+    if (!.is_memory_path(p) && !grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
     .data_file_must_exist(r, ds[[i]]$path, dir)
     data[[tolower(r)]] <- .ai_read_adam(p, r, study)
   }
@@ -269,7 +269,7 @@ tfl_output_contents <- function(output, study, dir = ".") {
 # directory): the data read, its ARD built, its content run.  What
 # tfl_run_output() writes to RTF, and what tfl_check_build() makes to know
 # that the report can be made.
-.output_build_content <- function(output, st) {
+.output_build_content <- function(output, st, keep_ard = FALSE) {
   # (each stage named in what stops it: "the ARD: ...", "the table: ...")
   # (the content contract's stop and the own code's data stop keep their
   # class: tfl_content_contract, tfl_content_data)
@@ -313,7 +313,10 @@ tfl_output_contents <- function(output, study, dir = ".") {
   } else {
     ard <- stage("the ARD", suppressMessages(tfl_build_ard(st, dir = ".", output_id = ro$id, save = FALSE)))
     if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% ro$id, , drop = FALSE]
-    stage(paste("the", kind), suppressMessages(tfl_content_run(ro, ard)))
+    res <- stage(paste("the", kind), suppressMessages(tfl_content_run(ro, ard)))
+    # (tfl_build_report(): the table's ARD with its plan)
+    if (isTRUE(keep_ard)) attr(res, "ard") <- ard
+    res
   }
 }
 

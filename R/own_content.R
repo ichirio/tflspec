@@ -131,7 +131,7 @@
     z <- ds[[match(r, have)]]
     p <- z$path
     .data_file_must_exist(toupper(r), p, dir)
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+    if (!.is_memory_path(p) && !grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
     data[[r]] <- .ai_read_adam(p, toupper(r), study)
   }
   if (.own_has_analyses(output) && is.null(data$ard)) {

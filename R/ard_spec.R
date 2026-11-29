@@ -957,6 +957,11 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 }
 
 .reader <- function(path) {
+  # (a dataset in memory, tfl_build_report(): the call's own, never a file;
+  # this code is run in the session only, never written to a program)
+  if (.is_memory_path(path)) {
+    return(sprintf("tflspec:::.memory_dataset(%s)", .q(sub(.memory_prefix, "", path, fixed = TRUE))))
+  }
   ext <- tolower(tools::file_ext(path))
   # an .rda / .RData file holds one dataset: the object it has
   if (ext %in% c("rda", "rdata")) {

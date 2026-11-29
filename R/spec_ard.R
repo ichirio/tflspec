@@ -107,11 +107,14 @@
 # those reports' rows alone (and the study's own), so that one report's
 # mistake stops that report, not every other.
 .ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL) {
-  if (is.null(study$dir)) {
+  if (is.null(study$dir) && is.null(study$outputs)) {
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
-  # (`sheets`: the study's sheets, when the caller has them already)
-  b <- sheets %||% .sheets_of_study(study$dir)
+  # (`sheets`: the study's sheets, when the caller has them already; a
+  # study whose reports are in memory, tfl_build_report(): theirs)
+  b <- sheets %||% if (!is.null(study$outputs)) {
+    tfl_sheets_from_spec(study, study$outputs, templates = "expand")
+  } else .sheets_of_study(study$dir)
 
   ids <- vapply(study$toc$outputs %||% list(), function(e) e$id %||% NA_character_, "")
   in_toc <- function(d) {
@@ -148,7 +151,7 @@
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
   spec$adam_meta <- .adam_meta_used(study)
-  list(spec = spec, codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
+  list(spec = spec, codelists = .report_codelists(study, .study_outputs(study),
                                b$table$codelists, output_id))
 }
 
