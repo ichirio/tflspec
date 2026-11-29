@@ -29,8 +29,9 @@ po_pages <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
 test_that("contents: is an old form: reading it stops with the form to write instead", {
   e <- expect_error(po_read(c("id: M-1", "kind: table", "contents:",
                               "  demog: [{table_plan: {cols: TRT01A}}]")),
-                    class = "tflspec_old_form")
-  expect_identical(e$form, "contents")
+                    class = "tflspec_spec_keys")
+  expect_identical(e$problems$form, "contents")
+  expect_match(conditionMessage(e), tflspec:::.old_form_text("contents"), fixed = TRUE)
   expect_match(conditionMessage(e), "page: layout:", fixed = TRUE)
   expect_match(conditionMessage(e), "{object: ae_list, page_break: false}", fixed = TRUE)
   expect_true(any(grepl("contents:", tflspec:::.old_form_lines(), fixed = TRUE)))
