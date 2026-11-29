@@ -109,11 +109,10 @@ data:
     code: !r 'adsl |> dplyr::filter(SAFFL == "Y", AGE >= 18)'
 template:
   name: tflspec_v1/tflspec_summary
-  analysis:
-    by: TRT01A
-    continuous: [AGE]
-    categorical: [SEX, RACE]
-    analysis_ids: {AGE: AGE_STATS}
+  by: TRT01A
+  continuous: [AGE]
+  categorical: [SEX, RACE]
+  analysis_ids: {AGE: AGE_STATS}
 ```
 
 ```{r, message = FALSE, opts.label = "code"}
@@ -146,8 +145,7 @@ data:
     then: !r 'dplyr::arrange(match(ANRIND, c("HIGH", "LOW", "NORMAL"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'
 template:
   name: tflspec_v1/tflspec_shift
-  analysis:
-    by: TRT01A
+  by: TRT01A
 ```
 
 ```{r, message = FALSE, opts.label = "code"}
@@ -207,11 +205,9 @@ data:
     where: !r TRTEMFL == "Y"
 template:
   name: tflspec_v1/tflspec_hierarchy
-  data:
-    from: ADAE
-  analysis:
-    by: TRT01A
-    hierarchy: [AEBODSYS, AEDECOD]
+  from: ADAE
+  by: TRT01A
+  hierarchy: [AEBODSYS, AEDECOD]
 ```
 
 ```{r, message = FALSE, opts.label = "code"}

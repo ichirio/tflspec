@@ -124,9 +124,6 @@
     "(`percent_of`: `total` by default) are set separately; a group text over the ",
     "categories (`Worst post-baseline [a]: Low`) is `post_header` (`{col}`: the ",
     "category), not the code list's label."),
-  km_survival = paste0(
-    "the log-rank p-value is shown by default: set `pvalue: false` when the shell shows ",
-    "none."),
   forest_hr = paste0(
     "the subgroup headings read the common ADaM variables' labels (SEX Sex, AGEGR1 Age ",
     "group, REGION1 Region ...); `subgroup_labels: {ECOGBL: ECOG}` gives the shell's own."))
@@ -139,7 +136,7 @@
 }
 
 # The templates a request may answer with: one block each -- name, what it
-# is, its kind and layout (a variant: of which), then a line a parameter
+# is, its kind and layout, then a line a parameter
 # (the target ones marked: population, subset, where).  `kinds`: the kinds
 # listed (a table request lists tables, a figure request figures).
 # (`short`: each template's arguments on one line, their names only -- a
@@ -151,12 +148,11 @@
   for (i in seq_len(nrow(tt))) {
     t <- .tpl_get(tt$name[i], "tfl_ai_prepare()")
     p <- .tpl_shown(tfl_template_params(tt$name[i]))
-    from <- if (!is.na(tt$from[i])) sprintf("; variant of %s", tt$from[i]) else ""
     pkg <- if (!identical(tt$package[i], "tflspec")) sprintf("; %s's", tt$package[i]) else ""
     # (a template whose data stage is the report's: the rule beside it)
     own <- any(vapply(t$params %||% list(), function(p) isTRUE(p$hidden) && identical(p$step, "data"), NA))
-    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s%s)%s", tt$name[i], .ai_tpl_description(t),
-                          tt$kind[i], tt$layout[i], from, pkg,
+    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s)%s", tt$name[i], .ai_tpl_description(t),
+                          tt$kind[i], tt$layout[i], pkg,
                           if (own) paste0(" -- own data: the report writes `data` steps `read`, the analysis ",
                                           "set, `param`; not the template's own steps (`survfit`, `time_unit`)",
                                           if (startsWith(tt$name[i], "km_")) paste0(
