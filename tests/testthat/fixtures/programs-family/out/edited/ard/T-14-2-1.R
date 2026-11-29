@@ -60,7 +60,7 @@ advs_saf_sysbp <- advs |>
 ard <- bind_items(.ard_bign, .ard_sysbp)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "85170ae775618a756695be9e7ef180e3")
+save_ard(ard, report_id, definition = "9f0c56747d10fa53e6274482e796ea46")
 
 # the end of this run
 options(tflplanner.run = NULL)
