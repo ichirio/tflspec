@@ -142,15 +142,13 @@ tfl_build_report <- function(spec, data, study = NULL, series_dir = NULL, file =
     adam_meta = .adam_meta_read(NULL, "tfl_build_report()"),
     styles = list(), figure_style = list(), toc = list(), options = list(), dir = NULL),
     class = "tfl_study_spec")
-  have <- st$data$datasets %||% list()
-  keep <- lapply(have, function(z) {
-    nm <- toupper(as.character(z$dataset %||% NA_character_)[1L])
-    if (!nm %in% names(data)) return(NULL)
-    z$path <- paste0(.memory_prefix, nm)
+  # (each of the study's datasets at its memory path, those `data` has not
+  # got too: a read of one stops, naming it, .memory_dataset())
+  keep <- lapply(st$data$datasets %||% list(), function(z) {
+    z$path <- paste0(.memory_prefix, toupper(as.character(z$dataset %||% NA_character_)[1L]))
     z
   })
-  keep <- Filter(Negate(is.null), keep)
-  given <- toupper(vapply(keep, function(z) as.character(z$dataset)[1L], ""))
+  given <- toupper(vapply(keep, function(z) as.character(z$dataset %||% NA_character_)[1L], ""))
   more <- lapply(setdiff(names(data), given), function(nm) list(dataset = nm, path = paste0(.memory_prefix, nm)))
   st$data$datasets <- c(keep, more)
   st$outputs <- stats::setNames(list(spec), spec$id)

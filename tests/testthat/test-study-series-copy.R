@@ -13,7 +13,7 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", paste0("study_id: ", id), "settings:", "  rounding: sas"), file.path(st, "study.yml"))
+  writeLines(c("spec_version: 2", paste0("study_id: ", id)), file.path(st, "study.yml"))
   st
 }
 

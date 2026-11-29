@@ -52,6 +52,25 @@ test_that("with the study: the RTF tfl_run_output() makes from the study's files
   expect_identical(br_rtf(b), br_rtf(a))
 })
 
+test_that("a figure content (km_simple's km_curves): its analysis data made, in the study and in memory", {
+  br_skip()
+  skip_if_not_installed("survival")
+  skip_if_not_installed("ggplot2")
+  d <- br_study()
+  tfl_copy_templates(d, "tflspec_v1/km_simple")
+  o <- tfl_output("F-KM", "figure", label = "KM", common = list(population = "SAF"), extends = "defaults",
+                  template = list(name = "tflspec_v1/km_simple", args = list(by = "TRT01A")))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "F-KM.yml"))
+  # (the report's data rows, adsl_sub and adtte_sub, made as its program makes them)
+  f <- suppressWarnings(suppressMessages(tfl_run_output("F-KM", dir = d)))
+  expect_true(file.exists(f))
+  st <- tfl_read_study_spec(d)
+  g <- suppressWarnings(suppressMessages(tfl_build_report(o, br_data(d), study = st)))
+  expect_s3_class(g, "ggplot")
+  expect_error(suppressWarnings(tfl_build_report(o, br_data(d)["ADSL"], study = st)),
+               "reads ADTTE, which `data` has not got (it has ADSL)", fixed = TRUE)
+})
+
 test_that("with no study: nothing written, no home read; an analysis set stops, naming the key", {
   br_skip()
   d <- br_study()

@@ -20,10 +20,13 @@
     .data_file_must_exist(r, ds[[i]]$path, dir)
     data[[tolower(r)]] <- .ai_read_adam(p, r, study)
   }
-  # the report's analysis data its reads name (`data:`): its data part of
-  # the ARD program run from the study folder (tfl_ard_code(part = "data"))
-  ids <- unique(unlist(lapply(steps, function(s)
-    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
+  # the report's analysis data its reads name (`data:`) -- a figure content
+  # (`figure:`, km_curves) all of the report's, as its program makes them
+  # (.rp_fig_key_lines()): its data part of the ARD program run from the
+  # study folder (tfl_ard_code(part = "data"))
+  ids <- unique(c(unlist(lapply(steps, function(s)
+    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))),
+    if (!is.null(o$figure)) .own_adata_ids(o)))
   if (length(ids)) {
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)
