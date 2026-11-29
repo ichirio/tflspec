@@ -118,7 +118,9 @@ tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL,
       out[k] <- one(v, k)
     }
   }
-  bad <- names(out)[!.fmt_ok(out)]
+  # (a set's name, settings.format_sets, is checked where it is opened:
+  # R/format_sets.R)
+  bad <- names(out)[!.fmt_ok(out) & !.fmtset_name_ok(out)]
   if (length(bad)) {
     .ard_stop(sprintf(paste(
       "formats: %s: a format is a number of decimals (1), significant digits (4s),",
