@@ -134,7 +134,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # the item's rest, or the item whole -- never on both (#448, #689)
     said <- .sheets_said(items, nz, id, bridge, study = if (is.na(id)) study_sheet)
     sp <- said$sp
-    if (is.na(id)) def_study <<- sp$study
     more <- c(more, said$more)
     if (length(more)) more_rows[[key]] <<- more
     for (sh in names(sp)) {
@@ -152,38 +151,23 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
   }
   # the study sheet: study.yml's settings (a report's file and program are
-  # the report sheet's), and what the defaults' content says of the study
-  # (plan_digits(rounding = )), which wins as it does in the plan
-  # (.study_rounding()): the sheets the defaults are read back from
+  # the report sheet's), its key `rounding` the study's rounding as its one
+  # reader gives it (.study_rounding(); canon 1.33: defaults.yml `force:`).
+  # The sheets the defaults are read back from have it too, whatever the
+  # bridge makes of the defaults' items.
   settings <- s$study$settings %||% list()
-  study_sheet <- function(from_bridge) {
+  rnd <- .study_rounding(s)
+  study_sheet <- function(from_bridge = NULL) {
     st <- settings[setdiff(names(settings), c("file", "program"))]
+    if (!is.null(rnd)) st[["rounding"]] <- rnd
     st <- data.frame(key = as.character(names(st)), value = vapply(st, cell, ""), stringsAsFactors = FALSE)
-    if (is.data.frame(from_bridge) && nrow(from_bridge)) {
-      for (k in seq_len(nrow(from_bridge))) {
-        i <- match(from_bridge$key[k], st$key)
-        if (is.na(i)) i <- nrow(st) + 1L
-        st[i, c("key", "value")] <- list(from_bridge$key[k], as.character(from_bridge$value[k]))
-      }
-    }
     rownames(st) <- NULL
     st
   }
-  def_study <- NULL
   norm_rows <- list()
   more_rows <- list()
   steps_more <- list()
   table_rows(s$defaults$content, NA_character_)
-  if (is.data.frame(def_study) && nrow(def_study)) {
-    for (k in seq_len(nrow(def_study))) {
-      v <- settings[[def_study$key[k]]]
-      if (!is.null(v) && !identical(cell(v), as.character(def_study$value[k]))) {
-        note(NA_character_, "study", sprintf(paste0(
-          "settings %s: %s; the defaults' content says %s, which the study uses: the study sheet ",
-          "holds %s"), def_study$key[k], cell(v), def_study$value[k], def_study$value[k]))
-      }
-    }
-  }
 
   # -- the page parts ----------------------------------------------------------
   # the highest line number of a band among the reports' own (body) lines:
@@ -629,8 +613,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # every report's file and program go back to the report sheet's study row
   fp <- settings[intersect(c("file", "program"), names(settings))]
   # (the default style is the default rows' page configuration; its name
-  # stays a study row; the defaults' rounding is the study's, study_sheet())
-  table$study <- study_sheet(def_study)
+  # stays a study row; the rounding is the study's, study_sheet())
+  table$study <- study_sheet()
   for (sh in c(names(.ard_spec_schema()), .ard_spec_pattern_sheets)) {
     table[[sh]] <- .rows_df(rows[[sh]] %||% list(), c("output_id", setdiff(.sheet_columns(sh), "output_id")))
   }

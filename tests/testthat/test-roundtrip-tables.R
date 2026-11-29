@@ -424,23 +424,47 @@ test_that("a step that is not R: process_code blank, the steps whole in content_
   }
 })
 
-# ---- the check reads the sheets as they are returned (review M3) ----------------
+# ---- the study's rounding: its one reader, both ways (canon 1.33) -----------------
+# (the study's rounding is what .study_rounding() reads -- defaults.yml
+# `force:` once tflspec#1013 is on next; rt_study() writes it in the one form
+# next reads.  The round trip keeps no rounding of its own.)
 
-test_that("the defaults' plan_digits(rounding = ) over study.yml's: the study keeps it, said", {
-  d <- rt_study(list(rt_table(list(rt_nz, rt_head))))
-  writeLines(c("content:", "  - plan_digits: {rounding: r}"), file.path(d, "spec", "defaults.yml"))
-  r <- rt_trip(d)
-  st <- r$sh$table$study
-  expect_identical(st$value[st$key == "rounding"], "r")
-  expect_match(r$sh$not_converted$reason, "settings rounding: sas; the defaults' content says r", fixed = TRUE)
-  s2 <- suppressMessages(tfl_read_study_spec(r$to))
-  expect_identical(rt_key(rt_items(r$to, NA, "plan_digits")), rt_key(rt_items(d, NA, "plan_digits")))
-  expect_identical(tflspec:::.study_rounding(s2), "r")
-  expect_identical(tflspec:::.study_rounding(suppressMessages(tfl_read_study_spec(d))), "r")
-  # (study.yml's rounding alone, defaults with other items: nothing said)
-  writeLines(c("content:", "  - plan_stub: {name: row_label}"), file.path(d, "spec", "defaults.yml"))
-  r <- rt_trip(d)
-  expect_identical(nrow(r$sh$not_converted), 0L)
+rt_rounding <- function(d) tflspec:::.study_rounding(suppressMessages(tfl_read_study_spec(d)))
+
+test_that("the study's rounding goes to the study sheet and back, for a table and a listing", {
+  for (o in list(rt_table(list(rt_nz, rt_head)), rt_listing(list(tfl_r("data <- data[data$AGE >= 18, ]"))))) {
+    d <- rt_study(list(o))
+    expect_identical(rt_rounding(d), "sas", info = o$kind)
+    for (route in c("memory", "workbook")) {
+      r <- rt_trip(d, route)
+      st <- r$sh$table$study
+      expect_identical(st$value[st$key %in% "rounding"], "sas", info = paste(o$kind, route))
+      expect_identical(rt_rounding(r$to), "sas", info = paste(o$kind, route))
+      # (no item of the report holds it; the defaults' card next's converter
+      # still writes goes with tflspec#1013, which writes `force:`)
+      expect_length(rt_items(r$to, o$id, "plan_digits"), 0L)
+      expect_identical(nrow(r$sh$not_converted), 0L, info = paste(o$kind, route))
+      rt_same(d, r$to, o$id, info = paste(o$kind, route))
+    }
+  }
+})
+
+test_that("a rounding edited on the study sheet is the study's, for a table and a listing", {
+  for (o in list(rt_table(list(rt_nz, rt_head)), rt_listing(list(tfl_r("data <- data[data$AGE >= 18, ]"))))) {
+    d <- rt_study(list(o))
+    sh <- suppressMessages(tfl_sheets_from_yaml(d))
+    st <- sh$table$study
+    st$value[st$key %in% "rounding"] <- "r"
+    sh$table$study <- st
+    for (route in c("memory", "workbook")) {
+      r <- rt_trip(d, route, sh = sh)
+      expect_identical(rt_rounding(r$to), "r", info = paste(o$kind, route))
+      # (and back to the sheets: the study sheet says it again)
+      st2 <- suppressMessages(tfl_sheets_from_yaml(r$to))$table$study
+      expect_identical(st2$value[st2$key %in% "rounding"], "r", info = paste(o$kind, route))
+      expect_length(rt_items(r$to, o$id, "plan_digits"), 0L)
+    }
+  }
 })
 
 # ---- an argument on both sides, a reader error, holding (review S1-S3) --------

@@ -28,8 +28,9 @@
 # The sheets of a table's items and what goes to content_more.  `items` the
 # items without normalize_ard() (`nz`, which the bridge reads for its
 # stack), `id` the report (NA: the defaults), `bridge` the bridge, `study`
-# (the defaults) the study sheet as tfl_sheets_from_spec() returns it,
-# made from the bridge's.  Returns list(sp, more, notes, unkept): the
+# (the defaults) the study sheet as tfl_sheets_from_spec() returns it
+# (a function of the bridge's: study.yml's settings and the study's
+# rounding, .study_rounding()).  Returns list(sp, more, notes, unkept): the
 # bridge's sheets, the items for content_more, the bridge's notes with the
 # check's, and the check's alone (what does not come back even kept as
 # YAML: the caller says it aloud).
@@ -84,8 +85,8 @@
     x <- rows_of(fn, a)
     !is.null(x) && identical(x, rows_of(fn, b)) && !identical(x, rows_of(fn, a[!names(a) %in% args]))
   }
-  # (what the study sheet gives alone -- the defaults' rounding from
-  # study.yml's settings -- is the study's, not a difference)
+  # (what the study sheet gives alone -- the study's rounding,
+  # .study_rounding() -- is the study's, not a difference)
   base <- if (is.na(id) && !is.null(study)) .sheets_read_back(list(), id, list(), study) else list()
   if (inherits(base, "error")) base <- list()
   said <- character()
