@@ -59,10 +59,10 @@ ds_skip <- function() {
   skip_if_not_installed("rtfreporter")
 }
 
-test_that("the data section of demog, ae_soc_pt, lab_shift and a listing", {
+test_that("the data section of demog, hierarchical, lab_shift and a listing", {
   ds_skip()
   d <- ds_study(withr::local_tempdir())
-  st <- ds_write(d, ds_output("demog"), ds_output("ae_soc_pt"), ds_output("lab_shift"),
+  st <- ds_write(d, ds_output("demog"), ds_output("hierarchical", id = "X-ae-soc-pt", args = ae_soc_args()), ds_output("lab_shift"),
                  ds_output("listing"))
   expect_snapshot(cat(ds_section(ds_code(d, st, "X-demog")), sep = "\n"))
   expect_snapshot(cat(ds_section(ds_code(d, st, "X-ae-soc-pt")), sep = "\n"))
@@ -74,7 +74,7 @@ test_that("no generated program has pop_ objects, intersect() or a semi_join(); 
   ds_skip()
   d <- ds_study(withr::local_tempdir())
   tp <- tfl_templates()
-  nms <- c("demog", "stf_t02_demog", "summary", "disposition", "ae_soc_pt", "ae_pt_freq",
+  nms <- c("demog", "stf_t02_demog", "summary", "disposition", "hierarchical", "ae_pt_freq",
            "ae_max_grade", "ae_overview", "ae_eair", "lab_shift", "shift", "lab_abnormal",
            "param_change", "ancova", "orr", "listing")
   nms <- intersect(nms, tp$name)
@@ -109,7 +109,7 @@ test_that("no generated program has pop_ objects, intersect() or a semi_join(); 
 test_that("one template in two analysis sets prints the same object names", {
   ds_skip()
   d <- ds_study(withr::local_tempdir())
-  nms <- c("demog", "ae_soc_pt", "lab_shift")
+  nms <- c("demog", "hierarchical", "lab_shift")
   a <- lapply(nms, ds_output, population = "SAF")
   b <- lapply(nms, function(nm) ds_output(nm, id = paste0("Y-", gsub("_", "-", nm)),
                                           population = "ITT"))

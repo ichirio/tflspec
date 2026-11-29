@@ -55,10 +55,10 @@ adae_saf <- adae |>
   fmt_ard(fmt_default) |>
   tag_ard(report_id, "TEAE", population = "SAF")
 
+ard <- bind_items(.ard_bign, .ard_teae)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_bign, .ard_teae) |>
-  save_ard(report_id, definition = "0df8ef40bd80dd17b6e4e60d31846ad4")
+save_ard(ard, report_id, definition = "fea822c2d068b2ba9dddcdaa547e42f7")
 
 # the end of this run
 options(tflplanner.run = NULL)

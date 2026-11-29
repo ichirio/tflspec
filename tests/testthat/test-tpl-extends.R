@@ -390,7 +390,7 @@ test_that("T11: tfl_tpl(study = ) carries the study's items; the program runs as
   expect_true(any(grepl("study = list(", tfl_content_code(rs), fixed = TRUE)))
   # a template not yet migrated keeps the study's lines after the call
   ro3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                    template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                    template = list(name = "hierarchical", args = list(population = "SAF",
                                                                    hierarchy = c("AEBODSYS", "AEDECOD"))))
   rs <- tfl_resolve_output(ro3, s)
   expect_false(any(grepl("study = list(", tfl_content_code(rs), fixed = TRUE)))

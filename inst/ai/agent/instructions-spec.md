@@ -3,8 +3,9 @@
 A draft is a report file, `ai/spec/outputs/<id>.yml`, in the form above
 (one report; no `tflspec_ai` header, no `reports` list).  Its keys are
 these only: `id`, `kind`, `label`, `common`, `template`, `style`,
-`extends`, `codelists` (before `data`), `data`, `analysis`, `content` (or
-`contents`), `page`, `note`, and `ai` last; a figure also `plot`,
+`extends`, `codelists` (before `data`), `data`, `analysis`, `content`
+(several objects: its named items, placed by `page: layout:`), `page`,
+`note`, and `ai` last; a figure also `plot`,
 `figure`, `plots`, `compose`, `ggplot2_version`.  Any other key stops the
 read: one message a file, each key and how to fix it.  It holds the
 report's skeleton and nothing of its look:
@@ -172,8 +173,14 @@ common:
   population: SAF
 extends: [defaults]
 template:
-  name: ae_soc_pt
-  args: {population: SAF, by: TRT01A}
+  name: hierarchical
+  args:
+    population: SAF
+    by: TRT01A
+    hierarchy: [AEBODSYS, AEDECOD]
+    where: TRTEMFL == "Y"
+    any_row: true
+    any_row_label: Any TEAE
 page:
   titles:
     "1": {center: Table 14.3.1}
@@ -195,8 +202,7 @@ analysis:
     - {id: SHIFT, method: categorical, data: lb_worst, by: [TRT01A, PARAMCD], variables: [WORST], denominator: column}
 ```
 
-A figure from a template with its own data (`km_survival`,
-`km_cumulative`): the template by `name` and `args`, and its data as
+A figure from a template with its own data (`km`): the template by `name` and `args`, and its data as
 `steps` under `data` (never a bare list) -- the data stage only: `read`,
 `param` (and a record condition the shell names).  **Not the template's
 own steps**: no `survfit`, no `time_unit` -- the template makes them, and
@@ -213,8 +219,9 @@ kind: figure
 label: "Kaplan-Meier Plot of Overall Survival"
 extends: [defaults]
 template:
-  name: km_survival
-  args: {by: TRT01P, time_unit: months}
+  name: km
+  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true,
+         risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}
 data:
   source: code
   population: ITT
@@ -286,8 +293,7 @@ needs that variable in `by`.
   the PTs by theirs; `-n` alone is the count over every column.  `group1`
   alone in place of the `@` key keeps the SOCs alphabetical, whatever the
   PTs are sorted by.
-  With the template `ae_soc_pt` / `ae_ser_soc_pt`, the same list as its
-  `sort` argument.
+  With the template `hierarchical`, the same list as its `sort` argument.
 - **Digits that differ by parameter** (a lab table: ALT one decimal, BILI
   three): on the `param_change` template, `plan_digits` by the parameter
   as the table holds it -- `PARAM`, the label `ai/adam_summary.md` lists:
@@ -400,8 +406,8 @@ Group: {RENALGR}"`.
   `y_max`, `y_by`), `legend` and `legend_title`, and the colours of some
   values (`colours: {CR: darkgreen, PD: "#D62728"}`, the `colour_by`
   variable's values).  Prefer `plot:` for them.  `x_by`, `y_by` and
-  `colours` work only in `plot:`; `km_survival` and `km_cumulative` also
-  take `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
+  `colours` work only in `plot:`; `km` also
+  takes `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
   `y_step`, `legend` and `legend_title` as `template: args:` items;
   set one thing in one place only.  A `content:` item (a layer of the
   figure's own, `- geom_hline: {yintercept: 0.5, linetype: dashed}`) is for
@@ -448,7 +454,7 @@ otherwise, and a condition copied as it is can keep no record.
 |---|---|
 | `{left: MedDRA version 27.0, fictional dictionary.}` | `{left: "MedDRA version 27.0, fictional dictionary."}` -- a comma, a colon or `#` in a text: quote it |
 | `label: Shift Table of Laboratory Values: Baseline versus Worst` | `label: "Shift Table of Laboratory Values: Baseline versus Worst"` -- `: ` inside a value is a YAML error; quote every free text |
-| `template: {name: km_survival, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, `param` -- the template makes `time_unit` and `survfit` |
+| `template: {name: km, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, `param` -- the template makes `time_unit` and `survfit` |
 | a figure's `{step: flag, variable: SAFFL}` (or a condition on the set's flag) | `data: {source: code, population: SAF, steps: [...]}` -- the analysis set is the report's, on its data; the program joins the records to its subjects |
 | `where: !r TRTEMFL == "Y"` (works, but needs no tag) | `where: TRTEMFL == "Y"` -- a condition is written bare (names, numbers, strings, `== != < <= > >=`, `& \| !`, `%in% c(...)`, `is.na()`, parentheses); R beyond that (`between()`) carries `!r` |
 | `data: [{step: read, dataset: ADTTE}, ...]` | `data: {source: code, steps: [{step: read, dataset: ADTTE}, ...]}` |
@@ -483,7 +489,7 @@ otherwise, and a condition copied as it is can keep no record.
 7. Nothing of the look; the digits only where the shell shows them.
 8. `ai:` is the last top-level key: `assumptions` (each with `from` when
    from a decision) and `confirm`.
-9. A template with its own data (`km_survival`, `km_cumulative`) has
+9. A template with its own data (`km`) has
    `data.steps` of `read` and `param` -- and none of the template's own
    steps (`survfit`, `time_unit`).  A figure's analysis set is its
    data's `population:`, never a `flag` step on the set's flag.

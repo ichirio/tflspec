@@ -257,7 +257,7 @@
 }
 
 # A template whose data stage is the report's (its data-stage parameters
-# hidden: km_survival, km_cumulative): the report says it in its own
+# hidden): the report says it in its own
 # `data:` steps -- they read the data, and a dataset of parameters (all but
 # ADSL) is kept to one (a param step, or a filter on PARAMCD).  Without
 # them the figure would be of every record: no report, so an error.
@@ -623,7 +623,7 @@
 }
 
 # A figure template that makes its x axis itself (its breaks and the times
-# at risk: km_survival's x_step, x_max) takes the report's `plot.x_by` /
+# at risk: km's x_step, x_max) takes the report's `plot.x_by` /
 # `plot.x_max` for them when its arguments do not say them: the template's
 # axis would otherwise win over the report's settings
 .tpl_plot_axis_args <- function(t, args, plot) {

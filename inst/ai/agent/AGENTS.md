@@ -487,7 +487,7 @@ Review each draft against this list and fix what fails:
   in double quotes -- always one with `: ` or `#` in it;
 - every assumption, confirm item and question is in the chat's language
   (`ai: language`: {{language}}); keys and values stay as they are;
-- a template with its own data (`km_survival`, `km_cumulative`) has
+- a template with its own data (`km`) has
   `data.steps` of `read` and `param`, and none of the template's own
   steps (`survfit`, `time_unit`); a figure's analysis set is its
   data's `population:`, never a `flag` step on the set's flag;

@@ -36,14 +36,13 @@
                     "created", "updated", "tflplanner")),
     part("settings", c("output_path", "program_dir", "program", "file", "style", "adam_levels",
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
-                       "formats", "params")),
+                       "formats", "format_sets", "params")),
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
                  "shell_footnotes", "shell_code")),
     part("keys", c("id", "output", "source", "study_id")),
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", c("template", "style")),
     part("report", c("extends", "codelists", "common", "data", "analysis", "content"), field = TRUE),
-    part("report", "contents"),
     part("report", "page", field = TRUE),
     part("report", c("plot", "figure", "plots", "compose", "ggplot2_version"), kinds = "figure"),
     part("report", c("note", "ai", "last_step")),
@@ -69,16 +68,16 @@
 # (.old_forms(): where each moved)
 .spec_keys_old <- data.frame(
   part = c("study", "study", "settings", "settings", "settings", "settings", "ai", "ai", "ai",
-           "keys", "report", "report", "report", "report", "report", "report",
+           "keys", "report", "report", "report", "report", "report", "report", "report",
            "defaults", "defaults", "defaults", "defaults_set", "defaults_set", "defaults_page"),
   key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code",
           "ask_when", "footnotes_at", "titles_in_header", "rounding",
-          "population", "settings", "ard", "layers", "outputs", "base",
+          "population", "settings", "ard", "layers", "outputs", "base", "contents",
           "ai", "ard", "analysis", "content", "data", "styles"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
            "settings_shell_code", "ai_ask_when", "ai_footnotes_at", "ai_titles_in_header",
            "ard_study_rounding", "population", "report_settings", "ard_key", "report_layers",
-           "report_outputs", "report_outputs",
+           "report_outputs", "report_outputs", "contents",
            "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_styles",
            "defaults_styles_data", "defaults_page_styles"),
   stringsAsFactors = FALSE)
@@ -458,7 +457,9 @@
   km <- tfl_ard_methods()
   k <- .method_key(m, km)
   fn <- if (is.na(k)) m else km$call[k]
-  if (is.na(fn) || !nzchar(fn) || startsWith(fn, "(")) return(none)
+  # only a function's name (pkg::fn or fn) has arguments to look up; a
+  # call written as code (an anonymous function) has none
+  if (is.na(fn) || !grepl("^([A-Za-z][A-Za-z0-9.]*::)?[A-Za-z.][A-Za-z0-9._]*$", fn)) return(none)
   ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
   if (length(ent$args)) {
     dots <- ent$dots
@@ -497,8 +498,8 @@
 # the top-level keys (.spec_keys, by its kind), `last_step` other than
 # `page`, a registered template's old `ard:` part, the keys of its `ai:`,
 # `common:`, its analysis step's maps and its data lines, and a key whose
-# value has the shape of its twin's (`plot` / `plots`, `content` /
-# `contents`)
+# value has the shape of its twin's (`plot` / `plots`), or a `content:`
+# written as a map
 .output_key_problems <- function(y, file) {
   kind <- as.character(y[["kind"]] %||% "")[1L]
   p <- .spec_keys_find(y, "report", file, kind = kind)
@@ -567,14 +568,8 @@
   }
   if (.is_map(y[["content"]]) && !inherits(y[["content"]], "tfl_r")) {
     p <- rbind(p, row("content", "shape", paste0(
-      "is a list of items (`- <fn>: {args}`); objects by name on the report's pages are ",
-      "`contents:`.")))
-  }
-  cs <- y[["contents"]]
-  if (!is.null(cs) && is.list(cs) && length(cs) && is.null(names(cs))) {
-    p <- rbind(p, row("contents", "shape", paste0(
-      "is the report's objects by name (`contents: {demog: [...]}`); one list of items is ",
-      "`content:`.")))
+      "is a list of items (`- <fn>: {args}`); several objects on the report's pages are ",
+      "named items of it (`- {name: demog, from: ard, calls: [...]}`), placed by `page: layout:`.")))
   }
   p
 }

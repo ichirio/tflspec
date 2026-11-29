@@ -333,16 +333,20 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_identical(tfl_read_output(f)$last_step, "page")
 })
 
-test_that("plot / plots and content / contents: the value's shape names the other key", {
+test_that("plot / plots: the value's shape names the other key; contents: is an old form", {
   d <- withr::local_tempdir()
   f <- file.path(d, "F-1.yml")
   writeLines(c("id: F-1", "kind: figure", "plot: {km: {theme: bw}}", "contents: [{plan_x: {}}]"), f)
   e <- keys_err(tfl_read_output(f))
   expect_setequal(e$keys, c("plot", "contents"))
   expect_match(conditionMessage(e), "`plot`: holds plots by name, which is `plots:`", fixed = TRUE)
-  expect_match(conditionMessage(e), "one list of items is `content:`", fixed = TRUE)
+  expect_identical(e$problems$form[e$problems$key == "contents"], "contents")
+  expect_match(conditionMessage(e), "`contents`: a report's `contents:", fixed = TRUE)
   writeLines(c("id: F-1", "kind: figure", "plots: {theme: bw}", "content: {plan_x: {}}"), f)
-  expect_setequal(keys_err(tfl_read_output(f))$keys, c("plots", "content"))
+  e <- keys_err(tfl_read_output(f))
+  expect_setequal(e$keys, c("plots", "content"))
+  expect_match(conditionMessage(e), "several objects on the report's pages are named items of it",
+               fixed = TRUE)
 })
 
 test_that("tfl_check_spec(): a report's keys are rows, not one unreadable file", {

@@ -230,7 +230,7 @@ test_that("cells: a format with no digits, a template's `cell`, an analysis writ
 
 test_that("a KM figure: the time axis from `plot:`; the risk table off with its layer", {
   sr <- function(o) tflspec:::.check_static_rows(o, "F1")
-  km <- list(name = "km_survival", args = list())
+  km <- list(name = "km", args = km_survival_args())
   p <- sr(list(kind = "figure", template = km, plot = list(x_label = "Days")))
   expect_identical(p$item, "x_label")
   expect_identical(p$level, "warning")
@@ -241,7 +241,7 @@ test_that("a KM figure: the time axis from `plot:`; the risk table off with its 
                                 plot = list(x_label = "Days")))), 0L)
   expect_identical(nrow(sr(list(kind = "table", template = km, plot = list(x_label = "Days")))), 0L)
   # risk_table: false and a risk_table layer
-  o <- list(kind = "figure", template = list(name = "km_survival", args = list(risk_table = FALSE)),
+  o <- list(kind = "figure", template = list(name = "km", args = km_survival_args(risk_table = FALSE)),
             content = list(list(fn = "risk_table", args = list())))
   p <- sr(o)
   expect_identical(p$item, "template$args$risk_table")
