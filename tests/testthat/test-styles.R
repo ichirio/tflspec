@@ -35,7 +35,7 @@ test_that("a style: the report picks it, its content and page over the defaults,
   expect_identical(back$styles$compact$page$rtf_page$margin_left_in, 0.5)
 })
 
-test_that("a template's look is under the study's layers (they say the look), its shape over them; A = B (summary is layered, ae_soc_pt is not)", {
+test_that("a template's look is under the study's layers (they say the look), its shape over them; A = B (summary is layered, hierarchical is not)", {
   skip_if_not_installed("cards")
   s <- st_study()
   k <- length(s$defaults$content) + 1L
@@ -63,9 +63,9 @@ test_that("a template's look is under the study's layers (they say the look), it
   expect_identical(tab(e$plan), tab(b))
   w <- tfl_template_to_spec(o, s)
   expect_identical(tab(suppressMessages(tfl_content_run(tfl_resolve_output(w, s), ard))), tab(b))
-  # an unlayered template (ae_soc_pt): the study's look under, the old order
+  # an unlayered template (hierarchical): the study's look under, the old order
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                  template = list(name = "hierarchical", args = list(population = "SAF",
                                                                  hierarchy = c("AEBODSYS", "AEDECOD"))))
   ro <- tfl_resolve_output(o, s)
   pr <- ro$content[[match("plan_paginate_rows", vapply(ro$content, `[[`, "", "fn"))]]

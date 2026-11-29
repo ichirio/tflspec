@@ -127,7 +127,7 @@ test_that("tfl_tpl_args(): the reference, its fallback and where the value is fr
   expect_identical(r(b, "count_cell")$layer, "study: plan_cells.categorical")
   # demog's analysis set is its set parameter (A2-T Q2): the report's set fills it
   expect_identical(r(b, "population")$layer, "report")
-  expect_identical(r(tfl_tpl_args("ae_soc_pt", study = s, population = "SAF"), "population")$layer, "report")
+  expect_identical(r(tfl_tpl_args("hierarchical", study = s, population = "SAF"), "population")$layer, "report")
   # the Rd table and the help say it too
   rd <- paste(.tpl_rd("demog"), collapse = "\n")
   expect_match(rd, "study: settings.sd_missing, else -", fixed = TRUE)
@@ -199,12 +199,12 @@ test_that("the style helper: defaults.yml's styles: first, then the built-in set
 
 test_that("the set's extends: demog, summary, disposition, ae_overview, param_change [defaults], stf_t02_demog {content: none}; the other 23 the old order", {
   # (extends [defaults], batch 2 (ii)): summary, disposition, ae_overview and
-  # param_change are layered; 29 templates, 6 layered, 23 the old order
+  # param_change are layered; 24 templates, 6 layered, 18 the old order
   expect_identical(sort(Filter(function(n) .tpl_layered(n), tfl_templates()$name)),
                    c("ae_overview", "demog", "disposition", "param_change", "stf_t02_demog", "summary"))
-  expect_length(Filter(function(n) !.tpl_layered(n), tfl_templates()$name), 23L)
-  # (an alias is its template: stf_t14_ae_soc_pt is ae_soc_pt's, not migrated)
-  expect_false(.tpl_layered("stf_t14_ae_soc_pt"))
+  expect_length(Filter(function(n) !.tpl_layered(n), tfl_templates()$name), 18L)
+  # (hierarchical is not migrated)
+  expect_false(.tpl_layered("hierarchical"))
   expect_identical(.tpl_get("demog", "test")$extends, "defaults")
   expect_identical(.tpl_get("stf_t02_demog", "test")$extends_fixed, "content")
   s <- sr_study()
@@ -248,7 +248,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(tfl_resolve_output(o0, s)$page, ro1$page)
   # another template of the same study is not migrated: the old order
   o3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                   template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                   template = list(name = "hierarchical", args = list(population = "SAF",
                                                                   hierarchy = c("AEBODSYS", "AEDECOD"))))
   expect_true("defaults" %in% vapply(tfl_resolve_output(o3, s)$content,
                                       function(it) it$from %||% "", ""))
@@ -258,7 +258,7 @@ test_that("a study has no templates: a spec/templates/ folder stops the read", {
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   dir.create(file.path(d, "spec", "templates"), recursive = TRUE)
-  writeLines("tflspec::tfl_template_variant('x', from = 'demog')",
+  writeLines("tflspec::tfl_template('x', 'table', 'summary', list(), function(a, ctx) NULL)",
              file.path(d, "spec", "templates", "x.R"))
   expect_error(tfl_read_study_spec(d), "a study defines reports, not templates")
   expect_false("x" %in% tfl_templates()$name)

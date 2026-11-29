@@ -3,14 +3,11 @@
 #
 # One layout, `km`: the curves, the censor marks, the confidence interval
 # (bands, or bars at the axis's times), the number at risk, the median's
-# line and the log-rank p-value -- each an argument.  Its report types,
-# `km_survival` (the survival S(t)) and `km_cumulative` (the cumulative
-# 1 - S(t)), are its variants: the form and the analysis by default, the
-# look (`.tpl_km_look`) and the y axis's type hidden -- the figure style
-# standard's (tfl_param(study = "km.<key>")) -- and the data stage hidden,
-# the report's own `data:` steps (the time's unit is the call's step).  A report's own layers go
-# after the call with `+`.  FDA STF Figures 1, 4 and 13 are report
-# definitions on km_cumulative (inst/extdata/report-definitions/).
+# line and the log-rank p-value -- each an argument.  A report writes its own
+# form arguments (y_type, median_line, risk_table, ci, pvalue, censor_marks,
+# legend ...) and its own data stage (`data:` steps; the time's unit is the
+# call's step).  A report's own layers go after the call with `+`.  FDA STF
+# Figures 1, 4 and 13 are report definitions on km (inst/extdata/report-definitions/).
 
 # The arguments the call takes that are the figure's settings (`plot:`)
 # by the same name: a report's own `plot:` value of one is written as the
@@ -400,8 +397,7 @@
 # not a report type's arguments.  A report's `plot:` sets the figure
 # settings among them: theme, palette and base_size (the plot's arguments,
 # .tpl_km_plot_args) and risk_title (the risk table's title); the others
-# are the study's figure style, or the report's own `+` layers.  (The
-# layout `km` keeps them all, the types hide them.)
+# are the study's figure style, or the report's own `+` layers.
 .tpl_km_look <- c("censor_shape", "censor_size", "censor_stroke", "median_linetype",
                   "median_colour", "median_linewidth", "risk_title", "risk_height", "risk_size",
                   "linewidth", "palette", "theme", "base_size", "ci_alpha")
@@ -431,18 +427,6 @@
   risk_height = "its risk table's height", risk_size = "its risk table's text size",
   linewidth = "its curves' line width", ci_alpha = "its confidence band's transparency")
 
-# The data stage: a report type's data are the report's own `data:` steps
-# (the layout `km` keeps them as its arguments)
-.tpl_km_data_stage <- c("population", "subset", "data", "param", "where", "event")
-
-# The report types' defaults: the form and the analysis (y_type fixed)
-.tpl_km_types <- list(
-  km_survival = list(y_type = "survival", median_line = TRUE, risk_table = TRUE, ci = "none",
-                     pvalue = TRUE, censor_marks = TRUE, legend = "inside"),
-  km_cumulative = list(y_type = "risk", y_percent = TRUE, ci = "bars", risk_table = TRUE,
-                       median_line = FALSE, pvalue = TRUE, censor_marks = FALSE,
-                       legend = "bottom"))
-
 .tpl_km_register <- function() {
   # the layout's parameters' types by name, as tflspec's others are
   km <- .tpl_km_params()
@@ -455,20 +439,6 @@
                 body = .tpl_km_layout_body, call = "tfl_tpl",
                 label = "Kaplan-Meier curves",
                 example = list(param = "PFS", by = "TRT01A"))
-  # (hidden: the look, the y axis's type, and the data stage -- a report's
-  # own `data:` steps: read, the analysis set's join, param, filter)
-  hide <- c(.tpl_km_look, "y_type", .tpl_km_data_stage)
-  tfl_template_variant("km_survival", from = "km", ai = TRUE, hide = hide,
-    defaults = .tpl_km_types$km_survival,
-    label = "Kaplan-Meier plot of the survival: curves, median line, number at risk, p-value",
-    example = list(by = "TRT01A"))
-  tfl_template_variant("km_cumulative", from = "km", ai = TRUE, hide = hide,
-    defaults = .tpl_km_types$km_cumulative,
-    label = "Kaplan-Meier plot of the cumulative percentage (1 - S(t)): CI bars, number at risk, p-value",
-    example = list(by = "TRT01A", time_unit = "weeks"))
   # (the examples a company's package tests its wrapped templates with)
-  .tpl_extend(examples = list(km = list(param = "PFS", by = "TRT01A"),
-                              # (the report types: no data stage, a report's own data: steps)
-                              km_survival = list(by = "TRT01A"),
-                              km_cumulative = list(by = "TRT01A", time_unit = "weeks")))
+  .tpl_extend(examples = list(km = list(param = "PFS", by = "TRT01A")))
 }

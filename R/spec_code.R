@@ -1692,7 +1692,11 @@ tfl_bign_drop <- function(ard) .bign_drop(ard)
 #' list of calls, so running the written code gives the same object; it is
 #' the quick way for a preview, the app or an assistant's check.  A report
 #' whose content is its own code (`content: !r`) runs it, after the
-#' data's steps, and gives what it leaves in `content`.
+#' data's steps, and gives what it leaves in `content`: a ggplot, an
+#' rtfplot, a `table_plan`, a data frame or rtftable pages, or a list of
+#' them, for any kind of report, as its program's `report_content()`
+#' checks; anything else stops with an error of class
+#' `tfl_content_contract` that names the report and what it gave.
 #'
 #' @param output A report ([tfl_output()]), resolved.
 #' @param data The data the content starts from: the ARD (or the normalized
@@ -1702,7 +1706,13 @@ tfl_bign_drop <- function(ard) .bign_drop(ard)
 #'   content's `normalize_ard()` (as it is when the content has none), and
 #'   the steps start from `data`.  For a figure, a
 #'   named list of the objects its code reads: the datasets by their names
-#'   in lower case (`adtte`), and `ard`.
+#'   in lower case (`adtte`), and `ard`.  For a report whose content is
+#'   its own code, a named list of the objects it reads, by name: the
+#'   report's analysis data (`ard.analysis_data`, by id), the study's
+#'   datasets it names (`adsl`), and `ard` when the report has analyses
+#'   ([tfl_run_output()] gives them so).  A sample dataset of tflspec's it
+#'   names and is not given stops (class `tfl_content_data`): never the
+#'   sample data.
 #' @param study For a figure with an analysis set (its data's
 #'   `population:`) that reads a dataset: the study ([tfl_read_study_spec()])
 #'   or its folder.  The set's subjects are made as the report's program
@@ -1798,36 +1808,6 @@ tfl_content_run <- function(output, data, study = NULL) {
   .content_table_run(output$content, data, kind = output$kind)
 }
 
-# the content as the report's own code, run as the program runs it: the
-# output's object bound, the data's steps, then the code; what it leaves
-# in `content` is the content
-.content_own_run <- function(output, data) {
-  env <- new.env(parent = globalenv())
-  if (identical(output$kind, "figure")) .fig_reads_given(output, data)
-  if (identical(output$kind, "figure") && is.list(data) && !is.data.frame(data) &&
-      !is.null(names(data))) {
-    # a figure's own code reads the datasets by their names (adsl, adae),
-    # after the study's figure setup, as its program does
-    for (n in names(data)) assign(n, data[[n]], envir = env)
-    eval(parse(text = tfl_fig_setup_code()), env)
-    # (the study's helpers: the ARD's readers; any the code calls, tte_time()
-    # of a time to event, fmt_num() of a number)
-    steps <- .content_r_steps(output)
-    if (!is.null(data$ard) || .calls_helper(c(steps, as.character(output$content)))) {
-      eval(parse(text = tfl_helpers_code()), env)
-    }
-  } else {
-    assign(output$data$object %||% "ard", data, envir = env)
-  }
-  steps <- .content_r_steps(output)
-  if (length(steps)) eval(parse(text = steps), env)
-  eval(parse(text = as.character(output$content)), env)
-  if (!exists("content", envir = env, inherits = FALSE)) {
-    .ard_stop("tfl_content_run(): the report's own code leaves no `content`.")
-  }
-  get("content", envir = env, inherits = FALSE)
-}
-
 .content_table_run <- function(content, data, kind = "table") {
   pl <- .content_table_pipeline(content, kind)
   # a table with parts: `data` the objects it reads, by name -- the table's
@@ -1901,7 +1881,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   report's own after it); `"items"` writes the items
 #'   it stands for, as for any report (and so does `"call"`, with a message,
 #'   when the call cannot say the report's own table roles, data or
-#'   normalization).  A figure's template (`km_survival`): its data steps
+#'   normalization).  A figure's template (`km`): its data steps
 #'   written out, then `content <- tfl_tpl(<data>, "<name>", ...)` and the
 #'   report's own items `+`-ed after it; `"items"` (or a report that
 #'   replaces one of the template's layers) writes its design.  A figure
@@ -2541,10 +2521,10 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' its defaults' `page:` (`spec/defaults.yml`) are the study's --
-#' `rtf_document: font_table` (the first font's name) and
-#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `tokens`, `header` and
-#' `footer` -- and the lines are the ones
+#' its default page configuration (`spec/defaults.yml` `styles:`) gives the
+#' study's `rtf_document: font_table` (the first font's name),
+#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
+#' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
 #' `tfl_report_code(output, setup = TRUE, study = )` refers to.
 #'
 #' @param spec A report definition (the study's default rows: one with
