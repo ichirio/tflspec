@@ -41,7 +41,8 @@ test_that("a rounding spelled \"SAS\" stops, naming the values", {
   expect_error(s$out(), 'not "SAS"', fixed = TRUE)
   # (the study's: defaults.yml force:)
   force <- list(content = list(list(plan_digits = list(rounding = "SAS"))))
-  expect_error(tflspec:::.force_read(force), "plan_digits rounding takes one of", fixed = TRUE)
+  expect_error(tflspec:::.force_read(force), 'takes "sas" or "r", not "SAS"', fixed = TRUE,
+               class = "tflspec_spec_keys")
 })
 
 test_that("rounding sas and r pass", {
