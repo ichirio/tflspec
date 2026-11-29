@@ -336,6 +336,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   }
   own <- list(data = output$data %||% list(), codelists = output$codelists,
               content = output$content, page = output$page)
+  # (the report's own items as it wrote them, for the force: a content of
+  # objects has the layers merged into its placed object below)
+  own_said <- output$content
   # a figure template and the report's own data steps: the report's steps
   # (its data stage: the analysis set, the parameter, the records kept),
   # then the template's call steps (the fit and what the call makes from it)
@@ -405,7 +408,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
                                  function(items) .listing_rows_default(items, output$kind, provenance))
   # the study's force (layer 5, canon 1.33): a table's own rounding takes
   # the forced one, warned of when it differs
-  output$content <- .force_over(output$content, study, output, own = own$content)
+  output$content <- .force_over(output$content, study, output, own = own_said)
   # the study's rounding: the setup's option, so the program leaves it out
   attr(output, "study_rounding") <- .study_rounding(study)
   # the page: the report's configuration < the template < the report < force;
