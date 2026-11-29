@@ -1,10 +1,7 @@
-# Each table and listing template's Rd page (and the KM report types'), made
+# Each table and listing template's Rd page, made
 # from the registry when the documentation is built (roxygen @eval,
 # .tpl_rd() in R/tpl_help.R; man/tfl_tpl_<name>.Rd is committed).  A new
 # template: one block here (test-tpl-docs.R says which is missing).
-
-#' @eval .tpl_rd("ae_disc_soc_pt")
-NULL
 
 #' @eval .tpl_rd("ae_eair")
 NULL
@@ -18,12 +15,6 @@ NULL
 #' @eval .tpl_rd("ae_pt_freq")
 NULL
 
-#' @eval .tpl_rd("ae_ser_soc_pt")
-NULL
-
-#' @eval .tpl_rd("ae_soc_pt")
-NULL
-
 #' @eval .tpl_rd("ancova")
 NULL
 
@@ -34,12 +25,6 @@ NULL
 NULL
 
 #' @eval .tpl_rd("hierarchical")
-NULL
-
-#' @eval .tpl_rd("km_cumulative")
-NULL
-
-#' @eval .tpl_rd("km_survival")
 NULL
 
 #' @eval .tpl_rd("km_table")

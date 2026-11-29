@@ -9,10 +9,10 @@ templates <- data.frame(
   kind       = "table",
   label      = c("Demographic characteristics", "TEAEs by SOC / PT"),
   population = "SAF",
-  template   = c("demog", "ae_soc_pt"),
+  template   = c("demog", "hierarchical"),
   by         = "TRT01A",
   where      = c(NA, 'TRTEMFL == "Y"'),
-  args       = c(NA, "overall = Any TEAE"),
+  args       = c(NA, "overall = Any TEAE; any_row = TRUE; any_row_label = Any TEAE"),
   stringsAsFactors = FALSE)
 template_rows <- data.frame(
   output_id = c(rep("T-14-1-1", 5), "T-14-3-1", "T-14-3-1"),
