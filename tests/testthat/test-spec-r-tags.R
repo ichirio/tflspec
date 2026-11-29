@@ -123,6 +123,60 @@ test_that("the rule reads the type only", {
   expect_false(lost(tfl_unset(), ty("guard")))
 })
 
+# every argument of the shipped schema (its own args and a probe of its
+# `...`), with its type
+rt_shipped_types <- function() {
+  all <- .schema_all(figure = FALSE)
+  out <- list()
+  for (fn in names(all)) {
+    ent <- all[[fn]]
+    for (a in c(names(ent$args), if (!is.null(ent$dots)) ent$dots$key %||% "a_row")) {
+      ty <- .schema_arg_type(ent, a)
+      if (!is.null(ty)) out[[paste0(fn, "(", a, " = )")]] <- ty
+    }
+  }
+  out
+}
+
+test_that("every shipped argument with a guard keeps a template written as text", {
+  # (#893: each type that has a guard also takes a template or a column as
+  # a string, so a plain string is that, read as it is: no valid spec
+  # stops; the check fires only on a type that takes a string as a guard
+  # alone, which no shipped argument has -- see the issue's comment)
+  g <- "n == 0 ~ \"0\""
+  ty <- Filter(function(t) .schema_has(t, "guard"), rt_shipped_types())
+  expect_gt(length(ty), 0L)
+  for (nm in names(ty)) {
+    t <- ty[[nm]]
+    expect_false(.r_tag_lost("{n}", t), label = nm)
+    expect_false(.r_tag_lost(g, t), label = nm)
+    expect_false(.r_tag_lost(list(tfl_r(g), "{n}"), t), label = nm)
+    expect_false(.r_tag_lost(list(a = list(tfl_r(g), "{n}")), t), label = nm)
+  }
+  # the guard-bearing slots of the cells, read with `!r`: a tfl_r each
+  o <- rt_read(c("  - plan_compare:",
+                 "      pval: [!r 'p.value < 0.001 ~ \"<0.001\"', \"{p.value:.3f}\"]",
+                 "  - table_plan:",
+                 "      cols: TRT01A",
+                 "      rows: {soc: AEBODSYS, any: !r '~\"Any event\"'}"))
+  expect_s3_class(o$content[[1]]$args$pval[[1]], "tfl_r")
+  expect_identical(o$content[[1]]$args$pval[[2]], "{p.value:.3f}")
+  expect_s3_class(o$content[[2]]$args$rows$any, "tfl_r")
+  expect_identical(o$content[[2]]$args$rows$soc, "AEBODSYS")
+})
+
+test_that("every shipped `r` argument keeps a plain string (it is R already)", {
+  # (a string in an `r` slot is never a template's text: the code writes it
+  # as R, or the check refuses it -- the reader does not stop on it)
+  ty <- Filter(function(t) (.schema_has(t, "r") || .schema_has(t, "formula")) &&
+                 !.schema_has(t, "guard"), rt_shipped_types())
+  expect_gt(length(ty), 0L)
+  for (nm in names(ty)) {
+    expect_false(.r_tag_lost("toupper", ty[[nm]]), label = nm)
+    expect_false(.r_tag_lost("n == 0 ~ \"0\"", ty[[nm]]), label = nm)
+  }
+})
+
 test_that("the example study and its reports still read", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   for (f in list.files(file.path(d, "outputs"), pattern = "[.]yml$", full.names = TRUE)) {
