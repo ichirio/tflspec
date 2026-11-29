@@ -13,7 +13,9 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", paste0("study_id: ", id), "settings:", "  rounding: sas"), file.path(st, "study.yml"))
+  # (the study.yml of the current form: the rounding is defaults.yml force:,
+  # canon 1.33; settings: rounding stops as an old form)
+  writeLines(c("spec_version: 2", paste0("study_id: ", id)), file.path(st, "study.yml"))
   st
 }
 
