@@ -5,7 +5,7 @@
 # report's row of that id gives its own, canon 11-14 A); km_cards' `param`
 # is OS by default, not required.  Fictional data only.
 
-sp_study <- list(settings = list(rounding = "sas"))
+sp_study <- list(force = .force_read(list(content = list(list(plan_digits = list(rounding = "sas"))))))
 
 sp_report <- function(text) {
   f <- tempfile(fileext = ".yml")
@@ -212,7 +212,7 @@ test_that("km_cards: no param needed (OS); a report's param or !unset", {
     "settings.km_param, fallback: ...}), or leave param out for the template's default."))
   # the study's value, or the fallback: no stop
   o <- tfl_template_resolve(rep("    param: !study settings.km_param"),
-                            study = list(settings = list(rounding = "sas", km_param = "PFS")))
+                            study = c(sp_study, list(settings = list(km_param = "PFS"))))
   expect_identical(o$data$steps[[2L]]$value, "PFS")
   o <- tfl_template_resolve(rep("    param: !study {key: settings.km_param, fallback: EFS}"),
                             study = sp_study)

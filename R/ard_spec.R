@@ -1285,6 +1285,13 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' output reads: each variable it maps and the codes it puts on it, in
 #' order.  A study whose adam_meta maps none of them keeps its fingerprints.
 #'
+#' The fingerprint is the same on every platform, in every locale and at
+#' every console width: its text is a fixed serialisation of the values (not
+#' their printed form), hashed as UTF-8 bytes with `\n` line ends; the
+#' analyses are in the C locale's order of `analysis_id`; a function file
+#' is read with its line ends as `\n` (checked out as CRLF or LF, the same
+#' file) and its path with `/` (`R\fns.R` and `R/fns.R` the same file).
+#'
 #' @param spec An [tfl_ard_spec()].
 #' @param output_id The output.
 #' @param dir The study folder, which `source` files are relative to.
@@ -1300,10 +1307,11 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
 .ard_output_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   a <- spec$analyses[spec$analyses$output_id %in% output_id, , drop = FALSE]
   a <- a[vapply(a, function(v) !all(is.na(v)), NA)]
-  src <- .split_bar(.study_value(spec, "source", NA))
+  # (a path with `/` for `\`, a file with its line ends as \n: R/fingerprint.R)
+  src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))
   src_md5 <- vapply(src, function(f) {
     p <- file.path(dir, f)
-    if (file.exists(p)) unname(tools::md5sum(p)) else "missing"
+    if (file.exists(p)) .fp_file_md5(p) else "missing"
   }, "")
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
@@ -1318,44 +1326,41 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   # define_spec, whose levels both come from adam_meta; none, the default,
   # none: a study that does not say it keeps its fingerprints)
   st <- spec$study
-  if (is.data.frame(st) && "key" %in% names(st)) st <- st[!st$key %in% "adam_levels", , drop = FALSE]
+  if (is.data.frame(st) && "key" %in% names(st)) {
+    st <- st[!st$key %in% "adam_levels", , drop = FALSE]
+    if ("value" %in% names(st)) {
+      st$value[st$key %in% "source"] <- .fp_path(st$value[st$key %in% "source"])
+    }
+  }
   al <- .adam_levels_check(.study_value(spec, "adam_levels", NA), "study key adam_levels")
-  txt <- paste(c(utils::capture.output(print(as.list(a[order(a$analysis_id), ]))),
-                 if (nrow(ad)) utils::capture.output(print(as.list(ad))),
-                 utils::capture.output(print(as.list(pops))),
-                 utils::capture.output(print(as.list(dss[setdiff(names(dss), "level")]))),
-                 utils::capture.output(print(as.list(st))),
-                 if (!identical(al, "none")) "adam_levels: applied",
-                 # (adam_meta: the levels study$adam puts on the datasets read)
-                 if (!identical(al, "none")) .adam_meta_hash_lines(spec$adam_meta, dss$dataset),
-                 if (length(src)) paste(src, src_md5),
-                 # the code lists, only when there are some: a study without
-                 # keeps the fingerprints it had (their codes and order only:
-                 # a label-only change leaves the ARD up to date)
-                 if (length(lv <- .codelist_codes_only(
-                   .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
-                   utils::capture.output(print(lv)),
-                 # (and their `under`, only when some value has one)
-                 if (length(un <- .codelist_under(codelists, output_id,
-                                                  .ard_read_vars(a))))
-                   utils::capture.output(print(un)),
-                 # an analysis whose ARD relevel_ard() puts in the lists'
-                 # order (an ARD made before it is made again; ": codes"
-                 # since it matches a named list's codes, not its labels)
-                 if (length(lv) && any(vapply(seq_len(nrow(a)), function(i)
-                   !.ard_keeps_order(a[i, , drop = FALSE]) &&
-                     any(names(lv) %in% .ard_read_vars(a[i, , drop = FALSE])), NA)))
-                   "relevel_ard: codes"),
-               collapse = "\n")
-  # (md5sum() reads a file: one file of the session's, written over each
-  # time -- a file made and deleted for every report made a study's open
-  # slow; the same bytes, the same fingerprint)
-  f <- .hash_memo$path
-  if (is.null(f)) f <- .hash_memo$path <- tempfile("tflspec-hash-")
-  writeLines(enc2utf8(txt), f, useBytes = TRUE)
-  unname(tools::md5sum(f))
+  .fp_md5(c(
+    .fp_lines(as.list(a[order(a$analysis_id %||% character(), method = "radix"), , drop = FALSE]), "analyses"),
+    if (nrow(ad)) .fp_lines(as.list(ad), "data"),
+    .fp_lines(as.list(pops), "populations"),
+    .fp_lines(as.list(dss[setdiff(names(dss), "level")]), "datasets"),
+    .fp_lines(as.list(st), "study"),
+    if (!identical(al, "none")) "adam_levels: applied",
+    # (adam_meta: the levels study$adam puts on the datasets read)
+    if (!identical(al, "none")) .adam_meta_hash_lines(spec$adam_meta, dss$dataset),
+    if (length(src)) paste(src, src_md5),
+    # the code lists, only when there are some: a study without
+    # keeps the fingerprints it had (their codes and order only:
+    # a label-only change leaves the ARD up to date)
+    if (length(lv <- .codelist_codes_only(
+      .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
+      .fp_lines(lv, "codelists"),
+    # (and their `under`, only when some value has one)
+    if (length(un <- .codelist_under(codelists, output_id,
+                                     .ard_read_vars(a))))
+      .fp_lines(un, "under"),
+    # an analysis whose ARD relevel_ard() puts in the lists'
+    # order (an ARD made before it is made again; ": codes"
+    # since it matches a named list's codes, not its labels)
+    if (length(lv) && any(vapply(seq_len(nrow(a)), function(i)
+      !.ard_keeps_order(a[i, , drop = FALSE]) &&
+        any(names(lv) %in% .ard_read_vars(a[i, , drop = FALSE])), NA)))
+      "relevel_ard: codes"))
 }
-.hash_memo <- new.env(parent = emptyenv())
 
 #' Make the study's ARD from its definition
 #'
