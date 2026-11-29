@@ -86,6 +86,10 @@ test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the 
            label = "the subjects with no AVAL or CNSR have no place on a curve: left out, with a warning",
            warn = "km: {n} subjects with a missing AVAL or CNSR were left out")), at - 1L)
     want$call_steps <- want$call_steps + 3L
+    # (the axis titles' width, a parameter since canon 11-28: the
+    # template's default, 50; where it sits among the settings aside)
+    want$plot$axis_title_width <- 50
+    if (setequal(names(x$plot), names(want$plot))) want$plot <- want$plot[names(x$plot)]
     for (k in c("content", "plot", "data", "call_steps")) {
       expect_identical(x[[k]], want[[k]], info = paste(nm, k))
     }
@@ -235,6 +239,8 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   expect_match(txt, "y_label = \"Cumulative Percentage of Subjects Discontinued\"", fixed = TRUE)
   # (y_label is not the call's last argument: the variant's defaults follow it; the call ends before the item)
   expect_match(txt, "\\) \\+\\s+labs\\(caption = ")
+  # (the axis titles' width, the study's figure style's: written)
+  expect_match(txt, "axis_title_width = 50", fixed = TRUE)
   expect_match(txt, "labs(caption = \"Log-rank test.\")", fixed = TRUE)
   items <- paste(tfl_content_code(x$ro, template = "items"), collapse = "\n")
   expect_match(items, "ggsurvfit(fit, type = \"risk\"", fixed = TRUE)
@@ -288,6 +294,8 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   expect_match(txt, "\"km\",", fixed = TRUE)
   expect_match(txt, "time = TRTDURD", fixed = TRUE)
   expect_match(txt, "by = TRT01A", fixed = TRUE)
+  # (the axis titles' width, the study's figure style's: written)
+  expect_match(txt, "axis_title_width = 50", fixed = TRUE)
   expect_false(grepl("PARAMCD", txt, fixed = TRUE))
   # the report's whole program's end: its PNG and RTF
   st <- tfl_read_study_spec(d)
