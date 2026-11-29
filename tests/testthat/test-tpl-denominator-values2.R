@@ -143,8 +143,8 @@ test_that("ae_overview: the default is the analysis set; each form goes to every
   expect_identical(d2_expand("ae_overview", denominator = "adsl_sub"), x)
   expect_identical(d2_expand("ae_overview", denominator = NULL), x)
   a <- tfl_tpl_args("ae_overview")
-  expect_identical(a$doc[a$param == "denominator"], tfl_tpl_args("ae_soc_pt")$doc[
-    tfl_tpl_args("ae_soc_pt")$param == "denominator"])
+  expect_identical(a$doc[a$param == "denominator"], tfl_tpl_args("hierarchical")$doc[
+    tfl_tpl_args("hierarchical")$param == "denominator"])
   one <- d2_expand("ae_overview", denominator = 20)
   expect_true(all(vapply(d2_flag_dens(one), identical, NA, 20L)))
   expect_identical(d2_ids(one), d2_ids(x))
@@ -221,8 +221,7 @@ test_that("orr has no denominator parameter", {
 
 test_that("a single number with total = TRUE stops; numbers by arm and a data id do not", {
   hier <- list(hierarchy = c("AEBODSYS", "AEDECOD"))
-  for (tpl in c("summary", "hierarchical", "ae_soc_pt", "ae_ser_soc_pt",
-                "ae_disc_soc_pt")) {
+  for (tpl in c("summary", "hierarchical")) {
     a <- c(list(population = "SAF", total = TRUE),
            if (tpl == "summary") list(by = "TRT01A", categorical = "SEX"),
            if (tpl == "hierarchical") hier)
@@ -237,7 +236,7 @@ test_that("a single number with total = TRUE stops; numbers by arm and a data id
     expect_silent(ex(c("Drug X" = 10, Control = 8)))
     expect_silent(ex("adsl_itt"))
     # (without a Total column the number is fine)
-    if (tpl %in% c("summary", "hierarchical", "ae_soc_pt")) {
+    if (tpl %in% c("summary", "hierarchical")) {
       a$total <- FALSE
       expect_silent(ex(20))
     }

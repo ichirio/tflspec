@@ -38,7 +38,7 @@ test_that("tfl_tpl(): the same plan as the template's own function; its errors",
                "no parameter")
   expect_error(tfl_tpl(ard, c("demog", "summary")), "one text")
   # a figure: the data the program made, its data step's parameters not the call's
-  expect_error(tfl_tpl(adtte, "km_survival", population = "SAF"), "the program's data step")
+  expect_error(tfl_tpl(adtte, "km", population = "SAF"), "the program's data step")
   # a listing: the data as the program made it
   cols <- list(list(vars = "USUBJID", label = "Subject"), list(vars = "AEDECOD", label = "Term"))
   ae <- adae[seq_len(20L), ]
@@ -47,17 +47,15 @@ test_that("tfl_tpl(): the same plan as the template's own function; its errors",
   # the registry: the call, the label, the AI's templates
   t <- tfl_templates()
   expect_identical(t$call[t$name == "demog"], "tfl_tpl")
-  expect_identical(t$call[t$name == "km_survival"], "tfl_tpl")
-  expect_identical(sort(t$name[t$ai]), c("ae_disc_soc_pt", "ae_eair", "ae_max_grade",
-                                         "ae_overview", "ae_pt_freq", "ae_ser_soc_pt", "ae_soc_pt",
+  expect_identical(t$call[t$name == "km"], "tfl_tpl")
+  expect_identical(sort(t$name[t$ai]), c("ae_eair", "ae_max_grade",
+                                         "ae_overview", "ae_pt_freq",
                                          "ancova", "demog", "disposition", "forest_hr",
-                                         "hierarchical", "km", "km_cumulative", "km_survival",
+                                         "hierarchical", "km",
                                          "km_table", "lab_abnormal", "lab_shift", "listing",
                                          "mean_ci", "mean_se", "orr", "param_change", "pk_conc",
                                          "shift", "stat_block", "stf_t02_demog", "summary",
                                          "waterfall"))
-  expect_match(t$label[t$name == "ae_ser_soc_pt"], "FDA STF Table 10", fixed = TRUE)
-  expect_identical(t$from[t$name == "ae_ser_soc_pt"], "ae_soc_pt")
 })
 
 test_that("the layouts' parameters: what a report changes, the look too (summary: batch 2)", {
@@ -106,17 +104,12 @@ test_that("the layouts' parameters: what a report changes, the look too (summary
   # demog's variables are as written: none is optional (no any_of default)
   expect_null(dm$ard$analyses[[2L]]$optional)
   # hierarchical: min_pct the ARD's filter (no plan item), the Total column
-  h <- tfl_template_expand("ae_soc_pt", list(population = "SAF", min_pct = 5, total = TRUE))
+  h <- tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", min_pct = 5, total = TRUE))
   hf <- vapply(h$content, `[[`, "", "fn")
   expect_true("plan_total" %in% hf)
   expect_false("plan_filter" %in% hf)
   expect_identical(as.character(h$ard$analyses[[1L]]$post), "keep_min_pct(5)")
   expect_true(isTRUE(h$ard$analyses[[1L]]$overall))
-  # the nested variant: its root's parameters, its own and its parent's defaults
-  v <- tfl_template_params("ae_ser_soc_pt")
-  expect_identical(v$where$default, "TRTEMFL == \"Y\" & AESER == \"Y\"")
-  expect_identical(v$hierarchy$default, c("AEBODSYS", "AEDECOD"))
-  expect_false(v$hierarchy$required)
 })
 
 tt_study <- function(root) {
@@ -192,25 +185,25 @@ test_that("in a study: demog with a Total column and its own order; the program 
   expect_identical(tt_tab(e3$plan), t3)
 })
 
-test_that("in a study: ae_ser_soc_pt is ae_soc_pt with its defaults; ae_soc_pt's min_pct", {
+test_that("in a study: the SAE table is hierarchical with its arguments; min_pct", {
   skip_on_cran()
   tt_skip()
   skip_if_not_installed("haven")
   d <- tt_study(withr::local_tempdir())
-  f1 <- tt_report(d, "T-SAE", "ae_ser_soc_pt", list(population = "SAF"))
-  f2 <- tt_report(d, "T-SAE2", "ae_soc_pt", list(
-    population = "SAF", where = "TRTEMFL == \"Y\" & AESER == \"Y\"", any_row = TRUE,
+  f1 <- tt_report(d, "T-SAE", "hierarchical", ae_ser_args(population = "SAF"))
+  f2 <- tt_report(d, "T-SAE2", "hierarchical", list(
+    population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"), where = "TRTEMFL == \"Y\" & AESER == \"Y\"", any_row = TRUE,
     any_row_label = "Any SAE"))
   a <- tt_tab(tt_run(d, "T-SAE", f1)$plan)
   b <- tt_tab(tt_run(d, "T-SAE2", f2)$plan)
   expect_identical(a, b)
   expect_identical(a$group1[1L], "Any SAE")
-  # its program calls it by its name (tflspec's variant)
+  # its program calls the template by its name
   code <- tfl_content_code(tt_run(d, "T-SAE", f1)$ro, pipe = "|>")
-  expect_true(any(grepl("\"ae_ser_soc_pt\",", code, fixed = TRUE)))
+  expect_true(any(grepl("\"hierarchical\",", code, fixed = TRUE)))
   # min_pct: fewer rows than all (the sample's terms: 5% or more in some column)
-  f3 <- tt_report(d, "T-SOC", "ae_soc_pt", list(population = "SAF"))
-  f4 <- tt_report(d, "T-SOC10", "ae_soc_pt", list(population = "SAF", min_pct = 10))
+  f3 <- tt_report(d, "T-SOC", "hierarchical", ae_soc_args(population = "SAF"))
+  f4 <- tt_report(d, "T-SOC10", "hierarchical", ae_soc_args(population = "SAF", min_pct = 10))
   all <- tt_tab(tt_run(d, "T-SOC", f3)$plan)
   ten <- tt_tab(tt_run(d, "T-SOC10", f4)$plan)
   expect_lt(nrow(ten), nrow(all))
@@ -238,14 +231,14 @@ test_that("the layout's own page and column header: the study standard's replace
   ro <- res("summary", list(by = "TRT01A", continuous = "AGE"))
   pg <- fn_args(ro, "plan_paginate_rows")
   expect_identical(pg[[length(pg)]]$args, list(max_rows = 15L, split = "group_safe"))
-  hp <- fn_args(res("ae_soc_pt", list()), "plan_paginate_rows")
+  hp <- fn_args(res("hierarchical", ae_soc_args()), "plan_paginate_rows")
   expect_identical(hp[[length(hp)]]$args, list(max_rows = 15L, split = "group_force"))
   # hierarchical's column header is its shape (the counts' "n (%)" line, the
   # levels' heading): a standard's general header (Characteristic, (N=n))
   # does not replace it
   s$defaults$content <- c(s$defaults$content, list(tfl_item("plan_col_header", list(
     header = list(list(line = "1", cols = ".values", span = "each", text = "{col}"))))))
-  hh <- fn_args(res("ae_soc_pt", list()), "plan_col_header")
+  hh <- fn_args(res("hierarchical", ae_soc_args()), "plan_col_header")
   expect_length(hh, 1L)
   expect_identical(hh[[1L]]$args$header[[2L]]$text, "{col}\n(N={n})\nn (%)")
 })

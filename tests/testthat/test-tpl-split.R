@@ -10,13 +10,13 @@ sp_dm <- list(population = "SAF", by = "TRT01A", continuous = "AGE", categorical
 
 test_that("split: the template's default is today's behaviour, in the set", {
   expect_identical(sp_args("demog", sp_dm)[[1L]]$args, list(max_rows = 30L, split = "group_safe"))
-  expect_identical(sp_args("ae_soc_pt", list(population = "SAF"))[[1L]]$args,
+  expect_identical(sp_args("hierarchical", ae_soc_args(population = "SAF"))[[1L]]$args,
                    list(max_rows = 22L, split = "group_force"))
   expect_identical(sp_args("ae_pt_freq", list(population = "SAF"))[[1L]]$args,
                    list(max_rows = 22L, split = "group_safe"))
   expect_identical(sp_args("ae_max_grade", list(population = "SAF"))[[1L]]$args,
                    list(max_rows = 22L, split = "group_force"))
-  for (k in c("demog", "stf_t02_demog", "summary", "disposition", "ae_soc_pt", "ae_pt_freq",
+  for (k in c("demog", "stf_t02_demog", "summary", "disposition", "hierarchical", "ae_pt_freq",
               "ae_max_grade", "ae_eair", "lab_abnormal", "shift", "lab_shift", "pk_conc",
               "param_change", "ae_overview")) {
     p <- tfl_template_params(k)$split
@@ -42,14 +42,14 @@ test_that("split: the demographics family fixes it", {
 })
 
 test_that("split: another template's choice, validated", {
-  x <- sp_args("ae_soc_pt", list(population = "SAF", split = "group_safe"))[[1L]]
+  x <- sp_args("hierarchical", ae_soc_args(population = "SAF", split = "group_safe"))[[1L]]
   expect_identical(x$args, list(max_rows = 22L, split = "group_safe"))
   expect_identical(sp_args("ae_eair", list(population = "SAF", split = "none"))[[1L]]$args$split, "none")
-  expect_error(tfl_template_expand("ae_soc_pt", list(population = "SAF", split = "pages")), "split|arg")
-  expect_error(tfl_template_expand("ae_soc_pt", list(population = "SAF", split = tfl_unset())), "split")
+  expect_error(tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", split = "pages")), "split|arg")
+  expect_error(tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", split = tfl_unset())), "split")
 })
 
-test_that("split on ae_soc_pt changes the breaks of the table", {
+test_that("split on hierarchical changes the breaks of the table", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
@@ -65,7 +65,7 @@ test_that("split on ae_soc_pt changes the breaks of the table", {
   run <- function(id, args) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
     tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                                template = list(name = "ae_soc_pt", args = args)), f)
+                                template = list(name = "hierarchical", args = do.call(ae_soc_args, args))), f)
     st <- tfl_read_study_spec(d)
     ard <- suppressMessages(tfl_build_ard(st, output_id = id, dir = d, save = FALSE))
     ro <- tfl_resolve_output(tfl_read_output(f), st)
