@@ -675,7 +675,8 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
 #   ard <- bign_drop(ard)
 bign_values <- function(ard, labels = NULL, total = NULL) {
   kept <- attr(ard, "tfl_bign", exact = TRUE)
-  if (!any(as.character(ard$analysis_id) %in% "BIGN") && is.data.frame(kept)) ard <- kept
+  has <- "analysis_id" %in% names(ard) && any(as.character(ard[["analysis_id"]]) %in% "BIGN")
+  if (!has && is.data.frame(kept)) ard <- kept
   if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
