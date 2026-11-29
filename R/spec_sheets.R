@@ -41,7 +41,9 @@
 #' @param study The study's spec, as [tfl_read_study_spec()] reads it.
 #' @param outputs The reports, as [tfl_read_outputs()] reads them: a list of
 #'   `tfl_output` (as written, not resolved), named by id.
-#' @return A list: `table` (the table and report sheets, with `study`),
+#' @return A list: `table` (the table and report sheets, with `study`: its
+#'   key `rounding` the study's force, `defaults.yml` `force:`, which
+#'   [tfl_yaml_from_sheets()] writes back there),
 #'   `planner` (the `_tflplanner` sheet: the report list and the setup),
 #'   `ard` (the ARD sheets), `listing` (`listings`, `listing_cols`),
 #'   `figures` (a figure's design list, by id), `study` (study.yml's
@@ -154,13 +156,13 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # the report sheet's), its key `rounding` the study's rounding as its one
   # reader gives it (.study_rounding(); canon 1.33: defaults.yml `force:`).
   # The sheets the defaults are read back from have it too, whatever the
-  # bridge makes of the defaults' items.  (A value the reader refuses stays
-  # as written: the sheets show it, and the programs' setup says why.)
+  # bridge makes of the defaults' items.
   settings <- s$study$settings %||% list()
-  rnd <- tryCatch(.study_rounding(s), error = function(e) NULL)
+  rnd <- .study_rounding(s)
   study_sheet <- function(from_bridge = NULL) {
     st <- settings[setdiff(names(settings), c("file", "program"))]
-    if (!is.null(rnd)) st[["rounding"]] <- rnd
+    # (the study's rounding first, as defaults.yml `force:` gives it)
+    if (!is.null(rnd)) st <- c(list(rounding = rnd), st[setdiff(names(st), "rounding")])
     st <- data.frame(key = as.character(names(st)), value = vapply(st, cell, ""), stringsAsFactors = FALSE)
     rownames(st) <- NULL
     st
@@ -609,7 +611,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ard$conditions <- .rows_df(cond_rows, .ard_spec_sheets$conditions)
   ard$ards <- .rows_df(ards_rows, .ard_spec_sheets$ards)
 
-  # the table and report sheets as data frames (the study sheet from study.yml's settings)
+  # the table and report sheets as data frames (the study sheet from study.yml's
+  # settings, and its key `rounding` from the study's force, defaults.yml `force:`)
   table <- list()
   # every report's file and program go back to the report sheet's study row
   fp <- settings[intersect(c("file", "program"), names(settings))]

@@ -9,7 +9,7 @@
 rt_study <- function(outputs, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", "study_id: RT-689", "title: rt689", "settings:", "  rounding: sas",
+  writeLines(c("spec_version: 2", "study_id: RT-689", "title: rt689", "settings:",
                "  output_path: output/tfl", "  program_dir: programs/tfl",
                "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"),
              file.path(d, "study.yml"))
@@ -17,7 +17,7 @@ rt_study <- function(outputs, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  writeLines("content: []", file.path(d, "spec", "defaults.yml"))
+  writeLines(c(tflspec:::.force_yaml("sas"), "content: []"), file.path(d, "spec", "defaults.yml"))
   for (o in outputs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
   d
 }
@@ -426,9 +426,10 @@ test_that("a step that is not R: process_code blank, the steps whole in content_
 })
 
 # ---- the study's rounding: its one reader, both ways (canon 1.33) -----------------
-# (the study's rounding is what .study_rounding() reads -- defaults.yml
-# `force:` once tflspec#1013 is on next; rt_study() writes it in the one form
-# next reads.  The round trip keeps no rounding of its own.)
+# (the study's rounding is what .study_rounding() reads: defaults.yml
+# `force:`, which rt_study() writes.  The round trip keeps no rounding of its
+# own: the study sheet's key `rounding` is the force's, and the converter
+# writes it back to `force:`.)
 
 rt_rounding <- function(d) tflspec:::.study_rounding(suppressMessages(tfl_read_study_spec(d)))
 
@@ -441,21 +442,24 @@ test_that("the study's rounding goes to the study sheet and back, for a table an
       st <- r$sh$table$study
       expect_identical(st$value[st$key %in% "rounding"], "sas", info = paste(o$kind, route))
       expect_identical(rt_rounding(r$to), "sas", info = paste(o$kind, route))
-      # (no item of the report holds it; the defaults' card next's converter
-      # still writes goes with tflspec#1013, which writes `force:`)
+      # (no item of the defaults or of the report holds it: it is the force)
+      expect_length(rt_items(r$to, NA, "plan_digits"), 0L)
       expect_length(rt_items(r$to, o$id, "plan_digits"), 0L)
+      expect_true(any(grepl("rounding: sas", readLines(file.path(r$to, "spec", "defaults.yml")), fixed = TRUE)))
       expect_identical(nrow(r$sh$not_converted), 0L, info = paste(o$kind, route))
       rt_same(d, r$to, o$id, info = paste(o$kind, route))
     }
   }
 })
 
-test_that("a rounding the reader refuses stays on the study sheet as written", {
-  d <- rt_study(list(rt_table(list(rt_nz, rt_head))))
-  y <- readLines(file.path(d, "study.yml"))
-  writeLines(sub("rounding: sas", "rounding: SAS", y, fixed = TRUE), file.path(d, "study.yml"))
-  st <- suppressMessages(tfl_sheets_from_yaml(d))$table$study
-  expect_identical(st$value[st$key %in% "rounding"], "SAS")
+test_that("an old study.yml `settings: rounding` stops the round trip, naming defaults.yml force:", {
+  for (o in list(rt_table(list(rt_nz, rt_head)), rt_listing(list(tfl_r("data <- data[data$AGE >= 18, ]"))))) {
+    d <- rt_study(list(o))
+    y <- readLines(file.path(d, "study.yml"))
+    writeLines(append(y, "  rounding: sas", after = match("settings:", y)), file.path(d, "study.yml"))
+    err <- expect_error(suppressMessages(tfl_sheets_from_yaml(d)), class = "tflspec_old_form")
+    expect_match(conditionMessage(err), "force:", fixed = TRUE)
+  }
 })
 
 test_that("a rounding edited on the study sheet is the study's, for a table and a listing", {
