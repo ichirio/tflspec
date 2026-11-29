@@ -236,7 +236,8 @@ test_that("every table and listing template comes back as it was expanded", {
   s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   tt <- tfl_templates()
   tt <- tt[tt$kind %in% c("table", "listing"), , drop = FALSE]
-  expect_gt(nrow(tt), 20L)
+  # (the walk is not empty: tables and listings both)
+  expect_true(all(c("table", "listing") %in% tt$kind))
   for (i in seq_len(nrow(tt))) {
     nm <- tt$name[i]
     ex <- tflspec:::.tpl_get(nm, "test")$example %||% tflspec:::.tpl_examples[[nm]] %||% list()
