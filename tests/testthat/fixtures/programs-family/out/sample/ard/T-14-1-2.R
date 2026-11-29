@@ -48,7 +48,7 @@ adsl_saf <- adsl |>
 ard <- bind_items(.ard_bign, .ard_disp)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "d1dda9bfe140ba84dfb56057bad0ec46")
+save_ard(ard, report_id, definition = "1ca1919c80945c07f2acd60a20d0d2b9")
 
 # the end of this run
 options(tflplanner.run = NULL)

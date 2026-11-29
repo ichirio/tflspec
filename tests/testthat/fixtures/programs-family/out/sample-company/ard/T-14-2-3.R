@@ -66,7 +66,7 @@ advs_saf_sysbp <- advs |>
 ard <- bind_items(.ard_bign, .ard_n, .ard_ci)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "5469a17b6ae5eeb196d9abd971bc462d")
+save_ard(ard, report_id, definition = "7b84d2c319d6e504760565cb523d73a4")
 
 # the end of this run
 options(tflplanner.run = NULL)

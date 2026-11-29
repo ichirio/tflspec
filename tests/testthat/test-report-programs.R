@@ -13,19 +13,12 @@
 
 prog_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
-# an ARD program's fingerprint (save_ard(definition = )) is the md5 of
-# printed values and of the study's files, which can differ between
-# platforms: it is masked here, and the test below checks it against
-# tfl_ard_spec_hash() on the platform the tests run on
-prog_fx_mask_hash <- function(txt) {
-  gsub('definition = "[0-9a-f]{32}"', 'definition = "<hash>"', txt)
-}
-
 # a program's text as it is written (writeLines(): a line an element), its
-# Generated line and its fingerprint masked
+# Generated line masked.  An ARD program's fingerprint (save_ard(definition
+# = )) is compared as it is: it is the same on every platform (#954)
 prog_fx_text <- function(code) {
   code <- sub("^(#  Generated  :).*$", "\\1 <masked>", code)
-  prog_fx_mask_hash(paste0(paste(enc2utf8(code), collapse = "\n"), "\n"))
+  paste0(paste(enc2utf8(code), collapse = "\n"), "\n")
 }
 
 # a fixture's text, its line ends as \n whatever the checkout made them;
@@ -35,7 +28,7 @@ prog_fx_read <- function(study, key) {
   if (!file.exists(f)) return(NULL)
   txt <- rawToChar(readBin(f, "raw", file.size(f)))
   Encoding(txt) <- "UTF-8"
-  prog_fx_mask_hash(gsub("\r\n", "\n", txt, fixed = TRUE))
+  gsub("\r\n", "\n", txt, fixed = TRUE)
 }
 
 prog_fx_studies <- function() sub("\\.rds$", "", list.files(prog_fx("in"), "\\.rds$"))

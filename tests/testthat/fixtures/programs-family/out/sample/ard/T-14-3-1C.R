@@ -96,7 +96,7 @@ adae_saf <- adae |>
 ard <- bind_items(.ard_bign, .ard_ae)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "ce941b50da06c64e76b9341fd11597e6")
+save_ard(ard, report_id, definition = "4a9538c72124aa45311f21c9271ccbdd")
 
 # the end of this run
 options(tflplanner.run = NULL)
