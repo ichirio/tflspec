@@ -78,6 +78,11 @@ data-raw run.
   codes only (`cl_sex <- c("F", "M")`), so `out/*/ard/<id>.R` of the
   reports with labelled lists were written again; only their `cl_*` lines,
   the `#  Checksum` line and the fingerprint changed.
+- 2026-11-29 (tflspec#1037): only the object named `ard` joins the study
+  ARD, so a report's ARD program names it: `ard <- bind_items(...)` (or
+  `ard <- .ard_<id>`), then `save_ard(ard, report_id, definition = ...)`.
+  `out/*/ard/<id>.R` were written again; only those last lines changed (the
+  fingerprint kept as frozen: it is masked in the comparison).
 - 2026-11-29 (#954): the ARD fingerprint is the same on every platform
   (R/fingerprint.R: no `print()`, UTF-8 bytes with `\n`, the C locale's
   order, a function file's line ends as `\n`).  Every fingerprint changed

@@ -71,10 +71,10 @@ adsl_miss <- mutate(adsl_sub, across(any_of(c("SEX")), function(x) {
   apply_fmt_fun() |>
   tag_ard(report_id, "CAT", population = "SAF")
 
+ard <- bind_items(.ard_bign, .ard_cont, .ard_cat)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_bign, .ard_cont, .ard_cat) |>
-  save_ard(report_id, definition = "b8cc6752cfca89afd2ddea19aa88b09f")
+save_ard(ard, report_id, definition = "77ac9ae247959ef715f46cad5594d49f")
 
 # the end of this run
 options(tflplanner.run = NULL)

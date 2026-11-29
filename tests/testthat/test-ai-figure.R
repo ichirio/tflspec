@@ -143,7 +143,7 @@ test_that("an agent's figure draft with its layers as `layers:` (the instruction
 
 test_that("a design's preset written as a template is the design's preset, not a template SPEC", {
   expect_true(tflspec:::.fig_preset_named(list(name = "box_by_visit")))
-  expect_false(tflspec:::.fig_preset_named(list(name = "km_survival")))
+  expect_false(tflspec:::.fig_preset_named(list(name = "km")))
   expect_false(tflspec:::.fig_preset_named(list(name = "no_such")))
   expect_false(tflspec:::.fig_preset_named("box_by_visit"))
   # a name of both (forest_hr): without the template SPEC's required
@@ -155,8 +155,8 @@ test_that("a design's preset written as a template is the design's preset, not a
   expect_null(tflspec:::.tpl_spec_of(o))
   expect_identical(tflspec:::.fig_design_of_output(o)$template, "box_by_visit")
   expect_identical(tflspec:::.tpl_spec_of(tfl_output("F-2", "figure",
-                                                      template = list(name = "km_survival")))$name,
-                   "km_survival")
+                                                      template = list(name = "km")))$name,
+                   "km")
 })
 
 test_that("a built figure's facts beside its PNG; a figure of the agent's own code is drawn (#512)", {
@@ -191,7 +191,7 @@ test_that("a built figure's facts beside its PNG; a figure of the agent's own co
   expect_true(any(grepl("^- colour: ", x)))
 })
 
-test_that("a km_survival draft with `codelists` for its arms is drawn (set_levels is around it)", {
+test_that("a km draft with `codelists` for its arms is drawn (set_levels is around it)", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("rtfreporter")
@@ -210,7 +210,8 @@ test_that("a km_survival draft with `codelists` for its arms is drawn (set_level
     "content: []",
     "codelists:", "  TRT01P:",
     "    - {value: Control, label: Control}", "    - {value: Drug X, label: Drug X}",
-    "template:", "  name: km_survival", "  args: {by: TRT01P, time_unit: months}",
+    "template:", "  name: km",
+    "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   res <- suppressMessages(tfl_ai_run(d, requests = "figure-1"))
   fr <- res$reports[res$reports$output_id == "F-14-2-2", ]
@@ -338,7 +339,8 @@ fig_codelists_study <- function(own = FALSE) {
     "content: []",
     if (own) c("codelists:", "  TRT01P:",
                "    - {value: Control, label: Own Control}", "    - {value: Drug X, label: Own Drug X}"),
-    if (own) c("template:", "  name: km_survival", "  args: {by: TRT01P, time_unit: months}") else c("layers:",
+    if (own) c("template:", "  name: km",
+               "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}") else c("layers:",
     "  - {layer: layer_code, code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}"),
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   d

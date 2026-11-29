@@ -171,17 +171,17 @@ adsl_sub <- adsl |>
   ) |>
   tag_ard(report_id, "ECOGBL", population = "SAF")
 
-# the report's rows of the study ARD, with the fingerprint of its
-# definition (tfl_ard_spec_hash())
-bind_items(
+ard <- bind_items(
   .ard_bign,
   .ard_age,
   .ard_agegr1,
   .ard_sex,
   .ard_race,
   .ard_ecogbl
-) |>
-  save_ard(report_id, definition = "a30a707faf9dea845964c12bf79f073d")
+)
+# the report's rows of the study ARD, with the fingerprint of its
+# definition (tfl_ard_spec_hash())
+save_ard(ard, report_id, definition = "986ce840efceeae7ec1d0037496fafa8")
 
 # the end of this run
 options(tflplanner.run = NULL)
