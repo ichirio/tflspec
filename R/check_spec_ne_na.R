@@ -84,8 +84,10 @@
     p <- if (key %in% have) as.character(cat[[match(key, have)]]$path %||% NA_character_)[1L]
     df <- NULL
     if (!is.null(p) && !is.na(p) && nzchar(p)) {
-      full <- if (grepl("^([A-Za-z]:)?[/\\\\]", p)) p else file.path(study$dir, p)
-      if (file.exists(full)) {
+      full <- .study_data_path(p, study$dir %||% ".")
+      if (.is_memory_path(full)) {
+        df <- .memory$data[[key]]
+      } else if (file.exists(full)) {
         df <- tryCatch(suppressMessages(suppressWarnings(.ai_read_adam(full, key, study))),
                        error = function(e) NULL)
       }

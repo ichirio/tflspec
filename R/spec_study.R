@@ -461,7 +461,8 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
 }
 
 # `f` on a table report's items: on each table object the page places
-# (content objects, the objects the layers' items go into), else on the
+# that reads the report's ARD (content objects, the objects the layers'
+# items go into; not one whose `from:` is another object), else on the
 # items; a figure's or a listing's content as it is
 .placed_tables_apply <- function(content, output, f) {
   if (!identical(output$kind %||% "table", "table") || inherits(content, "tfl_r")) return(content)
@@ -469,7 +470,8 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   placed <- .placed_objects(output)
   lapply(content, function(card) {
     if (.content_is_object(card) && card$fn %in% placed &&
-        identical(.card_kind(card, output$kind), "table")) card$items <- f(card$items)
+        identical(.card_kind(card, output$kind), "table") &&
+        (is.null(card[["input"]]) || identical(card[["input"]], "ard"))) card$items <- f(card$items)
     card
   })
 }
@@ -478,7 +480,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
 # template's own step, marked as the template's)
 .tpl_normalize_first <- function(items, kind, name) {
   if (!identical(kind %||% "table", "table") || inherits(items, "tfl_r")) return(items)
-  if (any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))) return(items)
+  if (any(vapply(items, function(it) identical(.schema_fn_name(it$fn %||% ""), "normalize_ard"), NA))) {
+    return(items)
+  }
   c(list(tfl_item("normalize_ard", list(), from = paste0("template:", name))), items)
 }
 

@@ -17,9 +17,11 @@ tfl_build_report(spec, data, study = NULL, series_dir = NULL, file = NULL)
 styles and ADaM metadata are used, and its datasets are \code{data}'s (its
 files are not read; nor are its other reports).}
 
-\item{series_dir}{Folders to look for the report's template series in,
-before the option \code{tflspec.series_dir} and tflspec's own
-(\code{\link[=tfl_series_list]{tfl_series_list()}}).  \code{NULL} (default): those only.}
+\item{series_dir}{With no \code{study}: folders to look for the report's
+template series in, before the option \code{tflspec.series_dir} and
+tflspec's own (\code{\link[=tfl_series_list]{tfl_series_list()}}); \code{NULL} (default): those only.
+A study reads its own copy of a series (spec/series), as it does in
+its folder.}
 
 \item{file}{\code{NULL} (default): nothing is written, the content is
 returned.  A path: the report's RTF is written there.}

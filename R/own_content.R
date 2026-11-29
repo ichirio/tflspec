@@ -114,6 +114,15 @@
   ids
 }
 
+# The same, in a session: the study's ARD definition read only when the
+# report has no analysis data of its own
+.own_report_adata_ids_of <- function(output, study) {
+  def <- if (!length(.own_adata_ids(output))) {
+    tryCatch(.ard_spec_of_study(study, output_id = output$id)$spec, error = function(e) NULL)
+  }
+  .own_report_adata_ids(output, def)
+}
+
 # Whether the report has analyses of its own (an ARD to read)
 .own_has_analyses <- function(output) length(output$ard$analyses %||% list()) > 0L
 
@@ -125,12 +134,7 @@
 # and `ard` -- the report's rows of the study ARD -- when it has analyses
 .own_content_data <- function(output, study, dir = ".") {
   data <- if (identical(output$kind, "figure")) .contents_fig_data(output, study, dir) else list()
-  # (the study's ARD definition only when the report has no analysis data
-  # of its own)
-  def <- if (!length(.own_adata_ids(output))) {
-    tryCatch(.ard_spec_of_study(study, output_id = output$id)$spec, error = function(e) NULL)
-  }
-  ids <- setdiff(.own_report_adata_ids(output, def), names(data))
+  ids <- setdiff(.own_report_adata_ids_of(output, study), names(data))
   if (length(ids)) {
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)

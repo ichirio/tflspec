@@ -16,8 +16,10 @@
     p <- as.character(z$path %||% NA_character_)
     out$path[i] <- p
     if (is.na(p) || !nzchar(p)) next
-    full <- if (grepl("^([A-Za-z]:)?[/\\\\]", p)) p else file.path(dir, p)
-    out$exists[i] <- file.exists(full)
+    full <- .study_data_path(p, dir)
+    # (a memory path is no file: a dataset `data` has not got stops in its
+    # read, .memory_dataset())
+    out$exists[i] <- .is_memory_path(full) || file.exists(full)
     if (!out$exists[i]) {
       stem <- tools::file_path_sans_ext(basename(full))
       fold <- dirname(full)

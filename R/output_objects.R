@@ -26,7 +26,7 @@
   # study folder (tfl_ard_code(part = "data"))
   ids <- unique(c(unlist(lapply(steps, function(s)
     if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))),
-    if (!is.null(o$figure)) .own_adata_ids(o)))
+    if (!is.null(o$figure)) .own_report_adata_ids_of(o, study)))
   if (length(ids)) {
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)

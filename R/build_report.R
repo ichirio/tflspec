@@ -29,9 +29,11 @@
 #'   ([tfl_read_study_spec()]): its analysis sets, settings, code lists,
 #'   styles and ADaM metadata are used, and its datasets are `data`'s (its
 #'   files are not read; nor are its other reports).
-#' @param series_dir Folders to look for the report's template series in,
-#'   before the option `tflspec.series_dir` and tflspec's own
-#'   ([tfl_series_list()]).  `NULL` (default): those only.
+#' @param series_dir With no `study`: folders to look for the report's
+#'   template series in, before the option `tflspec.series_dir` and
+#'   tflspec's own ([tfl_series_list()]); `NULL` (default): those only.
+#'   A study reads its own copy of a series (spec/series), as it does in
+#'   its folder.
 #' @param file `NULL` (default): nothing is written, the content is
 #'   returned.  A path: the report's RTF is written there.
 #' @return With `file = NULL`, the report's content: a table's or a
@@ -120,6 +122,19 @@ tfl_build_report <- function(spec, data, study = NULL, series_dir = NULL, file =
   if (.is_memory_path(path) || grepl("^([A-Za-z]:)?[/\\\\]", path)) path else file.path(dir, path)
 }
 
+# The analysis sets a report's sheets name (`population_id`, in any of
+# them), each named by its sheet ("analyses", "listings")
+.sheets_population_ids <- function(x, where = NULL) {
+  if (is.data.frame(x)) {
+    p <- if (!is.null(x$population_id)) unique(stats::na.omit(as.character(x$population_id)))
+    p <- p[nzchar(p)]
+    return(stats::setNames(as.list(p), rep(where %||% "", length(p))))
+  }
+  if (!is.list(x)) return(list())
+  unlist(lapply(names(x) %||% rep("", length(x)), function(n)
+    .sheets_population_ids(x[[n]], if (nzchar(n)) n else where)), recursive = FALSE) %||% list()
+}
+
 # A dataset of the call's `data`, by name (the code a memory path reads with)
 .memory_dataset <- function(name) {
   d <- .memory$data[[toupper(name)]]
@@ -188,15 +203,12 @@ tfl_build_report <- function(spec, data, study = NULL, series_dir = NULL, file =
     .ard_stop(sprintf("%s: %s: the analysis set %s (%s) is the study's (spec/data.yml populations:), and there is no study: %s.",
                       fn, id, pop, key, why))
   }
-  # (an analysis's or a data row's own set: the report's ARD definition)
-  b <- tfl_sheets_from_spec(st, st$outputs, templates = "expand")$ard
-  for (s in c("analyses", "analysis_data")) {
-    d <- b[[s]]
-    p <- if (is.data.frame(d)) stats::na.omit(d$population_id) else character()
-    if (length(p)) {
-      .ard_stop(sprintf("%s: %s: the %s's analysis set %s (population) is the study's (spec/data.yml populations:), and there is no study: %s.",
-                        fn, id, if (s == "analyses") "analysis" else "analysis data", p[1L], why))
-    }
+  # (an analysis's, a data row's or a part's records' own set: any
+  # `population_id` of the report's definition, every sheet)
+  sets <- .sheets_population_ids(tfl_sheets_from_spec(st, st$outputs, templates = "expand"))
+  if (length(sets)) {
+    .ard_stop(sprintf("%s: %s: the analysis set %s (population, %s) is the study's (spec/data.yml populations:), and there is no study: %s.",
+                      fn, id, sets[[1L]], names(sets)[1L], why))
   }
   invisible()
 }
