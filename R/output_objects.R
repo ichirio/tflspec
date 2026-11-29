@@ -149,14 +149,21 @@ tfl_output_contents <- function(output, study, dir = ".") {
   }
   lapply(objs, function(o) {
     ro <- tfl_resolve_output(o, study)
+    if (inherits(ro$content, "tfl_r") && o$kind %in% .own_data_kinds &&
+        !identical(ro$data$source, "dataset")) {
+      # an object of its own code: what it reads, as a report's (.own_content_data())
+      data <- .own_content_data(ro, study, dir)
+      if (is.null(data$ard) && identical(ro$data$source, "ard")) data$ard <- get_ard()
+      return(suppressMessages(tfl_content_run(ro, data, study = study)))
+    }
     if (identical(o$kind, "table")) {
       return(suppressMessages(tfl_content_run(ro, get_ard())))
     }
     if (identical(o$kind, "figure")) {
       data <- .contents_fig_data(ro, study, dir)
       if (identical(ro$data$source, "ard") || length(o$ard$analyses %||% list())) data$ard <- get_ard()
-      # (the warnings stay, as a table's do)
-      return(suppressMessages(tfl_content_run(ro, data)))
+      # (the warnings stay, as a table's do; its subjects: the study's, A2)
+      return(suppressMessages(tfl_content_run(ro, data, study = study)))
     }
     if (identical(o$kind, "listing")) {
       # a listing's records: its data step, as its program reads them; its
@@ -181,7 +188,7 @@ tfl_output_contents <- function(output, study, dir = ".") {
     p <- ds[[i]]$path
     if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
     .data_file_must_exist(r, ds[[i]]$path, dir)
-    data[[tolower(r)]] <- .ai_read_adam(p)
+    data[[tolower(r)]] <- .ai_read_adam(p, r, study)
   }
   # the report's analysis data its reads name (`data:`): its data part of
   # the ARD program run from the study folder (tfl_ard_code(part = "data"))
@@ -204,8 +211,10 @@ tfl_output_contents <- function(output, study, dir = ".") {
 # A listing's records (`data: {source: dataset, ...}`): the data part of
 # its program (tfl_listing_code(part = "data"): the dataset, or the
 # report's analysis data, its analysis set's subjects, its condition, its
-# order) run from the study folder
-.listing_data_of <- function(o, study, dir = ".", ard = NULL) {
+# code lists, its order) run from the study folder.  `ard`, `codelists`: the
+# study's ARD definition and the reports' code lists (.ard_spec_of_study())
+# when the caller has them already
+.listing_data_of <- function(o, study, dir = ".", ard = NULL, codelists = NULL) {
   d <- o$data %||% list()
   txt <- function(x) {
     v <- unlist(lapply(x, as.character))
@@ -219,10 +228,14 @@ tfl_output_contents <- function(output, study, dir = ".") {
   sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
   old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
   on.exit(options(old), add = TRUE)
-  # (`ard`: the ARD definition when the caller has it already)
-  if (is.null(ard)) ard <- .ard_spec_of_study(study, output_id = o$id)$spec
+  if (is.null(ard)) {
+    s <- .ard_spec_of_study(study, output_id = o$id)
+    ard <- s$spec
+    codelists <- codelists %||% s$codelists
+  }
   rw <- .records_rework(d)
-  code <- tfl_listing_code(sp, o$id, ard = ard, part = "data", rework = rw)
+  code <- tfl_listing_code(sp, o$id, ard = ard, part = "data", rework = rw,
+                           codelists = codelists)
   if (is.null(code)) .ard_stop(sprintf("%s: the listing names no dataset.", o$id))
   env <- new.env(parent = globalenv())
   eval(parse(text = tfl_helpers_code()), env)
@@ -258,15 +271,26 @@ tfl_output_contents <- function(output, study, dir = ".") {
 # that the report can be made.
 .output_build_content <- function(output, st) {
   # (each stage named in what stops it: "the ARD: ...", "the table: ...")
+  # (the content contract's stop and the own code's data stop keep their
+  # class: tfl_content_contract, tfl_content_data)
   stage <- function(what, expr) {
-    tryCatch(expr, error = function(e) .ard_stop(paste0(what, ": ", conditionMessage(e))))
+    tryCatch(expr, error = function(e) {
+      if (inherits(e, c("tfl_content_contract", "tfl_content_data"))) .own_restop(e, what)
+      .ard_stop(paste0(what, ": ", conditionMessage(e)))
+    })
   }
   kind <- output$kind %||% "table"
   if (!is.null(output$contents)) {
     return(stage("the report's objects", tfl_output_contents(output, st, ".")))
   }
   ro <- stage("resolving the report", tfl_resolve_output(output, st))
-  if (any(vapply(ro$content, .is_part, NA))) {
+  own <- inherits(ro$content, "tfl_r")
+  if (own && kind %in% .own_data_kinds && !identical(ro$data$source, "dataset")) {
+    # the report's own content code: the objects it reads, as its program
+    # reads them (.own_content_data()), never tflspec's sample data
+    data <- stage(paste0("the ", kind, "'s data"), .own_content_data(ro, st, "."))
+    stage(paste("the", kind), suppressMessages(tfl_content_run(ro, data, study = st)))
+  } else if (!own && any(vapply(ro$content, .is_part, NA))) {
     # a table with parts: each object it reads, by name -- the ARD, a
     # listing's records (the table's own data, a part's)
     objects <- stage("the parts' data", .parts_objects(ro, st, "."))
@@ -284,12 +308,20 @@ tfl_output_contents <- function(output, study, dir = ".") {
     }
     # (the warnings stay: the template's own -- subjects or records left out,
     # bars cut off -- are the user's to see, as a table's are)
-    stage("the figure", suppressMessages(tfl_content_run(ro, data)))
+    # (its subjects: the report's analysis set, made from the study, A2)
+    stage("the figure", suppressMessages(tfl_content_run(ro, data, study = st)))
   } else {
     ard <- stage("the ARD", suppressMessages(tfl_build_ard(st, dir = ".", output_id = ro$id, save = FALSE)))
     if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% ro$id, , drop = FALSE]
     stage(paste("the", kind), suppressMessages(tfl_content_run(ro, ard)))
   }
+}
+
+# a classed stop of a report's own content, again with the stage it
+# stopped in before its message (its class kept)
+.own_restop <- function(e, what) {
+  e$message <- paste0(what, ": ", conditionMessage(e))
+  stop(e)
 }
 
 #' Build a report's RTF from its YAML file

@@ -16,7 +16,7 @@ nf_study <- function(file = TRUE, env = parent.frame()) {
 # a code list row with no report, as a hand-edited sheet or workbook has it
 nf_bad_row <- function() {
   data.frame(output_id = NA_character_, variable = "RACE", value = "WHITE", label = "White",
-             order = "1", under = NA_character_, stringsAsFactors = FALSE)
+             order = "1", under = NA_character_, list = NA_character_, stringsAsFactors = FALSE)
 }
 
 # the sheet's rows (all text) and one more, with no report
@@ -37,10 +37,10 @@ test_that("a study with spec/codelists.yml is read: the file is not, and says so
     invokeRestart("muffleMessage")
   })
   expect_length(grep("spec/codelists.yml is not read", msgs, fixed = TRUE), 1L)
-  expect_match(msgs, "a code list is a report's or a layer's", fixed = TRUE)
+  expect_match(msgs, "a code list is the study's or a report's", fixed = TRUE)
   expect_match(msgs, "`codelists:` in spec/defaults.yml or the report's file", fixed = TRUE)
-  expect_null(s$codelists)
-  expect_false("codelists" %in% names(s))
+  # (the study's own lists are defaults.yml's)
+  expect_identical(names(s$codelists), c("SEX", "AGEGR1"))
   # no file, no message
   expect_silent(tfl_read_study_spec(nf_study(file = FALSE)))
 })

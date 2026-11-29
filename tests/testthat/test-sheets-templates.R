@@ -35,17 +35,21 @@ test_that("a template report is a row of the templates sheet, read back as the s
   expect_false("T-9" %in% sh$table$tables$output_id)
   # the report list and row are there as for any report
   expect_true(all(c("T-9", "T-8") %in% sh$planner$output_id))
-  # (only the sample's style sets, which no sheet holds, are said)
-  expect_equal(nrow(sh$not_converted[sh$not_converted$part != "styles", , drop = FALSE]), 0L)
+  # (only the sample's style sets, its code lists and its ADaM metadata, which
+  # no sheet holds, are said)
+  said <- c("styles", "codelists", "adam_meta")
+  expect_equal(nrow(sh$not_converted[!sh$not_converted$part %in% said, , drop = FALSE]), 0L)
   f <- st_xlsx(sh)
   back <- tfl_read_template_sheets(f)
   expect_identical(names(back), "T-9")
   expect_identical(back[["T-9"]]$template$name, "demog")
   expect_identical(back[["T-9"]]$label, "Demographics")
-  # (demog takes the analysis set from the report's `common: population`: the
-  # sheet's population column, not an argument)
-  expect_identical(back[["T-9"]]$common$population, "SAF")
+  # (the sheet's population column is demog's set parameter, A2-T: the
+  # report's `common: population` is written there, never `common:`)
+  expect_null(back[["T-9"]]$common)
   a <- back[["T-9"]]$template$args
+  expect_identical(a$population, "SAF")
+  a$population <- NULL
   b <- o$template$args
   expect_identical(a[sort(names(a))], b[sort(names(b))])
   # the code report is as ever: its rows, its ARD

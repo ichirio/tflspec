@@ -143,26 +143,37 @@
   if (!is.null(rnd) && !"rounding" %in% ard$study$key) {
     ard$study <- rbind(ard$study, data.frame(key = "rounding", value = rnd, stringsAsFactors = FALSE))
   }
-  list(spec = .tfl_ard_spec(ard, blank_notes = FALSE), codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
+  spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
+  # (the study's ADaM metadata, for the datasets of its catalog: the levels
+  # study$adam has, which the program's own reads put on too, and its
+  # fingerprint counts)
+  spec$adam_meta <- .adam_meta_used(study)
+  list(spec = spec, codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
                                b$table$codelists, output_id))
 }
 
-#' A report's code lists, with the ones its layers give
+#' A report's code lists
 #'
 #' `tfl_report_codelists()` gives the code lists the ARD program of each
-#' report is written with.  A report's code lists can come from the layers
-#' it extends -- the study's `defaults.yml`, a pattern -- as well as from its
-#' own file ([tfl_resolve_output()] puts them together for the RTF); the
-#' sheets ([tfl_sheets_from_yaml()]) hold a report's own only, so that they
-#' stay the round trip back to the YAML.  This is the sheets' `codelists`
-#' rows with the layers' lists added, report by report.
+#' report is written with: the report's own (`codelists:` in its file, a
+#' template's own lists among them), as the sheets' `codelists` rows hold
+#' them, the reports in the TOC's order.  No layer gives a report a list:
+#' the study's code lists (`spec/defaults.yml` `codelists:`) are
+#' `study$codelists`, which a report or a template names where it uses one
+#' (`study$codelists$SEX`), and the levels of the ADaM columns come from the
+#' study's ADaM metadata (`adam_meta:`, `study$adam`); a pattern holds no
+#' list.
 #'
-#' For each report and variable there is one list: the report's own when
-#' it has one (a template's own lists among them, as the sheets hold them),
-#' else the one of the layers it extends (a pattern's over the defaults').
-#' A report that extends nothing (`extends: none`) has only its own.  The
-#' ARD holds each row's `value` (the code); its `label` is applied by the
+#' The ARD holds each row's `value` (the code); its `label` is applied by the
 #' report's table plan (`plan_labels`), and by a figure's legend.
+#'
+#' The ARD side takes the codes only: the ARD program writes each list as
+#' its codes in their order (`cl_sex <- c("F", "M")`), and the ARD's
+#' fingerprint ([tfl_ard_spec_hash()]) counts the codes, their order and
+#' `under`, never a label.  A change of labels alone leaves the ARD up to
+#' date; the labels go into the report program's `plan_labels()`.  A
+#' report's list that none of its steps uses (its data, analyses, content or
+#' figure) is a warning, naming the variable.
 #'
 #' @param study The study's spec, as [tfl_read_study_spec()] reads it.
 #' @param outputs The reports, as [tfl_sheets_from_spec()] takes them: a
@@ -170,11 +181,16 @@
 #'   files, read as [tfl_sheets_from_yaml()] reads them.
 #' @param rows The reports' own code list rows (the sheets' `codelists`,
 #'   a template's lists among them), when the caller has them: the sheets are
-#'   then not made again.  The result keeps the columns of `rows` (a layer's
-#'   rows have `NA` there), and a row of a report not in `outputs` stays.
-#'   `NULL` (default): made from `outputs`.
+#'   then not made again.  The result keeps the columns of `rows`, and a row
+#'   of a report not in `outputs` stays.  The rows of a variable with a
+#'   `list` cell (a reference to one of the study's lists) are made again
+#'   from the study's list, whatever their codes and labels say; a list or code
+#'   the study has not got stops.  `NULL` (default): made from
+#'   `outputs`.
 #' @return A data frame of the sheets' `codelists` rows (`output_id`,
-#'   `variable`, `value`, `label`, `order`, `under`), the reports in the
+#'   `variable`, `value`, `label`, `order`, `under`, `list`: a reference to
+#'   one of the study's lists as its rows, the study's codes and labels,
+#'   `list` naming it), the reports in the
 #'   TOC's order; every row has its report (no `NA` `output_id`), and zero
 #'   rows when no report has a list.  [tfl_ard_code()] and [tfl_build_ard()]
 #'   write a study's ARD with these.
@@ -201,7 +217,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   own <- rows
   if (is.data.frame(own) && nrow(own) && "output_id" %in% names(own)) own <- own[!is.na(own$output_id), , drop = FALSE]
   if (is.null(own)) own <- data.frame(output_id = character())
-  for (cn in setdiff(c("output_id", "variable", "value", "label", "order", "under"), names(own))) {
+  for (cn in setdiff(c("output_id", "variable", "value", "label", "order", "under", "list"), names(own))) {
     own[[cn]] <- rep(NA_character_, nrow(own))
   }
   toc_ids <- vapply(study$toc$outputs %||% list(), function(e) e$id %||% NA_character_, "")
@@ -214,34 +230,27 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     outputs <- outputs[ids %in% output_id]
     ids <- ids[ids %in% output_id]
   }
-  made <- lapply(seq_along(outputs), function(i) {
-    .adam_levels_name_check(outputs[[i]], study)
-    mine <- own[own$output_id == ids[i], , drop = FALSE]
-    below <- tryCatch(.layers_below(outputs[[i]], study)$acc$codelists, error = function(e) {
-      .ard_stop(sprintf("%s: %s", ids[i], conditionMessage(e)))
-    })
-    below <- .codelists_norm(below)
-    # (a listing takes no layer's list, as tfl_resolve_output() gives it)
-    if (identical(outputs[[i]]$kind, "listing")) below <- list()
-    below <- below[setdiff(names(below), mine$variable)]
-    rbind(mine, .codelist_rows_of(ids[i], below, names(own)))
-  })
+  # (a list that no step of its report uses: a warning, once)
+  .cl_unused_warn(outputs, study)
+  # (a report's reference with no rows here: the study must have it all the
+  # same; rows with no `list` cell are a list written in place -- a
+  # template's code SPEC that adds codes to a reference -- and are the list)
+  for (o in outputs) {
+    for (v in names(o$codelists)) {
+      ref <- o$codelists[[v]]
+      if (.cl_is_ref(ref) && !any(!is.na(own$output_id) & own$output_id == o$id & own$variable %in% v)) {
+        .cl_ref_rows(ref, v, study$codelists %||% list(), o$id, "tfl_report_codelists()")
+      }
+    }
+  }
+  # (each report's own rows; no layer gives a list)
+  made <- lapply(seq_along(outputs), function(i) own[own$output_id == ids[i], , drop = FALSE])
   # (a report of the rows that is not among the outputs: kept, last)
   rest <- own[!own$output_id %in% ids_all & (is.null(output_id) | own$output_id %in% output_id), , drop = FALSE]
   out <- do.call(rbind, c(list(own[0L, , drop = FALSE]), made, list(rest)))
   rownames(out) <- NULL
-  out
-}
-
-# Code lists (a variable's entries: value, label, under) as the sheets'
-# rows of one report
-.codelist_rows_of <- function(id, lists, cols) {
-  rows <- list()
-  for (v in names(lists)) for (i in seq_along(lists[[v]])) {
-    e <- lists[[v]][[i]]
-    rows[[length(rows) + 1L]] <- list(
-      output_id = id, variable = v, value = .sheet_cell(e$value), label = .sheet_cell(e$label),
-      order = as.character(i), under = .sheet_cell(e$under))
-  }
-  .rows_df(rows, cols)
+  # (a reference's rows are the study's list's, whatever the rows given
+  # say; a list or code the study has not got stops, naming it: the sheets
+  # keep its cell with no code, the programs written from these rows stop)
+  .cl_rows_from_study(out, study$codelists %||% list(), "tfl_report_codelists()")
 }
