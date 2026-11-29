@@ -93,8 +93,14 @@ ep_study <- function(root) {
   d
 }
 
-# a param's value in a report's template, by its step
+# a param's value in a report's template, by its step; a report that
+# writes its values in the one form (template: {name, <args>}) keeps it
 ep_put <- function(o, step, name, v) {
+  flat <- !any(c("data", "analysis", "content", "page", "args") %in% names(o$template))
+  if (flat) {
+    if (is.null(v)) o$template[[name]] <- NULL else o$template[name] <- list(v)
+    return(o)
+  }
   if (is.null(v)) {
     o$template[[step]][[name]] <- NULL
     if (!length(o$template[[step]])) o$template[[step]] <- NULL
