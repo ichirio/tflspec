@@ -42,7 +42,8 @@ ep_reports <- list(
 # name, value) each, for it and for the case with it absent
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
-  tflspec_listing.by_heading = list(list("content", "by", "AESEV"))
+  tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
+  tflspec_pk_conc.blq_label = list(list("data", "blq", tfl_r("ANRIND == \"LOW\"")))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
