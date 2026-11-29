@@ -184,7 +184,7 @@
 #' the same record as one template.  Files the study has already are kept
 #' as they are (`"present"`).  `series` and `templates` together copy both
 #' (each file once); with `series` and no `templates`, no other template is
-#' copied.  [tfl_series_templates()] lists what a study has copied.
+#' copied.
 #'
 #' The study changes a template by editing its copy, and a series's values
 #' in its copy's `values:` ([tfl_series_values_set()]).  A report SPEC
@@ -229,8 +229,8 @@
 #'   source, in unified style: `"--- copy"`, `"+++ source"`, then each line
 #'   starting with `" "` (in both), `"-"` (the copy's only) or `"+"` (the
 #'   source's only).
-#' @seealso [tfl_series_templates()], [tfl_series_values_set()],
-#'   [tfl_template_resolve()], [tfl_series_list()]
+#' @seealso [tfl_series_values_set()], [tfl_template_resolve()],
+#'   [tfl_series_list()]
 #' @examples
 #' study <- tempfile("study")
 #' dir.create(file.path(study, "spec", "outputs"), recursive = TRUE)
@@ -351,34 +351,19 @@ tfl_copy_templates <- function(study_dir, templates = NULL, as = NULL, dir = NUL
   out
 }
 
-#' The series and templates a study has copied
-#'
-#' `tfl_series_templates()` lists the templates in a study's own copy of
-#' its series (`<study_dir>/spec/series/<series>/templates/<name>.yml`, made
-#' by [tfl_copy_templates()]): what the study can pick from, its templates
-#' copied under a new name (`as`) too.  A series folder without a
-#' `series.yml` is not a copied series and is left out.
-#'
-#' A template's kind is its `kind:` key.  A template without one is a
-#' `"figure"` when it has a `figure:` key, a `"listing"` when its `style:`
-#' line names a listing style (`style_listing`), else a `"table"`.
-#'
-#' @param study_dir The study folder (holds `study.yml` and `spec/`).
-#' @return A data frame, one row a template, by series and template --
-#'   `series`, `template` (the name; a report SPEC names it as
-#'   `<series>/<template>`), `label` (its `label:`; `NA` when it has none),
-#'   `kind` (`"table"`, `"listing"` or `"figure"`, as above) and `file` (the
-#'   study's copy).  No rows when the study has copied none.
-#' @seealso [tfl_copy_templates()], [tfl_series_list()]
-#' @examples
-#' study <- tempfile("study")
-#' dir.create(study)
-#' invisible(tfl_copy_templates(study, series = "tflspec_v1"))
-#' head(tfl_series_templates(study)[, c("series", "template", "kind")])
-#' unlink(study, recursive = TRUE)
-#' @export
-tfl_series_templates <- function(study_dir) {
-  fn <- "tfl_series_templates()"
+# The series and templates a study has copied (internal; the study-folder
+# reader moves to tflplanner, tflspec#1047 step 3): the templates in the
+# study's own copy of its series
+# (`<study_dir>/spec/series/<series>/templates/<name>.yml`, made by
+# tfl_copy_templates()), its templates copied under a new name (`as`) too.
+# A series folder without a `series.yml` is not a copied series and is left
+# out.  A data frame, one row a template, by series and template --
+# `series`, `template`, `label` (`NA` when none), `kind` (its `kind:`, else
+# a `figure:` key a "figure", a `style:` line naming a listing style a
+# "listing", else a "table") and `file` (the study's copy); no rows when
+# the study has copied none.
+.series_templates <- function(study_dir) {
+  fn <- ".series_templates()"
   study_dir <- .study_check_dir(study_dir, fn)
   root <- .study_series_root(study_dir)
   series <- if (dir.exists(root)) sort(list.dirs(root, full.names = FALSE, recursive = FALSE)) else character()

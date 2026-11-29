@@ -76,7 +76,7 @@ every template in its \verb{templates/} folder, from the same source and with
 the same record as one template.  Files the study has already are kept
 as they are (\code{"present"}).  \code{series} and \code{templates} together copy both
 (each file once); with \code{series} and no \code{templates}, no other template is
-copied.  \code{\link[=tfl_series_templates]{tfl_series_templates()}} lists what a study has copied.
+copied.
 
 The study changes a template by editing its copy, and a series's values
 in its copy's \verb{values:} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).  A report SPEC
@@ -115,6 +115,6 @@ suppressWarnings(tfl_recopy_templates(study, "tflspec_v1/tflspec_summary"))$stat
 unlink(study, recursive = TRUE)
 }
 \seealso{
-\code{\link[=tfl_series_templates]{tfl_series_templates()}}, \code{\link[=tfl_series_values_set]{tfl_series_values_set()}},
-\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}, \code{\link[=tfl_series_list]{tfl_series_list()}}
+\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}, \code{\link[=tfl_template_resolve]{tfl_template_resolve()}},
+\code{\link[=tfl_series_list]{tfl_series_list()}}
 }

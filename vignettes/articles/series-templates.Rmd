@@ -105,16 +105,11 @@ the copy.
 
 A study can also take a whole series at once: `series = "tflspec_v1"`
 copies its `series.yml` and every template in it, and keeps the files the
-study has already (`"present"`). `tfl_series_templates()` lists what the
-study has copied, with each template's label and kind: what the study can
-pick from.
+study has already (`"present"`).
 
 ```{r}
 whole <- tfl_copy_templates(study, series = "tflspec_v1")
 table(whole$status)
-in_study <- tfl_series_templates(study)
-in_study[in_study$template %in% c("tflspec_summary", "tflspec_listing", "km_cards"),
-         c("template", "label", "kind")]
 ```
 
 One helper does the same steps for each report. It fills the template in

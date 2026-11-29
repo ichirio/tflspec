@@ -1,6 +1,6 @@
 # A whole series copied into a study (tfl_copy_templates(series =), canon
 # 2026-11-24) and the study's copied templates listed
-# (tfl_series_templates()).  Only tflspec_v1's basic templates are named;
+# (tflspec:::.series_templates()).  Only tflspec_v1's basic templates are named;
 # the series's full list is read from its folder, never counted here.
 # Fictional names and data only.
 
@@ -13,7 +13,7 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c(paste0("study_id: ", id), "settings:", "  rounding: sas"), file.path(st, "study.yml"))
+  writeLines(c("spec_version: 2", paste0("study_id: ", id), "settings:", "  rounding: sas"), file.path(st, "study.yml"))
   st
 }
 
@@ -110,15 +110,15 @@ test_that("series =: an unknown series, a bad name, `as` and a bad type stop cle
   expect_error(tfl_copy_templates(st, series = "empty_v1", dir = src), "series empty_v1 has no templates")
 })
 
-test_that("tfl_series_templates() lists the study's copied templates with label and kind", {
+test_that(".series_templates() lists the study's copied templates with label and kind", {
   root <- ssc_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   st <- ssc_study(root)
-  none <- tfl_series_templates(st)
+  none <- tflspec:::.series_templates(st)
   expect_identical(names(none), c("series", "template", "label", "kind", "file"))
   expect_identical(nrow(none), 0L)
   invisible(tfl_copy_templates(st, series = "tflspec_v1"))
-  x <- tfl_series_templates(st)
+  x <- tflspec:::.series_templates(st)
   expect_identical(names(x), c("series", "template", "label", "kind", "file"))
   expect_identical(x$template, ssc_source_templates())
   expect_identical(unique(x$series), "tflspec_v1")
@@ -128,10 +128,10 @@ test_that("tfl_series_templates() lists the study's copied templates with label 
   expect_false(anyNA(b$label))
   expect_identical(b$file, normalizePath(ssc_copy(st, "templates", paste0(ssc_basic, ".yml")),
                                          winslash = "/"))
-  expect_error(tfl_series_templates(file.path(root, "none")), "no study folder")
+  expect_error(tflspec:::.series_templates(file.path(root, "none")), "no study folder")
 })
 
-test_that("tfl_series_templates(): the kind is kind:, else figure:, else a listing style, else a table", {
+test_that(".series_templates(): the kind is kind:, else figure:, else a listing style, else a table", {
   root <- ssc_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   src <- file.path(root, "src")
@@ -154,14 +154,14 @@ test_that("tfl_series_templates(): the kind is kind:, else figure:, else a listi
   expect_identical(r$template, c(NA, "a_kind", "b_fig", "c_lst", "d_tab", "e_kind"))
   cp <- yaml::read_yaml(file.path(st, "spec", "series", "acme_v1", "copied.yml"))
   expect_identical(cp[["templates/b_fig.yml"]]$from$source, "dir")
-  x <- tfl_series_templates(st)
+  x <- tflspec:::.series_templates(st)
   expect_identical(x$template, c("a_kind", "b_fig", "c_lst", "d_tab", "e_kind"))
   expect_identical(x$kind, c("figure", "figure", "listing", "table", "listing"))
   expect_identical(x$label, c("Kind given", "A figure: by key", NA, "A table", NA))
   # a series folder without series.yml is not a copied series
   dir.create(file.path(st, "spec", "series", "stray_v1", "templates"), recursive = TRUE)
   writeLines("template: z", file.path(st, "spec", "series", "stray_v1", "templates", "z.yml"))
-  expect_identical(unique(tfl_series_templates(st)$series), "acme_v1")
+  expect_identical(unique(tflspec:::.series_templates(st)$series), "acme_v1")
 })
 
 test_that("a per-template copy and a series copy work together", {
@@ -195,7 +195,7 @@ test_that("a per-template copy and a series copy work together", {
   expect_identical(both$status[both$series == "acme_v1"], c("copied", "copied"))
   expect_identical(both$template[both$series == "acme_v1"], c(NA, "demog"))
   expect_false(file.exists(file.path(st, "spec", "series", "acme_v1", "templates", "ae.yml")))
-  x <- tfl_series_templates(st)
+  x <- tflspec:::.series_templates(st)
   expect_identical(unique(x$series), c("acme_v1", "tflspec_v1"))
   expect_true(all(c(ssc_basic, "summary_wide") %in% x$template[x$series == "tflspec_v1"]))
   expect_identical(x$kind[x$template == "summary_wide"], "table")
