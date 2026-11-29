@@ -1244,6 +1244,16 @@ cat(tfl_report_code(sp, content = "plan"), sep = "\n")
   `fmt_fun` (cardx's tests, CIs and models, a study's own function,
   `custom` code, `ard_stack()`'s own rows) gets them after the call,
   `fmt_ard(modifyList(fmt_default, list(...)))`. Same `stat_fmt`.
+- **The study ARD takes one object a report: the one named `ard`** (a
+  table's, a figure's, a template's or your own R, the screens' and the
+  SPEC's alike). The program names it: one analysis, `ard <- .ard_a`;
+  several, bound into one, `ard <- bind_items(.ard_a, .ard_b)` (by hand:
+  `ard <- bind_rows(ard_1, ard_2) |> tidy_ard_column_order()`), then
+  `save_ard(ard, report_id, ...)`; output_id and analysis_id stay on its
+  rows (`tag_ard()`). A report never makes two ARDs for the study. An
+  item's `type` says what it makes (`model`: kept under its own name, not
+  bound); a report whose analyses make no ARD stops ("the report has no
+  object named `ard`").
 - `custom` takes R in `code`; `args` passes arguments to the method.
   `tfl_ard_as_custom(spec, output_id, analysis_id)` writes an analysis as
   the code of a custom one (the same ARD), to start from when the columns
