@@ -27,7 +27,7 @@ test_that("every table and figure template takes subset; a records template wher
   expect_true(all(vapply(own, has, NA, p = "subset")))
   expect_true(all(vapply(setdiff(own, c("demog", "stf_t02_demog", "disposition", "summary")), has, NA,
                          p = "where")))
-  p <- tflspec:::.tpl_get("ae_soc_pt", "test")$params
+  p <- tflspec:::.tpl_get("hierarchical", "test")$params
   expect_identical(vapply(p[c("population", "subset", "where")], `[[`, "", "group"),
                    c(population = "target", subset = "target", where = "target"))
   expect_identical(p$subset$type, "text")
@@ -47,7 +47,7 @@ test_that("every table and figure template takes subset; a records template wher
 })
 
 test_that("expanded: subset on the set's ADSL; a records data takes its subjects", {
-  x <- tfl_template_expand("ae_soc_pt", list(population = "SAF", subset = "PART == \"Part 1\""))
+  x <- tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", subset = "PART == \"Part 1\""))
   d <- x$ard$analysis_data
   expect_identical(as.character(d[[1L]]$where), "PART == \"Part 1\"")
   expect_identical(d[[2L]]$subjects, "adsl_sub")
@@ -131,7 +131,7 @@ test_that("in a study: a listing of ADAE (no PART) with subset lists Part 1's su
   expect_identical(nrow(e$data), sum(te$USUBJID %in% p1))
 })
 
-test_that("in a study: demog and ae_soc_pt of Part 1's subjects; N and counts theirs; A = B", {
+test_that("in a study: demog and the TEAE table of Part 1's subjects; N and counts theirs; A = B", {
   subset_skip()
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
@@ -146,7 +146,7 @@ test_that("in a study: demog and ae_soc_pt of Part 1's subjects; N and counts th
     tfl_output("T-9-1", "table", common = list(population = "SAF"), label = "Demographics, Part 1",
                extends = "defaults", template = list(name = "demog", args = c(dm, sub))),
     tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "TEAEs, Part 1",
-               extends = "defaults", template = list(name = "ae_soc_pt", args = sub)),
+               extends = "defaults", template = list(name = "hierarchical", args = do.call(ae_soc_args, sub))),
     # the same set's name in another report, every subject: its own
     tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Demographics",
                extends = "defaults", template = list(name = "demog", args = dm)))

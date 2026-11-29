@@ -64,8 +64,7 @@ company's package calls it when it is loaded (\code{.onLoad()}); a study has
 no templates of its own (a report of a study changes a template's
 arguments or adds cards after it).  The usual body is a tflspec
 template's with the company's defaults (\code{\link[=tfl_template_params]{tfl_template_params()}} to
-start from, \code{\link[=tfl_template_expand]{tfl_template_expand()}} in the body); see
-\code{\link[=tfl_use_company_templates]{tfl_use_company_templates()}}.
+start from, \code{\link[=tfl_template_expand]{tfl_template_expand()}} in the body).
 }
 \details{
 A name already registered is replaced, with a message (a company's

@@ -335,7 +335,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
       if (is.list(d)) "list" else "text"
   }
   if (is.null(p$multiple)) p$multiple <- identical(p$type, "list") || length(p$default) > 1L
-  # its tier: as declared, else required or other (a variant keeps its root's)
+  # its tier: as declared, else required or other
   if (is.null(p$tier)) p$tier <- if (isTRUE(p$required)) "required" else "other"
   # (a parameter made before `step`: an argument of the call)
   if (is.null(p$step)) p$step <- "call"
@@ -385,7 +385,6 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     .ard_stop(sprintf("%s: no template %s; the templates: %s.", fn, sQuote(name, FALSE),
                       paste(sort(ls(.tpl_registry)), collapse = ", ")))
   }
-  if (!is.null(t$from)) t <- .tpl_variant(t)
   t
 }
 
@@ -749,7 +748,7 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
 #' @param x The data: the ARD, not yet normalized (a table); the dataset as
 #'   the program made it, its subjects kept already (a listing).
 #' @param name The template's name ([tfl_templates()]): a layout, a display
-#'   template or a variant.
+#'   template.
 #' @param ... Its parameters, by name.  A name it does not have is an error
 #'   naming its parameters.
 #' @param study The study's items under the template (its default and style
@@ -1082,7 +1081,7 @@ tpl_summary <- function(ard, population, continuous = NULL, ..., codelists = NUL
 #'   `kind`, `layout`, `params` (its parameters, comma-separated),
 #'   `package` (the package that registered it: tflspec, or a company's,
 #'   [tfl_template()]), `call` (the function its program calls, the A use),
-#'   `from`, `label`, `ai` and `aliases` (its catalog aliases,
+#'   `label`, `ai` and `aliases` (its catalog aliases,
 #'   comma-separated, or `NA`).  With `source`, one row an item: `source`,
 #'   `item` (its number there), `title`, `alias`, `template` (the template
 #'   that writes it, `NA` when none does yet), `status` (`"same"`: the
@@ -1119,7 +1118,6 @@ tfl_templates <- function(source = NULL) {
              params = vapply(t, function(x) paste(names(.tpl_shown(x$params)), collapse = ", "), ""),
              package = vapply(t, function(x) x$package %||% "tflspec", ""),
              call = vapply(t, function(x) x$call %||% paste0("tpl_", x$name), ""),
-             from = vapply(t, function(x) x$from %||% NA_character_, ""),
              label = vapply(t, function(x) x$label %||% NA_character_, ""),
              ai = vapply(t, function(x) isTRUE(x$ai), NA),
              stringsAsFactors = FALSE)
@@ -1133,8 +1131,7 @@ tfl_templates <- function(source = NULL) {
   "\"tested\": the same, when `denominator` is \"data\" (the records' subjects); a header N",
   "apart from the denominator is not supported yet; \"none\": no N")
 
-# the stack templates' `denominator` (hierarchical, ae_soc_pt and its
-# variants, ae_pt_freq, ae_max_grade)
+# the stack templates' `denominator` (hierarchical, ae_pt_freq, ae_max_grade)
 .tpl_den_doc <- paste(
   "the percentages' denominator: NULL (default): the analysis set's subjects; \"data\": the",
   "subjects with a record kept; a number: that many subjects in every column; numbers named by",
@@ -1373,45 +1370,7 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
 
 .tfl_template("hierarchical", ai = TRUE, kind = "table", layout = "hierarchical",
               params = .tpl_hier_params, body = .tpl_hier_body,
-              label = "Counts by a hierarchy")
-
-# ae_soc_pt: treatment-emergent AEs by SOC and PT -- hierarchical's
-# parameters, its own defaults; FDA's serious and discontinuation tables
-# its variants
-tfl_template_variant("ae_soc_pt", from = "hierarchical", ai = TRUE,
-  label = "Adverse events by SOC and PT (FDA STF Table 14)",
-  example = list(population = "SAF"),
-  key = "hierarchy",
-  defaults = list(hierarchy = c("AEBODSYS", "AEDECOD"), where = "TRTEMFL == \"Y\"",
-                  any_row = TRUE, any_row_label = "Any TEAE"))
-tfl_template_variant("ae_ser_soc_pt", from = "ae_soc_pt",
-  label = "Serious adverse events by SOC and PT (FDA STF Table 10)",
-  defaults = list(where = "TRTEMFL == \"Y\" & AESER == \"Y\"",
-                  any_row_label = "Any SAE"))
-tfl_template_variant("ae_disc_soc_pt", from = "ae_soc_pt",
-  label = "Adverse events leading to treatment discontinuation by SOC and PT (FDA STF Table 12)",
-  defaults = list(where = "TRTEMFL == \"Y\" & AEACN == \"DRUG WITHDRAWN\"",
-                  any_row_label = "Subjects with at least one AE leading to treatment discontinuation"))
-
-#' Adverse events by SOC and PT: a table plan from the template `ae_soc_pt`
-#'
-#' A display template on the `hierarchical` layout: treatment-emergent
-#' events (`TRTEMFL == "Y"`), the subjects with any event first.  With
-#' `min_pct`, the ARD program keeps the PTs of that percentage of subjects
-#' or more (`min_pct_in`: in any column, every column, or the Total column
-#' with `total = TRUE`) and the SOCs over them (`keep_min_pct()`); this
-#' function shows the terms of the ARD it is given, so `min_pct` here does
-#' not filter it.
-#'
-#' @inheritParams tpl_demog
-#' @param ... The template's other parameters: `hierarchy`, `where`,
-#'   `any_row`, `any_row_label`, `by`, `sort`, `heading` ...
-#' @return A [rtfreporter::table_plan()].
-#' @export
-tpl_ae_soc_pt <- function(ard, population, ..., codelists = NULL) {
-  .tpl_object("ae_soc_pt", ard, c(list(population = population), list(...)),
-              codelists = codelists)
-}
+              label = "Counts by a hierarchy, such as adverse events by SOC and PT")
 
 #' A hierarchy's counts: a table plan from the layout `hierarchical`
 #'

@@ -70,17 +70,18 @@ test_that("denominator = \"data\": the records' subjects, within the subset", {
   sn_skip()
   s <- sn_study(withr::local_tempdir())
   sub <- "PART == \"Part 1\""
-  for (tpl in c("ae_soc_pt", "hierarchical", "ae_ser_soc_pt", "ae_disc_soc_pt")) {
-    a <- list(population = "SAF", subset = sub, denominator = "data")
-    if (tpl == "hierarchical") a$hierarchy <- c("AEBODSYS", "AEDECOD")
+  for (form in list(ae_soc_args, hierarchical = function(...) list(...), ae_ser_args, ae_disc_args)) {
+    tpl <- "hierarchical"
+    a <- form(population = "SAF", subset = sub, denominator = "data")
+    a$hierarchy <- c("AEBODSYS", "AEDECOD")
     # (the records, narrowed to the subset, one row a subject, are the denominator)
     x <- tfl_template_expand(tpl, a)
     expect_identical(x$ard$analyses[[1L]]$denominator, sub("_sub$", "_den", x$ard$analysis_data[[2L]]$id))
     expect_match(x$ard$analysis_data[[3L]]$code, "dplyr::distinct(adae_sub, USUBJID, TRT01A)", fixed = TRUE)
     expect_identical(as.character(x$ard$analysis_data[[1L]]$where), sub)
   }
-  # the header N of ae_soc_pt: Part 1's subjects with a record kept
-  x <- sn_rtf(s$dir, "T-N2", "ae_soc_pt", list(population = "SAF", subset = sub,
+  # the header N of the TEAE table (hierarchical): Part 1's subjects with a record kept
+  x <- sn_rtf(s$dir, "T-N2", "hierarchical", ae_soc_args(population = "SAF", subset = sub,
                                                 where = "TRTEMFL == \"Y\"", denominator = "data"))
   ae <- tflspec::adae
   p1 <- s$adsl$USUBJID[s$adsl$SAFFL == "Y" & s$adsl$PART == "Part 1"]
@@ -88,7 +89,7 @@ test_that("denominator = \"data\": the records' subjects, within the subset", {
   n <- tapply(ae$USUBJID, ae$TRT01A, function(u) length(unique(u)))
   expect_identical(sn_n(x, names(n)), as.integer(n))
   # the default: the subset's subjects, record or none
-  y <- sn_rtf(s$dir, "T-N2", "ae_soc_pt", list(population = "SAF", subset = sub))
+  y <- sn_rtf(s$dir, "T-N2", "hierarchical", ae_soc_args(population = "SAF", subset = sub))
   m <- table(s$adsl$TRT01A[s$adsl$USUBJID %in% p1])
   expect_identical(sn_n(y, names(m)), as.integer(m))
 })
