@@ -323,7 +323,9 @@
   km <- tfl_ard_methods()
   k <- .method_key(m, km)
   fn <- if (is.na(k)) m else km$call[k]
-  if (is.na(fn) || !nzchar(fn) || startsWith(fn, "(")) return(none)
+  # only a function's name (pkg::fn or fn) has arguments to look up; a
+  # call written as code (an anonymous function) has none
+  if (is.na(fn) || !grepl("^([A-Za-z][A-Za-z0-9.]*::)?[A-Za-z.][A-Za-z0-9._]*$", fn)) return(none)
   ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
   if (length(ent$args)) {
     dots <- ent$dots
