@@ -197,7 +197,7 @@ ADaM の要約で、データではありません。`AGENTS.md` に、開いて
    TOC の節で、`carry` の指定どおり）は聞かずに、そうでないときは「ここも同じか」と
    聞きます。始める前に自分で行を書いておくこともできます（範囲のない行は `all`）。
 4. エージェントは各帳票の**骨組み**を `ai/spec/outputs/<id>.yml` に書きます:
-   `id`、`kind`、`label`、`population`、`data`、`ard`（解析データ、解析）、内容
+   `id`、`kind`、`label`、`population`、`data`、`analysis`（解析データ、解析）、内容
    （合うテンプレートがあればテンプレート、なければ `table_plan` と `plan_cells`）、
    シェルに桁数があればその桁数、`plan_columns: {widths}`（シェルの比率から）、
    `page: titles` とシェルの脚注（`footnotes_at`）。
@@ -441,7 +441,7 @@ tflplanner を使わないときは、先にフォルダを決めます: `option
 args}`、既定と違う引数だけ。テンプレートにない部分は帳票自身の内容の項目で）。合わなければ
 コード SPEC で答えます。`ai/templates.md` には、依頼を書くときに登録されていた
 テンプレート（tflspec の物、会社の物、試験の変種）が引数つきで並び、各依頼には
-その帳票に合いそうなテンプレートの名前が入ります。`templates = FALSE` はコード
+その帳票に合いそうなテンプレートの名前が入ります。テンプレートがエージェントに見えるのは、その `ai` フラグが TRUE のときだけです。`templates = FALSE` はコード
 SPEC だけを頼みます。この設定は各依頼の先頭近くの行（`<!-- templates: TRUE -->`）と
 `ai/status.md` に書かれます。どちらを使ったかは `tfl_ai_compare()` が帳票ごとに
 1 行で示します。
