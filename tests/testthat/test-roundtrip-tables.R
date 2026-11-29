@@ -449,6 +449,14 @@ test_that("the study's rounding goes to the study sheet and back, for a table an
   }
 })
 
+test_that("a rounding the reader refuses stays on the study sheet as written", {
+  d <- rt_study(list(rt_table(list(rt_nz, rt_head))))
+  y <- readLines(file.path(d, "study.yml"))
+  writeLines(sub("rounding: sas", "rounding: SAS", y, fixed = TRUE), file.path(d, "study.yml"))
+  st <- suppressMessages(tfl_sheets_from_yaml(d))$table$study
+  expect_identical(st$value[st$key %in% "rounding"], "SAS")
+})
+
 test_that("a rounding edited on the study sheet is the study's, for a table and a listing", {
   for (o in list(rt_table(list(rt_nz, rt_head)), rt_listing(list(tfl_r("data <- data[data$AGE >= 18, ]"))))) {
     d <- rt_study(list(o))

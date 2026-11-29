@@ -154,9 +154,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # the report sheet's), its key `rounding` the study's rounding as its one
   # reader gives it (.study_rounding(); canon 1.33: defaults.yml `force:`).
   # The sheets the defaults are read back from have it too, whatever the
-  # bridge makes of the defaults' items.
+  # bridge makes of the defaults' items.  (A value the reader refuses stays
+  # as written: the sheets show it, and the programs' setup says why.)
   settings <- s$study$settings %||% list()
-  rnd <- .study_rounding(s)
+  rnd <- tryCatch(.study_rounding(s), error = function(e) NULL)
   study_sheet <- function(from_bridge = NULL) {
     st <- settings[setdiff(names(settings), c("file", "program"))]
     if (!is.null(rnd)) st[["rounding"]] <- rnd
