@@ -337,6 +337,8 @@ listing of other columns with a summary is two reports, a
 - `cell`, `na_text`: the listing's cell and the text for no value.
 - `cells`, `summary_label`, `sd_missing`: the summary's rows, as in
   `tflspec_summary`.
+- `statistics` (no default): more statistics for the ARD. The ARD has
+  the statistics the `cells` name, then these, each once.
 - `across_heading`, `page_heading`, `split_at`, `max_rows`: the look.
 
 The records kept (the analyte, the visits, `ANL01FL`) are the report's
@@ -365,14 +367,13 @@ data:
     where: !r ANL01FL == "Y"
 template:
   name: tflspec_v1/tflspec_listing_summary
-  args:
-    from: ADPP
-    by: [TRT01A]
-    param_var: PARCAT1
-    across: PARAMCD
-    across_heading: PK Parameter
-    formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2,
-              AUCLST: {mean: 4s, sd: 4s}}
+  from: ADPP
+  by: [TRT01A]
+  param_var: PARCAT1
+  across: PARAMCD
+  across_heading: PK Parameter
+  formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2,
+            AUCLST: {mean: 4s, sd: 4s}}
 ```
 
 ## Series values

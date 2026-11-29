@@ -40,13 +40,11 @@ lsb_study <- function(d) {
 # A report of the template: `tpl` the lines under `template:` (after its name)
 lsb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK parameters by subject",
-    "common:", "  population: SAF",
-    "template:", "  name: tflspec_v1/tflspec_listing_summary", tpl, more,
+    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more,
     "style: compact")
 }
 
-lsb_tpl <- c("  data:", "    from: ADPP",
-             "  analysis:", "    by: [TRT01A]", "    param_var: PARCAT1", "    across: PARAMCD")
+lsb_tpl <- c("  from: ADPP", "  by: [TRT01A]", "  param_var: PARCAT1", "  across: PARAMCD")
 
 # The report written to the study, as its code SPEC; its ARD and RTF
 lsb_run <- function(d, id, lines, rtf = TRUE) {
@@ -98,7 +96,7 @@ test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own format
   lsb_skip()
   d <- lsb_study(file.path(tempdir(), "lsb-main"))
   on.exit(unlink(d, recursive = TRUE))
-  fm <- "    formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2, AUCLST: {mean: 4s, sd: 1}}"
+  fm <- "  formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2, AUCLST: {mean: 4s, sd: 1}}"
   r <- lsb_run(d, "P-1", lsb_report("P-1", c(lsb_tpl, fm)))
   a <- r$ard
   # an analysis an analyte
@@ -130,4 +128,19 @@ test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own format
   expect_match(txt, "Min, Max", fixed = TRUE)
   expect_match(txt, "DRUGX", fixed = TRUE)
   expect_match(txt, "AUCLST", fixed = TRUE)
+})
+
+test_that("tflspec_listing_summary: the ARD computes the statistics the cells name, then statistics", {
+  res <- function(...) {
+    tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/tflspec_listing_summary", from = "ADPP", by = "TRT01A",
+      across = "PARAMCD", ...)))
+  }
+  st <- function(r) as.character(unlist(r$ard$analyses[[1L]]$statistics))
+  # no default: the default cells' six
+  expect_identical(st(res()), c("N", "mean", "sd", "median", "min", "max"))
+  # a report's own cells: only theirs; statistics adds, each once
+  cl <- list(n = "{N}", Mean = "{mean}")
+  expect_identical(st(res(cells = cl)), c("N", "mean"))
+  expect_identical(st(res(cells = cl, statistics = list("sd", "N"))), c("N", "mean", "sd"))
 })
