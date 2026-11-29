@@ -151,9 +151,9 @@ test_that("a list a report's template or the study's layers use is not warned of
   expect_identical(tflspec:::.cl_unused(o, st), c("TRT01A"))
   o$extends <- "none"
   expect_identical(tflspec:::.cl_unused(o, st), c("TRT01A", "ETHNIC"))
-  # (a template's own definition: ae_soc_pt's arms are TRT01A, by default)
+  # (a template's own definition: hierarchical's arms are TRT01A, by default)
   ot <- o
-  ot$template <- list(name = "ae_soc_pt")
+  ot$template <- list(name = "hierarchical", args = ae_soc_args())
   expect_identical(tflspec:::.cl_unused(ot), "ETHNIC")
   ot$template <- "no_such_template"
   expect_identical(tflspec:::.cl_unused(ot), c("TRT01A", "ETHNIC"))

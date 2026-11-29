@@ -10,8 +10,7 @@
 #  its template wherever a template's name is taken -- tfl_tpl(), a report's
 #  `template: {name: }`, the template sheet -- as itself; a report keeps
 #  the name it was written with.  tfl_templates(source = ) lists a
-#  collection's every item.  One template, any number of aliases: a
-#  variant (its own defaults) is made only where the defaults must differ.
+#  collection's every item.  One template, any number of aliases.
 # ============================================================================
 
 # The collections a catalog item may come from

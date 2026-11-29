@@ -77,7 +77,7 @@ test_that("summary family: a number, numbers by arm, an analysis data's id", {
     y <- d2_expand(tpl, denominator = "adsl_sub")
     expect_identical(d2_an(y, cat)$denominator, "adsl_sub", info = tpl)
     expect_identical(d2_ids(y), d2_ids(d2_expand(tpl)), info = tpl)
-    # (a report's own analysis data: its `ard:` makes it)
+    # (a report's own analysis data: its `analysis:` makes it)
     z <- d2_expand(tpl, denominator = "adsl_part")
     expect_identical(d2_ids(z), d2_ids(d2_expand(tpl)), info = tpl)
     expect_identical(d2_an(z, cat)$denominator, "adsl_part", info = tpl)
@@ -143,8 +143,8 @@ test_that("ae_overview: the default is the analysis set; each form goes to every
   expect_identical(d2_expand("ae_overview", denominator = "adsl_sub"), x)
   expect_identical(d2_expand("ae_overview", denominator = NULL), x)
   a <- tfl_tpl_args("ae_overview")
-  expect_identical(a$doc[a$param == "denominator"], tfl_tpl_args("ae_soc_pt")$doc[
-    tfl_tpl_args("ae_soc_pt")$param == "denominator"])
+  expect_identical(a$doc[a$param == "denominator"], tfl_tpl_args("hierarchical")$doc[
+    tfl_tpl_args("hierarchical")$param == "denominator"])
   one <- d2_expand("ae_overview", denominator = 20)
   expect_true(all(vapply(d2_flag_dens(one), identical, NA, 20L)))
   expect_identical(d2_ids(one), d2_ids(x))
@@ -221,8 +221,7 @@ test_that("orr has no denominator parameter", {
 
 test_that("a single number with total = TRUE stops; numbers by arm and a data id do not", {
   hier <- list(hierarchy = c("AEBODSYS", "AEDECOD"))
-  for (tpl in c("summary", "hierarchical", "ae_soc_pt", "ae_ser_soc_pt",
-                "ae_disc_soc_pt")) {
+  for (tpl in c("summary", "hierarchical")) {
     a <- c(list(population = "SAF", total = TRUE),
            if (tpl == "summary") list(by = "TRT01A", categorical = "SEX"),
            if (tpl == "hierarchical") hier)
@@ -237,7 +236,7 @@ test_that("a single number with total = TRUE stops; numbers by arm and a data id
     expect_silent(ex(c("Drug X" = 10, Control = 8)))
     expect_silent(ex("adsl_itt"))
     # (without a Total column the number is fine)
-    if (tpl %in% c("summary", "hierarchical", "ae_soc_pt")) {
+    if (tpl %in% c("summary", "hierarchical")) {
       a$total <- FALSE
       expect_silent(ex(20))
     }
@@ -363,7 +362,7 @@ test_that("an analysis data the report does not have stops, naming what it has",
     expect_error(tfl_resolve_output(o, st),
                  sprintf(paste0("T-DV: template %s: denominator \"adsl_zzz\" is not an analysis data ",
                                 "of the report (%s). The template makes adsl_sub and, for another ",
-                                "analysis set, adsl_<id> (the object adsl_den); the report's own come from its `ard:`."),
+                                "analysis set, adsl_<id> (the object adsl_den); the report's own come from its `analysis:`."),
                          tpl, have[[tpl]]), fixed = TRUE, info = tpl)
     # (a number, an analysis set of the study, the records' subjects: no complaint)
     for (v in list(5, "adsl_itt", if (tpl == "ae_overview") "data")) {
