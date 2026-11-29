@@ -97,7 +97,7 @@
 
 # The source of a study's series now: `dir` first, then the folder it was
 # copied from when that was a folder given (source "dir"), then the
-# option, tflplanner's home and the package (.series_find()).
+# option, the company packages and the package (.series_find()).
 .study_source <- function(series, entries, dir = NULL) {
   e <- entries[["series.yml"]]
   rec <- if (identical(e$from$source, "dir") && !is.null(e$from$folder)) dirname(e$from$folder)
