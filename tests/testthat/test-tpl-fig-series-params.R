@@ -5,7 +5,7 @@
 # report's row of that id gives its own, canon 11-14 A); km_cards' `param`
 # is OS by default, not required.  Fictional data only.
 
-sp_study <- list(force = .force_read(list(content = list(list(plan_digits = list(rounding = "sas"))))))
+sp_study <- list(study_id = "XYZ-001")
 
 sp_report <- function(text) {
   f <- tempfile(fileext = ".yml")
