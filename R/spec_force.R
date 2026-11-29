@@ -153,11 +153,17 @@
 # takes the forced value.  The same value: nothing to say.  A report of a
 # kind with no table content (listing, figure) is left as it is, in silence;
 # so is a study that forces nothing.  The forced rounding reaches the
-# reports that say none through the setup's options().
+# reports that say none through the setup's options().  A content of
+# objects: each object's calls, the same way.
 .force_over <- function(items, study, output, own = NULL) {
   forced <- .study_rounding(study)
-  if (is.null(forced) || inherits(items, "tfl_r") || !identical(output$kind %||% "table", "table")) {
+  kind <- output$kind %||% "table"
+  if (is.null(forced) || inherits(items, "tfl_r") || !identical(kind, "table")) {
     return(items)
+  }
+  calls <- function(x) {
+    if (!.content_cards(x, kind)) return(x)
+    unlist(lapply(Filter(.content_is_object, x), function(card) card$items), recursive = FALSE)
   }
   say <- function(value) {
     text <- sprintf(paste0("plan_digits(rounding = %s) is not used: the study forces the rounding ",
@@ -170,12 +176,12 @@
   # (an `!unset` of the rounding is gone from the resolved items: the
   # report's own say it)
   if (!inherits(own, "tfl_r")) {
-    for (it in own %||% list()) {
+    for (it in calls(own) %||% list()) {
       if (inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits") &&
           inherits(it$args$rounding, "tfl_unset")) say("!unset")
     }
   }
-  lapply(items, function(it) {
+  .cards_apply(items, kind, function(x) lapply(x, function(it) {
     if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_digits") ||
         is.null(it$args$rounding)) return(it)
     r <- it$args$rounding
@@ -184,5 +190,5 @@
     it$args$rounding <- forced
     if (!is.null(it$arg_from)) it$arg_from[["rounding"]] <- "force"
     it
-  })
+  }))
 }

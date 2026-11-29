@@ -146,6 +146,33 @@ test_that("a table's own rounding: the forced one, warned of when it differs; a 
   expect_false(any(grepl("rtfreporter.rounding", tfl_report_setup_code(st0), fixed = TRUE)))
 })
 
+test_that("a content of objects: the force reaches each object's calls", {
+  a <- sr_study("sas")
+  rd <- function(txt) {
+    f <- tempfile(fileext = ".yml")
+    on.exit(unlink(f), add = TRUE)
+    writeLines(txt, f)
+    tfl_read_output(f)
+  }
+  obj <- rd(c("id: T-9", "kind: table", "content:",
+              "  - name: plan", "    from: ard", "    calls:",
+              "      - table_plan: {cols: TRT01A}",
+              "      - plan_digits: {rounding: r}",
+              "  - name: plan2", "    from: ard", "    calls:",
+              "      - table_plan: {cols: TRT01A}",
+              "      - plan_digits: {rounding: !unset}"))
+  w <- character()
+  ro <- withCallingHandlers(tfl_resolve_output(obj, a), tflspec_force_over = function(c) {
+    w <<- c(w, c$value)
+    invokeRestart("muffleWarning")
+  })
+  expect_setequal(w, c("\"r\"", "!unset"))
+  r <- unlist(lapply(ro$content, function(card) lapply(Filter(function(it) it$fn == "plan_digits",
+                                                              card$items), function(it) it$args$rounding)))
+  expect_true(all(r == "sas"))
+  expect_true(all(vapply(ro$content, function(card) card$form, "") == "map"))
+})
+
 test_that("tfl_check_spec() lists a rounding the force replaces", {
   skip_on_cran()
   d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: sas}"))

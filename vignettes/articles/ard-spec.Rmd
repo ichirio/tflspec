@@ -200,8 +200,10 @@ knitr::kable(a[, c("arg", "column", "choices")])
 
 What no column can say is written as R in `code`, with `method` `custom`.
 In the code `data` is the analysis data and `population` the analysis
-set's subjects. `tfl_ard_as_custom()` writes an existing row as that code
-(the same ARD), as a starting point:
+set's subjects; its last value is the analysis's ARD, bound with the
+report's others into `ard`, the one object of a report that joins the
+study ARD. `tfl_ard_as_custom()` writes an existing row as that code (the
+same ARD), as a starting point:
 
 ```{r, opts.label = "code"}
 cat(tfl_ard_as_custom(spec, "T-14-3-1", "SER")$code, sep = "\n")

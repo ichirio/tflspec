@@ -1214,8 +1214,9 @@ rtf_footer:
           DRIVEN / REQUESTED BY REGULATORY AGENCY; blank: SPECIFIED IN SAP.'
         example: SPECIFIED IN SAP
       - column: type
-        description: 'A template item: ard (bound into the report''s ARD), model (its
-          call kept under its own name, not in the ARD) or value; blank: ard.'
+        description: 'A template item: what it makes. ard (bound into the report''s
+          `ard`, the one object that joins the study ARD), model (its call kept under
+          its own name) or value; blank: ard.'
         example: model
       - column: params
         description: 'A template item: the params its condition rows give (the
