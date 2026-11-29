@@ -24,10 +24,11 @@ test_that("km_cards resolves: its data the figure's steps filled in, its content
   steps <- o$data$steps
   # (the analysis set is the data's, the series' efficacy set: no step keeps it)
   expect_identical(o$data$population, "FAS")
-  expect_identical(vapply(steps, `[[`, "", "step"), c("read", "param", "derive", "survfit"))
+  expect_identical(vapply(steps, `[[`, "", "step"), c("read", "param", "time_unit", "survfit"))
   expect_identical(steps[[2L]]$value, "OS")
   expect_identical(steps[[4L]]$by, "TRT01P")
-  expect_match(as.character(steps[[3L]]$expr), "months = 30.4375)[[\"months\"]]", fixed = TRUE)
+  expect_identical(steps[[3L]]$variable, "AVAL")
+  expect_identical(steps[[3L]]$unit, "months")
   expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_y_continuous",
                                  "coord_cartesian", "labs", "theme_tfl", "theme", "add_risktable"))
   # each card passes the schema
@@ -36,12 +37,30 @@ test_that("km_cards resolves: its data the figure's steps filled in, its content
   bad <- kmc_report()
   bad$data <- list(list(id = "adsl_sub", from = "ADSL"))
   expect_error(tfl_template_resolve(bad, study = kmc_study), "a report adds no data rows")
-  # the parameter is required
+  # the parameter: not required, OS by default (C5), a report's own value;
+  # none (!unset) is no KM: it stops
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_cards",
                "  data:", "    by: TRT01P"), f)
-  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study), "param")
+  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
+  expect_identical(o$data$steps[[2L]]$step, "param")
+  expect_identical(o$data$steps[[2L]]$value, "OS")
+  expect_identical(attr(o, "origins")[["param"]], "template")
+  expect_true(any(grepl("filter(PARAMCD == \"OS\")", tfl_content_code(o), fixed = TRUE)))
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_cards",
+               "  data:", "    by: TRT01P", "    param: PFS"), f)
+  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
+  expect_identical(o$data$steps[[2L]]$value, "PFS")
+  code <- tfl_content_code(o)
+  expect_true(any(grepl("filter(PARAMCD == \"PFS\")", code, fixed = TRUE)))
+  expect_false(any(grepl("\"OS\"", code, fixed = TRUE)))
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_cards",
+               "  data:", "    by: TRT01P", "    param: !unset"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
+               paste0("tfl_template_resolve(): tflspec_v1/km_cards's param cannot be none (!unset): ",
+                      "the template needs a value (unset: stop). Leave param out for the template's ",
+                      "default, or give a value."), fixed = TRUE)
 })
 
 test_that("km_cards' program is the card chain, ggsurvfit() + ... + add_risktable()", {
@@ -50,6 +69,7 @@ test_that("km_cards' program is the card chain, ggsurvfit() + ... + add_risktabl
   expect_true(any(grepl("fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P", code, fixed = TRUE)))
   expect_true(any(grepl("filter(PARAMCD == \"OS\")", code, fixed = TRUE)))
   expect_false(any(grepl("FASFL", code, fixed = TRUE)))
+  expect_true(any(grepl("tte_time(\"months\")", code, fixed = TRUE)))
   expect_true(any(code == "content <- ggsurvfit(x = fit, linewidth = 0.3) +"))
   expect_true(any(code == "  add_censor_mark(shape = 3, size = 3, stroke = 0.6) +"))
   expect_true(any(grepl("^  add_risktable\\(risktable_stats = \"n.risk\"\\)$", code)))
@@ -73,13 +93,22 @@ test_that("km_cards' program is the card chain, ggsurvfit() + ... + add_risktabl
   code3 <- tfl_content_code(o3)
   expect_true(any(grepl("add_risktable(risktable_stats = \"n.risk\", times = c(0, 100, 200))",
                         code3, fixed = TRUE)))
-  expect_true(any(grepl("months = 30.4375)[[\"days\"]]", code3, fixed = TRUE)))
+  expect_true(any(grepl("tte_time(\"days\")", code3, fixed = TRUE)))
+  expect_false(any(grepl("30.4375", code3, fixed = TRUE)))
   expect_true(any(grepl("Time (Days)", code3, fixed = TRUE)))
+})
+
+test_that("km_cards' x label follows each of the four time units", {
+  for (u in c("days", "weeks", "months", "years")) {
+    o <- tfl_template_resolve(kmc_report(paste0("    time_unit: ", u)), study = kmc_study)
+    code <- tfl_content_code(o)
+    expect_true(any(grepl(paste0("Time (", tools::toTitleCase(u), ")"), code, fixed = TRUE)), info = u)
+  }
 })
 
 test_that("km_cards' set is its data's: the records joined to the set's subjects, no flag step (A2)", {
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
-  expect_identical(.out_population_or_data(o), "FAS")
+  expect_identical(.report_set(o), "FAS")
   # the subjects as the report program makes them, from a study's
   # populations (.fig_subjects_part()), and the program's read of ADTTE
   # joined to them, as every A2 figure's
@@ -90,7 +119,7 @@ test_that("km_cards' set is its data's: the records joined to the set's subjects
     analyses = data.frame(output_id = "T-1", analysis_id = "A1", method = "categorical",
                           dataset = "ADSL", population_id = "SAF", by = "TRT01A",
                           variables = "SEX")))
-  sj <- .fig_subjects_part(x, "F-9", .out_population_or_data(o))
+  sj <- .fig_subjects_part(x, "F-9", .report_set(o))
   expect_identical(sj$subjects$object, "adsl_sub")
   expect_match(paste(unlist(sj$code), collapse = "\n"), "FASFL == \"Y\"", fixed = TRUE)
   r <- .fig_steps_code(o$data$steps, subjects = sj$subjects)
@@ -115,7 +144,7 @@ test_that("km_cards' set: the argument population -- its default, a value, the r
   rep$data <- list(population = "SAF")
   o <- tfl_template_resolve(rep, study = kmc_study)
   expect_identical(o$data$population, "SAF")
-  expect_identical(.out_population_or_data(o), "SAF")
+  expect_identical(.report_set(o), "SAF")
   expect_identical(attr(o, "origins")[["population"]], "report")
   # `common: population` (until it goes): the same
   rep <- kmc_report()

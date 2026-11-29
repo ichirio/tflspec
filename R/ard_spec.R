@@ -816,7 +816,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # when any value has a label (one without stays itself), else the values
 # alone.  A code list is a report's: a row without `output_id` stops.
 # `vars`: only these variables (the ones the report's program reads); NULL,
-# all the report's.
+# all the report's.  Rows with a `list` cell are a reference to the study's
+# list: with no code (one the study has not got, as the sheets keep it)
+# they stop, naming the list (.cl_rows_from_study()), never dropped; a
+# writer that knows the study makes them again from its lists first.
 .codelist_levels <- function(codelists, output_id = NULL, vars = NULL) {
   if (is.null(codelists)) return(NULL)
   if (inherits(codelists, "tfl_table_spec") || (is.list(codelists) &&
@@ -832,9 +835,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     .codelist_memo$checked <- d
   }
   if (length(output_id) != 1L || is.na(output_id)) return(NULL)
-  d <- d[d$output_id == output_id & !is.na(d$variable) & !is.na(d$value), ,
-         drop = FALSE]
+  d <- d[d$output_id %in% output_id & !is.na(d$variable), , drop = FALSE]
   if (!is.null(vars)) d <- d[d$variable %in% vars, , drop = FALSE]
+  d <- .cl_rows_from_study(d, NULL, "the program's code lists", "stop")
+  d <- d[!is.na(d$value), , drop = FALSE]
   if (!nrow(d)) return(NULL)
   ord <- suppressWarnings(as.numeric(d$order %||% NA))
   d <- d[order(match(d$variable, unique(d$variable)), is.na(ord), ord), , drop = FALSE]
@@ -909,6 +913,17 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
                                                   error = function(e) NULL)))
   unique(c(cols, syms))
+}
+
+# The code lists as the ARD program and its fingerprint take them: each
+# variable's codes in their order, no labels (canon 11-28, CANON-3: a
+# label reaches a table only through the report program's plan_labels(),
+# so a label-only change leaves the ARD as it was).  An unnamed vector, the
+# shape of a list without labels: set_levels() and relevel_ard() read its
+# values, and a narrowed list is `intersect(cl_x, c(...))` (.narrow_expr()).
+.codelist_codes_only <- function(levels) {
+  if (!length(levels)) return(levels)
+  lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
 }
 
 # Each report's code lists for its ARD (NULL when none has any)
@@ -1128,7 +1143,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   names its report (a blank `output_id` stops).  A report's rows of the
 #'   variables its analyses read (`by`, `strata`, `variables`, and the
 #'   names in `args`, `code` and `post`) count: the program writes them at
-#'   its head (`cl_sex <- c(F = "Female", M = "Male")`) and puts them on
+#'   its head, codes only (`cl_sex <- c("F", "M")`: no label is the ARD's,
+#'   so a label-only change leaves the program and its fingerprint as they
+#'   were), and puts them on
 #'   the data the analyses read (`set_levels(SEX = cl_sex)`): each column a
 #'   factor of the codes in the list's order -- the ARD holds `"F"`, not
 #'   `"Female"`, and counts a level no record has (`n = 0`).  The factor is
@@ -1152,6 +1169,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # files (R/spec_ard.R)
   if (inherits(spec, "tfl_study_spec")) {
     st <- .ard_spec_of_study(spec, output_id = output_id)
+    # (rows given with a `list` cell: made again from the study's lists, not
+    # taken as given; one the study has not got stops)
+    if (is.data.frame(codelists)) {
+      codelists <- .cl_rows_from_study(codelists, spec$codelists %||% list(), "tfl_ard_code()", "stop")
+    }
     spec <- st$spec
     codelists <- codelists %||% st$codelists
   }
@@ -1176,6 +1198,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
+  # (the ARD program takes the codes only: the labels are the report
+  # program's, plan_labels())
+  lv <- if (!is.null(lv)) lapply(lv, .codelist_codes_only)
   # (what complete_hierarchy() in `post` is written with: the lists and
   # their `under`)
   attr(x, "levels") <- lv
@@ -1260,7 +1285,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' @param output_id The output.
 #' @param dir The study folder, which `source` files are relative to.
 #' @param codelists As [tfl_ard_code()]: they change the ARD, so they are
-#'   part of the fingerprint (only when there are some).
+#'   part of the fingerprint (only when there are some): their codes, order
+#'   and `under`, not their labels.
 #' @return A single string.
 #' @export
 tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
@@ -1300,9 +1326,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
                  if (!identical(al, "none")) .adam_meta_hash_lines(spec$adam_meta, dss$dataset),
                  if (length(src)) paste(src, src_md5),
                  # the code lists, only when there are some: a study without
-                 # keeps the fingerprints it had
-                 if (length(lv <- .codelist_levels(codelists, output_id,
-                                                   .ard_read_vars(a))))
+                 # keeps the fingerprints it had (their codes and order only:
+                 # a label-only change leaves the ARD up to date)
+                 if (length(lv <- .codelist_codes_only(
+                   .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
                    utils::capture.output(print(lv)),
                  # (and their `under`, only when some value has one)
                  if (length(un <- .codelist_under(codelists, output_id,
@@ -1366,6 +1393,10 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   if (inherits(spec, "tfl_study_spec")) {
     st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets)
     ard <- st$spec
+    # (rows given with a `list` cell: the study's lists', as tfl_ard_code())
+    if (is.data.frame(codelists)) {
+      codelists <- .cl_rows_from_study(codelists, spec$codelists %||% list(), "tfl_build_ard()", "stop")
+    }
     codelists <- codelists %||% st$codelists
   }
   code <- tfl_ard_code(ard, output_id = output_id, save = save,

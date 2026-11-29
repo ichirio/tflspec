@@ -15,7 +15,7 @@ test_that("a cell template in Python's percent form: an error with the tflspec f
 })
 
 test_that("a figure: an argument off with its layer added; a time axis with no unit", {
-  o <- list(kind = "figure", template = list(name = "km_survival", args = list(
+  o <- list(kind = "figure", template = list(name = "km", args = km_survival_args(
     censor_marks = FALSE, risk_table = FALSE, x_label = "Time")),
     layers = list(list(layer = "censor_mark", shape = "plus"), list(layer = "risk_table")))
   p <- .check_static_rows(o, "F1")

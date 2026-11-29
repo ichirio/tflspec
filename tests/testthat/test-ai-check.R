@@ -179,7 +179,7 @@ test_that("a table's analysis: `variables` as its method's function takes them",
   tbl <- function(...) {
     ai_answer("table", "tflspec_ai: {task: table, version: 1, outputs: [T-1]}",
               "outputs:", "  - id: T-1", "    kind: table", "    common: {population: SAF}",
-              "    ard:", "      analyses:", ..., "    content:",
+              "    analysis:", "      analyses:", ..., "    content:",
               "      - table_plan: {cols: TRT01A}", "assumptions: []")
   }
   ctx <- tfl_ai_context("table", outputs = "T-1")

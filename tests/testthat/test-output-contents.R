@@ -11,14 +11,14 @@ test_that("contents: the short and the long form, read and written back as they 
   o$contents <- list(
     a = list(content = mo_items(), short = TRUE),
     km = list(kind = "figure", data = list(steps = list(list(step = "read", dataset = "ADTTE"))),
-              template = list(name = "km_survival", args = list(by = "TRT01A")), short = FALSE))
+              template = list(name = "km", args = km_survival_args(by = "TRT01A")), short = FALSE))
   o$page <- list(layout = list(list(object = "a"), list(object = "km", page_break = FALSE)))
   f <- file.path(d, "M-1.yml")
   tfl_write_output(o, f)
   y <- yaml::read_yaml(f)
   expect_null(y[["content"]])
   expect_true(is.null(names(y$contents$a)))
-  expect_identical(y$contents$km$template$name, "km_survival")
+  expect_identical(y$contents$km$template$name, "km")
   back <- tfl_read_output(f)
   expect_identical(names(back$contents), c("a", "km"))
   expect_identical(back$contents$a$content[[1L]]$fn, "table_plan")
@@ -26,7 +26,7 @@ test_that("contents: the short and the long form, read and written back as they 
   expect_identical(.object_kind(back$contents$km), "figure")
   objs <- .output_objects(back)
   expect_identical(names(objs), c("a", "km"))
-  expect_identical(objs$km$template$name, "km_survival")
+  expect_identical(objs$km$template$name, "km")
   expect_null(objs$a$contents)
   # both content: and contents:, or a layout that does not match: said
   writeLines(c(readLines(f), "content:", "  - table_plan: {cols: TRT01A}"), f)
@@ -63,7 +63,7 @@ test_that("two tables and a KM plot in one RTF: the titles and footnotes where t
     km = list(kind = "figure",
               data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                        list(step = "param", value = "OS"))),
-              template = list(name = "km_survival", args = list(by = "TRT01A")), short = FALSE))
+              template = list(name = "km", args = km_survival_args(by = "TRT01A")), short = FALSE))
   m$page$titles <- list(`1` = list(center = "Table M-1"), `2` = list(center = "OUTPUT TITLE"))
   m$page$footnotes <- list(`1` = list(left = "OUTPUT FOOT"))
   m$page$layout <- list(list(object = "demog"),
