@@ -78,12 +78,12 @@ test_that("a required parameter left `!unset` is still needed", {
                "needs 'population'")
 })
 
-test_that("a SPEC's `!unset` (flat args:, ard:, content:) reaches the body as absent", {
+test_that("a SPEC's `!unset` (flat args:, analysis:, content:) reaches the body as absent", {
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   s <- us_study()
   for (template in list(list(name = "us_t", args = list(mr = tfl_unset())),
-                        list(name = "us_t", ard = list(mr = tfl_unset())),
+                        list(name = "us_t", analysis = list(mr = tfl_unset())),
                         list(name = "us_t", content = list(mr = tfl_unset())))) {
     o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = template)
     r <- tfl_resolve_output(o, s)
@@ -164,8 +164,8 @@ us_sbc <- list(list(label = "n", template = "{n}"))
 us_choice <- list(
   list("listing", list(data = "ADAE", columns = us_lcols, by = "AESEV"), "by_break"),
   list("ancova", list(population = "SAF", data = "ADVS", param = "SYSBP", visit = "CYCLE 2 DAY 1"), "adjust"),
-  list("ae_soc_pt", list(population = "SAF", min_pct = 5), "min_pct_in"),
-  list("ae_soc_pt", list(population = "SAF"), "header_n"),
+  list("hierarchical", ae_soc_args(population = "SAF", min_pct = 5), "min_pct_in"),
+  list("hierarchical", ae_soc_args(population = "SAF"), "header_n"),
   list("ae_pt_freq", list(population = "SAF"), "min_pct_in"),
   list("ae_pt_freq", list(population = "SAF"), "header_n"),
   list("ae_max_grade", list(population = "SAF"), "grade_in"),
@@ -215,7 +215,7 @@ test_that("the same parameters with a value, or left out, work as before", {
   expect_error(tfl_template_expand("ancova", list(population = "SAF", data = "ADVS", param = "SYSBP",
                                                    visit = "V", adjust = "x")), "must be one of")
   # an unset parameter that is not read stays harmless: min_pct_in with no min_pct
-  expect_no_error(tfl_template_expand("ae_soc_pt", list(population = "SAF",
+  expect_no_error(tfl_template_expand("hierarchical", ae_soc_args(population = "SAF",
                                                          min_pct_in = tfl_unset())))
 })
 
@@ -291,7 +291,7 @@ test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset(
 test_that("a figure template's call writes `!unset` the same way", {
   o <- tfl_output("F-9", "figure", data = list(steps = list(
     list(step = "read", dataset = "ADTTE"), list(step = "param", value = "OS"))),
-    template = list(name = "km_survival", args = list(by = "TRT01A", title = tfl_unset())))
+    template = list(name = "km", args = km_survival_args(by = "TRT01A", title = tfl_unset())))
   r <- tfl_resolve_output(o, us_study())
   code <- paste(tfl_content_code(r), collapse = "\n")
   expect_match(code, "title = tflspec::tfl_unset()", fixed = TRUE)
@@ -315,7 +315,7 @@ test_that("expanded inner calls leave an `!unset` argument out", {
   expect_no_match(items, "structure(", fixed = TRUE)
   expect_no_match(items, "tfl_tpl", fixed = TRUE)
   # the ARD's analyses
-  x <- tfl_template_expand("ae_soc_pt", list(population = "SAF", min_pct = 5,
+  x <- tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", min_pct = 5,
                                              where = tfl_unset(), total = tfl_unset()))
   expect_false(us_has_unset(x$ard))
   expect_false(us_has_unset(x$content))

@@ -14,8 +14,8 @@ report's skeleton and nothing of its look:
   each (the analysis set's subjects with a condition; a table of statistics
   writes no `data: {source: ard}`; a listing's records as the listing
   section says);
-- `ard`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
-  never `ard: analysis_data`, which is `data:`;
+- `analysis`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
+  never `analysis: analysis_data`, which is `data:`;
 - the content: `template: {name: <template>, args: {...}}` when one fits
   (only the arguments that differ from the default; the content then holds
   only what the template does not do), else `content:` with `table_plan`
@@ -124,7 +124,7 @@ label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Ter
 common:
   population: SAF
 extends: [defaults]
-ard:
+analysis:
   analyses:
     - id: AE
       method: hierarchical
@@ -148,9 +148,9 @@ page:
     "1": {left: "MedDRA version 27.0, fictional dictionary."}
 ai:
   assumptions:
-    - {where: ard.analyses, item: where, assumption: "treatment-emergent is TRTEMFL == 'Y'", value: "TRTEMFL == \"Y\"", from: D3}
+    - {where: analysis.analyses, item: where, assumption: "treatment-emergent is TRTEMFL == 'Y'", value: "TRTEMFL == \"Y\"", from: D3}
   confirm:
-    - {where: ard.analyses, item: denominator, why: "the shell shows n (%) but not whether the % is of the arm or of all"}
+    - {where: analysis.analyses, item: denominator, why: "the shell shows n (%) but not whether the % is of the arm or of all"}
 ```
 
 The same table with a template (only the arguments that differ from the
@@ -164,8 +164,14 @@ common:
   population: SAF
 extends: [defaults]
 template:
-  name: ae_soc_pt
-  args: {population: SAF, by: TRT01A}
+  name: hierarchical
+  args:
+    population: SAF
+    by: TRT01A
+    hierarchy: [AEBODSYS, AEDECOD]
+    where: TRTEMFL == "Y"
+    any_row: true
+    any_row_label: Any TEAE
 page:
   titles:
     "1": {center: Table 14.3.1}
@@ -182,13 +188,12 @@ data:
     from: ADLB
     population: SAF
     code: !r 'post <- dplyr::filter(adlb, USUBJID %in% adsl_sub$USUBJID, ONTRTFL == "Y"); dplyr::summarise(dplyr::group_by(post, USUBJID, TRT01A, PARAMCD), WORST = max(ANRIND), .groups = "drop")'
-ard:
+analysis:
   analyses:
     - {id: SHIFT, method: categorical, data: lb_worst, by: [TRT01A, PARAMCD], variables: [WORST], denominator: column}
 ```
 
-A figure from a template with its own data (`km_survival`,
-`km_cumulative`): the template by `name` and `args`, and its data as
+A figure from a template with its own data (`km`): the template by `name` and `args`, and its data as
 `steps` under `data` (never a bare list) -- the data stage only: `read`,
 `param` (and a record condition the shell names).  **Not the template's
 own steps**: no `survfit`, no `time_unit` -- the template makes them, and
@@ -205,8 +210,9 @@ kind: figure
 label: "Kaplan-Meier Plot of Overall Survival"
 extends: [defaults]
 template:
-  name: km_survival
-  args: {by: TRT01P, time_unit: months}
+  name: km
+  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true,
+         risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}
 data:
   source: code
   population: ITT
@@ -246,7 +252,7 @@ it to these rules (every agent of tflspec#512 tripped on them):
 `-COL` for descending (`arrange: [USUBJID, -ASTDT]`): write a listing's sort here, in
 the data, not in `code`; `distinct` then keeps the first row in that order.
 
-`ard.analyses`, one item each: `id`, `method`, then **either** `data`
+`analysis.analyses`, one item each: `id`, `method`, then **either** `data`
 (an analysis data's id of this report) **or** `dataset` with
 `population` -- never both --, `where`, `by`, `variables`, `strata`,
 `overall`, `denominator`, `args`, `statistics`, `label`, `parent`,
@@ -278,8 +284,7 @@ needs that variable in `by`.
   the PTs by theirs; `-n` alone is the count over every column.  `group1`
   alone in place of the `@` key keeps the SOCs alphabetical, whatever the
   PTs are sorted by.
-  With the template `ae_soc_pt` / `ae_ser_soc_pt`, the same list as its
-  `sort` argument.
+  With the template `hierarchical`, the same list as its `sort` argument.
 - **Digits that differ by parameter** (a lab table: ALT one decimal, BILI
   three): on the `param_change` template, `plan_digits` by the parameter
   as the table holds it -- `PARAM`, the label `ai/adam_summary.md` lists:
@@ -392,8 +397,8 @@ Group: {RENALGR}"`.
   `y_max`, `y_by`), `legend` and `legend_title`, and the colours of some
   values (`colours: {CR: darkgreen, PD: "#D62728"}`, the `colour_by`
   variable's values).  Prefer `plot:` for them.  `x_by`, `y_by` and
-  `colours` work only in `plot:`; `km_survival` and `km_cumulative` also
-  take `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
+  `colours` work only in `plot:`; `km` also
+  takes `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
   `y_step`, `legend` and `legend_title` as `template: args:` items;
   set one thing in one place only.  A `layers:` item is for what no argument or
   setting does -- never both for one thing.
@@ -439,7 +444,7 @@ otherwise, and a condition copied as it is can keep no record.
 |---|---|
 | `{left: MedDRA version 27.0, fictional dictionary.}` | `{left: "MedDRA version 27.0, fictional dictionary."}` -- a comma, a colon or `#` in a text: quote it |
 | `label: Shift Table of Laboratory Values: Baseline versus Worst` | `label: "Shift Table of Laboratory Values: Baseline versus Worst"` -- `: ` inside a value is a YAML error; quote every free text |
-| `template: {name: km_survival, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, `param` -- the template makes `time_unit` and `survfit` |
+| `template: {name: km, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, `param` -- the template makes `time_unit` and `survfit` |
 | a figure's `{step: flag, variable: SAFFL}` (or a condition on the set's flag) | `data: {source: code, population: SAF, steps: [...]}` -- the analysis set is the report's, on its data; the program joins the records to its subjects |
 | `where: !r TRTEMFL == "Y"` (works, but needs no tag) | `where: TRTEMFL == "Y"` -- a condition is written bare (names, numbers, strings, `== != < <= > >=`, `& \| !`, `%in% c(...)`, `is.na()`, parentheses); R beyond that (`between()`) carries `!r` |
 | `data: [{step: read, dataset: ADTTE}, ...]` | `data: {source: code, steps: [{step: read, dataset: ADTTE}, ...]}` |
@@ -451,7 +456,8 @@ otherwise, and a condition copied as it is can keep no record.
 | a key of your own (`notes:`, `comment:`, `denominator_note:`) | none: a key the schema does not have is refused; a note is an `ai: assumptions` or `ai: confirm` item |
 | `extends: defaults` | `extends: [defaults]` |
 | `population: Safety Analysis Set` | `common: {population: SAF}` -- the id from `spec/data.yml`; never a top-level `population:` |
-| `ard: {analysis_data: [...], analyses: [...]}` | `data: [...]` (the definitions) and `ard: {analyses: [...]}` |
+| `ard: {analysis_data: [...], analyses: [...]}` | `data: [...]` (the definitions) and `analysis: {analyses: [...]}` |
+| `ard: {analyses: [...]}` (and `template: {ard: ...}`, `extends: {ard: ...}`) | `analysis: {analyses: [...]}`: the same map under `analysis:`; `ard:` is not read |
 | `data: {source: ard}` in a table | nothing: a table always reads its ARD |
 | a table's rework steps under `data:` or `ard: data:` | the first item of `content:`: `- rework: {steps: [...]}` |
 | `kind: Table` | `kind: table` |
@@ -472,7 +478,7 @@ otherwise, and a condition copied as it is can keep no record.
 7. Nothing of the look; the digits only where the shell shows them.
 8. `ai:` is the last top-level key: `assumptions` (each with `from` when
    from a decision) and `confirm`.
-9. A template with its own data (`km_survival`, `km_cumulative`) has
+9. A template with its own data (`km`) has
    `data.steps` of `read` and `param` -- and none of the template's own
    steps (`survfit`, `time_unit`).  A figure's analysis set is its
    data's `population:`, never a `flag` step on the set's flag.
