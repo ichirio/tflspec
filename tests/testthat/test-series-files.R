@@ -84,7 +84,7 @@ test_that("the percentages' denominator is BIGN and the items say how analysis i
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 12L)
+  expect_length(ts, 13L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
     ids <- vapply(a, function(x) x$id, character(1))

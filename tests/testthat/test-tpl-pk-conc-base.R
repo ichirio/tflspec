@@ -26,6 +26,8 @@ pkb_study <- function(d) {
   tfl_ai_study_init(d, adam = "adam", study_id = "PKB-1")
   file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
             file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  # (a report reads the study's copy of its template)
+  invisible(suppressMessages(tfl_copy_templates(d, "tflspec_v1/tflspec_pk_conc")))
   d
 }
 

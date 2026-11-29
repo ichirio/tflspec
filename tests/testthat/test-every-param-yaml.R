@@ -30,6 +30,8 @@ ep_reports <- list(
                       "  data:", "    from: ADAE",
                       "  content:", "    columns:", "      - {vars: [USUBJID], label: Subject}",
                       "      - {vars: [AEDECOD], label: Preferred term}"),
+  tflspec_pk_conc = c("kind: table", "template:", "  name: tflspec_v1/tflspec_pk_conc",
+                      "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  time: AVISIT"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  analysis:", "    by: [TRT01A]"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
