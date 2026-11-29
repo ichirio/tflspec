@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-0-1.R
-#  Output     : T-14-0-1 -> its rows of output/ard/ard.rds
+#  Output     : T-14-0-1 -> output/ard/report/T-14-0-1.rds
 #  Analyses   : INFO (Study information)
 #  Generated  : <masked>
 # ============================================================================
@@ -37,7 +37,7 @@ adsl <- order_levels(adsl)
   tag_ard(report_id, "INFO")
 
 ard <- .ard_info
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "f36369138dac9176e81537a83a52ec15")
 

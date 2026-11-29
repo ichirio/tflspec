@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/F-TPL.R
-#  Output     : F-TPL -> its rows of output/ard/ard.rds
+#  Output     : F-TPL -> output/ard/report/F-TPL.rds
 #  Analyses   : HR (Hazard ratio, all subjects), HR_SEX (Hazard ratio by
 #               SEX), HR_AGEGR1 (Hazard ratio by AGEGR1)
 #  Generated  : <masked>
@@ -68,7 +68,7 @@ adtte_saf_pfs <- adtte |>
   tag_ard(report_id, "HR_AGEGR1", population = "SAF")
 
 ard <- bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "dc91a0c06a0dc1067840c183ad4af68f")
 

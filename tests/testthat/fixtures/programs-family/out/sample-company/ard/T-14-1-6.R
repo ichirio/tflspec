@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-1-6.R
-#  Output     : T-14-1-6 -> its rows of output/ard/ard.rds
+#  Output     : T-14-1-6 -> output/ard/report/T-14-1-6.rds
 #  Analyses   : BIGN, RACE (Race), ASIANSUB (Asian sub-category), CONT
 #               (Continuous), CAT (Categorical)
 #  Generated  : <masked>
@@ -169,7 +169,7 @@ adsl_enr <- adsl_sub |>
   tag_ard(report_id, "CAT", population = "ENR")
 
 ard <- bind_items(.ard_bign, .ard_race, .ard_asiansub, .ard_cont, .ard_cat)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "4fb0190f970805066ebee2a000e8aee9")
 

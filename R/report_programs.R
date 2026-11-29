@@ -204,8 +204,8 @@
   r
 }
 
-# A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the study
-# ARD), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
+# A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the
+# report's own ARD file), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
 # report's ARD by its own name (data.object) in table_data and
 # table_process
 .rp_fill_template <- function(ctx, name) {
@@ -215,11 +215,11 @@
   lay <- ctx$layout
   sub <- c(
     `{OUTPUT_ID}` = r$id,
-    `{ARD}` = ctx$shared$study_ard,
+    `{ARD}` = .report_ard_file(r$id),
     `{ARD_PROGRAM}` = file.path(lay[["programs_ard"]], .ard_program_name(r$id)),
     `{PROGRAM}` = file.path(lay[["programs_tfl"]], r$program),
     `{STUDY_ID}` = "")
-  # the study ARD as a string of R: through its folder's variable while a
+  # the report's ARD file as a string of R: through its folder's variable while a
   # program is written
   code <- gsub("\"{ARD}\"", .rp_path_lit(sub[["{ARD}"]]), code, fixed = TRUE)
   for (k in names(sub)) code <- gsub(k, sub[[k]], code, fixed = TRUE)
@@ -481,7 +481,6 @@
   r <- ctx$report
   src <- r$ard_source
   lay <- ctx$layout
-  path <- .rp_path_lit(ctx$shared$study_ard)
   switch(src$kind,
     none = if (.rp_fig_reads_ard(design)) c(
       "# the design reads an ARD (`ard`), but the figure has none",
@@ -491,12 +490,9 @@
     own = , table = {
       prog <- file.path(lay[["programs_ard"]], .ard_program_name(src$id))
       id <- encodeString(src$id, quote = "\"")
-      c(if (src$kind == "own") "# this figure's ARD (its rows of the study ARD)"
-        else sprintf("# the ARD of %s (its rows of the study ARD)", src$id),
-        paste0("ard <- readRDS(", path, ") |>"),
-        sprintf("  filter(output_id == %s)", id),
-        sprintf("if (!nrow(ard)) stop(\"The study ARD has no rows for %s: run %s first.\")",
-                src$id, prog),
+      c(if (src$kind == "own") sprintf("# this figure's ARD (its own file, made by %s)", prog)
+        else sprintf("# the ARD of %s (its own file, made by %s)", src$id, prog),
+        sprintf("ard <- read_ard(%s)", id),
         "# (the definition it was made from: the report records it, #293)",
         sprintf("ard_built <- ard_fingerprint(%s)", id),
         "")
@@ -1155,7 +1151,7 @@
 #' `report_setup` (whether the page section of `study_setup.R` says the
 #' study's tokens, header and footer), `ard` (the
 #' ARD definition's tables, a `tfl_ard_spec`), `ard_spec` (the checked
-#' [tfl_ard_spec()]), `study_ard` (the study ARD's path), `codelists`,
+#' [tfl_ard_spec()]), `codelists`,
 #' `listings` (the [tfl_listing_spec()] of the listing sheets), `sheets`
 #' and `table_sheets` (the study's spec of its table and report sheets, and
 #' of its table sheets).  A value may be given as a function of no
@@ -1196,8 +1192,7 @@
 #'           steps = list(data = "adsl <- readRDS(\"data/adam/adsl.rds\")",
 #'                        content = "plan <- tflspec::table_plan(adsl)"),
 #'           process = NA, ard_object = "ard")
-#' sh <- list(study_ard = "output/ard/ard.rds")
-#' code <- tfl_report_program(r, shared = sh)
+#' code <- tfl_report_program(r)
 #' code[19:31]
 #' @keywords internal
 #' @export
@@ -1232,7 +1227,6 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   report$ard_object <- report$ard_object %||% "ard"
   report$ard_source <- report$ard_source %||% list(kind = "none")
   shared$report_setup <- shared$report_setup %||% FALSE
-  shared$study_ard <- shared$study_ard %||% "output/ard/ard.rds"
   ctx <- list(report = report, study = study, shared = shared, standards = standards,
               layout = layout)
   .with_code_context(switch(part,
@@ -1300,12 +1294,6 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                      .rp_context(attached, study_code, NULL, layout))
 }
 
-# a value of the ARD definition's study table, else `default`
-.rp_ard_study_value <- function(x, key, default) {
-  v <- x$study$value[match(key, x$study$key)]
-  if (length(v) && !is.na(v)) v else default
-}
-
 # The ARD section of study_setup.R (tfl_setup_program()): what every ARD
 # program uses -- library() of what the study's setup does not attach, the
 # study's own analysis functions, the company's statistics and formats
@@ -1336,8 +1324,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                    paste0(a$analysis_id, " (", a$label, ")"))
   c(.program_banner(
       paste("Program    :", file.path(lay[["programs_ard"]], .ard_program_name(output_id))),
-      paste0("Output     : ", output_id, " -> its rows of ",
-             .rp_ard_study_value(spec, "output", "output/ard/ard.rds")),
+      paste0("Output     : ", output_id, " -> ", .report_ard_file(output_id)),
       strwrap(paste(labels, collapse = ", "), width = 74,
               initial = "Analyses   : ", prefix = strrep(" ", 13)),
       .setup_generated(generator, date)),

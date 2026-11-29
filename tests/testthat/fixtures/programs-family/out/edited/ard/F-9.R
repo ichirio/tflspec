@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/F-9.R
-#  Output     : F-9 -> its rows of output/ard/ard.rds
+#  Output     : F-9 -> output/ard/report/F-9.rds
 #  Analyses   : BIGN (Subjects per group)
 #  Generated  : <masked>
 # ============================================================================
@@ -42,7 +42,7 @@ adsl_sub <- filter(adsl, SAFFL == "Y")
   tag_ard(report_id, "BIGN", population = "SAF")
 
 ard <- .ard_bign
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "6e3e1f0bba1283c2ba83b63d0721bd4d")
 

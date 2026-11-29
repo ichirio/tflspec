@@ -16,7 +16,7 @@ report_id <- "T-14-1-1S"
 
 # ---- data: this report's ARD -----------------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-14-1-1S.R)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
+ard <- readRDS(file.path(path_ard, "report/T-14-1-1S.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, analysis_id, population_id))
 if (!nrow(ard)) {

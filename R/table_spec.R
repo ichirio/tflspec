@@ -480,8 +480,9 @@
   out$value[k] <- tolower(out$value[k])
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   out <- out[!is.na(out$key) & nzchar(out$key), , drop = FALSE]
-  # the keys of an ARD spec sharing the workbook are the ARD spec's
-  out <- out[!out$key %in% .spec_kind_keys$ard, , drop = FALSE]
+  # the keys of an ARD spec sharing the workbook are the ARD spec's (and its
+  # retired `output`, which the ARD spec stops on)
+  out <- out[!out$key %in% c(.spec_kind_keys$ard, "output"), , drop = FALSE]
   bad <- setdiff(out$key, names(.ard_spec_study_keys))
   if (length(bad)) {
     .ard_stop(sprintf("The `study` sheet has %s %s; it reads: %s.",

@@ -903,15 +903,16 @@ rtf_footer:
           line, and a page with no heading prints nothing there.'
   - sheet: study
     description: 'What is one for the whole study: one row a key. Table / report keys:
-      rounding, output_path, program_dir. ARD keys: id, output, source. No output_id.'
+      rounding, output_path, program_dir. ARD keys: id, source. No output_id.'
     columns:
       - column: key
         description: 'The fact: rounding (r: round half to even; sas: round half away
           from zero; blank: options(rtfreporter.rounding)); output_path (the folder
           of the RTF files); program_dir (the folder of the programs, for {PROGRAM});
-          ARD: id (the subject key; default USUBJID), output (the study ARD''s file;
-          default output/ard/ard.rds), source (R files of the study''s own analysis
-          functions, relative to the study folder, | between them).'
+          ARD: id (the subject key; default USUBJID), source (R files of the study''s own
+          analysis functions, relative to the study folder, | between them). The ARD''s
+          place is fixed (output/ard/report/<id>.rds a report; a run collects them into
+          output/ard/ard.rds): a key `output` stops.'
         example: rounding
       - column: value
         description: Its value, as text.

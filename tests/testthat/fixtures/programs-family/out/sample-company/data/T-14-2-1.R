@@ -1,6 +1,6 @@
-# Example Pharma: this report's rows of output/ard/ard.rds for T-14-2-1 (programs/tfl/T-14-2-1.R)
+# Example Pharma: this report's rows of output/ard/report/T-14-2-1.rds for T-14-2-1 (programs/tfl/T-14-2-1.R)
 # this report's rows of the study ARD (made by programs/ard/T-14-2-1.R)
-ard <- readRDS("output/ard/ard.rds") |>
+ard <- readRDS("output/ard/report/T-14-2-1.rds") |>
   dplyr::filter(output_id == report_id) |>
   dplyr::select(-c(output_id, analysis_id, population_id))
 if (!nrow(ard)) {
