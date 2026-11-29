@@ -94,7 +94,7 @@ adtte_saf_ttskin <- adtte |>
 ard <- bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "980f3931fa06561ead34cf33e7844ad4")
+save_ard(ard, report_id, definition = "bfc71ecc2029df939e549d4a278e01b8")
 
 # the end of this run
 options(tflplanner.run = NULL)

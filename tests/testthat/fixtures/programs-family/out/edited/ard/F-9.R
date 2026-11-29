@@ -44,7 +44,7 @@ adsl_sub <- filter(adsl, SAFFL == "Y")
 ard <- .ard_bign
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "6e3e1f0bba1283c2ba83b63d0721bd4d")
+save_ard(ard, report_id, definition = "15a74869d89dc5f6dabe80c5391b93f9")
 
 # the end of this run
 options(tflplanner.run = NULL)

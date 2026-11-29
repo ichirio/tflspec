@@ -181,7 +181,7 @@ ard <- bind_items(
 )
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "0f943fd34ff3a9db8373cb3c0394cd20")
+save_ard(ard, report_id, definition = "a30a707faf9dea845964c12bf79f073d")
 
 # the end of this run
 options(tflplanner.run = NULL)

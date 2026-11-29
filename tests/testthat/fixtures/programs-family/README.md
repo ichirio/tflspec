@@ -72,6 +72,19 @@ frozen) say `spec_version: 2` since the old forms stop (canon 11-10
 is tflplanner's one source (#891): a change to it is a PR there, not a
 data-raw run.
 
+## The rounding: `force:`
+
+The study's rounding has one place since canon 1.33 (11-10 :368, :369):
+`spec/defaults.yml` `force: {content: [{plan_digits: {rounding: sas}}]}`.
+The `sample` and `sample-company` copies (study.yml, spec/defaults.yml)
+and the setup-family's study were moved to it by hand (study.yml's
+`settings: rounding` and the defaults' `plan_digits: {rounding: sas}` card
+taken out, `force:` added), and so was the study spec frozen in
+`in/sample.rds` and `in/sample-company.rds` (its `study$study$settings$rounding`
+and that defaults card taken out, `study$force` added; every other value
+checked identical when rewritten).  No program's text in
+`out/` changed.
+
 ## Changed on purpose since
 
 - 2026-11-28 (CANON-3): the ARD programs write a report's code lists as
@@ -96,3 +109,13 @@ data-raw run.
   in study_setup.R's common section, once).  All were written again by the
   generators; an ARD program's `definition = "<md5>"` is now the value the
   generator gives (masked in the comparison, as before).
+- 2026-11-29 (#954): the ARD fingerprint is the same on every platform
+  (R/fingerprint.R: no `print()`, UTF-8 bytes with `\n`, the C locale's
+  order, a function file's line ends as `\n`).  Every fingerprint changed
+  once, so the `definition = "<md5>"` line of each `out/*/ard/<id>.R` was
+  written again (48 files), from `tfl_ard_spec_hash()` of the file's own
+  inputs; no other byte changed.  The golden test no longer masks it.
+- 2026-11-30 (tflspec#1038 merged with next's #954): the
+  `definition = "<md5>"` line of 40 `out/*/ard/<id>.R` written again by the
+  generators (#1038's programs, #954's fingerprint); no other byte changed.
+  The comparison does not mask it (#954), whatever #1038's entry says.
