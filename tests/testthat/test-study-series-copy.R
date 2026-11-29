@@ -13,9 +13,9 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  # (the study.yml of the current form: the rounding is defaults.yml force:,
-  # canon 1.33; settings: rounding stops as an old form)
   writeLines(c("spec_version: 2", paste0("study_id: ", id)), file.path(st, "study.yml"))
+  # (the study's rounding is spec/defaults.yml `force:`, not study.yml `settings:`)
+  writeLines(tflspec:::.force_yaml("sas"), file.path(st, "spec", "defaults.yml"))
   st
 }
 
