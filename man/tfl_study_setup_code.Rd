@@ -74,7 +74,8 @@ spec of the sheets says it on its \code{study} sheet (key \code{adam_levels}).
 With option \code{tflspec.study_setup} set to \code{TRUE} (\link{tflspec_code_options})
 the ARD, listing and figure programs do not write them again: they start
 from the objects (\code{adsl <- adsl |> order_levels(...)}), and the ARD and
-report setups leave the rounding out.
+page sections of \code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}) leave the
+rounding out: it is set once, for every program.
 }
 \examples{
 st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))

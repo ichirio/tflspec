@@ -8,7 +8,7 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-source("programs/ard/ard_setup.R")
+source("programs/study_setup.R")
 
 report_id <- "T-14-3-1"
 
@@ -58,7 +58,7 @@ adae_saf <- adae |>
 ard <- bind_items(.ard_bign, .ard_teae)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "0df8ef40bd80dd17b6e4e60d31846ad4")
+save_ard(ard, report_id, definition = "b8d78e37d08055dd62bda3868a10f3f5")
 
 # the end of this run
 options(tflplanner.run = NULL)

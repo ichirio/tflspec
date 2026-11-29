@@ -83,3 +83,16 @@ data-raw run.
   `ard <- .ard_<id>`), then `save_ard(ard, report_id, definition = ...)`.
   `out/*/ard/<id>.R` were written again; only those last lines changed (the
   fingerprint kept as frozen: it is masked in the comparison).
+- 2026-11-29 (tflspec#1038): one study setup for the ARD and the report
+  programs.  `out/*/ard/ard_setup.R` is gone: what it held (the study's own
+  analysis functions, `tfl_stats`, `fmt_default`,
+  `options(tflspec.ard_sources)`) is the ARD section of
+  `out/<study>/study_setup.R`, new: `tfl_setup_program("study_setup")` with
+  the study's values in `in/<study>.rds` (its spec, the ARD definition,
+  `shared$setup`, the company's ARD catalogs, the attached packages).  Every
+  program sources `programs/study_setup.R` instead of `ard_setup.R` or
+  `report_setup.R`; the report programs (`out/*/tfl/<id>.R`) and the data
+  parts (`out/*/data/<id>.R`) no longer hold the study's setup code (it is
+  in study_setup.R's common section, once).  All were written again by the
+  generators; an ARD program's `definition = "<md5>"` is now the value the
+  generator gives (masked in the comparison, as before).
