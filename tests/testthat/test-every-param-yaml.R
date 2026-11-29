@@ -42,7 +42,8 @@ ep_reports <- list(
 # name, value) each, for it and for the case with it absent
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
-  tflspec_listing.by_heading = list(list("content", "by", "AESEV"))
+  tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
+  tflspec_listing_summary.analysis_ids = list(list("analysis", "param_var", "PARCAT1"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
