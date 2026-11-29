@@ -252,8 +252,10 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    topic, the decision, where it came from).  Change nothing already
    there.
 5. **Write the skeleton** of each report as `ai/spec/outputs/<id>.yml`
-   (UTF-8), the forms of the instructions exactly:
-   - `id`, `kind`, `label`, `population`, `extends: [defaults]`;
+   (UTF-8), the forms of the instructions exactly (only the keys they
+   name: any other key stops the read):
+   - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
+     `extends: [defaults]`;
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits
@@ -316,7 +318,7 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      leaves the study's blank.  An assumption, `item: stub heading`,
      `from: shell`;
    - {{titles_rule}}
-   - the **footnotes**, from the shell: {{footnotes_at}}
+   - the **footnotes**, from the shell: {{shell_footnotes}}
      A footnote that states what a decision replaced (the shell's old
      rule, after the person chose the SAP's) is written to the decision,
      with an assumption `from: D<n>`; never left saying the old rule;
