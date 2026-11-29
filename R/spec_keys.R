@@ -36,7 +36,7 @@
                     "created", "updated", "tflplanner")),
     part("settings", c("output_path", "program_dir", "program", "file", "style", "adam_levels",
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
-                       "formats", "params")),
+                       "formats", "format_sets", "params")),
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
                  "shell_footnotes", "shell_code")),
     part("keys", c("id", "output", "source", "study_id")),
