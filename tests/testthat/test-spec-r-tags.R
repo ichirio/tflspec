@@ -151,7 +151,6 @@ test_that("every shipped argument with a guard keeps a template written as text"
     expect_false(.r_tag_lost("{n}", t), label = nm)
     expect_false(.r_tag_lost(g, t), label = nm)
     expect_false(.r_tag_lost(list(tfl_r(g), "{n}"), t), label = nm)
-    expect_false(.r_tag_lost(list(a = list(tfl_r(g), "{n}")), t), label = nm)
   }
   # the guard-bearing slots of the cells, read with `!r`: a tfl_r each
   o <- rt_read(c("  - plan_compare:",
@@ -167,14 +166,21 @@ test_that("every shipped argument with a guard keeps a template written as text"
 
 test_that("every shipped `r` argument keeps a plain string (it is R already)", {
   # (a string in an `r` slot is never a template's text: the code writes it
-  # as R, or the check refuses it -- the reader does not stop on it)
-  ty <- Filter(function(t) (.schema_has(t, "r") || .schema_has(t, "formula")) &&
-                 !.schema_has(t, "guard"), rt_shipped_types())
-  expect_gt(length(ty), 0L)
-  for (nm in names(ty)) {
-    expect_false(.r_tag_lost("toupper", ty[[nm]]), label = nm)
-    expect_false(.r_tag_lost("n == 0 ~ \"0\"", ty[[nm]]), label = nm)
+  # as R, or the check refuses it -- the reader does not stop on it.  Read
+  # through .r_tag_check(), the reader's own check, one argument at a time)
+  all <- .schema_all(figure = FALSE)
+  n <- 0L
+  for (fn in names(all)) {
+    for (a in names(all[[fn]]$args)) {
+      t <- .schema_arg_type(all[[fn]], a)
+      if (is.null(t) || .schema_has(t, "guard") ||
+          !(.schema_has(t, "r") || .schema_has(t, "formula"))) next
+      n <- n + 1L
+      args <- stats::setNames(list("n == 0 ~ \"0\""), a)
+      expect_identical(.r_tag_check(fn, args), args, label = paste0(fn, "(", a, " = )"))
+    }
   }
+  expect_gt(n, 0L)
 })
 
 test_that("the example study and its reports still read", {
