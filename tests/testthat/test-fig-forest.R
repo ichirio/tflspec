@@ -131,7 +131,7 @@ test_that("text_column: its columns, a panel at the right; not with one below", 
 test_that("the forest analyses code and the KM template code never compare data with a blank", {
   # (study$adam holds a blank as NA: is.na() is the only form that is not warned about)
   an <- tfl_fig_forest_analyses("ADTTE", "OS", "FASFL", "TRT01P", c("SEX", "AGEGR1"))$analyses
-  km <- tfl_template_expand("km_survival", list(by = "TRT01A"))
+  km <- tfl_template_expand("km", km_survival_args(by = "TRT01A"))
   code <- c(an$code, .fig_steps_code(km$data$steps)$code,
             vapply(km$data$steps, function(s) as.character(s$expr %||% ""), ""))
   expect_false(any(grepl("(==|!=) *\"\"", code)))

@@ -39,11 +39,11 @@ test_that("expanded: one level, sorted by the code list's first group, the ARD's
                "Total column.*\"any\"")
   t <- tfl_template_expand("ae_pt_freq", list(population = "SAF", min_pct_in = "total"))
   expect_identical(ptf_arg(t, "plan_sort", "keys")[2L], "-n[Total]")
-  # ae_soc_pt: "total" with the Total column; without it, a stop
-  h <- tfl_template_expand("ae_soc_pt", list(population = "SAF", min_pct = 5,
+  # hierarchical: "total" with the Total column; without it, a stop
+  h <- tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", min_pct = 5,
                                              min_pct_in = "total", total = TRUE))
   expect_identical(as.character(h$ard$analyses[[1L]]$post), "keep_min_pct(5, \"total\")")
-  expect_error(tfl_template_expand("ae_soc_pt", list(population = "SAF", min_pct = 5,
+  expect_error(tfl_template_expand("hierarchical", ae_soc_args(population = "SAF", min_pct = 5,
                                                      min_pct_in = "total")),
                "total = TRUE")
   s <- tfl_template_expand("ae_pt_freq", list(population = "SAF", sort_by = "Control"),
