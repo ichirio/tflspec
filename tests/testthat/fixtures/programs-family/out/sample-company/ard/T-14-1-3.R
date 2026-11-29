@@ -48,7 +48,7 @@ adsl_saf <- adsl |>
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 bind_items(.ard_bign, .ard_cat) |>
-  save_ard(report_id, definition = "81c812f3eecc357fc1811067a44c7314")
+  save_ard(report_id, definition = "ec8b80458bc072e32c68636e0e1c7c13")
 
 # the end of this run
 options(tflplanner.run = NULL)

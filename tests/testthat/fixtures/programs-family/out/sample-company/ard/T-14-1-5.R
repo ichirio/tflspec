@@ -171,7 +171,7 @@ adsl_enr <- adsl_sub |>
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 bind_items(.ard_bign, .ard_race, .ard_asiansub, .ard_cont, .ard_cat) |>
-  save_ard(report_id, definition = "cc8fdabb43d17e289419b07114ae0898")
+  save_ard(report_id, definition = "f54340c7969258e84a0c3745daf31f13")
 
 # the end of this run
 options(tflplanner.run = NULL)
