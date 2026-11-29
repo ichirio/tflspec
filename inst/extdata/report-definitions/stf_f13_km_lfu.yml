@@ -1,5 +1,5 @@
-# FDA STF Figure 13 as a report definition: the report type km_cumulative
-# (the cumulative percentage, 1 - S(t), with CI bars, the number at risk
+# FDA STF Figure 13 as a report definition: the template km written as
+# the cumulative percentage (1 - S(t), with CI bars, the number at risk
 # and the log-rank p-value) on ADTTE's TTLFU (the time to the last
 # follow-up).
 # It follows the shape of a figure in FDA's Standard Safety Tables and
@@ -21,9 +21,17 @@ data:
     - {step: join, dataset: ADSL, where: SAFFL == "Y", by: USUBJID, how: semi}
     - {step: param, value: TTLFU}
 template:
-  name: km_cumulative
+  name: km
   args:
     by: TRT01A
     time_unit: weeks
     x_label: Time (Weeks)
     y_label: Cumulative Percentage of Subjects Lost to Follow-Up
+    y_type: risk
+    y_percent: true
+    ci: bars
+    risk_table: true
+    median_line: false
+    pvalue: true
+    censor_marks: false
+    legend: bottom

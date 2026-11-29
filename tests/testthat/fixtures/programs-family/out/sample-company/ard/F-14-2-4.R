@@ -91,10 +91,10 @@ adtte_saf_ttskin <- adtte |>
   relevel_ard(TRT01A = cl_trt01a, AGEGR1 = cl_agegr1) |>
   tag_ard(report_id, "HR_AGEGR1", population = "SAF")
 
+ard <- bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1)
 # the report's rows of the study ARD, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1) |>
-  save_ard(report_id, definition = "0417906f1135d50d22fcfcd8e26cc00d")
+save_ard(ard, report_id, definition = "0417906f1135d50d22fcfcd8e26cc00d")
 
 # the end of this run
 options(tflplanner.run = NULL)

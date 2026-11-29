@@ -1157,12 +1157,13 @@
 # ---- the program ---------------------------------------------------------
 
 # The analyses `a`: their data, their analysis sets, one statement each
-# (`.ard_<id> <- call |> format |> tag_ard()`), bound into `ard`.  `levels`:
-# each report's code lists (.codelist_levels_by()).  One report's program
-# starts with `output_id <- "..."`; the study's has a part a report, each
-# report's ARD into `ards`.
-# `save`: one report's ARD saved (save_ard()) instead of made `ard`: its
-# arguments after output_id (`args`, a named list of R), and a comment above.
+# (`.ard_<id> <- call |> format |> tag_ard()`), bound into `ard`, the
+# report's ARD: only the object named `ard` joins the study ARD (canon
+# 11-29).  `levels`: each report's code lists (.codelist_levels_by()).  One
+# report's program starts with `output_id <- "..."`; the study's has a part a
+# report, each report's `ard` into `ards`.
+# `save`: one report's `ard` then saved (save_ard()): its arguments after
+# output_id (`args`, a named list of R), and a comment above.
 .ard_body_lines <- function(x, a, levels = NULL, save = NULL) {
   subj <- .study_value(x, "id", "USUBJID")
   # (an item's condition rows and calls, from their sheets; an item's
@@ -1437,9 +1438,12 @@
       code <- c(code, if (j > 1L || several) "", pre, lines,
                 .item_per_level_lines(r, ard_names[j]))
     }
-    # (one analysis: its ARD as it is; a model or a value is not an ARD's)
+    # the report's ARD is the object named `ard` (canon 11-29), the one
+    # thing that joins the study ARD: the items that make an ARD bound into
+    # it (one: its ARD as it is; a model or a value makes none)
     is_ard <- vapply(top, function(i) .item_type(a[i, ]) == "ard", TRUE)
     bind <- ard_names[is_ard]
+    if (!length(bind)) .no_report_ard_stop(o, a$analysis_id[top])
     bound <- if (length(bind) == 1L) bind else
       .cl("bind_items", as.list(bind))
     if (several) {
@@ -1454,14 +1458,15 @@
       one_note <- auto_note
       one_dn <- dn
     }
-    code <- c(code, "", if (several) {
-      .pipe_code("ards[[report_id]]", bound)
+    # (an item named `ard` is it already)
+    last <- c(if (!identical(bound, "ard")) .pipe_code("ard", bound), if (several) {
+      "ards[[report_id]] <- ard"
     } else if (length(save)) {
       # the report's ARD into the study's
       c(if (!is.null(save$comment)) save$comment,
-        .pipe_code(NULL, bound, list(.cl("save_ard", c(
-          list("report_id"), save$args)))))
-    } else .pipe_code("ard", bound))
+        .lay(.cl("save_ard", c(list("ard", "report_id"), save$args))))
+    })
+    if (length(last)) code <- c(code, "", last)
   }
   # bind_items(), not cards::bind_ard(): bind_ard() does not count output_id
   # / analysis_id as part of a row's key, so the same statistic in two
@@ -2120,8 +2125,9 @@
   make.unique(c(avoid, make.names(tolower(id))), sep = "_")[length(avoid) + 1L]
 }
 
-# An item's type: "ard" (the default), "model" or "value"; only an ARD is
-# bound into the report's (bind_items())
+# An item's type, what it makes: "ard" (the default), "model" or "value".
+# The program binds the items that make an ARD into the object `ard`, and
+# that object, by its name, is what joins the study ARD (canon 11-29)
 .item_type <- function(r) {
   t <- .item_cell(r, "type")
   if (is.na(t)) "ard" else t
