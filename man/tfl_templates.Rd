@@ -16,7 +16,7 @@ A data frame.  Without \code{source}, one row a template: \code{name},
 \code{kind}, \code{layout}, \code{params} (its parameters, comma-separated),
 \code{package} (the package that registered it: tflspec, or a company's,
 \code{\link[=tfl_template]{tfl_template()}}), \code{call} (the function its program calls, the A use),
-\code{from}, \code{label}, \code{ai} and \code{aliases} (its catalog aliases,
+\code{label}, \code{ai} and \code{aliases} (its catalog aliases,
 comma-separated, or \code{NA}).  With \code{source}, one row an item: \code{source},
 \code{item} (its number there), \code{title}, \code{alias}, \code{template} (the template
 that writes it, \code{NA} when none does yet), \code{status} (\code{"same"}: the
