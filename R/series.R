@@ -1,9 +1,9 @@
 # Series: versioned folders of template SPECs (tflspec_v1, acme_v1, ...).
 #
 #   <series>/series.yml            name, label, released, needs, fixes, values,
-#                                  descriptions (a value key's meaning, for a screen)
+#                                  descriptions (a value key's meaning, for a screen),
+#                                  styles (its named page sets, each complete)
 #   <series>/templates/<name>.yml  the templates (`!series K` reads values:)
-#   <series>/styles/<name>.yml
 #
 # These folders are the sources.  A study copies the series.yml and the
 # templates its reports use into <study>/spec/series/<series>/ (R/study_templates.R,
@@ -52,8 +52,11 @@
 #' `acme_v1`, ...): `series.yml` (`name`, `label`, `released`, `needs`,
 #' `fixes`, the values its templates read with `!series K` under `values:`,
 #' and, optionally, what each value means under `descriptions:` (a value's
-#' key and one line of English, for a screen that shows the values),
-#' `templates/<name>.yml` and `styles/<name>.yml`.  A report SPEC
+#' key and one line of English, for a screen that shows the values), and
+#' its named page sets under `styles:` (each complete, `<name>: {page:
+#' ...}`; a study picks one by name, after its own `spec/defaults.yml`
+#' `styles:` and before the built-in ones, and may not take a built-in
+#' one's name) -- and `templates/<name>.yml`.  A report SPEC
 #' names a template as `template: name: tflspec_v1/tflspec_summary`.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A
@@ -84,7 +87,8 @@
 #'   it).  `tfl_series_read()`: a list of class `tfl_series` -- `name`,
 #'   `label`, `released`, `needs`, `fixes`, `values` (a named list),
 #'   `descriptions` (a named character vector, a value's key to its meaning;
-#'   empty if the series has none), `path`
+#'   empty if the series has none), `styles` (its page sets by name, each
+#'   the set's page; empty if it has none), `path`
 #'   (the series's folder) and `file` (its `series.yml`).
 #' @seealso [tfl_series_list()], [tfl_copy_templates()]
 #' @examples
@@ -159,12 +163,31 @@ tfl_series_read <- function(series, dir = NULL) {
          "one text a key of values:.", call. = FALSE)
   }
   docs <- if (length(docs)) unlist(docs) else stats::setNames(character(), character())
+  styles <- .series_styles_read(y$styles, series, file, fn)
   structure(list(name = series, label = y$label, released = y$released, needs = y$needs,
                  fixes = y$fixes %||% list(), values = if (length(values)) values else list(),
-                 descriptions = docs,
+                 descriptions = docs, styles = styles,
                  path = normalizePath(path, winslash = "/", mustWork = TRUE),
                  file = normalizePath(file, winslash = "/", mustWork = TRUE)),
             class = "tfl_series")
+}
+
+# A series.yml's `styles:` (`st`): its named page sets, each complete
+# (`<name>: {page: {...}}`, .page_set_read()), by name; none may take a
+# built-in one's name (canon 11-29, the page sets row)
+.series_styles_read <- function(st, series, file, fn) {
+  if (is.null(st) || !length(st)) return(list())
+  if (!.series_is_map(st)) {
+    stop(fn, ": series \"", series, "\": styles: is a map of the named page sets ",
+         "({<name>: {page: ...}}).", call. = FALSE)
+  }
+  reserved <- intersect(names(st), .tpl_style_builtin_names)
+  if (length(reserved)) {
+    stop(fn, ": ", file, ": styles: ", .page_builtin_note(reserved[1L]), call. = FALSE)
+  }
+  stats::setNames(lapply(names(st), function(n) {
+    .page_set_read(st[[n]], sprintf("%s: styles: %s", file, n))
+  }), names(st))
 }
 
 # A series.yml's values: hold no `!study` (the series is the study's fallback).

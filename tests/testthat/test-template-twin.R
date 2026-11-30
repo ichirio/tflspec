@@ -26,7 +26,8 @@ twin_study <- function(d, defaults, style = TRUE) {
   tfl_ai_study_init(d, adam = "adam", study_id = "TWIN-1")
   dl <- readLines(defaults)
   if (!any(grepl("normalize_ard", dl, fixed = TRUE))) {
-    dl <- append(dl, "  - normalize_ard: {}", after = match("content:", dl))
+    # (first of the content step's default cards)
+    dl <- append(dl, "    - normalize_ard: {}", after = match("content:", dl) + 1L)
   }
   # (the study's rounding, as tfl_ai_study_init() forces it, where the
   # defaults given say none)

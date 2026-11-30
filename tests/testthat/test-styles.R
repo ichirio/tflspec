@@ -23,7 +23,7 @@ test_that("a style: the report picks it, its content and page over the defaults,
   r0 <- tfl_resolve_output(st_report(), s)
   expect_identical(r0$content[[match("plan_style", vapply(r0$content, `[[`, "", "fn"))]]$from, "defaults")
   o$style <- "tight"
-  expect_error(tfl_resolve_output(o, s), "no style 'tight'")
+  expect_error(tfl_resolve_output(o, s), "no set 'tight'")
   # written into defaults.yml and read back
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec"))
@@ -117,6 +117,22 @@ test_that("titles_at / footnotes_at stop (canon :433); titles and footnotes prin
     expect_error(tfl_yaml_from_sheets(list(study = list(settings = stats::setNames(list("header"), k))),
                                       file.path(d, "out")), k, class = "tflspec_spec_form")
   }
+})
+
+test_that("a set's content reaches a listing by an allow-list (a listing's own verbs), a figure none", {
+  cont <- tflspec:::.tpl_style_builtin_set("stf_t02")$content
+  fns <- vapply(cont, `[[`, "", "fn")
+  # (stf_t02's content is a table's look: column headers, widths, cell styles)
+  expect_true(any(c("plan_col_header", "plan_columns", "plan_cell_style") %in% fns))
+  lst <- vapply(tflspec:::.content_for_kind(cont, "listing"), `[[`, "", "fn")
+  expect_false(any(c("plan_cell_style", "plan_col_header", "plan_columns", "plan_style") %in% lst))
+  expect_true(all(lst %in% tflspec:::.ai_listing_functions))
+  items <- list(tfl_item("plan_paginate_rows", list(max_rows = 9L)), tfl_item("plan_blanks", list(where = "records")),
+                tfl_item("plan_columns", list(widths = list(a = 1))), tfl_item("plan_stub", list(name = "x")))
+  expect_identical(vapply(tflspec:::.content_for_kind(items, "listing"), `[[`, "", "fn"),
+                   c("plan_paginate_rows", "plan_blanks"))
+  expect_length(tflspec:::.content_for_kind(items, "figure"), 0L)
+  expect_identical(tflspec:::.content_for_kind(items, "table"), items)
 })
 
 test_that("tfl_styles() lists the built-in sets and the study's, and marks the default", {
