@@ -25,8 +25,8 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
 \item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard()} (its rows into the
-study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)} (\code{ard}'s rows into
+the study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
 \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
