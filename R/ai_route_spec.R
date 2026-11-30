@@ -45,7 +45,7 @@
 .ai_spec_settings <- function(study_dir) {
   s <- .ai_spec_defaults
   for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
-    y <- if (file.exists(f)) tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+    y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
     if (is.list(y) && identical(basename(f), "defaults.yml")) {
       # (its keys as the study's read stops on them: `ai:` among them)
       .spec_keys_raise(.defaults_yml_key_problems(y))
@@ -474,7 +474,7 @@ tfl_ai_decisions_write <- function(study_dir, x) {
 .ai_draft_blocks_restore <- function(study_dir, blocks) {
   area <- file.path(study_dir, "ai", "spec", "outputs")
   af <- file.path(study_dir, "spec", "_assumptions.yml")
-  asm <- if (file.exists(af)) tryCatch(yaml::read_yaml(af), error = function(e) NULL)
+  asm <- if (file.exists(af)) tryCatch(.yaml_read(af), error = function(e) NULL)
   if (!is.list(asm)) asm <- list()
   for (id in names(blocks)) {
     f <- file.path(area, paste0(id, ".yml"))
@@ -593,7 +593,7 @@ tfl_ai_confirm <- function(study_dir, where = c("both", "drafts", "adopted")) {
 # writes the chat's language there
 .ai_study_yml_set <- function(study_dir, key, value) {
   f <- file.path(study_dir, "study.yml")
-  y <- if (file.exists(f)) yaml::read_yaml(f) else list()
+  y <- if (file.exists(f)) .yaml_read(f) else list()
   if (!is.list(y)) y <- list()
   if (!is.list(y$ai)) y$ai <- list()
   if (identical(y$ai[[key]], value)) return(invisible(f))

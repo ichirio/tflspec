@@ -335,7 +335,7 @@ tfl_read_output <- function(path) {
 
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
-  txt <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  txt <- paste(.read_utf8(path), collapse = "\n")
   yaml::yaml.load(.yaml_flow_tags(txt), handlers = handlers)
 }
 

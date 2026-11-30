@@ -53,7 +53,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   get_file <- function(rel) {
     if (is.null(files[[rel]])) {
       f <- file.path(if (identical(rel, "study.yml")) dir else spec, rel)
-      y <- if (file.exists(f)) yaml::read_yaml(f, handlers = .yaml_handlers()) %||% list() else list()
+      y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) %||% list() else list()
       # (`y0`: the file as read, for the check before writing)
       files[[rel]] <<- list(path = f, y = y, y0 = y)
     }
