@@ -44,14 +44,28 @@ test_that("study.yml series_settings: stops in both readers, as an old form of i
   expect_identical(e$problems$form, "series_settings")
 })
 
-test_that("defaults.yml page: stops as an old form", {
+test_that("defaults.yml page: of the page's own keys stops as an old form, told from the step's block by its shape", {
   d <- withr::local_tempdir()
   write_study_yml(d, "study_id: S-1")
   dir.create(file.path(d, "spec"))
-  writeLines(c("page:", "  header:", "    1: {left: X}"), file.path(d, "spec", "defaults.yml"))
+  f <- file.path(d, "spec", "defaults.yml")
+  writeLines(c("page:", "  header:", "    1: {left: X}"), f)
   e <- tryCatch(tfl_read_study_spec(d), error = function(e) e)
-  expect_s3_class(e, "tflspec_old_form")
-  expect_identical(e$form, "defaults_page")
+  expect_s3_class(e, c("tflspec_spec_keys", "tflspec_spec_form"))
+  expect_identical(e$problems$form, "defaults_page")
+  expect_match(conditionMessage(e), "page: defaults:", fixed = TRUE)
+  # (the page step's block: the study's page, `defaults:`)
+  writeLines(c("page:", "  defaults:", "    header:", "      first:", "        '1': {left: X}"), f)
+  expect_identical(tfl_read_study_spec(d)$defaults$page$header$first[["1"]]$left, "X")
+})
+
+test_that("the old forms of defaults.yml are rows of the table, each with its canon line", {
+  f <- tflspec:::.old_forms()
+  ids <- c("defaults_styles", "defaults_content", "defaults_data", "defaults_ai", "defaults_analysis",
+           "options_name", "options_rounding", "defaults_page", "defaults_styles_data",
+           "defaults_page_styles")
+  expect_true(all(ids %in% f$id))
+  expect_true(all(nzchar(f$instead[f$id %in% ids])))
 })
 
 test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon :378)", {

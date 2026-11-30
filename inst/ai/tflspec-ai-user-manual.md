@@ -53,8 +53,10 @@ differ, trust the package, not this file, and fetch the matching copy with
    spec**, and the main path; §6 shows a table's file key by key.
 5. **`id` (`output_id`) is the key.**  A report file says only what
    differs from what it extends (`extends: [defaults]`): the study's
-   `spec/defaults.yml` holds the items every table shares and the study's
-   page configurations (`styles:`: the page, a report picks one with `style:`).
+   `spec/defaults.yml` holds the items every table shares (`content:
+   defaults:`) and the study's page sets (`styles:`: complete pages, a
+   report picks one with `style:`; `page: defaults:`, what the study
+   changes over every set).
 6. **Write values as YAML**: a list `[TRT01A, SEX]`, a map
    `{AGE: Age (years)}`, a number, `true` / `false`; a cell template is
    always quoted (`"{n} ({p:.1f%})"`); `!r` marks R code and only where the
@@ -258,7 +260,7 @@ generated ARD, listing and figure programs always read `study$adam`;
 report's own levels and labels written as values still work;
 `adam_levels_file`, `adam_levels_applied`: the file the levels were read
 from and when, tflplanner's record; `style`: the study's default page
-configuration, a `styles:` name; `treatment`: the arm variable a
+set, a `styles:` name (the study's, its series', a built-in one); `treatment`: the arm variable a
 template's `by` and `group` take; `sd_missing`: what a Mean (SD) cell
 prints for a group with no SD; `formats`, `params`: the study's formats
 and parameters, for the templates that read them; and a `settings.<name>`
@@ -308,7 +310,7 @@ sections follow this order.
 | `page` | the document: `titles`, `footnotes`, `header`, `footer` (maps by line number: `'1': {center: Table 14.1.1}`), `tokens`, and rtfreporter's calls by name (`rtf_page: {orientation: landscape}`, `rtf_tables: {auto_section: true}`, `rtf_document: {watermark: DRAFT}`); where a table's page names print is better said in its content, `plan_paginate_group: {heading_at: section}` -- a page's `rtf_tables: {auto_section: }` given wins |
 | `template` | a template SPEC, `{name: km, args: {...}}` (`tfl_templates()`; a catalog alias runs its template as itself, `{name: stf_t14_ae_soc_pt}`, and a report keeps the name it was written with -- `tfl_templates(source = "FDA STF IG v2")` / `"PhUSE CSS"` / `"CDISC ARS"` lists a collection's every item with its alias and template; FDA STF Figures 1, 4, 13: `km` with `y_type: risk, y_percent: true, ci: bars, censor_marks: false, legend: bottom`, its data step in `data:` steps, samples in `extdata/report-definitions/`); a figure designer's preset is a name (`km_simple` ...), the designer's `plot`, `plots`, `compose` its old form (§7).  A series template, `{name: tflspec_v1/demog, analysis: {...}}`, is read from the study's own copy only: `tfl_copy_templates(<study>)` copies the series and the templates the reports name into `spec/series/<series>/` (a report on a template not copied stops, naming the call); the study changes a template in its copy, and a series value in the copy's `series.yml` `values:` (`tfl_series_values_set()`) |
 | `figure` | a figure report's content as one function of tflspec, `{name: forest_hr, args: {comparison: Drug X}}` -- `name` one of `km_curves`, `forest_hr` (`tfl_figure_fn()`), `args` the function's `params` (and, for `km_curves`, the model's `by`, `time`, `censor`); `tfl_content_code(report)` writes the call, `ard` its ARD.  A figure with `figure:` has no `content:`.  `tfl_template_to_spec()` writes it for a series figure template |
-| `style` | the page configuration it uses, by name (`defaults.yml` `styles:`) |
+| `style` | the page configuration it uses, by name (`defaults.yml` `styles:`, the series' `styles:`, a built-in one), and the sets of that name of the content and data steps (`content: styles:`, `data: styles:`), if any |
 | `note` | a note for people; no program reads it |
 | `ai` | an AI draft's `assumptions` and `confirm` (§9.1); no other key inside |
 | `plot`, `plots`, `compose`, `ggplot2_version` (a figure) | the figure's settings, its plots and how they are composed, the ggplot2 version its code is for (§7) |
@@ -341,14 +343,27 @@ a function only the report has goes after them.  A template's `page:`
 holds the page's defaults; the report's `page:` changes only the lines
 (by number), cells and call arguments it writes (`tfl_page_origins()`
 says which layer gave each field).  `defaults.yml` holds the
-study-wide content and the page configurations
-(`styles:`, a style set each: the page's settings and the fixed lines of the
-header, footer, titles and footnotes in the blocks `first` and `last`; a
-report's own lines print between them; `tfl_styles()` lists the sets and the
-built-in `tfl_standard` and `tfl_small`, a study set may not take their names);
-the study's tokens are `study.yml`'s `tokens:`.  There is no page layer of
-files: a `page:` in `defaults.yml`, or `extends: {page: ...}`, stops.  There
-are no pattern files: a `spec/patterns/` file stops the read.
+whole study's keys first (`codelists`, `adam_meta`, `figure_style`,
+`options`, `force`, `ard_statistics`), then the page sets (`styles:`, each
+complete: the page's settings and the fixed lines of the header, footer,
+titles and footnotes in the blocks `first` and `last`, a report's own lines
+printing between them), then a block a step: `data:` and `content:`, each
+with `defaults:` (what every report starts from: the study-wide content)
+and `styles:` (named sets, each only what differs from that step's
+`defaults:`), and `page:`, only `defaults:` (what the study changes over
+every page set: a footer line, a header line).  A report's page is the set
+its `style:` picks (else `settings: style`), the study's `page:
+defaults:`, the template's, its own, then force; its content the step's
+default, the content set of that name, the template, the report, then
+force (a set's content reaches every report kind its functions fit,
+listings too).  A name is the study's set, else its series' (the copy's
+`series.yml` `styles:`), else a built-in one: `tfl_styles()` lists them,
+`tfl_standard`, `tfl_small` and `stf_t02` among them; a study or series set
+may not take a built-in name (copy it and save it under your own).  The
+study's tokens are `study.yml`'s `tokens:`.  An old top-level `content:`
+(the cards), a `page:` that holds the page's keys or `styles:`, a
+`content:` part in a page set, or `extends: {page: ...}` stops.  There are
+no pattern files: a `spec/patterns/` file stops the read.
 
 **The rounding** is the study's force, `defaults.yml` `force:`: every
 report uses it, whatever a layer or the report says.  It is `sas` or `r`:
@@ -360,8 +375,8 @@ force:
         rounding: sas
 ```
 
-It is written nowhere else.  A `plan_digits: {rounding: }` card in a
-`content:` of `defaults.yml` stops; a report's own `plan_digits(rounding
+It is written nowhere else.  A `plan_digits: {rounding: }` card in
+`defaults.yml`'s `content:` (its `defaults:` or a set) stops; a report's own `plan_digits(rounding
 = )` of another value is warned of and takes the forced one.
 
 ---

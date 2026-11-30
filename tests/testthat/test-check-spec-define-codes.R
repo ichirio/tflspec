@@ -17,7 +17,7 @@ dc_study <- function(codelists = NULL, meta = TRUE, study_lists = NULL, env = pa
       "  external:",
       "    - {codelist: MEDDRA, dictionary: MedDRA, version: '26.0'}"),
     study_lists)
-  writeLines(if (length(defaults)) defaults else "content: []", file.path(d, "spec", "defaults.yml"))
+  writeLines(if (length(defaults)) defaults else "content: {defaults: []}", file.path(d, "spec", "defaults.yml"))
   writeLines(c("id: T-CL", "kind: table", "extends: none",
                if (length(codelists)) c("codelists:", paste0("  ", codelists)),
                "content: []"),
