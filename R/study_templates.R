@@ -69,7 +69,7 @@
 .copied_read <- function(root, series) {
   f <- .copied_path(root, series)
   if (!file.exists(f)) return(list())
-  y <- yaml::read_yaml(f)
+  y <- .yaml_read(f)
   if (is.null(y) || !length(y)) list() else y
 }
 
@@ -80,7 +80,7 @@
   con <- file(f, open = "wb")
   on.exit(close(con), add = TRUE)
   writeLines(c("# copied.yml: written by tflspec (tfl_copy_templates(), tfl_recopy_templates());",
-               "# do not edit by hand.", sub("\n$", "", body)), con, sep = "\n")
+               "# do not edit by hand.", sub("\n$", "", enc2utf8(body))), con, sep = "\n", useBytes = TRUE)
   invisible(f)
 }
 
@@ -574,7 +574,7 @@ tfl_series_values_set <- function(study_dir, series, values) {
   lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
   lines <- .values_block_set(lines, values)
   con <- file(f, open = "wb")
-  writeLines(enc2utf8(lines), con, sep = if (crlf) "\r\n" else "\n")
+  writeLines(enc2utf8(lines), con, sep = if (crlf) "\r\n" else "\n", useBytes = TRUE)
   close(con)
   .series_read_at(dirname(f), series, fn)
   invisible(f)

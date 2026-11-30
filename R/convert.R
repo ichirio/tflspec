@@ -64,7 +64,7 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
     figures = lapply(src$figs, .conv_read_fig),
     # (with its folder: the settings the study's series declare are known)
     study = if (!is.null(src$study)) {
-      structure(yaml::read_yaml(src$study), study_dir = normalizePath(dirname(src$study), "/"))
+      structure(.yaml_read(src$study), study_dir = normalizePath(dirname(src$study), "/"))
     } else list())
   tfl_yaml_from_sheets(sheets, to, content_fn = content_fn, overwrite = overwrite,
                        figures = figures)
@@ -354,7 +354,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (!"study_codelists" %in% names(sheets)) {
     old <- file.path(to, "spec", "defaults.yml")
     scl <- if (file.exists(old)) {
-      tryCatch(yaml::read_yaml(old, handlers = .yaml_handlers())$codelists, error = function(e) NULL)
+      tryCatch(.yaml_read(old, handlers = .yaml_handlers())$codelists, error = function(e) NULL)
     }
     named <- if (!is.null(sp$codelists) && !is.null(sp$codelists[["list"]])) {
       lc <- trimws(as.character(sp$codelists[["list"]]))
@@ -485,7 +485,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # as data frames of text
 .conv_read_ard <- function(path) {
   if (grepl("[.]json$", path, ignore.case = TRUE)) {
-    j <- yaml::read_yaml(path)
+    j <- .yaml_read(path)
     out <- lapply(names(.ard_spec_sheets), function(s) {
       d <- j[[s]]
       cols <- .ard_spec_sheets[[s]]
@@ -1274,7 +1274,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # An old figure design (spec/figures/<id>.yml) read as the designer wrote and
 # read it (tfl_read_fig_design()): YAML 1.1, so its yes / no are TRUE / FALSE
 # (x_log: yes, na.rm: yes), unlike the new spec's reader
-.conv_read_fig <- function(path) yaml::read_yaml(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
+.conv_read_fig <- function(path) .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
 
 # the data frames of a list of sheets with their text's CRLF / CR as LF
 .conv_lf_sheets <- function(x) {
