@@ -63,9 +63,12 @@ test_that("the settings: the package's, under study.yml's ai: keys; the language
   expect_identical(s2$language, "ja")
   expect_identical(s2$max_rounds, 2L)
   expect_identical(s2$carry, "all")
-  # the study standard says where the footnotes go; study.yml wins over it
+  # the AI kit's settings have one place, study.yml: a defaults.yml `ai:` stops (an old form)
   dir.create(file.path(d, "spec"))
   writeLines(c("ai:", "  shell_footnotes: table"), file.path(d, "spec", "defaults.yml"))
+  expect_error(tflspec:::.ai_spec_settings(d), "study.yml `ai:`", class = "tflspec_spec_keys")
+  unlink(file.path(d, "spec", "defaults.yml"))
+  write_study_yml(d, c("study_id: X", "ai:", "  shell_footnotes: table"))
   expect_identical(tflspec:::.ai_spec_settings(d)$shell_footnotes, "table")
   expect_match(tflspec:::.ai_footnotes_text("table"), "page: footnotes", fixed = TRUE)
   expect_match(tflspec:::.ai_footnotes_text("footer"), "page: footer", fixed = TRUE)

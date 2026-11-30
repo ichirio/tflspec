@@ -84,20 +84,53 @@ test_that("a copy of a retired template whose source is gone: the stop says it w
 
 # ---- defaults.yml written over: the study's other blocks kept ---------------------------
 
-test_that("defaults.yml written over keeps the study's other blocks, by the styles", {
-  old <- c("# the code lists", "codelists:", "  SEX: [F, M]", "# the styles",
-           "styles:", "  tfl_standard: {}", "# the options", "options:", "  digits: 1")
-  new <- c("content:", "  - table_plan: {}", "styles:", "  tfl_standard: {}")
+test_that("defaults.yml written over keeps the study's whole-study blocks, before the step blocks", {
+  old <- c("# the code lists", "codelists:", "  SEX: [F, M]", "# the page",
+           "page:", "  defaults: {}", "# the options", "options:", "  rtfreporter.font_size_half_points: 16")
+  new <- c("content:", "  defaults:", "    - table_plan: {}", "page:", "  defaults: {}")
   expect_identical(.defaults_keep_blocks(new, old),
-                   c("content:", "  - table_plan: {}", "# the code lists", "codelists:", "  SEX: [F, M]",
-                     "styles:", "  tfl_standard: {}", "# the options", "options:", "  digits: 1"))
+                   c("# the code lists", "codelists:", "  SEX: [F, M]", "# the options", "options:",
+                     "  rtfreporter.font_size_half_points: 16", new))
+  # (a step block of the old file is the writer's: one it did not write is
+  # gone, the study has none now -- unless the read stopped on it, `keep`)
+  expect_identical(.defaults_keep_blocks(c("page:", "  defaults: {}"),
+                                         c("content:", "  defaults: []", "codelists:", "  SEX: [F]")),
+                   c("codelists:", "  SEX: [F]", "page:", "  defaults: {}"))
+  expect_identical(.defaults_keep_blocks(c("page:", "  defaults: {}"),
+                                         c("content:", "  - plan_blanks: {}", "codelists:", "  SEX: [F]"),
+                                         keep = "content"),
+                   c("content:", "  - plan_blanks: {}", "codelists:", "  SEX: [F]", "page:", "  defaults: {}"))
+  # (every other top-level block it does not write is kept as it is: a key
+  # the reader stopped on, an old form, never dropped)
+  expect_identical(.defaults_keep_blocks(c("page:", "  defaults: {}"),
+                                         c("ai:", "  x: 1", "mystery: 1", "analysis:", "  y: 2")),
+                   c("ai:", "  x: 1", "mystery: 1", "analysis:", "  y: 2", "page:", "  defaults: {}"))
 })
 
-test_that("defaults.yml with no styles: the kept blocks at the end", {
-  old <- c("adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial")
-  new <- c("content:", "  - table_plan: {}")
+test_that("a stopped read written over: the blocks the read stopped on stay in the file as they were", {
+  st <- withr_tempdir()
+  dir.create(file.path(st, "spec"))
+  writeLines(c("spec_version: 2", "study_id: STUDY-D"), file.path(st, "study.yml"))
+  old <- c("content:", "  - plan_blanks: {where: between_groups}", "ai:", "  shell_code: true",
+           "mystery: 1", "page:", "  defaults:", "    header:", "      first:", "        '1': {left: X}")
+  writeLines(old, file.path(st, "spec", "defaults.yml"))
+  e <- tryCatch(tfl_read_study_spec(st), tflspec_spec_keys = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_setequal(attr(e$spec, "defaults_stopped"), c("content", "ai", "mystery"))
+  tfl_write_study_part(e$spec, "defaults")
+  got <- readLines(file.path(st, "spec", "defaults.yml"))
+  for (l in old[1:5]) expect_true(l %in% got, info = l)
+  e2 <- tryCatch(tfl_read_study_spec(st), tflspec_spec_keys = function(e) e)
+  expect_identical(e2$spec$defaults$page, e$spec$defaults$page)
+  expect_setequal(e2$keys, e$keys)
+})
+
+test_that("defaults.yml with no step block: the kept blocks at the end", {
+  old <- c("adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial", "ard_statistics:", "  n: N")
+  new <- c("force:", "  content: []")
   expect_identical(.defaults_keep_blocks(new, old),
-                   c(new, "adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial"))
+                   c(new, "adam_meta:", "  ADSL: {}", "figure_style:", "  font: Arial", "ard_statistics:",
+                     "  n: N"))
   # (a key the writer writes is its, not kept twice)
   expect_identical(.defaults_keep_blocks(c("codelists:", "  SEX: [M]"), c("codelists:", "  SEX: [F]")),
                    c("codelists:", "  SEX: [M]"))
@@ -107,12 +140,14 @@ test_that("tfl_write_study_part() over the study's defaults.yml keeps its code l
   st <- withr_tempdir()
   dir.create(file.path(st, "spec"))
   writeLines(c("spec_version: 2", "study_id: STUDY-D"), file.path(st, "study.yml"))
-  writeLines(c("content:", "  - table_plan: {}", "# the study's own", "options:", "  digits: 2"),
+  writeLines(c("content:", "  defaults:", "    - table_plan: {}", "# the study's own", "options:",
+               "  rtfreporter.font_size_half_points: 16"),
              file.path(st, "spec", "defaults.yml"))
   s <- tfl_read_study_spec(st)
   p <- tfl_write_study_part(s, "defaults")
   got <- readLines(p)
-  expect_true(all(c("# the study's own", "options:", "  digits: 2") %in% got))
+  expect_true(all(c("# the study's own", "options:", "  rtfreporter.font_size_half_points: 16") %in% got))
+  expect_lt(match("options:", got), match("content:", got))
 })
 
 # ---- a template reads a report's own value -------------------------------------------

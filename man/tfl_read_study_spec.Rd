@@ -18,30 +18,45 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 \value{
 \code{tfl_read_study_spec()}: a list of class \code{tfl_study_spec} --
 \code{study} (\code{study.yml}, its \verb{tokens:} the study's tokens), \code{data},
-\code{defaults}, \code{force} (\code{defaults.yml}'s \verb{force:}: \code{content}, the one
+\code{defaults} (each step's study default, a layer: \code{data}, \code{content},
+\code{page}, the study's page -- what it changes over every page set, an
+\code{!unset} kept --, empty when it writes none), \code{force}
+(\code{defaults.yml}'s \verb{force:}: \code{content}, the one
 \code{plan_digits(rounding = )} item; empty when the study forces none),
 \code{codelists} (the study's code lists by name, each a
 character vector of the codes in order, named by the code when the list
 has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
 \code{tfl_define}, its tables empty when \code{defaults.yml} has no \verb{adam_meta:}),
-\code{styles} (by name: \code{defaults.yml}'s \verb{styles:}, the page
-configurations a report picks with \verb{style:}; a set holds \code{page} and
-\code{content} only, its page keys a closed list, and may not take the name
-of a built-in one), \code{figure_style}
+\code{styles} (the study's named sets by name, a report picks one with
+\verb{style:}: each holds \code{page}, the page set of that name, complete --
+its keys a closed list --, \code{NULL} when the study has none of that name
+(a series' is the page then; with none, the page step chooses nothing
+and the page is the study's default set's), and the data and
+content steps' sets of that name, \code{data} and \code{content}, what differs
+from each step's default; a set may not take the name of a built-in
+one; \verb{<name>: \{\}} holds the name alone, no page set),
+\code{series_styles} (the copied series' page sets by name, each the pages
+of that name by series: read once, with the study, so a study in
+memory resolves as read; a report on a series' template takes its own
+series' set of a name two series share),
+\code{figure_style}
 (\code{defaults.yml}'s \verb{figure_style:}: the study's figure style standard,
 tflspec's built-in one for a part it does not give),
 \code{toc}, \code{dir}.  A \verb{spec/patterns/} file stops the read (an old form:
-a page is a page configuration, \verb{styles:}).  \code{tfl_read_outputs()}: a
-named list of \code{tfl_output}, by id.
+a page is a page set, \verb{styles: <name>: page:}).
+\code{tfl_read_outputs()}: a named list of \code{tfl_output}, by id.
 
 The keys a file takes are a closed list (spec-keys-v2): a key of
 \code{study.yml} (its top level, \verb{settings:}, \verb{ai:}, \verb{keys:}), a report file
-or \code{defaults.yml}'s \verb{force:} that the list does not have stops the
+or \code{defaults.yml} (its top level, a step's block, \verb{options:}, \verb{force:})
+that the list does not have stops the
 read, every such key of the read in one error of class
 \code{tflspec_spec_keys} (fields \code{file}, \code{keys}, \code{problems}: a row a key,
 with what to write instead; for \code{tfl_read_study_spec()} also \code{spec},
 the study read with those keys left out).  \code{\link[=tfl_check_spec]{tfl_check_spec()}} gives
-them as rows.
+them as rows.  The study read beside such a stop has the attribute
+\code{defaults_stopped}, the top-level keys of \code{defaults.yml} it stopped on:
+\code{\link[=tfl_write_study_part]{tfl_write_study_part()}} keeps those blocks of the file as they are.
 }
 \description{
 \code{tfl_read_study_spec()} reads the study-level files (every one optional)
@@ -66,8 +81,7 @@ Every report and ARD program's setup sets it (\code{options(rtfreporter.rounding
 another value, or its \code{!unset}, is warned of and takes the forced value
 (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  Any other step or card under \verb{force:} stops;
 so do the old places of the rounding, study.yml's \code{settings: rounding}
-and a \verb{plan_digits: \{rounding: \}} card in \code{defaults.yml}'s \verb{content:} or a
-style set's.
+and a \verb{plan_digits: \{rounding: \}} card in \code{defaults.yml}'s \verb{content: defaults:} or a set of its \verb{content: styles:}.
 
 \code{spec/defaults.yml} holds the study's code lists and its ADaM metadata,
 two things kept apart:
@@ -97,6 +111,57 @@ the code lists it maps to each dataset's variables, and of those only
 (\code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}}); a value that reads as yes or no in YAML (\code{Y},
 \code{N}) is written in quotes.
 }
+
+\code{spec/defaults.yml} is written by step (canon 11-28 CANON-1, 11-29).
+First what the whole study has: \verb{codelists:}, \verb{adam_meta:},
+\verb{figure_style:}, \verb{options:} (rtfreporter's and tflspec's options by
+name, \verb{rtfreporter.*}, \verb{tflspec.*}), \verb{force:} and \verb{ard_statistics:}.
+Then the study's page sets, \verb{styles:}, each complete (\verb{<name>: page:}:
+every page setting and the fixed lines of the bands; copy one of
+\code{\link[=tfl_styles]{tfl_styles()}} and change it): study.yml's \code{settings: style} picks the
+study's, a report's \verb{style:} another.  Then a block a step: \verb{data:} and
+\verb{content:}, each the study's default for that step (\verb{defaults:}) and
+its named sets (\verb{styles:}, by name), a set only what differs from the
+step's default; \verb{page:}, only what the study changes over every page
+set (\verb{defaults:}, a footer line, a header line ...; \code{!unset} takes one
+away):
+
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{styles:
+  standard:                  # the study's page set, complete
+    page:
+      rtf_tables: \{auto_section: true\}
+      header:
+        first:
+          - \{left: "\{COMPANY\}", right: "Page \{PAGE\} of \{TOTAL_PAGES\}"\}
+          - \{center: "\{OUTPUT_TITLE\}"\}
+content:
+  defaults:                  # what every table starts from
+    - normalize_ard: \{\}
+  styles:
+    standard:                # the table look that goes with the set
+      - plan_style: \{font_size_half_points: 16\}
+page:
+  defaults:                  # the study's changes, over every set
+    footer:
+      last:
+        '1': \{left: "Source: XYZ-001"\}
+}\if{html}{\out{</div>}}
+
+A report's \verb{style: <name>} picks the page set of that name (the
+study's, its copied series' -- \verb{spec/series/<series>/series.yml}
+\verb{styles:} --, else a built-in one) and the data and content steps' sets
+of that name (a step that has none does nothing: a name of the
+content step only leaves the page the study's default set's).  A
+report's page is
+the set's < the study's \verb{page: defaults:} < the template's < the
+report's < the force; its data and content the step's default < the
+set < the template < the report < the force.  Nothing else is read at
+the top: a key the list has not, and an old form (a page set's
+\verb{content:} or \verb{data:} part, \verb{content:} holding the cards, \verb{page:}
+holding the page's keys, \verb{page: styles:}, \verb{ai:} -- study.yml's \verb{ai:}
+now --, \verb{ard:} / \verb{analysis:}, an option of another package or the
+rounding's), stop with the classed error below, each saying where it
+moved.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

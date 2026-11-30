@@ -3,8 +3,6 @@ force:
   content:
     - plan_digits:
         rounding: r
-content:
-  - normalize_ard: {}
 codelists:
   SEX:
     - {value: F, label: Female}
@@ -75,3 +73,6 @@ styles:
             right: Page {PAGE} of {TOTAL_PAGES}
       rtf_page:
         orientation: landscape
+content:
+  defaults:
+    - normalize_ard: {}

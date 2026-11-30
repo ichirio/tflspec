@@ -104,10 +104,11 @@ test_that("golden RTFs: every template in three studies", {
     "  content:",
     "    - plan_digits: {rounding: sas}",
     "content:",
-    "  - normalize_ard: {}",
-    "  - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
-    "  - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "  - plan_blanks: {where: between_groups, first: true, last: true}")
+    "  defaults:",
+    "    - normalize_ard: {}",
+    "    - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
+    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
+    "    - plan_blanks: {where: between_groups, first: true, last: true}")
   shipped <- readLines(file.path(d, "spec", "defaults.yml"))
   sets <- shipped[seq(grep("^(page|styles):", shipped)[1L], length(shipped))]
   # (the shipped study's rounding: its force, the lines before its content)
@@ -115,7 +116,7 @@ test_that("golden RTFs: every template in three studies", {
   expect_true("force:" %in% force)
   company <- c(std, sets)
   studies <- c(shipped = d,
-               plain = golden_study(d, c(force, "content: []", sets), file.path(root, "plain")),
+               plain = golden_study(d, c(force, "content:", "  defaults: []", sets), file.path(root, "plain")),
                company = golden_study(d, company, file.path(root, "company")))
   expect_true(all(dir.exists(studies)))
 

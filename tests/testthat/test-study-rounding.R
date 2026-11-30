@@ -84,23 +84,35 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   expect_match(conditionMessage(e), paste(
     "      force:", "        content:", "          - plan_digits:", "              rounding: r", sep = "\n"),
     fixed = TRUE)
-  # a plan_digits(rounding = ) card in defaults.yml's content
-  d2 <- sr_dir(c("content:", "  - plan_digits: {rounding: sas}"))
+  # a plan_digits(rounding = ) card in defaults.yml's content step
+  d2 <- sr_dir()
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  x <- readLines(file.path(d2, "defaults.yml"))
-  x <- x[-(grep("^content:", x)[2L])]
-  writeLines(x, file.path(d2, "defaults.yml"))
+  writeLines(c("content:", "  defaults:", "    - plan_digits: {rounding: sas}"), file.path(d2, "defaults.yml"))
   e <- tryCatch(tfl_read_study_spec(d2), error = function(e) e)
   expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "spec/defaults.yml `content:`", fixed = TRUE)
+  expect_match(conditionMessage(e), "spec/defaults.yml `content: defaults:`", fixed = TRUE)
   expect_match(conditionMessage(e), "force:\n    content:\n      - plan_digits:\n          rounding: sas",
                fixed = TRUE)
-  # ... and in a style set's content
-  d3 <- sr_dir(c("styles:", "  house:", "    content:", "      - plan_digits: {rounding: r, AGE: 1}"))
+  # ... and in a set of the content step
+  d3 <- sr_dir()
   on.exit(unlink(d3, recursive = TRUE), add = TRUE)
+  writeLines(c("content:", "  styles:", "    house:", "      - plan_digits: {rounding: r, AGE: 1}"),
+             file.path(d3, "defaults.yml"))
   e <- tryCatch(tfl_read_study_spec(d3), error = function(e) e)
   expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "`styles: house: content:`", fixed = TRUE)
+  expect_match(conditionMessage(e), "`content: styles: house:`", fixed = TRUE)
+  # cards' option, by cards' names: the force that says the same, `rounding: r`
+  for (v in list(c("round-to-even", "r"), c("round-half-up", "sas"))) {
+    d4 <- sr_dir(c("options:", paste0("  cards.round_type: ", v[1L])))
+    e <- tryCatch(tfl_read_study_spec(d4), tflspec_spec_keys = function(e) e)
+    unlink(d4, recursive = TRUE)
+    expect_identical(e$problems$form, "options_rounding")
+    expect_match(conditionMessage(e), paste0("rounding: ", v[2L], "
+|rounding: ", v[2L], "$"), info = v[1L])
+    expect_match(conditionMessage(e), paste0("(", v[2L], "; tfl_study_rounding() sets it)"), fixed = TRUE)
+  }
+  expect_match(tflspec:::.old_forms()$was[tflspec:::.old_forms()$id == "options_rounding"],
+               "`rtfreporter.rounding`, `cards.round_type`", fixed = TRUE)
   # both are in the old forms' list the spec_version stop gives
   expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
 })

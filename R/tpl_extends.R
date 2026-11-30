@@ -90,8 +90,8 @@
     }
   }
   if (is.null(nm) || inherits(nm, "tfl_unset")) return(list(name = NULL, set = NULL, route = route))
-  st <- .tpl_style_set(nm, study)
-  if (!identical(output$kind, "table")) st$content <- list()
+  st <- .tpl_style_set(nm, study, .output_series(output))
+  st$content <- .content_for_kind(st$content, output$kind)
   list(name = nm, set = st, route = route)
 }
 

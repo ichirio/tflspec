@@ -38,7 +38,7 @@ trc_study <- function(content, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  y <- list(content = tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
+  y <- list(content = list(defaults = tflspec:::.items_to_list(list(tfl_item("normalize_ard", list())))))
   writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = tflspec:::.yaml_out_handlers()),
              file.path(d, "spec", "defaults.yml"))
   o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"), extends = "defaults",
