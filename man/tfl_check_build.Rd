@@ -18,12 +18,16 @@ Attributes \code{ids} (the reports built or tried) and \code{kinds}.
 }
 \description{
 The step after \code{\link[=tfl_check_spec]{tfl_check_spec()}}'s reading: each report's data read,
-its ARD made, its table, listing or figure object made -- all a
-program does but writing the RTF -- in the study folder.  A report that
+its ARD made, its table, listing or figure object made and laid out --
+the steps of \code{\link[=tfl_run_output]{tfl_run_output()}}, in the study folder, its RTF written to
+a temporary file and removed (a table's plan items, \code{plan_digits()},
+run only when it is laid out: a report whose RTF would stop on one is
+not OK).  Nothing is written to the study.  A report that
 cannot be made gives an \code{error} row, \code{part} \code{"build"}, with the message
 the build stopped on; one that can gives no row.  The person's bar for
-OK (2026-10-30): the report's object can be made.  A few seconds a
-report; the AI's drafts apart (\code{options(tflspec.outputs_dir = )}) are
+OK (2026-10-30): the report's object can be made -- a table's plan is
+made only when its items have run, as it is laid out.  A few seconds a
+report (more for a long listing or a figure); the AI's drafts apart (\code{options(tflspec.outputs_dir = )}) are
 read as \code{\link[=tfl_check_spec]{tfl_check_spec()}} reads them.
 }
 \seealso{

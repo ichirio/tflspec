@@ -174,6 +174,20 @@ test_that("a required argument with no value stops, naming it", {
   expect_error(tfl_template_resolve(rep, study = tr_study()), "no argument colour")
 })
 
+test_that("a report has `template` or `analysis: analyses:`, not both: its own analyses stop (#1052)", {
+  rep <- tr_reports()$demog
+  # (what the header-N advice once had a template report add)
+  rep$analysis <- list(analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_sub",
+                                            variables = "TRT01A")))
+  e <- expect_error(tfl_template_resolve(rep, study = tr_study()), "not both")
+  expect_match(conditionMessage(e), "T-14-1-1", fixed = TRUE)
+  expect_match(conditionMessage(e), "(BIGN) would not be read", fixed = TRUE)
+  expect_match(conditionMessage(e), "`template: args:`", fixed = TRUE)
+  # (no analyses, an empty `analysis:`: the template's, as before)
+  rep$analysis <- list(analyses = list())
+  expect_identical(tfl_template_resolve(rep, study = tr_study())$id, "T-14-1-1")
+})
+
 test_that("the fill: braces, splicing, NULL drops a key", {
   env <- list(by = c("A", "B"), n = 2L, none = NULL, flag = FALSE, m = list(x = "X1"))
   f <- tflspec:::.tr_fill
