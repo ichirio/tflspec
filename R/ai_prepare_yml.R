@@ -93,7 +93,7 @@
   set <- new$settings
   if (isTRUE(add)) {
     if (!file.exists(f)) return(invisible(NULL))
-    old <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+    old <- tryCatch(.yaml_read(f), error = function(e) NULL)
     if (is.null(old)) return(invisible(NULL))
     for (k in .ai_prepare_workbook) set[[k]] <- NULL
     for (k in c("docs", "agent_reads", "datasets")) {
@@ -183,7 +183,7 @@
 tfl_ai_prepare_settings <- function(dir) {
   f <- .ai_prepare_file(dir)
   if (!file.exists(f)) return(NULL)
-  x <- tryCatch(yaml::read_yaml(f), error = function(e) {
+  x <- tryCatch(.yaml_read(f), error = function(e) {
     .ard_stop(sprintf("tfl_ai_prepare_settings(): %s is not readable YAML (%s).", f,
                       conditionMessage(e)))
   })

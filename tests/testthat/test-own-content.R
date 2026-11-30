@@ -227,3 +227,71 @@ test_that("an analysis of method custom and content code reading the ARD: still 
   code <- oc_program(d, "T-5")
   expect_true(any(grepl("ard <- readRDS(file.path(path_ard", code, fixed = TRUE)))
 })
+
+test_that("own content code in a study with adam_levels: define_xml, rtfreporter not attached: every path runs (#1057)", {
+  skip_on_cran()
+  d <- oc_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  # the study's ADaM metadata: SEX's list, U last; its levels put on as read
+  st <- yaml::read_yaml(file.path(d, "study.yml"))
+  st$settings$adam_levels <- "define_xml"
+  write_study_yml(d, st)
+  cat("adam_meta:",
+      "  variables: [{dataset: ADSL, variable: SEX, codelist: CL.SEX}]",
+      "  codelists:",
+      "    - {codelist: CL.SEX, value: F, order: 1}",
+      "    - {codelist: CL.SEX, value: M, order: 2}",
+      "    - {codelist: CL.SEX, value: U, order: 3}", "",
+      sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
+  # (rtfreporter's functions unqualified, as a program has them after the
+  # study setup's library(rtfreporter))
+  o <- tfl_output("T-6", "table", content = tfl_r(paste(
+    "a <- cards::ard_stack(adsl_f, .by = TRT01A, cards::ard_tabulate(variables = SEX))",
+    "content <- table_plan(normalize_ard(a), cols = \"TRT01A\")",
+    sep = "\n")))
+  o$ard <- list(analysis_data = list(list(id = "adsl_f", from = "ADSL", where = tfl_r("SEX != \"M\""))))
+  oc_write(d, o)
+  x <- oc_resolved(d, "T-6")
+  # the data: the analysis data made with adam_codes() (it read study$adam_meta;
+  # the list's order, its filter's code M left out)
+  data <- tflspec:::.own_content_data(x$ro, x$st, d)
+  expect_true("adsl_f" %in% names(data))
+  expect_false("study" %in% names(data))
+  expect_identical(levels(data$adsl_f$SEX), c("F", "U"))
+  # the code finds rtfreporter's functions by the packages its program
+  # attaches, not by the session's search path
+  e <- tflspec:::.own_code_parent(FALSE)
+  on_path <- character()
+  while (!identical(e, globalenv())) {
+    on_path <- c(on_path, attr(e, "name"))
+    if (exists("table_plan", envir = e, inherits = FALSE)) break
+    e <- parent.env(e)
+  }
+  expect_identical(on_path[length(on_path)], "package:rtfreporter")
+  expect_identical(attr(tflspec:::.own_code_parent(FALSE), "name"), "package:rtfreporter")
+  expect_true(file.exists(tfl_run_output("T-6", d)))
+  expect_identical(nrow(tfl_check_build(d, "T-6")), 0L)
+  # the program: after the study's setup (which makes study$adam_meta), its
+  # data part reads it with adam_codes(), then the content -- in one
+  # environment, as the program runs in its global one
+  code <- oc_program(d, "T-6")
+  expect_true(any(grepl("adam_codes(\"CL.SEX\")", code, fixed = TRUE)))
+  old <- options(tflspec.study_setup = TRUE)
+  setup <- tfl_study_setup_code(x$st)
+  options(old)
+  from <- grep("^# ---- ", code)[1L]
+  to <- grep("^# ---- report", code)[1L] - 1L
+  env <- new.env(parent = tflspec:::.own_code_parent(FALSE))
+  eval(parse(text = tfl_helpers_code()), env)
+  eval(parse(text = tflspec:::.setup_report_content), env)
+  wd <- setwd(d)
+  on.exit(setwd(wd), add = TRUE)
+  # (the setup sets the study's rounding options: put back after)
+  opt_keep <- options(rtfreporter.rounding = getOption("rtfreporter.rounding"),
+                      cards.round_type = getOption("cards.round_type"))
+  on.exit(options(opt_keep), add = TRUE)
+  suppressMessages(eval(parse(text = c(setup, code[from:to])), env))
+  setwd(wd)
+  expect_s3_class(env$content, "table_plan")
+  expect_identical(levels(env$adsl_f$SEX), c("F", "U"))
+})
