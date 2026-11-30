@@ -150,6 +150,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # that is none says whether the report wrote `!unset` or a `!study K`)
   raw_t <- report$template
   report <- .series_resolve(report, series, study, template, origin = "report")
+  .tr_own_analyses_stop(report, template, who)
   defs <- tfl_arg_defs(template = template, study_dir = study_dir)
 
   given <- .tr_given(report$template, defs$name, template, who)
@@ -750,6 +751,28 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        "(unset: stop). ",
        if (has_def) paste0("Leave ", p, " out for the template's default, or give a value.") else "Give a value.",
        call. = FALSE)
+}
+
+# A series template's report has the template's analyses, made from its
+# arguments (its `analyses:` items): a report has `template` or
+# `analysis: analyses:`, not both (#1052).  Its own would not be read, so
+# they stop -- here, where the report is resolved, so the check
+# (tfl_check_spec()), the build (tfl_run_output(), tfl_check_build()) and
+# the AI's drafts (tfl_ai_run()) say the same.  Its `data:` rows (the
+# records' `where:`) are the report's to give, as before.
+.tr_own_analyses_stop <- function(report, template, who) {
+  an <- report[["analysis"]]
+  an <- if (is.list(an)) an[["analyses"]]
+  # (a sheet's rows, a data frame: one a row)
+  n <- if (is.data.frame(an)) nrow(an) else length(an)
+  if (!n) return(invisible())
+  ids <- if (is.data.frame(an)) as.character(an$id %||% rep("?", n)) else
+    vapply(an, function(a) if (is.list(a)) as.character(a$id %||% "?")[1L] else "?", "")
+  stop(who, ": ", report$id %||% "the report", ": a report has `template` or ",
+       "`analysis: analyses:`, not both: the report's analyses are the template's (",
+       template, "'s, from its arguments), and its own (", paste(ids, collapse = ", "),
+       ") would not be read. Remove them; what they change is given as the template's ",
+       "arguments (`template: args:`).", call. = FALSE)
 }
 
 # The report's arguments: `template:` without `name`, its step sections

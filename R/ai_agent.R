@@ -369,7 +369,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
             # a listing: its records (read with rtf = FALSE too), laid out
             recs <- .listing_data_of(o, st, ".")
             doc <- if (isTRUE(rtf)) {
-              plan <- suppressMessages(tfl_content_run(o, recs))
+              plan <- suppressMessages(tfl_content_run(o, recs, study = st))
               doc <- tfl_report(o, content = plan, study = st)
               suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = tfl_report_overwrite(o)))
               doc
@@ -392,7 +392,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
             # person then changes is a value, not an argument to add
             widened <- FALSE
             if (isTRUE(rtf) || !.ai_has_widths(o)) {
-              plan <- suppressMessages(tfl_content_run(o, ard))
+              plan <- suppressMessages(tfl_content_run(o, ard, study = st))
               w <- .ai_table_widths(outs[[id]], o, plan)
               if (!is.null(w)) {
                 outs[[id]] <- w
@@ -400,7 +400,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
                 pc <- Filter(function(it) identical(it$fn, "plan_columns"), w$content)
                 .ai_widths_remember(".", id, pc[[1L]]$args$widths, .ai_widths_print(outs[[id]], st))
                 o <- tfl_resolve_output(w, st)
-                if (isTRUE(rtf)) plan <- suppressMessages(tfl_content_run(o, ard))
+                if (isTRUE(rtf)) plan <- suppressMessages(tfl_content_run(o, ard, study = st))
                 widened <- TRUE
               }
             }
