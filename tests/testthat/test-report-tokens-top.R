@@ -122,3 +122,24 @@ test_that("a report's rows of the tokens sheet are its top-level tokens:, both w
   expect_identical(sh$table$tokens$value[sh$table$tokens$output_id %in% "T-14-1-1" &
                                           sh$table$tokens$name == "OUTPUT_POPULATION"], "Edited")
 })
+
+test_that("tfl_report_program() takes tokens = as the report's own layer", {
+  s <- tfl_read_study_spec(rt_dir())
+  o <- rt_report()
+  r <- list(id = "T-14-1-1", type = "table", program = "T-14-1-1.R", file = "T-14-1-1.rtf",
+            output = o, spec_output = o)
+  sh <- list()
+  prog <- function(rr, ...) tfl_report_program(rr, study = s, shared = sh, date = as.Date("2026-01-01"),
+                                              generator = "tflspec 0.0.0", ...)
+  code <- prog(r, tokens = list(OUTPUT_SECTION = "Demographics"))
+  expect_true(any(grepl("OUTPUT_SECTION = \"Demographics\"", code, fixed = TRUE)))
+  # a name in both places stops
+  r2 <- r
+  r2$output$tokens$OUTPUT_SECTION <- "A"
+  expect_error(prog(r2, tokens = list(OUTPUT_SECTION = "B")),
+               "OUTPUT_SECTION is in the report's tokens: and in tokens =; keep one", fixed = TRUE)
+  # a report with no YAML output (the sheets) has no such layer
+  r3 <- r
+  r3["output"] <- list(NULL)
+  expect_error(prog(r3, tokens = list(OUTPUT_SECTION = "B")), "YAML report", fixed = TRUE)
+})
