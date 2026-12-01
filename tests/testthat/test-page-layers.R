@@ -84,7 +84,7 @@ pl_study <- function(root, page) {
   st <- file.path(root, "STUDY-PL")
   dir.create(st)
   writeLines(c("spec_version: 2", "study_id: STUDY-PL"), file.path(st, "study.yml"))
-  tfl_copy_templates(st, "tflspec_v1/tflspec_summary")
+  copy_series_templates(st, "tflspec_v1/tflspec_summary")
   f <- list.files(st, "^tflspec_summary[.]yml$", recursive = TRUE, full.names = TRUE)
   stopifnot(length(f) == 1L)
   x <- readLines(f, encoding = "UTF-8", warn = FALSE)

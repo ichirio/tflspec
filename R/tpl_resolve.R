@@ -111,12 +111,12 @@
 #' and write `"{name}"`.
 #'
 #' A study reads its own copy of the series and the template
-#' (`<study>/spec/series/<series>/`, [tfl_copy_templates()]) and nothing
+#' (`<study>/spec/series/<series>/`, `tflplanner::tfl_copy_templates()`) and nothing
 #' else: a template it has not copied stops, with the call that copies it.
 #' Only a study given without its folder (`study.yml` read as a list, or
 #' `NULL`) reads the source folders ([tfl_series_dir()]).  A `study.yml`
 #' with `series_settings:` stops: a study's series values are in its copy
-#' of `series.yml` ([tfl_series_values_set()]).
+#' of `series.yml` (`tflplanner::tfl_series_values_set()`).
 #'
 #' @param report A report SPEC (a list, as read) or its file.
 #' @param template A template, `"<series>/<template>"`; default the report's
@@ -129,7 +129,7 @@
 #'   each came from (`"report"`, `"template"`, `"series"` -- a `!series`
 #'   value, from the study's copy of `series.yml` --, `"study"` -- a
 #'   `!study` value, from `study.yml`, or its fallback's origin --, `"fixed"`).
-#' @seealso [tfl_arg_defs()], [tfl_copy_templates()], [tfl_series_dir()]
+#' @seealso [tfl_arg_defs()], `tflplanner::tfl_copy_templates()`, [tfl_series_dir()]
 #' @export
 tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   who <- "tfl_template_resolve()"
