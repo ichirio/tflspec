@@ -200,7 +200,7 @@ test_that("a set in a template report and in a code SPEC report gives the same d
     `T-1` = fs_code_report("T-1", fm),
     `T-2` = fs_tpl_report("T-2", "tflspec_v1/tflspec_summary", fm),
     `T-3` = fs_tpl_report("T-3", "demog", "{\"*\": continuous_1, AGE: continuous_0, BSLD: {sd: 4}}")))
-  utils::capture.output(tfl_copy_templates(d, "tflspec_v1/tflspec_summary"))
+  utils::capture.output(copy_series_templates(d, "tflspec_v1/tflspec_summary"))
   dg <- fs_digits(d, c("T-1", "T-2", "T-3"))
   expect_length(dg[["T-1"]], 12L)
   expect_identical(dg[["T-2"]], dg[["T-1"]])

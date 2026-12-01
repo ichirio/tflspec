@@ -115,7 +115,7 @@ hnd_run <- function(d, id, tpl = character(), data = character(), rtf = FALSE) {
                "    post_total: true", tpl,
                "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data,
                "style: compact"), f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)

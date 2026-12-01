@@ -657,7 +657,7 @@
 #'   Its file is found in the series folders: the option `tflspec.series_dir`,
 #'   tflplanner's home `standards/series/`, the series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
-#'   copy ([tfl_copy_templates()]) instead, a template of the study's own
+#'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
 #'   (copied with `as`) too.  `NULL` (default) for the series folders.
 #' @return A data frame, one row an argument in the definition's order (the
 #'   card's order); a schema function with `...` (its `dots:`) has a last

@@ -7,7 +7,7 @@
 #
 # These folders are the sources.  A study copies the series.yml and the
 # templates its reports use into <study>/spec/series/<series>/ (R/study_templates.R,
-# tfl_copy_templates()) and reads only its copy; it changes a value in its
+# tflplanner::tfl_copy_templates()) and reads only its copy; it changes a value in its
 # copy's values:.  A report SPEC names a template as
 # `template: name: <series>/<template>`.
 #
@@ -62,8 +62,8 @@
 #' These folders are the sources (the company's and tflspec's own).  A
 #' study does not read them: it copies the `series.yml` and the templates
 #' its reports use into `<study>/spec/series/<series>/`
-#' ([tfl_copy_templates()]) and reads its copy, and it changes a value in
-#' its copy's `values:` ([tfl_series_values_set()]).
+#' (`tflplanner::tfl_copy_templates()`) and reads its copy, and it changes a value in
+#' its copy's `values:` (`tflplanner::tfl_series_values_set()`).
 #'
 #' A template's default may read the study first: the listing templates of
 #' `tflspec_v1` write `style: !study {key: settings.style, fallback: !series
@@ -90,7 +90,7 @@
 #'   empty if the series has none), `styles` (its page sets by name, each
 #'   the set's page; empty if it has none), `path`
 #'   (the series's folder) and `file` (its `series.yml`).
-#' @seealso [tfl_series_list()], [tfl_copy_templates()]
+#' @seealso [tfl_series_list()], `tflplanner::tfl_copy_templates()`
 #' @examples
 #' d <- tempfile("series")
 #' dir.create(file.path(d, "demo_v1"), recursive = TRUE)
@@ -380,7 +380,7 @@ print.tfl_series <- function(x, ...) {
   sn <- if (.series_is_map(ss)) names(ss) else "<series>"
   to <- vapply(sn, function(s) {
     paste0(s, ": move these values into ", where, "/spec/series/", s,
-           "/series.yml values: (tfl_series_values_set()), after tfl_copy_templates()")
+           "/series.yml values: (tflplanner::tfl_series_values_set()), after tflplanner::tfl_copy_templates()")
   }, "")
   paste0(paste(to, collapse = "; "), ".")
 }
@@ -416,26 +416,3 @@ print.tfl_series <- function(x, ...) {
   }
   list(base = base, vars = vars)
 }
-
-# ---- the templates the reports use -----------------------------------------
-
-# the series/template pairs that report SPECs name (`template: name: s/t`)
-.series_templates_used <- function(files) {
-  found <- list()
-  walk <- function(v) {
-    if (!is.list(v)) return(invisible())
-    tp <- if (!is.null(names(v)) && "template" %in% names(v)) v[["template"]]
-    if (is.list(tp) && is.character(tp$name) && length(tp$name) == 1L &&
-        grepl("^[^/]+/[^/]+$", tp$name)) {
-      found[[length(found) + 1L]] <<- tp$name
-    }
-    for (e in v) walk(e)
-    invisible()
-  }
-  for (f in files) walk(.series_read_yaml(f))
-  u <- unique(unlist(found))
-  if (!length(u)) return(data.frame(series = character(), template = character()))
-  data.frame(series = sub("/.*$", "", u), template = sub("^.*/", "", u))
-}
-
-.series_md5 <- function(f) unname(as.character(tools::md5sum(f)))

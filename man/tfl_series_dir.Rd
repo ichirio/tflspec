@@ -40,8 +40,8 @@ names a template as \code{template: name: tflspec_v1/tflspec_summary}.
 These folders are the sources (the company's and tflspec's own).  A
 study does not read them: it copies the \code{series.yml} and the templates
 its reports use into \verb{<study>/spec/series/<series>/}
-(\code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) and reads its copy, and it changes a value in
-its copy's \verb{values:} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).
+(\code{tflplanner::tfl_copy_templates()}) and reads its copy, and it changes a value in
+its copy's \verb{values:} (\code{tflplanner::tfl_series_values_set()}).
 
 A template's default may read the study first: the listing templates of
 \code{tflspec_v1} write \verb{style: !study \{key: settings.style, fallback: !series style_listing\}}, so a listing's style is the study's \code{settings.style},
@@ -67,5 +67,5 @@ tfl_series_read("demo_v1", dir = d)$descriptions
 unlink(d, recursive = TRUE)
 }
 \seealso{
-\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}
+\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{tflplanner::tfl_copy_templates()}
 }

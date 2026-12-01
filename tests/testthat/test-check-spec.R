@@ -111,7 +111,7 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
                   template = list(name = "tflspec_v1/tflspec_summary",
                                   args = list(population = "SAF", by = "TRT01A", continuous = "AGE")),
                   content = list(tfl_item("plan_digits", list(PARAM = 1))))
-  invisible(tfl_copy_templates(d, "tflspec_v1/tflspec_summary"))
+  invisible(copy_series_templates(d, "tflspec_v1/tflspec_summary"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   run <- tryCatch(suppressWarnings(tfl_run_output("T-AGE", dir = d)), error = function(e) e)
   expect_s3_class(run, "error")
