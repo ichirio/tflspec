@@ -27,6 +27,7 @@ values:
   time: AVAL
   censor: CNSR
   time_unit: months
+  risktable_labels: {n.risk: Number at Risk}
 descriptions:
   extends: "The SPEC files a report made from these templates builds on ([defaults]: the study's spec/defaults.yml)."
   style: "The style of the Tables and Figures: a page set of the study's (defaults.yml styles:), of this series' (styles:) or a built-in one (tfl_styles())."
@@ -46,3 +47,4 @@ descriptions:
   time: "The column of the time to event."
   censor: "The censoring column (0 is the event, any other value a censoring)."
   time_unit: "The unit the analysis and the axis use; AVAL is converted from its unit, AVALU, to it."
+  risktable_labels: "The heading of each row of the number at risk table of a KM figure, by its statistic."
