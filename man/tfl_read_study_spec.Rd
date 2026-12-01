@@ -20,9 +20,10 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 \code{study} (\code{study.yml}, its \verb{tokens:} the study's tokens), \code{data},
 \code{defaults} (each step's study default, a layer: \code{data}, \code{content},
 \code{page}, the study's page -- what it changes over every page set, an
-\code{!unset} kept --, empty when it writes none), \code{force}
-(\code{defaults.yml}'s \verb{force:}: \code{content}, the one
-\code{plan_digits(rounding = )} item; empty when the study forces none),
+\code{!unset} kept --, empty when it writes none), \code{options}
+(\code{spec/options.yml}: \code{rounding}, \code{"sas"}, \code{"r"} or \code{NULL}, and \code{tokens},
+a named list, empty when the study has none), \code{defaults_options}
+(\code{defaults.yml}'s \verb{options:}, rtfreporter's and tflspec's options by name),
 \code{codelists} (the study's code lists by name, each a
 character vector of the codes in order, named by the code when the list
 has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
@@ -48,7 +49,8 @@ a page is a page set, \verb{styles: <name>: page:}).
 
 The keys a file takes are a closed list (spec-keys-v2): a key of
 \code{study.yml} (its top level, \verb{settings:}, \verb{ai:}, \verb{keys:}), a report file
-or \code{defaults.yml} (its top level, a step's block, \verb{options:}, \verb{force:})
+or \code{defaults.yml} (its top level, a step's block, \verb{options:}) or
+\code{options.yml} (\code{rounding}, \code{tokens})
 that the list does not have stops the
 read, every such key of the read in one error of class
 \code{tflspec_spec_keys} (fields \code{file}, \code{keys}, \code{problems}: a row a key,
@@ -67,21 +69,26 @@ the study's, \verb{codelists:} in \code{spec/defaults.yml}, or a report's), with
 message.
 }
 \details{
-\code{spec/defaults.yml} \verb{force:} holds what every report of the study uses,
-whatever a layer, a template or the report says (canon 1.33): only the
-rounding, \verb{force: \{content: [\{plan_digits: \{rounding: sas\}\}]\}} (\code{sas}, a
-half away from zero, or \code{r}, a half to even), written
+\code{spec/options.yml} holds the two values of the whole study that are not a
+look (review doc section 3): \verb{rounding:} (\code{sas}, a half away from zero,
+or \code{r}, a half to even), which every report of the study uses whatever a
+layer, a template or the report says, and \verb{tokens:}, the company's default
+tokens (the lowest layer: a report's \verb{page: tokens:} > study.yml \verb{tokens:}options.yml tokens:):
 
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{force:
-  content:
-    - plan_digits: \{rounding: sas\}
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rounding: sas
+tokens:
+  COMPANY: Sample Pharma
 }\if{html}{\out{</div>}}
 
-Every report and ARD program's setup sets it (\code{options(rtfreporter.rounding = , cards.round_type = )}); a table's own \code{plan_digits(rounding = )} of
-another value, or its \code{!unset}, is warned of and takes the forced value
-(\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  Any other step or card under \verb{force:} stops;
-so do the old places of the rounding, study.yml's \code{settings: rounding}
-and a \verb{plan_digits: \{rounding: \}} card in \code{defaults.yml}'s \verb{content: defaults:} or a set of its \verb{content: styles:}.
+Every report and ARD program's setup sets the rounding
+(\code{options(rtfreporter.rounding = , cards.round_type = )}); a table's own
+\code{plan_digits(rounding = )} of another value, or its \code{!unset}, is warned of
+and takes the study's value (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
+a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
+\code{defaults.yml} until the style move).  A study with no file has no
+rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
+stops, as do the other old places of the rounding, study.yml's \code{settings: rounding} and a \verb{plan_digits: \{rounding: \}} card in \code{defaults.yml}'s
+\verb{content: defaults:} or a set of its \verb{content: styles:}.
 
 \code{spec/defaults.yml} holds the study's code lists and its ADaM metadata,
 two things kept apart:
@@ -115,7 +122,7 @@ the code lists it maps to each dataset's variables, and of those only
 \code{spec/defaults.yml} is written by step (canon 11-28 CANON-1, 11-29).
 First what the whole study has: \verb{codelists:}, \verb{adam_meta:},
 \verb{figure_style:}, \verb{options:} (rtfreporter's and tflspec's options by
-name, \verb{rtfreporter.*}, \verb{tflspec.*}), \verb{force:} and \verb{ard_statistics:}.
+name, \verb{rtfreporter.*}, \verb{tflspec.*}) and \verb{ard_statistics:}.
 Then the study's page sets, \verb{styles:}, each complete (\verb{<name>: page:}:
 every page setting and the fixed lines of the bands; copy one of
 \code{\link[=tfl_styles]{tfl_styles()}} and change it): study.yml's \code{settings: style} picks the

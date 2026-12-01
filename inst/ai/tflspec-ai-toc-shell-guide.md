@@ -329,14 +329,11 @@ named by the shell's label:
 What every table of the study shares (the stub, the blank rows,
 `normalize_ard`) can go once in `spec/defaults.yml`'s `content: defaults:`; a
 report's own item of the same function replaces it.  The rounding is not
-a card there: it is the study's force, `spec/defaults.yml` `force:`
+a card there: it is the study's `spec/options.yml` `rounding:`
 (`sas` or `r`), and a report does not write it:
 
 ```yaml
-force:
-  content:
-    - plan_digits:
-        rounding: sas
+rounding: sas
 ```
 
 ### 3.6 Footnotes

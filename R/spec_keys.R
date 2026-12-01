@@ -52,11 +52,14 @@
     # a block a step (.defaults_steps): the data and content steps' the
     # study's default and its named sets, the page step's the study's page
     # only (what it changes over a set)
-    part("defaults", c("codelists", "adam_meta", "figure_style", "options", "force",
+    part("defaults", c("codelists", "adam_meta", "figure_style", "options",
                        "ard_statistics", "styles", "data", "content", "page")),
     part("defaults_step", c("defaults", "styles")),
     part("defaults_page", "defaults"),
-    part("defaults_set", "page"))
+    part("defaults_set", "page"),
+    # spec/options.yml (review doc section 3): the study's rounding and the
+    # company's tokens; `options:` joins when the look options move into the style
+    part("options", c("rounding", "tokens")))
 })
 
 # The steps of spec/defaults.yml, in the order a file has them: each a
@@ -69,16 +72,18 @@
 .spec_keys_old <- data.frame(
   part = c("study", "study", "settings", "settings", "settings", "settings", "ai", "ai", "ai",
            "keys", "report", "report", "report", "report", "report", "report", "report",
-           "defaults", "defaults", "defaults", "defaults_set", "defaults_set", "defaults_page"),
+           "defaults", "defaults", "defaults", "defaults", "defaults_set", "defaults_set",
+           "defaults_page"),
   key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code",
           "ask_when", "footnotes_at", "titles_in_header", "rounding",
           "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "ai", "ard", "analysis", "content", "data", "styles"),
+          "ai", "ard", "analysis", "force", "content", "data", "styles"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
            "settings_shell_code", "ai_ask_when", "ai_footnotes_at", "ai_titles_in_header",
            "ard_study_rounding", "population", "report_settings", "ard_key", "report_layers",
            "report_outputs", "report_outputs", "contents",
-           "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_styles",
+           "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
+           "defaults_styles",
            "defaults_styles_data", "defaults_page_styles"),
   stringsAsFactors = FALSE)
 
@@ -99,7 +104,8 @@
          report_ai = "a report's `ai:`", defaults = "spec/defaults.yml",
          defaults_step = "a step's block of spec/defaults.yml",
          defaults_page = "spec/defaults.yml `page:`",
-         defaults_set = "a page set of spec/defaults.yml `styles:`", part)
+         defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
+         part)
 }
 
 # The problems' frame: `file`; `key`, the key's path ("settings: file");
@@ -181,12 +187,15 @@
     switch(v, sas = , `round-half-up` = "sas", r = , `round-to-even` = "r", "sas")
   }
   switch(form,
-    settings_rounding = list(instead = .force_instead(r(value), "and remove the setting"),
-                             more = paste(.force_yaml(r(value)), collapse = "\n")),
-    options_rounding = list(instead = .force_instead(r(value), "and remove the option"),
-                            more = paste(.force_yaml(r(value)), collapse = "\n")),
-    ard_study_rounding = list(instead = .force_instead(r(value), "and remove the row"),
-                              more = paste(.force_yaml(r(value)), collapse = "\n")),
+    settings_rounding = list(instead = .rounding_instead(r(value), "and remove the setting"),
+                             more = .rounding_yaml(r(value))),
+    options_rounding = list(instead = .rounding_instead(r(value), "and remove the option"),
+                            more = .rounding_yaml(r(value))),
+    # (the `force:` block: its rounding, the one plan_digits card inside)
+    defaults_force = list(instead = .rounding_instead(r(.force_old_rounding(value))),
+                          more = .rounding_yaml(r(.force_old_rounding(value)))),
+    ard_study_rounding = list(instead = .rounding_instead(r(value), "and remove the row"),
+                              more = .rounding_yaml(r(value))),
     series_settings = list(instead = .series_settings_instead(value, dir), more = ""),
     list(instead = NULL, more = ""))
 }
@@ -330,10 +339,11 @@
 # ---- spec/defaults.yml ---------------------------------------------------------
 
 # The options defaults.yml's `options:` may name: rtfreporter's and
-# tflspec's (spec-keys-v2 3.10); the ones the study's force sets (the
-# rounding: .study_rounding(), the setup's options()) are its `force:`
+# tflspec's (spec-keys-v2 3.10); the ones the study's rounding sets (the
+# rounding: .study_rounding(), the setup's options()) are options.yml's
+# `rounding:`
 .defaults_options_ok <- "^(rtfreporter|tflspec)[.]"
-.force_options <- c("rtfreporter.rounding", "cards.round_type")
+.rounding_options <- c("rtfreporter.rounding", "cards.round_type")
 
 # A step's block of the old form: `content:` as the cards themselves (a
 # sequence, or R code), `page:` / `data:` as the page's or the data's own
@@ -406,7 +416,7 @@
     opt_takes <- paste0("spec/defaults.yml `options:` takes rtfreporter's and tflspec's options ",
                         "(`rtfreporter.*`, `tflspec.*`).")
     for (k in names(o)) {
-      form <- if (k %in% .force_options) "options_rounding" else
+      form <- if (k %in% .rounding_options) "options_rounding" else
         if (!grepl(.defaults_options_ok, k)) "options_name"
       if (is.null(form)) next
       t <- .spec_keys_old_text(form, o[[k]])

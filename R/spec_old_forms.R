@@ -13,7 +13,7 @@
 # The old forms: `id`; the form as it was written (`was`); what to write
 # instead (`instead`); the canon's line (PRINCIPLES.md) that ended it.
 # (A function: some lines are made by functions of other files,
-# .force_instead().)
+# .rounding_instead().)
 .old_forms <- function() {
   rows <- list(
     c("spec_version", "a study.yml with no `spec_version`, or one below 2",
@@ -91,8 +91,10 @@
       paste0("`options:` holds rtfreporter's and tflspec's options (`rtfreporter.*`, `tflspec.*`); ",
              "set another package's in the setup code (study.yml `setup:`)"),
       "465"),
+    c("defaults_force", "spec/defaults.yml `force:`",
+      .rounding_instead("sas"), "368, 465"),
     c("options_rounding", "the rounding in spec/defaults.yml `options:` (`rtfreporter.rounding`, `cards.round_type`)",
-      .force_instead("sas", "and remove the option"), "368, 465"),
+      .rounding_instead("sas", "and remove the option"), "368, 465"),
     c("series_settings", "study.yml `series_settings:`",
       paste0("a study changes a series's values in its copy of the series: move them into ",
              "spec/series/<series>/series.yml `values:` (tfl_series_values_set()), after ",
@@ -135,16 +137,16 @@
     c("report_outputs", "a report file's `outputs:` and `base:` (several reports in one file)",
       "one report a file: write each in its own spec/outputs/<id>.yml", "465"),
     c("ard_study_rounding", "the ARD sheets' `study` key `rounding` (study.yml `keys: rounding`)",
-      .force_instead("sas", "and remove the row"), "368, 465"),
+      .rounding_instead("sas", "and remove the row"), "368, 465"),
     c("header_n_column", "the tables sheet's column `header_n`",
       paste0("it is named `col_header_values` (the same value, plan_col_header(values = )): ",
              "rename the column"), "472"),
-    # (the study's rounding has one place, defaults.yml `force:`: R/spec_force.R)
+    # (the study's rounding has one place, options.yml `rounding:`: R/spec_options.R)
     c("settings_rounding", "study.yml `settings: rounding`",
-      .force_instead("sas", "and remove the setting"), "368, 369, 378"),
+      .rounding_instead("sas", "and remove the setting"), "368, 369, 378"),
     c("content_rounding", paste0("a `plan_digits: {rounding: }` card in the study's content ",
                                  "(spec/defaults.yml `content: defaults:`, a set of `content: styles:`)"),
-      .force_instead("sas", "and take `rounding` out of the card"), "369, 378"))
+      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)

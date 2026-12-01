@@ -70,8 +70,8 @@ the YAML spec to \code{to}: \code{study.yml}, \code{spec/data.yml}, \code{spec/d
 complete, \verb{styles: <name>:}, and study.yml \code{settings: style}; a sheets'
 \verb{@<name>} is a page set there too, \verb{styles: <name>:}; one that names
 none stops; the default tables' rows are \verb{content: defaults:}; the
-\code{study} sheet's \code{rounding} is the study's
-force, \verb{force: \{content: [\{plan_digits: \{rounding: sas\}\}]\}}), \code{spec/toc.yml} and one
+\code{study} sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:},
+which keeps its \verb{tokens:}), \code{spec/toc.yml} and one
 \verb{spec/outputs/<id>.yml} a report.  Loose files (a table and a report
 workbook alone) convert too: \code{from} may be a folder holding them.
 }

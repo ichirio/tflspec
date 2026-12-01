@@ -272,7 +272,7 @@ R code run first in every program; `tokens`: the page tokens' text
 (`{COMPANY}` ...); `ai`: the AI agent's rules (§9.1); `packages`,
 `created`, `updated`, `tflplanner`: written by the tools, a record no
 program reads.  These keys only, and in `settings:` and `ai:` their names
-only.  The study's rounding is `spec/defaults.yml` `force:` (below).
+only.  The study's rounding is `spec/options.yml` `rounding:` (below).
 
 **A bad or unknown key** of study.yml (its top, `settings:`, `ai:`) or
 of a report stops the read: one message a file, each key with its
@@ -365,17 +365,16 @@ study's tokens are `study.yml`'s `tokens:`.  An old top-level `content:`
 `content:` part in a page set, or `extends: {page: ...}` stops.  There are
 no pattern files: a `spec/patterns/` file stops the read.
 
-**The rounding** is the study's force, `defaults.yml` `force:`: every
-report uses it, whatever a layer or the report says.  It is `sas` or `r`:
+**The rounding** is the study's `spec/options.yml` `rounding:`: every
+report uses it, whatever a layer or the report says.  It is `sas` or `r`
+(the file also holds `tokens:`, the company's default tokens, under
+study.yml's own `tokens:`):
 
 ```yaml
-force:
-  content:
-    - plan_digits:
-        rounding: sas
+rounding: sas
 ```
 
-It is written nowhere else.  A `plan_digits: {rounding: }` card in
+It is written nowhere else; `defaults.yml` `force:` stops.  A `plan_digits: {rounding: }` card in
 `defaults.yml`'s `content:` (its `defaults:` or a set) stops; a report's own `plan_digits(rounding
 = )` of another value is warned of and takes the forced one.
 
@@ -1398,8 +1397,8 @@ sp$ard; sp$report; sp$table       # fill sp$ard$datasets$path before running
 from an ARD). A workbook may be split over several files; a sheet is said
 once. The `study` sheet has `key` / `value` (`output_path`; `program_dir`;
 `adam_levels`: `define_xml` / `define_spec` / `none`, the default).  The
-rounding is not a sheet's key: it is the study's force, `spec/defaults.yml`
-`force:` (§5).
+rounding is not a sheet's key: it is the study's `spec/options.yml`
+`rounding:` (§5).
 
 **tables** (one row a table) — the roles and the table-wide layers:
 

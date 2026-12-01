@@ -32,7 +32,7 @@ sheets, for what is made from the items (the ARD, the preview).}
 }
 \value{
 A list: \code{table} (the table and report sheets, with \code{study}: its
-key \code{rounding} the study's force, \code{defaults.yml} \verb{force:}, which
+key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
 \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} writes back there),
 \code{planner} (the \verb{_tflplanner} sheet: the report list and the setup),
 \code{ard} (the ARD sheets), \code{listing} (\code{listings}, \code{listing_cols}),

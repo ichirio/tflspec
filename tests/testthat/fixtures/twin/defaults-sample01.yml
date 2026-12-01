@@ -1,7 +1,3 @@
-force:
-  content:
-    - plan_digits:
-        rounding: sas
 styles:
   standard:
     page:

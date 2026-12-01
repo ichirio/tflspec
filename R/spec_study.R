@@ -3,7 +3,7 @@
 #
 #   study.yml                 the study: id, title ..., keys, setup
 #   spec/data.yml             datasets, populations (the data catalog)
-#   spec/defaults.yml         the whole study's things (codelists, force ...),
+#   spec/defaults.yml         the whole study's things (codelists, options ...),
 #                             then a block a step (data, content, page): what
 #                             every report starts from (`defaults:`) and the
 #                             named sets a report picks (`styles:`, `style:`)
@@ -26,24 +26,29 @@
 #' the study's, `codelists:` in `spec/defaults.yml`, or a report's), with a
 #' message.
 #'
-#' `spec/defaults.yml` `force:` holds what every report of the study uses,
-#' whatever a layer, a template or the report says (canon 1.33): only the
-#' rounding, `force: {content: [{plan_digits: {rounding: sas}}]}` (`sas`, a
-#' half away from zero, or `r`, a half to even), written
+#' `spec/options.yml` holds the two values of the whole study that are not a
+#' look (review doc section 3): `rounding:` (`sas`, a half away from zero,
+#' or `r`, a half to even), which every report of the study uses whatever a
+#' layer, a template or the report says, and `tokens:`, the company's default
+#' tokens (the lowest layer: a report's `page: tokens:` > study.yml `tokens:`
+#' > options.yml `tokens:`):
 #'
 #' ```yaml
-#' force:
-#'   content:
-#'     - plan_digits: {rounding: sas}
+#' rounding: sas
+#' tokens:
+#'   COMPANY: Sample Pharma
 #' ```
 #'
-#' Every report and ARD program's setup sets it (`options(rtfreporter.rounding
-#' = , cards.round_type = )`); a table's own `plan_digits(rounding = )` of
-#' another value, or its `!unset`, is warned of and takes the forced value
-#' ([tfl_resolve_output()]).  Any other step or card under `force:` stops;
-#' so do the old places of the rounding, study.yml's `settings: rounding`
-#' and a `plan_digits: {rounding: }` card in `defaults.yml`'s `content:
-#' defaults:` or a set of its `content: styles:`.
+#' Every report and ARD program's setup sets the rounding
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
+#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
+#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' a closed list: `rounding` and `tokens` (`options:` is read from
+#' `defaults.yml` until the style move).  A study with no file has no
+#' rounding and no tokens.  `defaults.yml` `force:` is an old form and
+#' stops, as do the other old places of the rounding, study.yml's `settings:
+#' rounding` and a `plan_digits: {rounding: }` card in `defaults.yml`'s
+#' `content: defaults:` or a set of its `content: styles:`.
 #'
 #' `spec/defaults.yml` holds the study's code lists and its ADaM metadata,
 #' two things kept apart:
@@ -81,7 +86,7 @@
 #' `spec/defaults.yml` is written by step (canon 11-28 CANON-1, 11-29).
 #' First what the whole study has: `codelists:`, `adam_meta:`,
 #' `figure_style:`, `options:` (rtfreporter's and tflspec's options by
-#' name, `rtfreporter.*`, `tflspec.*`), `force:` and `ard_statistics:`.
+#' name, `rtfreporter.*`, `tflspec.*`) and `ard_statistics:`.
 #' Then the study's page sets, `styles:`, each complete (`<name>: page:`:
 #' every page setting and the fixed lines of the bands; copy one of
 #' [tfl_styles()] and change it): study.yml's `settings: style` picks the
@@ -137,9 +142,10 @@
 #'   `study` (`study.yml`, its `tokens:` the study's tokens), `data`,
 #'   `defaults` (each step's study default, a layer: `data`, `content`,
 #'   `page`, the study's page -- what it changes over every page set, an
-#'   `!unset` kept --, empty when it writes none), `force`
-#'   (`defaults.yml`'s `force:`: `content`, the one
-#'   `plan_digits(rounding = )` item; empty when the study forces none),
+#'   `!unset` kept --, empty when it writes none), `options`
+#'   (`spec/options.yml`: `rounding`, `"sas"`, `"r"` or `NULL`, and `tokens`,
+#'   a named list, empty when the study has none), `defaults_options`
+#'   (`defaults.yml`'s `options:`, rtfreporter's and tflspec's options by name),
 #'   `codelists` (the study's code lists by name, each a
 #'   character vector of the codes in order, named by the code when the list
 #'   has labels: `c(F = "Female", M = "Male")`), `adam_meta` (a
@@ -165,7 +171,8 @@
 #'
 #'   The keys a file takes are a closed list (spec-keys-v2): a key of
 #'   `study.yml` (its top level, `settings:`, `ai:`, `keys:`), a report file
-#'   or `defaults.yml` (its top level, a step's block, `options:`, `force:`)
+#'   or `defaults.yml` (its top level, a step's block, `options:`) or
+#'   `options.yml` (`rounding`, `tokens`)
 #'   that the list does not have stops the
 #'   read, every such key of the read in one error of class
 #'   `tflspec_spec_keys` (fields `file`, `keys`, `problems`: a row a key,
@@ -239,9 +246,9 @@ tfl_read_study_spec <- function(dir) {
     # study's code lists are not a layer's: a report refers to them by
     # name, study$codelists, and none reaches it through extends:)
     defaults = steps$defaults,
-    # what every report uses, whatever a layer or the report says: the
-    # rounding (defaults.yml's force:, canon 1.33; R/spec_force.R)
-    force = .force_read(dflt$force, "spec/defaults.yml"),
+    # the study's options (spec/options.yml: the rounding every report uses
+    # and the company's tokens; R/spec_options.R)
+    options = .options_yml_read(spec),
     codelists = .study_codelists_read(dflt$codelists),
     adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
     # (the named sets, by name: the page set of that name, complete, and
@@ -255,7 +262,7 @@ tfl_read_study_spec <- function(dir) {
     toc = rd(file.path(spec, "toc.yml")) %||% list(),
     # rtfreporter's options for every program of the study (defaults.yml's
     # options:, by rtfreporter's names: rtfreporter.png_device ...)
-    options = dflt$options %||% list(),
+    defaults_options = dflt$options %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec",
     # (the top-level keys of defaults.yml the read stopped on: a writer of
@@ -280,7 +287,7 @@ tfl_read_study_spec <- function(dir) {
     its <- lapply(y$content %||% list(), .item_from_list)
     lapply(its, function(it) { it$from <- from; it })
   }
-  # (the study's rounding is its force, not a layer's card: canon 11-10 :369)
+  # (the study's rounding is options.yml's, not a layer's card: canon 11-10 :369)
   .layer_rounding_gone(items, from)
   list(data = .calls_in(y$data %||% list()), codelists = list(),
        content = items, page = .calls_in(y$page %||% list()))
@@ -361,11 +368,11 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' study default is takes it from the layers when the SPEC does not give
 #' it, and a SPEC value over a different one says so.  Each item's
 #' `from` says where it came from.  The result holds no `tfl_unset`.  Over
-#' all of them, the study's force (`spec/defaults.yml` `force:`, canon
-#' 1.33): a table's `plan_digits(rounding = )` of another value than the
-#' forced one, or an `!unset` of it, is warned of (a warning of class
+#' all of them, the study's rounding (`spec/options.yml` `rounding:`): a
+#' table's `plan_digits(rounding = )` of another value than the study's, or
+#' an `!unset` of it, is warned of (a warning of class
 #' `tflspec_force_over`, which [tfl_check_spec()] lists) and takes the
-#' forced value; a listing or a figure is left as it is.
+#' study's value; a listing or a figure is left as it is.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its `defaults` and `styles`).
@@ -505,9 +512,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   attr(output, "study_codelists") <- study$codelists %||% list()
   output$content <- .cards_apply(output$content, output$kind,
                                  function(items) .listing_rows_default(items, output$kind, provenance))
-  # the study's force (layer 5, canon 1.33): a table's own rounding takes
-  # the forced one, warned of when it differs
-  output$content <- .force_over(output$content, study, output, own = own_said)
+  # the study's rounding (options.yml; layer 5): a table's own rounding takes
+  # the study's, warned of when it differs
+  output$content <- .rounding_over(output$content, study, output, own = own_said)
   # the study's rounding: the setup's option, so the program leaves it out
   attr(output, "study_rounding") <- .study_rounding(study)
   # the study's format sets (settings.format_sets): plan_digits()' set names
@@ -1194,9 +1201,9 @@ tfl_output_extends <- function(output, step = NULL) {
 #'
 #' Writes the study-level file of one part of a [tfl_read_study_spec()]
 #' result -- what a builder changes for the whole study (the rounding every
-#' report is forced to, `study$force`; a page configuration) -- in the form
+#' report uses, `study$options`; a page configuration) -- in the form
 #' the reader reads.  For
-#' `"defaults"` the file is written by step (`force:`, the page sets
+#' `"defaults"` the file is written by step (the page sets
 #' `styles:`, each complete, then `data:` and `content:`, each the step's
 #' `defaults:` and its sets' parts, `styles:`, and `page:`, the study's
 #' page, `defaults:`); written over the study's own `spec/defaults.yml`,
@@ -1205,7 +1212,8 @@ tfl_output_extends <- function(output, step = NULL) {
 #' them, before the page sets and the steps.
 #'
 #' @param study A `tfl_study_spec`.
-#' @param part `"defaults"`, `"data"` or `"toc"`.  (`"patterns"` stops: a
+#' @param part `"defaults"`, `"data"`, `"toc"` or `"options"` (`spec/options.yml`:
+#'   the rounding and the company's tokens).  (`"patterns"` stops: a
 #'   pattern file is an old form, its page a page set in `"defaults"`'
 #'   `styles:`.)
 #' @param path The file; `NULL`: the study's own (`spec/defaults.yml` ...).
@@ -1219,7 +1227,7 @@ tfl_output_extends <- function(output, step = NULL) {
 #' identical(tfl_read_study_spec(d)$defaults$content[[1]]$fn,
 #'           yaml::read_yaml(f)$content$defaults[[1]] |> names())
 #' @export
-tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
+tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "options"),
                                  path = NULL, name = NULL) {
   fn <- "tfl_write_study_part()"
   if (!inherits(study, "tfl_study_spec")) .ard_stop(sprintf("%s: `study` is a tfl_study_spec.", fn))
@@ -1227,22 +1235,18 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
     .old_form_stop("patterns_dir", fn, was = "a pattern file (`part = \"patterns\"`, `name`)")
   }
   part <- match.arg(part)
-  keep_force <- FALSE
   y <- switch(part,
     defaults = {
-      # (the study's force first: the rounding, canon 1.33; then a block a
-      # step, canon 11-28 CANON-1)
-      y <- c(if (length(study$force$content)) list(force = .force_out(study$force)),
-             .defaults_steps_out(study))
-      # (a block the read stopped at, tflspec_spec_keys' spec -- the force,
-      # a step's block of an old form ...: the file's own block is kept,
-      # not dropped)
-      keep_own <- c(attr(study, "defaults_stopped"),
-                    if (isTRUE(attr(study$force, "stopped"))) "force")
+      # (a block a step, canon 11-28 CANON-1)
+      y <- .defaults_steps_out(study)
+      # (a block the read stopped at, tflspec_spec_keys' spec -- a step's
+      # block of an old form ...: the file's own block is kept, not dropped)
+      keep_own <- attr(study, "defaults_stopped")
       y
     },
     data = .calls_out(study$data),
-    toc = study$toc)
+    toc = study$toc,
+    options = .options_out(study$options))
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
@@ -1306,7 +1310,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
 # included.  Every top-level block the writer does not write is kept --
 # the whole study's keys (codelists, adam_meta, figure_style, options,
 # ard_statistics) and any key the reader stopped on (an old form, a key
-# it does not take): never dropped.  The writer's own keys (force, styles,
+# it does not take): never dropped.  The writer's own keys (styles,
 # data, content, page) are its: one it did not write is gone (the study
 # has none now), unless `keep` names it (the read stopped on it, so the
 # study read has nothing of it to write).  The kept blocks keep their
@@ -1318,7 +1322,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc"),
   key_of <- function(x) sub(":.*$", "", x)
   top <- is_key(old)
   keys <- ifelse(top, key_of(old), NA_character_)
-  own <- setdiff(c("styles", .defaults_steps, "force"), keep)
+  own <- setdiff(c("styles", .defaults_steps), keep)
   wrote <- key_of(lines[is_key(lines)])
   kept <- character()
   for (i in which(top)) {

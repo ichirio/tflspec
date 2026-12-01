@@ -14,8 +14,8 @@
 #' complete, `styles: <name>:`, and study.yml `settings: style`; a sheets'
 #' `@<name>` is a page set there too, `styles: <name>:`; one that names
 #' none stops; the default tables' rows are `content: defaults:`; the
-#' `study` sheet's `rounding` is the study's
-#' force, `force: {content: [{plan_digits: {rounding: sas}}]}`), `spec/toc.yml` and one
+#' `study` sheet's `rounding` is the study's `spec/options.yml` `rounding:`,
+#' which keeps its `tokens:`), `spec/toc.yml` and one
 #' `spec/outputs/<id>.yml` a report.  Loose files (a table and a report
 #' workbook alone) convert too: `from` may be a folder holding them.
 #'
@@ -172,8 +172,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   study$spec_version <- .spec_version
   study$packages <- .spec_packages()
   # the table / report workbooks' study sheet (output_path, program_dir):
-  # the study's settings; its rounding is the study's force (defaults.yml
-  # `force:`, canon 1.33), written below
+  # the study's settings; its rounding is the study's (spec/options.yml
+  # `rounding:`), written below
   if (!is.null(sp$study) && nrow(sp$study)) {
     st <- sp$study[!is.na(sp$study$key) & !is.na(sp$study$value) & sp$study$key != "rounding", ,
                    drop = FALSE]
@@ -195,7 +195,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (!is.null(ard$study) && nrow(ard$study)) {
     keys <- stats::setNames(as.list(ard$study$value), ard$study$key)
     # (the ARD's study keys are study.yml `keys:`, a closed list: its
-    # `rounding` is an old form, the study's force; R/spec_keys.R)
+    # `rounding` is an old form, the study's options.yml `rounding:`; R/spec_keys.R)
     .spec_keys_raise(.spec_keys_find(keys, "keys", "the ARD sheets' study sheet", "keys",
                                      ok = c(.spec_keys_of("keys"), "adam_levels")))
     keys <- keys[!vapply(keys, is.na, NA)]
@@ -280,9 +280,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     pg
   }
 
-  # spec/defaults.yml: the study's force first (the study sheet's rounding)
+  # spec/defaults.yml (the study sheet's rounding is spec/options.yml's, below)
   defaults <- list()
-  if (!is.null(sp)) defaults$force <- .force_out(.force_of(.study_rounding(sp)))
   if (!is.null(sp)) {
     if (!is.null(content_fn)) {
       # (the bridge's scope of the defaults: the rows with no report)
@@ -372,6 +371,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   if (length(scl)) defaults$codelists <- scl
   put("spec/defaults.yml", defaults)
+  # spec/options.yml: the study sheet's rounding.  Only `rounding:` is
+  # written; a file there keeps its `tokens:` (the sheets have none)
+  if (!is.null(sp)) {
+    of <- .options_yml_set_rounding(file.path(to, "spec"), .study_rounding(sp))
+    if (!is.null(of)) files <- c(files, of)
+  }
   # (the reports read below: a reference's rows are the study's lists')
   if (!is.null(sp)) {
     attr(sp, "study_codelists") <- tryCatch(.study_codelists_read(scl), error = function(e) {
