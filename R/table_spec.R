@@ -2107,10 +2107,12 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 # The names follow rtfreporter's rule: upper case, a letter then letters,
 # digits or _, never one of rtfreporter's own tokens.
 .ard_spec_own_rx <- "^[A-Z][A-Z0-9_]*$"
-.ard_spec_rtf_tokens <- c("PAGE", "TOTAL_PAGES", "BOOK_PAGE", "AUTO_PAGE",
-                          "AUTO_TOTAL_PAGES", "SECTION_PAGES", "PROGRAM",
-                          "PROGRAM_FULL", "PROGRAM_NAME", "PROGRAM_DIR",
-                          "DATETIME", "PAGE_HEADING")
+# (rtfreporter's own tokens, as the installed rtfreporter lists them: rtf_text_tokens(),
+# its own ones, not a session's `own` ones; no list of ours)
+.rtf_own_tokens <- function() {
+  d <- rtfreporter::rtf_text_tokens()
+  gsub("[{}]", "", d$token[d$kind != "own"])
+}
 
 .ard_spec_check_tokens <- function(d) {
   .pb_stop_first(.ard_spec_token_problems(d))
@@ -2127,7 +2129,7 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
     "`tokens$name` is upper case -- a letter, then letters, digits or _ ",
     "(STUDY, DATA_CUTOFF): not %s."), sQuote(nm[bad])), bad,
     rep("name", length(bad))))
-  own <- which(nm %in% .ard_spec_rtf_tokens)
+  own <- which(nm %in% .rtf_own_tokens())
   rbind(out, .pb(sprintf(paste0(
     "`tokens`: {%s} is rtfreporter's own token; give yours ",
     "another name."), nm[own]), own, rep("name", length(own))))

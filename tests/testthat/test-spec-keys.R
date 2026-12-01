@@ -5,7 +5,7 @@
 keys_err <- function(expr) tryCatch(expr, tflspec_spec_keys = function(e) e)
 
 test_that("one list: study.yml, its settings, ai and keys, a report and its ai", {
-  k <- tflspec:::.spec_keys
+  k <- tflspec:::.spec_keys_all()
   expect_setequal(unique(k$part), c("study", "settings", "ai", "keys", "report", "report_ai",
                                     "defaults", "defaults_step", "defaults_page", "defaults_set", "options"))
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
@@ -121,7 +121,7 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   write_study_yml(d, "study_id: S-1")
   dir.create(file.path(d, "spec"))
   f <- file.path(d, "spec", "defaults.yml")
-  k <- tflspec:::.spec_keys
+  k <- tflspec:::.spec_keys_all()
   expect_identical(k$key[k$part == "defaults"],
                    c("codelists", "adam_meta", "figure_style", "options", "ard_statistics",
                      "styles", "data", "content", "page"))

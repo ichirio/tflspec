@@ -29,18 +29,44 @@ st_code <- function(d) {
 }
 st_tokens <- c("tokens: {COMPANY: Acme, STATUS: DRAFT, ANALYSIS_TYPE: Final}")
 
-test_that("every scalar field of study.yml is the token STUDY_<FIELD>; maps and code are not", {
+test_that("only a field marked `token: true` is a token; an unmarked scalar one is not", {
   s <- list(spec_version = 2L, study_id = "SAMPLE-01", title = "A study", short_title = "S1",
             compound = "Drug X", phase = "2", description = "The sample.", sample_size = 120L,
-            study_x = "x", tokens = list(A = "a"), settings = list(style = "standard"),
+            created = "2026-12-01", updated = "2026-12-02",
+            tokens = list(A = "a"), settings = list(style = "standard"),
             keys = list(id = "USUBJID"), setup = tfl_r("options(digits = 4)"),
             packages = list(tflspec = "0.1"))
   tk <- tflspec:::.study_field_tokens(s)
   expect_identical(names(tk), c("STUDY_ID", "STUDY_TITLE", "STUDY_SHORT_TITLE", "STUDY_COMPOUND",
-                                "STUDY_PHASE", "STUDY_DESCRIPTION", "STUDY_SAMPLE_SIZE", "STUDY_X"))
+                                "STUDY_PHASE", "STUDY_DESCRIPTION"))
   expect_identical(tk$STUDY_ID, "SAMPLE-01")
-  expect_identical(tk$STUDY_SAMPLE_SIZE, "120")
+  # (scalar, but not marked: no token)
+  expect_false(any(c("STUDY_SAMPLE_SIZE", "STUDY_CREATED", "STUDY_UPDATED", "STUDY_SPEC_VERSION") %in% names(tk)))
   expect_identical(tflspec:::.study_field_tokens(list(tokens = list(A = "a"))), list())
+  # the mark is the file's: a marked field of the definitions makes a token
+  f <- tfl_study_fields()
+  expect_identical(f$key[f$token], c("study_id", "title", "short_title", "compound", "phase", "description"))
+  expect_identical(f$token_name[f$token], paste0("STUDY_", c("ID", "TITLE", "SHORT_TITLE", "COMPOUND", "PHASE", "DESCRIPTION")))
+  expect_true(all(is.na(f$token_name[!f$token])))
+  expect_true(all(nzchar(f$label_en)) && all(nzchar(f$label_ja)))
+  local_mocked_bindings(.study_fields_table = function() {
+    d <- f
+    d$token[d$key == "tokens"] <- FALSE
+    d$token[d$key == "title"] <- FALSE
+    d$token[d$key == "updated"] <- TRUE
+    d$token_name[d$key == "updated"] <- "STUDY_UPDATED"
+    d
+  }, .package = "tflspec")
+  tk <- tflspec:::.study_field_tokens(s)
+  expect_false("STUDY_TITLE" %in% names(tk))
+  expect_identical(tk$STUDY_UPDATED, "2026-12-02")
+})
+
+test_that(".spec_keys' study part is the field definitions' keys, and the setup's study fields the marked ones", {
+  all <- tflspec:::.spec_keys_all()
+  expect_identical(all$key[all$part == "study"], tfl_study_fields()$key)
+  f <- tfl_study_fields()
+  expect_identical(tflspec:::.setup_study_fields(), f$key[f$token])
 })
 
 test_that(".study_tokens: options.yml, then the study's fields, then study.yml tokens:", {
@@ -116,4 +142,39 @@ test_that("tfl_report_tokens() gives the study's fields too, and the code says t
   expect_identical(tk[["STUDY_ID"]], "S-1")
   expect_identical(tk[["STUDY_TITLE"]], "A title")
   expect_match(st_code(d), "STUDY_ID = \"S-1\"", fixed = TRUE)
+})
+
+test_that("the columns a report pages on are values: {PARAMCD} in a title does not stop, {FOO} does", {
+  tab <- tfl_output("T-1", "table",
+                    content = list(tfl_item("plan_paginate_rows", list(max_rows = 20, page_by = "PARAMCD"))))
+  lst <- tfl_output("L-1", "listing",
+                    content = list(tfl_item("plan_paginate_group", list(col = "USUBJID"))))
+  expect_identical(tflspec:::.report_page_value_cols(tab), "PARAMCD")
+  expect_identical(tflspec:::.report_page_value_cols(lst), "USUBJID")
+  expect_identical(tflspec:::.report_page_value_cols(tfl_output("T-2", "table")), character())
+  pg <- list(titles = list(`1` = list(center = "Parameter: {PARAMCD}"),
+                           `2` = list(center = "Subject {USUBJID}")))
+  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, tflspec:::.report_page_value_cols(tab))), 1L)
+  expect_identical(tflspec:::.page_missing_tokens(pg, tflspec:::.report_page_value_cols(tab))$token, "USUBJID")
+  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, c("PARAMCD", "USUBJID"))), 0L)
+  pg$titles$`2`$center <- "{FOO}"
+  expect_identical(tflspec:::.page_missing_tokens(pg, "PARAMCD")$token, "FOO")
+})
+
+test_that("a study made by tfl_ai_study_init() carries the sample standard's tokens and checks clean", {
+  skip_if_not_installed("haven")
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  s <- tfl_read_study_spec(d)
+  expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
+  expect_identical(s$options$tokens$STATUS, "DRAFT")
+  expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
+  o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
+                  style = "tfl_standard",
+                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
+  ck <- tfl_check_spec(d)
+  expect_identical(sum(grepl("has no value", ck$message)), 0L)
 })

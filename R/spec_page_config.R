@@ -226,24 +226,21 @@
   .merge_map(.merge_map(.page_args(base %||% list()), fld), .page_args(tk %||% list()))
 }
 
-# The study.yml fields that are not tokens: the file's own bookkeeping (the
-# form's version, when it was made and saved)
-.study_field_skip <- c("spec_version", "created", "updated")
-
-# The tokens of the study's fields (`study`, study.yml as a list): every
-# scalar field of its top level -- a character or number value, `description`
-# included -- is the token STUDY_<FIELD upper-cased> (`study_id` ->
-# STUDY_ID, `title` -> STUDY_TITLE; a field `study_x` gives STUDY_X, not
-# STUDY_STUDY_X).  The maps (`tokens:`, `settings:`, `keys:` ...) and R
-# code (`setup:`) are not tokens.  A rule, not a list: a field the study
-# gains is a token.  The value is text.
+# The tokens of the study's fields (`study`, study.yml as a list): the fields
+# marked `token: true` in inst/spec/study_fields.yml (tfl_study_fields()), each
+# as STUDY_<FIELD upper-cased> (`study_id` -> STUDY_ID, `title` ->
+# STUDY_TITLE).  Only the mark decides: no field name is here, and a field
+# without it -- a scalar one too -- makes no token.  A field with no value in
+# the study makes none.  The value is text.
 .study_field_tokens <- function(study) {
   out <- list()
   if (!is.list(study)) return(out)
-  for (k in setdiff(names(study), c(.study_field_skip, ""))) {
-    v <- study[[k]]
+  f <- .study_fields_table()
+  f <- f[f$token, , drop = FALSE]
+  for (i in seq_len(nrow(f))) {
+    v <- study[[f$key[i]]]
     if (is.object(v) || !is.atomic(v) || length(v) != 1L || is.na(v)) next
-    out[[paste0("STUDY_", toupper(sub("^study_", "", k)))]] <- as.character(v)
+    out[[f$token_name[i]]] <- as.character(v)
   }
   out
 }

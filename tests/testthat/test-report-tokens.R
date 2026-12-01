@@ -61,7 +61,7 @@ test_that("a token's name follows rtfreporter's rule", {
   # the reserved list is rtfreporter's own
   skip_if_not_installed("rtfreporter", "0.8.2.9023")
   own <- rtfreporter::rtf_text_tokens()$token
-  expect_true(all(gsub("[{}]", "", own) %in% tflspec:::.ard_spec_rtf_tokens))
+  expect_setequal(tflspec:::.rtf_own_tokens(), gsub("[{}]", "", own))
 })
 
 test_that("the tokens sheet goes through a workbook and back", {

@@ -356,7 +356,11 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   to <- withr::local_tempdir()
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   st <- tfl_read_study_spec(to)
-  o <- tfl_resolve_output(tfl_read_outputs(to)[["T-8"]], st)
+  # (the sheets say no header or footer: the report names a configuration with none)
+  st$styles$plain <- list(data = list(), codelists = list(), content = list(), page = list())
+  o8 <- tfl_read_outputs(to)[["T-8"]]
+  o8$style <- "plain"
+  o <- tfl_resolve_output(o8, st)
   expect_identical(Filter(function(it) identical(it$fn, "plan_style"), o$content)[[1L]]$args$font_size_half_points, 16L)
   expect_null(o$page$rtf_tables$font_size_half_points)
   expect_false(any(grepl("font_size_half_points", tfl_report_code(o, content = "plan", study = st), fixed = TRUE)))
@@ -400,6 +404,8 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   # and its program is the sheets'
   rs <- tfl_report_code(sp, "T-7", content = "plan")
   ry <- tfl_report_code(tfl_resolve_output(o, st), content = "plan", study = st)
+  # (the YAML study has a study_id, so STUDY_ID is a token of its code; the sheets' study rows are never STUDY_*)
+  ry <- sub("STUDY_ID = \"U-1\", ", "", ry, fixed = TRUE)
   expect_true(any(grepl("  Indented", rs, fixed = TRUE)))
   expect_identical(ry, rs)
 })

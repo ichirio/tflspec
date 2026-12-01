@@ -403,6 +403,9 @@ print.tfl_ai_adam <- function(x, ...) {
 #' @param study_id,title The study's id and title.
 #' @param overwrite Write over files already there?
 #' @return The paths written, invisibly.
+#' @details The study's `spec/options.yml` holds the rounding and the company's
+#'   `tokens:` (`COMPANY`, `STATUS`), copied from the package's sample standard;
+#'   #1051 T1 moves it into the standard catalog.
 #' @examples
 #' d <- file.path(tempdir(), "study-init")
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
@@ -456,7 +459,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   .ai_write_text(.ai_yaml_text(study), paths[1L])
   .ai_write_text(.ai_yaml_text(data), paths[2L])
   .ai_write_text(.ai_defaults_yml(), paths[3L])
-  .ai_write_text(.rounding_lines("sas"), paths[4L])
+  .ai_write_text(c(.rounding_lines("sas"), .ai_standard_token_lines()), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 
@@ -487,6 +490,17 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   label <- ifelse(is.na(lab[fl]) | !nzchar(lab[fl]), paste(id, "Population"),
                   sub("(?i)\\s+flag$", "", lab[fl], perl = TRUE))
   data.frame(id = unname(id), flag = fl, label = unname(label), stringsAsFactors = FALSE)
+}
+
+# The tokens of the package's sample standard (inst/extdata/standard/options.yml),
+# as the new study's options.yml writes them: the values are the file's
+# (#1051 T1 moves the standard into the standard catalog)
+.ai_standard_token_lines <- function() {
+  f <- system.file("extdata", "standard", "options.yml", package = "tflspec")
+  tk <- if (nzchar(f)) yaml::read_yaml(f)$tokens
+  if (!length(tk)) return(character())
+  c("# the company's tokens: the sample standard's (the header says {COMPANY}, {STATUS})",
+    .ai_yaml_text(list(tokens = tk)))
 }
 
 .ai_defaults_yml <- function() {

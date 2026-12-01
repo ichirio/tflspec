@@ -32,7 +32,7 @@
   # (a token with no value stops, as tfl_check_spec() says it; a report
   # that was not resolved has not got its study's tokens to say)
   if (isTRUE(attr(output, "resolved"))) {
-    miss <- .page_missing_tokens(pg)
+    miss <- .page_missing_tokens(pg, .report_page_value_cols(output))
     if (nrow(miss)) stop(paste(.page_missing_text(miss, id), collapse = "\n"), call. = FALSE)
   }
   tokens <- .page_tokens(pg, id, kind, .page_own_tokens(output, study))
@@ -426,9 +426,11 @@
 # of plan_cells and a column header) are not in these bands, and rtfreporter's
 # own tokens (`{PAGE}`, `{PROGRAM}` ... .ard_spec_rtf_tokens; `{DATETIME:fmt}`
 # has a `:`) and the report's own (OUTPUT_*, .ard_spec_output_tokens) are
-# values.  `''` is a value.
-.page_missing_tokens <- function(pg) {
-  have <- c(names(.page_args(pg$tokens)), .ard_spec_rtf_tokens, .ard_spec_output_tokens)
+# values, and so are `extra`, the columns the report pages on (rtfreporter
+# fills `{<column>}` with each page's value: .report_page_value_cols()).
+# `''` is a value.
+.page_missing_tokens <- function(pg, extra = character()) {
+  have <- c(names(.page_args(pg$tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
   rx <- "(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})"
   out <- list()
   for (band in c("header", "footer", "titles", "footnotes")) {
@@ -444,6 +446,28 @@
   if (!length(out)) return(data.frame(token = character(), band = character(),
                                       line = character(), stringsAsFactors = FALSE))
   do.call(rbind, out)
+}
+
+# The columns a resolved report pages on: rtfreporter fills `{<column>}` of a
+# title, footnote, header or footer with the page's value of each (the "Page
+# values" of rtf_tables()).  They are named by the content's plan_paginate_group
+# (`col`) and plan_paginate_rows (`page_by`, a listing's by columns too; a
+# `split = "by_value"` splits on the group column).  One place: a later route
+# is added here.
+.report_page_value_cols <- function(output) {
+  cols <- character()
+  walk <- function(items) {
+    if (inherits(items, "tfl_r") || !is.list(items)) return(items)
+    for (it in items) {
+      fn <- .schema_fn_name(as.character(it$fn %||% ""))
+      a <- it$args
+      if (identical(fn, "plan_paginate_group")) cols <<- c(cols, as.character(unlist(a$col)))
+      if (identical(fn, "plan_paginate_rows")) cols <<- c(cols, as.character(unlist(a$page_by)))
+    }
+    items
+  }
+  .cards_apply(output$content, output$kind, walk)
+  unique(cols[!is.na(cols) & nzchar(cols)])
 }
 
 # What to say of a token with no value (a row of .page_missing_tokens()), one

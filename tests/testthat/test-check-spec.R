@@ -6,8 +6,6 @@ cs_study <- function() {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
-  # (the built-in tfl_standard header says {COMPANY} and {STATUS}: a token with no value stops)
-  cat("tokens: {COMPANY: Acme, STATUS: DRAFT}\n", file = file.path(d, "spec", "options.yml"), append = TRUE)
   d
 }
 

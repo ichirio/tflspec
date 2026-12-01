@@ -2518,7 +2518,7 @@ tfl_report_setup_code <- function(spec) {
       b <- .ard_spec_band(one, sheet)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
-      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .ard_spec_rtf_tokens)
+      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .rtf_own_tokens())
       nm <- .setup_band_object(sheet, cfg)
       call <- .spec_call(paste0("rtf_", sheet), b, drop_empty_rows = if (length(own)) TRUE)
       out <- c(out, paste(nm, "<-", .spec_call_code(call, 0L, lead = nchar(nm) + 4L)))
@@ -2535,6 +2535,14 @@ tfl_report_setup_code <- function(spec) {
 #' own tokens it says (`OUTPUT_LABEL` "Table 14.1.1" ...) -- as
 #' [tfl_report_code()] gives them to `rtf_document(tokens = )`: for a
 #' preview of the page.
+#'
+#' For a YAML report with its `study`, the set is the full resolved one: the
+#' study's `tokens:` over options.yml's, and the study's fields as the tokens
+#' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
+#' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
+#' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
+#' fields (`spec_version`, `created`, `updated`) are not study facts and are
+#' not marked.  A `tokens:` name of study.yml that equals one of these stops.
 #'
 #' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
 #'   report, or the path(s) to read it from; or a report of the YAML spec
