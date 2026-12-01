@@ -379,24 +379,3 @@ test_that(".series_fmt_list(): empty, unnamed, VAR:stat, and numbers that stay n
   f <- tflspec:::.series_fmt_list(list(mean = "xx.x", na = NA_real_, two = c(1, 2)))
   expect_identical(f$base, list(mean = "xx.x", na = NA_real_, two = c(1, 2)))
 })
-
-test_that(".series_templates_used(): none is an empty frame; a pair is found once", {
-  root <- cs_root()
-  f1 <- file.path(root, "a.yml")
-  f2 <- file.path(root, "b.yml")
-  writeLines(c("id: T-1", "kind: table", "content: []"), f1)
-  expect_identical(tflspec:::.series_templates_used(f1),
-                   data.frame(series = character(), template = character()))
-  writeLines(c("id: T-2", "kind: table", "template: {name: demo_v1/demog}",
-               "page: {template: {name: plain}}", "other: {template: {name: [a/b, c/d]}}"), f2)
-  u <- tflspec:::.series_templates_used(c(f1, f2, f2))
-  expect_identical(u, data.frame(series = "demo_v1", template = "demog"))
-})
-
-test_that(".series_md5() is the file's md5, unnamed", {
-  root <- cs_root()
-  f <- file.path(root, "x.txt")
-  writeLines("abc", f)
-  expect_identical(tflspec:::.series_md5(f), unname(as.character(tools::md5sum(f))))
-  expect_null(names(tflspec:::.series_md5(f)))
-})

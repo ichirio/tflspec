@@ -61,27 +61,6 @@ test_that("the attached packages: base::library() is read, a call of a call is n
   expect_identical(v$attached, c("dplyr", "tidyr"))
 })
 
-# ---- a copied template whose source was retired ---------------------------------------
-
-test_that("a copy of a retired template whose source is gone: the stop says it was retired", {
-  root <- withr_tempdir()
-  st <- file.path(root, "STUDY-R")
-  dir.create(st)
-  writeLines(c("spec_version: 2", "study_id: STUDY-R"), file.path(st, "study.yml"))
-  suppressMessages(invisible(tfl_copy_templates(st, "tflspec_v1/tflspec_summary")))
-  sd <- file.path(st, "spec", "series", "tflspec_v1")
-  # (the copy made, in an earlier tflspec, from tflspec_v1/demog)
-  file.rename(file.path(sd, "templates", "tflspec_summary.yml"), file.path(sd, "templates", "demog.yml"))
-  cp <- readLines(file.path(sd, "copied.yml"))
-  cp <- sub("^templates/tflspec_summary.yml:", "templates/demog.yml:", cp)
-  cp <- sub("template: tflspec_summary$", "template: demog", cp)
-  writeLines(cp, file.path(sd, "copied.yml"))
-  err <- tryCatch(tfl_template_diff(st, "tflspec_v1/demog"), error = conditionMessage)
-  expect_match(err, "the source of template tflspec_v1/demog is missing", fixed = TRUE)
-  expect_match(err, "tflspec_v1/demog was retired from the series (2026-11-24); use tflspec_v1/tflspec_summary instead.",
-               fixed = TRUE)
-})
-
 # ---- defaults.yml written over: the study's other blocks kept ---------------------------
 
 test_that("defaults.yml written over keeps the study's whole-study blocks, before the step blocks", {

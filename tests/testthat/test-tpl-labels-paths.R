@@ -43,7 +43,7 @@ tlp_both <- function(d, id, tpl, codelists = list()) {
   o <- tfl_output(id, "table", common = list(population = "SAF"), template = tpl, codelists = codelists)
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   tfl_write_output(o, f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   a <- tfl_resolve_output(tfl_read_output(f), st)
   b <- tfl_template_to_spec(tfl_read_output(f), st)

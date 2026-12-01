@@ -150,7 +150,7 @@ sf_study <- function(root, formats = NULL) {
   dir.create(st)
   write_study_yml(st, c("study_id: STUDY-SF", "settings:",
                if (!is.null(formats)) paste0("  formats: ", formats)))
-  tfl_copy_templates(st, "tflspec_v1/tflspec_summary")
+  copy_series_templates(st, "tflspec_v1/tflspec_summary")
   f <- file.path(st, "spec", "series", "tflspec_v1", "templates", "tflspec_summary.yml")
   ln <- readLines(f, warn = FALSE)
   at <- which(trimws(ln) == "default: !series formats")

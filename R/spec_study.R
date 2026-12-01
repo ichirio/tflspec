@@ -10,7 +10,7 @@
 #   spec/toc.yml              the reports in order
 #   spec/outputs/**/*.yml     one report a file (or several, `outputs:`)
 #   spec/series/<series>/     the study's copy of a series and of the templates
-#                             its reports use (tfl_copy_templates())
+#                             its reports use (tflplanner::tfl_copy_templates())
 #
 # A report file says only what differs from the layers it extends.  The
 # layering is here: maps merge by key (an `!unset` removes the key), the
@@ -225,12 +225,12 @@ tfl_read_study_spec <- function(dir) {
   }
   # a study defines reports, not templates (a report's own args and cards
   # say what differs); the templates its reports use are copied, whole, into
-  # spec/series/<series>/ (tfl_copy_templates())
+  # spec/series/<series>/ (tflplanner::tfl_copy_templates())
   if (dir.exists(file.path(spec, "templates"))) {
     stop("tfl_read_study_spec(): spec/templates/ is not read: a study defines reports, not ",
          "templates. A report that differs from a template changes its arguments or adds ",
          "cards after the template's; remove the folder. The templates a study uses are ",
-         "copied into spec/series/<series>/ (tfl_copy_templates()).", call. = FALSE)
+         "copied into spec/series/<series>/ (tflplanner::tfl_copy_templates()).", call. = FALSE)
   }
   out <- structure(list(
     study = study,
