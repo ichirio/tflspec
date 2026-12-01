@@ -283,7 +283,7 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
   to <- grep("^# ---- report", code)[1L] - 1L
   env <- new.env(parent = tflspec:::.own_code_parent(FALSE))
   eval(parse(text = tfl_helpers_code()), env)
-  eval(parse(text = tflspec:::.setup_report_content), env)
+  eval(parse(text = tflspec:::.setup_content_checks), env)
   wd <- setwd(d)
   on.exit(setwd(wd), add = TRUE)
   # (the setup sets the study's rounding options: put back after)
