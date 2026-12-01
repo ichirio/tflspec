@@ -285,3 +285,27 @@ test_that("km_1's content params make, or drop, their cards", {
 test_that("km_1 reads the series' value for the risk table's headings", {
   expect_identical(tfl_series_read("tflspec_v1")$values$risktable_labels, list(n.risk = "Number at Risk"))
 })
+
+test_that("km_1 reads its look values from the series: a study's value changes the program", {
+  v <- tfl_series_read("tflspec_v1")$values
+  expect_identical(v[c("line_width", "censor_shape", "censor_size", "risk_text_size")],
+                   list(line_width = 0.3, censor_shape = 3L, censor_size = 3L, risk_text_size = 3.5))
+  root <- tempfile("km1")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  st <- file.path(root, "STUDY-K")
+  dir.create(st)
+  write_study_yml(st, c("study_id: STUDY-K"))
+  copy_series_templates(st, "tflspec_v1/km_1")
+  set_series_values(st, "tflspec_v1", list(line_width = 0.5, censor_shape = 4L, censor_size = 2L,
+                                           risk_text_size = 4))
+  flat <- function(x) gsub("\\(\\s+", "(", gsub("\\s+", " ", paste(x, collapse = "\n")))
+  code <- flat(tfl_content_code(tfl_template_resolve(kmc_report(), study = st), study = st))
+  expect_true(grepl("linewidth = 0.5", code, fixed = TRUE))
+  expect_true(grepl("add_censor_mark(shape = 4, size = 2, stroke = 0.6)", code, fixed = TRUE))
+  expect_true(grepl("size = 4", code, fixed = TRUE))
+  # (the package's values: the program as the defaults write it)
+  code0 <- flat(tfl_content_code(tfl_template_resolve(kmc_report(), study = kmc_study)))
+  expect_true(grepl("linewidth = 0.3", code0, fixed = TRUE))
+  expect_true(grepl("size = 3.5", code0, fixed = TRUE))
+})
