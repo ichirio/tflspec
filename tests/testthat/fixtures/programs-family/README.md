@@ -72,10 +72,11 @@ frozen) say `spec_version: 2` since the old forms stop (canon 11-10
 is tflplanner's one source (#891): a change to it is a PR there, not a
 data-raw run.
 
-## The rounding: `force:`
+## The rounding: `spec/options.yml`
 
-The study's rounding has one place since canon 1.33 (11-10 :368, :369):
-`spec/defaults.yml` `force: {content: [{plan_digits: {rounding: sas}}]}`.
+The study's rounding has one place since the 12-01 decisions (PR-1,
+`spec/options.yml` `rounding: sas`); before it was `spec/defaults.yml`
+`force: {content: [{plan_digits: {rounding: sas}}]}` (canon 1.33).
 The `sample` and `sample-company` copies (study.yml, spec/defaults.yml)
 and the setup-family's study were moved to it by hand (study.yml's
 `settings: rounding` and the defaults' `plan_digits: {rounding: sas}` card
@@ -119,3 +120,14 @@ checked identical when rewritten).  No program's text in
   `definition = "<md5>"` line of 40 `out/*/ard/<id>.R` written again by the
   generators (#1038's programs, #954's fingerprint); no other byte changed.
   The comparison does not mask it (#954), whatever #1038's entry says.
+- 2026-12-01 (PR-1, options.yml): the study's rounding moved from
+  `spec/defaults.yml` `force:` to `spec/options.yml` `rounding: sas`.  Edited
+  by hand (the studies are copies of tflplanner's SAMPLE-01): the `force:`
+  block of `study/sample/spec/defaults.yml` and
+  `study/sample-company/spec/defaults.yml` taken out and a new
+  `spec/options.yml` beside each; `in/sample.rds` and `in/sample-company.rds`
+  hold the study spec with `study$force` made `study$options$rounding` and
+  `study$options` (the defaults' options) named `study$defaults_options`.
+  The setup-family's study (`tests/testthat/fixtures/setup-family/study/`,
+  `rounding: r`) and `twin/defaults-sample01.yml` moved the same way.  No
+  program's text in `out/` changed.

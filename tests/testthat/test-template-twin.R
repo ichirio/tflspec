@@ -29,14 +29,7 @@ twin_study <- function(d, defaults, style = TRUE) {
     # (first of the content step's default cards)
     dl <- append(dl, "    - normalize_ard: {}", after = match("content:", dl) + 1L)
   }
-  # (the study's rounding, as tfl_ai_study_init() forces it, where the
-  # defaults given say none)
-  if (!any(grepl("^force:", dl))) {
-    init <- readLines(file.path(d, "spec", "defaults.yml"))
-    at <- grep("^force:", init)
-    to <- c(grep("^[^ #]", init), length(init) + 1L)
-    dl <- c(init[at:(min(to[to > at]) - 1L)], dl)
-  }
+  # (the study's rounding is options.yml's, as tfl_ai_study_init() writes it)
   writeLines(dl, file.path(d, "spec", "defaults.yml"))
   # (the sample defaults.yml's adam_meta levels apply as in the sample
   # study.yml: settings: {adam_levels: define_xml}; none, the default, applies none)

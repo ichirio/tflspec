@@ -51,7 +51,10 @@ already in \code{to}, else named in a warning and a note), \code{study_codelists
 (the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
 each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
 already in \code{to}, else the lists the reports refer to named in a warning
-and a note), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
+and a note), \code{study_options} (\code{tokens}: the company's tokens of
+\code{spec/options.yml}; a token of the default rows with the same text is
+not written into study.yml \verb{tokens:}; without it, the tokens of the
+\code{spec/options.yml} already in \code{to}), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
 on what the sheets could not hold: listed in \verb{_not_converted.yml} too,
 with one message saying how many).  What the app holds, or what the
 workbooks read as.}
@@ -70,8 +73,8 @@ the YAML spec to \code{to}: \code{study.yml}, \code{spec/data.yml}, \code{spec/d
 complete, \verb{styles: <name>:}, and study.yml \code{settings: style}; a sheets'
 \verb{@<name>} is a page set there too, \verb{styles: <name>:}; one that names
 none stops; the default tables' rows are \verb{content: defaults:}; the
-\code{study} sheet's \code{rounding} is the study's
-force, \verb{force: \{content: [\{plan_digits: \{rounding: sas\}\}]\}}), \code{spec/toc.yml} and one
+\code{study} sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:},
+which keeps its \verb{tokens:}), \code{spec/toc.yml} and one
 \verb{spec/outputs/<id>.yml} a report.  Loose files (a table and a report
 workbook alone) convert too: \code{from} may be a folder holding them.
 }

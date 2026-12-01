@@ -209,12 +209,17 @@
   items[fn %in% .ai_listing_functions]
 }
 
-# The study's tokens (study.yml `tokens:`), a map NAME -> text
+# The study's tokens, a map NAME -> text: study.yml `tokens:` over the
+# company's, spec/options.yml `tokens:` (the lowest layer; a report's own
+# `page: tokens:` goes over both, .page_resolve())
 .study_tokens <- function(study) {
   tk <- study$study$tokens
-  if (is.null(tk) || !length(tk)) return(list())
-  if (!.is_map(tk)) stop("study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
-  .page_args(tk)
+  if (!is.null(tk) && length(tk) && !.is_map(tk)) {
+    stop("study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
+  }
+  base <- study$options$tokens
+  if (!length(tk) && !length(base)) return(list())
+  .merge_map(.page_args(base %||% list()), .page_args(tk %||% list()))
 }
 
 # The configurations the setup code writes a header and footer for: the

@@ -8,7 +8,7 @@
 #  the answer against.
 #
 #    tfl_ai_adam_summary()   the datasets' variables, as text and a frame
-#    tfl_ai_study_init()     study.yml, spec/data.yml, spec/defaults.yml
+#    tfl_ai_study_init()     study.yml, spec/data.yml, spec/defaults.yml, spec/options.yml
 # ============================================================================
 
 # Variables whose values are listed even when there are many of them: the
@@ -389,8 +389,8 @@ print.tfl_ai_adam <- function(x, ...) {
 #' keeps them, so the folder opens there as a study),
 #' `spec/data.yml` (each ADaM file as a dataset, and an analysis set for
 #' each population flag of ADSL -- `SAFFL`, `FASFL`, `ITTFL`, `PPROTFL` ...
-#' -- as `<flag> == "Y"`) and `spec/defaults.yml` (the study's rounding,
-#' `sas`, forced on every report in its `force:`; the page every report
+#' -- as `<flag> == "Y"`), `spec/options.yml` (the study's rounding, `sas`,
+#' which every report uses) and `spec/defaults.yml` (the page every report
 #' starts from: the running header and footer, and the cell of a count).
 #' Each report file then says `extends: [defaults]` and only what differs.
 #' Check the analysis sets' ids and labels: the table prompt gives them to
@@ -420,7 +420,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
                              "there, or give `adam` as their folder from %s."), fn,
                       sQuote(adam_dir, FALSE), sQuote(dir, FALSE)))
   }
-  paths <- file.path(dir, c("study.yml", "spec/data.yml", "spec/defaults.yml"))
+  paths <- file.path(dir, c("study.yml", "spec/data.yml", "spec/defaults.yml", "spec/options.yml"))
   there <- paths[file.exists(paths)]
   if (length(there) && !isTRUE(overwrite)) {
     .ard_stop(sprintf("%s: %s already there; pass `overwrite = TRUE`.", fn,
@@ -456,6 +456,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   .ai_write_text(.ai_yaml_text(study), paths[1L])
   .ai_write_text(.ai_yaml_text(data), paths[2L])
   .ai_write_text(.ai_defaults_yml(study_id), paths[3L])
+  .ai_write_text(.rounding_lines("sas"), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 
@@ -491,7 +492,6 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
 .ai_defaults_yml <- function(study_id) {
   c("# What every report starts from, step by step (each step's defaults:); a",
     "# report file says only what differs (extends: [defaults]).",
-    .force_lines("sas"),
     "content:",
     "  defaults:",
     "    - normalize_ard: {}",

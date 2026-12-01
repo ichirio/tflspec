@@ -745,7 +745,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the study's
 #'   `defaults.yml` content, with no table_plan() item.  The study's rounding
-#'   is no item: it is the study's force (`defaults.yml` `force:`), which the
+#'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
 #'   defaults left out -- what its spec file says itself (a value equal to
@@ -776,7 +776,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   } else {
     sp <- .ard_spec_scope(sp, output_id)
   }
-  # the study's rounding is its force (defaults.yml `force:`, canon 1.33),
+  # the study's rounding is options.yml's (`rounding:`),
   # not a content card of the defaults or of a table
   sp$study <- sp$study[0L]
   items <- .plan_content_items(sp, ard_spec, derived = FALSE)

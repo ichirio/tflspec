@@ -42,7 +42,7 @@
 #' @param outputs The reports, as [tfl_read_outputs()] reads them: a list of
 #'   `tfl_output` (as written, not resolved), named by id.
 #' @return A list: `table` (the table and report sheets, with `study`: its
-#'   key `rounding` the study's force, `defaults.yml` `force:`, which
+#'   key `rounding` the study's, `spec/options.yml` `rounding:`, which
 #'   [tfl_yaml_from_sheets()] writes back there),
 #'   `planner` (the `_tflplanner` sheet: the report list and the setup),
 #'   `ard` (the ARD sheets), `listing` (`listings`, `listing_cols`),
@@ -52,7 +52,10 @@
 #'   `param`: a template report's arguments that are maps, which the sheets
 #'   do not hold), `study_codelists` (the study's code lists,
 #'   `spec/defaults.yml` `codelists:`: `name`, `value`, `label`, `order`, a
-#'   code a row, `label` blank when the list has none), `not_converted`
+#'   code a row, `label` blank when the list has none), `study_options`
+#'   (`tokens`: `spec/options.yml`'s company tokens, which the default
+#'   rows show and [tfl_yaml_from_sheets()] keeps out of study.yml),
+#'   `not_converted`
 #'   (what the sheets cannot hold).
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -577,9 +580,9 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   # defaults.yml's options: and styles:, and the style: a report picks, have
   # no sheet or column to be put on: said (#689)
-  if (length(s$options)) {
+  if (length(s$defaults_options)) {
     note(NA_character_, "options", paste0(
-      "defaults.yml options: (", paste(names(s$options), collapse = ", "), ") is not kept: no sheet or column holds it"))
+      "defaults.yml options: (", paste(names(s$defaults_options), collapse = ", "), ") is not kept: no sheet or column holds it"))
   }
   # (the study's page, spec/defaults.yml `page: defaults:`, has no sheet of
   # its own: it is in the default rows and each `@<name>` set's rows, the
@@ -625,7 +628,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ard$ards <- .rows_df(ards_rows, .ard_spec_sheets$ards)
 
   # the table and report sheets as data frames (the study sheet from study.yml's
-  # settings, and its key `rounding` from the study's force, defaults.yml `force:`)
+  # settings, and its key `rounding` from the study's options.yml `rounding:`)
   table <- list()
   settings <- c(if (!is.null(.study_rounding(s))) list(rounding = .study_rounding(s)),
                 s$study$settings %||% list())
@@ -715,6 +718,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
        template_rows = .rows_df(tparam_rows, c("output_id", "param", "value", "label")),
        template_maps = .rows_df(tmap_rows, c("output_id", "param")),
        study_codelists = .rows_df(scl_rows %||% list(), .study_codelists_columns),
+       study_options = list(tokens = s$options$tokens %||% list()),
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
 }
