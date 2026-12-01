@@ -86,14 +86,16 @@
   val <- env[[p]]
   if (is.null(cond$values)) {
     return(list(placed = isTRUE(val),
-                reason = paste0(p, if (isFALSE(val)) " is false" else " is not true")))
+                reason = paste0(p, if (isFALSE(val)) " is false" else " is not true"),
+                param = p, expect = TRUE, value = val))
   }
   # (a list param never equals)
   one <- !is.null(val) && !is.list(val) && length(val) == 1L && !is.na(val)
   hit <- one && as.character(val) %in% cond$values
   list(placed = hit,
        reason = paste0(p, if (length(cond$values) == 1L) " is not " else " is not one of ",
-                       paste(cond$values, collapse = ", ")))
+                       paste(cond$values, collapse = ", ")),
+       param = p, expect = cond$values, value = val)
 }
 
 # The items of one list (`kind`: "card", "data" or "analysis") kept to those
@@ -132,7 +134,8 @@
       if (!res$placed) {
         out$not_placed[[length(out$not_placed) + 1L]] <- list(
           kind = kind, id = if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
-          position = i, fn = fn, reason = res$reason)
+          position = i, fn = fn, reason = res$reason, param = res$param,
+          expect = list(res$expect), value = list(res$value))
         next
       }
     }
@@ -142,11 +145,20 @@
   out
 }
 
-# The left-out items as one data frame (kind, id, position, fn, reason)
+# The left-out items as one data frame: kind, id, position, fn, reason (an
+# English sentence, for the console), and the condition as data for a screen
+# that words it itself: param (its name), expect (a list column: TRUE for
+# `when: "{x}"`, the value(s) for `when: {x: value}`) and value (a list
+# column: the param's value at resolve time, NULL when it has none)
 .tr_not_placed <- function(rows) {
   col <- function(k, type) vapply(rows, function(r) r[[k]], type)
-  data.frame(kind = col("kind", ""), id = col("id", ""), position = col("position", 1L),
-             fn = col("fn", ""), reason = col("reason", ""), stringsAsFactors = FALSE)
+  lst <- function(k) lapply(rows, function(r) r[[k]][[1L]])
+  d <- data.frame(kind = col("kind", ""), id = col("id", ""), position = col("position", 1L),
+                  fn = col("fn", ""), reason = col("reason", ""), param = col("param", ""),
+                  stringsAsFactors = FALSE)
+  d$expect <- lst("expect")
+  d$value <- lst("value")
+  d
 }
 
 # `when:` read over the template's data rows, analysis items and content

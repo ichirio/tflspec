@@ -116,7 +116,11 @@ filled in, and taken off the items placed.  An item whose condition fails
 is not placed; the result's attribute \code{"not_placed"} lists them, a data
 frame with \code{kind} (\code{"card"}, \code{"data"}, \code{"analysis"}), \code{id} (the row's, or
 \code{NA}), \code{position} (its place in the list it came from), \code{fn} (a card's
-function, or \code{NA}) and \code{reason} (\code{"risktable is false"}).  A value that
+function, or \code{NA}), \code{reason} (\code{"risktable is false"}, for the console),
+and the condition as data, for a screen that words it in its own
+language: \code{param} (the param's name), \code{expect} (a list column: \code{TRUE}
+for the first form, the value or values for the second) and \code{value} (a
+list column: the param's value).  For example \verb{when: \{conf_band: [pointwise, hall_wellner]\}} places a card when \code{conf_band} is either.  A value that
 is only there to make a card or row empty is a \verb{when:}; \verb{derive:} stays
 for values it works out.
 
