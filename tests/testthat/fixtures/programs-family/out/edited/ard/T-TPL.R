@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-TPL.R
-#  Output     : T-TPL -> its rows of output/ard/ard.rds
+#  Output     : T-TPL -> output/ard/report/T-TPL.rds
 #  Analyses   : BIGN (Subjects per group), CONT (Continuous), CAT
 #               (Categorical)
 #  Generated  : <masked>
@@ -72,7 +72,7 @@ adsl_miss <- mutate(adsl_sub, across(any_of(c("SEX")), function(x) {
   tag_ard(report_id, "CAT", population = "SAF")
 
 ard <- bind_items(.ard_bign, .ard_cont, .ard_cat)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "b8cc6752cfca89afd2ddea19aa88b09f")
 

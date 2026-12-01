@@ -19,10 +19,8 @@ source("programs/tfl/fig_setup.R")
 # ---- data: your code -------------------------------------------------------
 # the report's data: ADSL (data catalog)
 
-# this figure's ARD (its rows of the study ARD)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
-  filter(output_id == "F-91")
-if (!nrow(ard)) stop("The study ARD has no rows for F-91: run programs/ard/F-91.R first.")
+# this figure's ARD (its own file, made by programs/ard/F-91.R)
+ard <- read_ard("F-91")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("F-91")
 

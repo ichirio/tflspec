@@ -19,7 +19,7 @@
     stringsAsFactors = FALSE)
   df <- function(...) data.frame(..., stringsAsFactors = FALSE)
   ard <- list(
-    study = df(key = c("id", "output"), value = c("USUBJID", "output/ard/ard.rds")),
+    study = df(key = "id", value = "USUBJID"),
     datasets = df(dataset = c("ADSL", "ADAE"), level = "ADaM",
                   path = c("adsl.rds", "adae.rds"), derive = NA),
     populations = df(population_id = "SAF", dataset = "ADSL",

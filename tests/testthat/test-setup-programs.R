@@ -231,11 +231,11 @@ test_that("an ARD's fingerprint covers the common and ARD sections, a report's t
   f5 <- put(c("library(cards)", "x <- 1"))
   expect_identical(e$setup_md5(f5), unname(tools::md5sum(f5)))
   expect_identical(e$setup_md5(tempfile()), "")
-  # save_ard() records it (option tflspec.ard_sources)
-  d <- withr::local_tempdir()
+  # save_ard() records it (option tflspec.ard_sources) in the report's record
+  withr::local_dir(withr::local_tempdir())
   ard <- data.frame(output_id = "T1", stat = 1)
-  e$save_ard(ard, "T1", path = file.path(d, "ard.rds"), sources = c(setup = f1))
-  st <- utils::read.csv(file.path(d, "ard_status.csv"), colClasses = "character")
+  utils::capture.output(e$save_ard(ard, "T1", sources = c(setup = f1)))
+  st <- utils::read.csv(file.path("output", "ard", "report", "T1.csv"), colClasses = "character")
   expect_identical(st$setup, e$setup_md5(f0))
 })
 

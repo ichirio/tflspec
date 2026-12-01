@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-2-3.R
-#  Output     : T-14-2-3 -> its rows of output/ard/ard.rds
+#  Output     : T-14-2-3 -> output/ard/report/T-14-2-3.rds
 #  Analyses   : BIGN, N (Subjects), CI (Mean change (95% CI), one-sample
 #               t-test)
 #  Generated  : <masked>
@@ -64,7 +64,7 @@ advs_saf_sysbp <- advs |>
   tag_ard(report_id, "CI", population = "SAF")
 
 ard <- bind_items(.ard_bign, .ard_n, .ard_ci)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "7b84d2c319d6e504760565cb523d73a4")
 

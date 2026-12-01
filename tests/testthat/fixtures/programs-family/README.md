@@ -120,6 +120,23 @@ checked identical when rewritten).  No program's text in
   `definition = "<md5>"` line of 40 `out/*/ard/<id>.R` written again by the
   generators (#1038's programs, #954's fingerprint); no other byte changed.
   The comparison does not mask it (#954), whatever #1038's entry says.
+- 2026-11-29 (tflspec#1027 part 1): each report's ARD is its own file,
+  `output/ard/report/<id>.rds`, with its record `<id>.csv`; a run collects
+  them into `output/ard/ard.rds` (`collect_ard()`).  Written again by the
+  generators:
+  - `out/*/ard/<id>.R`: the `#  Output` banner line names the report's file,
+    and the comment above `save_ard()` says so (the call is as it was);
+  - `out/*/data/<id>.R` and `out/*/tfl/<id>.R`: a table's data part reads
+    `{ARD}`, now the report's own file (`readRDS("output/ard/report/<id>.rds")`,
+    or through `path_ard`); a figure reads its ARD with `read_ard("<id>")`
+    in place of reading the study ARD and filtering it;
+  - the setup-family's `out/study_helpers.R`: `report_ard_file()`,
+    `save_ard()` writing the report's file and record, `read_ard()` and
+    `ard_fingerprint()` reading them, and `collect_ard()`.
+  By hand: the study key `output` (now retired: a key `output` stops) was
+  taken out of `study/sample/study.yml` and `study/sample-company/study.yml`.
+  `in/*.rds` are as frozen: their ARD definitions still hold the key and
+  `shared$study_ard`, which the generators no longer read.
 - 2026-12-01 (PR-1, options.yml): the study's rounding moved from
   `spec/defaults.yml` `force:` to `spec/options.yml` `rounding: sas`.  Edited
   by hand (the studies are copies of tflplanner's SAMPLE-01): the `force:`

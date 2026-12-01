@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-3-1C.R
-#  Output     : T-14-3-1C -> its rows of output/ard/ard.rds
+#  Output     : T-14-3-1C -> output/ard/report/T-14-3-1C.rds
 #  Analyses   : BIGN (Subjects per group), AE (TEAE by SOC / PT)
 #  Generated  : <masked>
 # ============================================================================
@@ -94,7 +94,7 @@ adae_saf <- adae |>
     .default = analysis_id))
 
 ard <- bind_items(.ard_bign, .ard_ae)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "4a9538c72124aa45311f21c9271ccbdd")
 

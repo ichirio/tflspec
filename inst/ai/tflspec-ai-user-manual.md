@@ -140,8 +140,8 @@ A table program written from the specs has three parts:
 
 ```r
 library(rtfreporter)
-# 1 DATA    the ARD (this table's rows of the study ARD)
-ard <- readRDS("output/ard/ard.rds")
+# 1 DATA    the ARD (this table's own file, output/ard/report/DM.rds)
+ard <- read_ard("DM")
 # 2 TABLE   the table spec as plan verbs      (tfl_table_code())
 plan <- ard |>
   normalize_ard() |>
@@ -155,7 +155,9 @@ generate_rtfreport(doc, "output/DM.rtf", overwrite = TRUE)
 ```
 
 The ARD comes from the ARD spec (§A.1): `tfl_ard_code(spec, output_id)`
-writes the cards code; `tfl_build_ard()` runs it and saves one study ARD;
+writes the cards code; `tfl_build_ard()` runs it and saves each report's
+ARD to its own file (`output/ard/report/<id>.rds`) and the study ARD
+collected from them (`output/ard/ard.rds`);
 `tfl_ard_for(ard, output_id)` takes one output's rows.
 `tfl_write_ard(ard, "ard.json")` writes a copy as JSON / YAML (one record
 per statistic, each variable's levels in order; `tfl_read_ard()` reads it
@@ -167,11 +169,15 @@ warning); the rds stays the record. An ARD made elsewhere: `report$ard_source`
 test that could not run, a statistic that stopped or warned): cards keeps
 going and leaves the message in the `error` / `warning` column.
 
-To read another report's ARD in your own code (a program's `code` step, a
+Each program saves its report's ARD (the object named `ard`) to the
+report's own file, `output/ard/report/<id>.rds` (`save_ard()`, with its
+record `<id>.csv`); the place is fixed. The study ARD (`output/ard/ard.rds`)
+is those files collected, by `collect_ard()`, which a run calls once at its
+end. To read a report's ARD in your own code (a program's `code` step, a
 figure's own data), call the study helper `read_ard("<output id>")`: that
-report's rows of the study ARD (`output/ard/ard.rds`). Do not write
-`readRDS()` and a filter: an id with no rows gives an empty table without a
-word, while `read_ard()` stops and names the ARD program to run first.
+report's own file. Do not write `readRDS()` of the study ARD and a filter:
+an id with no rows gives an empty table without a word, while `read_ard()`
+stops and names the ARD program to run first.
 
 ---
 ## 4. Function map — what to call for what
@@ -265,8 +271,8 @@ template's `by` and `group` take; `sd_missing`: what a Mean (SD) cell
 prints for a group with no SD; `formats`, `params`: the study's formats
 and parameters, for the templates that read them; and a `settings.<name>`
 a copied series template reads); `keys:` the ARD's (`id`: the subject key, `USUBJID`;
-`output`: where the study ARD goes; `source`: R files of the study's own
-analysis functions); `short_title`, `compound`, `phase`, `description`:
+`source`: R files of the study's own analysis functions; the ARD's place
+is fixed, so `output:` stops); `short_title`, `compound`, `phase`, `description`:
 the study's information (tflplanner shows and edits them); `setup`: `!r`
 R code run first in every program; `tokens`: the page tokens' text
 (`{COMPANY}` ...); `ai`: the AI agent's rules (§9.1); `packages`,
@@ -1190,7 +1196,7 @@ cat(tfl_report_code(sp, content = "plan"), sep = "\n")
 
 | Sheet | Columns | Meaning |
 |---|---|---|
-| `study` | `key`, `value` | `id`: the subject key (`USUBJID`); `output`: where the study ARD goes (`output/ard/ard.rds`); `source`: R files of the study's own analysis functions, relative to the study folder (`|` between them) |
+| `study` | `key`, `value` | `id`: the subject key (`USUBJID`); `source`: R files of the study's own analysis functions, relative to the study folder (`|` between them). The ARD's place is fixed (`output/ard/report/<id>.rds` a report, `output/ard/ard.rds` collected): a key `output` stops |
 | `datasets` | `dataset`, `level`, `path`, `derive` | a name for the data, its level (`SDTM` / `ADaM`), its file relative to the study folder, new columns (`NAME = R expression`, `|` between them) |
 | `populations` | `population_id`, `dataset`, `where`, `derive`, `label` | an analysis set: the subjects of `dataset` for which `where` (R) holds; `derive` adds columns (`TRTA = TRT01A`); `label` is the text a header prints (Safety Analysis Set) and the set's name in ARS (blank: the id). "Population" is tflspec's word for what ICH E9 and CDISC ARS call an analysis set: `tfl_ars()` writes it as an `AnalysisSet`, an analysis's `population_id` as `analysisSetId` |
 | `records` | `record_id`, `dataset`, `where`, `label`, `any_label` | named sets of records (CDISC ARS data subsets): an analysis's `records` reads the set's dataset under its condition (the analysis's `where` on top), instead of `dataset` and `where`; the program's data of it is commented with the set (`# adae_sub: TESAE — Treatment-emergent SAEs (...)`); `any_label` names the "any" row of a hierarchy of them (`normalize_ard(overall = )`) when the table says none, else `Any <record_id>` |

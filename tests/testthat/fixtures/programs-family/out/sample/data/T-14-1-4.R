@@ -1,5 +1,5 @@
 # this report's rows of the study ARD (made by programs/ard/T-14-1-4.R)
-ard <- readRDS("output/ard/ard.rds") |>
+ard <- readRDS("output/ard/report/T-14-1-4.rds") |>
   dplyr::filter(output_id == report_id) |>
   dplyr::select(-c(output_id, population_id))
 if (!nrow(ard)) {
