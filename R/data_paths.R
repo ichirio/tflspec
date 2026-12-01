@@ -16,8 +16,10 @@
     p <- as.character(z$path %||% NA_character_)
     out$path[i] <- p
     if (is.na(p) || !nzchar(p)) next
-    full <- if (grepl("^([A-Za-z]:)?[/\\\\]", p)) p else file.path(dir, p)
-    out$exists[i] <- file.exists(full)
+    full <- .study_data_path(p, dir)
+    # (a memory path is no file: a dataset `data` has not got stops in its
+    # read, .memory_dataset())
+    out$exists[i] <- .is_memory_path(full) || file.exists(full)
     if (!out$exists[i]) {
       stem <- tools::file_path_sans_ext(basename(full))
       fold <- dirname(full)
@@ -107,7 +109,7 @@
   is_study <- inherits(study, "tfl_study_spec")
   spec <- if (is_study) .ard_spec_of_study(study, output_id = output_id)$spec else .as_spec(study, "ard", "tfl_build_ard")
   dn <- tfl_ard_data_names(study, output_id = output_id)
-  outs <- if (is_study) tfl_read_outputs(study$dir, skip_bad = TRUE) else list()
+  outs <- if (is_study) .study_outputs(study) else list()
   first <- function(x) {
     x <- x[!is.na(x)]
     if (length(x)) x[[1L]] else NA_character_
@@ -176,6 +178,7 @@
 
 # A data.yml's dataset read from its path: the file must be there
 .data_file_must_exist <- function(dataset, path, dir = ".") {
+  if (.is_memory_path(path)) return(invisible(path))
   full <- if (grepl("^([A-Za-z]:)?[/\\\\]", path)) path else file.path(dir, path)
   if (file.exists(full)) return(invisible(path))
   msg <- .data_missing_message(list(list(dataset = dataset, path = path)), dir = dir)

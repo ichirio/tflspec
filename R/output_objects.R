@@ -16,14 +16,17 @@
     i <- match(r, have)
     if (is.na(i)) .ard_stop(sprintf("%s reads %s, which spec/data.yml does not list.", o$id, r))
     p <- ds[[i]]$path
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+    p <- .study_data_path(p, dir)
     .data_file_must_exist(r, ds[[i]]$path, dir)
     data[[tolower(r)]] <- .ai_read_adam(p, r, study)
   }
-  # the report's analysis data its reads name (`data:`): its data part of
-  # the ARD program run from the study folder (tfl_ard_code(part = "data"))
-  ids <- unique(unlist(lapply(steps, function(s)
-    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
+  # the report's analysis data its reads name (`data:`) -- a figure content
+  # (`figure:`, km_curves) all of the report's, as its program makes them
+  # (.rp_fig_key_lines()): its data part of the ARD program run from the
+  # study folder (tfl_ard_code(part = "data"))
+  ids <- unique(c(unlist(lapply(steps, function(s)
+    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))),
+    if (!is.null(o$figure)) .own_report_adata_ids_of(o, study)))
   if (length(ids)) {
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)
@@ -99,7 +102,7 @@
 # directory): the data read, its ARD built, its content run.  What
 # tfl_run_output() writes to RTF, and what tfl_check_build() makes to know
 # that the report can be made.
-.output_build_content <- function(output, st) {
+.output_build_content <- function(output, st, keep_ard = FALSE) {
   # (each stage named in what stops it: "the ARD: ...", "the table: ...")
   # (the content contract's stop and the own code's data stop keep their
   # class: tfl_content_contract, tfl_content_data)
@@ -141,7 +144,10 @@
     ard <- stage("the ARD", suppressMessages(tfl_build_ard(st, dir = ".", output_id = ro$id, save = FALSE)))
     if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% ro$id, , drop = FALSE]
     # (content objects: a `from:` that names a study dataset reads it, study)
-    stage(paste("the", kind), suppressMessages(tfl_content_run(ro, ard, study = st)))
+    res <- stage(paste("the", kind), suppressMessages(tfl_content_run(ro, ard, study = st)))
+    # (tfl_build_report(): the table's ARD with its plan)
+    if (isTRUE(keep_ard)) attr(res, "ard") <- ard
+    res
   }
 }
 

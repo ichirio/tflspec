@@ -393,6 +393,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   # a template reads the report's lists)
   output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id,
                                       "tfl_resolve_output()")
+  series_tpl <- .series_tpl_name(output)
   output <- .series_as_code(output, study)
   # (a template with an `extends` in its set: the style its `style`
   # parameter names, resolved first)
@@ -462,6 +463,13 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
     if (!is.null(tpl)) own$content <- .hdr_keep_stub(own$content, below)
   }
   acc <- .layer_over(acc, own)
+  # a series template's table: its ARD normalized first, as a catalog
+  # template's is (.tpl_expand_for()), when no layer has the step (a study
+  # whose layers have none, tfl_build_report() with no study)
+  if (!is.null(series_tpl)) {
+    acc$content <- .placed_tables_apply(acc$content, output, function(items)
+      .tpl_normalize_first(items, "table", series_tpl))
+  }
   if ((isTRUE(provenance) || !is.null(tpl)) && !inherits(acc$content, "tfl_r")) {
     prov <- .content_provenance(acc$content, output$content, layers, below)
     if (!is.null(tpl)) {
@@ -520,6 +528,39 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   output <- .page_font_to_plan(output)
   attr(output, "resolved") <- TRUE
   output
+}
+
+# The name of a report's series template (`<series>/<template>`), NULL for
+# any other report
+.series_tpl_name <- function(output) {
+  ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
+  if (!is.null(ts) && grepl("/", ts$name, fixed = TRUE)) ts$name
+}
+
+# `f` on a table report's items: on each table object the page places
+# that reads the report's ARD (content objects, the objects the layers'
+# items go into; not one whose `from:` is another object), else on the
+# items; a figure's or a listing's content as it is
+.placed_tables_apply <- function(content, output, f) {
+  if (!identical(output$kind %||% "table", "table") || inherits(content, "tfl_r")) return(content)
+  if (!.content_cards(content, output$kind)) return(f(content))
+  placed <- .placed_objects(output)
+  lapply(content, function(card) {
+    if (.content_is_object(card) && card$fn %in% placed &&
+        identical(.card_kind(card, output$kind), "table") &&
+        (is.null(card[["input"]]) || identical(card[["input"]], "ard"))) card$items <- f(card$items)
+    card
+  })
+}
+
+# A table's items with normalize_ard first when none of them is one (the
+# template's own step, marked as the template's)
+.tpl_normalize_first <- function(items, kind, name) {
+  if (!identical(kind %||% "table", "table") || inherits(items, "tfl_r")) return(items)
+  if (any(vapply(items, function(it) identical(.schema_fn_name(it$fn %||% ""), "normalize_ard"), NA))) {
+    return(items)
+  }
+  c(list(tfl_item("normalize_ard", list(), from = paste0("template:", name))), items)
 }
 
 # Is a content a table's or a listing's content objects (`{name, from,

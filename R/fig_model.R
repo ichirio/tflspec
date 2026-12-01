@@ -1125,7 +1125,7 @@ tfl_read_fig_design <- function(path) {
 # with the study's helpers (set_levels(), order_levels())
 .fig_subjects_eval <- function(sj, env, study, output_id) {
   eval(parse(text = tfl_helpers_code()), env)
-  wd <- setwd(study$dir)
+  wd <- setwd(study$dir %||% ".")
   on.exit(setwd(wd), add = TRUE)
   .eval_study_code(sj$code, env, study, ".", output_id = output_id)
   invisible(env)

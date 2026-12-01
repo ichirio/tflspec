@@ -161,6 +161,7 @@
 }
 
 .ai_read_dataset <- function(path) {
+  if (.is_memory_path(path)) return(.memory_dataset(sub(.memory_prefix, "", path, fixed = TRUE)))
   ext <- tolower(tools::file_ext(path))
   if (ext == "rds") return(readRDS(path))
   if (ext == "parquet") {

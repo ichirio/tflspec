@@ -232,7 +232,7 @@
   if (is.na(i)) return(NULL)
   p <- ds[[i]]$path
   .data_file_must_exist(toupper(name), p, dir)
-  if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+  p <- .study_data_path(p, dir)
   .ai_read_adam(p, toupper(name), study)
 }
 

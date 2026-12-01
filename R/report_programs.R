@@ -729,11 +729,7 @@
   a <- tryCatch(.rp_value(ctx$shared$ard), error = function(e) NULL)
   cat_ds <- if (is.data.frame(a$datasets)) a$datasets$dataset else character()
   y <- .rp_y(ctx)
-  ids <- if (!is.null(y)) .own_adata_ids(y$output) else character()
-  if (!length(ids) && is.data.frame(a$analysis_data)) {
-    ad <- a$analysis_data
-    ids <- unique(stats::na.omit(ad$data_id[ad$output_id %in% r$id]))
-  }
+  ids <- .own_report_adata_ids(if (!is.null(y)) y$output else list(id = r$id), a)
   part <- if (length(ids) && !is.null(a)) {
     x <- .as_spec(a, "ard", "tfl_report_program")
     user <- .attached()

@@ -415,9 +415,11 @@
     ds <- as.character(e$dataset %||% NA)[1L]
     p <- as.character(e$path %||% NA)[1L]
     if (is.na(ds) || is.na(p)) next
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
+    p <- .study_data_path(p, dir)
     nm <- tryCatch({
-      if (!file.exists(p)) {
+      if (.is_memory_path(p)) {
+        names(.memory$data[[toupper(ds)]])
+      } else if (!file.exists(p)) {
         NULL
       } else if (grepl("[.]xpt$", p, ignore.case = TRUE) && requireNamespace("haven", quietly = TRUE)) {
         names(haven::read_xpt(p, n_max = 0L))
