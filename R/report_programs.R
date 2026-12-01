@@ -1185,6 +1185,10 @@
 #'   preview runs it.
 #' @param todo `part = "data"`: `FALSE` gives `NULL` instead of a TODO that
 #'   stops when nothing makes the data.
+#' @param tokens Token values for the report, a named list of text
+#'   (`list(OUTPUT_SECTION = "14.1")`), at the same layer as the report's
+#'   own `tokens:` (as [tfl_report_code()] takes them): `report$output` is a
+#'   YAML report ([tfl_output()]); a name it says in its `tokens:` too stops.
 #' @return The program, one element per line (an element may hold more
 #'   than one line).
 #' @seealso [tfl_ard_program()], [tfl_setup_program()],
@@ -1206,7 +1210,8 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
                                generator = paste("tflspec", utils::packageVersion("tflspec")),
-                               part = c("program", "data"), todo = TRUE) {
+                               part = c("program", "data"), todo = TRUE,
+                               tokens = NULL) {
   fn <- "tfl_report_program()"
   # (the values as the caller has them: worked out before the context is set)
   force(report)
@@ -1217,6 +1222,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(series_dir)
   force(date)
   force(generator)
+  force(tokens)
   part <- match.arg(part)
   if (!is.list(report) || !is.character(report$id) || length(report$id) != 1L ||
       !isTRUE(report$type %in% c("table", "listing", "figure")) ||
@@ -1225,6 +1231,14 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
          call. = FALSE)
   }
   if (!is.list(shared)) stop(fn, ": `shared` is a list of the study's values.", call. = FALSE)
+  # (`tokens =`: the report's own layer, as tfl_report_code() takes it)
+  if (length(tokens)) {
+    if (!inherits(report$output, "tfl_output")) {
+      stop(fn, ": `tokens =` is for a report whose `output` is a YAML report (a tfl_output).",
+           call. = FALSE)
+    }
+    report$output <- .tokens_report_layer(report$output, tokens, fn)
+  }
   layout <- .rp_check_common(fn, standards, layout,
                              c("programs_ard", "programs_tfl", "spec", "adam", "ard_import"))
   report$steps <- report$steps %||% list(data = NA_character_, content = NA_character_)
