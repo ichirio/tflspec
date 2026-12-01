@@ -15,8 +15,8 @@
 #     at: 2026-11-19 10:00:00
 #     md5: 3f9c1a...
 #
-# `from:` is the source folder, where it was found ("package", "user", "dir"
-# or "option"), tflspec's version for the package's own series, and, for a
+# `from:` is the source folder, where it was found ("package", "company",
+# "dir" or "option"), tflspec's version for the package's own series, and, for a
 # template, the source template's name (another one for a copy made with
 # `as`).  `md5` is the file's when it was copied.  When a study is given, a
 # series is read only from its copy (tfl_template_resolve()).
@@ -97,7 +97,7 @@
 
 # The source of a study's series now: `dir` first, then the folder it was
 # copied from when that was a folder given (source "dir"), then the
-# option, tflplanner's home and the package (.series_find()).
+# option, the company packages and the package (.series_find()).
 .study_source <- function(series, entries, dir = NULL) {
   e <- entries[["series.yml"]]
   rec <- if (identical(e$from$source, "dir") && !is.null(e$from$folder)) dirname(e$from$folder)

@@ -60,7 +60,7 @@
 }
 
 # Inside a context: a program's text is being made.  The template series are
-# then looked for only where the context says (its `series_dir`) and in
-# tflspec's own, never in the tflplanner home (.series_search_dirs()).
+# then looked for where the context says (its `series_dir`, as the option),
+# in the company packages and in tflspec's own (.series_search_dirs()).
 .code_context_state <- new.env(parent = emptyenv())
 .in_code_context <- function() isTRUE(.code_context_state$active)
