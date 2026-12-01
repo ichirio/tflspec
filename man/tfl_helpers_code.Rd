@@ -53,8 +53,10 @@ cards'), \code{save_ard()} (one report's ARD into its own file,
 rows, stops the program, naming the ARD program to run first),
 \code{collect_ard()} (the study ARD: the reports' files bound into
 \code{output/ard/ard.rds} and their records into \code{ard_status.csv}; a run calls
-it once, at its end), \code{report_ard_file()} (a report's file), and what a
-figure reads an ARD with: \code{ard_value()} (one statistic, as text),
+it once, at its end), \code{report_ard_file()} (a report's file),
+\code{bign_values()} and \code{bign_drop()} (a table's BIGN rows: the column
+headings' N, apart from its rows), and what a figure reads an ARD with:
+\code{ard_value()} (one statistic, as text),
 \code{ard_stats()} (statistics as a data frame) and \code{ard_fingerprint()} (the
 fingerprint a report's record holds).  Base R, cards,
 dplyr and rtfreporter's \code{round_num()} (the study's rounding,

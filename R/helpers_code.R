@@ -44,8 +44,10 @@
 #' rows, stops the program, naming the ARD program to run first),
 #' `collect_ard()` (the study ARD: the reports' files bound into
 #' `output/ard/ard.rds` and their records into `ard_status.csv`; a run calls
-#' it once, at its end), `report_ard_file()` (a report's file), and what a
-#' figure reads an ARD with: `ard_value()` (one statistic, as text),
+#' it once, at its end), `report_ard_file()` (a report's file),
+#' `bign_values()` and `bign_drop()` (a table's BIGN rows: the column
+#' headings' N, apart from its rows), and what a figure reads an ARD with:
+#' `ard_value()` (one statistic, as text),
 #' `ard_stats()` (statistics as a data frame) and `ard_fingerprint()` (the
 #' fingerprint a report's record holds).  Base R, cards,
 #' dplyr and rtfreporter's `round_num()` (the study's rounding,

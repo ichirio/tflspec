@@ -20,7 +20,7 @@ report_id <- "T-14-1-4"
 # this report's rows of the study ARD (made by programs/ard/T-14-1-4.R)
 ard <- readRDS(file.path(path_ard, "report/T-14-1-4.rds")) |>
   filter(output_id == report_id) |>
-  select(-c(output_id, analysis_id, population_id))
+  select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-1-4.R first.")
 }
@@ -32,8 +32,8 @@ data <- data[!is.na(data$stat), , drop = FALSE]
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-14-1-4.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(data, labels = c("SCREEN FAILURE" = "Screen Failures"))
-data <- tflspec::tfl_bign_drop(data)
+bign <- bign_values(data, labels = c("SCREEN FAILURE" = "Screen Failures"))
+data <- bign_drop(data)
 
 # the code lists: each code in its order (its label, when it has one)
 cl_armnrs <- c("SCREEN FAILURE" = "Screen Failures")
