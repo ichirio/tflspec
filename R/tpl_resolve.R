@@ -145,6 +145,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   tf <- .template_file(template, study_dir)
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(.series_read_yaml(tf), series, study, template)
+  .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value
   # that is none says whether the report wrote `!unset` or a `!study K`)
@@ -312,7 +313,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
             figure = tpl$figure, data = rows,
             analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
                                             list(analyses = items)),
-            codelists = report$codelists, content = content, page = page)
+            codelists = report$codelists, content = content, tokens = report$tokens,
+            page = page)
   y <- y[!vapply(y, is.null, NA)]
   out <- .output_from_list(y)
   attr(out, "template") <- template
@@ -321,6 +323,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the template's page layer, for tfl_page_origins())
   attr(out, "page_template") <- tpl_page
   out
+}
+
+# A template holds no tokens (a report's are its top-level `tokens:`, canon
+# d492a69): a `tokens:` key of the template stops, and `page: tokens:` is the
+# old form
+.tr_no_tokens <- function(tpl, template, who) {
+  if ("tokens" %in% names(tpl)) {
+    stop(who, ": ", template, ": `tokens` is not a key of a template (a template holds no ",
+         "tokens): give them in the report's top-level `tokens:`, the study's or options.yml's.",
+         call. = FALSE)
+  }
+  if (is.list(tpl$page) && "tokens" %in% names(tpl$page)) {
+    .old_form_stop("report_page_tokens", paste0(who, ": ", template))
+  }
+  invisible()
 }
 
 # The percentages' denominator a report's data row of one row a subject and

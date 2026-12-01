@@ -16,7 +16,7 @@
 #  (.rounding_over()).  A study that says no rounding writes no options().
 #
 #  The tokens are the lowest layer of the token lookup (.study_tokens()):
-#  a report's `page: tokens:` > study.yml `tokens:` > options.yml `tokens:`.
+#  a report's top-level `tokens:` (and `tokens =`) > study.yml `tokens:` > options.yml `tokens:`.
 #  `options:` is not read here yet (it joins when the look options move into
 #  the style); spec/defaults.yml `options:` is read as it was
 #  (`study$defaults_options`).

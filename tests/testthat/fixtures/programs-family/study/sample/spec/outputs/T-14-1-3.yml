@@ -52,9 +52,9 @@ content:
         SEX: Sex, n (%)
   - plan_paginate_rows:
       max_rows: 24
+tokens:
+  OUTPUT_TITLE: Age Group and Sex
+  OUTPUT_POPULATION: Safety Analysis Set
 page:
-  tokens:
-    OUTPUT_TITLE: Age Group and Sex
-    OUTPUT_POPULATION: Safety Analysis Set
 note: 'Age group and sex: the ARD''s n, N and p, the table''s n (%)'
 

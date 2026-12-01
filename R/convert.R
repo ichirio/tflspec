@@ -1190,9 +1190,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   for (k in c("treatment", "population_label")) {
     if (nrow(rrow) && k %in% names(rrow) && !is.na(rrow[[k]][1L]) && nzchar(rrow[[k]][1L])) common[[k]] <- rrow[[k]][1L]
   }
+  # (the report's rows of the tokens sheet are its top-level `tokens:`, not `page:`'s)
+  pg <- page_of(id, style)
+  tokens <- pg$tokens
+  pg$tokens <- NULL
   out <- tfl_output(id, kind, label = entry$label %||% NA, common = common,
                     extends = extends, data = data, codelists = codelists, content = content,
-                    page = page_of(id, style), ard = ard_part)
+                    page = pg, ard = ard_part, tokens = tokens %||% list())
   if (!is.null(style)) out$style <- style
   for (k in names(extra)) out[[k]] <- extra[[k]]
   if (!is.null(tnote)) out$note <- tnote

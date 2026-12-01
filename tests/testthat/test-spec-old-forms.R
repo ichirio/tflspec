@@ -143,7 +143,7 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
                     tflspec:::.output_keys$key))
   expect_false("layers" %in% tflspec:::.output_keys$key)
   expect_setequal(tflspec:::.output_fields,
-                  c("id", "kind", "label", "common", "extends", "ard", "data", "codelists", "content", "page"))
+                  c("id", "kind", "label", "common", "extends", "ard", "data", "codelists", "content", "tokens", "page"))
 })
 
 test_that("#7 a report's own settings: file is not read: its TOC entry's, else the study's", {

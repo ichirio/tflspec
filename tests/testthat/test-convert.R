@@ -135,7 +135,7 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(names(r1$page$header), "1")
   expect_identical(r1$page$footer[["1"]]$left, "SD = Standard Deviation.")
   expect_identical(r1$page$footer[["2"]]$left, "{PROGRAM}")
-  expect_identical(r1$page$tokens$OUTPUT_TITLE, "Demographics")
+  expect_identical(r1$tokens$OUTPUT_TITLE, "Demographics")
   # the listing: its data, its columns as items, its spec and pages
   l1 <- outs[["L-1"]]
   expect_identical(l1$kind, "listing")
@@ -400,7 +400,7 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   expect_identical(o$page$titles[["2"]]$center, "  Indented")
   expect_identical(o$page$footnotes[["1"]]$left, "  Note: {NOTE}")
   # (a token's value keeps its quotes, as the sheets' tokens do)
-  expect_identical(o$page$tokens$NOTE, "\" a\nb \"")
+  expect_identical(o$tokens$NOTE, "\" a\nb \"")
   # and its program is the sheets'
   rs <- tfl_report_code(sp, "T-7", content = "plan")
   ry <- tfl_report_code(tfl_resolve_output(o, st), content = "plan", study = st)

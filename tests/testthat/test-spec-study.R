@@ -53,8 +53,8 @@ test_that("a report over the defaults: maps by key, items by function, order kep
   # page: the configuration's header lines (tfl_standard), the report's titles and tokens join
   expect_identical(out$page$header[["1"]]$right, "{STATUS}")
   expect_identical(out$page$titles[["2"]]$center, "Demographic Characteristics")
-  expect_identical(out$page$tokens$COMPANY, "Sample Pharma")
-  expect_identical(out$page$tokens$OUTPUT_POPULATION, "Safety Analysis Set")
+  expect_identical(out$tokens$COMPANY, "Sample Pharma")
+  expect_identical(out$tokens$OUTPUT_POPULATION, "Safety Analysis Set")
   expect_identical(out$page$rtf_tables$auto_section, TRUE)
 })
 
@@ -62,13 +62,13 @@ test_that("!unset removes a key of the layers; extends: none uses no layer", {
   s <- tfl_read_study_spec(yml_dir())
   o <- tfl_read_outputs(yml_dir())[["T-14-1-1"]]
   o$page$header <- list(`2` = tfl_unset(), `6` = list(center = "A body line"))
-  o$page$tokens$ANALYSIS_TYPE <- tfl_unset()
+  o$tokens$ANALYSIS_TYPE <- tfl_unset()
   r <- tfl_resolve_output(o, s)
   # (the configuration's five lines, then the body: a body line never takes
   # a configuration line's place)
   expect_identical(names(r$page$header), as.character(1:6))
   expect_identical(r$page$header[["6"]]$center, "A body line")
-  expect_identical(names(r$page$tokens), c("STUDY_ID", "COMPANY", "STATUS", "OUTPUT_POPULATION"))
+  expect_identical(names(r$tokens), c("STUDY_ID", "COMPANY", "STATUS", "OUTPUT_POPULATION"))
   expect_false(any(rapply(r$page, function(x) inherits(x, "tfl_unset"), how = "unlist")))
   o$extends <- "none"
   r0 <- tfl_resolve_output(o, s)

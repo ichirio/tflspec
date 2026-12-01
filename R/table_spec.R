@@ -2140,8 +2140,10 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 # section) -- the last three written by whoever keeps the report list
 # (tflplanner) in the tokens sheet, "" when not.  A row of the sheet with
 # the same name wins.  (STUDY_ID is the study's: .study_field_tokens().)
+# ({OUTPUT_SECTION} is an ordinary token: its value is given, `tokens:` or
+# `tokens =`)
 .ard_spec_output_tokens <- c("OUTPUT_ID", "OUTPUT_LABEL", "OUTPUT_TITLE",
-                             "OUTPUT_POPULATION", "OUTPUT_SECTION")
+                             "OUTPUT_POPULATION")
 # the kinds' words in OUTPUT_LABEL; the tokens sheet's rows of these names
 # (a study's or the company's: Table -> a Japanese word) say others
 .ard_spec_kind_words <- c(table = "Table", listing = "Listing", figure = "Figure")
@@ -2379,8 +2381,8 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   ([tfl_output()], resolved: [tfl_resolve_output()]), its `page:` the
 #'   calls -- `rtf_page`, `rtf_style` (an old `rtf_default_format`: its shared level), `rtf_document`,
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
-#'   arguments, and the lines of `header`, `footer`, `titles`, `footnotes`
-#'   and the `tokens`.
+#'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
+#'   (the report's `tokens` are its top-level `tokens:`, not part of `page:`).
 #' @param output_id The report, when `spec` is a path or still defines
 #'   several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
@@ -2395,6 +2397,13 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   below it, `page: header` / `page: footer` in the running header and
 #'   footer (canon 11-12: no setting moves them).
 #'
+#' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
+#'   tokens of a YAML report's own layer, the same layer as its top-level
+#'   `tokens:` (the two together are the report's tokens, over study.yml's
+#'   and options.yml's).  A name in both the report's `tokens:` and `tokens =`
+#'   stops, naming the token and the report.  For a YAML report
+#'   ([tfl_output()]) only.
+#'
 #' @return An [rtfreporter::rtf_document()].
 #'
 #' @section The table engine:
@@ -2403,7 +2412,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'
 #' @seealso [tfl_read_report_spec()], [tfl_report_path()]
 #' @export
-tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
+tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = NULL) {
   if (!is.null(output_id) && !(is.character(output_id) &&
                                length(output_id) == 1L)) {
     .ard_stop(paste0(
@@ -2420,6 +2429,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
   # objects by name, tfl_content_run(); each placed one checked before
   # anything is rendered, R/page_objects.R)
   cname <- "content"
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report()")
   if (inherits(spec, "tfl_output") && !isTRUE(attr(spec, "resolved")) && !is.null(study)) {
     spec <- tfl_resolve_output(spec, study)
   }

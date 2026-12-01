@@ -136,7 +136,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
                        label = NA_character_, common = list(),
                        extends = if (is.null(template)) "defaults", data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template = NULL,
-                       style = NULL, population = NULL) {
+                       style = NULL, population = NULL, tokens = list()) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
@@ -158,7 +158,19 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
                    class = "tfl_output")
   if (!is.null(template)) out$template <- template
   if (!is.null(style)) out$style <- style
+  tokens <- .tokens_in(tokens, paste0("tfl_output(): ", id))
+  if (length(tokens)) out$tokens <- tokens
   out
+}
+
+# A report's `tokens:` (and `tokens =`): a map NAME -> text, or none
+.tokens_in <- function(tokens, who) {
+  if (is.null(tokens) || !length(tokens)) return(list())
+  tokens <- as.list(tokens)
+  if (is.null(names(tokens)) || any(!nzchar(names(tokens)))) {
+    stop(who, ": tokens: is a map ({NAME: text}).", call. = FALSE)
+  }
+  tokens
 }
 
 .check_fn <- function(fn, who) {
@@ -411,7 +423,8 @@ tfl_read_output <- function(path) {
     extends = extends,
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),
     data = .data_steps_in(.calls_in(y$data)), codelists = .codelists_norm(y$codelists, y$id),
-    content = content, page = .calls_in(y$page %||% list()))
+    content = content, page = .calls_in(y$page %||% list()),
+    tokens = .calls_in(y[["tokens"]] %||% list()))
   for (k in setdiff(names(y), .output_yaml_keys)) out[[k]] <- .calls_in(y[[k]])
   out
 }
@@ -929,6 +942,7 @@ tfl_write_output <- function(x, path) {
   y$content <- if (inherits(x$content, "tfl_r")) x$content else .items_to_list(x$content)
   # (DP-2: place pending, see S1)  a table's rework steps: the first item
   if (rw_out) y$content <- c(list(list(rework = .calls_out(x$data))), y$content)
+  if (length(x$tokens)) y$tokens <- .calls_out(x$tokens)
   if (length(x$page)) y$page <- .calls_out(x$page)
   # a kind's own parts beside the common ones (a figure's template, plot,
   # plots, compose): the report keys only (.output_keys, as the reader reads)

@@ -4,7 +4,7 @@
 \alias{tfl_resolve_output}
 \title{A report over the layers it extends}
 \usage{
-tfl_resolve_output(output, study, provenance = FALSE)
+tfl_resolve_output(output, study, provenance = FALSE, tokens = NULL)
 }
 \arguments{
 \item{output}{A \code{tfl_output} as read from its file.}
@@ -18,9 +18,16 @@ argument: \code{"own"}, \code{"defaults"}, \code{"style:<name>"} or \code{"templ
 one layer's whole) and \code{below} (the same verb's item with the report's
 own layer left out, \code{NULL} when no layer has it: what a revert goes
 back to).  \code{FALSE} (default): the items as they are.}
+
+\item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
+tokens of the report's own layer, as its top-level \verb{tokens:} (one name in
+both stops).}
 }
 \value{
-The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).
+The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).  Its
+\verb{$tokens} is the merged set: the report's \verb{tokens:} and \verb{tokens =}, then
+study.yml's \verb{tokens:} and the \verb{STUDY_*} fields, then options.yml's \verb{tokens:},
+the earlier winning; its \verb{$page} carries no tokens.
 }
 \description{
 \code{tfl_resolve_output()} puts a report's own file over the layers its

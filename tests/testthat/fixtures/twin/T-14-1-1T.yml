@@ -38,10 +38,10 @@ template:
     max_rows: 30
 content:
   - plan_cell_style: {where: p > 0.5, bold: true}
+tokens: {OUTPUT_POPULATION: Safety Analysis Set}
 page:
   titles:
     1: {center: Table 14.1.1}
     2: {center: Demographic Characteristics}
   footnotes:
     1: {left: "SD = Standard Deviation."}
-  tokens: {OUTPUT_POPULATION: Safety Analysis Set}

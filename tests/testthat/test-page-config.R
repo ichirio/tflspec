@@ -64,7 +64,7 @@ test_that("a configuration's keys are a closed list", {
   expect_error(tfl_read_study_spec(bad(c("    page: {rtf_bogus: {a: 1}}"))), "no key 'rtf_bogus'")
   expect_error(tfl_read_study_spec(bad(c("    data: {}"))), "move its keys to `data: styles: <name>:`",
                class = "tflspec_spec_keys")
-  expect_error(tfl_read_study_spec(bad(c("    page: {tokens: {A: b}}"))), "tokens moved to study.yml")
+  expect_error(tfl_read_study_spec(bad(c("    page: {tokens: {A: b}}"))), "page: tokens:` is no longer read", class = "tflspec_old_form")
   expect_error(tfl_read_study_spec(bad(c("    page: {header: {first: [{left: a}], 1: {left: b}}}"))),
                "mixes numbered lines and the blocks")
   # titles are a band of a configuration too
@@ -115,14 +115,15 @@ test_that("the default configuration: study.yml settings.style, else tfl_standar
   s <- tfl_read_study_spec(d)
   o <- pc_report(d)
   expect_identical(tfl_resolve_output(o, s)$page$rtf_page$orientation, "portrait")
-  expect_identical(tfl_resolve_output(o, s)$page$tokens$COMPANY, "Acme Pharma")
+  expect_identical(tfl_resolve_output(o, s)$tokens$COMPANY, "Acme Pharma")
   o$style <- "tfl_standard"
   ro <- tfl_resolve_output(o, s)
   expect_null(ro$page$rtf_page$orientation)
-  expect_identical(ro$page$tokens$COMPANY, "Acme Pharma")
+  expect_identical(ro$tokens$COMPANY, "Acme Pharma")
+  expect_null(ro$page$tokens)
   # a report's own token wins
-  o$page$tokens <- list(COMPANY = "Own")
-  expect_identical(tfl_resolve_output(o, s)$page$tokens$COMPANY, "Own")
+  o$tokens <- list(COMPANY = "Own")
+  expect_identical(tfl_resolve_output(o, s)$tokens$COMPANY, "Own")
   # no settings.style: tfl_standard
   s2 <- tfl_read_study_spec(pc_dir())
   expect_identical(tfl_styles(s2)$name[tfl_styles(s2)$default], "tfl_standard")

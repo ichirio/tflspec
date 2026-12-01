@@ -387,6 +387,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     before <- length(rows$report %||% list())
     rs <- tryCatch(.report_style(o, s), error = function(e) NULL)
     page_rows(o$page, id, cfg = rs$set$page %||% list())
+    # (the report's rows of the tokens sheet are its top-level `tokens:`)
+    for (nm in names(o$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(o$tokens[[nm]])))
     after <- rows$report %||% list()
     if (length(after) > before) {
       extra <- after[[length(after)]]

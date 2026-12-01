@@ -346,11 +346,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
   by_scope("tokens", function(id, part) {
     rel <- scope_rel(id)
-    # (the study's tokens are study.yml's `tokens:`)
+    # (the study's tokens are study.yml's `tokens:`, a report's its top-level `tokens:`)
     study_tk <- identical(rel, "defaults.yml")
     if (study_tk) rel <- "study.yml"
     y <- get_file(rel)
-    m <- (if (study_tk) y$tokens else y$page$tokens) %||% list()
+    m <- y$tokens %||% list()
     for (i in seq_len(nrow(part))) {
       v <- .conv_cell(part$value[i], "value", character(), character(), function(...) NULL, NA, "tokens", i)
       key <- paste(if (is.na(id)) "" else id, part$name[i], sep = " / ")
@@ -361,7 +361,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       }
       m[[part$name[i]]] <- v
     }
-    if (study_tk) y$tokens <- m else y$page$tokens <- m
+    y$tokens <- m
     set_file(rel, y)
   })
   for (sh in c("page", "report")) {
