@@ -9,6 +9,16 @@
 # tfl_schema() returns and tfl_schema_check() checks; the GUI's `?` and the
 # AI kit's schema are read from it too.
 #
+# A template's content card, data row or analysis row, and a report's own
+# content card on a template, may carry the key `when:` beside its function
+# (a card: `- add_risktable: {...}` and `when: "{risk_table}"` under it).
+# It is not an argument of the function: tfl_template_resolve() reads it
+# and takes it off before anything is checked here.  Two forms: `when:
+# "{x}"` (the logical param x is true) and `when: {x: value}` (x equals the
+# value, or one of a list of values); x is a param of the template.  An item
+# whose condition fails is not placed and is listed in the resolved
+# output's attribute "not_placed".
+#
 # Types (a short notation):
 #   string, integer, number, logical, enum[a|b]
 #   column (a column name), stat (a statistic name), template (a cell

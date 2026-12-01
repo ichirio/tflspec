@@ -1,0 +1,184 @@
+# `when:` on a template's cards and rows (plan 18, canon tfl_dev 240089e)
+#
+# A template's content card, data row or analysis row, and a report's own
+# content card, may carry `when:`: the item is placed only when the
+# condition holds.  Two forms, no R:
+#   when: "{x}"        the param x is TRUE (x is a logical param)
+#   when: {x: value}   the param x equals the value (a list of values: one of
+#                      them); text compare after as.character()
+# It is read by .tr_when_apply() in .tr_resolve (after the params and
+# derive:, before the rows and cards are filled), and taken off: nothing
+# downstream sees a `when:` key.  An item left out is listed, with its
+# reason, in the result's "not_placed" (attribute of the resolved output).
+
+# The keys of a content card that are not its function: `when` now, `id` in
+# PR-3a (through .card_split(), the one place that tells them from the
+# function).
+.card_reserved <- "when"
+
+# A card as its function and its reserved keys.  NULL for a card that has
+# none (it stays as it is); a card with reserved keys is one function and
+# those: `list(card = the card without them, reserved = them)`.
+.card_split <- function(card, where) {
+  if (!is.list(card) || inherits(card, c("tfl_r", "tfl_unset", "tfl_item")) ||
+      is.null(names(card))) {
+    return(NULL)
+  }
+  res <- names(card) %in% .card_reserved
+  if (!any(res)) return(NULL)
+  fns <- names(card)[!res]
+  if (length(fns) != 1L || !nzchar(fns)) {
+    stop(where, ": a card is one function, with the keys ", paste(.card_reserved, collapse = ", "),
+         " beside it (it has ", if (length(fns)) paste(fns, collapse = ", ") else "no function", ").",
+         call. = FALSE)
+  }
+  list(card = card[!res], reserved = card[res])
+}
+
+# the form as written, for a message
+.when_text <- function(when) {
+  if (is.character(when) && length(when) == 1L && !is.na(when)) return(paste0("\"", when, "\""))
+  if (is.list(when) && !is.null(names(when)) && length(when) == 1L) {
+    v <- tryCatch(paste(as.character(unlist(when[[1L]])), collapse = ", "), error = function(e) "?")
+    return(paste0("{", names(when), ": ", v, "}"))
+  }
+  tryCatch(paste(deparse(unclass(when), width.cutoff = 60L), collapse = " "), error = function(e) "(not text)")
+}
+
+# The condition as {param, values} (values NULL: the first form), or a stop.
+.when_read <- function(when, defs, where) {
+  bad <- function() {
+    stop(where, ": when: ", .when_text(when), " is not a form of `when:`; write `when: \"{x}\"` ",
+         "(x a logical param) or `when: {x: value}` (no R expressions).", call. = FALSE)
+  }
+  param_of <- function(p) {
+    if (!p %in% defs$name) {
+      stop(where, ": when: ", .when_text(when), ": ", p, " is not a param of the template.",
+           call. = FALSE)
+    }
+    p
+  }
+  if (inherits(when, c("tfl_r", "tfl_unset"))) bad()
+  if (is.character(when) && length(when) == 1L && !is.na(when)) {
+    if (!grepl(paste0("^", .tr_ref_re, "$"), when, perl = TRUE)) bad()
+    p <- param_of(sub(paste0("^", .tr_ref_re, "$"), "\\1", when, perl = TRUE))
+    if (!identical(defs$type[match(p, defs$name)], "logical")) {
+      stop(where, ": when: \"{", p, "}\" needs a logical param (", p, " is ",
+           defs$type[match(p, defs$name)], ").", call. = FALSE)
+    }
+    return(list(param = p, values = NULL))
+  }
+  if (is.list(when) && !is.null(names(when)) && length(when) == 1L && nzchar(names(when))) {
+    v <- when[[1L]]
+    ok <- !is.null(v) && !inherits(v, c("tfl_r", "tfl_unset")) &&
+      (is.atomic(v) || (is.list(v) && is.null(names(v)) &&
+                          all(vapply(v, function(e) is.atomic(e) && length(e) == 1L, NA)))) &&
+      length(v) >= 1L
+    if (!ok) bad()
+    return(list(param = param_of(names(when)), values = as.character(unlist(v))))
+  }
+  bad()
+}
+
+# Whether the condition holds on the params' values: list(placed, reason)
+.when_test <- function(cond, env) {
+  p <- cond$param
+  val <- env[[p]]
+  if (is.null(cond$values)) {
+    return(list(placed = isTRUE(val),
+                reason = paste0(p, if (isFALSE(val)) " is false" else " is not true")))
+  }
+  # (a list param never equals)
+  one <- !is.null(val) && !is.list(val) && length(val) == 1L && !is.na(val)
+  hit <- one && as.character(val) %in% cond$values
+  list(placed = hit,
+       reason = paste0(p, if (length(cond$values) == 1L) " is not " else " is not one of ",
+                       paste(cond$values, collapse = ", ")))
+}
+
+# The items of one list (`kind`: "card", "data" or "analysis") kept to those
+# whose `when:` holds, `when:` taken off the rest.  `what` names the template
+# or report in a message.  A list that is not a plain list of items (a map)
+# is left as it is.  -> list(items, not_placed: a list of one-row lists)
+.tr_when_items <- function(items, kind, env, defs, what) {
+  out <- list(items = items, not_placed = list())
+  if (!is.list(items) || !is.null(names(items)) || !length(items)) return(out)
+  keep <- list()
+  for (i in seq_along(items)) {
+    it <- items[[i]]
+    id <- if (is.list(it) && !is.null(names(it)) && kind != "card") it[["id"]] else NULL
+    fn <- NA_character_
+    w <- NULL
+    has <- FALSE
+    if (kind == "card") {
+      if (is.list(it) && !is.null(names(it)) && length(it) == 1L) fn <- names(it)
+      sp <- .card_split(it, sprintf("%s: card %d", what, i))
+      if (!is.null(sp)) {
+        has <- "when" %in% names(sp$reserved)
+        w <- sp$reserved[["when"]]
+        fn <- names(sp$card)
+        it <- sp$card
+      }
+    } else if (is.list(it) && !is.null(names(it)) && "when" %in% names(it)) {
+      has <- TRUE
+      w <- it[["when"]]
+      it <- it[names(it) != "when"]
+    }
+    if (has) {
+      where <- sprintf("%s: %s %d%s", what, if (kind == "card") "card" else paste(kind, "row"), i,
+                       if (kind == "card") paste0(" (", fn, ")") else
+                         if (length(id)) paste0(" (", as.character(id)[1L], ")") else "")
+      res <- .when_test(.when_read(w, defs, where), env)
+      if (!res$placed) {
+        out$not_placed[[length(out$not_placed) + 1L]] <- list(
+          kind = kind, id = if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
+          position = i, fn = fn, reason = res$reason)
+        next
+      }
+    }
+    keep[[length(keep) + 1L]] <- it
+  }
+  out$items <- keep
+  out
+}
+
+# The left-out items as one data frame (kind, id, position, fn, reason)
+.tr_not_placed <- function(rows) {
+  col <- function(k, type) vapply(rows, function(r) r[[k]], type)
+  data.frame(kind = col("kind", ""), id = col("id", ""), position = col("position", 1L),
+             fn = col("fn", ""), reason = col("reason", ""), stringsAsFactors = FALSE)
+}
+
+# `when:` read over the template's data rows, analysis items and content
+# cards and the report's own cards, once the params and derive: are set.
+# -> list(tpl, report, not_placed)
+.tr_when_apply <- function(tpl, report, env, defs, template, id) {
+  what <- sprintf("template %s", template)
+  np <- list()
+  for (k in c("data", "analysis", "content")) {
+    if (is.null(tpl[[k]])) next
+    r <- .tr_when_items(tpl[[k]], switch(k, data = "data", analysis = "analysis", content = "card"),
+                        env, defs, what)
+    tpl[[k]] <- r$items
+    np <- c(np, r$not_placed)
+  }
+  if (is.list(report[["content"]])) {
+    r <- .tr_when_items(report[["content"]], "card", env, defs,
+                        sprintf("report %s (template %s)", id %||% "?", template))
+    report[["content"]] <- r$items
+    np <- c(np, r$not_placed)
+  }
+  list(tpl = tpl, report = report, not_placed = .tr_not_placed(np))
+}
+
+# A report's data row adds no `when:` (it is a key of the template's rows)
+.tr_when_rows_stop <- function(rows, template) {
+  if (!is.list(rows) || !is.null(names(rows))) return(invisible())
+  for (i in seq_along(rows)) {
+    if (is.list(rows[[i]]) && "when" %in% names(rows[[i]])) {
+      stop("template ", template, ": data row ", i, ": `when:` is a key of the template's rows; ",
+           "a report's data row does not carry it.", call. = FALSE)
+    }
+  }
+  invisible()
+}

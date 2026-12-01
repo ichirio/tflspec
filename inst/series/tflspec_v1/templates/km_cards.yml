@@ -76,7 +76,6 @@ derive:
   x_label_months: {if: "{time_unit}", is: months, then: Time (Months)}
   x_label_years: {if: "{time_unit}", is: years, then: Time (Years)}
   x_label: {last: ["{x_label_days}", "{x_label_weeks}", "{x_label_months}", "{x_label_years}"]}
-  risk_item: {if: "{risk_table}", then: {risktable_stats: n.risk, times: "{x_breaks}"}}
   legend_inside: {if: "{legend}", is: inside, then: [0.98, 0.98]}
   legend_corner: {if: "{legend}", is: inside, then: [1, 1]}
   legend_box: {if: "{legend}", is: inside, then: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
@@ -105,7 +104,8 @@ content:
       legend.justification: "{legend_corner}"
       legend.background: "{legend_box}"
       legend.title: !r element_blank()
-  - add_risktable: "{risk_item}"
+  - add_risktable: {risktable_stats: n.risk, times: "{x_breaks}"}
+    when: "{risk_table}"
 page:
   titles: ~
   footnotes: ~
