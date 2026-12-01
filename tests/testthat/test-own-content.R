@@ -46,12 +46,12 @@ oc_program <- function(d, id, type = "table") {
 
 # the program's data and content parts run as the program runs them: after
 # the study's setup (which reads the study's ADaM: `adsl`), with
-# fig_setup.R's report_content()
+# study_setup.R's report_content() (and fig_setup.R's fig_sized())
 oc_run_parts <- function(code, objects) {
   from <- grep("^# ---- data", code)[1L]
   to <- grep("^# ---- report", code)[1L] - 1L
   env <- new.env(parent = globalenv())
-  eval(parse(text = tflspec:::.setup_report_content), env)
+  eval(parse(text = c(tflspec:::.setup_content_checks, tflspec:::.setup_fig_sized)), env)
   for (n in names(objects)) assign(n, objects[[n]], envir = env)
   eval(parse(text = code[from:to]), env)
   get("content", envir = env)
@@ -283,7 +283,7 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
   to <- grep("^# ---- report", code)[1L] - 1L
   env <- new.env(parent = tflspec:::.own_code_parent(FALSE))
   eval(parse(text = tfl_helpers_code()), env)
-  eval(parse(text = tflspec:::.setup_report_content), env)
+  eval(parse(text = tflspec:::.setup_content_checks), env)
   wd <- setwd(d)
   on.exit(setwd(wd), add = TRUE)
   # (the setup sets the study's rounding options: put back after)
