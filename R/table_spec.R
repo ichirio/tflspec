@@ -2135,11 +2135,11 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 
 # The report's own tokens, there for any report: its ID, its label as
 # printed ("Table 14.1.1"), and what a TOC says of it (title, analysis set,
-# section) and the study's ID -- the last four written by whoever keeps
-# the report list (tflplanner) in the tokens sheet, "" when not.  A row of
-# the sheet with the same name wins.
+# section) -- the last three written by whoever keeps the report list
+# (tflplanner) in the tokens sheet, "" when not.  A row of the sheet with
+# the same name wins.  (STUDY_ID is the study's: .study_field_tokens().)
 .ard_spec_output_tokens <- c("OUTPUT_ID", "OUTPUT_LABEL", "OUTPUT_TITLE",
-                             "OUTPUT_POPULATION", "OUTPUT_SECTION", "STUDY_ID")
+                             "OUTPUT_POPULATION", "OUTPUT_SECTION")
 # the kinds' words in OUTPUT_LABEL; the tokens sheet's rows of these names
 # (a study's or the company's: Table -> a Japanese word) say others
 .ard_spec_kind_words <- c(table = "Table", listing = "Listing", figure = "Figure")

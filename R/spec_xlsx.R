@@ -52,7 +52,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
   # (the default rows are the study's default page set with the study's
   # page over it, when the study has either of its own, and its tokens:
   # .study_default_rows_page())
-  dpage <- .page_resolve(.study_default_rows_page(s), .study_tokens(s), NULL)
+  dpage <- .page_resolve(.study_default_rows_page(s), .study_tokens(s, fields = FALSE), NULL)
   scopes <- list(list(id = NA_character_, layer = list(page = dpage, content = s$defaults$content)))
   for (sc in scopes) {
     .flat_page(sc$layer$page, sc$id, add_rows, note)

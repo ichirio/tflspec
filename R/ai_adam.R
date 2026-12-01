@@ -455,7 +455,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
       list(list(id = "ALL", dataset = "ADSL", label = "All subjects (every subject of ADSL)"))))
   .ai_write_text(.ai_yaml_text(study), paths[1L])
   .ai_write_text(.ai_yaml_text(data), paths[2L])
-  .ai_write_text(.ai_defaults_yml(study_id), paths[3L])
+  .ai_write_text(.ai_defaults_yml(), paths[3L])
   .ai_write_text(.rounding_lines("sas"), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
@@ -489,7 +489,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   data.frame(id = unname(id), flag = fl, label = unname(label), stringsAsFactors = FALSE)
 }
 
-.ai_defaults_yml <- function(study_id) {
+.ai_defaults_yml <- function() {
   c("# What every report starts from, step by step (each step's defaults:); a",
     "# report file says only what differs (extends: [defaults]).",
     "content:",
@@ -504,7 +504,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
     "  standard:",
     "    page:",
     "      header:",
-    sprintf("        '1': {left: \"%s\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}", study_id),
+    "        '1': {left: \"{STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
     "      footer:",
     "        last:",
     "          '1': {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")

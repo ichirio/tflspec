@@ -269,7 +269,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # no page set anywhere has none)
   dflt <- .style_default_name(s)
   dpage <- .study_default_rows_page(s)
-  dpage$tokens <- .study_tokens(s)
+  dpage$tokens <- .study_tokens(s, fields = FALSE)
   page_rows(dpage, NA_character_)
   base <- list(lines = stats::setNames(lapply(.page_bands, function(b) band_lines(dpage, b)), .page_bands),
                pr = .page_columns(dpage))

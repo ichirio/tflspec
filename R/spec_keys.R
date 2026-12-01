@@ -307,7 +307,24 @@
   for (k in c("ai", "keys")) {
     if (.is_map(study[[k]])) p <- rbind(p, .spec_keys_find(study[[k]], k, file, k, dir = dir))
   }
-  p
+  rbind(p, .study_token_shadows(study, file))
+}
+
+# The `tokens:` names of study.yml that equal a STUDY_* token the study's
+# own fields make: a problem row each (a field is its token; no alias)
+.study_token_shadows <- function(study, file = "study.yml") {
+  tk <- study[["tokens"]]
+  if (!.is_map(tk)) return(.spec_keys_rows())
+  fld <- .study_field_tokens(study)
+  hit <- intersect(names(tk), names(fld))
+  if (!length(hit)) return(.spec_keys_rows())
+  field <- vapply(hit, function(n) {
+    k <- names(study)[paste0("STUDY_", toupper(sub("^study_", "", names(study)))) == n]
+    k[1L]
+  }, "")
+  .spec_keys_rows(file, paste0("tokens: ", hit), "value",
+                  sprintf("study.yml tokens: %s shadows the study's %s; remove it (the field is the token)",
+                          hit, field))
 }
 
 # `study` (study.yml read as a list) without the keys of the problems `p`

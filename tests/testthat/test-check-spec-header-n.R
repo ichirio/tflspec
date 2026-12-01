@@ -113,6 +113,8 @@ test_that("a template report's header N is its template's: no row, never an anal
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
+  # (the built-in tfl_standard header says {COMPANY} and {STATUS}: a token with no value stops)
+  cat("tokens: {COMPANY: Acme, STATUS: DRAFT}\n", file = file.path(d, "spec", "options.yml"), append = TRUE)
   invisible(tfl_copy_templates(d, "tflspec_v1/tflspec_hierarchy"))
   outs <- file.path(d, "spec", "outputs")
   # a catalog template whose header says {n} and that makes no BIGN (its N
