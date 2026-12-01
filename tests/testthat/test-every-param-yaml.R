@@ -20,7 +20,7 @@ ep_reports <- list(
                 "  analysis:", "    by: TRT01A",
                 "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
   km_cards = c("kind: figure", "template:", "  name: tflspec_v1/km_cards",
-               "  data:", "    by: TRT01A", "    param: PFS"),
+               "  data:", "    by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
                 "  analysis:", "    by: TRT01A"),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
@@ -85,9 +85,9 @@ ep_study <- function(root) {
     writeLines(c(paste0("id: X-", nm), paste0("label: ", nm), txt),
                file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")))
   }
-  invisible(suppressMessages(tfl_copy_templates(d, paste0("tflspec_v1/", names(ep_reports)))))
+  invisible(suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(ep_reports)))))
   # (the study's efficacy set: its data has ITT, no FAS)
-  invisible(suppressMessages(tfl_series_values_set(d, "tflspec_v1", list(population_efficacy = "ITT"))))
+  invisible(suppressMessages(set_series_values(d, "tflspec_v1", list(population_efficacy = "ITT"))))
   d
 }
 

@@ -7,7 +7,10 @@
 # (its G5-1a branch, before the move), with the study's context a save sets
 # (the packages its setup files attach).  No text may change before G5-1c;
 # a wanted change after that writes them again from tfl_setup_program()
-# (setup_fx_programs() below), and the diff is the review.
+# (setup_fx_programs() below), and the diff is the review.  Since tflspec#1038
+# study_setup.R is the one setup (sections common, ARD, page), and
+# report_setup.R is gone; the fixture study has no ARD definition (the ARD
+# section with one is programs-family's study_setup.R).
 
 setup_fx <- function(...) test_path("fixtures", "setup-family", ...)
 
@@ -43,11 +46,11 @@ setup_fx_programs <- function(x = setup_fx_inputs()) {
   }
   out <- list(company_setup = mk("company_setup"), study_user = mk("study_user"),
               study_setup = mk("study_setup"), study_helpers = mk("study_helpers"))
-  # the packages the study's setup files attach (what its programs read)
+  # the packages the study's setup files attach (what its programs read),
+  # then study_setup.R as a save writes it with them
   att <- tfl_setup_values(unname(out[c("company_setup", "study_setup", "study_user")]))$attached
-  c(out, list(report_setup = mk("report_setup", attached = att),
-              fig_setup = mk("fig_setup", attached = att),
-              report_setup_plain = mk("report_setup", study_code = FALSE)))
+  out$study_setup <- mk("study_setup", attached = att)
+  c(out, list(fig_setup = mk("fig_setup", attached = att)))
 }
 
 test_that("the setup programs are tflplanner's, byte for byte (golden fixtures)", {
@@ -100,17 +103,23 @@ test_that("with no company inputs, tflspec's own; the designed figures' packages
   # another layout: every path follows it
   lay <- tfl_study_layout()
   lay[c("programs_ard", "programs_tfl", "tfl")] <- c("code/ard", "code/tfl", "out/tfl")
-  rs <- tfl_setup_program("report_setup", layout = lay)
-  expect_true("source(\"code/study_setup.R\")" %in% rs)
-  expect_true(any(grepl("\"out/tfl/report_status.csv\"", rs, fixed = TRUE)))
-  expect_true(any(grepl("\"code/tfl/report_setup.R\"", rs, fixed = TRUE)))
   ss <- tfl_setup_program("study_setup", meta = meta, layout = lay)
-  expect_true("source(\"code/study_helpers.R\")" %in% ss)
+  expect_true("source(\"code/study_helpers.R\", local = environment())" %in% ss)
   expect_true(any(grepl("path_programs_tfl <- \"code/tfl\"", ss, fixed = TRUE)))
+  # (record_report() in its page section: the report status, the setup files)
+  expect_true(any(grepl("\"out/tfl/report_status.csv\"", ss, fixed = TRUE)))
+  expect_true(any(grepl("\"code/study_setup.R\"", ss, fixed = TRUE)))
+  expect_false(any(grepl("report_setup", ss, fixed = TRUE)))
+  fs <- tfl_setup_program("fig_setup", layout = lay)
+  expect_true("source(\"code/study_setup.R\")" %in% fs)
 })
 
 test_that("tfl_setup_program() says what is wrong with its arguments", {
   expect_error(tfl_setup_program("batch"), "`file` is one of study_setup")
+  # (one study setup: no report setup of its own, tflspec#1038)
+  expect_error(tfl_setup_program("report_setup"), "`file` is one of study_setup")
+  expect_error(tfl_setup_program("study_setup", ard = list()), "`ard` is the study's ARD")
+  expect_error(tfl_setup_program("study_setup", setup = c("a", "b")), "`setup` is the study's")
   expect_error(tfl_setup_program("company_setup", standards = list(code_templates = 1)),
                "`standards` is a list with any of about")
   expect_error(tfl_setup_program("study_setup", meta = "XMP"), "`meta` is a list")
@@ -127,4 +136,126 @@ test_that("while a program is made, the series are not looked for in the tflplan
   # (and the home again afterwards, an error too)
   try(.with_code_context(stop("x")), silent = TRUE)
   expect_true(home %in% .series_search_dirs())
+})
+
+# ---- one study setup (tflspec#1038) ------------------------------------------
+
+test_that("study_setup.R is written in its sections, the rounding once in its common one", {
+  x <- setup_fx_inputs()
+  progs <- setup_fx_programs(x)
+  ss <- progs$study_setup
+  heads <- tflspec:::.setup_section_heads
+  at <- vapply(heads, function(h) {
+    k <- which(startsWith(ss, h))
+    if (length(k) == 1L) k else NA_integer_
+  }, 1L)
+  # each section once, in the order common, ARD, page
+  expect_false(anyNA(at))
+  expect_identical(order(at), 1:3)
+  # the company's code first in common, the user's after page
+  expect_gt(grep("source(.tfl_free[[\"company\"]]", ss, fixed = TRUE), at[["common"]])
+  expect_lt(grep("source(.tfl_free[[\"company\"]]", ss, fixed = TRUE), at[["ard"]])
+  expect_gt(grep("source(.tfl_free[[\"user\"]]", ss, fixed = TRUE), at[["page"]])
+  # the page section: the reports' font, header, record_report() and the
+  # checks of a report's own code
+  page <- ss[at[["page"]]:length(ss)]
+  expect_true(any(startsWith(page, "options(rtfreporter.font = \"Arial\"")))
+  expect_true(any(startsWith(page, "header_house <- rtf_header(")))
+  expect_true(any(startsWith(page, "record_report <- function(")))
+  expect_true(any(startsWith(page, "report_content <- function(")))
+  expect_true(any(startsWith(page, "report_data <- function(")))
+  # (and fig_setup.R keeps the figure's own: fig_sized(), no content check)
+  expect_true(any(startsWith(progs$fig_setup, "fig_sized <- function(")))
+  expect_false(any(startsWith(progs$fig_setup, "report_content <- function(")))
+  # the study's rounding: set once in all the setup files, in common
+  txt <- unlist(lapply(progs, function(p) unlist(strsplit(p, "\n", fixed = TRUE))))
+  expect_identical(sum(grepl("rtfreporter.rounding =", txt, fixed = TRUE)), 1L)
+  expect_identical(sum(grepl("cards.round_type =", txt, fixed = TRUE)), 1L)
+  r <- grep("rtfreporter.rounding =", ss, fixed = TRUE)
+  expect_true(r > at[["common"]] && r < at[["ard"]])
+  # a report's fingerprint: the three files whole, and nothing after "|"
+  expect_true(any(grepl("collapse = \"+\"), \"|\")", ss, fixed = TRUE)))
+})
+
+test_that("the study's own setup code is written once, after the company's", {
+  code <- "library(survival)\noptions(warn = 1)"
+  ss <- tfl_setup_program("study_setup", meta = list(study_id = "X"), setup = code)
+  k <- match("library(survival)", ss)
+  expect_false(is.na(k))
+  expect_identical(ss[k + 1L], "options(warn = 1)")
+  expect_gt(k, grep("source(.tfl_free[[\"company\"]]", ss, fixed = TRUE))
+  # (after the study's folders and helpers, as the programs ran it before)
+  expect_gt(k, grep("study_helpers.R", ss, fixed = TRUE)[1L])
+  expect_lt(k, which(startsWith(ss, tflspec:::.setup_section_heads[["ard"]])))
+  expect_identical(sum(ss == "library(survival)"), 1L)
+  # none: no lines for it
+  expect_false(any(grepl("Setup code", tfl_setup_program("study_setup", setup = NA))))
+})
+
+test_that("an ARD's fingerprint covers the common and ARD sections, a report's the whole file", {
+  e <- new.env()
+  eval(parse(text = tfl_helpers_code(), keep.source = FALSE), envir = e)
+  sp <- tfl_ard_spec(list(
+    datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
+    populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
+    analyses = data.frame(output_id = "T1", analysis_id = "AGE", method = "continuous",
+                          population_id = "SAF", by = "TRT01A", variables = "AGE")))
+  x <- setup_fx_inputs()
+  base <- tfl_setup_program("study_setup", meta = x$meta, study = x$study, ard = sp,
+                            date = x$date)
+  put <- function(code) {
+    f <- tempfile(fileext = ".R")
+    writeLines(code, f)
+    f
+  }
+  heads <- tflspec:::.setup_section_heads
+  page_at <- which(startsWith(base, heads[["page"]]))
+  ard_at <- which(startsWith(base, heads[["ard"]]))
+  f0 <- put(base)
+  # the page changed (another font): the same ARD fingerprint, another report one
+  f1 <- put(sub("\"Arial\"", "\"Courier New\"", base, fixed = TRUE))
+  expect_false(identical(readLines(f0), readLines(f1)))
+  expect_identical(e$setup_md5(f1), e$setup_md5(f0))
+  expect_false(identical(unname(tools::md5sum(f1)), unname(tools::md5sum(f0))))
+  # (the banner's Generated date is outside the sections too)
+  f2 <- put(tfl_setup_program("study_setup", meta = x$meta, study = x$study, ard = sp,
+                              date = x$date + 1))
+  expect_identical(e$setup_md5(f2), e$setup_md5(f0))
+  # the ARD section or the common one changed: another ARD fingerprint
+  f3 <- put(append(base, "# another format", after = ard_at))
+  expect_false(identical(e$setup_md5(f3), e$setup_md5(f0)))
+  f4 <- put(sub("\"XMP-204\"", "\"XMP-205\"", base, fixed = TRUE))
+  expect_false(identical(e$setup_md5(f4), e$setup_md5(f0)))
+  expect_lt(ard_at, page_at)
+  # a file without the sections: its whole md5; none: ""
+  f5 <- put(c("library(cards)", "x <- 1"))
+  expect_identical(e$setup_md5(f5), unname(tools::md5sum(f5)))
+  expect_identical(e$setup_md5(tempfile()), "")
+  # save_ard() records it (option tflspec.ard_sources) in the report's record
+  withr::local_dir(withr::local_tempdir())
+  ard <- data.frame(output_id = "T1", stat = 1)
+  utils::capture.output(e$save_ard(ard, "T1", sources = c(setup = f1)))
+  st <- utils::read.csv(file.path("output", "ard", "report", "T1.csv"), colClasses = "character")
+  expect_identical(st$setup, e$setup_md5(f0))
+})
+
+test_that("the ARD section's library() lines are not counted as attached", {
+  sp <- tfl_ard_spec(list(
+    datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
+    populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
+    analyses = data.frame(output_id = "T1", analysis_id = "AGE", method = "continuous",
+                          population_id = "SAF", by = "TRT01A", variables = "AGE")))
+  # a company code that attaches no package: the ARD section attaches cards
+  # and dplyr itself
+  ss <- tfl_setup_program("study_setup", ard = sp)
+  ard <- ss[which(startsWith(ss, tflspec:::.setup_section_heads[["ard"]])):
+              which(startsWith(ss, tflspec:::.setup_section_heads[["page"]]))]
+  expect_true(all(c("library(cards)", "library(dplyr)") %in% ard))
+  # counted, the next save would leave them out: they are not
+  att <- tfl_setup_values(list(ss))$attached
+  expect_false(any(c("cards", "dplyr") %in% att))
+  expect_identical(tfl_setup_program("study_setup", ard = sp, attached = att), ss)
+  # outside that section they count
+  expect_true("survival" %in% tfl_setup_values(list(
+    tfl_setup_program("study_setup", setup = "library(survival)")))$attached)
 })

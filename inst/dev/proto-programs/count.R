@@ -84,9 +84,9 @@ items <- rbind(
   pp_item("R/proto_programs.R", ".op_rscript()", "prototype", "a program in a child R (the runner has its own)", fun = ".op_rscript"),
   pp_item("inst/helpers/onepass_helpers.R", "save_report_ard()", "prototype", "a report's ARD into its own file, what made it", fun = "save_report_ard"),
   pp_item("inst/helpers/onepass_helpers.R", "read_report_ard()", "prototype", "another report's ARD (a cross read)", fun = "read_report_ard"),
-  pp_item("inst/helpers/onepass_helpers.R", "report_ard_file()", "prototype", "where a report's ARD file is", fun = "report_ard_file"),
+  pp_item("inst/helpers/onepass_helpers.R", "onepass_ard_file()", "prototype", "where a report's ARD file is", fun = "onepass_ard_file"),
   pp_item("inst/helpers/onepass_helpers.R", "report_ard_definition()", "prototype", "the definition of a read report's ARD", fun = "report_ard_definition"),
-  pp_item("inst/helpers/onepass_helpers.R", "collect_ard()", "prototype", "the study ARD: the reports' files bound", fun = "collect_ard"),
+  pp_item("inst/helpers/onepass_helpers.R", "onepass_collect_ard()", "prototype", "the study ARD: the reports' files bound", fun = "onepass_collect_ard"),
   pp_item(RP, "the switch's branches", "prototype", "if (!is.null(ctx$onepass)) ... in today's maker",
           from = "  lines <- .op_outside_analysis(lines)", to = "  lines <- .op_outside_analysis(lines)")
 )

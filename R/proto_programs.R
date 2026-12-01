@@ -97,23 +97,16 @@
     "}")
 }
 
-# what a prototype program sources after the study's setup (an ARD program:
-# the ARD's setup, the study's setup and data come with it; with no ARD
-# definition, report_setup.R, which sources the study's setup), then
-# its old ARD file removed: an ARD the run does not make again is not left
-# behind
+# what a prototype program sources after the guard (an ARD program: the one
+# study setup, its packages, data, statistics and formats, which a full
+# program has already sourced), then its old ARD file removed: an ARD the
+# run does not make again is not left behind
 .op_source_lines <- function(ctx) {
   lay <- ctx$layout
-  ard_prog <- identical(ctx$onepass$kind, "ard")
-  c(if (.op_has_analyses(ctx) || (ard_prog && !is.null(ctx$onepass$spec))) c(
-      "# the ARD's statistics and formats (what every ARD program starts with)",
-      sprintf("source(%s)", .rp_r_string(file.path(lay[["programs_ard"]], .rp_ard_setup_file))))
-    else if (ard_prog) c(
-      # (a study with no ARD definition has no ard_setup.R)
-      "# the study's setup and its data",
-      sprintf("source(%s)", .rp_r_string(file.path(lay[["programs_tfl"]],
-                                                    .setup_file_names[["report_setup"]])))),
-    "# the reports' ARD files: save_report_ard(), read_report_ard(), collect_ard()",
+  c(if (identical(ctx$onepass$kind, "ard")) c(
+      "# the study's setup: its packages, data, helpers and rounding",
+      .setup_source_line(lay)),
+    "# the reports' ARD files: save_report_ard(), read_report_ard(), onepass_collect_ard()",
     sprintf("source(%s)", .rp_r_string(.op_helpers_path(lay))),
     "# (this report's ARD file, from an earlier run, removed: the run makes it again)",
     sprintf("save_report_ard(NULL, %s)", .rp_r_string(ctx$report$id)))
@@ -285,7 +278,7 @@ tfl_onepass_run <- function(dir, programs, run = c("full", "ard"), needs = list(
   f <- tempfile("collect", fileext = ".R")
   on.exit(unlink(f), add = TRUE)
   writeLines(c(sprintf("source(%s)", .rp_r_string(.op_helpers_path(tfl_study_layout()))),
-               "collect_ard()"), f)
+               "onepass_collect_ard()"), f)
   attr(out, "collect") <- .op_rscript(dir, normalizePath(f, "/"))[c("status", "seconds", "kb")]
   out
 }

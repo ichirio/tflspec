@@ -333,7 +333,7 @@
     setdiff(.ard_pkgs, getOption("tflspec.user_attached"))
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
   ct <- if (isTRUE(getOption("tflspec.study_setup"))) NULL else
-    .cards_round_type(.study_value(x, "rounding", NA))
+    .cards_round_type(.study_rounding(x))
   c(if (length(libs)) sprintf("library(%s)", libs),
     if (length(src)) c(
       "",
@@ -345,7 +345,9 @@
                         .spec_call_code(.spec_call("options", cards.round_type = ct), 0L), ""),
     if (length(helpers)) c("# ---- the functions the program calls ----",
                            helpers, ""),
-    .ard_helpers(used))
+    .ard_helpers(used),
+    # (the sets the analyses name, over fmt_default: R/format_sets.R)
+    if (!is.null(x)) .fmtset_lines(.fmtsets_used(x), x$format_sets))
 }
 
 # the computed statistics the programs use, and each statistic's format
@@ -471,6 +473,8 @@
     if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
   } else if (fn %in% .fmt_fun_every) character() else .split_bar(r$variables)
+  fs <- attr(fmt, "fmtsets")
+  if (!is.null(fs)) return(.fmtset_fun_arg(fs, vars))
   .fmt_fun_arg(fmt, vars)
 }
 
@@ -1157,12 +1161,13 @@
 # ---- the program ---------------------------------------------------------
 
 # The analyses `a`: their data, their analysis sets, one statement each
-# (`.ard_<id> <- call |> format |> tag_ard()`), bound into `ard`.  `levels`:
-# each report's code lists (.codelist_levels_by()).  One report's program
-# starts with `output_id <- "..."`; the study's has a part a report, each
-# report's ARD into `ards`.
-# `save`: one report's ARD saved (save_ard()) instead of made `ard`: its
-# arguments after output_id (`args`, a named list of R), and a comment above.
+# (`.ard_<id> <- call |> format |> tag_ard()`), bound into `ard`, the
+# report's ARD: only the object named `ard` joins the study ARD (canon
+# 11-29).  `levels`: each report's code lists (.codelist_levels_by()).  One
+# report's program starts with `output_id <- "..."`; the study's has a part a
+# report, each report's `ard` into `ards`.
+# `save`: one report's `ard` then saved (save_ard()): its arguments after
+# output_id (`args`, a named list of R), and a comment above.
 .ard_body_lines <- function(x, a, levels = NULL, save = NULL) {
   subj <- .study_value(x, "id", "USUBJID")
   # (an item's condition rows and calls, from their sheets; an item's
@@ -1437,9 +1442,12 @@
       code <- c(code, if (j > 1L || several) "", pre, lines,
                 .item_per_level_lines(r, ard_names[j]))
     }
-    # (one analysis: its ARD as it is; a model or a value is not an ARD's)
+    # the report's ARD is the object named `ard` (canon 11-29), the one
+    # thing that joins the study ARD: the items that make an ARD bound into
+    # it (one: its ARD as it is; a model or a value makes none)
     is_ard <- vapply(top, function(i) .item_type(a[i, ]) == "ard", TRUE)
     bind <- ard_names[is_ard]
+    if (!length(bind)) .no_report_ard_stop(o, a$analysis_id[top])
     bound <- if (length(bind) == 1L) bind else
       .cl("bind_items", as.list(bind))
     if (several) {
@@ -1454,14 +1462,15 @@
       one_note <- auto_note
       one_dn <- dn
     }
-    code <- c(code, "", if (several) {
-      .pipe_code("ards[[report_id]]", bound)
+    # (an item named `ard` is it already)
+    last <- c(if (!identical(bound, "ard")) .pipe_code("ard", bound), if (several) {
+      "ards[[report_id]] <- ard"
     } else if (length(save)) {
       # the report's ARD into the study's
       c(if (!is.null(save$comment)) save$comment,
-        .pipe_code(NULL, bound, list(.cl("save_ard", c(
-          list("report_id"), save$args)))))
-    } else .pipe_code("ard", bound))
+        .lay(.cl("save_ard", c(list("ard", "report_id"), save$args))))
+    })
+    if (length(last)) code <- c(code, "", last)
   }
   # bind_items(), not cards::bind_ard(): bind_ard() does not count output_id
   # / analysis_id as part of a row's key, so the same statistic in two
@@ -1648,9 +1657,8 @@
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  fmt <- c(if (!is.na(k)) .parse_formats(keys$formats[k]),
-           .parse_formats(r$formats))
-  fmt <- fmt[!duplicated(names(fmt), fromLast = TRUE)]
+  # (its method's, its own over them, a set it names opened: R/format_sets.R)
+  fmt <- .analysis_fmt(r, keys, x, k)
   # the formats in the call (fmt_fun), when the function takes them and
   # nothing changes the ARD after it; else after it (fmt_ard())
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
@@ -1847,8 +1855,10 @@
   for (j in seq_len(nrow(kids))) {
     kr <- kids[j, ]
     k <- .method_key(kr$method, keys)
-    f <- c(if (!is.na(k)) .parse_formats(keys$formats[k]),
-           .parse_formats(kr$formats))
+    # (a set it names opened, for its own variables: the stack's formats
+    # are by variable)
+    f <- .analysis_fmt(kr, keys, x, k)
+    attr(f, "fmtsets") <- NULL
     if (stack && any(!grepl(":", names(f), fixed = TRUE))) {
       plain <- !grepl(":", names(f), fixed = TRUE)
       vv <- .split_bar(kr$variables)
@@ -1857,7 +1867,21 @@
     }
     fmt <- c(fmt, f)
   }
-  fmt <- c(.parse_formats(r$formats), fmt)
+  # (the wrapper's own: a set it names reaches its continuous analyses'
+  # variables, R/format_sets.R)
+  own <- .parse_formats(r$formats)
+  if (any(.fmtset_name_ok(own[!is.na(own)]))) {
+    ck <- vapply(seq_len(nrow(kids)), function(j) {
+      k <- .method_key(kids$method[j], keys)
+      !is.na(k) && identical(keys$kind[k], "continuous")
+    }, NA)
+    cr <- kids[ck, , drop = FALSE]
+    own <- .fmtset_resolve(own, unique(unlist(lapply(cr$variables, .split_bar))), "continuous",
+                           unique(unlist(lapply(seq_len(nrow(cr)), function(j) .fmtset_stats(cr[j, ])))),
+                           x$format_sets, sprintf("%s / %s", r$output_id, r$analysis_id))
+    attr(own, "fmtsets") <- NULL
+  }
+  fmt <- c(own, fmt)
   fmt <- fmt[!duplicated(names(fmt), fromLast = TRUE)]
   given_of <- function(kr) c(.args_given(kr$args), if (!is.na(kr$strata)) "strata",
                              if (!is.na(kr$denominator)) "denominator")
@@ -1958,9 +1982,7 @@
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  fmt <- c(if (!is.na(k)) .parse_formats(keys$formats[k]),
-           .parse_formats(r$formats))
-  fmt <- fmt[!duplicated(names(fmt), fromLast = TRUE)]
+  fmt <- .analysis_fmt(r, keys, x, k)
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
   lv <- attr(x, "levels")[[r$output_id]]
   node <- .analysis_node(r, keys, subj, has, den, data = data,
@@ -2120,8 +2142,9 @@
   make.unique(c(avoid, make.names(tolower(id))), sep = "_")[length(avoid) + 1L]
 }
 
-# An item's type: "ard" (the default), "model" or "value"; only an ARD is
-# bound into the report's (bind_items())
+# An item's type, what it makes: "ard" (the default), "model" or "value".
+# The program binds the items that make an ARD into the object `ard`, and
+# that object, by its name, is what joins the study ARD (canon 11-29)
 .item_type <- function(r) {
   t <- .item_cell(r, "type")
   if (is.na(t)) "ard" else t
@@ -2332,7 +2355,13 @@
   for (k in seq_along(ar)) {
     rk <- r
     for (key in names(ar[[k]])) rk[[key]] <- ar[[k]][[key]]
-    out <- c(out, .ard_analysis_lines(x, rk, keys, subj, data, nm[k]),
+    # (a shift table's corner with each parameter's own denominator: a
+    # value at a time, R/ard_corner.R)
+    sl <- .item_corner_sliced(x, r, rk)
+    one <- if (is.null(sl)) .ard_analysis_lines(x, rk, keys, subj, data, nm[k]) else
+      .item_corner_lines(.ard_analysis_lines(x, rk, keys, subj, ".d", ".a"), sl, data, nm[k],
+                         r$analysis_id)
+    out <- c(out, one,
              if (per_cols) .item_per_cols_lines(r, rk, nm[k]))
   }
   c(out, sprintf("# %s: its %d calls, one analysis", r$analysis_id, length(ar)),

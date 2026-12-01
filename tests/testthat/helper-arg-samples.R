@@ -181,6 +181,7 @@ as_special <- list(
   ard_categorical_ci.conf.level = function() list(0.9),
   # the templates' params (tflspec_v1), valid for the walks' study
   `tflspec_v1/*.denominator` = function() list("adsl_all"),
+  `tflspec_v1/*.col_header_n_data` = function() list("adsl_all"),
   `tflspec_v1/*.formats` = function() list(list(mean = 3L, sd = 4L, p = "xx.xx%"), tfl_unset()),
   `tflspec_v1/*.population` = function() list("ITT", "EFF", tfl_unset()),
   `tflspec_v1/*.continuous` = function() list(c("AGE", "TRTDURD"), tfl_unset()),
@@ -198,7 +199,8 @@ as_special <- list(
   `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
   `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
   `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
-  `tflspec_v1/km_cards.param` = function() list("OS"),
+  `tflspec_v1/forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
+  `tflspec_v1/km_cards.param` = function() list("PFS"),
   `tflspec_test/lab_tox_shift.conditions` = function() list(list(
     list(tox_dir = "High", param = "Bilirubin (umol/L)"))),
   `tflspec_test/listing.from` = function() list("ADLB"),

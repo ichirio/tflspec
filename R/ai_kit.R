@@ -41,8 +41,7 @@
 
 .ai_example_ard <- function() {
   list(
-    study = .ai_df(key = c("id", "output"),
-                   value = c("USUBJID", "output/ard/ard.rds")),
+    study = .ai_df(key = "id", value = "USUBJID"),
     datasets = .ai_df(dataset = c("ADSL", "ADAE", "ADVS"), level = "ADaM",
                       path = c("data/adam/adsl.rds", "data/adam/adae.rds",
                                "data/adam/advs.rds")),
@@ -367,7 +366,7 @@
     "",
     "The specs written from `05_example_toc_shell.xlsx`, in the form of the answer:",
     "each file of the study a heading with its path and a `yaml` block.  The",
-    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`,",
+    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`, `spec/options.yml`,",
     "`spec/toc.yml`), then one file a report (`spec/outputs/<id>.yml`), then the",
     "assumptions (`spec/_assumptions.yml`).  `tfl_ai_unpack()` writes an answer",
     "of this form into a study folder.",
@@ -393,7 +392,6 @@
         "study_id: XYZ-001              # the study's id, as the TOC writes it",
         "title: A study title",
         "settings:",
-        "  rounding: sas                # sas: half away from zero; r: half to even",
         "  program_dir: programs/tfl    # where the report programs are",
         "  program: \"{output_id}.R\"     # each report's program",
         "  file: \"{output_id}.rtf\"      # each report's RTF file",
@@ -415,23 +413,32 @@
         "    kind: table                # table | listing | figure",
         "    label: Demographic Characteristics",
         "    population: SAF"),
+    blk("spec/options.yml",
+        "rounding: sas                  # sas: half away from zero; r: half to even"),
     blk("spec/defaults.yml",
-        "content:                       # what every table starts from",
-        "  - normalize_ard: {}",
-        "styles:                        # the page configurations a report picks (style:)",
-        "  standard:",
+        "styles:                        # the page sets (study.yml settings: style picks one)",
+        "  standard:                    # complete: the whole page",
         "    page:",
-        "      header:                  # the running header: the configuration's first lines",
+        "      header:                  # the running header: the set's first lines",
         "        '1': {left: XYZ-001, right: 'Page {PAGE} of {TOTAL_PAGES}'}",
         "      footer:",
         "        last:                  # its last lines, under the report's own",
-        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}"),
+        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}",
+        "content:                       # the content step",
+        "  defaults:                    # what every table starts from",
+        "    - normalize_ard: {}",
+        "page:                          # the study's changes over every page set",
+        "  defaults: {}"),
     blk("spec/outputs/T-1.yml",
         "id: T-1",
         "kind: table",
+        "extends: [defaults]            # the study's defaults under this report",
+        "codelists:                     # a variable's values, in the order printed",
+        "  SEX:",
+        "    - {value: M, label: Male}",
+        "    - {value: F, label: Female}",
         "common:                        # what several steps of the report read",
         "  population: SAF",
-        "extends: [defaults]            # the study's defaults under this report",
         "analysis:                      # the report's analyses: its part of the study ARD",
         "  analyses:",
         "    - id: AGE",
@@ -440,10 +447,6 @@
         "      population: SAF",
         "      by: [TRT01A]",
         "      variables: [AGE]",
-        "codelists:                     # a variable's values, in the order printed",
-        "  SEX:",
-        "    - {value: M, label: Male}",
-        "    - {value: F, label: Female}",
         "content:                       # the table: one item a plan verb",
         "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
         "  - plan_cells:",
@@ -669,8 +672,7 @@
   .ai_write_text(.ai_example_spec_md(), f("example"))
   out <- c(f("start"), f("manual"), f("guide"), f("schema"), f("blank"), f("toc"), f("example"))
   if (!is.null(meta)) {
-    utils::write.csv(meta, f("metadata"), row.names = FALSE, na = "",
-                     fileEncoding = "UTF-8")
+    .csv_write(meta, f("metadata"), na = "")
     out <- c(out, f("metadata"))
   }
   out <- normalizePath(out, winslash = "/")

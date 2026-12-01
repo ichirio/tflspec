@@ -83,7 +83,8 @@ test_that("a listing makes no ARD; its full program removes an old file and save
   l <- pp_lines(pp_prog(x, "L-16-2-7", "full"))
   expect_true("save_report_ard(NULL, \"L-16-2-7\")" %in% l)
   expect_false(any(startsWith(l, "save_report_ard(ard")))
-  expect_false(any(grepl("ard_setup.R", l, fixed = TRUE)))
+  # (the study's setup once, as every report program sources it)
+  expect_identical(sum(l == "source(\"programs/study_setup.R\")"), 1L)
 })
 
 test_that("the `ard` a step of the report's own code leaves joins the study ARD", {
@@ -96,7 +97,7 @@ test_that("the `ard` a step of the report's own code leaves joins the study ARD"
     # (the ARD program: the whole step of the report's code, no content, no page)
     expect_true("ard <- cards::ard_continuous(adsl, variables = AGE)" %in% a, info = id)
     expect_false(any(grepl("generate_rtfreport", a, fixed = TRUE)), info = id)
-    expect_true(any(grepl("ard_setup.R", a, fixed = TRUE)), info = id)
+    expect_true("source(\"programs/study_setup.R\")" %in% a, info = id)
   }
   # a step of its own code that leaves no `ard` and no analyses: no ARD
   # program only when the report has no code before its content
@@ -119,7 +120,7 @@ test_that("with the switch off the makers write today's text", {
                              layout = x$layout, date = x$date)
   l <- pp_lines(code)
   expect_false(any(grepl("save_report_ard|read_report_ard|local\\(\\{", l)))
-  expect_true(any(grepl("readRDS(file.path(path_ard, \"ard.rds\"))", l, fixed = TRUE)))
+  expect_true(any(grepl("readRDS(file.path(path_ard, \"report/T-14-1-1.rds\"))", l, fixed = TRUE)))
 })
 
 test_that("the analysis step's `data =` does not decide the table's normalization", {
@@ -158,7 +159,7 @@ test_that("the reports' ARD files: saved with what made them, read, collected", 
   expect_identical(nrow(e$read_report_ard("T-1")), 2L)
   expect_null(attr(e$read_report_ard("T-1"), "made"))
   expect_error(e$read_report_ard("T-9"), "There is no ARD of T-9")
-  capture.output(ard <- e$collect_ard(c("T-1", "T/2")))
+  capture.output(ard <- e$onepass_collect_ard(c("T-1", "T/2")))
   expect_identical(ard$output_id, c("T-1", "T-1", "T/2"))
   expect_identical(nrow(readRDS("output/ard/ard.rds")), 3L)
   st <- utils::read.csv("output/ard/ard_status.csv", colClasses = "character")
@@ -223,9 +224,8 @@ test_that("a study with no ARD definition: a step of its own code is its ARD pro
                              generator = "tflspec 0.0.0")
     if (id %in% own) {
       expect_false(any(grepl("^Analyses", pp_lines(a))), info = id)
-      # (no ard_setup.R in such a study: the study's setup through report_setup.R)
-      expect_true("source(\"programs/tfl/report_setup.R\")" %in% pp_lines(a), info = id)
-      expect_false(any(grepl("ard_setup.R", pp_lines(a), fixed = TRUE)), info = id)
+      # (the one study setup, as in a study with an ARD definition)
+      expect_true("source(\"programs/study_setup.R\")" %in% pp_lines(a), info = id)
     } else {
       expect_null(a, info = id)
     }

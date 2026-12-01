@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-2-2.R
-#  Output     : T-14-2-2 -> its rows of output/ard/ard.rds
+#  Output     : T-14-2-2 -> output/ard/report/T-14-2-2.rds
 #  Analyses   : BIGN, KM (Kaplan-Meier estimates), HR (Hazard ratio vs
 #               control (Cox), not printed in the table)
 #  Generated  : <masked>
@@ -9,7 +9,7 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-source("programs/ard/ard_setup.R")
+source("programs/study_setup.R")
 
 report_id <- "T-14-2-2"
 
@@ -68,10 +68,10 @@ adtte_saf_ttskin <- adtte |>
   relevel_ard(TRT01A = cl_trt01a) |>
   tag_ard(report_id, "HR", population = "SAF")
 
-# the report's rows of the study ARD, with the fingerprint of its
+ard <- bind_items(.ard_bign, .ard_km, .ard_hr)
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_bign, .ard_km, .ard_hr) |>
-  save_ard(report_id, definition = "018de7f7b3580fe77a63633f56949f54")
+save_ard(ard, report_id, definition = "365c7d322319a2b6964f7f5c18dd9a0d")
 
 # the end of this run
 options(tflplanner.run = NULL)

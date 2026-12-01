@@ -9,7 +9,7 @@
 .report_ard_dir <- function() file.path("output", "ard", "report")
 
 # a report's ARD file
-report_ard_file <- function(report_id) {
+onepass_ard_file <- function(report_id) {
   file.path(.report_ard_dir(), paste0(gsub("[^A-Za-z0-9._-]", "_", report_id), ".rds"))
 }
 
@@ -21,7 +21,7 @@ report_ard_file <- function(report_id) {
 save_report_ard <- function(ard, report_id, definition = NA_character_,
                             program = NA_character_,
                             sources = getOption("tflspec.ard_sources")) {
-  f <- report_ard_file(report_id)
+  f <- onepass_ard_file(report_id)
   if (is.null(ard)) {
     if (file.exists(f)) file.remove(f)
     return(invisible(NULL))
@@ -45,7 +45,7 @@ save_report_ard <- function(ard, report_id, definition = NA_character_,
 # program makes it: what a report reading another report's ARD calls
 #   ard <- read_report_ard("T-14-2-2")
 read_report_ard <- function(report_id) {
-  f <- report_ard_file(report_id)
+  f <- onepass_ard_file(report_id)
   if (!file.exists(f)) {
     stop(sprintf("There is no ARD of %s (%s): run its program first.", report_id, f),
          call. = FALSE)
@@ -58,7 +58,7 @@ read_report_ard <- function(report_id) {
 # the fingerprint of the definition a report's ARD file was made from ("":
 # none)
 report_ard_definition <- function(report_id) {
-  f <- report_ard_file(report_id)
+  f <- onepass_ard_file(report_id)
   if (!file.exists(f)) return("")
   d <- attr(readRDS(f), "made")$definition
   if (!length(d) || is.na(d)) "" else d
@@ -69,10 +69,10 @@ report_ard_definition <- function(report_id) {
 # ard_status.csv next to it (a row a file: the report, its definition, the
 # program and run that made it, when, how many rows).  Nothing is computed:
 # the study ARD is the reports' files, as they are.
-collect_ard <- function(ids = NULL, path = file.path("output", "ard", "ard.rds")) {
+onepass_collect_ard <- function(ids = NULL, path = file.path("output", "ard", "ard.rds")) {
   files <- list.files(.report_ard_dir(), "\\.rds$", full.names = TRUE)
   if (!is.null(ids)) {
-    want <- vapply(ids, report_ard_file, "")
+    want <- vapply(ids, onepass_ard_file, "")
     files <- want[file.exists(want)]
   }
   parts <- lapply(files, readRDS)

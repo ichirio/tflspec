@@ -48,7 +48,7 @@ code:
 \item \code{"settings.<name>"}: \code{study.yml}'s \verb{settings: <name>:}
 (\code{"settings.sd_missing"});
 \item \code{"<verb>.<argument>[.<name>]"}: that argument of the verb's item in
-\code{spec/defaults.yml}'s \verb{content:} (\code{"plan_cells.continuous"}; a
+\code{spec/defaults.yml}'s \verb{content: defaults:} (\code{"plan_cells.continuous"}; a
 named-dots argument's own name as the last part); for a template
 whose set holds its \code{extends} (\code{\link[=tfl_template]{tfl_template()}}), of the layers the
 report's \code{extends} and style lay, nearest first, when its content

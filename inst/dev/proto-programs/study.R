@@ -55,8 +55,8 @@ pp_study_base <- function(study, dir, adam) {
   }
   meta <- yaml::read_yaml(file.path(dir, "study.yml"))[c("study_id", "title", "compound",
                                                          "phase", "description")]
-  for (f in c("study_setup", "company_setup", "study_user", "study_helpers",
-              "report_setup", "fig_setup")) {
+  # (the setup programs as this tflspec has them: one study setup since #1038)
+  for (f in names(tflspec:::.setup_file_names)) {
     p <- tflspec:::.setup_paths(x$layout)[[f]]
     pp_write(tflspec::tfl_setup_program(f, meta = meta, study = setup_study,
                                         attached = x$attached, study_code = x$study_code,

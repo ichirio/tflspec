@@ -6,12 +6,12 @@
 #' `tfl_series_list()` lists the series in the source folders
 #' [tfl_series_dir()] looks in (the first folder that has a series's name
 #' wins).  A study does not read these folders: it reads its own copy of a
-#' series ([tfl_copy_templates()]).
+#' series (`tflplanner::tfl_copy_templates()`).
 #'
 #' @param dir A folder (or folders) of series, looked in first.
 #' @return A data frame -- `name`, `label`, `released`, `path`, `source`
 #'   (`"dir"`, `"option"`, `"user"` or `"package"`).
-#' @seealso [tfl_series_dir()], [tfl_copy_templates()]
+#' @seealso [tfl_series_dir()], `tflplanner::tfl_copy_templates()`
 #' @examples
 #' tfl_series_list()[, c("name", "label", "source")]
 #' @export

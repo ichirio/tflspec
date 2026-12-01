@@ -206,7 +206,7 @@
 .ard_spec_schema <- function() {
   list(
     tables    = c("output_id", "cols", "rows", "label", "stats", "value",
-                  "sep", "sort", "sort_stat", "na", "header_n", "total",
+                  "sep", "sort", "sort_stat", "na", "col_header_values", "total",
                   "total_position", "overall_label", "stat_groups", "stack",
                   "stack_sep", "stack_nest", "compare", "compare_by", "compare_position",
                   "show_keys", "keep_where", "keep_any", "keep_parents", "content_more"),
@@ -319,7 +319,11 @@
   extra <- setdiff(names(d), c(allowed, "note"))
   if (length(extra)) {
     home <- vapply(extra, function(cn) {
-      why <- .ard_spec_retired[[sheet]][cn]
+      # (an old form of the sheets: R/spec_old_forms.R)
+      why <- if (identical(sheet, "tables") && identical(cn, "header_n")) {
+        sub("^the tables sheet's column `header_n` is no longer read: ", "",
+            .old_form_text("header_n_column"))
+      } else .ard_spec_retired[[sheet]][cn]
       if (!is.null(why) && !is.na(why)) return(paste0(" (", why, ")"))
       if (cn %in% names(.ard_spec_study_keys)) {
         return(" (one per study: a key of the `study` sheet)")
@@ -480,8 +484,9 @@
   out$value[k] <- tolower(out$value[k])
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   out <- out[!is.na(out$key) & nzchar(out$key), , drop = FALSE]
-  # the keys of an ARD spec sharing the workbook are the ARD spec's
-  out <- out[!out$key %in% .spec_kind_keys$ard, , drop = FALSE]
+  # the keys of an ARD spec sharing the workbook are the ARD spec's (and its
+  # retired `output`, which the ARD spec stops on)
+  out <- out[!out$key %in% c(.spec_kind_keys$ard, "output"), , drop = FALSE]
   bad <- setdiff(out$key, names(.ard_spec_study_keys))
   if (length(bad)) {
     .ard_stop(sprintf("The `study` sheet has %s %s; it reads: %s.",
@@ -616,7 +621,7 @@
 #'   \item{`sep`}{What joins several column keys into one column's name
 #'     (`Placebo____n` by default; `_` gives `Placebo_n`), the name the
 #'     `columns` sheet refers to ([rtfreporter::plan_columns()]'s `sep`).}
-#'   \item{`header_n`}{Which population a `col_header` text's `{n}` is,
+#'   \item{`col_header_values`}{Which population a `col_header` text's `{n}` is,
 #'     on pages split by a group value: `page` (each page's own --- the
 #'     subjects with that lab test) or `table` (the analysis set, the
 #'     ARD rows without the page key).  Several at once name their
@@ -1324,8 +1329,8 @@ print.tfl_table_spec <- function(x, ...) {
 # keeps widen_ard()'s own default.
 .ard_spec_table_args <- function(sp) {
   out <- list()
-  r <- .ard_spec_study_value(sp, "rounding")
-  if (!is.na(r)) out$rounding <- r
+  # (the study's rounding, its force: an in-process build applies it here)
+  out$rounding <- .study_rounding(sp)
   t <- sp$tables
   if (!nrow(t)) return(out)
   t <- t[1L, , drop = FALSE]
@@ -1346,8 +1351,8 @@ print.tfl_table_spec <- function(x, ...) {
     out$sort <- switch(toupper(t$sort), "TRUE" = TRUE, "FALSE" = FALSE,
                        .ard_spec_split(t$sort))
   }
-  if ("header_n" %in% names(t) && !is.na(t$header_n)) {
-    out$header_n <- .ard_spec_header_n(t$header_n)
+  if ("col_header_values" %in% names(t) && !is.na(t$col_header_values)) {
+    out$col_header_values <- .ard_spec_col_header_values(t$col_header_values)
   }
   # a record's statistics in groups (plan_stat_groups())
   if ("stat_groups" %in% names(t) && !is.na(t$stat_groups) && nzchar(trimws(t$stat_groups))) {
@@ -1386,13 +1391,14 @@ print.tfl_table_spec <- function(x, ...) {
   stats::setNames(st, nm)
 }
 
-# `header_n`: which population a header's {n} is -- `page` or `table` --
-# or several tokens at once, `n = page | N = table`.
-.ard_spec_header_n <- function(x) {
+# `col_header_values`: which population a header's {n} is -- `page` or
+# `table` -- or several tokens at once, `n = page | N = table`: as it is,
+# plan_col_header(values = ) (canon 11-28 CG-3)
+.ard_spec_col_header_values <- function(x) {
   items <- .ard_spec_split(x)
   ok <- c("page", "table")
   bad <- function(v) .ard_stop(sprintf(paste0(
-    "`tables$header_n`: %s is not a population.  Write `page` (each ",
+    "`tables$col_header_values`: %s is not a population.  Write `page` (each ",
     "page's own, e.g. the\n  subjects with that lab test), `table` (the ",
     "population), or several:\n  `n = page | N = table`."), sQuote(v)))
   named <- grepl("=", items, fixed = TRUE)
@@ -2377,7 +2383,10 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #' @param output_id The report, when `spec` is a path or still defines
 #'   several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
-#'   pages for a table or listing, figures for a `type = figure` report.
+#'   pages for a table or listing, figures for a `type = figure` report.  A
+#'   YAML report that places several objects (`page: layout:`): its objects
+#'   by name ([tfl_content_run()]), each the layout places checked before
+#'   anything is rendered (class `tfl_page_layout`).
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its program (the TOC's `program`, else `settings: program`, in
 #'   `settings: program_dir`).  A report's titles and footnotes print where
@@ -2406,13 +2415,15 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
   }
   # the rtfreporter calls the definition stands for (R/spec_code.R): run
   # here, written out by tfl_report_code() -- one list, so the two agree
-  # (a report of several objects: each object its own name, tfl_output_contents())
+  # (a report that places several objects, `page: layout:`: its content the
+  # objects by name, tfl_content_run(); each placed one checked before
+  # anything is rendered, R/page_objects.R)
   cname <- "content"
-  if (inherits(spec, "tfl_output") && !is.null(spec$contents)) {
-    if (!is.list(content) || inherits(content, c("table_plan", "rtftable")) || is.null(names(content))) {
-      .ard_stop(sprintf("tfl_report(): %s has several objects: its `content` is their list by name (tfl_output_contents()).",
-                        spec$id))
-    }
+  if (inherits(spec, "tfl_output") && !isTRUE(attr(spec, "resolved")) && !is.null(study)) {
+    spec <- tfl_resolve_output(spec, study)
+  }
+  if (inherits(spec, "tfl_output") && .has_layout(spec)) {
+    content <- .layout_objects_check(spec, content)
     cname <- stats::setNames(paste0(".object_", names(content)), names(content))
   }
   steps <- if (inherits(spec, "tfl_output")) {
@@ -2446,7 +2457,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
 #' `{part_no}` (`1`); and `{shell_code}`, the id written at the top of the
 #' report's shell (its TOC entry's `shell_code`, which [tfl_ai_prepare()]
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
-#' `151_t_dem_01`, or `study.yml`'s `settings: shell_code`, a regular
+#' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
 #' expression).  A part's entry is its number's.  `[ ... ]` is left out
 #' when a field in it is empty: `[m{part_no}_]{shell_code}.rtf` is
 #' `m1_151_t_dem_01.rtf` for part a, `151_t_dem_01.rtf` for a report with
@@ -2587,7 +2598,7 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
     }
     parts <- lapply(ids, function(id) tfl_as_table_spec(x[[id]], id, compare))
     rnd <- unique(stats::na.omit(vapply(parts, function(s)
-      .ard_spec_study_value(s, "rounding"), "")))
+      .study_rounding(s) %||% NA_character_, "")))
     if (length(rnd) > 1L) {
       .ard_stop(paste0("The plans round differently (",
                        paste(rnd, collapse = " / "), "); a study has one ",
@@ -2999,7 +3010,7 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
   if (identical(H$source, "resolved") && isTRUE(H$literal_n)) {
     miss("plan_col_header(values = ): a literal N stays in code (use {n})")
   }
-  tables$header_n <- H$n_text %||% NA_character_
+  tables$col_header_values <- H$n_text %||% NA_character_
   # plan_stat_groups(): the statistics in groups
   sg <- ly$stat_groups$stat_groups
   tables$stat_groups <- if (length(sg)) paste(sprintf("%s = %s", names(sg),
