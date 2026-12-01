@@ -303,7 +303,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # the default rows of the page sheets are the study's page configuration
     # (a style set, the study's default), its tokens study.yml's
     pg <- page_of(NA_character_)
-    if (length(pg$tokens)) study$tokens <- pg$tokens
+    tk <- .tokens_not_company(pg$tokens, file.path(to, "spec"))
+    if (length(tk)) study$tokens <- tk
     pg$tokens <- NULL
     dpg <- pg
     pg <- split_page(pg, dn)

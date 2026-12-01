@@ -277,6 +277,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   expect_error(tfl_study_rounding(st, "half"), "takes \"sas\" or \"r\"", fixed = TRUE)
   # the sheets: the study sheet's key `rounding` is the study's, both ways
   st <- tfl_study_rounding(st, "r")
+  expect_identical(st$options$tokens$COMPANY, "Sample Pharma")
   sh <- tfl_sheets_from_spec(st, tfl_read_outputs(d))
   expect_identical(sh$table$study$value[sh$table$study$key == "rounding"], "r")
   expect_null(sh$study$settings$rounding)
@@ -284,6 +285,8 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
+  # (a folder with no options.yml: the company's tokens are kept in study.yml)
+  expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
   y <- yaml::read_yaml(file.path(to, "spec", "defaults.yml"))
   expect_null(y$force)
@@ -296,6 +299,9 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")),
                    list(rounding = "r", tokens = list(COMPANY = "Sample Pharma")))
+  # (and a token options.yml holds with the same text is not copied into
+  # study.yml, where it would shadow the company's)
+  expect_null(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY)
   # tfl_ai_study_init(): the rounding in options.yml, not in study.yml
   ai <- tempfile("sr-ai")
   on.exit(unlink(ai, recursive = TRUE), add = TRUE)

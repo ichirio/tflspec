@@ -158,6 +158,22 @@ tfl_study_rounding <- function(study, value) {
   y
 }
 
+# The study's own tokens of `tokens` (a map NAME -> text): those that
+# spec/options.yml `tokens:` in the folder `spec` does not already hold with
+# the same text.  The sheets carry every token a report resolves, the
+# company's too; written back as study.yml's they would shadow options.yml's
+# (rule 8: the company's stay in options.yml).  No file there: all kept.
+.tokens_not_company <- function(tokens, spec) {
+  f <- file.path(spec, "options.yml")
+  if (!length(tokens) || !file.exists(f)) return(tokens)
+  co <- tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
+  if (!length(co) || !is.list(co)) return(tokens)
+  same <- vapply(names(tokens), function(nm) {
+    !is.null(co[[nm]]) && identical(as.character(co[[nm]]), as.character(tokens[[nm]]))
+  }, NA)
+  tokens[!same]
+}
+
 # Set the rounding of the study folder `dir`'s spec/options.yml, and nothing
 # else of it: the file read as it is, `rounding:` set (dropped for NULL),
 # written back, so that its `tokens:` -- and any key it holds -- stay.  No
