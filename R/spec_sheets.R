@@ -52,7 +52,10 @@
 #'   `param`: a template report's arguments that are maps, which the sheets
 #'   do not hold), `study_codelists` (the study's code lists,
 #'   `spec/defaults.yml` `codelists:`: `name`, `value`, `label`, `order`, a
-#'   code a row, `label` blank when the list has none), `not_converted`
+#'   code a row, `label` blank when the list has none), `study_options`
+#'   (`tokens`: `spec/options.yml`'s company tokens, which the default
+#'   rows show and [tfl_yaml_from_sheets()] keeps out of study.yml),
+#'   `not_converted`
 #'   (what the sheets cannot hold).
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -715,6 +718,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
        template_rows = .rows_df(tparam_rows, c("output_id", "param", "value", "label")),
        template_maps = .rows_df(tmap_rows, c("output_id", "param")),
        study_codelists = .rows_df(scl_rows %||% list(), .study_codelists_columns),
+       study_options = list(tokens = s$options$tokens %||% list()),
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
 }

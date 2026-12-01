@@ -51,7 +51,10 @@ already in \code{to}, else named in a warning and a note), \code{study_codelists
 (the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
 each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
 already in \code{to}, else the lists the reports refer to named in a warning
-and a note), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
+and a note), \code{study_options} (\code{tokens}: the company's tokens of
+\code{spec/options.yml}; a token of the default rows with the same text is
+not written into study.yml \verb{tokens:}; without it, the tokens of the
+\code{spec/options.yml} already in \code{to}), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
 on what the sheets could not hold: listed in \verb{_not_converted.yml} too,
 with one message saying how many).  What the app holds, or what the
 workbooks read as.}
