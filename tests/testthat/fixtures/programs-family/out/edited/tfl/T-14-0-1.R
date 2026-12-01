@@ -19,7 +19,7 @@ report_id <- "T-14-0-1"
 # this report's rows of the study ARD (made by programs/ard/T-14-0-1.R)
 ard <- readRDS(file.path(path_ard, "ard.rds")) |>
   filter(output_id == report_id) |>
-  select(-c(output_id, analysis_id, population_id))
+  select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-0-1.R first.")
 }
@@ -32,7 +32,7 @@ data <- data[!is.na(data$variable), , drop = FALSE]
 TRUE
 # the table, as spec/outputs/T-14-0-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-data <- tflspec::tfl_bign_drop(data)
+data <- bign_drop(data)
 
 plan <- table_plan(data, cols = "context", rows = c(group = "variable")) |>
   plan_cells(default = "{value}", na = "-") |>

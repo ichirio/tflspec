@@ -175,7 +175,7 @@ test_that("the generated program runs: the plan of a tiny made-up ADSL, its head
   ard <- suppressMessages(tfl_build_ard(x$study, output_id = "T-RUN", dir = d, save = FALSE))
   code <- suppressMessages(tfl_content_code(x$b))
   expect_true("variable = c(AGE = \"Age (years)\", SEX = \"Sex, n (%)\")," %in% tlp_block(code))
-  env <- new.env(parent = asNamespace("rtfreporter"))
+  env <- study_env(asNamespace("rtfreporter"))
   env$ard <- ard
   eval(parse(text = code), env)
   tb <- suppressMessages(rtfreporter::plan_apply(env$plan, "table"))
@@ -190,7 +190,7 @@ test_that("the generated program runs: the plan of a tiny made-up ADSL, its head
   flat <- sub("SEX = c(F = \"Female\", M = \"Male\")", "SEX = c(SEX = \"Sex, n (%)\", F = \"Female\", M = \"Male\")",
               flat, fixed = TRUE)
   expect_false(identical(flat, code))
-  env2 <- new.env(parent = asNamespace("rtfreporter"))
+  env2 <- study_env(asNamespace("rtfreporter"))
   env2$ard <- ard
   eval(parse(text = flat), env2)
   expect_identical(suppressMessages(rtfreporter::plan_apply(env2$plan, "table")), tb)

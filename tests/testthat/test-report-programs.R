@@ -206,6 +206,12 @@ test_that("a value given as a function is worked out only when a program needs i
   expect_true(any(startsWith(code, "#  Generated  : tflspec ")))
 })
 
+test_that("the table_data template keeps analysis_id (the report splits BIGN off by it)", {
+  code <- tfl_builtin_standards()$code_templates$code[1L]
+  expect_true(grepl("dplyr::select(-c(output_id, population_id))", code, fixed = TRUE))
+  expect_false(grepl("analysis_id", code, fixed = TRUE))
+})
+
 test_that("tflspec's own company inputs when none are given", {
   b <- tfl_builtin_standards()
   expect_identical(b$code_templates$name, c("table_data", "table_process", "figure_plot", "setup"))

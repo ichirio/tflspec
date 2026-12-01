@@ -18,7 +18,7 @@ report_id <- "T-14-2-2"
 # this report's rows of the study ARD (made by programs/ard/T-14-2-2.R)
 ard <- readRDS(file.path(path_ard, "ard.rds")) |>
   filter(output_id == report_id) |>
-  select(-c(output_id, analysis_id, population_id))
+  select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-2.R first.")
 }
@@ -38,8 +38,8 @@ data <- local({
 TRUE
 # the table, as spec/outputs/T-14-2-2.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(data)
-data <- tflspec::tfl_bign_drop(data)
+bign <- bign_values(data)
+data <- bign_drop(data)
 
 # the code lists: each code in its order (its label, when it has one)
 cl_trt01a <- c("Drug X", "Control")
