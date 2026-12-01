@@ -31,9 +31,10 @@ them, with the \code{derive}) and \code{study$adam} (blanks as \code{NA}, and th
 levels of the code lists adam_meta maps to their variables unless
 study.yml's \code{settings: adam_levels} is \code{none}), and one object per dataset (\code{adsl}) that is its
 \code{study$adam}'s: the programs always read \code{study$adam},
-written by \code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}}.  The ARD setup
-(\code{\link[=tfl_ard_code]{tfl_ard_code()}}) and the report setup (\code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}})
-then do not write the rounding again; their other options stay.  The
+written by \code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}} in the common section of
+\code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).  Its ARD section
+(\code{\link[=tfl_ard_code]{tfl_ard_code()}}) and page section (\code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}}) then
+do not write the rounding again; their other options stay.  The
 ARD, listing and figure programs do not read the files: a dataset's
 line becomes its steps on the object (\code{adsl <- adsl |> order_levels(...)}),
 and none when it has no step.  A report's

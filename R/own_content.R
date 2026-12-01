@@ -21,8 +21,9 @@
 # listing's own code reads its records, as before)
 .own_data_kinds <- c("table", "figure")
 
-# The program's check of a report's own content (report_content() in
-# fig_setup.R, .setup_report_content), run here as the program runs it:
+# The program's check of a report's own content (report_content() in the
+# page section of study_setup.R, .setup_content_checks), run here as the
+# program runs it:
 # the same text, so the same rule and the same message.  Only the check:
 # what the session gives is what the code left (a ggplot stays a ggplot).
 .own_contract_env <- new.env(parent = emptyenv())
@@ -31,7 +32,7 @@
     env <- new.env(parent = baseenv())
     # (the check only: a ggplot is not drawn here)
     assign("rtfplot", function(p, ...) p, envir = env)
-    eval(parse(text = .setup_report_content), env)
+    eval(parse(text = .setup_content_checks), env)
     .own_contract_env$check <- get("report_content", envir = env)
   }
   .own_contract_env$check(x, id)

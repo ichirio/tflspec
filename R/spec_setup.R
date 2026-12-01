@@ -67,7 +67,8 @@
 #' With option `tflspec.study_setup` set to `TRUE` ([tflspec_code_options])
 #' the ARD, listing and figure programs do not write them again: they start
 #' from the objects (`adsl <- adsl |> order_levels(...)`), and the ARD and
-#' report setups leave the rounding out.
+#' page sections of `study_setup.R` ([tfl_setup_program()]) leave the
+#' rounding out: it is set once, for every program.
 #'
 #' @param study The study: what [tfl_read_study_spec()] gives, or a
 #'   table / report spec of the sheets (its `study` sheet's `rounding`, its
@@ -373,7 +374,7 @@ tfl_study_setup_code <- function(study) {
 }
 
 # The items as a report's program writes them: the study's rounding is the
-# setup's (options(rtfreporter.rounding = ), report_setup.R, every report
+# setup's (options(rtfreporter.rounding = ), study_setup.R, every report
 # sources it), so a plan_digits() rounding that is the study's is left out
 # (the item out when nothing else is left); a table's own rounding is the
 # forced one once resolved (.force_over()), and one that differs stays only

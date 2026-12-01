@@ -671,7 +671,7 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
 # "Placebo"`); exactly one row, or the program stops and says how many.
 # With `digits` the value is rounded by the study's rule (fmt_num()), as a
 # table cell is; a figure's label gives `digits`.  Without it the text is
-# the ARD's own (stat_fmt: the formats of ard_setup.R, rounded by cards),
+# the ARD's own (stat_fmt: the formats of study_setup.R, rounded by cards),
 # which need not be a table's decimals: for reading the ARD's own text.
 # A missing value is `na`.
 #   ard_value(ard, "KM", "prob", "estimate", TRT01A = "Placebo", level = 0.5)
@@ -797,10 +797,30 @@ read_ard <- function(report_id, path = "output/ard/ard.rds") {
   ard
 }
 
+# The md5 of a setup file as an ARD depends on it ("" when the file is not
+# there): of study_setup.R its common and ARD sections only -- from its
+# line "# ==== common:" to its line "# ==== page:" -- so a change of the
+# reports' page (the font, a header) does not mark the ARDs outdated; of a
+# file without those lines, the whole file
+setup_md5 <- function(file) {
+  if (!file.exists(file)) return("")
+  b <- readBin(file, "raw", file.size(file))
+  from <- grepRaw("\n# ==== common:", b, fixed = TRUE)
+  to <- grepRaw("\n# ==== page:", b, fixed = TRUE)
+  if (length(from) && length(to) && to > from) {
+    tmp <- tempfile(fileext = ".R")
+    on.exit(unlink(tmp), add = TRUE)
+    writeBin(b[(from + 1L):to], tmp)
+    file <- tmp
+  }
+  unname(tools::md5sum(file))
+}
+
 # One report's rows into the study ARD (the other reports' left as they
 # are), and what was built in ard_status.csv next to it: the report, its
 # definition's fingerprint, when, how many rows, and the md5 of the files
-# `sources` names (the study's setup: option tflspec.ard_sources)
+# `sources` names (the study's setup: option tflspec.ard_sources; of
+# study_setup.R its common and ARD sections, setup_md5())
 save_ard <- function(ard, report_id, definition = NA_character_,
                      path = "output/ard/ard.rds",
                      sources = getOption("tflspec.ard_sources")) {
@@ -817,7 +837,7 @@ save_ard <- function(ard, report_id, definition = NA_character_,
                     rows = as.character(nrow(ard)), error = "",
                     stringsAsFactors = FALSE)
   for (k in names(sources)) {
-    row[[k]] <- if (file.exists(sources[[k]])) unname(tools::md5sum(sources[[k]])) else ""
+    row[[k]] <- setup_md5(sources[[k]])
   }
   st <- if (file.exists(sf)) utils::read.csv(sf, colClasses = "character")
   if (!is.null(st) && nrow(st)) {
