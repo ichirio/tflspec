@@ -44,7 +44,7 @@ tfl_output(
 
 \item{from}{Where an item came from: \code{"own"}, \code{"defaults"},
 \code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
-(the study's force, \code{defaults.yml} \verb{force:}).}
+(the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
 
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}

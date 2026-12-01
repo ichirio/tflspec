@@ -701,7 +701,7 @@
 #' changes of the template do not reach it.  A series template
 #' (`<series>/<template>`) is written out by [tfl_template_resolve()], with
 #' the study's `study.yml` values and its copies of the series
-#' ([tfl_copy_templates()]).
+#' (`tflplanner::tfl_copy_templates()`).
 #'
 #' @param output A `tfl_output` as read from its file ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).

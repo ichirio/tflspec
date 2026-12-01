@@ -42,7 +42,7 @@
 #' @param package The package `fn` is in, when its name does not say.
 #' @param from Where an item came from: `"own"`, `"defaults"`,
 #'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`, `"force"`
-#'   (the study's force, `defaults.yml` `force:`).
+#'   (the study's rounding, `spec/options.yml` `rounding:`).
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
 #'   `spec/outputs/<id>.yml`.
 #' @param kind `"table"`, `"figure"` or `"listing"`.

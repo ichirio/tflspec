@@ -172,7 +172,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
                if (pc != "OS") c("  - id: adtte_sub", paste0("    where: !r PARAMCD == \"", pc, "\"")))
       writeLines(txt, f)
       # (a study reads only its copy of a template: copied once a report uses it)
-      invisible(suppressMessages(tfl_copy_templates(d)))
+      invisible(suppressMessages(copy_series_templates(d)))
       st <- tfl_read_study_spec(d)
       code <- suppressMessages(suppressWarnings(c(
         tfl_ard_code(st, output_id = id, save = FALSE),

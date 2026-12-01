@@ -6,7 +6,7 @@
 \usage{
 tfl_write_study_part(
   study,
-  part = c("defaults", "data", "toc"),
+  part = c("defaults", "data", "toc", "options"),
   path = NULL,
   name = NULL
 )
@@ -14,7 +14,8 @@ tfl_write_study_part(
 \arguments{
 \item{study}{A \code{tfl_study_spec}.}
 
-\item{part}{\code{"defaults"}, \code{"data"} or \code{"toc"}.  (\code{"patterns"} stops: a
+\item{part}{\code{"defaults"}, \code{"data"}, \code{"toc"} or \code{"options"} (\code{spec/options.yml}:
+the rounding and the company's tokens).  (\code{"patterns"} stops: a
 pattern file is an old form, its page a page set in \code{"defaults"}'
 \verb{styles:}.)}
 
@@ -28,9 +29,9 @@ pattern file is an old form, its page a page set in \code{"defaults"}'
 \description{
 Writes the study-level file of one part of a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}
 result -- what a builder changes for the whole study (the rounding every
-report is forced to, \code{study$force}; a page configuration) -- in the form
+report uses, \code{study$options}; a page configuration) -- in the form
 the reader reads.  For
-\code{"defaults"} the file is written by step (\verb{force:}, the page sets
+\code{"defaults"} the file is written by step (the page sets
 \verb{styles:}, each complete, then \verb{data:} and \verb{content:}, each the step's
 \verb{defaults:} and its sets' parts, \verb{styles:}, and \verb{page:}, the study's
 page, \verb{defaults:}); written over the study's own \code{spec/defaults.yml},
