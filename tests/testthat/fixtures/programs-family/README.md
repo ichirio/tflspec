@@ -131,3 +131,11 @@ checked identical when rewritten).  No program's text in
   The setup-family's study (`tests/testthat/fixtures/setup-family/study/`,
   `rounding: r`) and `twin/defaults-sample01.yml` moved the same way.  No
   program's text in `out/` changed.
+- 2026-12-01 (PR-2, STUDY_* tokens): the study's scalar fields are tokens
+  (`STUDY_ID`, `STUDY_TITLE` ...), so the setup's `options(rtfreporter.tokens
+  = )` lists them first.  Changed: `tests/testthat/fixtures/setup-family/out/study_setup.R`
+  (six `STUDY_*` entries of the fixture study XMP-204), written again by
+  `setup_fx_programs()` of `test-setup-programs.R`; no other byte changed.
+  Unchanged: every file of this family (`out/*`: the sample studies carry no
+  `study_id` and no `{STUDY_ID}`), and `_snaps/golden-rtf.md` (the studies'
+  headers say the id as before).
