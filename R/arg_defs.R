@@ -633,12 +633,12 @@
 .arg_series_groups <- function(file) {
   f <- file.path(dirname(dirname(file)), "series.yml")
   if (!file.exists(f)) return(NULL)
-  yaml::read_yaml(f, handlers = .arg_yaml_handlers())[["groups"]]
+  .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
 
 .template_read <- function(template, study_dir = NULL) {
   f <- .template_file(template, study_dir)
-  y <- yaml::read_yaml(f, handlers = .arg_yaml_handlers())
+  y <- .yaml_read(f, handlers = .arg_yaml_handlers())
   attr(y, "file") <- f
   y
 }

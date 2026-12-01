@@ -50,8 +50,7 @@
                      stringsAsFactors = FALSE)
   f <- .ai_asm_ids_file(d)
   if (!file.exists(f)) return(none)
-  r <- tryCatch(utils::read.csv(f, colClasses = "character", na.strings = character(),
-                                fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE),
+  r <- tryCatch(.csv_read(f, colClasses = "character", na.strings = character(), stringsAsFactors = FALSE),
                 error = function(e) NULL)
   if (is.null(r) || !all(names(none) %in% names(r))) return(none)
   r[names(none)]
@@ -89,7 +88,7 @@
   a$kind <- kind
   if (nrow(reg) > n0) {
     dir.create(dirname(.ai_asm_ids_file(d)), recursive = TRUE, showWarnings = FALSE)
-    utils::write.csv(reg, .ai_asm_ids_file(d), row.names = FALSE, fileEncoding = "UTF-8")
+    .csv_write(reg, .ai_asm_ids_file(d))
   }
   a
 }

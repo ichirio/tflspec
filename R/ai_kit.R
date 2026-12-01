@@ -674,8 +674,7 @@
   .ai_write_text(.ai_example_spec_md(), f("example"))
   out <- c(f("start"), f("manual"), f("guide"), f("schema"), f("blank"), f("toc"), f("example"))
   if (!is.null(meta)) {
-    utils::write.csv(meta, f("metadata"), row.names = FALSE, na = "",
-                     fileEncoding = "UTF-8")
+    .csv_write(meta, f("metadata"), na = "")
     out <- c(out, f("metadata"))
   }
   out <- normalizePath(out, winslash = "/")
