@@ -83,7 +83,10 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   (the study's code lists, written to `spec/defaults.yml` `codelists:`,
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`
 #'   already in `to`, else the lists the reports refer to named in a warning
-#'   and a note), `not_converted` ([tfl_sheets_from_yaml()]'s notes
+#'   and a note), `study_options` (`tokens`: the company's tokens of
+#'   `spec/options.yml`; a token of the default rows with the same text is
+#'   not written into study.yml `tokens:`; without it, the tokens of the
+#'   `spec/options.yml` already in `to`), `not_converted` ([tfl_sheets_from_yaml()]'s notes
 #'   on what the sheets could not hold: listed in `_not_converted.yml` too,
 #'   with one message saying how many).  What the app holds, or what the
 #'   workbooks read as.
@@ -303,7 +306,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # the default rows of the page sheets are the study's page configuration
     # (a style set, the study's default), its tokens study.yml's
     pg <- page_of(NA_character_)
-    tk <- .tokens_not_company(pg$tokens, file.path(to, "spec"))
+    tk <- .tokens_not_company(pg$tokens, file.path(to, "spec"), sheets$study_options$tokens)
     if (length(tk)) study$tokens <- tk
     pg$tokens <- NULL
     dpg <- pg

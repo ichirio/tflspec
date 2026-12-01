@@ -42,7 +42,10 @@ fields), \code{templates} and \code{template_rows} (the template reports; with
 \code{param}: a template report's arguments that are maps, which the sheets
 do not hold), \code{study_codelists} (the study's code lists,
 \code{spec/defaults.yml} \verb{codelists:}: \code{name}, \code{value}, \code{label}, \code{order}, a
-code a row, \code{label} blank when the list has none), \code{not_converted}
+code a row, \code{label} blank when the list has none), \code{study_options}
+(\code{tokens}: \code{spec/options.yml}'s company tokens, which the default
+rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps out of study.yml),
+\code{not_converted}
 (what the sheets cannot hold).
 }
 \description{
