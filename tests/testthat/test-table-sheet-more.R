@@ -16,7 +16,7 @@ tsm_study <- function(extra = list(), defaults_extra = list(), env = parent.fram
   if (length(defaults_extra)) {
     f <- file.path(d, "defaults.yml")
     y <- yaml::read_yaml(f, handlers = tflspec:::.yaml_handlers())
-    y$content <- c(y$content, tflspec:::.items_to_list(defaults_extra))
+    y$content$defaults <- c(y$content$defaults, tflspec:::.items_to_list(defaults_extra))
     writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE,
                              handlers = tflspec:::.yaml_out_handlers()), f)
   }
@@ -125,7 +125,7 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  y <- list(content = tflspec:::.items_to_list(defaults))
+  y <- list(content = list(defaults = tflspec:::.items_to_list(defaults)))
   writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE,
                            handlers = tflspec:::.yaml_out_handlers()),
              file.path(d, "spec", "defaults.yml"))

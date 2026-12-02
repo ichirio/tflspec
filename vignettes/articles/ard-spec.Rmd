@@ -56,8 +56,7 @@ them exactly as the reader does.
 
 ```{r}
 base <- list(
-  study = df(key = c("id", "output"),
-             value = c("USUBJID", "output/ard/ard.rds")),
+  study = df(key = "id", value = "USUBJID"),
   datasets = df(dataset = c("ADSL", "ADAE"),
                 path = c("data/adsl.rds", "data/adae.rds")),
   populations = df(population_id = "SAF", dataset = "ADSL",

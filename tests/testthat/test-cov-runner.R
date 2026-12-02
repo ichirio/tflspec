@@ -4,7 +4,7 @@
 
 cr_manifest <- function() {
   list(
-    root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+    root = "runs", study = "S-1", spec = "spec",
     programs = list(ard = "programs/ard/ard_t1.R", tfl = "programs/tfl/t1.R"),
     ard_outputs = c(ard_t1.R = "T-1"),
     report_ids = c(`programs/tfl/t1.R` = "T-1"),

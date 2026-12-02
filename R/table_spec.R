@@ -484,8 +484,9 @@
   out$value[k] <- tolower(out$value[k])
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   out <- out[!is.na(out$key) & nzchar(out$key), , drop = FALSE]
-  # the keys of an ARD spec sharing the workbook are the ARD spec's
-  out <- out[!out$key %in% .spec_kind_keys$ard, , drop = FALSE]
+  # the keys of an ARD spec sharing the workbook are the ARD spec's (and its
+  # retired `output`, which the ARD spec stops on)
+  out <- out[!out$key %in% c(.spec_kind_keys$ard, "output"), , drop = FALSE]
   bad <- setdiff(out$key, names(.ard_spec_study_keys))
   if (length(bad)) {
     .ard_stop(sprintf("The `study` sheet has %s %s; it reads: %s.",
@@ -2107,10 +2108,12 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 # The names follow rtfreporter's rule: upper case, a letter then letters,
 # digits or _, never one of rtfreporter's own tokens.
 .ard_spec_own_rx <- "^[A-Z][A-Z0-9_]*$"
-.ard_spec_rtf_tokens <- c("PAGE", "TOTAL_PAGES", "BOOK_PAGE", "AUTO_PAGE",
-                          "AUTO_TOTAL_PAGES", "SECTION_PAGES", "PROGRAM",
-                          "PROGRAM_FULL", "PROGRAM_NAME", "PROGRAM_DIR",
-                          "DATETIME", "PAGE_HEADING")
+# (rtfreporter's own tokens, as the installed rtfreporter lists them: rtf_text_tokens(),
+# its own ones, not a session's `own` ones; no list of ours)
+.rtf_own_tokens <- function() {
+  d <- rtfreporter::rtf_text_tokens()
+  gsub("[{}]", "", d$token[d$kind != "own"])
+}
 
 .ard_spec_check_tokens <- function(d) {
   .pb_stop_first(.ard_spec_token_problems(d))
@@ -2127,7 +2130,7 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
     "`tokens$name` is upper case -- a letter, then letters, digits or _ ",
     "(STUDY, DATA_CUTOFF): not %s."), sQuote(nm[bad])), bad,
     rep("name", length(bad))))
-  own <- which(nm %in% .ard_spec_rtf_tokens)
+  own <- which(nm %in% .rtf_own_tokens())
   rbind(out, .pb(sprintf(paste0(
     "`tokens`: {%s} is rtfreporter's own token; give yours ",
     "another name."), nm[own]), own, rep("name", length(own))))
@@ -2135,11 +2138,11 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 
 # The report's own tokens, there for any report: its ID, its label as
 # printed ("Table 14.1.1"), and what a TOC says of it (title, analysis set,
-# section) and the study's ID -- the last four written by whoever keeps
-# the report list (tflplanner) in the tokens sheet, "" when not.  A row of
-# the sheet with the same name wins.
+# section) -- the last three written by whoever keeps the report list
+# (tflplanner) in the tokens sheet, "" when not.  A row of the sheet with
+# the same name wins.  (STUDY_ID is the study's: .study_field_tokens().)
 .ard_spec_output_tokens <- c("OUTPUT_ID", "OUTPUT_LABEL", "OUTPUT_TITLE",
-                             "OUTPUT_POPULATION", "OUTPUT_SECTION", "STUDY_ID")
+                             "OUTPUT_POPULATION", "OUTPUT_SECTION")
 # the kinds' words in OUTPUT_LABEL; the tokens sheet's rows of these names
 # (a study's or the company's: Table -> a Japanese word) say others
 .ard_spec_kind_words <- c(table = "Table", listing = "Listing", figure = "Figure")

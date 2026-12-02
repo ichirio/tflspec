@@ -1,6 +1,6 @@
 # tflspec_v1/series.yml: the series's one common file.  A template reads a
 # value here only where it writes `!series <key>`.  A study reads its own
-# copy (spec/series/tflspec_v1/series.yml, tfl_copy_templates()) and changes
+# copy (spec/series/tflspec_v1/series.yml, tflplanner::tfl_copy_templates()) and changes
 # a value there.  descriptions: says what each value means (one line of
 # English a key, for a screen that shows them).
 name: tflspec_v1
@@ -30,10 +30,15 @@ values:
   time: AVAL
   censor: CNSR
   time_unit: months
+  risktable_labels: {n.risk: Number at Risk}
+  line_width: 0.3
+  censor_shape: 3
+  censor_size: 3
+  risk_text_size: 3.5
 descriptions:
   extends: "The SPEC files a report made from these templates builds on ([defaults]: the study's spec/defaults.yml)."
-  style: "The style of the Tables and Figures: one of the study's (defaults.yml styles:) or a built-in one (tfl_styles())."
-  style_listing: "The style of the Listings: one of the study's (defaults.yml styles:) or a built-in one (tfl_styles())."
+  style: "The style of the Tables and Figures: a page set of the study's (defaults.yml styles:), of this series' (styles:) or a built-in one (tfl_styles())."
+  style_listing: "The style of the Listings: a page set of the study's (defaults.yml styles:), of this series' (styles:) or a built-in one (tfl_styles())."
   population_safety: "The analysis set of the safety reports."
   population_efficacy: "The analysis set of the efficacy reports."
   formats: "The decimals (a number) or the format of each statistic; AGE:mean is that variable's own. p: \"xx.x%\": % means ×100; no % sign is printed (e.g. 34.5)."
@@ -49,3 +54,8 @@ descriptions:
   time: "The column of the time to event."
   censor: "The censoring column (0 is the event, any other value a censoring)."
   time_unit: "The unit the analysis and the axis use; AVAL is converted from its unit, AVALU, to it."
+  risktable_labels: "The heading of each row of the number at risk table of a KM figure, by its statistic."
+  line_width: "The line width of a KM figure's curves."
+  censor_shape: "The shape (an R point number) of the censor marks of a KM figure."
+  censor_size: "The size of the censor marks of a KM figure."
+  risk_text_size: "The text size of the number at risk table of a KM figure (ggsurvfit's default is 3.5)."

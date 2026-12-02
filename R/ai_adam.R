@@ -8,7 +8,7 @@
 #  the answer against.
 #
 #    tfl_ai_adam_summary()   the datasets' variables, as text and a frame
-#    tfl_ai_study_init()     study.yml, spec/data.yml, spec/defaults.yml
+#    tfl_ai_study_init()     study.yml, spec/data.yml, spec/defaults.yml, spec/options.yml
 # ============================================================================
 
 # Variables whose values are listed even when there are many of them: the
@@ -389,8 +389,8 @@ print.tfl_ai_adam <- function(x, ...) {
 #' keeps them, so the folder opens there as a study),
 #' `spec/data.yml` (each ADaM file as a dataset, and an analysis set for
 #' each population flag of ADSL -- `SAFFL`, `FASFL`, `ITTFL`, `PPROTFL` ...
-#' -- as `<flag> == "Y"`) and `spec/defaults.yml` (the study's rounding,
-#' `sas`, forced on every report in its `force:`; the page every report
+#' -- as `<flag> == "Y"`), `spec/options.yml` (the study's rounding, `sas`,
+#' which every report uses) and `spec/defaults.yml` (the page every report
 #' starts from: the running header and footer, and the cell of a count).
 #' Each report file then says `extends: [defaults]` and only what differs.
 #' Check the analysis sets' ids and labels: the table prompt gives them to
@@ -403,6 +403,9 @@ print.tfl_ai_adam <- function(x, ...) {
 #' @param study_id,title The study's id and title.
 #' @param overwrite Write over files already there?
 #' @return The paths written, invisibly.
+#' @details The study's `spec/options.yml` holds the rounding and the company's
+#'   `tokens:` (`COMPANY`, `STATUS`), copied from the package's sample standard;
+#'   #1051 T1 moves it into the standard catalog.
 #' @examples
 #' d <- file.path(tempdir(), "study-init")
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
@@ -420,7 +423,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
                              "there, or give `adam` as their folder from %s."), fn,
                       sQuote(adam_dir, FALSE), sQuote(dir, FALSE)))
   }
-  paths <- file.path(dir, c("study.yml", "spec/data.yml", "spec/defaults.yml"))
+  paths <- file.path(dir, c("study.yml", "spec/data.yml", "spec/defaults.yml", "spec/options.yml"))
   there <- paths[file.exists(paths)]
   if (length(there) && !isTRUE(overwrite)) {
     .ard_stop(sprintf("%s: %s already there; pass `overwrite = TRUE`.", fn,
@@ -455,7 +458,8 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
       list(list(id = "ALL", dataset = "ADSL", label = "All subjects (every subject of ADSL)"))))
   .ai_write_text(.ai_yaml_text(study), paths[1L])
   .ai_write_text(.ai_yaml_text(data), paths[2L])
-  .ai_write_text(.ai_defaults_yml(study_id), paths[3L])
+  .ai_write_text(.ai_defaults_yml(), paths[3L])
+  .ai_write_text(c(.rounding_lines("sas"), .ai_standard_token_lines()), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 
@@ -488,22 +492,33 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   data.frame(id = unname(id), flag = fl, label = unname(label), stringsAsFactors = FALSE)
 }
 
-.ai_defaults_yml <- function(study_id) {
-  c("# What every report starts from; a report file says only what differs",
-    "# (extends: [defaults]).",
-    .force_lines("sas"),
+# The tokens of the package's sample standard (inst/extdata/standard/options.yml),
+# as the new study's options.yml writes them: the values are the file's
+# (#1051 T1 moves the standard into the standard catalog)
+.ai_standard_token_lines <- function() {
+  f <- system.file("extdata", "standard", "options.yml", package = "tflspec")
+  tk <- if (nzchar(f)) .yaml_read(f)$tokens
+  if (!length(tk)) return(character())
+  c("# the company's tokens: the sample standard's (the header says {COMPANY}, {STATUS})",
+    .ai_yaml_text(list(tokens = tk)))
+}
+
+.ai_defaults_yml <- function() {
+  c("# What every report starts from, step by step (each step's defaults:); a",
+    "# report file says only what differs (extends: [defaults]).",
     "content:",
-    "  - normalize_ard: {}",
-    "  - plan_cells: {categorical: [!r \"n == 0 ~ '0'\", \"{n} ({p:.1f%})\"], na: \"-\"}",
-    "  - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "  - plan_blanks: {where: between_groups}",
-    "# the study's page configuration (study.yml settings: style); the first lines",
-    "# of the header, the last lines of the footer",
+    "  defaults:",
+    "    - normalize_ard: {}",
+    "    - plan_cells: {categorical: [!r \"n == 0 ~ '0'\", \"{n} ({p:.1f%})\"], na: \"-\"}",
+    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
+    "    - plan_blanks: {where: between_groups}",
+    "# the study's page set (study.yml settings: style), complete; the first",
+    "# lines of the header, the last lines of the footer",
     "styles:",
     "  standard:",
     "    page:",
     "      header:",
-    sprintf("        '1': {left: \"%s\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}", study_id),
+    "        '1': {left: \"{STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
     "      footer:",
     "        last:",
     "          '1': {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")

@@ -21,8 +21,9 @@
 # listing's own code reads its records, as before)
 .own_data_kinds <- c("table", "figure")
 
-# The program's check of a report's own content (report_content() in
-# fig_setup.R, .setup_report_content), run here as the program runs it:
+# The program's check of a report's own content (report_content() in the
+# page section of study_setup.R, .setup_content_checks), run here as the
+# program runs it:
 # the same text, so the same rule and the same message.  Only the check:
 # what the session gives is what the code left (a ggplot stays a ggplot).
 .own_contract_env <- new.env(parent = emptyenv())
@@ -31,7 +32,7 @@
     env <- new.env(parent = baseenv())
     # (the check only: a ggplot is not drawn here)
     assign("rtfplot", function(p, ...) p, envir = env)
-    eval(parse(text = .setup_report_content), env)
+    eval(parse(text = .setup_content_checks), env)
     .own_contract_env$check <- get("report_content", envir = env)
   }
   .own_contract_env$check(x, id)
@@ -116,13 +117,17 @@
     old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
     on.exit(options(old), add = TRUE)
     code <- tfl_ard_code(study, output$id, part = "data", data = ids)
-    henv <- new.env(parent = globalenv())
-    eval(parse(text = tfl_helpers_code()), henv)
-    env <- new.env(parent = henv)
+    # the helpers and the code in one environment, as a program has them in
+    # one (its global one): adam_codes() reads the `study$adam_meta` the
+    # code's head makes (#1057: helpers in an environment of their own did
+    # not see it).  The data are what the code made, the helpers aside.
+    env <- new.env(parent = .own_code_parent(FALSE))
+    eval(parse(text = tfl_helpers_code()), env)
+    helpers <- c(ls(env), "study")
     wd <- setwd(dir)
     on.exit(setwd(wd), add = TRUE)
     .eval_study_code(code, env, study, ".", output_id = output$id)
-    for (n in setdiff(ls(env), names(data))) data[[n]] <- get(n, envir = env)
+    for (n in setdiff(ls(env), c(names(data), helpers))) data[[n]] <- get(n, envir = env)
   }
   nm <- .own_code_names(.own_content_text(output))
   ds <- study$data$datasets %||% list()
@@ -144,14 +149,44 @@
 
 # ---- the run ---------------------------------------------------------------------------
 
+# What a report's own code finds by name, as in its program: the packages
+# the program has attached -- the study setup's library() lines (cards,
+# dplyr, rtfreporter: tfl_builtin_standards()'s setup_code) and, for a
+# figure, fig_setup.R's (ggplot2, patchwork) -- whether or not the session
+# has attached them (#1057: plan_style() was not found without
+# library(rtfreporter)).  Each package's exports in an environment of its
+# own, the last attached nearest the code, as on a program's search path;
+# then the session's global environment.  Made once a session.
+.own_code_parent <- function(fig = FALSE) {
+  code <- tfl_builtin_standards()$setup_code$code
+  pkgs <- sub("^library\\((\\w+)\\)$", "\\1", grep("^library\\(\\w+\\)$", code, value = TRUE))
+  if (fig) pkgs <- c(pkgs, setdiff(c("ggplot2", "patchwork"), pkgs))
+  key <- paste(pkgs, collapse = ",")
+  if (!is.null(.own_parent_memo[[key]])) return(.own_parent_memo[[key]])
+  parent <- globalenv()
+  for (p in pkgs) {
+    if (!requireNamespace(p, quietly = TRUE)) next
+    ns <- asNamespace(p)
+    ex <- getNamespaceExports(p)
+    e <- new.env(parent = parent)
+    list2env(mget(ex, envir = ns, inherits = TRUE, ifnotfound = list(NULL)), envir = e)
+    attr(e, "name") <- paste0("package:", p)
+    parent <- e
+  }
+  .own_parent_memo[[key]] <- parent
+  parent
+}
+.own_parent_memo <- new.env(parent = emptyenv())
+
 # the content as the report's own code, run as the program runs it: the
 # objects it reads bound by their names (`data` a named list: the datasets,
 # the analysis data, `ard`; a data frame: the output's object, `ard` by
 # default), the data's steps, then the code; what it leaves in `content`
 # is the content, held to the contract
 .content_own_run <- function(output, data) {
-  env <- new.env(parent = globalenv())
   fig <- identical(output$kind, "figure")
+  # (the packages its program has attached, whatever the session has: #1057)
+  env <- new.env(parent = .own_code_parent(fig))
   if (fig) .fig_reads_given(output, data)
   named <- is.list(data) && !is.data.frame(data) && !is.null(names(data))
   if (named) {

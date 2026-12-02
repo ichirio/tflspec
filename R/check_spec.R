@@ -84,7 +84,8 @@
 #' @param output_id The reports to check; `NULL` for every report.
 #' @param build `TRUE`: each report the checks above pass is also built
 #'   ([tfl_check_build()]) -- its data read, its ARD made, its table,
-#'   listing or figure object made, no RTF -- so that a report with no
+#'   listing or figure object made and laid out as [tfl_run_output()]
+#'   does, into a temporary RTF that is removed -- so that a report with no
 #'   row can be made; one that cannot has an `error` row, `part`
 #'   `"build"`.  A few seconds a report.  `FALSE` (default): the checks
 #'   above only.
@@ -113,7 +114,7 @@
 #'   datasets of such tables are read.
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
-#'   `force:`: the closed list, spec-keys-v2) is an `error` row of part
+#'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
@@ -312,6 +313,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       add(output_id = id, part = "content", item = "", level = "error", message = one(ro))
       next
     }
+    # (a token its page says that has no value: the code cannot be written)
+    miss <- .page_missing_tokens(ro$page %||% list(), .report_page_value_cols(ro))
+    if (nrow(miss)) {
+      add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
+          level = "error", message = .page_missing_text(miss))
+    }
     # (a header that shows BIGN's N: the N check looks at that N only)
     if (.bign_shown(ro)) n_shown <- c(n_shown, id)
     # its own titles under a study header that prints the label, the title
@@ -341,7 +348,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
     # table's named block (R/object_list.R)
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
-    rows[[length(rows) + 1L]] <- .check_header_n_rows(ro, id)
+    # (a template report's N is its template's: no row)
+    rows[[length(rows) + 1L]] <- .check_header_n_rows(ro, id, template = .tpl_spec_of(o)$name)
     if (inherits(ro$content, "tfl_r")) next
     # a figure's content key (`figure: {name, args}`): its name is one of the
     # table's (.fig_content_table()), its program is written
@@ -449,12 +457,16 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
 #' Build each report, to know that it can be made
 #'
 #' The step after [tfl_check_spec()]'s reading: each report's data read,
-#' its ARD made, its table, listing or figure object made -- all a
-#' program does but writing the RTF -- in the study folder.  A report that
+#' its ARD made, its table, listing or figure object made and laid out --
+#' the steps of [tfl_run_output()], in the study folder, its RTF written to
+#' a temporary file and removed (a table's plan items, `plan_digits()`,
+#' run only when it is laid out: a report whose RTF would stop on one is
+#' not OK).  Nothing is written to the study.  A report that
 #' cannot be made gives an `error` row, `part` `"build"`, with the message
 #' the build stopped on; one that can gives no row.  The person's bar for
-#' OK (2026-10-30): the report's object can be made.  A few seconds a
-#' report; the AI's drafts apart (`options(tflspec.outputs_dir = )`) are
+#' OK (2026-10-30): the report's object can be made -- a table's plan is
+#' made only when its items have run, as it is laid out.  A few seconds a
+#' report (more for a long listing or a figure); the AI's drafts apart (`options(tflspec.outputs_dir = )`) are
 #' read as [tfl_check_spec()] reads them.
 #'
 #' @inheritParams tfl_check_spec
@@ -483,8 +495,8 @@ tfl_check_build <- function(study, output_id = NULL) {
   out
 }
 
-# One error row a report whose content cannot be made (in the study
-# folder, with the study's rounding, as tfl_run_output() makes it)
+# One error row a report that cannot be made: its content or its RTF (in
+# the study folder, with the study's rounding, as tfl_run_output() makes it)
 .check_build_rows <- function(outs, study) {
   old <- setwd(study$dir)
   on.exit(setwd(old), add = TRUE)
@@ -493,10 +505,16 @@ tfl_check_build <- function(study, output_id = NULL) {
   rows <- list(.check_rows())
   for (id in names(outs)) {
     built <- NULL
+    # the content made and its RTF written, as tfl_run_output() does (a
+    # table's plan items run only when it is laid out), in a folder of its
+    # own that is removed with whatever the writing left beside it
+    tmp <- tempfile("check-build")
     e <- tryCatch({
       built <- .output_build_content(outs[[id]], study)
+      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf"))),
+               error = function(e) .ard_stop(paste0("the RTF: ", conditionMessage(e))))
       NULL
-    }, error = function(e) e)
+    }, error = function(e) e, finally = unlink(tmp, recursive = TRUE))
     if (!is.null(e)) {
       rows[[length(rows) + 1L]] <- .check_rows(
         output_id = id, part = "build", item = "", level = "error",

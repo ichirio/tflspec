@@ -57,9 +57,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   ts <- series_templates()
   expect_length(ts, 8L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # does km_cards, its figure drawn from the data's steps;
+  # does km_1, its figure drawn from the data's steps;
   # tflspec_pk_conc's column headings are time points: no BIGN)
-  no_analysis <- c("tflspec_listing.yml", "km_cards.yml")
+  no_analysis <- c("tflspec_listing.yml", "km_1.yml")
   no_bign <- "tflspec_pk_conc.yml"
   for (nm in names(ts)) {
     t <- ts[[nm]]
@@ -149,7 +149,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_identical(as.character(ts[["km_simple.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
   expect_null(ts[["km_simple.yml"]]$data[[2]]$derive)
   expect_null(ts[["km_simple.yml"]]$params$days_per_month)
-  expect_null(ts[["km_cards.yml"]]$params$days_per_month)
+  expect_null(ts[["km_1.yml"]]$params$days_per_month)
   expect_match(ts[["forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
   expect_equal(ts[["ae_soc_pt.yml"]]$params$min_pct$default, 0)
   expect_identical(ts[["orr_subgroup.yml"]]$data[[1]]$population,

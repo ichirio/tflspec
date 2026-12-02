@@ -2,7 +2,7 @@
 # forest_hr()'s look params with the function's defaults, each reaching the
 # call; km_simple and forest_hr select the parameter by their data row
 # adtte_sub's `where` (the template's row default, PARAMCD == "OS"; a
-# report's row of that id gives its own, canon 11-14 A); km_cards' `param`
+# report's row of that id gives its own, canon 11-14 A); km_1' `param`
 # is OS by default, not required.  Fictional data only.
 
 sp_study <- list(study_id = "XYZ-001")
@@ -172,7 +172,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
                if (pc != "OS") c("  - id: adtte_sub", paste0("    where: !r PARAMCD == \"", pc, "\"")))
       writeLines(txt, f)
       # (a study reads only its copy of a template: copied once a report uses it)
-      invisible(suppressMessages(tfl_copy_templates(d)))
+      invisible(suppressMessages(copy_series_templates(d)))
       st <- tfl_read_study_spec(d)
       code <- suppressMessages(suppressWarnings(c(
         tfl_ard_code(st, output_id = id, save = FALSE),
@@ -187,26 +187,26 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
   }
 })
 
-test_that("km_cards: no param needed (OS); a report's param or !unset", {
+test_that("km_1: no param needed (OS); a report's param or !unset", {
   rep <- function(...) {
-    sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_cards",
+    sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
                 "  data:", "    by: TRT01P", ...))
   }
   o <- tfl_template_resolve(rep(), study = sp_study)
   expect_identical(o$data$steps[[2L]]$value, "OS")
-  expect_identical(tfl_arg_defs(template = "tflspec_v1/km_cards")$required[
-    tfl_arg_defs(template = "tflspec_v1/km_cards")$name == "param"], FALSE)
+  expect_identical(tfl_arg_defs(template = "tflspec_v1/km_1")$required[
+    tfl_arg_defs(template = "tflspec_v1/km_1")$name == "param"], FALSE)
   o <- tfl_template_resolve(rep("    param: PFS"), study = sp_study)
   expect_identical(o$data$steps[[2L]]$value, "PFS")
   # none is no KM (unset: stop): it stops at the resolve, naming it
   expect_error(tfl_template_resolve(rep("    param: !unset"), study = sp_study),
-               "km_cards's param cannot be none (!unset)", fixed = TRUE)
+               "km_1's param cannot be none (!unset)", fixed = TRUE)
   # a report's !study K that finds no value (no fallback): its own words,
   # no !unset the report did not write
   e <- tryCatch(tfl_template_resolve(rep("    param: !study settings.km_param"), study = sp_study),
                 error = function(e) conditionMessage(e))
   expect_identical(e, paste0(
-    "tfl_template_resolve(): tflspec_v1/km_cards's param needs a value (unset: stop); the report's ",
+    "tfl_template_resolve(): tflspec_v1/km_1's param needs a value (unset: stop); the report's ",
     "!study settings.km_param finds none in the study (missing, ~ or !unset there) and gives no ",
     "fallback. Give the study a value at settings.km_param, a fallback (!study {key: ",
     "settings.km_param, fallback: ...}), or leave param out for the template's default."))
@@ -226,7 +226,7 @@ test_that("a required argument's !unset keeps the required message (not the unse
   expect_true(d$required[d$name == "by"])
   expect_identical(d$unset[d$name == "by"], "stop")
   for (lines in list(c(sp_km_lines[1:6], "    by: !unset"),
-                     c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_cards",
+                     c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
                        "  data:", "    by: !unset"))) {
     tpl <- sub("^  name: ", "", lines[[grep("^  name: ", lines)]])
     e <- tryCatch(tfl_template_resolve(sp_report(lines), study = sp_study),

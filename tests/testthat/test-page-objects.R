@@ -119,7 +119,7 @@ test_that("run: the objects made as the program makes them; the layout's checks 
   expect_identical(names(objs), c("ard2", "demog", "again"))
   expect_s3_class(objs$demog, "table_plan")
   # the program's statements give the same plans
-  env <- new.env()
+  env <- study_env()
   assign("ard", ard, envir = env)
   suppressMessages(eval(parse(text = c("library(rtfreporter)", tfl_content_code(o, pipe = "|>"))), env))
   expect_identical(po_pages(env$again), po_pages(objs$again))
@@ -260,7 +260,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
   expect_true("    again," %in% rep)
   # ... and run, they make the same RTF as the direct run
   ard <- suppressMessages(tfl_build_ard(st, dir = d, output_id = "M-1", save = FALSE))
-  env <- new.env()
+  env <- study_env()
   assign("ard", ard, envir = env)
   assign("report_id", "M-1", envir = env)
   # (the study's path variables, as its setup sets them)

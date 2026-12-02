@@ -25,7 +25,7 @@
   cols <- c("source", "item", "title", "alias", "template", "status", "note")
   f <- system.file("templates", "catalog.csv", package = "tflspec")
   x <- if (nzchar(f)) {
-    utils::read.csv(f, colClasses = "character", na.strings = "", encoding = "UTF-8",
+    .csv_read(f, colClasses = "character", na.strings = "",
                     stringsAsFactors = FALSE)
   } else NULL
   if (is.null(x) || !all(cols %in% names(x))) {
@@ -103,7 +103,7 @@
   cols <- c("source", "document", "version", "date", "url", "terms", "accessed")
   f <- system.file("templates", "sources.csv", package = "tflspec")
   x <- if (nzchar(f)) {
-    utils::read.csv(f, colClasses = "character", na.strings = "", encoding = "UTF-8",
+    .csv_read(f, colClasses = "character", na.strings = "",
                     stringsAsFactors = FALSE)
   } else NULL
   if (is.null(x) || !all(cols %in% names(x))) {

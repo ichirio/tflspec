@@ -39,7 +39,7 @@ test_that("no `pkg::` for an attached package, in the code only", {
 
 opt_spec <- function() {
   tfl_ard_spec(list(
-    study = data.frame(key = c("id", "output"), value = c("USUBJID", "output/ard/ard.rds")),
+    study = data.frame(key = "id", value = "USUBJID"),
     datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
     populations = data.frame(population_id = "SAF", dataset = "ADSL",
                              where = "SAFFL == \"Y\""),
@@ -71,9 +71,11 @@ test_that("an ARD program with the setup's folders and packages: the same ARD", 
   expect_false("library(tflspec)" %in% code)
   expect_true(any(grepl("bind_items(", code, fixed = TRUE)))
   expect_false(any(grepl("dplyr::", calls, fixed = TRUE)))
-  # with save: the study ARD through its folder's variable
+  # with save: each report's ARD into its own file, then the study ARD
+  # collected (the fixed place: the helpers', no folder variable)
   full <- tfl_ard_code(sp)
-  expect_true(any(full == "saveRDS(ard, file.path(path_ard, \"ard.rds\"))"))
+  expect_true(any(grepl("save_ard(ard[ard$output_id == id, , drop = FALSE], id", full, fixed = TRUE)))
+  expect_true(any(full == "collect_ard(names(definitions))"))
   # it runs where the setup defines the folder and attaches cards: the same
   # ARD as the program written plainly
   dir <- withr::local_tempdir()

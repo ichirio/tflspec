@@ -41,8 +41,7 @@
 
 .ai_example_ard <- function() {
   list(
-    study = .ai_df(key = c("id", "output"),
-                   value = c("USUBJID", "output/ard/ard.rds")),
+    study = .ai_df(key = "id", value = "USUBJID"),
     datasets = .ai_df(dataset = c("ADSL", "ADAE", "ADVS"), level = "ADaM",
                       path = c("data/adam/adsl.rds", "data/adam/adae.rds",
                                "data/adam/advs.rds")),
@@ -367,7 +366,7 @@
     "",
     "The specs written from `05_example_toc_shell.xlsx`, in the form of the answer:",
     "each file of the study a heading with its path and a `yaml` block.  The",
-    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`,",
+    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`, `spec/options.yml`,",
     "`spec/toc.yml`), then one file a report (`spec/outputs/<id>.yml`), then the",
     "assumptions (`spec/_assumptions.yml`).  `tfl_ai_unpack()` writes an answer",
     "of this form into a study folder.",
@@ -414,21 +413,22 @@
         "    kind: table                # table | listing | figure",
         "    label: Demographic Characteristics",
         "    population: SAF"),
+    blk("spec/options.yml",
+        "rounding: sas                  # sas: half away from zero; r: half to even"),
     blk("spec/defaults.yml",
-        "force:                         # what every report uses: only the rounding",
-        "  content:",
-        "    - plan_digits:",
-        "        rounding: sas          # sas: half away from zero; r: half to even",
-        "content:                       # what every table starts from",
-        "  - normalize_ard: {}",
-        "styles:                        # the page configurations a report picks (style:)",
-        "  standard:",
+        "styles:                        # the page sets (study.yml settings: style picks one)",
+        "  standard:                    # complete: the whole page",
         "    page:",
-        "      header:                  # the running header: the configuration's first lines",
-        "        '1': {left: XYZ-001, right: 'Page {PAGE} of {TOTAL_PAGES}'}",
+        "      header:                  # the running header: the set's first lines",
+        "        '1': {left: '{STUDY_ID}', right: 'Page {PAGE} of {TOTAL_PAGES}'}",
         "      footer:",
         "        last:                  # its last lines, under the report's own",
-        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}"),
+        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}",
+        "content:                       # the content step",
+        "  defaults:                    # what every table starts from",
+        "    - normalize_ard: {}",
+        "page:                          # the study's changes over every page set",
+        "  defaults: {}"),
     blk("spec/outputs/T-1.yml",
         "id: T-1",
         "kind: table",
@@ -672,8 +672,7 @@
   .ai_write_text(.ai_example_spec_md(), f("example"))
   out <- c(f("start"), f("manual"), f("guide"), f("schema"), f("blank"), f("toc"), f("example"))
   if (!is.null(meta)) {
-    utils::write.csv(meta, f("metadata"), row.names = FALSE, na = "",
-                     fileEncoding = "UTF-8")
+    .csv_write(meta, f("metadata"), na = "")
     out <- c(out, f("metadata"))
   }
   out <- normalizePath(out, winslash = "/")
