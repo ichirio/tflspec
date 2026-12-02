@@ -24,13 +24,18 @@
 #           labels ...; 3 given").  One place: the function itself and
 #           tfl_template_resolve() (a series report's values) read it.
 .fig_content_table <- function() {
+  # the KM fit's interval: the KM method's default of the ARD methods in use
+  # (log-log in the sample standard); survfit's own, log, is not written
+  ct <- .km_conf_type_default()
   list(
     km_curves = list(
       fn = "km_curves",
       model = list(
         arg = "km_fit",
         call = paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
-                      "data = adtte_sub)")),
+                      "data = adtte_sub",
+                      if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
+                      ")")),
       params = c("time_unit", "x_label", "y_label", "legend")),
     forest_hr = list(
       fn = "forest_hr",

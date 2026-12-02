@@ -55,7 +55,7 @@
         filter(PARAMCD == "OS") |>
         tte_time("months")
       
-      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub)
+      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub, conf.type = "log-log")
       
       x_breaks <- pretty(c(0, max(fit$time)))
       
@@ -197,7 +197,7 @@
         filter(PARAMCD == "OS") |>
         tte_time("months")
       
-      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub)
+      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub, conf.type = "log-log")
       
       # ---- plot ------------------------------------------------------------------
       # the treatment palette, a colour for each TRT01P
@@ -305,7 +305,7 @@
         filter(PARAMCD == "OS") |>
         tte_time("months")
       
-      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub)
+      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte_sub, conf.type = "log-log")
       
       x_breaks <- pretty(c(0, max(fit$time)))
       
@@ -450,7 +450,7 @@
         filter(PARAMCD == "OS") |>
         tte_time("months")
       
-      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = adtte_sub)
+      fit <- survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = adtte_sub, conf.type = "log-log")
       
       x_breaks <- pretty(c(0, max(fit$time)))
       
