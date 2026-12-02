@@ -191,8 +191,9 @@ test_that("not_placed lists each item left out: kind, id, position, fn, reason",
   o <- tfl_template_resolve(tw_rep(flag = FALSE, mode = "a"))
   np <- tw_np(o)
   expect_s3_class(np, "data.frame")
-  expect_identical(names(np), c("kind", "id", "position", "fn", "reason", "param", "expect",
-                                "value"))
+  expect_identical(names(np), c("kind", "layer", "id", "position", "fn", "reason", "param",
+                                "expect", "value"))
+  expect_identical(np$layer, rep("template", 6L))
   # the condition as data (a screen words it itself)
   expect_identical(np$param, c("flag", "mode", "flag", "mode", "flag", "mode"))
   expect_identical(np$expect[[1L]], TRUE)
@@ -262,4 +263,93 @@ test_that("shipped templates: km_cards' risk table and tflspec_hierarchy's Total
   expect_true("plan_total" %in% tw_fns(hi(total = TRUE)))
   expect_false("plan_total" %in% tw_fns(hi(total = FALSE)))
   expect_identical(tw_np(hi(total = FALSE))$reason, "total is false")
+})
+
+test_that("conditions: every item that carried a `when:`, placed or not, with `placed` and `layer`", {
+  tw_series(list(when_t = tw_table()))
+  card <- list(plan_hide = list(cols = "SEX"), when = list(mode = c("b", "c")))
+  o <- tfl_template_resolve(tw_rep(flag = TRUE, mode = "b", content = list(card)))
+  cd <- attr(o, "conditions")
+  expect_identical(names(cd), c("kind", "layer", "id", "position", "fn", "reason", "param",
+                                "expect", "value", "placed"))
+  expect_identical(cd$kind, c("data", "data", "analysis", "analysis", "card", "card", "card"))
+  expect_identical(cd$layer, c(rep("template", 6L), "report"))
+  expect_identical(cd$position, c(2L, 3L, 2L, 3L, 2L, 3L, 1L))
+  expect_identical(cd$placed, c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE))
+  expect_identical(cd$reason, c("flag is true", "mode is one of b, c", "flag is true", "mode is b",
+                                "flag is true", "mode is not c", "mode is one of b, c"))
+  # the left-out rows are not_placed, without `placed`
+  np <- tw_np(o)
+  expect_identical(np, {
+    x <- cd[!cd$placed, setdiff(names(cd), "placed")]
+    rownames(x) <- NULL
+    x
+  })
+  expect_identical(np$fn, "plan_empty")
+  # a report's own card left out: layer "report"
+  off <- tfl_template_resolve(tw_rep(flag = TRUE, mode = "a", content = list(card)))
+  expect_identical(attr(off, "conditions")$layer[7L], "report")
+  expect_identical(tw_np(off)$layer[tw_np(off)$fn %in% "plan_hide"], "report")
+  # nothing carried a `when:`: empty frames of the same columns
+  tw_series(list(when_t = c("template: when_t", "label: W", tw_params, "extends: !series extends",
+                            "style: !series style", "data:", "  - {id: d1, from: ADSL}",
+                            "content:", "  - table_plan: {cols: SEX}",
+                            "page:", "  titles: ~", "  footnotes: ~")))
+  none <- tfl_template_resolve(tw_rep())
+  expect_identical(nrow(attr(none, "conditions")), 0L)
+  expect_identical(names(attr(none, "conditions")), names(cd))
+  expect_identical(nrow(tw_np(none)), 0L)
+  expect_identical(names(tw_np(none)), names(np))
+})
+
+test_that("a report file's own card with `when:`: read, resolved, written back, kept, and stopped without a template", {
+  tw_series(list(when_t = tw_table()))
+  rep_lines <- function(mode) c("id: X-1", "kind: table",
+                                paste0("template: {name: tflwhen/when_t, mode: ", mode, "}"),
+                                "content:", "  - plan_empty: {text: \"Nothing.\"}",
+                                "    when: {mode: b}", "  - plan_hide: {cols: SEX}",
+                                "    when: \"{flag}\"")
+  f <- tempfile(fileext = ".yml")
+  g <- tempfile(fileext = ".yml")
+  on.exit(unlink(c(f, g)), add = TRUE)
+  writeLines(rep_lines("b"), f)
+  o <- tfl_read_output(f)
+  expect_s3_class(o$content[[1L]], "tfl_item")
+  expect_identical(o$content[[1L]]$fn, "plan_empty")
+  expect_identical(o$content[[1L]]$args, list(text = "Nothing."))
+  expect_identical(o$content[[1L]]$when, list(mode = "b"))
+  expect_identical(o$content[[2L]]$when, "{flag}")
+  expect_output(print(o), "plan_empty\\(text\\) when: \\{mode: b\\}")
+  # resolved: placed by the param, `when:` gone
+  on <- tfl_template_resolve(o)
+  expect_identical(sum(tw_fns(on) == "plan_empty"), 1L)
+  expect_identical(sum(tw_fns(on) == "plan_hide"), 1L)
+  expect_false(any(vapply(on$content, function(i) "when" %in% names(i), NA)))
+  cn <- attr(on, "conditions")
+  expect_identical(cn$layer[cn$fn %in% "plan_empty"], c("template", "report"))
+  writeLines(rep_lines("a"), f)
+  off <- tfl_template_resolve(tfl_read_output(f))
+  expect_identical(sum(tw_fns(off) == "plan_empty"), 0L)
+  np2 <- tw_np(off)
+  expect_identical(np2$reason[np2$fn %in% "plan_empty"], c("mode is not c", "mode is not b"))
+  expect_identical(np2$layer[np2$fn %in% "plan_empty"], c("template", "report"))
+  # the same from the file's path (a raw list)
+  expect_identical(sum(tw_fns(tfl_template_resolve(f)) == "plan_empty"), 0L)
+  # round trip: read -> write -> read
+  tfl_write_output(o, g)
+  expect_true(any(grepl("when:", readLines(g), fixed = TRUE)))
+  expect_identical(tfl_read_output(g)$content, o$content)
+  # a card edit keeps its condition
+  expect_identical(tfl_item_own(o$content[[1L]])$when, list(mode = "b"))
+  expect_identical(tfl_item_own(o$content[[1L]], below = tfl_item("plan_empty", list(text = "x")))$when,
+                   list(mode = "b"))
+  # tfl_item(): only the shape is checked
+  expect_error(tfl_item("plan_empty", when = 3), "`when` is one text")
+  expect_error(tfl_item("plan_empty", when = c("a", "b")), "`when` is one text")
+  expect_null(tfl_item("plan_empty")$when)
+  # a report without a template: stops, naming the card
+  writeLines(c("id: X-2", "kind: table", "content:", "  - plan_empty: {text: x}",
+               "    when: {mode: b}"), f)
+  expect_error(tfl_read_output(f),
+               "X-2: card 1 \\(plan_empty\\): `when:` is for a template report's own cards \\(it reads the template's params\\)\\.")
 })

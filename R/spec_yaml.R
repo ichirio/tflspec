@@ -43,6 +43,9 @@
 #' @param from Where an item came from: `"own"`, `"defaults"`,
 #'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`, `"force"`
 #'   (the study's rounding, `spec/options.yml` `rounding:`).
+#' @param when A template report's own card only: the card's `when:` (plan 18),
+#'   placed when the template's param holds.  `"{x}"` or a named list of one
+#'   (`list(x = value)`), as written; `tfl_template_resolve()` checks it.
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
 #'   `spec/outputs/<id>.yml`.
 #' @param kind `"table"`, `"figure"` or `"listing"`.
@@ -117,9 +120,15 @@ tfl_call <- function(fn, args = list(), package = NULL) {
 
 #' @rdname tfl_r
 #' @export
-tfl_item <- function(fn, args = list(), from = "own") {
+tfl_item <- function(fn, args = list(), from = "own", when = NULL) {
   .check_fn(fn, "tfl_item()")
   .check_args(args, "tfl_item()")
+  if (!is.null(when) &&
+      !((is.character(when) && length(when) == 1L && !is.na(when)) ||
+        (is.list(when) && length(when) == 1L && !is.null(names(when)) && nzchar(names(when))))) {
+    stop("tfl_item(): `when` is one text (\"{x}\") or a named list of one (list(x = value)).",
+         call. = FALSE)
+  }
   if (!is.character(from) || length(from) != 1L ||
       !(from %in% c("own", "defaults", "force") || startsWith(from, "pattern:") ||
         startsWith(from, "template:") || startsWith(from, "style:"))) {
@@ -127,7 +136,9 @@ tfl_item <- function(fn, args = list(), from = "own") {
                 "\"style:<name>\", \"template:<name>\" or \"force\"."), call. = FALSE)
   }
   # (a `~` argument is not written: R/spec_study.R .drop_null(), L463)
-  structure(list(fn = fn, args = .drop_null(args), from = from), class = "tfl_item")
+  it <- list(fn = fn, args = .drop_null(args), from = from)
+  if (!is.null(when)) it$when <- when
+  structure(it, class = "tfl_item")
 }
 
 #' @rdname tfl_r
@@ -203,7 +214,8 @@ print.tfl_output <- function(x, ...) {
     cat("  content:\n")
     for (it in x$content) {
       cat("    - ", it$fn, "(", paste(names(it$args), collapse = ", "), ")",
-          if (it$from != "own") paste0("  # ", it$from), "\n", sep = "")
+          if (it$from != "own") paste0("  # ", it$from),
+          if (!is.null(it[["when"]])) paste0(" when: ", .when_text(it[["when"]])), "\n", sep = "")
     }
   }
   invisible(x)
@@ -212,7 +224,8 @@ print.tfl_output <- function(x, ...) {
 #' @export
 print.tfl_item <- function(x, ...) {
   cat("<tfl_item> ", x$fn, "(", paste(names(x$args), collapse = ", "), ")",
-      if (x$from != "own") paste0("  # ", x$from), "\n", sep = "")
+      if (x$from != "own") paste0("  # ", x$from),
+      if (!is.null(x[["when"]])) paste0(" when: ", .when_text(x[["when"]])), "\n", sep = "")
   invisible(x)
 }
 
@@ -407,6 +420,15 @@ tfl_read_output <- function(path) {
   # ([[ ]]: `$content` would take a key that starts with it)
   content <- if (inherits(y[["content"]], "tfl_r")) y[["content"]] else
     lapply(y[["content"]] %||% list(), .item_from_list)
+  # (`when:` on a card reads the template's params: a template report's only)
+  if (is.list(content) && !.is_tpl_spec(y$template)) {
+    for (i in seq_along(content)) {
+      if (inherits(content[[i]], "tfl_item") && !is.null(content[[i]][["when"]])) {
+        stop(y$id, ": card ", i, " (", content[[i]]$fn, "): `when:` is for a template report's own ",
+             "cards (it reads the template's params).", call. = FALSE)
+      }
+    }
+  }
   # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
   # cards of a verb that does not stack stop)
   if (y$kind %in% c("table", "listing")) {
@@ -805,6 +827,19 @@ tfl_read_output <- function(path) {
                    was = sprintf("a content item written as a map `{fn: %s, args: {...}}`", fn),
                    instead = sprintf("write it `- %s: {<args>}`", fn))
   }
+  # a report's own card with `when:` beside its function (a template report's;
+  # R/tpl_when.R): the function's item, the condition as written
+  if (is.list(el) && !inherits(el, "tfl_item") && !is.null(names(el)) && "when" %in% names(el)) {
+    sp <- .card_split(el, sprintf("%s: a content item", .spec_read_file()))
+    if (!is.null(sp)) {
+      it <- .item_from_list(sp$card)
+      if (!inherits(it, "tfl_item")) {
+        stop(.spec_read_file(), ": `when:` is for a card that is one function (`- fn: {args}`).",
+             call. = FALSE)
+      }
+      return(tfl_item(it$fn, it$args, it$from, when = sp$reserved[["when"]]))
+    }
+  }
   if (is.list(el) && length(el) == 1L && !is.null(names(el)) && nzchar(names(el))) {
     args <- el[[1L]]
     if (is.null(args)) args <- list()
@@ -827,7 +862,7 @@ tfl_read_output <- function(path) {
   }
   if (inherits(el, "tfl_item")) {
     args <- .r_tag_check(el$fn, .neutral_in(el$fn, .calls_in(el$args %||% list())))
-    return(tfl_item(el$fn, args, el$from %||% "own"))
+    return(tfl_item(el$fn, args, el$from %||% "own", when = el[["when"]]))
   }
   stop("A content item is `- fn: {args}`.", call. = FALSE)
 }
@@ -1088,7 +1123,10 @@ tfl_write_output <- function(x, path) {
     a <- .calls_out(it$args)
     # no arguments: an empty map ({}), not an empty sequence
     if (!length(a)) a <- stats::setNames(list(), character())
-    stats::setNames(list(a), it$fn)
+    out <- stats::setNames(list(a), it$fn)
+    # a template report's card: `when:` beside the function
+    if (!is.null(it[["when"]])) out$when <- it[["when"]]
+    out
   })
 }
 

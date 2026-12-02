@@ -112,13 +112,19 @@
 #' once the params and `derive:` are set, before the rows and cards are
 #' filled in, and taken off the items placed.  An item whose condition fails
 #' is not placed; the result's attribute `"not_placed"` lists them, a data
-#' frame with `kind` (`"card"`, `"data"`, `"analysis"`), `id` (the row's, or
-#' `NA`), `position` (its place in the list it came from), `fn` (a card's
+#' frame with `kind` (`"card"`, `"data"`, `"analysis"`), `layer` (`"template"`
+#' for the template's own lists, `"report"` for the report's own cards), `id`
+#' (the row's, or `NA`), `position` (its place in the list it came from), `fn` (a card's
 #' function, or `NA`), `reason` (`"risktable is false"`, for the console),
 #' and the condition as data, for a screen that words it in its own
 #' language: `param` (the param's name), `expect` (a list column: `TRUE`
 #' for the first form, the value or values for the second) and `value` (a
-#' list column: the param's value).  For example `when: {conf_band:
+#' list column: the param's value).  The attribute `"conditions"` is the same
+#' for every item that carried a `when:`, placed or not, in the order read,
+#' with a last column `placed` (logical); a placed item's `reason` is the
+#' positive sentence (`"flag is true"`, `"mode is b"`, `"mode is one of b,
+#' c"`), so a card can show its condition.  `"not_placed"` is its rows with
+#' `placed` `FALSE`, without that column.  For example `when: {conf_band:
 #' [pointwise, hall_wellner]}` places a card when `conf_band` is either.  A value that
 #' is only there to make a card or row empty is a `when:`; `derive:` stays
 #' for values it works out.
@@ -350,8 +356,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   attr(out, "origins") <- origins
-  # (the items `when:` left out: kind, id, position, fn, reason)
+  # (the items `when:` left out: kind, layer, id, position, fn, reason; and
+  # every item that carried a `when:`, placed or not, with `placed`)
   attr(out, "not_placed") <- wh$not_placed
+  attr(out, "conditions") <- wh$conditions
   # (the template's page layer, for tfl_page_origins())
   attr(out, "page_template") <- tpl_page
   out

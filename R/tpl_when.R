@@ -86,14 +86,16 @@
   val <- env[[p]]
   if (is.null(cond$values)) {
     return(list(placed = isTRUE(val),
-                reason = paste0(p, if (isFALSE(val)) " is false" else " is not true"),
+                reason = if (isTRUE(val)) paste0(p, " is true") else
+                  paste0(p, if (isFALSE(val)) " is false" else " is not true"),
                 param = p, expect = TRUE, value = val))
   }
   # (a list param never equals)
   one <- !is.null(val) && !is.list(val) && length(val) == 1L && !is.na(val)
   hit <- one && as.character(val) %in% cond$values
   list(placed = hit,
-       reason = paste0(p, if (length(cond$values) == 1L) " is not " else " is not one of ",
+       reason = paste0(p, if (hit) " is " else " is not ",
+                       if (length(cond$values) > 1L) "one of ",
                        paste(cond$values, collapse = ", ")),
        param = p, expect = cond$values, value = val)
 }
@@ -101,9 +103,11 @@
 # The items of one list (`kind`: "card", "data" or "analysis") kept to those
 # whose `when:` holds, `when:` taken off the rest.  `what` names the template
 # or report in a message.  A list that is not a plain list of items (a map)
-# is left as it is.  -> list(items, not_placed: a list of one-row lists)
-.tr_when_items <- function(items, kind, env, defs, what) {
-  out <- list(items = items, not_placed = list())
+# is left as it is.  `layer`: "template" or "report" (whose list it is).
+# -> list(items, conditions: a list of one-row lists, one for each item that
+# carried a `when:`, placed or not)
+.tr_when_items <- function(items, kind, env, defs, what, layer = "template") {
+  out <- list(items = items, conditions = list())
   if (!is.list(items) || !is.null(names(items)) || !length(items)) return(out)
   keep <- list()
   for (i in seq_along(items)) {
@@ -114,6 +118,15 @@
     has <- FALSE
     if (kind == "card") {
       if (is.list(it) && !is.null(names(it)) && length(it) == 1L) fn <- names(it)
+      # (a report's card read from its file: a tfl_item, its `when:` the raw form)
+      if (inherits(it, "tfl_item")) {
+        fn <- it$fn
+        if (!is.null(it[["when"]])) {
+          has <- TRUE
+          w <- it[["when"]]
+          it[["when"]] <- NULL
+        }
+      }
       sp <- .card_split(it, sprintf("%s: card %d", what, i))
       if (!is.null(sp)) {
         has <- "when" %in% names(sp$reserved)
@@ -131,13 +144,12 @@
                        if (kind == "card") paste0(" (", fn, ")") else
                          if (length(id)) paste0(" (", as.character(id)[1L], ")") else "")
       res <- .when_test(.when_read(w, defs, where), env)
-      if (!res$placed) {
-        out$not_placed[[length(out$not_placed) + 1L]] <- list(
-          kind = kind, id = if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
-          position = i, fn = fn, reason = res$reason, param = res$param,
-          expect = list(res$expect), value = list(res$value))
-        next
-      }
+      out$conditions[[length(out$conditions) + 1L]] <- list(
+        kind = kind, layer = layer,
+        id = if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
+        position = i, fn = fn, reason = res$reason, param = res$param,
+        expect = list(res$expect), value = list(res$value), placed = res$placed)
+      if (!res$placed) next
     }
     keep[[length(keep) + 1L]] <- it
   }
@@ -145,42 +157,53 @@
   out
 }
 
-# The left-out items as one data frame: kind, id, position, fn, reason (an
-# English sentence, for the console), and the condition as data for a screen
+# The items that carried a `when:` as one data frame ("conditions"; the left-out
+# ones, without `placed`, are "not_placed"): kind, layer ("template" or
+# "report": the list the item is in, `position` is its place there), id,
+# position, fn, reason (an English sentence, for the console: why it is
+# placed or left out), placed, and the condition as data for a screen
 # that words it itself: param (its name), expect (a list column: TRUE for
 # `when: "{x}"`, the value(s) for `when: {x: value}`) and value (a list
 # column: the param's value at resolve time, NULL when it has none)
-.tr_not_placed <- function(rows) {
+.tr_when_frame <- function(rows) {
   col <- function(k, type) vapply(rows, function(r) r[[k]], type)
   lst <- function(k) lapply(rows, function(r) r[[k]][[1L]])
-  d <- data.frame(kind = col("kind", ""), id = col("id", ""), position = col("position", 1L),
-                  fn = col("fn", ""), reason = col("reason", ""), param = col("param", ""),
-                  stringsAsFactors = FALSE)
+  d <- data.frame(kind = col("kind", ""), layer = col("layer", ""), id = col("id", ""),
+                  position = col("position", 1L), fn = col("fn", ""), reason = col("reason", ""),
+                  param = col("param", ""), placed = col("placed", NA), stringsAsFactors = FALSE)
   d$expect <- lst("expect")
   d$value <- lst("value")
+  d[c("kind", "layer", "id", "position", "fn", "reason", "param", "expect", "value", "placed")]
+}
+
+# The left-out rows of "conditions": "not_placed" (the same columns, no `placed`)
+.tr_not_placed <- function(conditions) {
+  d <- conditions[!conditions$placed, setdiff(names(conditions), "placed"), drop = FALSE]
+  rownames(d) <- NULL
   d
 }
 
 # `when:` read over the template's data rows, analysis items and content
 # cards and the report's own cards, once the params and derive: are set.
-# -> list(tpl, report, not_placed)
+# -> list(tpl, report, conditions, not_placed)
 .tr_when_apply <- function(tpl, report, env, defs, template, id) {
   what <- sprintf("template %s", template)
   np <- list()
   for (k in c("data", "analysis", "content")) {
     if (is.null(tpl[[k]])) next
     r <- .tr_when_items(tpl[[k]], switch(k, data = "data", analysis = "analysis", content = "card"),
-                        env, defs, what)
+                        env, defs, what, "template")
     tpl[[k]] <- r$items
-    np <- c(np, r$not_placed)
+    np <- c(np, r$conditions)
   }
   if (is.list(report[["content"]])) {
     r <- .tr_when_items(report[["content"]], "card", env, defs,
-                        sprintf("report %s (template %s)", id %||% "?", template))
+                        sprintf("report %s (template %s)", id %||% "?", template), "report")
     report[["content"]] <- r$items
-    np <- c(np, r$not_placed)
+    np <- c(np, r$conditions)
   }
-  list(tpl = tpl, report = report, not_placed = .tr_not_placed(np))
+  cd <- .tr_when_frame(np)
+  list(tpl = tpl, report = report, conditions = cd, not_placed = .tr_not_placed(cd))
 }
 
 # A report's data row adds no `when:` (it is a key of the template's rows)

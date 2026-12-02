@@ -114,13 +114,18 @@ other form stops, naming the template or report and the item.  It is read
 once the params and \verb{derive:} are set, before the rows and cards are
 filled in, and taken off the items placed.  An item whose condition fails
 is not placed; the result's attribute \code{"not_placed"} lists them, a data
-frame with \code{kind} (\code{"card"}, \code{"data"}, \code{"analysis"}), \code{id} (the row's, or
-\code{NA}), \code{position} (its place in the list it came from), \code{fn} (a card's
+frame with \code{kind} (\code{"card"}, \code{"data"}, \code{"analysis"}), \code{layer} (\code{"template"}
+for the template's own lists, \code{"report"} for the report's own cards), \code{id}
+(the row's, or \code{NA}), \code{position} (its place in the list it came from), \code{fn} (a card's
 function, or \code{NA}), \code{reason} (\code{"risktable is false"}, for the console),
 and the condition as data, for a screen that words it in its own
 language: \code{param} (the param's name), \code{expect} (a list column: \code{TRUE}
 for the first form, the value or values for the second) and \code{value} (a
-list column: the param's value).  For example \verb{when: \{conf_band: [pointwise, hall_wellner]\}} places a card when \code{conf_band} is either.  A value that
+list column: the param's value).  The attribute \code{"conditions"} is the same
+for every item that carried a \verb{when:}, placed or not, in the order read,
+with a last column \code{placed} (logical); a placed item's \code{reason} is the
+positive sentence (\code{"flag is true"}, \code{"mode is b"}, \code{"mode is one of b, c"}), so a card can show its condition.  \code{"not_placed"} is its rows with
+\code{placed} \code{FALSE}, without that column.  For example \verb{when: \{conf_band: [pointwise, hall_wellner]\}} places a card when \code{conf_band} is either.  A value that
 is only there to make a card or row empty is a \verb{when:}; \verb{derive:} stays
 for values it works out.
 

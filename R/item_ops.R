@@ -79,13 +79,13 @@ tfl_item_own <- function(item, below = NULL) {
     own <- a[keys]
     for (k in setdiff(names(b), names(a))) own[[k]] <- tfl_unset()
     if (!length(own)) return(NULL)
-    return(tfl_item(item$fn, own, from = "own"))
+    return(tfl_item(item$fn, own, from = "own", when = item[["when"]]))
   }
   if (any(un)) {
     a <- item$args
     b <- below$args[setdiff(names(below$args), names(a)[un])]
     own <- if (identical(txt(a[!un]), txt(b))) list() else a[!un]
-    return(tfl_item(item$fn, c(own, a[un]), from = "own"))
+    return(tfl_item(item$fn, c(own, a[un]), from = "own", when = item[["when"]]))
   }
   if (identical(txt(item$args), txt(below$args))) return(NULL)
   .item_bare(item, "own")
@@ -97,4 +97,6 @@ tfl_item_own <- function(item, below = NULL) {
 }
 
 # the item as a report writes it: fn, args, from (no provenance fields)
-.item_bare <- function(item, from) tfl_item(item$fn, item$args %||% list(), from = from)
+.item_bare <- function(item, from) {
+  tfl_item(item$fn, item$args %||% list(), from = from, when = item[["when"]])
+}
