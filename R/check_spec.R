@@ -263,6 +263,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       next
     }
     rows[[length(rows) + 1L]] <- wk <- .check_r_parse_rows(o, id)  # an `!r` value that is not R
+    # its template's definition: a param with no type, a chain deeper than 6 (R/tpl_chain.R)
+    rows[[length(rows) + 1L]] <- .tpl_chain_check_rows(o, study, id)
     # its ARD definition, written as its program: the definition's problems
     # are errors; what the installed packages do not know, notes; a program
     # that cannot be written otherwise, a warning

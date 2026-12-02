@@ -374,9 +374,18 @@ tfl_read_output <- function(path) {
     x
   }
   list(r = function(x) tfl_r(as.character(x)),
-       unset = function(x) tfl_unset(),
+       unset = .unset_tag,
        `bool#yes` = keep, `bool#no` = keep,
        seq = .yaml_seq)
+}
+
+# The `!unset` tag: tfl_unset(); written on a row's id, `!unset {id: x}`
+# (a data or analysis row removed by id, .rows_over()), it keeps the id as
+# its attribute "id"
+.unset_tag <- function(x) {
+  u <- tfl_unset()
+  if (is.list(x) && identical(names(x), "id")) attr(u, "id") <- as.character(unlist(x$id))[1L]
+  u
 }
 
 # A sequence: the reader folds one of scalars into a vector (as the yaml

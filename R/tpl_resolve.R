@@ -170,9 +170,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   template <- template %||% report$template$name
   if (is.null(template)) stop(who, ": the report names no template (template: name:).", call. = FALSE)
   study_dir <- attr(study, "study_dir")
-  tf <- .template_file(template, study_dir)
+  # (the definition: its `extends:` chain in its series folder, folded
+  # root -> leaf, R/tpl_chain.R)
+  def <- .tpl_def(template, study_dir)
+  tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
-  tpl <- .series_resolve(.series_read_yaml(tf), series, study, template)
+  tpl <- .series_resolve(def, series, study, template)
   .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value
@@ -266,7 +269,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
   # data: rows -- the template's, the report's merged in by id key by key
   # (a report row with `code:` makes the whole data: it replaces the
-  # template's row of its id), then filled in
+  # template's row of its id; `!unset {id: x}` removes the row x: the one
+  # row merge of R/tpl_chain.R, .rows_over()), then filled in
   # (a figure's data written as its steps, `data: {source, steps}` as a
   # code SPEC writes it, is filled in as it is; a report's rows have no
   # place in it)
@@ -275,15 +279,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
          call. = FALSE)
   }
   rows <- tpl$data %||% list()
-  for (r in report$data %||% list()) {
-    k <- match(r$id %||% NA_character_, vapply(rows, function(e) e$id %||% NA_character_, ""))
-    if (is.na(k)) {
-      rows <- c(rows, list(r))
-    } else if (!is.null(r$code) && !inherits(r$code, "tfl_unset")) {
-      rows[[k]] <- r
-    } else {
-      for (key in names(r)) rows[[k]][key] <- list(r[[key]])
-    }
+  if (length(report$data)) {
+    rows <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"))$rows
   }
   .tr_when_rows_stop(rows, template)
   # (each row filled as a map: a key filled with no value -- nothing, or
@@ -345,7 +342,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
             label = report$label %||% tpl$label,
             # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
             common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
-            extends = report$extends %||% tpl$extends, style = style,
+            extends = report$extends, style = style,
             figure = tpl$figure, data = rows,
             analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
                                             list(analyses = items)),

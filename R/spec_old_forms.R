@@ -153,7 +153,14 @@
       .rounding_instead("sas", "and remove the setting"), "368, 369, 378"),
     c("content_rounding", paste0("a `plan_digits: {rounding: }` card in the study's content ",
                                  "(spec/defaults.yml `content: defaults:`, a set of `content: styles:`)"),
-      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"))
+      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"),
+    # (a template definition's keys, R/tpl_chain.R; plan 14 and 8.2 row 4)
+    c("template_defaults", "a template definition's `defaults:` block",
+      paste0("write each default inside its param, `params: <name>: default: <value>` (a child ",
+             "definition writes only `default:` and keeps its parent's type)"),
+      "12-01 defaults"),
+    c("template_template", "a template definition's `template:` (its name)",
+      "write `name: <its file's name>`", "12-01 definitions"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)

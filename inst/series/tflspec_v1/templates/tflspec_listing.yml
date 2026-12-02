@@ -15,7 +15,7 @@
 # resolved; a step whose derived arguments are nothing is left out.  Its
 # check: items stop the rules between arguments (a block needs one `by`
 # variable, by_heading is for pages, by_break and by_heading need `by`).
-template: tflspec_listing
+name: tflspec_listing
 label: Listing of records
 params:
   population:
@@ -119,7 +119,6 @@ params:
     description: The decimals (or the format) of each statistic (a listing counts
       nothing; kept as every template has it).
       A report's names go over the series' formats; `!unset` removes one.
-extends: !series extends
 style: !study {key: settings.style, fallback: !series style_listing}
 derive:
   # the printed columns, one listing_col a row of `columns`

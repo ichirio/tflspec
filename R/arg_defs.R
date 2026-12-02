@@ -636,11 +636,11 @@
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
 
+# A template's definition as tfl_arg_defs() reads it: its `extends:` chain
+# folded (.tpl_def()), each tag a tfl_tagged value; attribute "file" the
+# leaf's file
 .template_read <- function(template, study_dir = NULL) {
-  f <- .template_file(template, study_dir)
-  y <- .yaml_read(f, handlers = .arg_yaml_handlers())
-  attr(y, "file") <- f
-  y
+  .tpl_def(template, study_dir, tags = "arg")
 }
 
 #' The definitions of the arguments a card takes

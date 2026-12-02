@@ -7,7 +7,7 @@
 # plus its own full set of defaults, no link to demog).  Not DM-specific:
 # the label, and the analysis set is a param (population).  This first
 # version reads one ADSL-like row; a summary by visit is not in it yet.
-template: tflspec_summary
+name: tflspec_summary
 label: Summary
 params:
   population:
@@ -207,7 +207,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
 style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one

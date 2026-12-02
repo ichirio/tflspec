@@ -73,7 +73,7 @@
   ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
   if (is.null(ts)) return(NULL)
   if (grepl("/", ts$name, fixed = TRUE)) {
-    y <- tryCatch(.series_read_yaml(.template_file(ts$name)), error = function(e) NULL)
+    y <- tryCatch(.tpl_def(ts$name), error = function(e) NULL)
     if (is.null(y)) return(NULL)
     return(list(name = ts$name, data = y$data %||% list(), analyses = y$analysis %||% list()))
   }

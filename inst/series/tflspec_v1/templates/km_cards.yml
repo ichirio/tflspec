@@ -11,7 +11,7 @@
 # ADaM value keeps its default, canon 11-09): the data are steps, which a
 # report's data rows do not reach, so it is not a row's `where` as in
 # km_simple and forest_hr.
-template: km_cards
+name: km_cards
 label: KM curves (cards)
 kind: figure
 params:
@@ -79,7 +79,6 @@ derive:
   legend_inside: {if: "{legend}", is: inside, then: [0.98, 0.98]}
   legend_corner: {if: "{legend}", is: inside, then: [1, 1]}
   legend_box: {if: "{legend}", is: inside, then: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
-extends: !series extends
 style: !series style
 data:
   source: code

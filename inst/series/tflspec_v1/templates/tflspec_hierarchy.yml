@@ -14,7 +14,7 @@
 # the arguments when the template is resolved; plan_total and plan_empty are
 # left out when their derived arguments are nothing (total off, empty_text
 # empty).
-template: tflspec_hierarchy
+name: tflspec_hierarchy
 label: Records by hierarchy
 params:
   population:
@@ -225,7 +225,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
 style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one

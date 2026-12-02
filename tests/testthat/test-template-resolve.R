@@ -355,7 +355,7 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   # a test-only figure template whose data is a map: `population` from an
   # argument with no default, `note` written `!unset`
   writeLines(c(
-    "template: fig_map", "label: A figure of its steps", "kind: figure",
+    "name: fig_map", "label: A figure of its steps", "kind: figure",
     "params:",
     "  population:", "    type: string", "    input: pick", "    choices: populations",
     "    step: data", "    tier: usual", "    description: The analysis set.",

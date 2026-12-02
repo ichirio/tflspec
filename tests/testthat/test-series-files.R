@@ -59,7 +59,7 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   no_analysis <- c("tflspec_listing.yml", "km_cards.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
-    keys <- c("template", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
+    keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
     for (k in keys) {
       expect_false(is.null(t[[k]]), info = paste(nm, k))
     }

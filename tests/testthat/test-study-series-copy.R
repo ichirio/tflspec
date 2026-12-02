@@ -57,15 +57,15 @@ test_that(".series_templates(): the kind is kind:, else figure:, else a listing 
   dir.create(d, recursive = TRUE)
   writeLines(c("name: acme_v1", "label: Acme", "values:", "  style: tfl_standard",
                "  style_listing: tfl_small"), file.path(src, "acme_v1", "series.yml"))
-  writeLines(c("template: a_kind", "label: Kind given", "kind: figure", "params: {}"),
+  writeLines(c("name: a_kind", "label: Kind given", "kind: figure", "params: {}"),
              file.path(d, "a_kind.yml"))
-  writeLines(c("template: b_fig", "label: \"A figure: by key\"", "figure: km_curves", "params: {}"),
+  writeLines(c("name: b_fig", "label: \"A figure: by key\"", "figure: km_curves", "params: {}"),
              file.path(d, "b_fig.yml"))
-  writeLines(c("# style: listing in a comment is not a style", "template: c_lst", "params: {}",
+  writeLines(c("# style: listing in a comment is not a style", "name: c_lst", "params: {}",
                "style: !series style_listing"), file.path(d, "c_lst.yml"))
-  writeLines(c("template: d_tab", "label: A table", "params: {}", "style: !series style"),
+  writeLines(c("name: d_tab", "label: A table", "params: {}", "style: !series style"),
              file.path(d, "d_tab.yml"))
-  writeLines(c("template: e_kind", "kind: listing", "figure: km_curves", "params: {}"),
+  writeLines(c("name: e_kind", "kind: listing", "figure: km_curves", "params: {}"),
              file.path(d, "e_kind.yml"))
   st <- ssc_study(root, "STUDY-K")
   copy_series_templates(st, series = "acme_v1", dir = src)
@@ -75,6 +75,6 @@ test_that(".series_templates(): the kind is kind:, else figure:, else a listing 
   expect_identical(x$label, c("Kind given", "A figure: by key", NA, "A table", NA))
   # a series folder without series.yml is not a copied series
   dir.create(file.path(st, "spec", "series", "stray_v1", "templates"), recursive = TRUE)
-  writeLines("template: z", file.path(st, "spec", "series", "stray_v1", "templates", "z.yml"))
+  writeLines("name: z", file.path(st, "spec", "series", "stray_v1", "templates", "z.yml"))
   expect_identical(unique(tflspec:::.series_templates(st)$series), "acme_v1")
 })

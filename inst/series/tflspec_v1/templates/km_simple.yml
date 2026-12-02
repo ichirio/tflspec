@@ -1,5 +1,5 @@
 # tflspec_v1/templates/km_simple.yml
-template: km_simple
+name: km_simple
 label: KM curves
 figure: km_curves
 params:
@@ -78,7 +78,6 @@ params:
     step: content
     tier: other
     description: Where the legend goes (inside at the top right, bottom); none for no legend.
-extends: !series extends
 style: !series style
 data:
   - id: adsl_sub

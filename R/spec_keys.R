@@ -57,7 +57,12 @@
     part("defaults_set", "page"),
     # spec/options.yml (review doc section 3): the study's rounding and the
     # company's tokens; `options:` joins when the look options move into the style
-    part("options", c("rounding", "tokens")))
+    part("options", c("rounding", "tokens")),
+    # a template definition (R/tpl_chain.R; plan 21): `style` until its
+    # definitions extend their styles, `kind` until a template's kinds come
+    # from its blocks and cards (PR-3a packages 3 and 2)
+    part("template", c("name", "label", "extends", "params", "groups", "derive", "check", "data",
+                       "analysis", "content", "page", "figure", "style", "kind")))
 })
 
 # The keys of every part: study.yml's top level from the field definitions
@@ -79,18 +84,20 @@
   part = c("study", "study", "settings", "settings", "settings", "settings", "ai", "ai", "ai",
            "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
            "defaults", "defaults", "defaults", "defaults", "defaults_set", "defaults_set",
-           "defaults_page", "report_page"),
+           "defaults_page", "report_page", "template", "template"),
   key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code",
           "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
           "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "ai", "ard", "analysis", "force", "content", "data", "styles", "tokens"),
+          "ai", "ard", "analysis", "force", "content", "data", "styles", "tokens", "defaults",
+          "template"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
            "settings_shell_code", "ai_ask_when", "ai_footnotes_at", "ai_titles_in_header",
            "ard_study_rounding", "ard_study_output", "population", "report_settings", "ard_key",
            "report_layers", "report_outputs", "report_outputs", "contents",
            "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
            "defaults_styles",
-           "defaults_styles_data", "defaults_page_styles", "report_page_tokens"),
+           "defaults_styles_data", "defaults_page_styles", "report_page_tokens", "template_defaults",
+           "template_template"),
   stringsAsFactors = FALSE)
 
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
@@ -112,6 +119,7 @@
          defaults_step = "a step's block of spec/defaults.yml",
          defaults_page = "spec/defaults.yml `page:`",
          defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
+         template = "a template definition",
          part)
 }
 

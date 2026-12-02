@@ -33,7 +33,7 @@ series_test_make <- function(root, name = "demo_v1", values = NULL, templates = 
 }
 
 series_test_demog <- c(
-  "template: demog",
+  "name: demog",
   "label: Demographics",
   "params:",
   "  total: !series total",
@@ -42,7 +42,6 @@ series_test_demog <- c(
   "  denominator: !fixed adsl_sub",
   "  page_note: !study settings.output.note",
   "  footnote: !unset",
-  "extends: !series extends",
   "style: !series style",
   "data:",
   "  - id: adsl_sub",
@@ -122,7 +121,7 @@ test_that(".series_resolve() replaces the tags and records the origins", {
   expect_false(r$params$total)
   expect_identical(r$params$formats$mean, 2L)
   expect_identical(r$style, "tfl_standard")
-  expect_identical(r$extends, "defaults")
+  expect_null(r$extends)
   expect_identical(r$data[[1]]$population, "SAF")
   expect_identical(r$params$page_note, "Fictional study")
   expect_s3_class(r$params$footnote, "tfl_unset")
