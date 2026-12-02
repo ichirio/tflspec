@@ -86,7 +86,8 @@ test_that("a shift table by direction: the ARD definition and the content, run",
   expect_match(code, "mutate(tox_dir = \"High\")", fixed = TRUE)
   ard <- tfl_build_ard(s, dir = dir, save = FALSE)
   if (!is.data.frame(ard)) ard <- ard[[1L]]
-  env <- new.env()
+  # (the program's study helpers: bign_drop() ...)
+  env <- study_env()
   env$ard <- ard
   eval(parse(text = c("library(rtfreporter)", tfl_content_code(sc_output(), pipe = "|>"))), env)
   tab <- as.data.frame(suppressMessages(rtfreporter::plan_apply(env$plan, "table")))

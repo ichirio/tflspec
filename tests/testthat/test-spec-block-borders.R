@@ -57,7 +57,8 @@ test_that("plan_titles / plan_footnotes(border =) and plan_cell_style(row =) are
   skip_if_not("border" %in% names(formals(rtfreporter::plan_titles)),
               "rtfreporter without plan_titles(border = ) (rtfreporter#955)")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  env <- new.env()
+  # (the program's study helpers: bign_drop() ...)
+  env <- study_env()
   env$data <- rtfreporter::normalize_ard(ard)
   eval(parse(text = c("library(rtfreporter)", code)), env)
   expect_s3_class(env$plan, "table_plan")
