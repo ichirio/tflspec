@@ -319,7 +319,9 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   saveRDS(tflspec::adsl, file.path(ai, "adam", "adsl.rds"))
   tfl_ai_study_init(ai, adam = "adam", study_id = "SR-AI")
   expect_null(yaml::read_yaml(file.path(ai, "study.yml"))$settings$rounding)
-  expect_identical(yaml::read_yaml(file.path(ai, "spec", "options.yml")), list(rounding = "sas"))
+  # (and the sample standard's tokens, inst/extdata/standard/options.yml)
+  expect_identical(yaml::read_yaml(file.path(ai, "spec", "options.yml")),
+                   list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(ai)), "sas")
 })
 

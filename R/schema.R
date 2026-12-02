@@ -694,6 +694,14 @@ tfl_schema_check <- function(item) {
   out
 }
 
+# The arguments of `fn` whose values name the columns a report pages on
+# (`page_value: true` in schema.yml): their `{<column>}` is a page's value
+.schema_page_value_args <- function(fn) {
+  ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  if (is.null(ent) || !is.list(ent$args)) return(character())
+  names(ent$args)[vapply(ent$args, function(a) isTRUE(a$page_value), NA)]
+}
+
 .schema_arg_type <- function(ent, a) {
   t <- ent$args[[a]]$type
   if (!is.null(t)) return(.schema_type(t))
