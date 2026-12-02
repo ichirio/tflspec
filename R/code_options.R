@@ -26,9 +26,10 @@
 #'   levels of the code lists adam_meta maps to their variables unless
 #'   study.yml's `settings: adam_levels` is `none`), and one object per dataset (`adsl`) that is its
 #'   `study$adam`'s: the programs always read `study$adam`,
-#'   written by [tfl_study_setup_code()].  The ARD setup
-#'   ([tfl_ard_code()]) and the report setup ([tfl_report_setup_code()])
-#'   then do not write the rounding again; their other options stay.  The
+#'   written by [tfl_study_setup_code()] in the common section of
+#'   `study_setup.R` ([tfl_setup_program()]).  Its ARD section
+#'   ([tfl_ard_code()]) and page section ([tfl_report_setup_code()]) then
+#'   do not write the rounding again; their other options stay.  The
 #'   ARD, listing and figure programs do not read the files: a dataset's
 #'   line becomes its steps on the object (`adsl <- adsl |> order_levels(...)`),
 #'   and none when it has no step.  A report's
@@ -69,6 +70,14 @@
 #' }
 #' @name tflspec_code_options
 NULL
+
+# A report's program in the study's program folder (settings: program_dir),
+# as .path_code() writes it: a backslash is a slash, so the document
+# tfl_report() makes and the one its code makes print the same {PROGRAM}
+.program_in_dir <- function(dir, p) {
+  if (is.null(p) || is.na(dir)) return(p)
+  paste(sub("/+$", "", gsub("\\\\", "/", dir)), gsub("\\\\", "/", p), sep = "/")
+}
 
 # A path as the program writes it: through the variable of the folder that
 # holds it (option tflspec.paths), else as it is

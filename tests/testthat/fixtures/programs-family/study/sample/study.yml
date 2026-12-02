@@ -13,7 +13,6 @@ packages:
   cardx: 0.3.4
   ggplot2: 4.0.3
 settings:
-  rounding: sas
   output_path: output/tfl
   program_dir: programs/tfl
   file: '{output_id}.rtf'
@@ -23,7 +22,6 @@ settings:
   adam_levels_applied: 2026-11-22T00:00:00
 keys:
   id: USUBJID
-  output: output/ard/ard.rds
   source: programs/ard/functions/ard_cv_geomean.R
 setup: !r |-
   # Setup code: runs first in every ARD and report program of this study.

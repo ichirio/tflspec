@@ -11,7 +11,8 @@ A list of data frames: \code{study}, \code{datasets}, \code{populations},
 \code{analysis_data}, \code{analyses}.
 }
 \description{
-The five sheets with their columns and no rows, and the \code{study} keys a
-new spec starts with: \code{id} (the subject key) and \code{output} (where the
-study ARD goes).
+The five sheets with their columns and no rows, and the \code{study} key a
+new spec starts with: \code{id} (the subject key).  The ARD's place is fixed
+(each report's \verb{output/ard/report/<id>.rds}, a run's collected
+\code{output/ard/ard.rds}), so no key names it.
 }

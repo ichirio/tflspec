@@ -644,11 +644,10 @@
 .ai_repair_log <- function(dir, request, file) {
   f <- file.path(dir, "_log.csv")
   md5 <- unname(tools::md5sum(file))
-  old <- if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE) else
+  old <- if (file.exists(f)) .csv_read(f, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character(), stringsAsFactors = FALSE)
   if (any(old$request == request & old$md5 == md5)) return(invisible())
-  utils::write.csv(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)),
-                   f, row.names = FALSE)
+  .csv_write(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)), f)
   invisible()
 }
 
@@ -680,13 +679,13 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   res <- suppressMessages(tfl_ai_collect_answers(study_dir))
   r <- res$reports
   log <- file.path(study_dir, "ai", "repairs", "_log.csv")
-  log <- if (file.exists(log)) utils::read.csv(log, stringsAsFactors = FALSE) else
+  log <- if (file.exists(log)) .csv_read(log, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character())
   # (the drafts' folder in a study with the AI's drafts apart)
   yml <- file.path(study_dir, .ai_area(study_dir) %||% file.path("spec", "outputs"),
                    paste0(r$output_id, ".yml"))
   read <- lapply(yml, function(f) if (file.exists(f)) {
-    tryCatch(yaml::read_yaml(f, handlers = list(r = function(x) x)), error = function(e) NULL)
+    tryCatch(.yaml_read(f, handlers = list(r = function(x) x)), error = function(e) NULL)
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
@@ -702,7 +701,7 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
     stringsAsFactors = FALSE)
   if (!is.null(file)) {
     dir.create(dirname(file.path(study_dir, file)), recursive = TRUE, showWarnings = FALSE)
-    utils::write.csv(out, file.path(study_dir, file), row.names = FALSE)
+    .csv_write(out, file.path(study_dir, file))
   }
   out
 }

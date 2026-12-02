@@ -3,8 +3,10 @@
 #
 #   programs/tfl/<program>.R   one report: the study's setup, its data, its
 #                              content, the report around it, its RTF
-#   programs/ard/ard_setup.R   what every ARD program starts with
 #   programs/ard/<id>.R        one output's analyses into the study ARD
+#
+# Both source the one study setup, programs/study_setup.R
+# (tfl_setup_program()); its ARD section is .rp_ard_setup_lines()'s.
 #
 # Each is a function of values: the report's values (what it is, its own
 # code, its definition), the values its study shares between its reports,
@@ -202,8 +204,8 @@
   r
 }
 
-# A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the study
-# ARD), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
+# A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the
+# report's own ARD file), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
 # report's ARD by its own name (data.object) in table_data and
 # table_process
 .rp_fill_template <- function(ctx, name) {
@@ -213,11 +215,11 @@
   lay <- ctx$layout
   sub <- c(
     `{OUTPUT_ID}` = r$id,
-    `{ARD}` = ctx$shared$study_ard,
+    `{ARD}` = .report_ard_file(r$id),
     `{ARD_PROGRAM}` = file.path(lay[["programs_ard"]], .ard_program_name(r$id)),
     `{PROGRAM}` = file.path(lay[["programs_tfl"]], r$program),
     `{STUDY_ID}` = "")
-  # the study ARD as a string of R: through its folder's variable while a
+  # the report's ARD file as a string of R: through its folder's variable while a
   # program is written
   code <- gsub("\"{ARD}\"", .rp_path_lit(sub[["{ARD}"]]), code, fixed = TRUE)
   for (k in names(sub)) code <- gsub(k, sub[[k]], code, fixed = TRUE)
@@ -479,7 +481,6 @@
   r <- ctx$report
   src <- r$ard_source
   lay <- ctx$layout
-  path <- .rp_path_lit(ctx$shared$study_ard)
   switch(src$kind,
     none = if (.rp_fig_reads_ard(design)) c(
       "# the design reads an ARD (`ard`), but the figure has none",
@@ -489,12 +490,9 @@
     own = , table = {
       prog <- file.path(lay[["programs_ard"]], .ard_program_name(src$id))
       id <- encodeString(src$id, quote = "\"")
-      c(if (src$kind == "own") "# this figure's ARD (its rows of the study ARD)"
-        else sprintf("# the ARD of %s (its rows of the study ARD)", src$id),
-        paste0("ard <- readRDS(", path, ") |>"),
-        sprintf("  filter(output_id == %s)", id),
-        sprintf("if (!nrow(ard)) stop(\"The study ARD has no rows for %s: run %s first.\")",
-                src$id, prog),
+      c(if (src$kind == "own") sprintf("# this figure's ARD (its own file, made by %s)", prog)
+        else sprintf("# the ARD of %s (its own file, made by %s)", src$id, prog),
+        sprintf("ard <- read_ard(%s)", id),
         "# (the definition it was made from: the report records it, #293)",
         sprintf("ard_built <- ard_fingerprint(%s)", id),
         "")
@@ -674,8 +672,30 @@
     sized,
     # (the content contract, one for every kind: report_content(), which a
     # session's run holds to as well, .own_content_contract())
-    if (identical(step, "content")) "content <- report_content(content)" else
+    if (identical(step, "content")) .rp_content_check_line(r$type, ctx) else
       sprintf("%s <- report_data(%s, \"%s\")", leaves, leaves, leaves))
+}
+
+# The check of what a report's own content code leaves: the content
+# contract, report_content(); a report that places several objects (`page:
+# layout:`): the code leaves them as a named list, each the layout places
+# taken from it by its name (the report part places them by name,
+# R/page_objects.R)
+.rp_content_check_line <- function(type, ctx = NULL) {
+  y <- if (!is.null(ctx) && type %in% c("table", "listing")) .rp_y(ctx)
+  if (!is.null(y)) {
+    ro <- .rp_code_content(y)
+    if (.has_layout(ro)) {
+      objs <- names(.page_layout_rows(ro))
+      return(c("# the objects the layout places: the list your code leaves, by name",
+               sprintf(paste0("for (nm in %s) if (is.null(content[[nm]])) stop(report_id, ",
+                              "\": page.layout: places \", nm, \", which the content code does ",
+                              "not make.\", call. = FALSE)"),
+                       paste(deparse(objs), collapse = "")),
+               sprintf("%s <- content[[\"%s\"]]", objs, objs)))
+    }
+  }
+  "content <- report_content(content)"
 }
 
 # Does the report have analyses of its own: an ARD to read?  By the study's
@@ -809,13 +829,14 @@
                  todo("figure")))
   # (one blank line between the two)
   while (length(data) && identical(data[[length(data)]], "")) data <- data[-length(data)]
-  # the figure style, report_content() and report_data() first (a designed
-  # figure's program sources them at its top)
-  c(if (is.null(design)) c(.rp_fig_source_lines(ctx$layout), ""), data, content)
+  # a figure: the figure style first (a designed figure's program sources
+  # it at its top); report_content() and report_data() are the study's
+  # setup's, for every kind
+  c(if (identical(type, "figure") && is.null(design)) c(.rp_fig_source_lines(ctx$layout), ""),
+    data, content)
 }
 
-# The data part of a report's program: the setup every report runs, then
-# its data and its content as its definition makes them or as its own code
+# The data part of a report's program: its data and its content as its definition makes them or as its own code
 # does; with nothing to make it, a TODO that stops (`todo = FALSE`: NULL)
 .rp_data_lines <- function(ctx, todo = TRUE) {
   r <- ctx$report
@@ -823,29 +844,29 @@
   code <- .rp_ard_code_of(ctx)
   proc <- r$process
   type <- r$type
-  setup0 <- ctx$shared$setup
-  setup <- if (!is.na(setup0)) c(.rp_code_block(setup0), "")
+  # (the study's setup code is study_setup.R's: the program, and a
+  # preview, source it first)
   # a step of the report's own code: the data and the content, each as its
   # definition or its code makes it
   if (.rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")) {
-    return(c(setup, .rp_code_report_lines(ctx, proc)))
+    return(.rp_code_report_lines(ctx, proc))
   }
   # a template listing: its records as `data`, as a table of records has them
   if (isTRUE(r$template_listing)) {
     # (a definition that does not hold: the report part says so and stops)
     recs <- tryCatch(.rp_table_dataset_lines(ctx), error = function(e) "failed")
     if (identical(recs, "failed")) {
-      return(c(setup, "# the listing's definition does not hold: see the report part"))
+      return("# the listing's definition does not hold: see the report part")
     }
     if (!is.null(recs)) {
-      return(c(setup, "# the listing's records", recs,
+      return(c("# the listing's records", recs,
                if (!is.na(proc)) c("", "# its rework", .rp_rework_code(proc))))
     }
   }
   # a listing defined in rows: its process code is a rework of `data`
   if (identical(type, "listing")) {
     l <- .rp_listing_lines(ctx, rework = proc)
-    if (!is.null(l)) return(c(setup, l))
+    if (!is.null(l)) return(l)
   }
   # a figure: its design's code, or (none yet) its datasets and a plot to
   # write
@@ -858,14 +879,14 @@
     } else {
       .rp_fig_design_lines(ctx, design)
     }
-    if (!is.null(f)) return(c(setup, f))
+    if (!is.null(f)) return(f)
   }
   # a table of records: its records as `data`, its ARD too when it has
   # analyses (a part's rows: plan_append())
   if (identical(type, "table")) {
     recs <- .rp_table_dataset_lines(ctx)
     if (!is.null(recs)) {
-      return(c(setup, "# the report's records", recs,
+      return(c("# the report's records", recs,
                if (!is.na(code)) c("", "# its ARD (the parts' rows)", .rp_code_block(code))))
     }
   }
@@ -888,13 +909,34 @@
         paste0("#   adsl <- readRDS(", .rp_path_lit(file.path(lay[["adam"]], "adsl.rds")), ")"),
         "#   ard  <- cards::ard_stack(adsl, .by = TRT01A, ...)",
         stop_todo))
-    return(c(setup, body))
+    return(body)
   }
   table <- identical(type, "table")
   proc_lines <- if (table) .rp_table_process_lines(ctx, code, proc)
-  c(setup,
-    .rp_code_block(code),
-    proc_lines)
+  c(.rp_code_block(code),
+    proc_lines,
+    .rp_card_dataset_lines(ctx))
+}
+
+# The study datasets a report's content objects start from (a card's
+# `from: adae` that no object above makes), read as the data catalog says,
+# for the objects the report part makes (R/page_objects.R); NULL: none
+.rp_card_dataset_lines <- function(ctx) {
+  y <- .rp_y(ctx)
+  if (is.null(y)) return(NULL)
+  ct <- y$output$content
+  if (!.content_cards(ct, y$output$kind)) return(NULL)
+  made <- vapply(ct, function(o) as.character(o$fn), "")
+  from <- unique(unlist(lapply(ct, function(o) o[["input"]])))
+  cat_ds <- ctx$shared$ard$datasets
+  have <- if (is.data.frame(cat_ds)) toupper(cat_ds$dataset) else character()
+  ds <- setdiff(from, c(made, "ard", "data", y$output$data$object))
+  ds <- toupper(ds[toupper(ds) %in% have])
+  # (none when the study's setup has read the catalog: tflspec.study_setup)
+  reads <- unlist(lapply(ds, function(d) .rp_read_dataset_lines(ctx, d)))
+  if (!length(reads)) return(NULL)
+  c("", paste0("# the data the content objects start from: ", paste(ds, collapse = ", "),
+               " (data catalog)"), reads)
 }
 
 # The report part of a report program, written out from its definition: the
@@ -1005,9 +1047,7 @@
       paste0("Edit the design in the Plot Designer (", lay[["spec"]], "/outputs/",
              id, ".yml), not this code.")))
 
-  setup0 <- ctx$shared$setup
   data <- if (is.null(design) || own) .rp_data_lines(ctx) else c(
-    if (!is.na(setup0)) c(.rp_code_block(setup0), ""),
     if (fig_key) .rp_fig_key_lines(ctx) else
       .rp_fig_design_lines(ctx, design, source = FALSE))
   # (the deliverable is the report: a table's data is not saved -- the
@@ -1039,9 +1079,8 @@
   c(head,
     "",
     .rp_study_guard,
-    "# the study's setup, and the header, footer and tokens of every report",
-    sprintf("source(%s)", .rp_r_string(file.path(lay[["programs_tfl"]],
-                                                  .setup_file_names[["report_setup"]]))),
+    "# the study's setup: its packages, data, helpers and rounding, the reports' page",
+    .setup_source_line(lay),
     if (!is.null(design)) .rp_fig_source_lines(lay),
     "",
     .rp_report_id_line(id),
@@ -1080,7 +1119,8 @@
 #' values alone: the report's values, the values its study shares between
 #' its reports, the company's inputs, the folder layout and the date.
 #' Nothing is read from a file, an option or a home, and nothing is
-#' written.  A program sources `report_setup.R` ([tfl_setup_program()]),
+#' written.  A program sources the study's setup, `study_setup.R`
+#' ([tfl_setup_program()]),
 #' makes its data (the study's ARD rows, its records, its listing's data,
 #' its figure's design or the report's own code), then lays the report out
 #' as its definition says ([tfl_content_code()], [tfl_table_code()],
@@ -1107,11 +1147,11 @@
 #'   datasets they read), `fig_codelists` and `size` (its size on the page:
 #'   `width_in`, `height_in`, `mode`).
 #'
-#' `shared` is a list of the study's values shared by its reports: `setup`
-#' (the code every report runs first, or `NA`), `report_setup` (whether
-#' `report_setup.R` says the study's tokens, header and footer), `ard` (the
+#' `shared` is a list of the study's values shared by its reports:
+#' `report_setup` (whether the page section of `study_setup.R` says the
+#' study's tokens, header and footer), `ard` (the
 #' ARD definition's tables, a `tfl_ard_spec`), `ard_spec` (the checked
-#' [tfl_ard_spec()]), `study_ard` (the study ARD's path), `codelists`,
+#' [tfl_ard_spec()]), `codelists`,
 #' `listings` (the [tfl_listing_spec()] of the listing sheets), `sheets`
 #' and `table_sheets` (the study's spec of its table and report sheets, and
 #' of its table sheets).  A value may be given as a function of no
@@ -1136,7 +1176,8 @@
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it.
 #' @param part `"program"`: the whole program; `"data"`: its data part only
-#'   (the setup code, then what makes the data and the content), as a
+#'   (what makes the data and the content; the study's setup is
+#'   `study_setup.R`'s, which a preview sources first), as a
 #'   preview runs it.
 #' @param todo `part = "data"`: `FALSE` gives `NULL` instead of a TODO that
 #'   stops when nothing makes the data.
@@ -1151,8 +1192,7 @@
 #'           steps = list(data = "adsl <- readRDS(\"data/adam/adsl.rds\")",
 #'                        content = "plan <- tflspec::table_plan(adsl)"),
 #'           process = NA, ard_object = "ard")
-#' sh <- list(setup = NA, study_ard = "output/ard/ard.rds")
-#' code <- tfl_report_program(r, shared = sh)
+#' code <- tfl_report_program(r)
 #' code[19:31]
 #' @keywords internal
 #' @export
@@ -1186,9 +1226,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   report$process <- report$process %||% NA_character_
   report$ard_object <- report$ard_object %||% "ard"
   report$ard_source <- report$ard_source %||% list(kind = "none")
-  shared$setup <- shared$setup %||% NA_character_
   shared$report_setup <- shared$report_setup %||% FALSE
-  shared$study_ard <- shared$study_ard %||% "output/ard/ard.rds"
   ctx <- list(report = report, study = study, shared = shared, standards = standards,
               layout = layout)
   .with_code_context(switch(part,
@@ -1199,16 +1237,16 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 
 #' A study's ARD program
 #'
-#' The text of one output's ARD program (`programs/ard/<output_id>.R`), or
-#' with no `output_id` of `programs/ard/ard_setup.R`, which every ARD
-#' program sources, from values alone: the study's ARD definition, the
-#' company's ARD catalogs, the layout and the date.  Nothing is written.
-#' An output's program runs its analyses ([tfl_ard_code()]) and puts its
-#' rows into the study ARD with its definition's fingerprint; the setup
-#' sources the study's setup and holds the statistics and formats.
+#' The text of one output's ARD program (`programs/ard/<output_id>.R`),
+#' from values alone: the study's ARD definition, the company's ARD
+#' catalogs, the layout and the date.  Nothing is written.  The program
+#' sources the study's setup (`study_setup.R`, [tfl_setup_program()]: its
+#' ARD section holds the statistics and formats), runs its analyses
+#' ([tfl_ard_code()]) and puts its rows into the study ARD with its
+#' definition's fingerprint.
 #'
 #' @param spec The study's ARD definition ([tfl_ard_spec()]).
-#' @param output_id The output; `NULL`: `ard_setup.R`.
+#' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
 #'   [tfl_ard_statistics()], [tfl_ard_methods()]); one left out is
@@ -1231,7 +1269,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' head(tfl_ard_program(sp, "T1"), 8)
 #' @keywords internal
 #' @export
-tfl_ard_program <- function(spec, output_id = NULL, standards = list(), dir = ".",
+tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                             codelists = NULL, attached = character(), study_code = TRUE,
                             layout = tfl_study_layout(), date = Sys.Date(),
                             generator = paste("tflspec", utils::packageVersion("tflspec"))) {
@@ -1245,43 +1283,32 @@ tfl_ard_program <- function(spec, output_id = NULL, standards = list(), dir = ".
   if (!inherits(spec, "tfl_ard_spec")) {
     stop(fn, ": `spec` is the study's ARD definition (tfl_ard_spec()).", call. = FALSE)
   }
-  if (!is.null(output_id) && (!is.character(output_id) || length(output_id) != 1L ||
-                              is.na(output_id))) {
-    stop(fn, ": `output_id` is one output's id, or NULL for ard_setup.R.", call. = FALSE)
+  if (missing(output_id) || !is.character(output_id) || length(output_id) != 1L ||
+      is.na(output_id)) {
+    stop(fn, ": `output_id` is one output's id (the ARD setup is study_setup.R's: ",
+         "tfl_setup_program(\"study_setup\", ard = )).", call. = FALSE)
   }
   layout <- .rp_check_common(fn, standards, layout, c("programs_ard", "programs_tfl"))
   ctx <- list(standards = standards, layout = layout)
-  .with_code_context(
-    if (is.null(output_id)) .rp_ard_setup(ctx, spec, date, generator) else
-      .rp_ard_one(ctx, spec, output_id, date, generator, dir, codelists),
-    .rp_context(attached, study_code, NULL, layout))
+  .with_code_context(.rp_ard_one(ctx, spec, output_id, date, generator, dir, codelists),
+                     .rp_context(attached, study_code, NULL, layout))
 }
 
-.rp_ard_setup_file <- "ard_setup.R"
-
-# a value of the ARD definition's study table, else `default`
-.rp_ard_study_value <- function(x, key, default) {
-  v <- x$study$value[match(key, x$study$key)]
-  if (length(v) && !is.na(v)) v else default
-}
-
-.rp_ard_setup <- function(ctx, spec, date, generator) {
-  lay <- ctx$layout
-  files <- .setup_paths(lay)[c("company_setup", "study_setup", "study_user")]
+# The ARD section of study_setup.R (tfl_setup_program()): what every ARD
+# program uses -- library() of what the study's setup does not attach, the
+# study's own analysis functions, the company's statistics and formats
+# (`standards`: its ard_statistics and ard_methods, as tfl_ard_program()
+# takes them) -- and the files each ARD is recorded with.  In the study's
+# code context (the caller's).
+.rp_ard_setup_lines <- function(spec, standards, layout) {
+  ctx <- list(standards = standards, layout = layout)
+  files <- .setup_paths(layout)[c("company_setup", "study_setup", "study_user")]
   names(files) <- c("company", "setup", "user")
-  c(.program_banner(
-      paste("Program    :", file.path(lay[["programs_ard"]], .rp_ard_setup_file)),
-      "What every ARD program of the study starts with (it sources this).",
-      .setup_generated(generator, date)),
-    "",
-    "# the study's setup: the company's, the study's folders and id, your own",
-    .setup_source_line(lay),
-    "",
-    # (the ARD code's setup: library() of what the study's setup does not
+  c(# (the ARD code's setup: library() of what the study's setup does not
     # attach, a blank line, the company's statistics and formats)
     .rp_drop_leading_blank(.rp_ard_code(ctx, spec, part = "setup")),
-    "# the files each ARD is built with, recorded with it (tflspec's",
-    "# save_ard(): tflplanner compares the study setup's)",
+    "# the files each ARD is built with, recorded with it (save_ard(): of",
+    "# this file its common and ARD sections, setup_md5(); tflplanner compares)",
     "options(tflspec.ard_sources = c(",
     paste0("  ", names(files), " = ",
            encodeString(unname(files), quote = "\""),
@@ -1297,15 +1324,13 @@ tfl_ard_program <- function(spec, output_id = NULL, standards = list(), dir = ".
                    paste0(a$analysis_id, " (", a$label, ")"))
   c(.program_banner(
       paste("Program    :", file.path(lay[["programs_ard"]], .ard_program_name(output_id))),
-      paste0("Output     : ", output_id, " -> its rows of ",
-             .rp_ard_study_value(spec, "output", "output/ard/ard.rds")),
+      paste0("Output     : ", output_id, " -> ", .report_ard_file(output_id)),
       strwrap(paste(labels, collapse = ", "), width = 74,
               initial = "Analyses   : ", prefix = strrep(" ", 13)),
       .setup_generated(generator, date)),
     "",
     .rp_study_guard,
-    sprintf("source(%s)", encodeString(file.path(lay[["programs_ard"]], .rp_ard_setup_file),
-                                       quote = "\"")),
+    .setup_source_line(lay),
     "",
     # its rows into the study ARD with its definition's fingerprint
     .rp_ard_code(ctx, spec, output_id = output_id, part = "body", dir = dir,

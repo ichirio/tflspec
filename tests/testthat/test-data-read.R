@@ -52,7 +52,8 @@ test_that("the data: list is the report's definitions, written back as data:, no
 
 test_that("each old place stops with a line saying where it went", {
   old_pop <- dr_write(c("id: T-1", "kind: table", "population: SAF", "content: []"))
-  expect_error(tfl_read_output(old_pop), "`population:` -> the report's data", fixed = TRUE)
+  expect_error(tfl_read_output(old_pop), "`population:` is no longer read: the report's data", fixed = TRUE,
+               class = "tflspec_spec_keys")
   old_ard <- dr_write(c("id: T-1", "kind: table", "analysis:", "  analysis_data:", "    - {id: adsl_sub, from: ADSL}",
                         "  analyses: []", "content: []"))
   expect_error(tfl_read_output(old_ard), "`analysis: analysis_data:` moved to `data:`", fixed = TRUE)
@@ -60,13 +61,15 @@ test_that("each old place stops with a line saying where it went", {
   expect_error(tfl_read_output(old_map), "a table reads its ARD", fixed = TRUE)
   old_lst <- dr_write(c("id: L-1", "kind: listing", "analysis:", "  analysis_data:", "    - {id: a, from: ADAE}", "content: []"))
   expect_error(tfl_read_output(old_lst), "moved to `data:`", fixed = TRUE)
-  expect_error(tfl_output("T-1", "table", population = "SAF"), "`population:` -> the report's data", fixed = TRUE)
+  expect_error(tfl_output("T-1", "table", population = "SAF"), "`population:` is no longer read: the report's data",
+               fixed = TRUE, class = "tflspec_old_form")
   unlink(c(old_pop, old_ard, old_map, old_lst))
 })
 
 test_that("an unknown common: key stops, naming the keys; a value is one text", {
   f <- dr_write(c("id: T-1", "kind: table", "common:", "  population: SAF", "  arm: TRT01A", "content: []"))
-  expect_error(tfl_read_output(f), "`common` takes `population`, `treatment` and `population_label`", fixed = TRUE)
+  expect_error(tfl_read_output(f), "`common:` takes `population`, `treatment`, `population_label`.", fixed = TRUE,
+               class = "tflspec_spec_keys")
   expect_error(tfl_output("T-1", "table", common = list(set = "SAF")), "`common` takes", fixed = TRUE)
   expect_error(tfl_output("T-1", "table", common = list(population = c("SAF", "ITT"))), "one text", fixed = TRUE)
   unlink(f)

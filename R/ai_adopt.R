@@ -33,8 +33,7 @@
   empty <- data.frame(output_id = character(), adopted = character(), md5 = character(),
                       stringsAsFactors = FALSE)
   if (!file.exists(f)) return(empty)
-  x <- tryCatch(utils::read.csv(f, stringsAsFactors = FALSE, colClasses = "character",
-                                encoding = "UTF-8"),
+  x <- tryCatch(.csv_read(f, stringsAsFactors = FALSE, colClasses = "character"),
                 error = function(e) empty)
   x[intersect(names(empty), names(x))]
 }
@@ -158,7 +157,7 @@ tfl_ai_adopt <- function(study_dir, outputs = NULL, overwrite = FALSE, dry_run =
   added <- .ai_toc_add(study_dir, out$output_id[out$status == "adopted" &
                                                   !out$output_id %in% in_toc])
   out$toc <- ifelse(out$output_id %in% added, "added", NA_character_)
-  utils::write.csv(log, .ai_adopted_file(study_dir), row.names = FALSE, fileEncoding = "UTF-8")
+  .csv_write(log, .ai_adopted_file(study_dir))
   rownames(out) <- NULL
   skipped <- out$output_id[out$status == "skipped (error)"]
   if (length(skipped)) {
@@ -255,7 +254,7 @@ tfl_ai_migrate <- function(study_dir) {
   mf <- file.path(study_dir, "ai", "manifest.csv")
   ids <- character()
   if (file.exists(mf)) {
-    m <- tryCatch(utils::read.csv(mf, stringsAsFactors = FALSE, encoding = "UTF-8"),
+    m <- tryCatch(.csv_read(mf, stringsAsFactors = FALSE),
                   error = function(e) NULL)
     if (!is.null(m$output_id)) ids <- m$output_id[!is.na(m$output_id)]
   }
@@ -270,7 +269,7 @@ tfl_ai_migrate <- function(study_dir) {
     log <- rbind(log[!log$output_id %in% ids, , drop = FALSE],
                  data.frame(output_id = ids, adopted = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                             md5 = unname(tools::md5sum(src)), stringsAsFactors = FALSE))
-    utils::write.csv(log, .ai_adopted_file(study_dir), row.names = FALSE, fileEncoding = "UTF-8")
+    .csv_write(log, .ai_adopted_file(study_dir))
   }
   invisible(ids)
 }
@@ -366,7 +365,7 @@ tfl_ai_adopted_diff <- function(study_dir = ".", output_id = NULL) {
 .ai_toc_ids <- function(study_dir) {
   f <- file.path(.spec_dir(study_dir), "toc.yml")
   if (!file.exists(f)) return(character())
-  e <- tryCatch(yaml::read_yaml(f)$outputs, error = function(e) NULL) %||% list()
+  e <- tryCatch(.yaml_read(f)$outputs, error = function(e) NULL) %||% list()
   vapply(e, function(x) as.character(x$id %||% NA_character_), "")
 }
 
@@ -377,7 +376,7 @@ tfl_ai_adopted_diff <- function(study_dir = ".", output_id = NULL) {
 .ai_toc_add <- function(study_dir, ids) {
   if (!length(ids)) return(character())
   f <- file.path(.spec_dir(study_dir), "toc.yml")
-  y <- if (file.exists(f)) tryCatch(yaml::read_yaml(f), error = function(e) NULL) else NULL
+  y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL) else NULL
   toc <- y$outputs %||% list()
   base_key <- function(id) {
     k <- tryCatch(.ai_id_key(id), error = function(e) NA_character_)

@@ -257,7 +257,7 @@
 .ai_sheet_numbers_read <- function(dir, shells) {
   f <- file.path(dir, "ai", "sheet_numbers.csv")
   if (!file.exists(f)) return(NULL)
-  d <- utils::read.csv(f, colClasses = "character", fileEncoding = "UTF-8",
+  d <- .csv_read(f, colClasses = "character",
                        check.names = FALSE, na.strings = character())
   if (!all(c("sheet", "number", "make") %in% names(d))) return(NULL)
   d <- d[d$sheet %in% shells, , drop = FALSE]
@@ -288,7 +288,7 @@
   f <- file.path(dir, "ai", "sheet_numbers.csv")
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
   keep <- given[!is.na(given$make), c("sheet", "number", "make"), drop = FALSE]
-  utils::write.csv(keep, f, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  .csv_write(keep, f, na = "")
   f
 }
 

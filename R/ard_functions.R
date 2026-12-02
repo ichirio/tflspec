@@ -22,8 +22,7 @@
 .ard_catalog_csv <- function(file) {
   f <- system.file("ard", file, package = "tflspec")
   if (!nzchar(f)) return(NULL)
-  d <- utils::read.csv(f, colClasses = "character", na.strings = "",
-                       encoding = "UTF-8")
+  d <- .csv_read(f, colClasses = "character", na.strings = "")
   d[] <- lapply(d, function(v) ifelse(is.na(v), "", v))
   d
 }

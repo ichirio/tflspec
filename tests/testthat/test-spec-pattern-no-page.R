@@ -39,6 +39,8 @@ pnp_round <- function(d, env = parent.frame()) {
   withr::defer(unlink(d2, recursive = TRUE), envir = env)
   file.copy(file.path(d, "adam"), d2, recursive = TRUE)
   suppressMessages(tfl_yaml_from_sheets(sh, d2, overwrite = TRUE))
+  # (the company's tokens are options.yml's, which the sheets keep out of study.yml)
+  file.copy(file.path(d, "spec", "options.yml"), file.path(d2, "spec", "options.yml"), overwrite = TRUE)
   list(sheets = sh, dir = d2)
 }
 

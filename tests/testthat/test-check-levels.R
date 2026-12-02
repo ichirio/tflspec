@@ -63,7 +63,7 @@ test_that("a file that cannot be read is an error of that report alone; the leve
   expect_error(tfl_read_outputs(d))
 })
 
-test_that("the study's rounding (study.yml settings) holds for an in-process build: a half away from zero", {
+test_that("the study's rounding (options.yml rounding:) holds for an in-process build: a half away from zero", {
   skip_on_cran()
   d <- cl_study(withr::local_tempdir())
   st <- tfl_read_study_spec(d)
@@ -75,7 +75,7 @@ test_that("the study's rounding (study.yml settings) holds for an in-process bui
   options(op)
   expect_identical(getOption("rtfreporter.rounding"), "r")
   # a study that says none leaves the option
-  st$study$settings$rounding <- NULL
+  st <- tfl_study_rounding(st, NULL)
   expect_identical(tflspec:::.study_rounding_option(st), list())
   expect_identical(getOption("rtfreporter.rounding"), "r")
 })

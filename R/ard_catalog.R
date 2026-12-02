@@ -378,9 +378,10 @@ tfl_ard_statistics <- function(kind = NULL) {
 
 #' An empty ARD spec
 #'
-#' The five sheets with their columns and no rows, and the `study` keys a
-#' new spec starts with: `id` (the subject key) and `output` (where the
-#' study ARD goes).
+#' The five sheets with their columns and no rows, and the `study` key a
+#' new spec starts with: `id` (the subject key).  The ARD's place is fixed
+#' (each report's `output/ard/report/<id>.rds`, a run's collected
+#' `output/ard/ard.rds`), so no key names it.
 #'
 #' @return A list of data frames: `study`, `datasets`, `populations`,
 #'   `analysis_data`, `analyses`.
@@ -390,8 +391,7 @@ tfl_ard_spec_template <- function() {
     as.data.frame(stats::setNames(replicate(length(cols), character(),
                                             simplify = FALSE), cols),
                   stringsAsFactors = FALSE))
-  out$study <- data.frame(key = c("id", "output"),
-                          value = c("USUBJID", "output/ard/ard.rds"),
+  out$study <- data.frame(key = "id", value = "USUBJID",
                           stringsAsFactors = FALSE)
   out
 }

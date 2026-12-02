@@ -227,8 +227,8 @@ tfl_read_toc <- function(path, map, sheet = NULL, skip = 0L,
     xlsx = , xlsm = , xls = as.data.frame(readxl::read_excel(
       path, sheet = sheet %||% 1L, skip = skip, col_types = "text",
       .name_repair = "minimal")),
-    csv = utils::read.csv(path, colClasses = "character", skip = skip,
-                          check.names = FALSE, fileEncoding = "UTF-8-BOM",
+    csv = .csv_read(path, colClasses = "character", skip = skip,
+                          check.names = FALSE,
                           na.strings = character()),
     .ard_stop(sprintf("tfl_read_toc(): a TOC is an .xlsx or a .csv; got .%s.", ext)))
   d[] <- lapply(d, function(v) {

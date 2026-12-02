@@ -1,8 +1,4 @@
 # The fictional study's defaults (the golden test of the setup programs)
-content:
-  - normalize_ard: {}
-  - plan_digits:
-      rounding: r
 codelists:
   SEX:
     - {value: F, label: Female}
@@ -73,3 +69,6 @@ styles:
             right: Page {PAGE} of {TOTAL_PAGES}
       rtf_page:
         orientation: landscape
+content:
+  defaults:
+    - normalize_ard: {}
