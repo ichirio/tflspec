@@ -215,8 +215,30 @@ test_that("km_1 with the defaults writes the cards in this order", {
     expect_false(any(grepl(gone, code, fixed = TRUE)), info = gone)
   }
   expect_true(any(grepl("survfit2(Surv(AVAL, CNSR == 0) ~ TRT01P", code, fixed = TRUE)))
-  # (conf_type not given: no conf.type at all)
-  expect_false(any(grepl("conf.type", code, fixed = TRUE)))
+  # (conf_type not given: the KM method's default of the ARD methods, log-log
+  # in the sample standard)
+  expect_true(any(grepl("conf.type = \"log-log\"", code, fixed = TRUE)))
+})
+
+test_that("km_1's conf_type not given is the KM method's default of the catalog in use", {
+  code <- function(...) tfl_content_code(tfl_template_resolve(kmc_report(...), study = kmc_study))
+  has <- function(x, pat) any(grepl(pat, x, fixed = TRUE))
+  # given: the given value, whatever the catalog says
+  expect_true(has(code("  analysis:", "    conf_type: plain"), "conf.type = \"plain\""))
+  expect_false(has(code("  analysis:", "    conf_type: plain"), "log-log"))
+  # given as survfit's own default: nothing is written (survfit's log)
+  expect_false(has(code("  analysis:", "    conf_type: log"), "conf.type"))
+  # a company's catalog says its own
+  m <- tfl_ard_methods()
+  m$defaults[m$method == "km"] <- "method.args = list(conf.type = \"plain\")"
+  withr::local_options(tflspec.ard_methods = m)
+  expect_true(has(code(), "conf.type = \"plain\""))
+  expect_false(has(code(), "log-log"))
+  expect_true(has(code("  analysis:", "    conf_type: log-log"), "conf.type = \"log-log\""))
+  # a catalog that says none: survfit's own default, nothing written
+  m$defaults[m$method == "km"] <- ""
+  withr::local_options(tflspec.ard_methods = m)
+  expect_false(has(code(), "conf.type"))
 })
 
 test_that("km_1's data and analysis params reach the steps", {

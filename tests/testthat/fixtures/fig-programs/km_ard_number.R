@@ -4,7 +4,7 @@ adtte_sub <- adtte |>
   filter(PARAMCD == "TTDE") |>
   tte_time("days")
 
-fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub)
+fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub, conf.type = "log-log")
 
 # the numbers it prints, from the ARD
 ard_label_1 <- paste0(

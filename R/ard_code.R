@@ -726,9 +726,12 @@
   }
   # the keyword's own arguments, each unless the row's args gives it
   dflt <- if (!is.na(k) && nzchar(keys$defaults[k])) {
-    d <- trimws(strsplit(gsub("<id>", subj, keys$defaults[k], fixed = TRUE),
-                         ",")[[1L]])
+    # (call arguments: a nested list(...) keeps its commas)
+    d <- .split_args(gsub("<id>", subj, keys$defaults[k], fixed = TRUE))
     d <- d[!vapply(sub("\\s*=.*$", "", d), has, NA)]
+    # a model written in `x` (x = survival::survfit(...)) is the author's own
+    # R call: the method's model arguments are not added to it
+    if (has("x")) d <- d[!grepl("^method\\.args\\s*=", d)]
     gsub("\\bpopulation\\b", population, d, perl = TRUE)
   }
   first <- .data_arg(fn, has)
