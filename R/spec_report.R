@@ -63,11 +63,7 @@
   prog <- .ard_spec_fill_id(doc_a[["program"]] %||% entry[["program"]] %||%
                               study$study$settings[["program"]], id)
   dir <- study$study$settings$program_dir %||% NA_character_
-  in_dir <- function(p) {
-    if (is.null(p) || is.na(dir)) return(p)
-    sep <- if (grepl("\\", dir, fixed = TRUE)) "\\" else "/"
-    paste(sub("[\\\\/]+$", "", dir), p, sep = sep)
-  }
+  in_dir <- function(p) .program_in_dir(dir, p)
   # the RTF file the document is written to (tfl_report_path()), with a study
   file <- if (inherits(study, "tfl_study_spec")) .rtf_file_said(.output_rtf_path(output, study))
   doc <- .spec_sym("doc")
