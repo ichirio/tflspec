@@ -369,7 +369,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
             # a listing: its records (read with rtf = FALSE too), laid out
             recs <- .listing_data_of(o, st, ".")
             doc <- if (isTRUE(rtf)) {
-              plan <- suppressMessages(tfl_content_run(o, recs))
+              plan <- suppressMessages(tfl_content_run(o, recs, study = st))
               doc <- tfl_report(o, content = plan, study = st)
               suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = tfl_report_overwrite(o)))
               doc
@@ -392,7 +392,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
             # person then changes is a value, not an argument to add
             widened <- FALSE
             if (isTRUE(rtf) || !.ai_has_widths(o)) {
-              plan <- suppressMessages(tfl_content_run(o, ard))
+              plan <- suppressMessages(tfl_content_run(o, ard, study = st))
               w <- .ai_table_widths(outs[[id]], o, plan)
               if (!is.null(w)) {
                 outs[[id]] <- w
@@ -400,7 +400,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
                 pc <- Filter(function(it) identical(it$fn, "plan_columns"), w$content)
                 .ai_widths_remember(".", id, pc[[1L]]$args$widths, .ai_widths_print(outs[[id]], st))
                 o <- tfl_resolve_output(w, st)
-                if (isTRUE(rtf)) plan <- suppressMessages(tfl_content_run(o, ard))
+                if (isTRUE(rtf)) plan <- suppressMessages(tfl_content_run(o, ard, study = st))
                 widened <- TRUE
               }
             }
@@ -477,7 +477,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
   empty <- data.frame(output_id = character(), key = character(), rtf = character(),
                       png = character(), problem = character(), stringsAsFactors = FALSE)
   if (!file.exists(f)) return(empty)
-  x <- tryCatch(utils::read.csv(f, stringsAsFactors = FALSE, colClasses = "character"),
+  x <- tryCatch(.csv_read(f, stringsAsFactors = FALSE, colClasses = "character"),
                 error = function(e) empty)
   # (a file of an older tflspec: no problem column, every row built)
   if (nrow(x) && !"problem" %in% names(x)) x$problem <- NA_character_
@@ -487,7 +487,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
 
 .ai_built_write <- function(dir, x) {
   dir.create(file.path(dir, "ai"), recursive = TRUE, showWarnings = FALSE)
-  utils::write.csv(x[order(x$output_id), , drop = FALSE], .ai_built_file(dir), row.names = FALSE)
+  .csv_write(x[order(x$output_id), , drop = FALSE], .ai_built_file(dir))
 }
 
 # its RTF (and PNG) are still there
@@ -674,7 +674,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
   t <- shell$toc
   # added to a study (add): the TOC there, these reports at its end
   had <- if (isTRUE(add) && file.exists(f)) {
-    tryCatch(yaml::read_yaml(f)$outputs, error = function(e) NULL)
+    tryCatch(.yaml_read(f)$outputs, error = function(e) NULL)
   }
   if (length(had)) {
     have <- vapply(had, function(e) e$id %||% NA_character_, "")
@@ -683,9 +683,10 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
   } else if (!nrow(t) || (file.exists(f) && !isTRUE(overwrite))) return(character())
   pop_of <- function(txt) .ai_population_of(dir, txt)$id %||% NA_character_
   # the id written at the top of each item's shell (its best sheet): the
-  # file name's {shell_code}; the study's own form (settings: shell_code)
-  sy <- file.path(dir, "spec", "study.yml")
-  code_rx <- if (file.exists(sy)) tryCatch(yaml::read_yaml(sy)$settings$shell_code,
+  # file name's {shell_code}; the study's own form (study.yml `ai:
+  # shell_code`, the AI kit's settings)
+  sy <- file.path(dir, "study.yml")
+  code_rx <- if (file.exists(sy)) tryCatch(.yaml_read(sy)$ai$shell_code,
                                            error = function(e) NULL)
   code_of <- function(i) {
     s <- if (!is.null(t$sheets)) strsplit(.na_or(t$sheets[i], ""), " | ", fixed = TRUE)[[1L]][1L]
@@ -733,7 +734,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
 .ai_population_of <- function(dir, txt) {
   dy <- file.path(dir, "spec", "data.yml")
   if (is.null(txt) || is.na(txt) || !file.exists(dy)) return(NULL)
-  pops <- tryCatch(yaml::read_yaml(dy, handlers = list(r = function(x) x))$populations,
+  pops <- tryCatch(.yaml_read(dy, handlers = list(r = function(x) x))$populations,
                    error = function(e) NULL)
   if (!length(pops)) return(NULL)
   low <- tolower(txt)
@@ -858,7 +859,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
             reads = lst(reads), docs = lst(docs), docs_from = lst(from),
             max_reads = as.integer(max_reads))
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  tryCatch(yaml::write_yaml(x, f), error = function(e) NULL)
+  tryCatch(.yaml_write(x, f), error = function(e) NULL)
   invisible(f)
 }
 
@@ -866,7 +867,7 @@ tfl_ai_run <- function(study_dir = ".", rtf = TRUE, requests = NULL, rebuild = F
 .ai_agent_inputs_read <- function(dir) {
   f <- file.path(dir, "ai", "agent_inputs.yml")
   if (!file.exists(f)) return(NULL)
-  x <- yaml::read_yaml(f)
+  x <- .yaml_read(f)
   chr <- function(v) as.character(unlist(v, use.names = FALSE))
   docs <- chr(x$docs)
   from <- chr(x$docs_from)

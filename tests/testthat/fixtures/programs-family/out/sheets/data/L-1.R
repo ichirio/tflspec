@@ -1,6 +1,3 @@
-# the figure style of the company standards, the figures' packages, and the figure checks
-source("programs/tfl/fig_setup.R")
-
 # ---- data: your code -------------------------------------------------------
 # the report's data: ADSL (data catalog)
 adsl <- readRDS("data/adam/adsl.rds")

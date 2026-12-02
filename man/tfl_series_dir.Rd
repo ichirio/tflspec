@@ -21,7 +21,8 @@ the default search only.}
 it).  \code{tfl_series_read()}: a list of class \code{tfl_series} -- \code{name},
 \code{label}, \code{released}, \code{needs}, \code{fixes}, \code{values} (a named list),
 \code{descriptions} (a named character vector, a value's key to its meaning;
-empty if the series has none), \code{path}
+empty if the series has none), \code{styles} (its page sets by name, each
+the set's page; empty if it has none), \code{path}
 (the series's folder) and \code{file} (its \code{series.yml}).
 }
 \description{
@@ -29,16 +30,18 @@ A series is a versioned folder of template SPECs (\code{tflspec_v1},
 \code{acme_v1}, ...): \code{series.yml} (\code{name}, \code{label}, \code{released}, \code{needs},
 \code{fixes}, the values its templates read with \verb{!series K} under \verb{values:},
 and, optionally, what each value means under \verb{descriptions:} (a value's
-key and one line of English, for a screen that shows the values),
-\verb{templates/<name>.yml} and \verb{styles/<name>.yml}.  A report SPEC
+key and one line of English, for a screen that shows the values), and
+its named page sets under \verb{styles:} (each complete, \verb{<name>: \{page: ...\}}; a study picks one by name, after its own \code{spec/defaults.yml}
+\verb{styles:} and before the built-in ones, and may not take a built-in
+one's name) -- and \verb{templates/<name>.yml}.  A report SPEC
 names a template as \code{template: name: tflspec_v1/tflspec_summary}.
 }
 \details{
 These folders are the sources (the company's and tflspec's own).  A
 study does not read them: it copies the \code{series.yml} and the templates
 its reports use into \verb{<study>/spec/series/<series>/}
-(\code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) and reads its copy, and it changes a value in
-its copy's \verb{values:} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).
+(\code{tflplanner::tfl_copy_templates()}) and reads its copy, and it changes a value in
+its copy's \verb{values:} (\code{tflplanner::tfl_series_values_set()}).
 
 A template's default may read the study first: the listing templates of
 \code{tflspec_v1} write \verb{style: !study \{key: settings.style, fallback: !series style_listing\}}, so a listing's style is the study's \code{settings.style},
@@ -64,5 +67,5 @@ tfl_series_read("demo_v1", dir = d)$descriptions
 unlink(d, recursive = TRUE)
 }
 \seealso{
-\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}
+\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{tflplanner::tfl_copy_templates()}
 }

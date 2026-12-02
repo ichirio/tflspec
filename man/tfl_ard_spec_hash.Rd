@@ -37,3 +37,11 @@ YAML study's ARD definition carries: \code{\link[=tfl_read_study_spec]{tfl_read_
 output reads: each variable it maps and the codes it puts on it, in
 order.  A study whose adam_meta maps none of them keeps its fingerprints.
 }
+\details{
+The fingerprint is the same on every platform, in every locale and at
+every console width: its text is a fixed serialisation of the values (not
+their printed form), hashed as UTF-8 bytes with \verb{\\n} line ends; the
+analyses are in the C locale's order of \code{analysis_id}; a function file
+is read with its line ends as \verb{\\n} (checked out as CRLF or LF, the same
+file) and its path with \code{/} (\verb{R\\fns.R} and \code{R/fns.R} the same file).
+}

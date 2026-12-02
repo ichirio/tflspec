@@ -9,13 +9,10 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "T-1"
-
-# the figure style of the company standards, the figures' packages, and the figure checks
-source("programs/tfl/fig_setup.R")
 
 # ---- data: your code -------------------------------------------------------
 # the report's data: ADSL (data catalog)
@@ -30,7 +27,7 @@ ard <- report_data(ard, "ard")
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-ard <- tflspec::tfl_bign_drop(ard)
+ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>

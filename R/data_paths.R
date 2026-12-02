@@ -191,7 +191,7 @@
 .ai_data_paths <- function(dir, adam_dir) {
   f <- file.path(dir, "spec", "data.yml")
   if (!file.exists(f)) return(NULL)
-  y <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   ds <- if (is.list(y)) y$datasets else NULL
   if (!length(ds)) return(NULL)
   chk <- .data_paths_check(ds, dir)

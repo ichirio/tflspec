@@ -464,7 +464,7 @@ test_that("tfl_report() is the document the same code would build", {
   pages <- as_rtftables(data.frame(A = "a", B = "b"))
   sp <- tflspec:::.ard_spec_scope(rep_spec(), "T1")
   by_spec <- tfl_report(sp, content = pages)
-  by_code <- rtf_document(program = "C:\\tfl\\T1.R") |>
+  by_code <- rtf_document(program = "C:/tfl/T1.R") |>
     rtf_section(secinfo = list(
       header = rtf_header(list(c("SPONSOR"), c("PROTOCOL", "Page {PAGE} of {TOTAL_PAGES}"),
                                c(""), c("Table 1"))),
@@ -474,7 +474,7 @@ test_that("tfl_report() is the document the same code would build", {
   by_code$sections[[1L]]$header$rows[[1L]] <- c(l = "SPONSOR")
   expect_identical(render_lines(by_spec), render_lines(by_code))
   # the program the sheet says
-  expect_true(any(grepl("C:\\\\tfl\\\\T1.R  01Jan2026  09:00", render_lines(by_spec),
+  expect_true(any(grepl("C:/tfl/T1.R  01Jan2026  09:00", render_lines(by_spec),
                         fixed = TRUE)))
   expect_identical(tfl_report_path(sp), file.path("out", "T1.rtf"))
 })

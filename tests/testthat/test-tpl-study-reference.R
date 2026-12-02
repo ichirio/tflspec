@@ -48,9 +48,10 @@ test_that("one generic reader: any settings.<key> works with no code change", {
   expect_message(ro2 <- sr_resolve("sr_any", list(zeta = "own"), s),
                  "overrides the study standard \\(settings.zeta\\)")
   expect_identical(attr(ro2, "template")$args$zeta, "own")
-  # a nested settings key by its path
-  expect_equal(.tpl_study_read("settings.a.b", NULL, sr_study(list(a = list(b = 3)))), 3)
-  expect_null(.tpl_study_read("settings.a.c", NULL, sr_study(list(a = list(b = 3)))))
+  # a nested settings key by its path (settings: a closed list; `params`
+  # one of it, its inner keys open)
+  expect_equal(.tpl_study_read("settings.params.b", NULL, sr_study(list(params = list(b = 3)))), 3)
+  expect_null(.tpl_study_read("settings.params.c", NULL, sr_study(list(params = list(b = 3)))))
 })
 
 test_that("the three forms: with a fallback, with none (unset), required (stops)", {
@@ -82,8 +83,8 @@ test_that("a reference to a verb's argument reads spec/defaults.yml only", {
   expect_identical(vapply(attr(sr_resolve("sr_verb", list(), s), "template")$args$cell, as.character, ""),
                    zero_cell)
   # a named-dots argument's own name as the last part
-  s2 <- sr_study(defaults = c("content:", "  - plan_cells:", "      continuous:",
-                              "        n: \"{N:.0f}\""))
+  s2 <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells:", "        continuous:",
+                              "          n: \"{N:.0f}\""))
   expect_identical(.tpl_study_read("plan_cells.continuous.n", NULL, s2), "{N:.0f}")
   expect_null(.tpl_study_read("plan_cells.continuous.x", NULL, s2))
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s2))
@@ -172,26 +173,28 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
 })
 
 test_that("the style helper: defaults.yml's styles: first, then the built-in sets", {
-  s <- sr_study(defaults = c("content:", "  - plan_cells: {categorical: x}",
-                             "styles:", "  compact:", "    content:",
+  s <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells: {categorical: x}",
+                             "  styles:", "    compact:",
                              "      - plan_paginate_rows: {max_rows: 40}"))
   # the study's own set
   l <- .tpl_style_set("compact", s)
   expect_identical(l$content[[1L]]$fn, "plan_paginate_rows")
   expect_identical(l$content[[1L]]$args$max_rows, 40L)
+  # (no page set of that name: the page step chooses nothing, the default set's page)
+  expect_identical(l$page, .tpl_style_set("tfl_standard", s)$page)
   # the built-in `tfl_standard`: a page and no content, whether or not the study has a set
   l0 <- .tpl_style_set("tfl_standard", s)
   expect_length(l0$content, 0L)
   expect_true(length(l0$page$header) > 0L)
   expect_identical(names(l0), c("data", "codelists", "content", "page"))
   # a built-in name always is the built-in: a study's set of that name does not replace it
-  s2 <- sr_study(defaults = c("styles:", "  standard:", "    content:",
+  s2 <- sr_study(defaults = c("content:", "  styles:", "    standard:",
                               "      - plan_paginate_rows: {max_rows: 12}"))
   expect_length(.tpl_style_set("tfl_standard", s2)$content, 0L)
   expect_identical(.tpl_style_set("stf_t02", s2)$content[[1L]]$fn, "plan_style")
   # no such set: the names that exist
-  expect_error(.tpl_style_set("nope", s), "no style \"nope\".*compact, tfl_standard")
-  expect_error(.tpl_style_set(c("a", "b"), s), "one style")
+  expect_error(.tpl_style_set("nope", s), "no set \"nope\".*compact, tfl_standard")
+  expect_error(.tpl_style_set(c("a", "b"), s), "one set")
   # no study: the built-in sets alone
   expect_length(.tpl_style_set("tfl_standard", NULL)$content, 0L)
 })
