@@ -38,13 +38,18 @@
 #' a percentage of subjects or more have, in any, every or the Total column;
 #' the other terms' rows dropped), `relevel_ard()` (an ARD's
 #' columns in their code lists' order, after an analysis that is not
-#' cards'), `save_ard()` (one report's rows into the
-#' study ARD, and what was built in `ard_status.csv`), `read_ard()` (one
-#' report's rows of the study ARD; none, or no study ARD, stops the program,
-#' naming the ARD program to run first), and what a figure
-#' reads an ARD with: `ard_value()` (one statistic, as text),
+#' cards'), `save_ard()` (one report's ARD into its own file,
+#' `output/ard/report/<id>.rds`, and what was built into its record,
+#' `<id>.csv`), `read_ard()` (one report's ARD from its file; none, or no
+#' rows, stops the program, naming the ARD program to run first),
+#' `collect_ard()` (the study ARD: the reports' files bound into
+#' `output/ard/ard.rds` and their records into `ard_status.csv`; a run calls
+#' it once, at its end), `report_ard_file()` (a report's file),
+#' `bign_values()` and `bign_drop()` (a table's BIGN rows: the column
+#' headings' N, apart from its rows), and what a figure reads an ARD with:
+#' `ard_value()` (one statistic, as text),
 #' `ard_stats()` (statistics as a data frame) and `ard_fingerprint()` (the
-#' fingerprint `ard_status.csv` recorded for a report).  Base R, cards,
+#' fingerprint a report's record holds).  Base R, cards,
 #' dplyr and rtfreporter's `round_num()` (the study's rounding,
 #' `options(rtfreporter.rounding)`): a study writes them once into a file
 #' of its own (tflplanner:

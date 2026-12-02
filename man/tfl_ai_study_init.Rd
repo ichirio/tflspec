@@ -33,12 +33,17 @@ files to \code{output/tfl}, the programs to \code{programs/tfl}, as tflplanner
 keeps them, so the folder opens there as a study),
 \code{spec/data.yml} (each ADaM file as a dataset, and an analysis set for
 each population flag of ADSL -- \code{SAFFL}, \code{FASFL}, \code{ITTFL}, \code{PPROTFL} ...
--- as \verb{<flag> == "Y"}) and \code{spec/defaults.yml} (the study's rounding,
-\code{sas}, forced on every report in its \verb{force:}; the page every report
+-- as \verb{<flag> == "Y"}), \code{spec/options.yml} (the study's rounding, \code{sas},
+which every report uses) and \code{spec/defaults.yml} (the page every report
 starts from: the running header and footer, and the cell of a count).
 Each report file then says \verb{extends: [defaults]} and only what differs.
 Check the analysis sets' ids and labels: the table prompt gives them to
 the AI.
+}
+\details{
+The study's \code{spec/options.yml} holds the rounding and the company's
+\verb{tokens:} (\code{COMPANY}, \code{STATUS}), copied from the package's sample standard;
+#1051 T1 moves it into the standard catalog.
 }
 \examples{
 d <- file.path(tempdir(), "study-init")

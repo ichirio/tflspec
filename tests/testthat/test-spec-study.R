@@ -68,7 +68,7 @@ test_that("!unset removes a key of the layers; extends: none uses no layer", {
   # a configuration line's place)
   expect_identical(names(r$page$header), as.character(1:6))
   expect_identical(r$page$header[["6"]]$center, "A body line")
-  expect_identical(names(r$page$tokens), c("COMPANY", "STATUS", "OUTPUT_POPULATION"))
+  expect_identical(names(r$page$tokens), c("STUDY_ID", "COMPANY", "STATUS", "OUTPUT_POPULATION"))
   expect_false(any(rapply(r$page, function(x) inherits(x, "tfl_unset"), how = "unlist")))
   o$extends <- "none"
   r0 <- tfl_resolve_output(o, s)
@@ -81,7 +81,7 @@ test_that("a pattern stops: spec/patterns/ and extends: patterns/<name> are old 
   d <- withr::local_tempdir()
   dir.create(file.path(d, "patterns"))
   dir.create(file.path(d, "outputs"))
-  writeLines(c("content:", "  - plan_stub: {name: row_label}"), file.path(d, "defaults.yml"))
+  writeLines(c("content:", "  defaults:", "    - plan_stub: {name: row_label}"), file.path(d, "defaults.yml"))
   write_study_yml(d, "tokens: {A: study}")
   # (an empty folder holds no old form: nothing to stop on)
   s <- tfl_read_study_spec(d)
@@ -164,10 +164,10 @@ test_that("the writers of study.yml stamp the current spec_version", {
 test_that("a named-dots verb (plan_cells) merges by key; another verb is replaced whole", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "outputs"))
-  writeLines(c("content:",
-               "  - plan_cells: {default: '{n} ({p}%)', continuous: {n: '{N}'}}",
-               "  - plan_blanks: {first: true, last: true}",
-               "  - plan_labels: {AGE: Age, SEX: Sex}"), file.path(d, "defaults.yml"))
+  writeLines(c("content:", "  defaults:",
+               "    - plan_cells: {default: '{n} ({p}%)', continuous: {n: '{N}'}}",
+               "    - plan_blanks: {first: true, last: true}",
+               "    - plan_labels: {AGE: Age, SEX: Sex}"), file.path(d, "defaults.yml"))
   writeLines(c("id: T-1", "kind: table", "content:",
                "  - table_plan: {cols: ARM}",
                "  - plan_cells: {continuous: {n: '{N}', Mean: '{mean}'}}",
@@ -190,7 +190,7 @@ test_that("a named-dots verb (plan_cells) merges by key; another verb is replace
 test_that("a report's content as R code (one !r) is read, written and wins whole", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "outputs"))
-  writeLines(c("content:", "  - plan_stub: {name: row_label}"), file.path(d, "defaults.yml"))
+  writeLines(c("content:", "  defaults:", "    - plan_stub: {name: row_label}"), file.path(d, "defaults.yml"))
   writeLines(c("id: T-1", "kind: table",
                "data: {source: code, code: !r 'data <- head(adsl)'}",
                "content: !r |", "  plan <- table_plan(data, cols = \"ARM\")"), file.path(d, "outputs", "T-1.yml"))

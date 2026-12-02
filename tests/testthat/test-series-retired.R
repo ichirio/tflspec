@@ -44,11 +44,6 @@ test_that("a study with no copy of a retired template: the stop names it retired
                "use tflspec_v1/tflspec_hierarchy instead", fixed = TRUE)
   expect_error(tfl_arg_defs(template = "tflspec_v1/listing"), "use tflspec_v1/tflspec_listing instead",
                fixed = TRUE)
-  # a copy asked for
-  expect_error(tfl_copy_templates(st, "tflspec_v1/lab_tox_shift"), "use tflspec_v1/tflspec_shift instead",
-               fixed = TRUE)
-  expect_error(tfl_copy_templates(st, "tflspec_v1/orr_subgroup"),
-               "no replacement yet; use tflspec_v1/tflspec_summary", fixed = TRUE)
   # (any other missing template: as before, no sentence)
   err <- tryCatch(tfl_template_resolve(sr_report("tflspec_v1/no_such"), study = st), error = conditionMessage)
   expect_match(err, "tfl_copy_templates(", fixed = TRUE)

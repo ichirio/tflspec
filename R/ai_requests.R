@@ -821,7 +821,7 @@ tfl_ai_collect_answers <- function(study_dir, requests = file.path("ai", "reques
   # check the count against the TOC (ai/manifest.csv)
   man <- .ai_manifest(out, listed)
   mf <- file.path(dirname(file.path(study_dir, requests)), "manifest.csv")
-  utils::write.csv(man, mf, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  .csv_write(man, mf, na = "")
   req <- unique(out$request)
   structure(list(reports = out, next_steps = nxt[req], next_kind = nk[req],
                  next_args = stats::setNames(na[req], req), assumptions = asm,

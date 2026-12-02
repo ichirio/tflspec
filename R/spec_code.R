@@ -745,7 +745,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the study's
 #'   `defaults.yml` content, with no table_plan() item.  The study's rounding
-#'   is no item: it is the study's force (`defaults.yml` `force:`), which the
+#'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
 #'   defaults left out -- what its spec file says itself (a value equal to
@@ -776,7 +776,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   } else {
     sp <- .ard_spec_scope(sp, output_id)
   }
-  # the study's rounding is its force (defaults.yml `force:`, canon 1.33),
+  # the study's rounding is options.yml's (`rounding:`),
   # not a content card of the defaults or of a table
   sp$study <- sp$study[0L]
   items <- .plan_content_items(sp, ard_spec, derived = FALSE)
@@ -1496,7 +1496,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 # rows, and BIGN's numbers go to rtfreporter apart, as
 # plan_col_header(values = list(n = )): rtfreporter reads neither
 # output_id nor analysis_id (the user's rule, 2026-11-21; rtfreporter#1103,
-# BIGN's rows among a shift table's made a page of their own).
+# BIGN's rows among a shift table's made a page of their own).  Which rows
+# are BIGN's, and their n, is the study helpers' rule (study_helpers.R:
+# bign_values(), bign_drop()), written once for the programs and tflspec.
+# BIGN's analysis_id, as tflspec's checks of a spec name it (the helpers,
+# base R run without tflspec, name the same id)
 .bign_id <- "BIGN"
 
 # Does the BIGN rule apply to the report?  Every table made from an ARD
@@ -1541,24 +1545,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   value
 }
 
-# BIGN's n of each group (the by variable's values, as the table's column
-# keys), one unnamed number for a BIGN with no by; NULL when the ARD has
-# none
-.bign_n <- function(ard) {
-  # (an ARD whose BIGN rows were taken out keeps them aside, .bign_drop():
-  # a second table of a report from the same ARD reads them there)
-  kept <- attr(ard, "tfl_bign", exact = TRUE)
-  if (!any(as.character(ard$analysis_id) %in% .bign_id) && is.data.frame(kept)) ard <- kept
-  if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
-  b <- ard[as.character(ard$analysis_id) %in% .bign_id &
-             as.character(ard$stat_name) %in% "n", , drop = FALSE]
-  if (!nrow(b)) return(NULL)
-  lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
-  nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
-  n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
-  if (all(!nzchar(nm))) unname(n[1L]) else n[nzchar(nm)]
-}
-
 # BIGN's variable: the table's column variable (the first of
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
@@ -1593,15 +1579,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   NULL
 }
 
-# n named by the labels (a value with no label keeps its own)
-.bign_relabel <- function(n, labels) {
-  labels <- unlist(labels)
-  if (is.null(n) || is.null(names(n)) || !is.character(labels) || is.null(names(labels))) return(n)
-  hit <- names(n) %in% names(labels)
-  names(n)[hit] <- unname(labels[names(n)[hit]])
-  n
-}
-
 # The Total column's heading when the content makes one: its plan_total()
 # items' label and direction, the last given of each (as the layers
 # merge them), the label "Total" when none gives it.  NULL when there is
@@ -1623,31 +1600,19 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   if (is.character(label) && length(label) == 1L && !is.na(label) && nzchar(label)) label else NULL
 }
 
-# The ARD without BIGN's rows
-.bign_drop <- function(ard) {
-  if (!"analysis_id" %in% names(ard)) return(ard)
-  is_b <- as.character(ard$analysis_id) %in% .bign_id
-  if (!any(is_b)) return(ard)
-  out <- ard[!is_b, , drop = FALSE]
-  # (kept aside: a report of several tables from one ARD takes the headings'
-  # N for each, its program dropping them from the ARD once, R/page_objects.R)
-  attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
-  out
-}
-
 # The same, as the program's lines on its ARD object `obj`: `bign`, the
 # header's values, when a heading reads it, then the ARD without BIGN's
-# rows
+# rows -- the study's helpers (study_helpers.R: bign_values(),
+# bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
   lab <- if (inherits(labels, "tfl_r")) as.character(labels)
          else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
-  .drop_attached_ns(c(
-    "# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- tflspec::tfl_bign_values(%s%s%s)", obj,
+  c("# BIGN: the column headings' N, apart from the table's rows",
+    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", encodeString(total, quote = "\""))),
-    sprintf("%s <- tflspec::tfl_bign_drop(%s)", obj, obj),
-    ""))
+    sprintf("%s <- bign_drop(%s)", obj, obj),
+    "")
 }
 
 #' BIGN: the column headings' N, apart from the table's rows
@@ -1656,9 +1621,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' `BIGN` analysis (`analysis_id == "BIGN"`): they are the column
 #' headings' N, not the table's cells.  tflspec takes them out before the
 #' table is made and gives their numbers to rtfreporter apart, as
-#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.  The
-#' program of a table made from an ARD calls these two, and so does
-#' [tfl_content_run()].
+#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.
+#' [tfl_content_run()] calls these two.  They are the study helpers
+#' `bign_values()` and `bign_drop()` ([tfl_helpers_code()]): the program of
+#' a table made from an ARD calls those, so it runs without tflspec, and
+#' the rule is written once.
 #'
 #' @param ard An ARD (a data frame with `analysis_id`, `stat_name` and
 #'   `stat`).  Without those columns, or with no BIGN row, nothing is
@@ -1682,19 +1649,12 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' nrow(tfl_bign_drop(ard))
 #' @export
 tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  n <- .bign_n(ard)
-  if (is.null(n)) return(NULL)
-  n <- .bign_relabel(n, labels)
-  if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
-      !is.null(names(n)) && !total %in% names(n)) {
-    n <- c(n, stats::setNames(sum(n), total))
-  }
-  list(n = n)
+  .helpers_env()$bign_values(ard, labels = labels, total = total)
 }
 
 #' @rdname tfl_bign_values
 #' @export
-tfl_bign_drop <- function(ard) .bign_drop(ard)
+tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 
 
 #' Make a report's content, from its spec file, without its code
@@ -2558,7 +2518,7 @@ tfl_report_setup_code <- function(spec) {
       b <- .ard_spec_band(one, sheet)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
-      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .ard_spec_rtf_tokens)
+      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .rtf_own_tokens())
       nm <- .setup_band_object(sheet, cfg)
       call <- .spec_call(paste0("rtf_", sheet), b, drop_empty_rows = if (length(own)) TRUE)
       out <- c(out, paste(nm, "<-", .spec_call_code(call, 0L, lead = nchar(nm) + 4L)))
@@ -2575,6 +2535,14 @@ tfl_report_setup_code <- function(spec) {
 #' own tokens it says (`OUTPUT_LABEL` "Table 14.1.1" ...) -- as
 #' [tfl_report_code()] gives them to `rtf_document(tokens = )`: for a
 #' preview of the page.
+#'
+#' For a YAML report with its `study`, the set is the full resolved one: the
+#' study's `tokens:` over options.yml's, and the study's fields as the tokens
+#' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
+#' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
+#' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
+#' fields (`spec_version`, `created`, `updated`) are not study facts and are
+#' not marked.  A `tokens:` name of study.yml that equals one of these stops.
 #'
 #' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
 #'   report, or the path(s) to read it from; or a report of the YAML spec

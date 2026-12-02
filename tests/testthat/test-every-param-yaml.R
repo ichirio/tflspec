@@ -19,7 +19,7 @@ ep_reports <- list(
                 "  data:", "    subgroup_vars: [SEX]",
                 "  analysis:", "    by: TRT01A",
                 "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
-  km_cards = c("kind: figure", "template:", "  name: tflspec_v1/km_cards",
+  km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
                "  data:", "    by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
                 "  analysis:", "    by: TRT01A"),
@@ -43,7 +43,8 @@ ep_reports <- list(
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
   tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
-  tflspec_listing_summary.analysis_ids = list(list("analysis", "param_var", "PARCAT1"))
+  tflspec_listing_summary.analysis_ids = list(list("analysis", "param_var", "PARCAT1")),
+  km_1.legend_inside = list(list("content", "legend_position", "inside"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -88,9 +89,9 @@ ep_study <- function(root) {
     writeLines(c(paste0("id: X-", nm), paste0("label: ", nm), txt),
                file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")))
   }
-  invisible(suppressMessages(tfl_copy_templates(d, paste0("tflspec_v1/", names(ep_reports)))))
+  invisible(suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(ep_reports)))))
   # (the study's efficacy set: its data has ITT, no FAS)
-  invisible(suppressMessages(tfl_series_values_set(d, "tflspec_v1", list(population_efficacy = "ITT"))))
+  invisible(suppressMessages(set_series_values(d, "tflspec_v1", list(population_efficacy = "ITT"))))
   d
 }
 

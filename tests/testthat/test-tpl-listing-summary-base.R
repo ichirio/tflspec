@@ -34,8 +34,8 @@ lsb_study <- function(d) {
   tfl_ai_study_init(d, adam = "adam", study_id = "LSB-1")
   file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
             file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
-  # (a report reads the study's copy of its template)
-  invisible(suppressMessages(tfl_copy_templates(d, "tflspec_v1/tflspec_listing_summary")))
+  # (a report reads the study's copy of its template: helper-series-copy.R)
+  invisible(copy_series_templates(d, "tflspec_v1/tflspec_listing_summary"))
   d
 }
 

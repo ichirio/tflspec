@@ -4,7 +4,6 @@
 runner_manifest <- function() {
   list(
     root = "runs",
-    ard = "output/ard/ard.rds",
     study = "S-1",
     spec = "spec",
     programs = list(
@@ -47,9 +46,10 @@ test_that("tfl_runner_code(): the head, then the runner's lines", {
   head_lines <- code[seq_len(n)]
   expect_match(head_lines[[1L]], "^# ---- the study's programs")
   expect_identical(head_lines[[2L]], ".batch_root <- \"runs\"")
-  expect_identical(head_lines[[3L]], ".batch_ard  <- \"output/ard/ard.rds\"")
-  expect_identical(head_lines[[4L]], ".batch_study <- \"S-1\"")
-  expect_identical(head_lines[[5L]], ".batch_spec <- \"spec\"")
+  expect_identical(head_lines[[3L]], ".batch_study <- \"S-1\"")
+  expect_identical(head_lines[[4L]], ".batch_spec <- \"spec\"")
+  # (the study ARD's place is fixed: no field names it)
+  expect_false(any(startsWith(head_lines, ".batch_ard ")))
   expect_identical(head_lines[[n]], "")
   for (nm in c("programs", "ard_outputs", "report_ids", "needs", "unresolved", "sets",
                "outputs", "support", "data", "data_vars", "data_dirs", "sources",
@@ -158,11 +158,14 @@ test_that("tfl_runner_code(): a missing field stops, naming it", {
   expect_error(tfl_runner_code("runs"), "named list")
   expect_error(tfl_runner_code(c(runner_manifest(), list(extra = 1))),
                "manifest[$]extra`")
+  # the retired `ard` (the study ARD's file) is not a field any more
+  expect_error(tfl_runner_code(c(runner_manifest(), list(ard = "output/ard/ard.rds"))),
+               "manifest[$]ard` is not a field of the manifest")
 })
 
 test_that("tfl_runner_code(): a field of the wrong type stops, naming it", {
   wrong <- list(
-    root = 1, ard = c("a", "b"), study = character(), spec = NA_character_, programs = list(ard = "a"),
+    root = 1, study = character(), spec = NA_character_, programs = list(ard = "a"),
     ard_outputs = c("T-1"), report_ids = list("T-1"), needs = "T-1",
     unresolved = c("x"),
     sets = list("T-1"), outputs = c(a = "b"), support = list(ard = "a"),

@@ -35,7 +35,7 @@
 #'   * `"settings.<name>"`: `study.yml`'s `settings: <name>:`
 #'     (`"settings.sd_missing"`);
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
-#'     `spec/defaults.yml`'s `content:` (`"plan_cells.continuous"`; a
+#'     `spec/defaults.yml`'s `content: defaults:` (`"plan_cells.continuous"`; a
 #'     named-dots argument's own name as the last part); for a template
 #'     whose set holds its `extends` ([tfl_template()]), of the layers the
 #'     report's `extends` and style lay, nearest first, when its content

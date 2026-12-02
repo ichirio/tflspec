@@ -415,10 +415,9 @@
 
 .fig_gg_args <- function() {
   if (is.null(.fig_registry$gg_args)) {
-    .fig_registry$gg_args <- utils::read.csv(
+    .fig_registry$gg_args <- .csv_read(
       system.file("fig", "gg_args.csv", package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", colClasses = "character",
-      encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "", colClasses = "character")
   }
   .fig_registry$gg_args
 }

@@ -13,7 +13,7 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
   write_study_yml(d, study %||% c("study_id: MIN-1", "title: minimal", "settings:",
                           "  output_path: output/tfl", "  program_dir: programs/tfl",
                           "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"))
-  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "content: []"
+  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "content: {defaults: []}"
   for (nm in names(files)) {
     f <- file.path(d, "spec", nm)
     dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
@@ -45,7 +45,7 @@ test_that("the sheets' notes are written to _not_converted.yml, and counted in o
                                          "    - {dataset: ADSL, variable: SEX, codelist: CL.SEX}",
                                          "  codelists:",
                                          "    - {codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1}",
-                                         "content: []"),
+                                         "content: {defaults: []}"),
                       "outputs/T-1.yml" = rts_table()))
   x <- rts_trip(d)
   expect_gt(nrow(x$sh$not_converted), 0L)
@@ -120,7 +120,7 @@ test_that("what a figure of items has no place for is named in the notes, by rep
 test_that("defaults.yml options: and a built-in style: are named in the notes; a study's own style: is kept", {
   d <- rts_study(list(
     "defaults.yml" = c("options:", "  rtfreporter.png_device: ragg", "styles:", "  compact:",
-                       "    page: {rtf_style: {font_size_half_points: 16}}", "content: []"),
+                       "    page: {rtf_style: {font_size_half_points: 16}}", "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table("T-1", "defaults", "style: compact"),
     "outputs/T-2.yml" = rts_table("T-2", "defaults", "style: tfl_small")))
   x <- rts_trip(d)
@@ -255,7 +255,7 @@ rts_flat_study <- function(env = parent.frame()) {
                        "      titles:", "        1: {center: T, row_height_twips: 400}",
                        "      footnotes:", "        1: {left: N, row_height_twips: 200}",
                        "      rtf_document:", "        watermark: {fn: rtf_watermark, args: {text: DRAFT, angle: 30.0}}",
-                       "content: []"),
+                       "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table(),
     "outputs/T-2.yml" = c(rts_table("T-2")[1:5], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
                           rts_table("T-2")[-(1:5)])),

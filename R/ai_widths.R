@@ -179,7 +179,7 @@
 .ai_widths_read <- function(dir) {
   f <- .ai_widths_file(dir)
   if (!file.exists(f)) return(list())
-  tryCatch(yaml::read_yaml(f), error = function(e) list()) %||% list()
+  tryCatch(.yaml_read(f), error = function(e) list()) %||% list()
 }
 
 .ai_widths_remember <- function(dir, id, w, print = NULL) {

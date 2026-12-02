@@ -26,8 +26,8 @@ dataset's records under the part's object name (\code{adpc}).  This writes the
 code that makes each of them, as the report's program has it before the
 content's code (\code{\link[=tfl_content_code]{tfl_content_code()}}): a dataset's records as a listing's
 data part (\code{\link[=tfl_listing_code]{tfl_listing_code()}} \code{part = "data"}: read, the analysis
-set's subjects, the condition), the ARD as the study ARD's rows of the
-report.  A statement two objects share (a dataset read once) is written
+set's subjects, the condition), the ARD as the report's own file
+(\code{read_ard()}).  A statement two objects share (a dataset read once) is written
 once, with the first.
 }
 \examples{

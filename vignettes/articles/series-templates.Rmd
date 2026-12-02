@@ -88,28 +88,35 @@ outputs <- file.path(study, "spec", "outputs")
 ```
 
 A study reads its own copy of a series and of each template its reports
-use, never the series's folder. `tfl_copy_templates()` copies them,
-whole, into `spec/series/tflspec_v1/`, and writes there which file came
-from where, when, and its md5 (`copied.yml`):
+use, never the series's folder. Making the copy is tflplanner's work
+(`tflplanner::tfl_copy_templates()` copies them, whole, into
+`spec/series/tflspec_v1/`, and records which file came from where);
+tflspec reads only the layout of the copy. Here a short helper makes
+the same layout, so the examples run without tflplanner:
 
 ```{r}
-copied <- tfl_copy_templates(study, c("tflspec_v1/tflspec_summary",
-                                      "tflspec_v1/tflspec_hierarchy"))
-copied[, c("template", "status")]
+copy_series <- function(study, series, templates = NULL) {
+  from <- tfl_series_dir(series)
+  to <- file.path(study, "spec", "series", series)
+  dir.create(file.path(to, "templates"), recursive = TRUE, showWarnings = FALSE)
+  file.copy(file.path(from, "series.yml"), file.path(to, "series.yml"), overwrite = TRUE)
+  files <- if (is.null(templates)) list.files(file.path(from, "templates"), "[.]yml$") else
+    paste0(templates, ".yml")
+  file.copy(file.path(from, "templates", files), file.path(to, "templates", files),
+            overwrite = TRUE)
+  invisible(sub("[.]yml$", "", files))
+}
+
+copy_series(study, "tflspec_v1", c("tflspec_summary", "tflspec_hierarchy"))
 ```
 
-With no templates named, it copies every template the study's report
-SPECs name that it has not copied yet. A study that needs a template of
-its own copies one under a new name (`as = "summary_wide"`), then edits
-the copy.
-
-A study can also take a whole series at once: `series = "tflspec_v1"`
-copies its `series.yml` and every template in it, and keeps the files the
-study has already (`"present"`).
+A study can also take a whole series at once, `series.yml` and every
+template in it (tflplanner's `series =` argument; here, no template
+named):
 
 ```{r}
-whole <- tfl_copy_templates(study, series = "tflspec_v1")
-table(whole$status)
+whole <- copy_series(study, "tflspec_v1")
+length(whole)
 ```
 
 One helper does the same steps for each report. It fills the template in
@@ -408,13 +415,15 @@ the study's fallback.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the
-file, or let `tfl_series_values_set()` write the values (the rest of the
-file stays as it is):
+file, or let tflplanner's `tfl_series_values_set()` write the values (the
+rest of the file stays as it is). Here the one line is changed by hand:
 
 ```{r}
-tfl_series_values_set(study, "tflspec_v1",
-                      list(any_row_label = "Subjects with at least one TEAE"))
 f <- file.path(study, "spec", "series", "tflspec_v1", "series.yml")
+lines <- readLines(f, encoding = "UTF-8")
+at <- grep("^  any_row_label:", lines)[[1L]]
+lines[at] <- "  any_row_label: \"Subjects with at least one TEAE\""
+writeLines(lines, f)
 yaml::read_yaml(f)$values$any_row_label
 ```
 

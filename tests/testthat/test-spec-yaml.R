@@ -80,7 +80,7 @@ test_that("a key the reader does not know stops, naming the close one", {
 
 test_that("the defaults file reads with the same reader's pieces: a nested call", {
   y <- yaml::read_yaml(yml_fixture("defaults.yml"), handlers = tflspec:::.yaml_handlers())
-  items <- lapply(y$content, tflspec:::.item_from_list)
+  items <- lapply(y$content$defaults, tflspec:::.item_from_list)
   st <- items[[which(vapply(items, `[[`, "", "fn") == "plan_style")]]
   expect_identical(st$fn, "plan_style")
   expect_s3_class(st$args$border_header, "tfl_call")
