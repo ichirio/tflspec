@@ -140,6 +140,12 @@ source("programs/study_helpers.R", local = environment())
 options(rtfreporter.font = "Arial", rtfreporter.font_size_half_points = 18)
 options(
   rtfreporter.tokens = list(
+    STUDY_ID = "XMP-204",
+    STUDY_TITLE = "A fictional study of Examplumab in moderate plaque",
+    STUDY_SHORT_TITLE = "XMP-204 plaque study",
+    STUDY_COMPOUND = "Examplumab",
+    STUDY_PHASE = "3",
+    STUDY_DESCRIPTION = "A fictional two-arm study (Examplumab vs Placebo) for the golden test of the setup programs; no real data.",
     COMPANY = "Example Pharma",
     STATUS = "FINAL",
     ANALYSIS_TYPE = "Week 16 Analysis"

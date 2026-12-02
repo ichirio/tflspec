@@ -403,6 +403,9 @@ print.tfl_ai_adam <- function(x, ...) {
 #' @param study_id,title The study's id and title.
 #' @param overwrite Write over files already there?
 #' @return The paths written, invisibly.
+#' @details The study's `spec/options.yml` holds the rounding and the company's
+#'   `tokens:` (`COMPANY`, `STATUS`), copied from the package's sample standard;
+#'   #1051 T1 moves it into the standard catalog.
 #' @examples
 #' d <- file.path(tempdir(), "study-init")
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
@@ -455,8 +458,8 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
       list(list(id = "ALL", dataset = "ADSL", label = "All subjects (every subject of ADSL)"))))
   .ai_write_text(.ai_yaml_text(study), paths[1L])
   .ai_write_text(.ai_yaml_text(data), paths[2L])
-  .ai_write_text(.ai_defaults_yml(study_id), paths[3L])
-  .ai_write_text(.rounding_lines("sas"), paths[4L])
+  .ai_write_text(.ai_defaults_yml(), paths[3L])
+  .ai_write_text(c(.rounding_lines("sas"), .ai_standard_token_lines()), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 
@@ -489,7 +492,18 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   data.frame(id = unname(id), flag = fl, label = unname(label), stringsAsFactors = FALSE)
 }
 
-.ai_defaults_yml <- function(study_id) {
+# The tokens of the package's sample standard (inst/extdata/standard/options.yml),
+# as the new study's options.yml writes them: the values are the file's
+# (#1051 T1 moves the standard into the standard catalog)
+.ai_standard_token_lines <- function() {
+  f <- system.file("extdata", "standard", "options.yml", package = "tflspec")
+  tk <- if (nzchar(f)) .yaml_read(f)$tokens
+  if (!length(tk)) return(character())
+  c("# the company's tokens: the sample standard's (the header says {COMPANY}, {STATUS})",
+    .ai_yaml_text(list(tokens = tk)))
+}
+
+.ai_defaults_yml <- function() {
   c("# What every report starts from, step by step (each step's defaults:); a",
     "# report file says only what differs (extends: [defaults]).",
     "content:",
@@ -504,7 +518,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
     "  standard:",
     "    page:",
     "      header:",
-    sprintf("        '1': {left: \"%s\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}", study_id),
+    "        '1': {left: \"{STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
     "      footer:",
     "        last:",
     "          '1': {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")

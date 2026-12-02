@@ -68,7 +68,7 @@ test_that("!unset removes a key of the layers; extends: none uses no layer", {
   # a configuration line's place)
   expect_identical(names(r$page$header), as.character(1:6))
   expect_identical(r$page$header[["6"]]$center, "A body line")
-  expect_identical(names(r$page$tokens), c("COMPANY", "STATUS", "OUTPUT_POPULATION"))
+  expect_identical(names(r$page$tokens), c("STUDY_ID", "COMPANY", "STATUS", "OUTPUT_POPULATION"))
   expect_false(any(rapply(r$page, function(x) inherits(x, "tfl_unset"), how = "unlist")))
   o$extends <- "none"
   r0 <- tfl_resolve_output(o, s)

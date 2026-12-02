@@ -29,6 +29,12 @@
   pg <- output$page %||% list()
   id <- output$id %||% NA_character_
   kind <- output$kind %||% "table"
+  # (a token with no value stops, as tfl_check_spec() says it; a report
+  # that was not resolved has not got its study's tokens to say)
+  if (isTRUE(attr(output, "resolved"))) {
+    miss <- .page_missing_tokens(pg, .report_page_value_cols(output))
+    if (nrow(miss)) stop(paste(.page_missing_text(miss, id), collapse = "\n"), call. = FALSE)
+  }
   tokens <- .page_tokens(pg, id, kind, .page_own_tokens(output, study))
   args_of <- function(fn) .page_args(pg[[fn]])
   doc_a <- args_of("rtf_document")
@@ -411,6 +417,63 @@
   }
   if (!length(out)) return(NULL)
   out
+}
+
+# The tokens a resolved page's bands say that have no value: one row a token
+# and line -- `token`, `band`, `line`.  A token is `{NAME}` in a line of the
+# page's header, footer, titles or footnotes with NAME upper case (a letter,
+# then letters, digits or _): the cells of a table (`{N}`, `{mean}`, `{n}`
+# of plan_cells and a column header) are not in these bands, and rtfreporter's
+# own tokens (`{PAGE}`, `{PROGRAM}` ... .ard_spec_rtf_tokens; `{DATETIME:fmt}`
+# has a `:`) and the report's own (OUTPUT_*, .ard_spec_output_tokens) are
+# values, and so are `extra`, the columns the report pages on (rtfreporter
+# fills `{<column>}` with each page's value: .report_page_value_cols()).
+# `''` is a value.
+.page_missing_tokens <- function(pg, extra = character()) {
+  have <- c(names(.page_args(pg$tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
+  rx <- "(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})"
+  out <- list()
+  for (band in c("header", "footer", "titles", "footnotes")) {
+    m <- .page_args(pg[[band]])
+    for (ln in names(m)) {
+      txt <- as.character(unlist(.page_args(m[[ln]])))
+      txt <- txt[!is.na(txt)]
+      tok <- unique(unlist(regmatches(txt, gregexpr(rx, txt, perl = TRUE))))
+      for (t in setdiff(tok, have)) out[[length(out) + 1L]] <- data.frame(
+        token = t, band = band, line = ln, stringsAsFactors = FALSE)
+    }
+  }
+  if (!length(out)) return(data.frame(token = character(), band = character(),
+                                      line = character(), stringsAsFactors = FALSE))
+  do.call(rbind, out)
+}
+
+# The columns a resolved report pages on: rtfreporter fills `{<column>}` of a
+# title, footnote, header or footer with the page's value of each (the "Page
+# values" of rtf_tables()).  They are the values of the content's arguments
+# whose schema entry says `page_value: true` (plan_paginate_group's `col`,
+# plan_paginate_rows's `page_by`, inst/spec/schema.yml): the rule is in the
+# definitions, not here.
+.report_page_value_cols <- function(output) {
+  cols <- character()
+  walk <- function(items) {
+    if (inherits(items, "tfl_r") || !is.list(items)) return(items)
+    for (it in items) {
+      fn <- .schema_fn_name(as.character(it$fn %||% ""))
+      for (a in .schema_page_value_args(fn)) cols <<- c(cols, as.character(unlist(it$args[[a]])))
+    }
+    items
+  }
+  .cards_apply(output$content, output$kind, walk)
+  unique(cols[!is.na(cols) & nzchar(cols)])
+}
+
+# What to say of a token with no value (a row of .page_missing_tokens()), one
+# line each; `id`, the report, when the line names it
+.page_missing_text <- function(miss, id = NULL) {
+  sprintf("{%s} has no value (%s line %s%s): give it under `tokens:` in study.yml or options.yml, or in the report's `page: tokens:` (`''` prints empty)",
+          miss$token, miss$band, miss$line,
+          if (is.null(id)) "" else paste0(" of report ", id))
 }
 
 # A band's lines in their order, each c(l =, c =, r =) as rtf_header() and

@@ -31,9 +31,7 @@
     data.frame(part = p, key = keys, kinds = kinds, field = field, stringsAsFactors = FALSE)
   }
   rbind(
-    part("study", c("spec_version", "study_id", "title", "short_title", "compound", "phase",
-                    "description", "settings", "setup", "tokens", "ai", "packages", "keys",
-                    "created", "updated", "tflplanner")),
+    # (the "study" part is inst/spec/study_fields.yml: .spec_keys_all())
     part("settings", c("output_path", "program_dir", "program", "file", "style", "adam_levels",
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
                        "formats", "format_sets", "params")),
@@ -61,6 +59,14 @@
     # company's tokens; `options:` joins when the look options move into the style
     part("options", c("rounding", "tokens")))
 })
+
+# The keys of every part: study.yml's top level from the field definitions
+# (inst/spec/study_fields.yml, tfl_study_fields()), the rest as above
+.spec_keys_all <- function() {
+  s <- .study_fields_table()
+  study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, stringsAsFactors = FALSE)
+  rbind(study, .spec_keys)
+}
 
 # The steps of spec/defaults.yml, in the order a file has them: each a
 # block of the study's default (`defaults`) and, the data and content
@@ -90,7 +96,8 @@
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
 # study's templates add (`settings`: .settings_declared())
 .spec_keys_of <- function(part, kind = NULL, more = character()) {
-  k <- .spec_keys[.spec_keys$part == part, , drop = FALSE]
+  all <- .spec_keys_all()
+  k <- all[all$part == part, , drop = FALSE]
   if (identical(part, "report") && !is.null(kind)) k <- k[!nzchar(k$kinds) | k$kinds == kind, , drop = FALSE]
   unique(c(k$key, more))
 }
@@ -158,7 +165,8 @@
       return(.spec_keys_rows(file, paste0(pre, k), "old_form", .old_form_text(old[1L], o$instead),
                              form = old[1L], more = o$more, takes = takes))
     }
-    all_kinds <- .spec_keys[.spec_keys$part == part & .spec_keys$key == k, , drop = FALSE]
+    sk <- .spec_keys_all()
+    all_kinds <- sk[sk$part == part & sk$key == k, , drop = FALSE]
     if (nrow(all_kinds)) {
       return(.spec_keys_rows(file, paste0(pre, k), "kind",
                              sprintf("a key of a %s report, not of a %s one; remove it.",
@@ -307,7 +315,22 @@
   for (k in c("ai", "keys")) {
     if (.is_map(study[[k]])) p <- rbind(p, .spec_keys_find(study[[k]], k, file, k, dir = dir))
   }
-  p
+  rbind(p, .study_token_shadows(study, file))
+}
+
+# The `tokens:` names of study.yml that equal a STUDY_* token the study's
+# own fields make: a problem row each (a field is its token; no alias)
+.study_token_shadows <- function(study, file = "study.yml") {
+  tk <- study[["tokens"]]
+  if (!.is_map(tk)) return(.spec_keys_rows())
+  fld <- .study_field_tokens(study)
+  hit <- intersect(names(tk), names(fld))
+  if (!length(hit)) return(.spec_keys_rows())
+  f <- .study_fields_table()
+  field <- vapply(hit, function(n) f$key[which(f$token_name == n)[1L]], "")
+  .spec_keys_rows(file, paste0("tokens: ", hit), "value",
+                  sprintf("study.yml tokens: %s shadows the study's %s; remove it (the field is the token)",
+                          hit, field))
 }
 
 # `study` (study.yml read as a list) without the keys of the problems `p`

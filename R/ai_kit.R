@@ -420,7 +420,7 @@
         "  standard:                    # complete: the whole page",
         "    page:",
         "      header:                  # the running header: the set's first lines",
-        "        '1': {left: XYZ-001, right: 'Page {PAGE} of {TOTAL_PAGES}'}",
+        "        '1': {left: '{STUDY_ID}', right: 'Page {PAGE} of {TOTAL_PAGES}'}",
         "      footer:",
         "        last:                  # its last lines, under the report's own",
         "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}",

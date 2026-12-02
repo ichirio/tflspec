@@ -299,7 +299,7 @@ tfl_study_setup_code <- function(study) {
       b <- .page_band(cpg, band, NULL)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
-      own <- setdiff(.page_used_tokens(cpg[band]), .ard_spec_rtf_tokens)
+      own <- setdiff(.page_used_tokens(cpg[band]), .rtf_own_tokens())
       obj <- .setup_band_object(band, nm)
       # (its look as the configuration says it: page.rtf_header / rtf_footer)
       style <- .band_style(cpg, band)

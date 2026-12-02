@@ -44,8 +44,12 @@
 }
 
 # the study's fields study_setup.R defines (study_id, study_title ...)
-.setup_study_fields <- c("study_id", "title", "short_title", "compound", "phase",
-                         "description")
+# (the fields marked `token: true` in inst/spec/study_fields.yml: the same set as
+# the STUDY_* tokens)
+.setup_study_fields <- function() {
+  s <- .study_fields_table()
+  s$key[s$token]
+}
 
 # the layout's folders of the input data: read from the data root
 .setup_data_keys <- c("adam", "sdtm", "other")
@@ -396,7 +400,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   }
   nm <- function(x) formatC(x, width = -max(nchar(x)))
   paths <- paste0("path_", names(layout))
-  ids <- paste0("study_", sub("^study_", "", .setup_study_fields))
+  ids <- paste0("study_", sub("^study_", "", .setup_study_fields()))
   rnd <- if (is.null(study)) character() else tfl_study_setup_code(study)
   c("# ---- the study: its folders, relative to the study folder (the programs",
     "#      run from it), and what it is (study.yml)",
@@ -409,7 +413,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
       sprintf("file.path(.tfl_data_root, %s)", vapply(layout, val, "")),
       vapply(layout, val, ""))),
     "",
-    paste(nm(ids), "<-", vapply(.setup_study_fields, function(k) val(meta[[k]]), "")),
+    paste(nm(ids), "<-", vapply(.setup_study_fields(), function(k) val(meta[[k]]), "")),
     "",
     if (length(rnd)) c(rnd, ""),
     "# the functions the programs call (tflplanner writes them); where this file",
