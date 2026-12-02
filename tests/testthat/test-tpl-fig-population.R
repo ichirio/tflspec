@@ -1,6 +1,6 @@
 # A2-2 (canon 11-15): a figure's subjects are its report's analysis set,
 # written on its data as `population:`.  forest_hr and km_simple take it as
-# the argument `population` (as km_cards and the table templates), its
+# the argument `population` (as km_1 and the table templates), its
 # default the series' efficacy set; the report's own set -- its data map
 # `data: {population: SAF}`, `common:` until it goes, or a data row of the
 # subjects' id -- goes over it.  Fictional data only.
