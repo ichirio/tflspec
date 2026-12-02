@@ -188,8 +188,15 @@ reference:
       - tfl_code_refs
       - tfl_write_study_part
       - tfl_study_rounding
+      - tfl_study_fields
+      - tfl_study_value
+      - tfl_output_extends
       - tfl_item_code
       - tfl_schema
+      - tfl_fn_defs
+      - tfl_object_defs
+      - tfl_arg_defs
+      - tfl_choice_sources
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
@@ -239,6 +246,8 @@ reference:
       - tfl_templates
       - tfl_template_expand
       - tfl_template_to_spec
+      - tfl_template_resolve
+      - tfl_template_routes
       - tpl_demog
       - tpl_summary
       - tpl_ae_pt_freq
