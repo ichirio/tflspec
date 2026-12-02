@@ -236,7 +236,7 @@ plan_paginate_group:
   label: {en: "A page per group", ja: "群ごとに 1 ページ"}
   tier: other
   args:
-    col: {main: true, label: {en: "Column", ja: "列"}, help: "The column whose value starts a new page, a page a value however long. Blank: the outermost row key. e.g. \"PARAM\"", type: column, choices: columns}
+    col: {main: true, page_value: true, label: {en: "Column", ja: "列"}, help: "The column whose value starts a new page, a page a value however long. Blank: the outermost row key. e.g. \"PARAM\"", type: column, choices: columns}
     keep: {main: true, label: {en: "Keep the column", ja: "列を残す"}, help: "FALSE: the page column is not printed (each page's name says its value). Blank (TRUE): it is printed. e.g. FALSE", type: logical, default: true}
     heading: {main: true, label: {en: "Heading", ja: "見出し"}, help: "Each page's name as a template, {value} the page's value and {n} its subjects. Blank: the value. e.g. Parameter: {value}", type: string}
     heading_at: {label: {en: "Where the heading prints", ja: "見出しを出す場所"}, help: "Where a page's name (its heading) prints: \"section\" the section header, \"title\" under the titles, \"none\" nowhere. Blank: the report's. e.g. \"title\"", type: "enum[section|title|none]"}
@@ -289,7 +289,7 @@ plan_paginate_rows:
     break_before: {label: {en: "Break before rows", ja: "この行の前で改ページ"}, help: "The row numbers a page starts at, for the split rule \"rows\". Used for breaks by hand. e.g. c(20, 40): pages 1-19, 20-39, 40-", type: "list<integer>"}
     min_group_rows: {label: {en: "Fewest rows of a group on a page", ja: "1 ページに残すグループの最少行数"}, help: "The fewest rows of a group a page may end with: a group with fewer moves whole to the next page, so its heading is not left alone at the foot. Blank: 2; 0 turns it off. e.g. 3", type: integer}
     cont_label: {label: {en: "Continued label", ja: "続きのマーク"}, help: "The text after a group's heading on the pages it continues onto. Blank: \" (Cont.)\". e.g. \" (continued)\"", type: string}
-    page_by: {main: true, label: {en: "Page by", ja: "ページを分ける変数"}, help: "The columns whose value starts a new page first, each page named after it; the most rows a page applies within each. e.g. \"PARAM\"", type: "list<column>", choices: columns}
+    page_by: {main: true, page_value: true, label: {en: "Page by", ja: "ページを分ける変数"}, help: "The columns whose value starts a new page first, each page named after it; the most rows a page applies within each. e.g. \"PARAM\"", type: "list<column>", choices: columns}
     heading: {label: {en: "Heading", ja: "見出し"}, help: "With page by one column: each page's name as a template, {value} the page's value and {n} its subjects. e.g. Treatment: {value} (N={n})", type: string}
     heading_at: {label: {en: "Where the heading prints", ja: "見出しを出す場所"}, help: "Where a page's name (its heading) prints: \"section\" the section header, \"title\" under the titles, \"none\" nowhere. Blank: the report's. e.g. \"title\"", type: "enum[section|title|none]"}
     na_label: {label: {en: "Blank value's text", ja: "空欄の値の文字"}, help: "With page by: the text a blank or missing page value prints as, in the page's heading ({value}) and its name. Blank: nothing, so \"Severity: {value}\" prints \"Severity: \". e.g. \"(Missing)\"", type: string}

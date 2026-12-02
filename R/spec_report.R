@@ -450,19 +450,17 @@
 
 # The columns a resolved report pages on: rtfreporter fills `{<column>}` of a
 # title, footnote, header or footer with the page's value of each (the "Page
-# values" of rtf_tables()).  They are named by the content's plan_paginate_group
-# (`col`) and plan_paginate_rows (`page_by`, a listing's by columns too; a
-# `split = "by_value"` splits on the group column).  One place: a later route
-# is added here.
+# values" of rtf_tables()).  They are the values of the content's arguments
+# whose schema entry says `page_value: true` (plan_paginate_group's `col`,
+# plan_paginate_rows's `page_by`, inst/spec/schema.yml): the rule is in the
+# definitions, not here.
 .report_page_value_cols <- function(output) {
   cols <- character()
   walk <- function(items) {
     if (inherits(items, "tfl_r") || !is.list(items)) return(items)
     for (it in items) {
       fn <- .schema_fn_name(as.character(it$fn %||% ""))
-      a <- it$args
-      if (identical(fn, "plan_paginate_group")) cols <<- c(cols, as.character(unlist(a$col)))
-      if (identical(fn, "plan_paginate_rows")) cols <<- c(cols, as.character(unlist(a$page_by)))
+      for (a in .schema_page_value_args(fn)) cols <<- c(cols, as.character(unlist(it$args[[a]])))
     }
     items
   }

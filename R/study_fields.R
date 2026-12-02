@@ -39,7 +39,7 @@ tfl_study_fields <- function() {
   if (!is.null(.study_fields_cache$table)) return(.study_fields_cache$table)
   f <- system.file("spec", "study_fields.yml", package = "tflspec")
   if (!nzchar(f)) stop("tflspec: inst/spec/study_fields.yml is missing.", call. = FALSE)
-  y <- yaml::read_yaml(f, readLines.warn = FALSE)$fields
+  y <- .yaml_read(f)$fields
   one <- function(k, ...) {
     v <- vapply(y, function(e) as.character(e[[k]] %||% NA_character_), "")
     v
