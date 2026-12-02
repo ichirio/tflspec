@@ -33,8 +33,7 @@
 #' @export
 tfl_review_rules <- function() {
   p <- system.file("review", "rules.csv", package = "tflspec")
-  r <- utils::read.csv(p, stringsAsFactors = FALSE, na.strings = character(),
-                       encoding = "UTF-8")
+  r <- .csv_read(p, stringsAsFactors = FALSE, na.strings = character())
   r$hint[is.na(r$hint)] <- ""
   r
 }

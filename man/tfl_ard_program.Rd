@@ -6,7 +6,7 @@
 \usage{
 tfl_ard_program(
   spec,
-  output_id = NULL,
+  output_id,
   standards = list(),
   dir = ".",
   codelists = NULL,
@@ -20,7 +20,7 @@ tfl_ard_program(
 \arguments{
 \item{spec}{The study's ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}).}
 
-\item{output_id}{The output; \code{NULL}: \code{ard_setup.R}.}
+\item{output_id}{The output.}
 
 \item{standards}{The company's inputs: a list with any of
 \code{ard_statistics} and \code{ard_methods} (the catalogs, see
@@ -47,13 +47,13 @@ says it.}
 The program, one element per line.
 }
 \description{
-The text of one output's ARD program (\verb{programs/ard/<output_id>.R}), or
-with no \code{output_id} of \code{programs/ard/ard_setup.R}, which every ARD
-program sources, from values alone: the study's ARD definition, the
-company's ARD catalogs, the layout and the date.  Nothing is written.
-An output's program runs its analyses (\code{\link[=tfl_ard_code]{tfl_ard_code()}}) and puts its
-rows into the study ARD with its definition's fingerprint; the setup
-sources the study's setup and holds the statistics and formats.
+The text of one output's ARD program (\verb{programs/ard/<output_id>.R}),
+from values alone: the study's ARD definition, the company's ARD
+catalogs, the layout and the date.  Nothing is written.  The program
+sources the study's setup (\code{study_setup.R}, \code{\link[=tfl_setup_program]{tfl_setup_program()}}: its
+ARD section holds the statistics and formats), runs its analyses
+(\code{\link[=tfl_ard_code]{tfl_ard_code()}}) and puts its rows into the study ARD with its
+definition's fingerprint.
 }
 \examples{
 sp <- tfl_ard_spec(list(

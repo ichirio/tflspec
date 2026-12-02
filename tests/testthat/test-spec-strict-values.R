@@ -39,15 +39,19 @@ test_that("a rounding spelled \"SAS\" stops, naming the values", {
   s <- strict_read("  - plan_digits: {rounding: SAS}")
   expect_error(s$out(), 'plan_digits rounding takes one of "sas", "r"', fixed = TRUE)
   expect_error(s$out(), 'not "SAS"', fixed = TRUE)
-  study <- list(study = list(settings = list(rounding = "SAS")))
-  expect_error(tflspec:::.study_rounding(study), "settings: rounding takes one of", fixed = TRUE)
+  # (the study's: options.yml rounding:)
+  d <- withr::local_tempdir()
+  writeLines("rounding: SAS", file.path(d, "options.yml"))
+  expect_error(tfl_read_study_spec(d), 'takes "sas" or "r", not "SAS"', fixed = TRUE,
+               class = "tflspec_spec_keys")
 })
 
 test_that("rounding sas and r pass", {
   for (v in c("sas", "r")) {
     s <- strict_read(paste0("  - plan_digits: {rounding: ", v, "}"))
     expect_identical(s$out()$content[[2L]]$args$rounding, v)
-    study <- list(study = list(settings = list(rounding = v)))
-    expect_identical(tflspec:::.study_rounding(study), v)
+    d <- withr::local_tempdir()
+    writeLines(paste0("rounding: ", v), file.path(d, "options.yml"))
+    expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(d)), v)
   }
 })

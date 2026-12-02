@@ -9,25 +9,16 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "T-14-2-2"
 
 # ---- data: this report's normalized ARD ------------------------------------
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # this report's rows of the study ARD (made by programs/ard/T-14-2-2.R)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
+ard <- readRDS(file.path(path_ard, "report/T-14-2-2.rds")) |>
   filter(output_id == report_id) |>
-  select(-c(output_id, analysis_id, population_id))
+  select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-2.R first.")
 }
@@ -47,8 +38,8 @@ data <- local({
 TRUE
 # the table, as spec/outputs/T-14-2-2.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(data)
-data <- tflspec::tfl_bign_drop(data)
+bign <- bign_values(data)
+data <- bign_drop(data)
 
 # the code lists: each code in its order (its label, when it has one)
 cl_trt01a <- c("Drug X", "Control")

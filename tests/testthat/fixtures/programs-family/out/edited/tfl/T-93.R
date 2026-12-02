@@ -8,21 +8,12 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "T-93"
 
 # ---- data: this report's ARD -----------------------------------------------
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # ---- this output's ARD, made elsewhere and taken in (input/ard/t93.rds)
 ard <- tflspec::tfl_read_ard("input/ard/t93.rds")
 if ("output_id" %in% names(ard)) ard <- ard[ard$output_id == "T-93", , drop = FALSE]
@@ -32,8 +23,8 @@ if (!nrow(ard)) stop("The ARD taken in has no rows for T-93.")
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-93.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
-bign <- tflspec::tfl_bign_values(ard)
-ard <- tflspec::tfl_bign_drop(ard)
+bign <- bign_values(ard)
+ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>

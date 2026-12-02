@@ -20,7 +20,7 @@
 .schema_all <- function(figure = TRUE) {
   if (is.null(.schema_cache$all)) {
     f <- system.file("spec", "schema.yml", package = "tflspec")
-    all <- yaml::read_yaml(f)
+    all <- .yaml_read(f)
     # the sheets' columns are no function: kept apart (.schema_sheets())
     .schema_cache$sheets <- all$.sheets
     all$.sheets <- NULL
@@ -929,6 +929,14 @@ tfl_schema_check <- function(item) {
     out[[a]] <- .schema_value_from_r(args[[a]], .schema_arg_type(ent, a))
   }
   out
+}
+
+# The arguments of `fn` whose values name the columns a report pages on
+# (`page_value: true` in schema.yml): their `{<column>}` is a page's value
+.schema_page_value_args <- function(fn) {
+  ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  if (is.null(ent) || !is.list(ent$args)) return(character())
+  names(ent$args)[vapply(ent$args, function(a) isTRUE(a$page_value), NA)]
 }
 
 .schema_arg_type <- function(ent, a) {

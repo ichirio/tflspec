@@ -13,7 +13,8 @@ tfl_check_spec(study, output_id = NULL, build = FALSE, adam = TRUE)
 
 \item{build}{\code{TRUE}: each report the checks above pass is also built
 (\code{\link[=tfl_check_build]{tfl_check_build()}}) -- its data read, its ARD made, its table,
-listing or figure object made, no RTF -- so that a report with no
+listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
+does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}
 \code{"build"}.  A few seconds a report.  \code{FALSE} (default): the checks
 above only.}
@@ -40,7 +41,12 @@ row when the two data carry the variable and its value differs for a
 subject (the subject counted under one group in the N, another in the
 rows).  Only a table whose header shows the N (\code{{n}} in a column
 header that gives no values of its own) is looked at, and only the
-datasets of such tables are read.}
+datasets of such tables are read.
+
+A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
+\code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part
+\code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
+read without it, and a report with one is not checked further.}
 }
 \value{
 A data frame, one row a problem: \code{output_id} (\code{NA} for the

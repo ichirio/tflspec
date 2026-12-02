@@ -206,7 +206,8 @@ test_that("tfl_image: the figure drawn at its size on the page and its dpi, save
   o <- tfl_output("F-1", "figure", data = x$data, content = x$content,
                   page = list(rtf_page = list(orientation = "landscape"),
                               titles = list(`1` = list(center = "Figure 1"))))
-  st <- structure(list(study = list(), data = list(),
+  st <- structure(list(study = list(study_id = "F-1", tokens = list(COMPANY = "Acme", STATUS = "DRAFT")),
+                       data = list(),
                        defaults = list(content = list(), page = list()), codelists = list(),
                        patterns = list(), toc = list(), dir = tempdir()), class = "tfl_study_spec")
   code <- paste(tfl_report_code(o, study = st, content = "content"), collapse = "\n")

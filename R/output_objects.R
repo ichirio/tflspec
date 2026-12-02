@@ -179,9 +179,18 @@ tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
   old_r <- .study_rounding_option(st)
   on.exit(options(old_r), add = TRUE)
   content <- .output_build_content(output, st)
-  f <- tfl_report_path(output, study = st)
-  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  suppressMessages(rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
-                                                   f, overwrite = overwrite))
+  f <- .output_write_rtf(output, content, st, tfl_report_path(output, study = st), overwrite)
   invisible(normalizePath(f, winslash = "/", mustWork = FALSE))
+}
+
+# A report's RTF from its content (.output_build_content()): the report laid
+# out (tfl_report()) and written (generate_rtfreport()).  A table's plan is
+# run only here -- its plan_*() items, its widths -- so this is the step that
+# says the report can be made: tfl_run_output() writes the RTF with it, and
+# the check's build (.check_build_rows()) writes it to a temporary file
+.output_write_rtf <- function(output, content, st, file, overwrite = TRUE) {
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  suppressMessages(rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
+                                                   file, overwrite = overwrite))
+  file
 }

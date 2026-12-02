@@ -43,7 +43,7 @@
     "The study's format sets (the values of `formats`); none listed until format sets are built.",
     "The study's styles.",
     "The study's figure style's colours in their order, or its marker shapes (figure_style(<palette|marker>)).",
-    "The values to insert ({STUDY} ...).",
+    "The tokens to insert: the study's fields ({STUDY_ID}, {STUDY_TITLE} ...), then study.yml's and options.yml's `tokens:`.",
     "The definition's values: (or its enum's).",
     "The values of the card's other arguments (from_args(<arg>, ...))."),
   stringsAsFactors = FALSE)

@@ -1,12 +1,3 @@
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
 
@@ -17,10 +8,8 @@ cl_trt01a <- c("Control", "Drug X")
 cl_sex <- c(F = "Female", M = "Male")
 cl_agegr1 <- c("<65" = "<65 years", ">=65" = ">=65 years")
 
-# this figure's ARD (its rows of the study ARD)
-ard <- readRDS("output/ard/ard.rds") |>
-  filter(output_id == "F-14-2-4")
-if (!nrow(ard)) stop("The study ARD has no rows for F-14-2-4: run programs/ard/F-14-2-4.R first.")
+# this figure's ARD (its own file, made by programs/ard/F-14-2-4.R)
+ard <- read_ard("F-14-2-4")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("F-14-2-4")
 
