@@ -4,7 +4,7 @@
 
 rcv_manifest <- function() {
   list(
-    root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+    root = "runs", study = "S-1", spec = "spec",
     programs = list(ard = c("programs/ard/ard_a.R", "programs/ard/ard_b.R"),
                     tfl = c("programs/tfl/t_a.R", "programs/tfl/t_b.R")),
     ard_outputs = c(ard_a.R = "T-A", ard_b.R = "T-B"),
@@ -35,7 +35,7 @@ rcv_head <- function(m) {
 
 test_that("the manifest's field list is the fields of a valid manifest, nothing more", {
   expect_setequal(.runner_fields, names(rcv_manifest()))
-  expect_length(.runner_fields, 19L)
+  expect_length(.runner_fields, 18L)
   expect_false(anyDuplicated(.runner_fields) > 0L)
 })
 
@@ -56,7 +56,6 @@ test_that("every field of the manifest is written to the head and reads back as 
   m <- rcv_manifest()
   env <- rcv_head(m)
   expect_identical(env$.batch_root, m$root)
-  expect_identical(env$.batch_ard, m$ard)
   expect_identical(env$.batch_study, m$study)
   expect_identical(env$.batch_spec, m$spec)
   expect_identical(env$.batch_programs, m$programs)

@@ -20,7 +20,7 @@
 .schema_all <- function(figure = TRUE) {
   if (is.null(.schema_cache$all)) {
     f <- system.file("spec", "schema.yml", package = "tflspec")
-    all <- yaml::read_yaml(f)
+    all <- .yaml_read(f)
     # the sheets' columns are no function: kept apart (.schema_sheets())
     .schema_cache$sheets <- all$.sheets
     all$.sheets <- NULL

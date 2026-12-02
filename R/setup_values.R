@@ -17,7 +17,9 @@
 #' @return A list.  `attached`: the packages the files attach with
 #'   `library()` or `require()` (wherever the call is: inside
 #'   `suppressPackageStartupMessages()` too), in the order they run, each
-#'   once; none when the files' code does not parse.  `time_units`:
+#'   once; none when the files' code does not parse.  Those of the ARD
+#'   section of `study_setup.R` ([tfl_setup_program()]) are not counted:
+#'   they attach what the rest does not.  `time_units`:
 #'   [tfl_time_unit_days()], with the values the files set on a line of
 #'   their own (`days_per_month <- 30`), the last one winning as when they
 #'   run.
@@ -39,10 +41,13 @@ tfl_setup_values <- function(files) {
   list(attached = .setup_attached(files), time_units = .setup_time_units(files))
 }
 
-# the library() and require() calls of the files' code, in order
+# the library() and require() calls of the files' code, in order; not
+# those of study_setup.R's ARD section, which attach what the rest does
+# not (an ARD program's cards and dplyr): counted, they would leave the
+# next ARD section without them
 .setup_attached <- function(files) {
   ex <- tryCatch(do.call(c, c(list(expression()), lapply(files, function(x)
-    parse(text = x, keep.source = FALSE, encoding = "UTF-8")))),
+    parse(text = .setup_drop_ard_section(x), keep.source = FALSE, encoding = "UTF-8")))),
     error = function(e) NULL)
   out <- character()
   walk <- function(e) {
@@ -61,6 +66,16 @@ tfl_setup_values <- function(files) {
   }
   for (e in ex) walk(e)
   unique(out)
+}
+
+# a file's lines without study_setup.R's ARD section (from its line
+# "# ==== ARD:" to its line "# ==== page:"); a file without them as it is
+.setup_drop_ard_section <- function(x) {
+  x <- unlist(strsplit(paste(x, collapse = "\n"), "\r?\n"))
+  a <- match(TRUE, startsWith(x, .setup_section_heads[["ard"]]))
+  p <- match(TRUE, startsWith(x, .setup_section_heads[["page"]]))
+  if (is.na(a) || is.na(p) || p <= a) return(x)
+  x[-seq.int(a, p - 1L)]
 }
 
 # the time units the files' lines set (the last one wins), else tflspec's

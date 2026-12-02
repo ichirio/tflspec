@@ -108,7 +108,7 @@ test_that("a template's default reference is pruned and not reported; the report
             "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [SEX, RACE]")
   f <- file.path(d, "spec", "outputs", "T-DM.yml")
   writeLines(tmpl, f)
-  suppressMessages(tfl_copy_templates(d, "tflspec_test/demog"))
+  suppressMessages(copy_series_templates(d, "tflspec_test/demog"))
   o <- tfl_read_outputs(d)[["T-DM"]]
   expect_identical(nrow(tfl_study_refs(o)), 0L)
   p <- tfl_check_spec(d, output_id = "T-DM", adam = FALSE)

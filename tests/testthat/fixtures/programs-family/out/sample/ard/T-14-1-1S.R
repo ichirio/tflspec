@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-1-1S.R
-#  Output     : T-14-1-1S -> its rows of output/ard/ard.rds
+#  Output     : T-14-1-1S -> output/ard/report/T-14-1-1S.rds
 #  Analyses   : BIGN (Subjects per group), DEMOG (Demographics, run
 #               together), CONT (Continuous), CAT (Categorical)
 #  Generated  : <masked>
@@ -9,7 +9,7 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-source("programs/ard/ard_setup.R")
+source("programs/study_setup.R")
 
 report_id <- "T-14-1-1S"
 
@@ -81,10 +81,10 @@ adsl_saf <- adsl |>
     analyses = list(CONT = "AGE", CAT = c("AGEGR1", "SEX", "RACE", "ETHNIC"))
   )
 
-# the report's rows of the study ARD, with the fingerprint of its
+ard <- bind_items(.ard_bign, .ard_demog)
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_bign, .ard_demog) |>
-  save_ard(report_id, definition = "fd3f5931d947022771e568188cd055b3")
+save_ard(ard, report_id, definition = "a437f5bf789937bf3fa66d4d86087223")
 
 # the end of this run
 options(tflplanner.run = NULL)

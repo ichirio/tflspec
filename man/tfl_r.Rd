@@ -43,7 +43,8 @@ tfl_output(
 \item{package}{The package \code{fn} is in, when its name does not say.}
 
 \item{from}{Where an item came from: \code{"own"}, \code{"defaults"},
-\code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}.}
+\code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
+(the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
 
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}
@@ -94,9 +95,10 @@ is the template's items (\code{\link[=tfl_templates]{tfl_templates()}}) with \co
 \code{content} adding to them or changing them (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
 \code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}); \code{NULL} none.}
 
-\item{style}{The study's page configuration the report picks (\code{"compact"}:
-a style set of \code{defaults.yml}'s \verb{styles:}, or a built-in one such as
-\code{"tfl_small"}; \code{\link[=tfl_styles]{tfl_styles()}} lists them); \code{NULL}: the template's set
+\item{style}{The study's named set the report picks (\code{"compact"}: a
+page set of \code{defaults.yml}'s \verb{styles:} or of the study's series, or a
+built-in one such as \code{"tfl_small"}, with the content step's set of
+that name; \code{\link[=tfl_styles]{tfl_styles()}} lists them); \code{NULL}: the template's set
 value, else the study's \code{settings.style}, else \code{tfl_standard}.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}

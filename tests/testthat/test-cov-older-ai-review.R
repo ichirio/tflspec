@@ -482,8 +482,10 @@ test_that("a folder whose definition does not make a valid workbook is S01 on th
 test_that("a folder's figure of a design (not items) is checked by the figure designer", {
   skip_on_cran()
   d <- cov_airv_sample()
+  # (a design's layers are its content's items; a report's `layers:` is an
+  # old form)
   writeLines(c("id: F-9", "kind: figure", "label: A fictional figure",
-               "layers:", "  - {layer: nope, type: zzz}"),
+               "content:", "  - km_ci: {}"),
              file.path(d, "outputs", "F-9.yml"))
   r <- tfl_ai_review(d, write = FALSE)
   expect_true("figure" %in% attr(r, "kinds"))

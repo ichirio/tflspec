@@ -436,7 +436,7 @@
     keep <- vapply(cells, function(v) any(!is.na(v)), NA)
     cells <- cells[keep]
     rownames(cells) <- NULL
-    hn <- sa[["header_n"]]
+    hn <- sa[["col_header_values"]]
     add("plan_col_header", header = cells,
         values = if (!is.null(hn))
           if (is.null(names(hn))) list(n = hn) else as.list(hn),
@@ -743,8 +743,10 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()])
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
-#'   workbook's defaults alone (the rows with no output_id, and the study's
-#'   rounding): the study's `defaults.yml` content, with no table_plan() item.
+#'   workbook's defaults alone (the rows with no output_id): the study's
+#'   `defaults.yml` content, with no table_plan() item.  The study's rounding
+#'   is no item: it is the study's options.yml `rounding:`, which the
+#'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
 #'   defaults left out -- what its spec file says itself (a value equal to
 #'   the default is kept, as it was written).  `FALSE`: the defaults and the
@@ -770,12 +772,13 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
         sp[[nm]] <- d[keep(d$output_id), , drop = FALSE]
       }
     }
-    # the study's rounding is the defaults', not a table's own
-    if (!defaults) sp$study <- sp$study[0L]
     attr(sp, "output_id") <- if (defaults) NULL else output_id
   } else {
     sp <- .ard_spec_scope(sp, output_id)
   }
+  # the study's rounding is options.yml's (`rounding:`),
+  # not a content card of the defaults or of a table
+  sp$study <- sp$study[0L]
   items <- .plan_content_items(sp, ard_spec, derived = FALSE)
   if (defaults && !length(items[[1L]]$args)) items <- items[-1L]
   if (!defaults && !is.null(ard_spec)) {
@@ -1404,7 +1407,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
         if (!is.null(named$values)) {
           v <- named$values
           if (all(vapply(v, function(e) is.character(e) && length(e) == 1L, NA))) {
-            tb$header_n <- if (identical(names(v), "n")) v$n
+            tb$col_header_values <- if (identical(names(v), "n")) v$n
                            else paste(paste(names(v), "=", unlist(v)), collapse = " | ")
           } else rest_add("values", "values other than page / table")
         }
@@ -1503,7 +1506,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 # rows, and BIGN's numbers go to rtfreporter apart, as
 # plan_col_header(values = list(n = )): rtfreporter reads neither
 # output_id nor analysis_id (the user's rule, 2026-11-21; rtfreporter#1103,
-# BIGN's rows among a shift table's made a page of their own).
+# BIGN's rows among a shift table's made a page of their own).  Which rows
+# are BIGN's, and their n, is the study helpers' rule (study_helpers.R:
+# bign_values(), bign_drop()), written once for the programs and tflspec.
+# BIGN's analysis_id, as tflspec's checks of a spec name it (the helpers,
+# base R run without tflspec, name the same id)
 .bign_id <- "BIGN"
 
 # Does the BIGN rule apply to the report?  Every table made from an ARD
@@ -1548,24 +1555,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   value
 }
 
-# BIGN's n of each group (the by variable's values, as the table's column
-# keys), one unnamed number for a BIGN with no by; NULL when the ARD has
-# none
-.bign_n <- function(ard) {
-  # (an ARD whose BIGN rows were taken out keeps them aside, .bign_drop():
-  # a second table of a report from the same ARD reads them there)
-  kept <- attr(ard, "tfl_bign", exact = TRUE)
-  if (!any(as.character(ard$analysis_id) %in% .bign_id) && is.data.frame(kept)) ard <- kept
-  if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
-  b <- ard[as.character(ard$analysis_id) %in% .bign_id &
-             as.character(ard$stat_name) %in% "n", , drop = FALSE]
-  if (!nrow(b)) return(NULL)
-  lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
-  nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
-  n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
-  if (all(!nzchar(nm))) unname(n[1L]) else n[nzchar(nm)]
-}
-
 # BIGN's variable: the table's column variable (the first of
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
@@ -1600,15 +1589,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   NULL
 }
 
-# n named by the labels (a value with no label keeps its own)
-.bign_relabel <- function(n, labels) {
-  labels <- unlist(labels)
-  if (is.null(n) || is.null(names(n)) || !is.character(labels) || is.null(names(labels))) return(n)
-  hit <- names(n) %in% names(labels)
-  names(n)[hit] <- unname(labels[names(n)[hit]])
-  n
-}
-
 # The Total column's heading when the content makes one: its plan_total()
 # items' label and direction, the last given of each (as the layers
 # merge them), the label "Total" when none gives it.  NULL when there is
@@ -1630,31 +1610,19 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   if (is.character(label) && length(label) == 1L && !is.na(label) && nzchar(label)) label else NULL
 }
 
-# The ARD without BIGN's rows
-.bign_drop <- function(ard) {
-  if (!"analysis_id" %in% names(ard)) return(ard)
-  is_b <- as.character(ard$analysis_id) %in% .bign_id
-  if (!any(is_b)) return(ard)
-  out <- ard[!is_b, , drop = FALSE]
-  # (kept aside: a report of several tables from one ARD takes the headings'
-  # N for each, its program dropping them from the ARD once, R/page_objects.R)
-  attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
-  out
-}
-
 # The same, as the program's lines on its ARD object `obj`: `bign`, the
 # header's values, when a heading reads it, then the ARD without BIGN's
-# rows
+# rows -- the study's helpers (study_helpers.R: bign_values(),
+# bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
   lab <- if (inherits(labels, "tfl_r")) as.character(labels)
          else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
-  .drop_attached_ns(c(
-    "# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- tflspec::tfl_bign_values(%s%s%s)", obj,
+  c("# BIGN: the column headings' N, apart from the table's rows",
+    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", encodeString(total, quote = "\""))),
-    sprintf("%s <- tflspec::tfl_bign_drop(%s)", obj, obj),
-    ""))
+    sprintf("%s <- bign_drop(%s)", obj, obj),
+    "")
 }
 
 #' BIGN: the column headings' N, apart from the table's rows
@@ -1663,9 +1631,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' `BIGN` analysis (`analysis_id == "BIGN"`): they are the column
 #' headings' N, not the table's cells.  tflspec takes them out before the
 #' table is made and gives their numbers to rtfreporter apart, as
-#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.  The
-#' program of a table made from an ARD calls these two, and so does
-#' [tfl_content_run()].
+#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.
+#' [tfl_content_run()] calls these two.  They are the study helpers
+#' `bign_values()` and `bign_drop()` ([tfl_helpers_code()]): the program of
+#' a table made from an ARD calls those, so it runs without tflspec, and
+#' the rule is written once.
 #'
 #' @param ard An ARD (a data frame with `analysis_id`, `stat_name` and
 #'   `stat`).  Without those columns, or with no BIGN row, nothing is
@@ -1689,19 +1659,12 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' nrow(tfl_bign_drop(ard))
 #' @export
 tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  n <- .bign_n(ard)
-  if (is.null(n)) return(NULL)
-  n <- .bign_relabel(n, labels)
-  if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
-      !is.null(names(n)) && !total %in% names(n)) {
-    n <- c(n, stats::setNames(sum(n), total))
-  }
-  list(n = n)
+  .helpers_env()$bign_values(ard, labels = labels, total = total)
 }
 
 #' @rdname tfl_bign_values
 #' @export
-tfl_bign_drop <- function(ard) .bign_drop(ard)
+tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 
 
 #' Make a report's content, from its spec file, without its code
@@ -1966,6 +1929,16 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     steps <- .content_steps_code(.content_r_steps(output))
     own <- unlist(strsplit(as.character(output$content), "\n", fixed = TRUE))
     return(c(steps, if (length(steps)) "", own))
+  }
+  # a format set's digits (plan_digits(continuous = continuous_1)): the
+  # program's digset_<name>, written above the content (R/format_sets.R)
+  output$content <- .digsets_for_program(output$content)
+  ds <- attr(output$content, "digsets")
+  attr(output$content, "digsets") <- NULL
+  if (length(ds)) {
+    return(c(.digset_lines(ds, attr(output, "study_format_sets")),
+             .content_code(output, data = data, plan = plan, pipe = pipe, template = template,
+                           study = study, piped = piped)))
   }
   # a figure: its layers, as the figure designer writes them; a template
   # SPEC's (resolved), its data steps and the template's call (the A use)
@@ -2520,8 +2493,8 @@ tfl_report_setup_code <- function(spec) {
   # the study's rounding, once for every report
   # (and the same value for cards, in the same call, as the YAML route writes it)
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  rnd <- .ard_spec_study_value(sp, "rounding")
-  if (!is.na(rnd) && !isTRUE(getOption("tflspec.study_setup"))) {
+  rnd <- .study_rounding(sp)
+  if (!is.null(rnd) && !isTRUE(getOption("tflspec.study_setup"))) {
     ct <- .cards_round_type(rnd)
     ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
     out <- c(out, .spec_call_code(do.call(.spec_call, ro), 0L))

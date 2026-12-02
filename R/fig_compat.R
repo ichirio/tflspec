@@ -26,10 +26,9 @@
 
 .fig_compat <- function() {
   if (is.null(.fig_registry$compat)) {
-    .fig_registry$compat <- utils::read.csv(
+    .fig_registry$compat <- .csv_read(
       system.file("fig", "ggplot2_compat.csv", package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", colClasses = "character",
-      encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "", colClasses = "character")
   }
   .fig_registry$compat
 }

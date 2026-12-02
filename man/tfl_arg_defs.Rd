@@ -15,7 +15,7 @@ Its file is found in the series folders: the option \code{tflspec.series_dir},
 tflplanner's home \verb{standards/series/}, the series tflspec ships.}
 
 \item{study_dir}{A study folder: the template is read from the study's
-copy (\code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) instead, a template of the study's own
+copy (\code{tflplanner::tfl_copy_templates()}) instead, a template of the study's own
 (copied with \code{as}) too.  \code{NULL} (default) for the series folders.}
 }
 \value{
