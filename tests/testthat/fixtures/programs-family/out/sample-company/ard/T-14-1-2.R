@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-1-2.R
-#  Output     : T-14-1-2 -> its rows of output/ard/ard.rds
+#  Output     : T-14-1-2 -> output/ard/report/T-14-1-2.rds
 #  Analyses   : BIGN, DISP (Status at end of study)
 #  Generated  : <masked>
 # ============================================================================
@@ -46,7 +46,7 @@ adsl_saf <- adsl |>
   tag_ard(report_id, "DISP", population = "SAF")
 
 ard <- bind_items(.ard_bign, .ard_disp)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "1ca1919c80945c07f2acd60a20d0d2b9")
 

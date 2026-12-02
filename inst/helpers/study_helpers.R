@@ -1,8 +1,9 @@
 # The functions a study's generated programs call: the code lists on a
 # data, a time to event in one unit, the ids in front of an analysis's
 # ARD, the formats after a call, the statistics asked for, one report's
-# rows into the study ARD and back out of it, a table's BIGN (the headings'
-# N) apart from its rows, and a figure's reading of an ARD (one statistic,
+# ARD into its own file and back out of it, the study ARD collected from
+# those files, a table's BIGN (the headings' N) apart from its rows, and a
+# figure's reading of an ARD (one statistic,
 # statistics as a data frame, the fingerprint of what was built).
 # Base R, cards, dplyr and rtfreporter's round_num(): the programs run
 # without tflspec.
@@ -803,35 +804,45 @@ ard_stats <- function(ard, analysis_id, variable = NULL, stats, by = NULL) {
   out
 }
 
-# The fingerprint of a report's ARD definition as ard_status.csv recorded it
-# when its rows were built ("" when none were)
-ard_fingerprint <- function(report_id, path = "output/ard/ard_status.csv") {
-  if (!file.exists(path)) return("")
-  st <- utils::read.csv(path, colClasses = "character")
+# A report's own ARD file (ext "rds") or its record (ext "csv"), in the
+# fixed place of the reports' ARDs, output/ard/report/: the id with any
+# character but a letter, a digit, `.`, `_` or `-` as `_`, as its ARD
+# program's name
+report_ard_file <- function(report_id, ext = "rds") {
+  file.path("output", "ard", "report",
+            paste0(gsub("[^A-Za-z0-9._-]", "_", report_id), ".", ext))
+}
+
+# The fingerprint of a report's ARD definition as its record
+# (output/ard/report/<id>.csv) holds it from when its ARD was built (""
+# when none was)
+ard_fingerprint <- function(report_id) {
+  f <- report_ard_file(report_id, "csv")
+  if (!file.exists(f)) return("")
+  st <- utils::read.csv(f, colClasses = "character")
   d <- st$definition[st$output_id == report_id]
   if (!length(d) || is.na(d[1L])) "" else d[1L]
 }
 
-# One report's rows of the study ARD (what save_ard() put there), or the
-# program stops and says which ARD program to run first: no study ARD, or
-# no rows for the report.  What a program reading another report's ARD
-# calls, in place of readRDS() and a filter that gives no rows without a
-# word.
+# One report's ARD, from its own file (what save_ard() wrote), or the
+# program stops and says which ARD program to run first: no file, or no
+# rows.  What a program reading a report's ARD calls, its own or another
+# report's.
 #   ard <- read_ard("T-14-2-1")
-read_ard <- function(report_id, path = "output/ard/ard.rds") {
+read_ard <- function(report_id) {
   if (!is.character(report_id) || length(report_id) != 1L || is.na(report_id)) {
     stop("read_ard(): `report_id` is one output id.", call. = FALSE)
   }
   prog <- file.path("programs", "ard",
                     paste0(gsub("[^A-Za-z0-9._-]", "_", report_id), ".R"))
-  if (!file.exists(path)) {
-    stop(sprintf("There is no study ARD (%s): run %s first.", path, prog),
+  f <- report_ard_file(report_id)
+  if (!file.exists(f)) {
+    stop(sprintf("There is no ARD of %s (%s): run %s first.", report_id, f, prog),
          call. = FALSE)
   }
-  ard <- readRDS(path)
-  ard <- ard[ard$output_id %in% report_id, , drop = FALSE]
+  ard <- readRDS(f)
   if (!nrow(ard)) {
-    stop(sprintf("The study ARD has no rows for %s: run %s first.", report_id, prog),
+    stop(sprintf("The ARD of %s has no rows: run %s first.", report_id, prog),
          call. = FALSE)
   }
   ard
@@ -856,22 +867,23 @@ setup_md5 <- function(file) {
   unname(tools::md5sum(file))
 }
 
-# One report's rows into the study ARD (the other reports' left as they
-# are), and what was built in ard_status.csv next to it: the report, its
-# definition's fingerprint, when, how many rows, and the md5 of the files
-# `sources` names (the study's setup: option tflspec.ard_sources; of
-# study_setup.R its common and ARD sections, setup_md5())
+# One report's ARD (the object named `ard`) into its own file,
+# output/ard/report/<id>.rds, and what was built into its record next to
+# it, <id>.csv: the report, its definition's fingerprint, when, how many
+# rows, and the md5 of the files `sources` names (the study's setup:
+# option tflspec.ard_sources; of study_setup.R its common and ARD
+# sections, setup_md5()).  No other report's file is read or written: the
+# study ARD is collect_ard() of these files.
 save_ard <- function(ard, report_id, definition = NA_character_,
-                     path = "output/ard/ard.rds",
                      sources = getOption("tflspec.ard_sources")) {
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  old <- if (file.exists(path)) readRDS(path)
-  new <- if (is.null(old)) ard else
-    dplyr::bind_rows(old[old$output_id != report_id, , drop = FALSE], ard)
-  tmp <- paste0(path, ".tmp")
-  saveRDS(new, tmp)
-  file.rename(tmp, path)
-  sf <- file.path(dirname(path), "ard_status.csv")
+  f <- report_ard_file(report_id)
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(f, ".tmp")
+  saveRDS(ard, tmp)
+  if (!file.rename(tmp, f)) {
+    stop(sprintf("save_ard(): %s could not be written (is it open elsewhere?).", f),
+         call. = FALSE)
+  }
   row <- data.frame(output_id = report_id, definition = definition,
                     built = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                     rows = as.character(nrow(ard)), error = "",
@@ -879,12 +891,45 @@ save_ard <- function(ard, report_id, definition = NA_character_,
   for (k in names(sources)) {
     row[[k]] <- setup_md5(sources[[k]])
   }
-  st <- if (file.exists(sf)) utils::read.csv(sf, colClasses = "character")
-  if (!is.null(st) && nrow(st)) {
-    for (k in setdiff(names(row), names(st))) st[[k]] <- ""
-    row <- rbind(st[st$output_id != report_id, names(row), drop = FALSE], row)
+  utils::write.csv(row, report_ard_file(report_id, "csv"), row.names = FALSE)
+  cat(sprintf("%s: %d rows into %s\n", report_id, nrow(ard), f))
+  invisible(ard)
+}
+
+# The study ARD: every report's ARD file (output/ard/report/<id>.rds)
+# bound into output/ard/ard.rds -- those of `ids` first, in that order
+# (the order the run made them), then any other in the files' order -- and
+# the reports' records (<id>.csv) bound into output/ard/ard_status.csv.
+# Nothing is computed: the study ARD is the reports' files as they are.  A
+# run calls it once, at its end; the files of the reports are left as they
+# are.
+#   collect_ard()
+collect_ard <- function(ids = NULL) {
+  dir <- file.path("output", "ard", "report")
+  files <- list.files(dir, "[.]rds$", full.names = TRUE)
+  if (length(ids)) {
+    want <- report_ard_file(unique(ids))
+    files <- c(want[want %in% files], sort(setdiff(files, want)))
   }
-  utils::write.csv(row, sf, row.names = FALSE)
-  cat(sprintf("%s: %d rows into %s\n", report_id, nrow(ard), path))
+  ard <- do.call(dplyr::bind_rows, lapply(files, readRDS))
+  if (is.null(ard)) ard <- data.frame()
+  saveRDS(ard, file.path("output", "ard", "ard.rds"))
+  recs <- list.files(dir, "[.]csv$", full.names = TRUE)
+  if (length(ids)) {
+    want <- report_ard_file(unique(ids), "csv")
+    recs <- c(want[want %in% recs], sort(setdiff(recs, want)))
+  }
+  st <- lapply(recs, utils::read.csv, colClasses = "character")
+  cols <- unique(unlist(lapply(st, names)))
+  st <- lapply(st, function(s) {
+    for (k in setdiff(cols, names(s))) s[[k]] <- rep("", nrow(s))
+    s[cols]
+  })
+  st <- if (length(st)) do.call(rbind, st) else
+    data.frame(output_id = character(), definition = character(), built = character(),
+               rows = character(), error = character(), stringsAsFactors = FALSE)
+  utils::write.csv(st, file.path("output", "ard", "ard_status.csv"), row.names = FALSE)
+  cat(sprintf("the study ARD: %d report(s), %d rows into output/ard/ard.rds\n",
+              length(files), nrow(ard)))
   invisible(ard)
 }

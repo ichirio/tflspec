@@ -99,7 +99,7 @@ datasets they read), \code{fig_codelists} and \code{size} (its size on the page:
 \code{report_setup} (whether the page section of \code{study_setup.R} says the
 study's tokens, header and footer), \code{ard} (the
 ARD definition's tables, a \code{tfl_ard_spec}), \code{ard_spec} (the checked
-\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), \code{study_ard} (the study ARD's path), \code{codelists},
+\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), \code{codelists},
 \code{listings} (the \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} of the listing sheets), \code{sheets}
 and \code{table_sheets} (the study's spec of its table and report sheets, and
 of its table sheets).  A value may be given as a function of no
@@ -112,8 +112,7 @@ r <- list(id = "T-1", type = "table", program = "T-1.R", file = "T-1.rtf",
           steps = list(data = "adsl <- readRDS(\"data/adam/adsl.rds\")",
                        content = "plan <- tflspec::table_plan(adsl)"),
           process = NA, ard_object = "ard")
-sh <- list(study_ard = "output/ard/ard.rds")
-code <- tfl_report_program(r, shared = sh)
+code <- tfl_report_program(r)
 code[19:31]
 }
 \seealso{

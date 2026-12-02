@@ -15,8 +15,7 @@ dir.create("spec", showWarnings = FALSE)
 
 # ---- ARD spec ------------------------------------------------------------------
 ard_spec <- tfl_ard_spec(list(
-  study = df(key = c("id", "output"),
-             value = c("USUBJID", "output/ard/ard.rds")),
+  study = df(key = "id", value = "USUBJID"),
   datasets = df(dataset = c("ADSL", "ADAE", "ADRS"), level = "ADaM",
                 path = c("data/adam/adsl.rds", "data/adam/adae.rds",
                          "data/adam/adrs.rds")),

@@ -51,6 +51,14 @@ tfl_study_layout <- function() {
   paste0(gsub("[^A-Za-z0-9._-]", "_", output_id), ".R")
 }
 
+# An output id's own ARD file, in the fixed place of the reports' ARDs
+# (output/ard/report/: the study helpers' report_ard_file(), save_ard()):
+# the id as its ARD program's name has it, and `.rds`
+.report_ard_file <- function(output_id) {
+  file.path("output", "ard", "report",
+            paste0(gsub("[^A-Za-z0-9._-]", "_", output_id), ".rds"))
+}
+
 #' The files of a study's programs
 #'
 #' Where each report's program, its RTF file and its ARD program go, from
