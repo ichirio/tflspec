@@ -2,39 +2,61 @@
 #
 #   programs/company_setup.R  the company's code: a seed, written when the
 #                             study is made and never again
-#   programs/study_setup.R    the study's folders, what it is, its rounding
-#                             and data, the helpers; it runs the company's
-#                             code first and the user's last
+#   programs/study_setup.R    the one setup every ARD and report program
+#                             sources (tflspec#1038): the study's folders,
+#                             what it is, its setup code, rounding and data,
+#                             the helpers (section common), the ARD programs'
+#                             packages, statistics and formats (section
+#                             ARD), the reports' font, tokens, header,
+#                             footer and checks (section page); it runs the
+#                             company's code first and the user's last
 #   programs/study_user.R     the user's code: a seed
 #   programs/study_helpers.R  the functions the programs call
-#   programs/tfl/report_setup.R  the study's font, tokens, header, footer
 #   programs/tfl/fig_setup.R  the figure style and its helpers
 #
-# Each is a function of values (the study's fields and spec, the company's
-# inputs, the layout, the date): no session, no option, no tflplanner home.
-# The text is tflplanner's as it was, byte for byte (its words included:
-# design Q1, option A), checked against golden fixtures
-# (tests/testthat/fixtures/setup-family/).
+# Each is a function of values (the study's fields and spec, its ARD
+# definition, the company's inputs, the layout, the date): no session, no
+# option, no tflplanner home.  Checked against golden fixtures
+# (tests/testthat/fixtures/setup-family/ and programs-family/).
 
 # the files, by the name tfl_setup_program() takes
 .setup_file_names <- c(study_setup = "study_setup.R", company_setup = "company_setup.R",
                        study_user = "study_user.R", study_helpers = "study_helpers.R",
-                       report_setup = "report_setup.R", fig_setup = "fig_setup.R")
+                       fig_setup = "fig_setup.R")
 
-# the company's inputs the setup programs read (the company standards' tables)
+# the company's inputs the setup programs read (the company standards'
+# tables; the ARD catalogs as tfl_ard_program() takes them)
 .setup_standard_keys <- c("about", "setup_code", "figure_settings", "figure_colors",
-                          "figure_markers")
+                          "figure_markers", "ard_statistics", "ard_methods")
+
+# The sections of study_setup.R, each starting with a line of its own (its
+# start below): common (every program), ARD (the ARD programs) and page
+# (the report programs).  An ARD records the md5 of the common and ARD
+# sections (save_ard(), setup_md5() of study_helpers.R: from the common
+# line to the page line), a report the whole file (record_report()): a
+# fingerprint covers only what can change its output, so a change of the
+# page (the font, a header) does not mark the ARDs outdated.
+.setup_section_heads <- c(common = "# ==== common:", ard = "# ==== ARD:",
+                          page = "# ==== page:")
+.setup_section_line <- function(key, what) {
+  head <- paste(.setup_section_heads[[key]], what, "")
+  paste0(head, strrep("=", max(3L, 78L - nchar(head))))
+}
 
 # the study's fields study_setup.R defines (study_id, study_title ...)
-.setup_study_fields <- c("study_id", "title", "short_title", "compound", "phase",
-                         "description")
+# (the fields marked `token: true` in inst/spec/study_fields.yml: the same set as
+# the STUDY_* tokens)
+.setup_study_fields <- function() {
+  s <- .study_fields_table()
+  s$key[s$token]
+}
 
 # the layout's folders of the input data: read from the data root
 .setup_data_keys <- c("adam", "sdtm", "other")
 
 # where each setup file goes, relative to the study folder: the study's
 # setup files next to the folders of the ARD and report programs, the
-# report and figure setups in the reports' folder
+# figure setup in the reports' folder
 .setup_paths <- function(layout) {
   prog <- dirname(layout[["programs_ard"]])
   f <- .setup_file_names
@@ -42,7 +64,6 @@
     company_setup = file.path(prog, f[["company_setup"]]),
     study_user = file.path(prog, f[["study_user"]]),
     study_helpers = file.path(prog, f[["study_helpers"]]),
-    report_setup = file.path(layout[["programs_tfl"]], f[["report_setup"]]),
     fig_setup = file.path(layout[["programs_tfl"]], f[["fig_setup"]]))
 }
 
@@ -101,7 +122,7 @@ tfl_builtin_standards <- function() {
         "# this report's rows of the study ARD (made by {ARD_PROGRAM})",
         "ard <- readRDS(\"{ARD}\") |>",
         "  dplyr::filter(output_id == report_id) |>",
-        "  dplyr::select(-c(output_id, analysis_id, population_id))",
+        "  dplyr::select(-c(output_id, population_id))",
         "if (!nrow(ard)) {",
         "  stop(\"The study ARD has no rows for \", report_id, \": run {ARD_PROGRAM} first.\")",
         "}",
@@ -125,16 +146,38 @@ tfl_builtin_standards <- function() {
 #' A study's setup program
 #'
 #' The text of one of the setup programs every program of a study runs
-#' first, from values alone: the study's fields and spec, the company's
-#' inputs, the folder layout and the date.  Nothing is read from a file,
-#' an option or a home, and nothing is written.
+#' first, from values alone: the study's fields and spec, its ARD
+#' definition, the company's inputs, the folder layout and the date.
+#' Nothing is read from a file, an option or a home, and nothing is
+#' written.
 #'
-#' * `study_setup`: `programs/study_setup.R`, what every program starts
-#'   with: it runs the company's code (`company_setup.R`) first, defines the
-#'   study's folders (`path_adam` ...: the `layout`) and fields
-#'   (`study_id`, `study_title` ...: `meta`), sets its rounding and reads its
-#'   data ([tfl_study_setup_code()] of `study`), sources the helpers, and
-#'   runs the user's code (`study_user.R`) last, once per program run.
+#' * `study_setup`: `programs/study_setup.R`, the one setup every ARD and
+#'   report program of the study sources first.  It runs the company's code
+#'   (`company_setup.R`) first and the user's code (`study_user.R`) last,
+#'   once per program run, and is written in three sections, each starting
+#'   with a line of its own (`# ==== common: ...`, `# ==== ARD: ...`,
+#'   `# ==== page: ...`):
+#'   - common, what every program uses: the company's code, the study's own
+#'     setup code (`setup`), the study's folders (`path_adam` ...: the
+#'     `layout`) and fields (`study_id`, `study_title` ...: `meta`), its
+#'     rounding (once, for every program) and data ([tfl_study_setup_code()]
+#'     of `study`) and the helpers (`study_helpers.R`);
+#'   - ARD, what the ARD programs use (from `ard`, the study's ARD
+#'     definition, and the ARD catalogs of `standards`): `library()` of what
+#'     the study's setup does not attach, the study's own analysis functions
+#'     (its key `source`), the statistics cards does not compute
+#'     (`tfl_stats`) and each statistic's format (`fmt_default`), and the
+#'     files each ARD is recorded with (option `tflspec.ard_sources`);
+#'   - page, what the report programs use: the reports' font, tokens, header
+#'     and footer ([tfl_report_setup_code()] of `study`), `record_report()`,
+#'     which records a report as made with the fingerprint of the study's
+#'     setup in `report_status.csv`, and `report_content()` and
+#'     `report_data()`, the checks of a report's own code (its content as
+#'     rtfreporter takes it, its data a data frame).
+#'
+#'   An ARD records the md5 of the common and ARD sections only (`save_ard()`
+#'   of `study_helpers.R`), a report the whole file: a change of the page
+#'   (the font, a header) does not mark the ARDs outdated.
 #' * `company_setup`: `programs/company_setup.R`, a seed: the company's
 #'   setup code (`standards$setup_code`, `{STUDY_ID}` filled in), with
 #'   two lines that say which standards (`standards$about`) and when.
@@ -142,40 +185,43 @@ tfl_builtin_standards <- function() {
 #'   goes there.
 #' * `study_helpers`: `programs/study_helpers.R`: [tfl_helpers_code()] under
 #'   a banner.
-#' * `report_setup`: `programs/tfl/report_setup.R`, which every report
-#'   program sources: the study's setup, the reports' font, tokens, header
-#'   and footer ([tfl_report_setup_code()] of `study`) and
-#'   `record_report()`, which records a report as made with the fingerprint
-#'   of the study's setup in `report_status.csv`.
 #' * `fig_setup`: `programs/tfl/fig_setup.R`: the study's setup, the
 #'   packages the figures use, the figure style and its helpers
 #'   ([tfl_fig_setup_code()] of the company's figure style) and
-#'   `report_content()`, `fig_sized()` and `report_data()`, which a report of
-#'   one's own code ends with.
+#'   `fig_sized()`.
 #'
 #' A seed is written when the study is made and never again; the others
 #' are written again whenever they change.
 #'
 #' @param file Which program: `"study_setup"`, `"company_setup"`,
-#'   `"study_user"`, `"study_helpers"`, `"report_setup"` or `"fig_setup"`.
+#'   `"study_user"`, `"study_helpers"` or `"fig_setup"`.
 #' @param meta The study's fields (study.yml's): a list with `study_id`,
 #'   `title`, `short_title`, `compound`, `phase` and `description`; one left
 #'   out is `NA`.
 #' @param study The study's spec ([tfl_read_study_spec()]), or a table or
-#'   report spec of the sheets: `study_setup.R`'s rounding and data and
-#'   `report_setup.R`'s font, tokens, header and footer.  `NULL`: none.
+#'   report spec of the sheets: `study_setup.R`'s rounding and data (its
+#'   common section) and the reports' font, tokens, header and footer (its
+#'   page section).  `NULL`: none.
+#' @param ard The study's ARD definition ([tfl_ard_spec()]): the ARD section
+#'   of `study_setup.R`.  `NULL`: none (the section says so).
+#' @param setup The study's own setup code (a string; lines joined by
+#'   `"\n"`), written once in `study_setup.R` after the company's code.
+#'   `NA` or `NULL`: none.
 #' @param standards The company's inputs: a list with any of `about`,
 #'   `setup_code`, `figure_settings`, `figure_colors` and `figure_markers`,
-#'   the company standards' tables.  One left out is tflspec's own
-#'   ([tfl_builtin_standards()], [tfl_fig_style()]).
+#'   the company standards' tables, and `ard_statistics` and `ard_methods`,
+#'   the ARD catalogs (as [tfl_ard_program()] takes them: `study_setup.R`'s
+#'   `tfl_stats` and `fmt_default`).  One left out is tflspec's own
+#'   ([tfl_builtin_standards()], [tfl_fig_style()], [tfl_ard_statistics()],
+#'   [tfl_ard_methods()]).
 #' @param attached The packages the study's setup files attach
-#'   ([tfl_setup_values()]): the report and figure setups call them without
-#'   `pkg::`.
-#' @param study_code `TRUE` (the default): the report and figure setups as
-#'   a study's programs have them -- the folders through `study_setup.R`'s
-#'   variables, `attached` without `pkg::`, the rounding left to
-#'   `study_setup.R` ([tflspec_code_options]).  `FALSE`: as tflspec writes
-#'   code on its own.
+#'   ([tfl_setup_values()]): the ARD and page sections of `study_setup.R`
+#'   and the figure setup call them without `pkg::`.
+#' @param study_code `TRUE` (the default): the figure setup as a study's
+#'   programs have it -- the folders through `study_setup.R`'s variables,
+#'   `attached` without `pkg::` ([tflspec_code_options]).  `FALSE`: as
+#'   tflspec writes code on its own.  (`study_setup.R` is always the study's:
+#'   its rounding is set once, in its common section.)
 #' @param fig_libs The packages the study's designed figures use:
 #'   `fig_setup.R` attaches ggplot2, patchwork and dplyr, then these.
 #' @param layout The study's folders ([tfl_study_layout()]).
@@ -184,14 +230,15 @@ tfl_builtin_standards <- function() {
 #'   says it.
 #' @return The program, one element per line (an element may hold more
 #'   than one line).
-#' @seealso [tfl_study_layout()], [tfl_setup_values()]
+#' @seealso [tfl_study_layout()], [tfl_setup_values()], [tfl_ard_program()]
 #' @examples
 #' meta <- list(study_id = "ABC-1", title = "A study of Drug X")
 #' head(tfl_setup_program("study_setup", meta = meta), 12)
 #' tfl_setup_program("company_setup", meta = meta)
 #' @keywords internal
 #' @export
-tfl_setup_program <- function(file, meta = list(), study = NULL, standards = list(),
+tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
+                              setup = NA_character_, standards = list(),
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
@@ -200,6 +247,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
   # (the values as the caller has them: worked out before the context is set)
   force(meta)
   force(study)
+  force(ard)
+  force(setup)
   force(standards)
   force(attached)
   force(fig_libs)
@@ -217,21 +266,28 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
   if (!is.null(meta) && !is.list(meta)) {
     stop(fn, ": `meta` is a list of the study's fields (study_id, title ...).", call. = FALSE)
   }
+  if (!is.null(ard) && !inherits(ard, "tfl_ard_spec")) {
+    stop(fn, ": `ard` is the study's ARD definition (tfl_ard_spec()), or NULL.", call. = FALSE)
+  }
+  if (identical(setup, NA)) setup <- NA_character_
+  if (!is.null(setup) && (!is.character(setup) || length(setup) != 1L)) {
+    stop(fn, ": `setup` is the study's setup code, one string (or NA).", call. = FALSE)
+  }
   layout <- .layout_check(layout, c("programs_ard", "programs_tfl", "tfl"), fn)
   vars <- .setup_path_vars(layout)
   # the options the makers read, from these values alone (.with_code_context())
   context <- switch(file,
     study_setup = list(paths = vars),
-    report_setup = , fig_setup = if (isTRUE(study_code)) {
+    fig_setup = if (isTRUE(study_code)) {
       list(paths = vars, attached = as.character(attached), study_setup = TRUE)
     } else list(),
     list())
   .with_code_context(switch(file,
-    study_setup = .setup_study_setup(meta, study, layout, date, generator),
+    study_setup = .setup_study_setup(meta, study, ard, setup, standards, attached,
+                                     layout, date, generator),
     company_setup = .setup_company_seed(meta, standards, layout, date),
     study_user = .setup_user_seed(layout),
     study_helpers = .setup_helpers(layout, date, generator),
-    report_setup = .setup_report(study, layout, date, generator),
     fig_setup = .setup_fig(standards, fig_libs, layout, date)), context)
 }
 
@@ -247,7 +303,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
   paste0("Generated  : ", generator, ", ", format(date, "%Y-%m-%d"))
 }
 
-# the line a setup file starts with
+# the line a program (and the figure setup) starts with: the study's setup
 .setup_source_line <- function(layout) {
   sprintf("source(%s)", encodeString(.setup_paths(layout)[["study_setup"]], quote = "\""))
 }
@@ -259,24 +315,45 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
 
 # ---- programs/study_setup.R
 
-.setup_study_setup <- function(meta, study, layout, date, generator) {
+.setup_study_setup <- function(meta, study, ard, setup, standards, attached, layout,
+                               date, generator) {
   p <- .setup_paths(layout)
   f <- .setup_file_names
   q <- function(x) encodeString(x, quote = "\"")
+  # the ARD and page sections as the study's programs have them: its
+  # folders' variables, its packages without `pkg::`, its rounding set once
+  # (in the common section)
+  study_ctx <- list(paths = .setup_path_vars(layout), attached = as.character(attached),
+                    study_setup = TRUE)
+  ard_part <- if (is.null(ard)) {
+    c("# (no ARD definition: the study has no ARD programs yet)", "")
+  } else {
+    .with_code_context(.rp_ard_setup_lines(
+      ard, standards[intersect(c("ard_statistics", "ard_methods"), names(standards))],
+      layout), study_ctx)
+  }
+  page_part <- .with_code_context(if (!is.null(study)) tfl_report_setup_code(study), study_ctx)
+  own <- if (!is.null(setup) && !is.na(setup) && nzchar(trimws(setup))) {
+    .rp_split_lines(.rp_code_block(setup))
+  }
   c(.program_banner(
       paste("Program    :", p[["study_setup"]]),
-      "What every program of the study starts with (ard_setup.R, report_setup.R",
-      "and fig_setup.R source it).  tflplanner writes it on every save: do not",
-      paste("edit it.  The company's code is in", f[["company_setup"]], "and yours in"),
-      paste0(f[["study_user"]], ": this file runs them, the company's first and yours last."),
+      "What every ARD and report program of the study starts with (fig_setup.R",
+      "sources it too).  tflplanner writes it on every save: do not edit it.",
+      paste("The company's code is in", f[["company_setup"]], "and yours in",
+            paste0(f[["study_user"]], ":")),
+      "this file runs them, the company's first and yours last.",
+      "Its sections: common (every program), ARD (the ARD programs), page",
+      "(the report programs).  An ARD records the md5 of the common and ARD",
+      "sections, a report the whole file's.",
       .setup_generated(generator, date)),
     "",
     "# This file runs once per program run: a program sets the option",
     "# tflplanner.run when it starts (and clears it at its end), and this",
-    "# file sourced again in that run (a figure report: report_setup.R, then",
+    "# file sourced again in that run (a figure report: its program, then",
     "# fig_setup.R) is skipped, so the company's code and yours run once and",
     "# what yours sets stays.  Sourced without a program's run (by hand, the",
-    "# Plot Designer), it runs each time.  To run it again by hand:",
+    "# Plot Designer, a preview), it runs each time.  To run it again by hand:",
     "# rm(.tfl_free_ran)",
     sprintf(".tfl_free <- c(company = %s, user = %s)",
             q(p[["company_setup"]]), q(p[["study_user"]])),
@@ -286,10 +363,25 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
     "             .tfl_free_key)",
     "if (.tfl_free_run) {",
     "",
+    .setup_section_line("common", "what every program uses"),
+    "",
     paste0("# ---- the company's code (", f[["company_setup"]], ")"),
     "if (file.exists(.tfl_free[[\"company\"]])) source(.tfl_free[[\"company\"]], local = environment())",
     "",
     .setup_study_body(meta, study, layout),
+    # (where the programs ran it before: after the study's folders, data and
+    # helpers)
+    if (length(own)) c("# ---- the study's setup code (the study's Setup code)", own, ""),
+    .setup_section_line("ard", "what the ARD programs use"),
+    "",
+    ard_part,
+    .setup_section_line("page", "what the report programs use"),
+    "",
+    if (length(page_part)) c(page_part, ""),
+    .setup_record_report(layout),
+    "",
+    .setup_content_checks,
+    "",
     paste0("# ---- your code (", f[["study_user"]], ")"),
     "if (file.exists(.tfl_free[[\"user\"]])) source(.tfl_free[[\"user\"]], local = environment())",
     ".tfl_free_ran <- .tfl_free_key",
@@ -308,7 +400,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
   }
   nm <- function(x) formatC(x, width = -max(nchar(x)))
   paths <- paste0("path_", names(layout))
-  ids <- paste0("study_", sub("^study_", "", .setup_study_fields))
+  ids <- paste0("study_", sub("^study_", "", .setup_study_fields()))
   rnd <- if (is.null(study)) character() else tfl_study_setup_code(study)
   c("# ---- the study: its folders, relative to the study folder (the programs",
     "#      run from it), and what it is (study.yml)",
@@ -321,11 +413,13 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
       sprintf("file.path(.tfl_data_root, %s)", vapply(layout, val, "")),
       vapply(layout, val, ""))),
     "",
-    paste(nm(ids), "<-", vapply(.setup_study_fields, function(k) val(meta[[k]]), "")),
+    paste(nm(ids), "<-", vapply(.setup_study_fields(), function(k) val(meta[[k]]), "")),
     "",
     if (length(rnd)) c(rnd, ""),
-    "# the functions the programs call (tflplanner writes them)",
-    sprintf("source(%s)", encodeString(.setup_paths(layout)[["study_helpers"]], quote = "\"")),
+    "# the functions the programs call (tflplanner writes them); where this file",
+    "# runs (a program: the global environment; a preview: its own)",
+    sprintf("source(%s, local = environment())",
+            encodeString(.setup_paths(layout)[["study_helpers"]], quote = "\"")),
     "")
 }
 
@@ -358,9 +452,9 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
 .setup_user_seed <- function(layout) {
   c(paste0("# Your study's code (", .setup_paths(layout)[["study_user"]],
            "): helper functions, options,"),
-    "# library() lines.  Every program runs it after the study's setup",
-    "# (study_setup.R), before the ARD, report or figure setup.  tflplanner never",
-    "# writes it again.  Values the study's YAML defines (the rounding, the",
+    "# library() lines.  Every program runs it at the end of the study's setup",
+    "# (study_setup.R), after its sections, before a figure's setup.  tflplanner",
+    "# never writes it again.  Values the study's YAML defines (the rounding, the",
     "# folders, the formats) are set there, not here.",
     "")
 }
@@ -377,45 +471,27 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
     tfl_helpers_code())
 }
 
-# ---- programs/tfl/report_setup.R
 
-.setup_report <- function(study, layout, date, generator) {
-  own <- if (!is.null(study)) tfl_report_setup_code(study)
-  c(.program_banner(
-      paste("Program    :", .setup_paths(layout)[["report_setup"]]),
-      "The study's font, header, footer and tokens: every report program sources it.",
-      .setup_generated(generator, date),
-      "",
-      "Written from spec/defaults.yml: change them there (the study tab),",
-      "then generate the programs again."),
-    "",
-    "# the study's setup: the company's, the study's folders and id, your own",
-    .setup_source_line(layout),
-    "",
-    if (length(own)) c(own, ""),
-    .setup_record_report(layout),
-    "")
-}
+# ---- study_setup.R's page section: record_report()
 
-# The small function a report program ends with, written in
-# report_setup.R: what was made, and with which study setup, into
+# The small function a report program ends with, written in the page
+# section of study_setup.R: what was made, and with which study setup, into
 # output/tfl/report_status.csv (tflplanner reads it: a report made with
 # another study setup than the one there now is outdated), and -- a
 # listing says it -- whether the report has no rows (`empty`: "TRUE",
 # "FALSE", "" not said; the official run's batch.R notes an empty
 # report).  The study setup's fingerprint: the md5s of company_setup.R,
-# study_setup.R and study_user.R joined by "+" (those that are there),
-# then "|" and report_setup.R's.
+# study_setup.R and study_user.R (each whole: a report reads all their
+# sections) joined by "+" (those that are there), then "|" and nothing
+# (the place of the report setup of before, which is study_setup.R's page
+# section now: a record made with one is outdated once).
 .setup_record_report <- function(layout) {
   p <- .setup_paths(layout)
   q <- function(x) paste(encodeString(x, quote = "\""), collapse = ", ")
   sf <- file.path(layout[["tfl"]], "report_status.csv")
-  hash <- sprintf(paste0("paste(paste(unname(tools::md5sum(Filter(file.exists, c(%s)))),\n",
-                         "                collapse = \"+\"),\n",
-                         "          if (file.exists(%s)) unname(tools::md5sum(%s)) else \"\",\n",
-                         "          sep = \"|\")"),
-                  q(p[c("company_setup", "study_setup", "study_user")]),
-                  q(p[["report_setup"]]), q(p[["report_setup"]]))
+  hash <- sprintf(paste0("paste0(paste(unname(tools::md5sum(Filter(file.exists, c(%s)))),\n",
+                         "                 collapse = \"+\"), \"|\")"),
+                  q(p[c("company_setup", "study_setup", "study_user")]))
   c("# what was made, with which study setup, and -- a figure printing an",
     "# ARD's numbers -- from which definition of that ARD (tflplanner reads it);",
     "# `empty`: TRUE when the report has no rows (the official run notes it)",
@@ -444,8 +520,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
 
 # fig_setup.R: the study's setup, the packages the figures' code uses (the
 # designed figures': ggsurvfit for a KM ...), the company's figure style
-# (tfl_fig_setup_code()), and the functions a report of one's own code ends
-# with
+# (tfl_fig_setup_code()), and fig_sized(), a figure at its size on the
+# page
 .setup_fig <- function(standards, fig_libs, layout, date) {
   # (a table the company has not given: tflspec's own)
   pick <- function(key, part) {
@@ -471,40 +547,39 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
     "",
     rest,
     "",
-    .setup_report_content)
+    .setup_fig_sized)
 }
 
 # The small functions a report's own code is checked with, written once in
-# fig_setup.R (which those reports source): report_content() -- a ggplot
-# (alone or in a list) becomes a figure; anything else than the contract's
-# -- a data frame, rtftable pages, a ggplot, an rtfplot, or a list of them
-# -- stops, saying which item it is and what it was; fig_sized(); and
-# report_data() -- the data step left a data frame.
-.setup_report_content <- c(
+# the page section of study_setup.R (every report program sources it):
+# report_content() -- the content contract of a report's own code (canon
+# 11-28), one for every kind: a ggplot, an rtfplot, a table_plan, a data
+# frame or rtftable pages, or a list of them; a ggplot (alone or in a list)
+# becomes a figure, and the rest goes to the report as rtfreporter takes it
+# (a table_plan and a data frame through as_rtftables()).  Anything else
+# stops with a condition of class `tfl_content_contract`, saying which item
+# it is and what it was (and the report, given `id`).  A session runs this
+# same text (.own_content_contract()), and the app's preview has a copy of
+# it; and report_data() -- the data step left a data frame.
+.setup_content_checks <- c(
   "# ---- a report of your own code: its `content` as rtfreporter takes it",
-  "# (a ggplot becomes a figure; what is not a data frame, rtftable pages, a",
-  "# ggplot or an rtfplot, or a list of them, stops, saying which item)",
-  "report_content <- function(x) {",
+  "# (a ggplot becomes a figure; what is not a ggplot, an rtfplot, a table_plan,",
+  "# a data frame or rtftable pages, or a list of them, stops, saying which item)",
+  "report_content <- function(x, id = NULL) {",
   "  ok <- function(p) is.data.frame(p) ||",
-  "    inherits(p, c(\"rtftable\", \"rtfplot\", \"ggplot\"))",
+  "    inherits(p, c(\"rtftable\", \"rtfplot\", \"ggplot\", \"table_plan\"))",
   "  fig <- function(p) if (inherits(p, \"ggplot\")) rtfplot(p) else p",
   "  one <- ok(x)",
   "  items <- if (one) list(x) else if (is.list(x)) x else list(x)",
   "  for (i in seq_along(items)) if (!ok(items[[i]])) {",
-  "    stop(sprintf(\"`content`%s is %s: make it a data frame, rtftable pages, a ggplot or an rtfplot (or a list of them).\",",
-  "                 if (one || !is.list(x)) \"\" else sprintf(\" (item %d)\", i),",
-  "                 class(items[[i]])[1L]), call. = FALSE)",
+  "    msg <- sprintf(\"%s`content`%s is %s: make it a ggplot, an rtfplot, a table_plan, a data frame or rtftable pages (or a list of them).\",",
+  "                   if (length(id)) paste0(id, \": \") else \"\",",
+  "                   if (one || !is.list(x)) \"\" else sprintf(\" (item %d)\", i),",
+  "                   class(items[[i]])[1L])",
+  "    stop(structure(class = c(\"tfl_content_contract\", \"error\", \"condition\"),",
+  "                   list(message = msg, call = NULL)))",
   "  }",
   "  if (one) fig(x) else lapply(items, fig)",
-  "}",
-  "",
-  "# ---- a figure at its size on the page (the report's, step 3): drawn so,",
-  "# its text the size its theme says (a ggplot; anything else as it is)",
-  "fig_sized <- function(x, width_in, height_in, dpi = 300) {",
-  "  one <- function(p) if (inherits(p, \"ggplot\")) rtfplot(p,",
-  "    width_twips = round(width_in * 1440), height_twips = round(height_in * 1440),",
-  "    render_width = width_in, render_height = height_in, render_dpi = dpi) else p",
-  "  if (inherits(x, \"ggplot\") || !is.list(x) || is.data.frame(x)) one(x) else lapply(x, one)",
   "}",
   "",
   "# ---- a data step of your own code: it left a data frame",
@@ -514,4 +589,16 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, standards = lis
   "                 what, class(x)[1L]), call. = FALSE)",
   "  }",
   "  x",
+  "}")
+
+# fig_sized(), written in fig_setup.R: a figure at its size on the page
+# (the report's, step 3)
+.setup_fig_sized <- c(
+  "# ---- a figure at its size on the page (the report's, step 3): drawn so,",
+  "# its text the size its theme says (a ggplot; anything else as it is)",
+  "fig_sized <- function(x, width_in, height_in, dpi = 300) {",
+  "  one <- function(p) if (inherits(p, \"ggplot\")) rtfplot(p,",
+  "    width_twips = round(width_in * 1440), height_twips = round(height_in * 1440),",
+  "    render_width = width_in, render_height = height_in, render_dpi = dpi) else p",
+  "  if (inherits(x, \"ggplot\") || !is.list(x) || is.data.frame(x)) one(x) else lapply(x, one)",
   "}")

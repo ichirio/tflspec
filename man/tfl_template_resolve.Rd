@@ -25,8 +25,9 @@ value, from the study's copy of \code{series.yml} --, \code{"study"} -- a
 }
 \description{
 Reads the report's template (\verb{template: name: <series>/<template>}), puts
-the report's arguments (\verb{template: args:}, the step sections
-\verb{template: analysis:}, \verb{content:}, ... or directly under \verb{template:}) over the template's defaults, resolves the
+the report's arguments (directly under \verb{template:}, next to \verb{name:};
+\verb{template: args:} and the step sections \verb{template: analysis:},
+\verb{content:}, ... are read too) over the template's defaults, resolves the
 series' and the study's values (\code{!series}, \code{!study}, \code{!fixed}), fills in
 the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
 content and page, and merges the report's own \verb{data:} rows into the
@@ -113,13 +114,13 @@ An operation inside \code{then}/\verb{else} is not worked out: derive a name for
 and write \code{"{name}"}.
 
 A study reads its own copy of the series and the template
-(\verb{<study>/spec/series/<series>/}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) and nothing
+(\verb{<study>/spec/series/<series>/}, \code{tflplanner::tfl_copy_templates()}) and nothing
 else: a template it has not copied stops, with the call that copies it.
 Only a study given without its folder (\code{study.yml} read as a list, or
 \code{NULL}) reads the source folders (\code{\link[=tfl_series_dir]{tfl_series_dir()}}).  A \code{study.yml}
 with \verb{series_settings:} stops: a study's series values are in its copy
-of \code{series.yml} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).
+of \code{series.yml} (\code{tflplanner::tfl_series_values_set()}).
 }
 \seealso{
-\code{\link[=tfl_arg_defs]{tfl_arg_defs()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}
+\code{\link[=tfl_arg_defs]{tfl_arg_defs()}}, \code{tflplanner::tfl_copy_templates()}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}
 }

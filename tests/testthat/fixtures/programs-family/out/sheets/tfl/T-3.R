@@ -8,16 +8,16 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "T-3"
 
 # ---- data: this report's normalized ARD ------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-3.R)
-ard <- readRDS("output/ard/ard.rds") |>
+ard <- readRDS("output/ard/report/T-3.rds") |>
   dplyr::filter(output_id == report_id) |>
-  dplyr::select(-c(output_id, analysis_id, population_id))
+  dplyr::select(-c(output_id, population_id))
 if (!nrow(ard)) {
   stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-3.R first.")
 }

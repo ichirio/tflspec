@@ -257,7 +257,7 @@
 }
 
 # A template whose data stage is the report's (its data-stage parameters
-# hidden: km_survival, km_cumulative): the report says it in its own
+# hidden): the report says it in its own
 # `data:` steps -- they read the data, and a dataset of parameters (all but
 # ADSL) is kept to one (a param step, or a filter on PARAMCD).  Without
 # them the figure would be of every record: no report, so an error.
@@ -376,12 +376,23 @@
 
 # The set a `style` parameter names, for the parameter that takes it
 # (a template's `style`, `tfl_param("style", study = "settings.style",
-# default = "tfl_standard")`).  A name tflspec ships ("tfl_standard",
-# "tfl_small", "stf_t02") is tflspec's set: a study's `styles:` may not take
-# it (tfl_read_study_spec() stops).  Any other name is the study's own set
-# (spec/defaults.yml `styles:`).  A set is a page configuration: its `page`
-# (complete for the page step) and its `content`.  A name neither has stops,
-# naming the sets there are.
+# default = "tfl_standard")`).  A name is found in this order (canon 11-29,
+# the page sets row): the study's own sets (spec/defaults.yml `styles:`), its copied
+# series' (spec/series/<series>/series.yml `styles:`), the ones tflspec
+# ships ("tfl_standard", "tfl_small", "stf_t02"; a study's or a series'
+# set may not take one's name).  The page set of that name is complete;
+# the study's page (`page: defaults:`) lies over it (.page_study_over()).
+# The data and content steps' sets of that name are the study's (a
+# built-in set's content its own).  A step with no set of that name does
+# nothing (canon 11-28 CANON-1): a name of the data or content step only
+# chooses no page set, and the page is the study's default set's.  A name
+# no step has stops, naming the sets there are.
+#
+# The built-in sets, each a complete page and, for tfl_small and stf_t02,
+# a content part (the content step's set of that name): tfl_standard the
+# page a study's set is copied from; tfl_small a smaller page and table
+# look; stf_t02 FDA STF IG v2.0, section 2.1.2, Table 2's look (not an
+# FDA format), a landscape page with no running header or footer.
 .tpl_style_page_yaml <- function(margin = NULL) c(
   "page:",
   if (!is.null(margin)) sprintf("  rtf_page: {margin_left_in: %s, margin_right_in: %s}", margin, margin),
@@ -397,16 +408,13 @@
   "    last:",
   "      - {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")
 .tpl_style_builtin_yaml <- c(
-  tfl_standard = paste(.tpl_style_page_yaml(), collapse = "
-"),
+  tfl_standard = paste(.tpl_style_page_yaml(), collapse = "\n"),
   tfl_small = paste(c(
     .tpl_style_page_yaml(0.5),
     "  rtf_style: {font_size_half_points: 14}",
     "content:",
     "  - plan_style: {font_size_half_points: 14}",
-    "  - plan_paginate_rows: {max_rows: 42}"), collapse = "
-"),
-  # FDA STF IG v2.0, section 2.1.2, Table 2's look (not an FDA format)
+    "  - plan_paginate_rows: {max_rows: 42}"), collapse = "\n"),
   stf_t02 = paste(
     "content:",
     "  - plan_style:",
@@ -423,23 +431,60 @@
     "  rtf_page: {orientation: landscape}",
     sep = "\n"))
 .tpl_style_builtin_names <- names(.tpl_style_builtin_yaml)
+# A built-in set as written: a layer, its page complete
 .tpl_style_builtin_set <- function(name) {
   y <- yaml::yaml.load(.tpl_style_builtin_yaml[[name]], handlers = .yaml_handlers())
-  .style_set_from_list(if (length(y)) y else list(), name)
+  if (!length(y)) y <- list()
+  l <- .layer_from_list(list(content = y$content), paste0("style:", name))
+  l$page <- .page_set_read(list(page = y$page), sprintf("the built-in set %s", name))
+  l
 }
-.tpl_style_set <- function(name, study = NULL) {
+.tpl_style_set <- function(name, study = NULL, series = NULL) {
   if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
-    .ard_stop("`style` is one style's name (a set of defaults.yml's styles:, or a built-in one).")
+    .ard_stop("`style` is one set's name (spec/defaults.yml's styles:, a series', or a built-in one).")
   }
-  # a built-in name is always the built-in set (the reader stops a study's)
-  if (name %in% .tpl_style_builtin_names) return(.tpl_style_builtin_set(name))
-  set <- study$styles[[name]]
-  if (is.null(set)) {
-    .ard_stop(sprintf("no style %s in defaults.yml's styles: or among the built-in sets (%s).",
-                      dQuote(name, FALSE),
-                      paste(.style_names(study), collapse = ", ")))
+  # (the study's: a built-in name is never one, the reader stops it)
+  own <- if (!name %in% .tpl_style_builtin_names) study$styles[[name]]
+  bi <- if (name %in% .tpl_style_builtin_names) .tpl_style_builtin_set(name)
+  page <- .style_page_of(name, study, series)
+  if (is.null(page)) {
+    if (is.null(own)) {
+      near <- .near_name(name, .style_names(study))
+      .ard_stop(sprintf(paste0("no set %s in spec/defaults.yml (its styles: or a step's styles:), the ",
+                               "study's series' styles: or the built-in ones (%s)%s."),
+                        dQuote(name, FALSE), paste(.style_names(study), collapse = ", "),
+                        if (is.na(near)) "" else sprintf("; did you mean %s?", dQuote(near, FALSE))))
+    }
+    # (a set of the data or content step only: the page step has no set of
+    # that name and chooses nothing, canon 11-28 CANON-1 -- the study's
+    # default set's page, else the built-in one)
+    page <- .style_page_of(.style_default_name(study), study, series) %||%
+      .tpl_style_builtin_set("tfl_standard")$page
   }
+  set <- own %||% bi %||% .layer_from_list(list(), paste0("style:", name))
+  set$page <- .page_study_over(page, study)
   set
+}
+
+# The complete page of the page set `name`: the study's (spec/defaults.yml
+# `styles:`), else its copied series' -- the report's template's series'
+# first (`series`, its name: series may share names, canon 11-28 CANON-2),
+# else the one series that has it (two that have it, none of them the
+# template's, stop) --, else a built-in one's; NULL when none has it
+.style_page_of <- function(name, study, series = NULL) {
+  own <- if (!name %in% .tpl_style_builtin_names) study$styles[[name]]
+  if (!is.null(own$page)) return(own$page)
+  ser <- .series_style_sets(study)[[name]]
+  if (length(series) == 1L && !is.na(series) && series %in% names(ser)) return(ser[[series]])
+  if (length(ser) > 1L) {
+    .ard_stop(sprintf(paste0("the set %s is in more than one of the study's series (%s), and the ",
+                             "report's template is of none of them: copy the one it uses into ",
+                             "spec/defaults.yml styles: under a name of its own."),
+                      dQuote(name, FALSE), paste(names(ser), collapse = ", ")))
+  }
+  if (length(ser)) return(ser[[1L]])
+  if (name %in% .tpl_style_builtin_names) return(.tpl_style_builtin_set(name)$page)
+  NULL
 }
 
 # The template expanded for a report: its arguments with the study's
@@ -578,7 +623,7 @@
 }
 
 # A figure template that makes its x axis itself (its breaks and the times
-# at risk: km_survival's x_step, x_max) takes the report's `plot.x_by` /
+# at risk: km's x_step, x_max) takes the report's `plot.x_by` /
 # `plot.x_max` for them when its arguments do not say them: the template's
 # axis would otherwise win over the report's settings
 .tpl_plot_axis_args <- function(t, args, plot) {
@@ -656,7 +701,7 @@
 #' changes of the template do not reach it.  A series template
 #' (`<series>/<template>`) is written out by [tfl_template_resolve()], with
 #' the study's `study.yml` values and its copies of the series
-#' ([tfl_copy_templates()]).
+#' (`tflplanner::tfl_copy_templates()`).
 #'
 #' @param output A `tfl_output` as read from its file ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).

@@ -252,8 +252,10 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    topic, the decision, where it came from).  Change nothing already
    there.
 5. **Write the skeleton** of each report as `ai/spec/outputs/<id>.yml`
-   (UTF-8), the forms of the instructions exactly:
-   - `id`, `kind`, `label`, `population`, `extends: [defaults]`;
+   (UTF-8), the forms of the instructions exactly (only the keys they
+   name: any other key stops the read):
+   - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
+     `extends: [defaults]`;
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits
@@ -316,7 +318,7 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      leaves the study's blank.  An assumption, `item: stub heading`,
      `from: shell`;
    - {{titles_rule}}
-   - the **footnotes**, from the shell: {{footnotes_at}}
+   - the **footnotes**, from the shell: {{shell_footnotes}}
      A footnote that states what a decision replaced (the shell's old
      rule, after the person chose the SAP's) is written to the decision,
      with an assumption `from: D<n>`; never left saying the old rule;
@@ -485,7 +487,7 @@ Review each draft against this list and fix what fails:
   in double quotes -- always one with `: ` or `#` in it;
 - every assumption, confirm item and question is in the chat's language
   (`ai: language`: {{language}}); keys and values stay as they are;
-- a template with its own data (`km_survival`, `km_cumulative`) has
+- a template with its own data (`km`) has
   `data.steps` of `read` and `param`, and none of the template's own
   steps (`survfit`, `time_unit`); a figure's analysis set is its
   data's `population:`, never a `flag` step on the set's flag;

@@ -107,8 +107,7 @@ tfl_ai_check <- function(answer, context = NULL, adam = NULL) {
   keep <- filled[filled %in% .toc_fields]
   csv <- tempfile(fileext = ".csv")
   on.exit(unlink(csv), add = TRUE)
-  utils::write.csv(d[keep], csv, row.names = FALSE, na = "",
-                   fileEncoding = "UTF-8")
+  .csv_write(d[keep], csv, na = "")
   map <- stats::setNames(as.list(keep), keep)
   # a blank row is not a row of the file: the file's rows by the answer's
   rows <- which(rowSums(!is.na(d[keep])) > 0L)

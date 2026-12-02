@@ -3,7 +3,8 @@
 # tfl_report_setup_code(study) and tfl_report_tokens(output, study): what
 # the sheets' versions write from the default rows of the page, tokens,
 # header and footer sheets, written from the study's defaults
-# (spec/defaults.yml, `page:`) and from a report of the YAML spec.  The
+# (spec/defaults.yml, its page configuration under `styles:`) and from a
+# report of the YAML spec.  The
 # lines are the ones a report's program refers to after the setup
 # (tfl_report_code(output, setup = TRUE, study = ): header_<name> ...),
 # made the same way (.page_band()).
@@ -14,8 +15,9 @@
 #' every ARD and report program.  This gives the lines tflspec writes in it,
 #' two parts:
 #'
-#' * the study's rounding as one `options()` call, `rtfreporter.rounding` and
-#'   (for "sas" and "r") `cards.round_type`;
+#' * the study's rounding (`spec/options.yml` `rounding:`; see
+#'   [tfl_read_study_spec()]) as one `options()` call, `rtfreporter.rounding`
+#'   and `cards.round_type`; none when the study says no rounding;
 #' * the study's lists: `study$codelists`, its code lists by name
 #'   (`spec/defaults.yml` `codelists:`, `list(SEX = c(F = "Female", M =
 #'   "Male"), ...)`), which a report or a template refers to by name, and
@@ -65,7 +67,8 @@
 #' With option `tflspec.study_setup` set to `TRUE` ([tflspec_code_options])
 #' the ARD, listing and figure programs do not write them again: they start
 #' from the objects (`adsl <- adsl |> order_levels(...)`), and the ARD and
-#' report setups leave the rounding out.
+#' page sections of `study_setup.R` ([tfl_setup_program()]) leave the
+#' rounding out: it is set once, for every program.
 #'
 #' @param study The study: what [tfl_read_study_spec()] gives, or a
 #'   table / report spec of the sheets (its `study` sheet's `rounding`, its
@@ -79,12 +82,11 @@
 #' tfl_study_setup_code(st)
 #' @export
 tfl_study_setup_code <- function(study) {
-  rnd <- if (inherits(study, "tfl_study_spec")) .study_rounding(study) else {
-    v <- if (is.list(study) && is.data.frame(study$study)) .ard_spec_study_value(study, "rounding") else
-      stop("tfl_study_setup_code(): `study` must be a study spec (tfl_read_study_spec()) ",
-           "or a table / report spec of the sheets.", call. = FALSE)
-    if (is.na(v)) NULL else v
+  if (!inherits(study, "tfl_study_spec") && !(is.list(study) && is.data.frame(study$study))) {
+    stop("tfl_study_setup_code(): `study` must be a study spec (tfl_read_study_spec()) ",
+         "or a table / report spec of the sheets.", call. = FALSE)
   }
+  rnd <- .study_rounding(study)
   out <- character()
   if (!is.null(rnd)) {
     ct <- .cards_round_type(rnd)
@@ -258,12 +260,12 @@ tfl_study_setup_code <- function(study) {
   if (length(fl)) opts[["rtfreporter.font_lang"]] <- fl
   # rtfreporter's options the study says by name (defaults.yml's options:);
   # they win over the page's font and size
-  for (k in names(study$options)) {
-    v <- study$options[[k]]
+  for (k in names(study$defaults_options)) {
+    v <- study$defaults_options[[k]]
     opts[[k]] <- if (is.list(v) && !is.null(names(v))) unlist(v) else v
   }
-  # the study's rounding, once for every report (a report's own plan_digits(
-  # rounding = ) wins where it differs)
+  # the study's rounding, once for every report: options.yml's (a report's own
+  # plan_digits(rounding = ) takes it, .rounding_over())
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
   if (!isTRUE(getOption("tflspec.study_setup"))) {
     rnd <- .study_rounding(study)
@@ -297,7 +299,7 @@ tfl_study_setup_code <- function(study) {
       b <- .page_band(cpg, band, NULL)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
-      own <- setdiff(.page_used_tokens(cpg[band]), .ard_spec_rtf_tokens)
+      own <- setdiff(.page_used_tokens(cpg[band]), .rtf_own_tokens())
       obj <- .setup_band_object(band, nm)
       # (its look as the configuration says it: page.rtf_header / rtf_footer)
       style <- .band_style(cpg, band)
@@ -332,9 +334,8 @@ tfl_study_setup_code <- function(study) {
   vapply(tk, as.character, "")
 }
 
-# The study's rounding (rtfreporter's half to even "r", or "sas"): the last
-# plan_digits(rounding = ) of the study's defaults.yml; NULL when it says none
-# The study's rounding set as rtfreporter's option for an in-process build
+# The study's rounding (.study_rounding(), its force) set as rtfreporter's
+# option for an in-process build
 # (tfl_run_output(), tfl_ai_run()), as the programs' setup sets it; the
 # options as they were, to put back.  A study that says none leaves the
 # option as it is.
@@ -372,26 +373,15 @@ tfl_study_setup_code <- function(study) {
   x
 }
 
-.study_rounding <- function(study) {
-  # study.yml's `settings: rounding` (tfl_ai_study_init() writes it); the
-  # defaults' plan_digits(rounding = ) over it
-  r <- study$study$settings$rounding
-  if (!is.null(r)) r <- .check_rounding(as.character(r)[1L], "study.yml: settings: rounding")
-  for (it in study$defaults$content %||% list()) {
-    if (identical(.schema_fn_name(it$fn %||% ""), "plan_digits") && !is.null(it$args$rounding)) {
-      r <- .check_rounding(as.character(it$args$rounding), "plan_digits rounding")
-    }
-  }
-  r
-}
-
 # The items as a report's program writes them: the study's rounding is the
-# setup's (options(rtfreporter.rounding = ), report_setup.R, every report
+# setup's (options(rtfreporter.rounding = ), study_setup.R, every report
 # sources it), so a plan_digits() rounding that is the study's is left out
-# (the item out when nothing else is left); a report's own rounding that
-# differs stays.  `rounding`: the study's (NULL: every rounding is the
-# study's -- a workbook's, one per study).  The run in hand keeps the items
-# as they are (the same numbers, with no option set).
+# (the item out when nothing else is left); a table's own rounding is the
+# forced one once resolved (.rounding_over()), and one that differs stays only
+# where nothing is forced (a listing's, a figure's).  `rounding`: the
+# study's (NULL: every rounding is the study's -- a workbook's, one per
+# study).  The run in hand keeps the items as they are (the same numbers,
+# with no option set).
 .items_for_program <- function(content, rounding = NULL) {
   if (inherits(content, "tfl_r") || !length(content)) return(content)
   out <- lapply(content, function(it) {

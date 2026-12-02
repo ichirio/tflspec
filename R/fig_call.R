@@ -40,9 +40,9 @@
 
 .fig_calls <- function() {
   if (is.null(.fig_registry$calls)) {
-    .fig_registry$calls <- utils::read.csv(
+    .fig_registry$calls <- .csv_read(
       system.file("fig", "calls.csv", package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "")
   }
   .fig_registry$calls
 }

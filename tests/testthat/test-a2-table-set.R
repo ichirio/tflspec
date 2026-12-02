@@ -22,6 +22,8 @@ ts_dir <- function(outs) {
                "  - id: PKS", "    dataset: ADPC", "    where: !r PKFL == \"Y\"",
                "    label: PK Analysis Set"),
              file.path(d, "spec", "data.yml"))
+  # (the built-in header says {COMPANY}, {STATUS}, {STUDY_ID}: a token with no value stops)
+  write_study_yml(d, c("study_id: TS-1", "tokens: {COMPANY: Acme, STATUS: DRAFT}"))
   for (o in outs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
   d
 }
@@ -110,11 +112,9 @@ test_that("a template report's set: its set argument, found from the template, n
   expect_identical(.tpl_set_param("tflspec_v1/tflspec_summary"), "population")
   expect_identical(.tpl_set_param("tflspec_v1/tflspec_listing"), "population")
   # (a registered template: the shown parameter of `choices = "populations"`)
-  expect_identical(.tpl_set_param("ae_soc_pt"), "population")
+  expect_identical(.tpl_set_param("hierarchical"), "population")
   expect_identical(.tpl_set_param("demog"), "population")
-  # (km_survival's is a hidden data stage: no argument the report writes)
-  expect_true(is.na(.tpl_set_param("km_survival")))
-  expect_identical(.tpl_set_param_of(.tpl_get("km_survival", "t"), hidden = TRUE), "population")
+  expect_identical(.tpl_set_param("km"), "population")
   expect_true(is.na(.tpl_set_param("no_such_template")))
   s <- tfl_output("T-S", "table", template = list(name = "tflspec_v1/tflspec_summary",
                                                   args = list(population = "ENR", by = "TRT01A")))
@@ -246,11 +246,10 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   d3 <- d
   d3$template$analysis <- list(population = "SAF")
   expect_identical(tfl_set_report_set(d3, "ENR")$template$analysis$population, "ENR")
-  # (km_survival: its set is a hidden data stage; the data map the template reads)
-  k <- tfl_output("F-K", "figure", template = list(name = "km_survival", args = list(by = "TRT01A")))
+  # (km: its set is the argument `population`)
+  k <- tfl_output("F-K", "figure", template = list(name = "km", args = km_survival_args(by = "TRT01A")))
   k2 <- tfl_set_report_set(k, "SAF")
-  expect_identical(k2$data$population, "SAF")
-  expect_null(k2$template$args$population)
+  expect_identical(k2$template$args$population, "SAF")
 })
 
 test_that("a template argument is read and written where it sits: args:, a part, a step section (one rule)", {

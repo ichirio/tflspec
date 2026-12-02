@@ -74,7 +74,7 @@
 }
 # ... of a registered template (`t`, .tpl_get()'s): its shown parameter of
 # choices "populations".  A hidden one (a data stage the report's own
-# `data:` says, km_survival) is no argument the report writes; `hidden =
+# `data:` says) is no argument the report writes; `hidden =
 # TRUE` finds it too, for the set the report says beside (.tpl_set_fill())
 .tpl_set_param_of <- function(t, hidden = FALSE) {
   ps <- Filter(function(p) is.list(p) && (hidden || !isTRUE(p$hidden)) &&
@@ -365,7 +365,7 @@ tfl_set_report_set <- function(output, population, study = NULL) {
       return(o)
     }
     # (a figure's data written as a map: its key, as any report's map; a
-    # template whose set is a hidden data stage, km_survival, reads it there)
+    # template whose set is a hidden data stage reads it there)
     hid <- if (!grepl("/", ts$name, fixed = TRUE)) {
       .tpl_set_param_of(tryCatch(.tpl_get(ts$name, fn), error = function(e) NULL), hidden = TRUE)
     } else {

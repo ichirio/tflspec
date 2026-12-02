@@ -53,6 +53,8 @@ test_that("every tflspec function the manual names exists", {
   # but for the table of names that do not
   wrong <- seq(grep("^## 13\\.", lines), grep("^## 14\\.", lines) - 1L)
   lines <- lines[-wrong]
+  # (a function written tflplanner::tfl_... is tflplanner's: the copy functions)
+  lines <- gsub("tflplanner::tfl_[a-z_]+", "", lines)
   named <- unique(unlist(regmatches(lines, gregexpr("\\btfl(spec)?_[a-z_]+\\b", lines))))
   named <- setdiff(named, c("tfl_ard_normalize", "tfl_plan", "tfl_apply_plan",
                             "tfl_plan_",   # the former names of section 11

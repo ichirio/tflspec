@@ -41,7 +41,7 @@ tfl_run_index <- function(study_dir) {
     program = character(), output_id = character(), status = character(),
     md5 = character(), path = character(), stringsAsFactors = FALSE)
   sf <- file.path(study_dir, "study.yml")
-  id <- if (file.exists(sf)) tryCatch(yaml::read_yaml(sf)$study_id,
+  id <- if (file.exists(sf)) tryCatch(.yaml_read(sf)$study_id,
                                       error = function(e) NULL)
   if (!length(id) || !dir.exists(root)) return(empty)
   id <- as.character(id)[[1L]]
@@ -94,7 +94,7 @@ tfl_latest_run <- function(study_dir, report_id, part = c("tfl", "ard")) {
       any(grepl("^Re-run\\s*:", lines))) {
     return(NULL)
   }
-  r <- tryCatch(utils::read.csv(csv, colClasses = "character"),
+  r <- tryCatch(.csv_read(csv, colClasses = "character"),
                 error = function(e) NULL)
   need <- c("part", "program", "output_id", "status", "md5")
   if (is.null(r) || !nrow(r) || !all(need %in% names(r))) return(NULL)

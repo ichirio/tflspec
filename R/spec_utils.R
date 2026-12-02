@@ -17,6 +17,21 @@
                       args = as.character(args), any = isTRUE(any))))
 }
 
+# A report with analyses and no object named `ard`: only `ard` joins the
+# study ARD (canon 11-29), so its program cannot save one.  The message shows
+# the one form a report of several ARDs takes; `cnd$output_id` and
+# `cnd$analyses` for a GUI
+.no_report_ard_msg <- paste0(
+  "%s: the report has no object named `ard`, the one object that joins the study ARD ",
+  "(its analyses %s make no ARD). Name its ARD `ard`, or bind several into one: ",
+  "`ard <- bind_rows(ard_1, ard_2) |> tidy_ard_column_order()`.")
+.no_report_ard_stop <- function(output_id, analyses = character()) {
+  ids <- if (length(analyses)) paste(analyses, collapse = ", ") else "(none)"
+  stop(structure(class = c("tflspec_no_report_ard", "error", "condition"),
+                 list(message = sprintf(.no_report_ard_msg, output_id, ids), call = NULL,
+                      output_id = output_id, analyses = as.character(analyses))))
+}
+
 .ard_need <- function(pkg, what) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
     .ard_stop(sprintf("%s needs the '%s' package (install it, or see ?%s).",

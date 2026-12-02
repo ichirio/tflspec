@@ -6,7 +6,8 @@
 te_study <- function(defaults, settings = list()) {
   d <- tempfile("te")
   dir.create(file.path(d, "outputs"), recursive = TRUE)
-  write_study_yml(d, list(study_id = "TE-1", settings = c(list(treatment = "TRT01P"), settings)))
+  write_study_yml(d, list(study_id = "TE-1", tokens = list(COMPANY = "Acme", STATUS = "DRAFT"),
+                          settings = c(list(treatment = "TRT01P"), settings)))
   writeLines(defaults, file.path(d, "defaults.yml"))
   s <- tfl_read_study_spec(d)
   unlink(d, recursive = TRUE)
@@ -17,13 +18,13 @@ te_study <- function(defaults, settings = list()) {
 te_layers <- function(settings = list()) {
   te_study(c(
     "content:",
-    "  - plan_style: {font: D, header_bold: true, border_header: {fn: rtf_border, args: {top: true}}}",
-    "  - plan_stub: {name: Dstub, before: true, heading: Study heading}",
-    "  - plan_blanks: {where: between_groups, first: true, last: true}",
-    "  - plan_paginate_rows: {max_rows: 40}",
-    "styles:",
-    "  compact:",
-    "    content:",
+    "  defaults:",
+    "    - plan_style: {font: D, header_bold: true, border_header: {fn: rtf_border, args: {top: true}}}",
+    "    - plan_stub: {name: Dstub, before: true, heading: Study heading}",
+    "    - plan_blanks: {where: between_groups, first: true, last: true}",
+    "    - plan_paginate_rows: {max_rows: 40}",
+    "  styles:",
+    "    compact:",
     "      - plan_style: {font: S, header_align: center}"),
     settings = settings)
 }
@@ -168,17 +169,15 @@ test_that("T4: one rule -- a reference wins, the study's argument does not reach
 test_that("T5: the range -- the style set over the defaults, !unset, no value", {
   s <- te_study(c(
     "content:",
-    "  - plan_stub: {name: Dstub}",
-    "  - plan_paginate_rows: {max_rows: 40}",
-    "styles:",
-    "  compact:",
-    "    content:",
+    "  defaults:",
+    "    - plan_stub: {name: Dstub}",
+    "    - plan_paginate_rows: {max_rows: 40}",
+    "  styles:",
+    "    compact:",
     "      - plan_stub: {name: Sstub}",
-    "  px:",
-    "    content:",
+    "    px:",
     "      - plan_stub: {name: Pstub}",
-    "  pu:",
-    "    content:",
+    "    pu:",
     "      - plan_paginate_rows:",
     "          max_rows: !unset"))
   o <- te_demog(style = "px")
@@ -200,8 +199,8 @@ test_that("T5: the range -- the style set over the defaults, !unset, no value", 
   expect_null(te_item(ro, "plan_cells")$args$categorical)
   # no report: the defaults and the settings.style set
   expect_identical(tfl_study_value(s, "plan_stub.name")$value, "Dstub")
-  s2 <- te_study(readLines(textConnection(c("content:", "  - plan_stub: {name: Dstub}", "styles:",
-                                            "  compact:", "    content:", "      - plan_stub: {name: Sstub}"))),
+  s2 <- te_study(readLines(textConnection(c("content:", "  defaults:", "    - plan_stub: {name: Dstub}",
+                                            "  styles:", "    compact:", "      - plan_stub: {name: Sstub}"))),
                  settings = list(style = "compact"))
   expect_identical(tfl_study_value(s2, "plan_stub.name")[c("value", "from")],
                    list(value = "Sstub", from = "style:compact"))
@@ -392,7 +391,7 @@ test_that("T11: tfl_tpl(study = ) carries the study's items; the program runs as
   expect_true(any(grepl("study = list(", tfl_content_code(rs), fixed = TRUE)))
   # a template not yet migrated keeps the study's lines after the call
   ro3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                    template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                    template = list(name = "hierarchical", args = list(population = "SAF",
                                                                    hierarchy = c("AEBODSYS", "AEDECOD"))))
   rs <- tfl_resolve_output(ro3, s)
   expect_false(any(grepl("study = list(", tfl_content_code(rs), fixed = TRUE)))
