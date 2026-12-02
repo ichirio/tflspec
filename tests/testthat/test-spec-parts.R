@@ -184,7 +184,8 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   expect_named(code, c("data", "ard", "adlb"))
   expect_true(any(grepl("^data <- ", code$data)))
   expect_true(any(grepl("^adlb <- ", code$adlb)))
-  expect_true(any(grepl("subset(output_id == \"T-LB\")", code$ard, fixed = TRUE)))
+  # (the table's own ARD file, through the study helpers)
+  expect_true(any(grepl("read_ard(\"T-LB\")", code$ard, fixed = TRUE)))
   # the dataset read once: the part's code does not read ADLB again
   rd <- function(x) sum(grepl("read_xpt", x, fixed = TRUE))
   expect_identical(rd(code$adlb), 0L)

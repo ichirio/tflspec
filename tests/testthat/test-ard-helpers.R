@@ -77,45 +77,77 @@ test_that("ard_stats() gives statistics as a data frame, a row per group and lev
   expect_error(e$ard_stats(a, "KM", stats = "nope"), "no rows")
 })
 
-test_that("ard_fingerprint() reads ard_status.csv", {
+test_that("ard_fingerprint() reads the report's record (output/ard/report/<id>.csv)", {
   e <- helper_env()
   withr::local_dir(withr::local_tempdir())
   expect_identical(e$ard_fingerprint("T-1"), "")
-  dir.create("output/ard", recursive = TRUE)
-  utils::write.csv(data.frame(output_id = c("T-1", "T-2"), definition = c("abc", "")),
-                   "output/ard/ard_status.csv", row.names = FALSE)
+  dir.create("output/ard/report", recursive = TRUE)
+  utils::write.csv(data.frame(output_id = "T-1", definition = "abc"),
+                   "output/ard/report/T-1.csv", row.names = FALSE)
+  utils::write.csv(data.frame(output_id = "T-2", definition = ""),
+                   "output/ard/report/T-2.csv", row.names = FALSE)
   expect_identical(e$ard_fingerprint("T-1"), "abc")
   expect_identical(e$ard_fingerprint("T-2"), "")
   expect_identical(e$ard_fingerprint("T-3"), "")
 })
 
-test_that("read_ard() gives a report's rows of the study ARD, or stops naming the ARD program", {
+test_that("read_ard() gives a report's own ARD file, or stops naming the ARD program", {
   e <- helper_env()
-  dir <- tempfile("study")
-  dir.create(file.path(dir, "output", "ard"), recursive = TRUE)
-  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  path <- file.path(dir, "output", "ard", "ard.rds")
-  # no study ARD yet
-  expect_error(e$read_ard("T-1", path),
-               sprintf("There is no study ARD (%s): run programs/ard/T-1.R first.", path),
+  withr::local_dir(withr::local_tempdir())
+  # no file yet
+  expect_error(e$read_ard("T-1"),
+               "There is no ARD of T-1 (output/ard/report/T-1.rds): run programs/ard/T-1.R first.",
                fixed = TRUE)
-  ard <- data.frame(output_id = c("T-1", "T-1", "T-2"), analysis_id = "A",
-                    stat_name = c("n", "p", "n"), stat = c(1, 0.5, 2))
-  saveRDS(ard, path)
-  got <- e$read_ard("T-1", path)
-  expect_identical(names(got), names(ard))
-  expect_identical(got$stat_name, c("n", "p"))
-  expect_identical(unique(got$output_id), "T-1")
-  # an id with no rows stops, as the generated reads do (the program's name
-  # made from the id as tflplanner makes it)
-  expect_error(e$read_ard("T 3", path),
-               "The study ARD has no rows for T 3: run programs/ard/T_3.R first.",
+  ard <- data.frame(output_id = "T-1", analysis_id = "A",
+                    stat_name = c("n", "p"), stat = c(1, 0.5))
+  dir.create("output/ard/report", recursive = TRUE)
+  saveRDS(ard, "output/ard/report/T-1.rds")
+  got <- e$read_ard("T-1")
+  expect_identical(got, ard)
+  # a file with no rows stops, as the generated reads do (the file's and the
+  # program's names made from the id as tflplanner makes them)
+  saveRDS(ard[0, ], "output/ard/report/T_3.rds")
+  expect_error(e$read_ard("T 3"),
+               "The ARD of T 3 has no rows: run programs/ard/T_3.R first.",
                fixed = TRUE)
-  expect_error(e$read_ard(c("T-1", "T-2"), path), "one output id")
-  # the default path: the study ARD under the study folder the programs run in
-  old <- setwd(dir)
-  on.exit(setwd(old), add = TRUE, after = FALSE)
-  expect_identical(e$read_ard("T-2")$stat, 2)
+  expect_error(e$read_ard(c("T-1", "T-2")), "one output id")
+})
+
+test_that("save_ard() writes the report's own file and record, collect_ard() the study's", {
+  e <- helper_env()
+  withr::local_dir(withr::local_tempdir())
+  a1 <- data.frame(output_id = "T-1", analysis_id = "A", stat_name = "n", stat = 1)
+  a2 <- data.frame(output_id = "T-2", analysis_id = "B", stat_name = c("n", "p"), stat = c(2, 0.5))
+  a0 <- data.frame(output_id = "T-0", analysis_id = "C", stat_name = "n", stat = 3)
+  utils::capture.output({
+    e$save_ard(a2, "T-2", definition = "d2")
+    e$save_ard(a1, "T-1", definition = "d1")
+    e$save_ard(a0, "T-0", definition = "d0")
+  })
+  expect_identical(sort(list.files("output/ard/report")),
+                   c("T-0.csv", "T-0.rds", "T-1.csv", "T-1.rds", "T-2.csv", "T-2.rds"))
+  # no shared file is written by a report
+  expect_false(file.exists("output/ard/ard.rds"))
+  expect_false(file.exists("output/ard/ard_status.csv"))
+  expect_identical(readRDS("output/ard/report/T-2.rds"), a2)
+  expect_identical(e$ard_fingerprint("T-2"), "d2")
+  rec <- utils::read.csv("output/ard/report/T-2.csv", colClasses = "character")
+  expect_identical(rec$rows, "2")
+  # a failed ARD program's record (the runner's): an error, no definition
+  utils::write.csv(data.frame(output_id = "T-9", definition = "", built = "x", rows = "",
+                              error = "failed"),
+                   "output/ard/report/T-9.csv", row.names = FALSE)
+  # the study ARD: `ids` first, in their order, then the other files
+  out <- utils::capture.output(ard <- e$collect_ard(c("T-1", "T-2")))
+  expect_match(out, "3 report(s), 4 rows into output/ard/ard.rds", fixed = TRUE)
+  expect_identical(ard, dplyr::bind_rows(a1, a2, a0))
+  expect_identical(readRDS("output/ard/ard.rds"), ard)
+  st <- utils::read.csv("output/ard/ard_status.csv", colClasses = "character")
+  expect_identical(st$output_id, c("T-1", "T-2", "T-0", "T-9"))
+  expect_identical(st$definition, c("d1", "d2", "d0", ""))
+  expect_identical(st$error, c("", "", "", "failed"))
+  # the reports' files are left as they are
+  expect_true(file.exists("output/ard/report/T-1.rds"))
 })
 
 test_that("a figure's ARD pieces: the code reads `ard`, the checks look in it", {

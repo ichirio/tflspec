@@ -24,9 +24,10 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
-\item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard()} (its rows into the
-study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\item{save}{\code{FALSE} leaves out the final \code{save_ard()} and \code{collect_ard()}.
+For one report's \code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)}
+(\code{ard} into the report's own file, with the definition's fingerprint),
+\code{FALSE} in \code{ard}.}
 
 \item{part}{\code{"all"} (the whole program), \code{"setup"}, \code{"body"} or
 \code{"data"} (one report's data part).}
@@ -68,8 +69,14 @@ The code, one element per line.
 \description{
 One cards / cardx call per analysis row, each result under a name of its
 own (\verb{.ard_<analysis_id>}) and tagged with its \code{output_id}, \code{analysis_id}
-and \code{population_id} (\code{tag_ard()}), bound into one ARD and saved to the
-study key \code{output} (default \code{output/ard/ard.rds}).  The code runs from
+and \code{population_id} (\code{tag_ard()}), bound into one ARD named \code{ard}, each
+report's rows saved to its own file (\code{save_ard()}:
+\verb{output/ard/report/<id>.rds}) and the study ARD collected from them
+(\code{collect_ard()}: \code{output/ard/ard.rds}).  Only the
+object named \code{ard} joins the study ARD: a report of several ARDs binds
+them into it (\code{ard <- bind_items(.ard_a, .ard_b)}), and a report with
+analyses that make no ARD (models only) stops (class
+\code{tflspec_no_report_ard}).  The code runs from
 the study folder, and reads as a person writes it: the tidyverse layout
 (a call on one line when it fits in 80 characters, else an argument a
 line), dplyr verbs for the data (\code{filter()}, \code{mutate()}, \code{select()}), and
@@ -111,7 +118,7 @@ changes the ARD, a variable's own format for \code{ard_hierarchical()} or
 \code{ard_tabulate_rows()}.  \code{stat_fmt} is the same either way.
 
 The functions the program calls -- \code{set_levels()}, \code{tag_ard()},
-\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()} -- are
+\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()}, \code{collect_ard()} -- are
 \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries them,
 and a study keeps them in a file of its own, so its programs run without
 tflspec.
@@ -122,7 +129,8 @@ tflspec.
 \code{library(dplyr)}, the computed statistics the analyses use
 (\code{tfl_stats}) and each statistic's format (\code{fmt_default}); \code{"body"} is the analyses of
 \code{output_id}, starting with \code{report_id <- "..."} and its code lists
-(\verb{cl_<variable>}), and ending in \code{save_ard()} (one report, \code{save = TRUE}) or \code{ard}.  \code{"data"} is one report's data alone: the datasets,
+(\verb{cl_<variable>}), and ending in \code{ard <- ...} and, for one report with
+\code{save = TRUE}, \code{save_ard(ard, report_id, ...)}.  \code{"data"} is one report's data alone: the datasets,
 the analysis sets and the analysis data it reads (\code{ard.analysis_data},
 each made once under its \code{data_id}), what a figure's or a listing's
 program starts with before its own steps read them by name.

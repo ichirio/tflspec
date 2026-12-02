@@ -28,7 +28,7 @@ fk_spec <- function(lines, d) {
   f <- file.path(d, "spec", "outputs", paste0(sub("^id: ", "", lines[1L]), ".yml"))
   writeLines(lines, f)
   on.exit(unlink(f))
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(d))
 }
 
@@ -51,7 +51,8 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$time_unit, "months")
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X")))
+  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
+                                                                    bold_headings = FALSE)))
 })
 
 test_that("the key goes through YAML and the sheets, and writes the same call as the template's path", {

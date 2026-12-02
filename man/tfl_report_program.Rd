@@ -48,7 +48,8 @@ tfl_report_program(
 says it.}
 
 \item{part}{\code{"program"}: the whole program; \code{"data"}: its data part only
-(the setup code, then what makes the data and the content), as a
+(what makes the data and the content; the study's setup is
+\code{study_setup.R}'s, which a preview sources first), as a
 preview runs it.}
 
 \item{todo}{\code{part = "data"}: \code{FALSE} gives \code{NULL} instead of a TODO that
@@ -63,7 +64,8 @@ The text of one report's program (\verb{programs/tfl/<program>.R}), from
 values alone: the report's values, the values its study shares between
 its reports, the company's inputs, the folder layout and the date.
 Nothing is read from a file, an option or a home, and nothing is
-written.  A program sources \code{report_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}),
+written.  A program sources the study's setup, \code{study_setup.R}
+(\code{\link[=tfl_setup_program]{tfl_setup_program()}}),
 makes its data (the study's ARD rows, its records, its listing's data,
 its figure's design or the report's own code), then lays the report out
 as its definition says (\code{\link[=tfl_content_code]{tfl_content_code()}}, \code{\link[=tfl_table_code]{tfl_table_code()}},
@@ -93,11 +95,11 @@ datasets they read), \code{fig_codelists} and \code{size} (its size on the page:
 \code{width_in}, \code{height_in}, \code{mode}).
 }
 
-\code{shared} is a list of the study's values shared by its reports: \code{setup}
-(the code every report runs first, or \code{NA}), \code{report_setup} (whether
-\code{report_setup.R} says the study's tokens, header and footer), \code{ard} (the
+\code{shared} is a list of the study's values shared by its reports:
+\code{report_setup} (whether the page section of \code{study_setup.R} says the
+study's tokens, header and footer), \code{ard} (the
 ARD definition's tables, a \code{tfl_ard_spec}), \code{ard_spec} (the checked
-\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), \code{study_ard} (the study ARD's path), \code{codelists},
+\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), \code{codelists},
 \code{listings} (the \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} of the listing sheets), \code{sheets}
 and \code{table_sheets} (the study's spec of its table and report sheets, and
 of its table sheets).  A value may be given as a function of no
@@ -110,8 +112,7 @@ r <- list(id = "T-1", type = "table", program = "T-1.R", file = "T-1.rtf",
           steps = list(data = "adsl <- readRDS(\"data/adam/adsl.rds\")",
                        content = "plan <- tflspec::table_plan(adsl)"),
           process = NA, ard_object = "ard")
-sh <- list(setup = NA, study_ard = "output/ard/ard.rds")
-code <- tfl_report_program(r, shared = sh)
+code <- tfl_report_program(r)
 code[19:31]
 }
 \seealso{

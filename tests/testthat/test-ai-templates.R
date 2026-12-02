@@ -47,24 +47,20 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   t1 <- paste(readLines(file.path(d1, "ai", "requests", "ae-1.md"), encoding = "UTF-8"), collapse = "
 ")
   expect_match(t1, "- T-14-3-1: [^
-]*`ae_soc_pt`")
-  expect_false(grepl("`km_survival`", t1, fixed = TRUE))
+]*`ae_pt_freq`")
+  expect_false(grepl("`km`", t1, fixed = TRUE))
   f1 <- paste(readLines(file.path(d1, "ai", "requests", "figure-1.md"), encoding = "UTF-8"), collapse = "
 ")
   expect_match(f1, "- F-14-2-2: [^
-]*`km_survival`")
+]*`km`")
   expect_false(grepl("`demog`", f1, fixed = TRUE))
   # all of them, with their arguments, in the file every request names
   tp <- paste(readLines(file.path(d1, "ai", "templates.md"), encoding = "UTF-8"), collapse = "
 ")
-  expect_match(tp, "- `ae_soc_pt`: Adverse events by SOC and PT (FDA STF Table 14) (table, layout hierarchical; variant of hierarchical)", fixed = TRUE)
+  expect_match(tp, "- `hierarchical`: Counts by a hierarchy, such as adverse events by SOC and PT (table, layout hierarchical)", fixed = TRUE)
   expect_match(tp, "  - `population` [target]*", fixed = TRUE)
-  expect_match(tp, "  - `where` [target] (text) = \"TRTEMFL == \\\"Y\\\"\"", fixed = TRUE)
-  expect_match(tp, "- `km_survival`:", fixed = TRUE)
-  # a variant registered now is listed, its from said
-  tfl_template_variant("demog_x", from = "demog", defaults = list(continuous = "AGE"))
-  on.exit(rm(list = "demog_x", envir = tflspec:::.tpl_registry), add = TRUE)
-  expect_true(any(grepl("`demog_x`: .*variant of demog", tflspec:::.ai_templates_list("table"))))
+  expect_match(tp, "  - `where` [target] (text)", fixed = TRUE)
+  expect_match(tp, "- `km`:", fixed = TRUE)
   # the agent's instructions say it too
   da <- file.path(root, "agent")
   ra <- tfl_ai_prepare(unit = "toc", da, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
@@ -107,7 +103,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "    label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term",
     "    common: {population: SAF}",
     "    extends: [defaults]",
-    "    template: {name: ae_soc_pt}",
+    "    template: {name: hierarchical, args: {hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == \"Y\", any_row: true, any_row_label: Any TEAE}}",
     "    content:",
     "      - plan_paginate_rows: {max_rows: 18}",
     "    page: {titles: {\"1\": {center: Table 14.3.1}}}",
@@ -128,7 +124,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
   ai_drafts_from_answer(d, aitpl_answer(
     "tflspec_ai: {task: figure, version: 1, output_id: F-14-2-2}",
     "data: [{step: read, dataset: ADTTE}, {step: param, value: OS}]",
-    "template: {name: km_survival, args: {by: TRT01A, time_unit: months}}",
+    "template: {name: km, args: {by: TRT01A, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}}",
     "plot: {x_label: Months since randomisation, legend: bottom}",
     "layers:",
     "  - {layer: geom_hline, yintercept: 0.5, linetype: dashed}",
@@ -143,7 +139,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
   expect_true(file.exists(file.path(d, rp$png[rp$output_id == "F-14-2-2"])))
   # the report file keeps the template, as answered
   y <- yaml::read_yaml(file.path(d, "ai", "spec", "outputs", "T-14-3-1.yml"))
-  expect_identical(y$template$name, "ae_soc_pt")
+  expect_identical(y$template$name, "hierarchical")
   # a template figure keeps its own settings, over the template's
   y <- yaml::read_yaml(file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml"))
   expect_identical(y$plot$x_label, "Months since randomisation")
@@ -192,8 +188,8 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
   by_id <- function(col) stats::setNames(cmp[[col]], cmp$output_id)
   expect_identical(unname(by_id("answered_with")[c("T-14-1-1", "T-14-3-1", "T-14-3-5", "F-14-2-2",
                                                    "T-14-2-1")]),
-                   c("template:demog", "template:ae_soc_pt", "template:param_change",
-                     "template:km_survival", "code"))
+                   c("template:demog", "template:hierarchical", "template:param_change",
+                     "template:km", "code"))
   expect_true(all(cmp$templates))
   expect_identical(unname(by_id("repairs")[c("T-14-3-5", "T-14-1-1")]), c(1L, 0L))
   expect_true(all(cmp$check %in% c("ok", "warning")))
@@ -227,14 +223,14 @@ test_that("what every request repeats is a file, written once", {
   expect_false(any(grepl("### The templates", it, fixed = TRUE)))
   expect_identical(it, readLines(file.path(d0, "ai", "instructions-table.md"), encoding = "UTF-8"))
   tp <- paste(readLines(file.path(d1, "ai", "templates.md"), encoding = "UTF-8"), collapse = "\n")
-  expect_match(tp, "- `ae_soc_pt`: Adverse events by SOC and PT", fixed = TRUE)
-  expect_match(tp, "- `km_survival`:", fixed = TRUE)
+  expect_match(tp, "- `hierarchical`: Counts by a hierarchy", fixed = TRUE)
+  expect_match(tp, "- `km`:", fixed = TRUE)
   expect_match(tp, "as the schema of `instructions-table.md` says", fixed = TRUE)
   # a request: the files named, its header, the likely templates; no copies
   ae <- paste(readLines(file.path(d1, "ai", "requests", "ae-1.md"), encoding = "UTF-8"), collapse = "\n")
   expect_lt(nchar(ae), 8000)
   expect_match(ae, "Follow `instructions-table.md`", fixed = TRUE)
-  expect_match(ae, "- T-14-3-1: [^\n]*`ae_soc_pt`")
+  expect_match(ae, "- T-14-3-1: [^\n]*`ae_pt_freq`")
   expect_match(ae, "`adam_summary.md`: name only", fixed = TRUE)
   expect_false(grepl("```yaml", ae, fixed = TRUE))
   expect_false(grepl("### ADSL", ae, fixed = TRUE))
@@ -307,7 +303,6 @@ test_that("templates.md carries the facts a trial found only by building", {
   expect_match(note("lab_shift"), "`Missing` and `Total` are the template's rows: not in `levels`", fixed = TRUE)
   expect_match(note("lab_shift"), "`levels` are the data's values", fixed = TRUE)
   expect_no_match(note("lab_shift"), "codes or its labels", fixed = TRUE)
-  expect_match(note("km_survival"), "`pvalue: false`", fixed = TRUE)
   # (the short list, names only, has none)
   expect_false(any(grepl("note:", tflspec:::.ai_templates_list("table", short = TRUE), fixed = TRUE)))
 })
@@ -494,7 +489,7 @@ aitpl_layer_study <- function(defaults = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, "study_id: CL-1")
-  writeLines(c("content: []", if (length(defaults)) c("codelists:", paste0("  ", defaults))),
+  writeLines(c("content: {defaults: []}", if (length(defaults)) c("codelists:", paste0("  ", defaults))),
              file.path(d, "spec", "defaults.yml"))
   d
 }
@@ -534,7 +529,7 @@ test_that("shift: a study that cannot be read does not stop the check of the dra
   expect_identical(nrow(chk("defaults", codelists = TRUE)), 0L)
 })
 
-test_that("templates.md never cuts a default, and names the km settings that are not parameters", {
+test_that("templates.md never cuts a default, and lists km's look as its parameters", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("ggsurvfit")
@@ -552,17 +547,18 @@ test_that("templates.md never cuts a default, and names the km settings that are
   expect_true(length(i) >= 1L)
   expect_match(txt[i[1L] + 1L], "^    ")
   expect_true(any(grepl("cells", txt, fixed = TRUE)))
-  # the km types: risk_title and the look, from the registry
-  for (nm in c("km_survival", "km_cumulative")) {
+  # km: risk_title and the look are parameters, listed as such
+  for (nm in "km") {
     at <- grep(sprintf("^- `%s`:", nm), txt)
     expect_length(at, 1L)
     nxt <- grep("^- ", txt)
     blk <- txt[at:(c(nxt[nxt > at], length(txt) + 1L)[1L] - 1L)]
     blk <- paste(blk, collapse = "
 ")
-    expect_match(blk, "`risk_title`", fixed = TRUE, info = nm)
-    expect_match(blk, "plot: {risk_title:", fixed = TRUE, info = nm)
-    expect_match(blk, "`censor_shape`", fixed = TRUE, info = nm)
+    expect_match(blk, "(^|
+)  - `risk_title`", info = nm)
+    expect_match(blk, "(^|
+)  - `censor_shape`", info = nm)
   }
   # a report written as the block says passes the draft check
   d <- tempfile()
@@ -571,7 +567,7 @@ test_that("templates.md never cuts a default, and names the km settings that are
   o <- tfl_output("F-9-ait", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = "km_survival", args = list(by = "TRT01A")))
+                  template = list(name = "km", args = km_survival_args(by = "TRT01A")))
   o$plot <- list(risk_title = "Number at risk")
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-9-ait.yml"))
   p <- suppressMessages(suppressWarnings(tfl_check_spec(d)))

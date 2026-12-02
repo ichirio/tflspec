@@ -10,8 +10,7 @@
 #  its template wherever a template's name is taken -- tfl_tpl(), a report's
 #  `template: {name: }`, the template sheet -- as itself; a report keeps
 #  the name it was written with.  tfl_templates(source = ) lists a
-#  collection's every item.  One template, any number of aliases: a
-#  variant (its own defaults) is made only where the defaults must differ.
+#  collection's every item.  One template, any number of aliases.
 # ============================================================================
 
 # The collections a catalog item may come from
@@ -26,7 +25,7 @@
   cols <- c("source", "item", "title", "alias", "template", "status", "note")
   f <- system.file("templates", "catalog.csv", package = "tflspec")
   x <- if (nzchar(f)) {
-    utils::read.csv(f, colClasses = "character", na.strings = "", encoding = "UTF-8",
+    .csv_read(f, colClasses = "character", na.strings = "",
                     stringsAsFactors = FALSE)
   } else NULL
   if (is.null(x) || !all(cols %in% names(x))) {
@@ -104,7 +103,7 @@
   cols <- c("source", "document", "version", "date", "url", "terms", "accessed")
   f <- system.file("templates", "sources.csv", package = "tflspec")
   x <- if (nzchar(f)) {
-    utils::read.csv(f, colClasses = "character", na.strings = "", encoding = "UTF-8",
+    .csv_read(f, colClasses = "character", na.strings = "",
                     stringsAsFactors = FALSE)
   } else NULL
   if (is.null(x) || !all(cols %in% names(x))) {

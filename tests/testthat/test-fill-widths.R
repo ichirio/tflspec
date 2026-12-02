@@ -50,8 +50,8 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   # the defaults give every table its widths
   f <- file.path(d, "spec", "defaults.yml")
   y <- readLines(f, encoding = "UTF-8")
-  at <- grep("^  - plan_blanks:", y)
-  writeLines(append(y, "  - plan_columns: {widths: {row_label: 2, .values: 1}}", after = at), f)
+  at <- grep("^    - plan_blanks:", y)
+  writeLines(append(y, "    - plan_columns: {widths: {row_label: 2, .values: 1}}", after = at), f)
   o <- tfl_output("T-3", "table", common = list(population = "SAF"))
   o$extends <- list("defaults")
   o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",

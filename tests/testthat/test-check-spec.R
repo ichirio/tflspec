@@ -76,7 +76,7 @@ test_that("build = TRUE: a report the checks pass is built; one that cannot be m
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   # a KM of ADTTE, which the study does not have: read, it cannot be made
   tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "km_survival", args = list(by = "TRT01A")),
+                              template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                               data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                                        list(step = "param", value = "PFS")))),
                    file.path(d, "spec", "outputs", "F-KM.yml"))
@@ -98,6 +98,39 @@ test_that("build = TRUE: a report the checks pass is built; one that cannot be m
   expect_identical(attr(b2, "ids"), c("F-KM", "T-DM"))
   expect_identical(nrow(suppressWarnings(tfl_check_build(d, output_id = "T-DM"))), 0L)
   expect_error(tfl_check_build(d, output_id = "NOPE"), "no report")
+})
+
+test_that("build = TRUE lays the report out as tfl_run_output() does: a plan item that stops its RTF is an error (#1052)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- cs_study()
+  # a plan_digits() keyed by a column the table has not got: the plan is
+  # made, its RTF stops (a table's plan items run only when it is laid out)
+  o <- tfl_output("T-AGE", "table", label = "Age", extends = "defaults",
+                  template = list(name = "tflspec_v1/tflspec_summary",
+                                  args = list(population = "SAF", by = "TRT01A", continuous = "AGE")),
+                  content = list(tfl_item("plan_digits", list(PARAM = 1))))
+  invisible(copy_series_templates(d, "tflspec_v1/tflspec_summary"))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
+  run <- tryCatch(suppressWarnings(tfl_run_output("T-AGE", dir = d)), error = function(e) e)
+  expect_s3_class(run, "error")
+  expect_match(conditionMessage(run), "plan_digits() names 'PARAM'", fixed = TRUE)
+  b <- suppressWarnings(tfl_check_build(d, output_id = "T-AGE"))
+  expect_identical(b$output_id, "T-AGE")
+  expect_identical(b$level, "error")
+  expect_match(b$message, "the report cannot be made: the RTF: plan_digits() names 'PARAM'", fixed = TRUE)
+  p <- suppressWarnings(tfl_check_spec(d, "T-AGE", build = TRUE))
+  expect_identical(tfl_check_reports(p)$level, "ERROR")
+  # nothing written to the study: no RTF left there
+  expect_identical(list.files(d, "[.]rtf$", recursive = TRUE), character())
+  # (nor left in the session's temporary folder)
+  expect_identical(list.files(tempdir(), "^check-build"), character())
+  # the same report without the item: OK, as its RTF is made
+  o$content <- NULL
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
+  expect_identical(nrow(suppressWarnings(tfl_check_build(d, output_id = "T-AGE"))), 0L)
+  expect_true(file.exists(suppressWarnings(tfl_run_output("T-AGE", dir = d))))
 })
 
 test_that("page: titles under a study header that prints the label, title and population: a warning (#518)", {

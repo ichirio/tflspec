@@ -48,9 +48,10 @@ test_that("one generic reader: any settings.<key> works with no code change", {
   expect_message(ro2 <- sr_resolve("sr_any", list(zeta = "own"), s),
                  "overrides the study standard \\(settings.zeta\\)")
   expect_identical(attr(ro2, "template")$args$zeta, "own")
-  # a nested settings key by its path
-  expect_equal(.tpl_study_read("settings.a.b", NULL, sr_study(list(a = list(b = 3)))), 3)
-  expect_null(.tpl_study_read("settings.a.c", NULL, sr_study(list(a = list(b = 3)))))
+  # a nested settings key by its path (settings: a closed list; `params`
+  # one of it, its inner keys open)
+  expect_equal(.tpl_study_read("settings.params.b", NULL, sr_study(list(params = list(b = 3)))), 3)
+  expect_null(.tpl_study_read("settings.params.c", NULL, sr_study(list(params = list(b = 3)))))
 })
 
 test_that("the three forms: with a fallback, with none (unset), required (stops)", {
@@ -82,8 +83,8 @@ test_that("a reference to a verb's argument reads spec/defaults.yml only", {
   expect_identical(vapply(attr(sr_resolve("sr_verb", list(), s), "template")$args$cell, as.character, ""),
                    zero_cell)
   # a named-dots argument's own name as the last part
-  s2 <- sr_study(defaults = c("content:", "  - plan_cells:", "      continuous:",
-                              "        n: \"{N:.0f}\""))
+  s2 <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells:", "        continuous:",
+                              "          n: \"{N:.0f}\""))
   expect_identical(.tpl_study_read("plan_cells.continuous.n", NULL, s2), "{N:.0f}")
   expect_null(.tpl_study_read("plan_cells.continuous.x", NULL, s2))
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s2))
@@ -127,7 +128,7 @@ test_that("tfl_tpl_args(): the reference, its fallback and where the value is fr
   expect_identical(r(b, "count_cell")$layer, "study: plan_cells.categorical")
   # demog's analysis set is its set parameter (A2-T Q2): the report's set fills it
   expect_identical(r(b, "population")$layer, "report")
-  expect_identical(r(tfl_tpl_args("ae_soc_pt", study = s, population = "SAF"), "population")$layer, "report")
+  expect_identical(r(tfl_tpl_args("hierarchical", study = s, population = "SAF"), "population")$layer, "report")
   # the Rd table and the help say it too
   rd <- paste(.tpl_rd("demog"), collapse = "\n")
   expect_match(rd, "study: settings.sd_missing, else -", fixed = TRUE)
@@ -172,38 +173,40 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
 })
 
 test_that("the style helper: defaults.yml's styles: first, then the built-in sets", {
-  s <- sr_study(defaults = c("content:", "  - plan_cells: {categorical: x}",
-                             "styles:", "  compact:", "    content:",
+  s <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells: {categorical: x}",
+                             "  styles:", "    compact:",
                              "      - plan_paginate_rows: {max_rows: 40}"))
   # the study's own set
   l <- .tpl_style_set("compact", s)
   expect_identical(l$content[[1L]]$fn, "plan_paginate_rows")
   expect_identical(l$content[[1L]]$args$max_rows, 40L)
+  # (no page set of that name: the page step chooses nothing, the default set's page)
+  expect_identical(l$page, .tpl_style_set("tfl_standard", s)$page)
   # the built-in `tfl_standard`: a page and no content, whether or not the study has a set
   l0 <- .tpl_style_set("tfl_standard", s)
   expect_length(l0$content, 0L)
   expect_true(length(l0$page$header) > 0L)
   expect_identical(names(l0), c("data", "codelists", "content", "page"))
   # a built-in name always is the built-in: a study's set of that name does not replace it
-  s2 <- sr_study(defaults = c("styles:", "  standard:", "    content:",
+  s2 <- sr_study(defaults = c("content:", "  styles:", "    standard:",
                               "      - plan_paginate_rows: {max_rows: 12}"))
   expect_length(.tpl_style_set("tfl_standard", s2)$content, 0L)
   expect_identical(.tpl_style_set("stf_t02", s2)$content[[1L]]$fn, "plan_style")
   # no such set: the names that exist
-  expect_error(.tpl_style_set("nope", s), "no style \"nope\".*compact, tfl_standard")
-  expect_error(.tpl_style_set(c("a", "b"), s), "one style")
+  expect_error(.tpl_style_set("nope", s), "no set \"nope\".*compact, tfl_standard")
+  expect_error(.tpl_style_set(c("a", "b"), s), "one set")
   # no study: the built-in sets alone
   expect_length(.tpl_style_set("tfl_standard", NULL)$content, 0L)
 })
 
 test_that("the set's extends: demog, summary, disposition, ae_overview, param_change [defaults], stf_t02_demog {content: none}; the other 23 the old order", {
   # (extends [defaults], batch 2 (ii)): summary, disposition, ae_overview and
-  # param_change are layered; 29 templates, 6 layered, 23 the old order
+  # param_change are layered; 24 templates, 6 layered, 18 the old order
   expect_identical(sort(Filter(function(n) .tpl_layered(n), tfl_templates()$name)),
                    c("ae_overview", "demog", "disposition", "param_change", "stf_t02_demog", "summary"))
-  expect_length(Filter(function(n) !.tpl_layered(n), tfl_templates()$name), 23L)
-  # (an alias is its template: stf_t14_ae_soc_pt is ae_soc_pt's, not migrated)
-  expect_false(.tpl_layered("stf_t14_ae_soc_pt"))
+  expect_length(Filter(function(n) !.tpl_layered(n), tfl_templates()$name), 18L)
+  # (hierarchical is not migrated)
+  expect_false(.tpl_layered("hierarchical"))
   expect_identical(.tpl_get("demog", "test")$extends, "defaults")
   expect_identical(.tpl_get("stf_t02_demog", "test")$extends_fixed, "content")
   s <- sr_study()
@@ -247,7 +250,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(tfl_resolve_output(o0, s)$page, ro1$page)
   # another template of the same study is not migrated: the old order
   o3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                   template = list(name = "ae_soc_pt", args = list(population = "SAF",
+                   template = list(name = "hierarchical", args = list(population = "SAF",
                                                                   hierarchy = c("AEBODSYS", "AEDECOD"))))
   expect_true("defaults" %in% vapply(tfl_resolve_output(o3, s)$content,
                                       function(it) it$from %||% "", ""))
@@ -257,7 +260,7 @@ test_that("a study has no templates: a spec/templates/ folder stops the read", {
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   dir.create(file.path(d, "spec", "templates"), recursive = TRUE)
-  writeLines("tflspec::tfl_template_variant('x', from = 'demog')",
+  writeLines("tflspec::tfl_template('x', 'table', 'summary', list(), function(a, ctx) NULL)",
              file.path(d, "spec", "templates", "x.R"))
   expect_error(tfl_read_study_spec(d), "a study defines reports, not templates")
   expect_false("x" %in% tfl_templates()$name)

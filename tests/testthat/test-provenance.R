@@ -5,11 +5,13 @@
 prov_study <- function() {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   dir.create(file.path(d, "spec"), recursive = TRUE)
-  # (the layer between the defaults and the report: a style set, Tight)
+  # (the layer between the defaults and the report: a set, Tight, of the
+  # content step, whose block is the file's last; no page set of that
+  # name: the default set's page)
   writeLines(c(readLines(system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec")),
-               "styles:", "  Tight:", "    content:",
+               "  styles:", "    Tight:",
                "      - plan_cells: {continuous: {n: '{N}'}}",
-               "      - plan_digits: {rounding: r}"),
+               "      - plan_digits: {AGE: 1}"),
              file.path(d, "spec", "defaults.yml"))
   d
 }

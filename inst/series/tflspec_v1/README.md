@@ -8,14 +8,13 @@ A series is one folder of template SPECs, the version in its name
 
 `!series <key>` in a template reads `values: <key>` of the `series.yml` read.
 
-A study does not read this folder. `tfl_copy_templates()` copies `series.yml` and
-the templates its reports use, whole, into `<study>/spec/series/tflspec_v1/`
-(`copied.yml` there records where each came from, when, and its md5), and the
-study reads only its copy. The study changes a template by editing its copy, and
-a value in its copy's `values:` (`tfl_series_values_set()`). When this folder
-changes (a new tflspec), `tfl_template_status()` lists what changed,
-`tfl_template_diff()` shows a copy against it, and `tfl_recopy_templates()`
-copies the chosen templates again.
+A study does not read this folder. tflplanner's `tflplanner::tfl_copy_templates()`
+copies `series.yml` and the templates its reports use, whole, into
+`<study>/spec/series/tflspec_v1/`, and the study reads only its copy. The study
+changes a template by editing its copy, and a value in its copy's `values:`
+(`tflplanner::tfl_series_values_set()`). When this folder changes (a new tflspec),
+tflplanner's `tfl_template_status()`, `tfl_template_diff()` and
+`tfl_recopy_templates()` list, show and copy the changes again.
 
 A template is a code SPEC (`data:` rows, `analysis:` items with `method:`, `content:`, `page:`)
 plus a `params:` block: argument definitions in the schema's shape (`type`, `input`,

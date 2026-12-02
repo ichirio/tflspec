@@ -27,6 +27,15 @@ own tokens it says (\code{OUTPUT_LABEL} "Table 14.1.1" ...) -- as
 \code{\link[=tfl_report_code]{tfl_report_code()}} gives them to \code{rtf_document(tokens = )}: for a
 preview of the page.
 }
+\details{
+For a YAML report with its \code{study}, the set is the full resolved one: the
+study's \verb{tokens:} over options.yml's, and the study's fields as the tokens
+\verb{STUDY_<FIELD>} (\code{study_id} gives \code{{STUDY_ID}}, \code{title} \code{{STUDY_TITLE}}, and
+so on): the fields marked \code{token: true} in \code{inst/spec/study_fields.yml}
+(\code{\link[=tfl_study_fields]{tfl_study_fields()}}).  Only a marked field is a token; file bookkeeping
+fields (\code{spec_version}, \code{created}, \code{updated}) are not study facts and are
+not marked.  A \verb{tokens:} name of study.yml that equals one of these stops.
+}
 \examples{
 sp <- tfl_table_spec(
   report = data.frame(output_id = "T-14-1-1", type = "table"),

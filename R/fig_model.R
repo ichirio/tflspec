@@ -486,7 +486,7 @@ tfl_fig_objects <- function(design) {
         help = "This figure's colours for some values of the colour variable, over the palette's: CR = darkgreen, PD = #D62728 (in YAML, a mapping)."),
     .ff("legend_title", "text", "Legend title", help = "The legend's title; blank: none."),
     .ff("legend_labels", "expr", "Legend labels",
-        help = "R: a character vector named by the colour variable's values, the legend's text for each (an arm with its median: the km_survival template's legend_median makes one)."),
+        help = "R: a character vector named by the colour variable's values, the legend's text for each (an arm with its median: the km template's legend_median makes one)."),
     # (its size is its report's: the report sheet's figure_width_in /
     # figure_height_in, blank the page's body -- tfl_fig_page_size())
     .ff("dpi", "number", "DPI", 300,
@@ -676,7 +676,7 @@ tfl_write_fig_design <- function(design, path) {
 #' @rdname tfl_fig_design
 #' @export
 tfl_read_fig_design <- function(path) {
-  x <- yaml::read_yaml(path, handlers = list(r = tfl_r))
+  x <- .yaml_read(path, handlers = list(r = tfl_r))
   .fig_design_from_list(x)
 }
 

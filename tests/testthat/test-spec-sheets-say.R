@@ -10,10 +10,10 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
                "  - dataset: ADTTE", "    level: ADaM", "    path: adam/adtte.xpt",
                "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
                "    label: Safety Population"), file.path(d, "spec", "data.yml"))
-  write_study_yml(d, study %||% c("study_id: MIN-1", "title: minimal", "settings:", "  rounding: sas",
+  write_study_yml(d, study %||% c("study_id: MIN-1", "title: minimal", "settings:",
                           "  output_path: output/tfl", "  program_dir: programs/tfl",
                           "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"))
-  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "content: []"
+  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "content: {defaults: []}"
   for (nm in names(files)) {
     f <- file.path(d, "spec", nm)
     dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
@@ -45,7 +45,7 @@ test_that("the sheets' notes are written to _not_converted.yml, and counted in o
                                          "    - {dataset: ADSL, variable: SEX, codelist: CL.SEX}",
                                          "  codelists:",
                                          "    - {codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1}",
-                                         "content: []"),
+                                         "content: {defaults: []}"),
                       "outputs/T-1.yml" = rts_table()))
   x <- rts_trip(d)
   expect_gt(nrow(x$sh$not_converted), 0L)
@@ -120,7 +120,7 @@ test_that("what a figure of items has no place for is named in the notes, by rep
 test_that("defaults.yml options: and a built-in style: are named in the notes; a study's own style: is kept", {
   d <- rts_study(list(
     "defaults.yml" = c("options:", "  rtfreporter.png_device: ragg", "styles:", "  compact:",
-                       "    page: {rtf_style: {font_size_half_points: 16}}", "content: []"),
+                       "    page: {rtf_style: {font_size_half_points: 16}}", "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table("T-1", "defaults", "style: compact"),
     "outputs/T-2.yml" = rts_table("T-2", "defaults", "style: tfl_small")))
   x <- rts_trip(d)
@@ -198,30 +198,34 @@ test_that("a pattern file stops the sheets: an old form, whatever it holds", {
 })
 
 test_that("a study.yml settings: key the sheet does not read is kept, not a stop", {
-  study <- c("study_id: MIN-1", "title: minimal", "settings:", "  rounding: sas",
-             "  treatment: TRT01A", "  retries: 3", "  custom: {a: 1, b: [x, y]}")
+  # (settings: is a closed list, spec-keys-v2: `params` is one of it, its
+  # inner form open)
+  study <- c("study_id: MIN-1", "title: minimal", "settings:",
+             "  treatment: TRT01A", "  params:", "    retries: 3", "    custom: {a: 1, b: [x, y]}")
   d <- rts_study(list("outputs/T-1.yml" = rts_table()), study = study)
   x <- rts_trip(d)
   st <- yaml::read_yaml(file.path(x$to, "study.yml"))$settings
-  expect_identical(st$rounding, "sas")
+  # (the rounding is the study's force, defaults.yml `force:`: not a setting)
+  expect_null(st$rounding)
   expect_identical(st$treatment, "TRT01A")
   # (the value as study.yml had it, where the sheet's text says the same)
-  expect_identical(st$retries, 3L)
-  expect_identical(st$custom, list(a = 1L, b = c("x", "y")))
+  expect_identical(st$params$retries, 3L)
+  expect_identical(st$params$custom, list(a = 1L, b = c("x", "y")))
   expect_identical(length(x$msgs), 0L)
 })
 
 test_that("a vector setting is written back as the vector", {
-  study <- c("study_id: MIN-1", "title: minimal", "settings:", "  rounding: sas", "  foo: [a, b]")
+  study <- c("study_id: MIN-1", "title: minimal", "settings:", "  params: [a, b]")
   x <- rts_trip(rts_study(list("outputs/T-1.yml" = rts_table()), study = study))
   st <- yaml::read_yaml(file.path(x$to, "study.yml"))$settings
-  expect_identical(st$foo, c("a", "b"))
-  expect_identical(st$rounding, "sas")
+  expect_identical(st$params, c("a", "b"))
+  # (the rounding is the study's force, defaults.yml `force:`: not a setting)
+  expect_null(st$rounding)
 })
 
 test_that("a typed key study.yml never had still stops, with or without sheets$study", {
   d <- rts_study(list("outputs/T-1.yml" = rts_table()),
-                 study = c("study_id: MIN-1", "title: minimal", "settings:", "  rounding: sas", "  treatment: TRT01A"))
+                 study = c("study_id: MIN-1", "title: minimal", "settings:", "  treatment: TRT01A"))
   sh <- tfl_sheets_from_yaml(d)
   sh$table$study <- rbind(sh$table$study, data.frame(key = "roundng", value = "sas"))
   to <- withr::local_tempdir()
@@ -251,11 +255,11 @@ rts_flat_study <- function(env = parent.frame()) {
                        "      titles:", "        1: {center: T, row_height_twips: 400}",
                        "      footnotes:", "        1: {left: N, row_height_twips: 200}",
                        "      rtf_document:", "        watermark: {fn: rtf_watermark, args: {text: DRAFT, angle: 30.0}}",
-                       "content: []"),
+                       "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table(),
     "outputs/T-2.yml" = c(rts_table("T-2")[1:5], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
                           rts_table("T-2")[-(1:5)])),
-    study = c("study_id: MIN-1", "title: minimal", "settings:", "  rounding: sas",
+    study = c("study_id: MIN-1", "title: minimal", "settings:",
               "  output_path: output/tfl", "  program_dir: programs/tfl",
               "  file: '{output_id}.rtf'", "  style: std", "keys:", "  id: USUBJID"),
     env = env)

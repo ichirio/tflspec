@@ -41,7 +41,8 @@
 #' @param args The arguments, a named list.
 #' @param package The package `fn` is in, when its name does not say.
 #' @param from Where an item came from: `"own"`, `"defaults"`,
-#'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`.
+#'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`, `"force"`
+#'   (the study's rounding, `spec/options.yml` `rounding:`).
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
 #'   `spec/outputs/<id>.yml`.
 #' @param kind `"table"`, `"figure"` or `"listing"`.
@@ -81,9 +82,10 @@
 #'   is the template's items ([tfl_templates()]) with `ard`, `data` and
 #'   `content` adding to them or changing them ([tfl_resolve_output()],
 #'   [tfl_template_to_spec()]); `NULL` none.
-#' @param style The study's page configuration the report picks (`"compact"`:
-#'   a style set of `defaults.yml`'s `styles:`, or a built-in one such as
-#'   `"tfl_small"`; [tfl_styles()] lists them); `NULL`: the template's set
+#' @param style The study's named set the report picks (`"compact"`: a
+#'   page set of `defaults.yml`'s `styles:` or of the study's series, or a
+#'   built-in one such as `"tfl_small"`, with the content step's set of
+#'   that name; [tfl_styles()] lists them); `NULL`: the template's set
 #'   value, else the study's `settings.style`, else `tfl_standard`.
 #' @return `tfl_r()`: a string of class `tfl_r`; `tfl_unset()`: an object
 #'   of class `tfl_unset`; the rest: lists of class `tfl_call`, `tfl_item`,
@@ -119,10 +121,10 @@ tfl_item <- function(fn, args = list(), from = "own") {
   .check_fn(fn, "tfl_item()")
   .check_args(args, "tfl_item()")
   if (!is.character(from) || length(from) != 1L ||
-      !(from %in% c("own", "defaults") || startsWith(from, "pattern:") ||
+      !(from %in% c("own", "defaults", "force") || startsWith(from, "pattern:") ||
         startsWith(from, "template:") || startsWith(from, "style:"))) {
     stop(paste0("tfl_item(): `from` is \"own\", \"defaults\", \"pattern:<name>\", ",
-                "\"style:<name>\" or \"template:<name>\"."), call. = FALSE)
+                "\"style:<name>\", \"template:<name>\" or \"force\"."), call. = FALSE)
   }
   # (a `~` argument is not written: R/spec_study.R .drop_null(), L463)
   structure(list(fn = fn, args = .drop_null(args), from = from), class = "tfl_item")
@@ -141,9 +143,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
          call. = FALSE)
   }
   kind <- match.arg(kind)
-  if (!is.null(population)) {
-    stop("tfl_output(): ", id, ": ", .common_old_line, call. = FALSE)
-  }
+  if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
   common <- .common_in(common, paste0("tfl_output(): ", id))
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
@@ -218,31 +218,39 @@ print.tfl_item <- function(x, ...) {
 #' writes one report back in the same form.
 #'
 #' @section Several objects in one report:
-#' One report (one RTF) can hold several objects -- tables, figures -- on
-#' its pages: `contents:` in place of `content:` names them.  An object is a
-#' list of items (it reads the report's `data:` / `analysis:`), or a map of
-#' `kind`, `data`, `content`, `template`, `plot` (its own data: a figure's
-#' steps, a template).  Its kind, when not said, is what its items make
-#' (`table_plan` a table) or its template's.  The report's `page: layout:`
-#' rows say each object's place, as `rtfreporter::rtf_tables()` /
-#' `rtf_figures()` take it: `object` (its name), `page_break` (each after
-#' the first goes on under the one before unless `true`), `space_before`,
-#' `first_rows`, `cont_title` (a table's), `titles`, `footnotes` (the
-#' object's own, as `page: titles:` writes them), `width_in`, `height_in`
-#' (a figure's).  The report's `page: titles:` go above the first object,
-#' its `page: footnotes:` below the last.  [tfl_run_output()] makes the RTF;
-#' [tfl_output_contents()] builds the objects.
+#' One report (one RTF, one template) can hold several objects on its pages
+#' (canon 11-28).  Its content makes them, each named: object cards
+#' (`- {name, from, calls}`: `from` the object it starts from -- `ard`, the
+#' report's `data`, an object made above or a study dataset of
+#' `spec/data.yml` -- and `calls` its items), or its own code
+#' (`content: !r`) that leaves a named list in `content`.  Its
+#' `page: layout:` places them, by name, in order, each row with
+#' `rtfreporter::rtf_tables()`'s items: `object` (its name), `page_break`
+#' (not written: a new page, `TRUE` as rtfreporter's; `false`: on under
+#' the object before), `space_before`, `first_rows` (with
+#' `page_break: false`), `cont_title`, `titles`, `footnotes` (the object's
+#' own, as `page: titles:` writes them).  The report's `page: titles:` go
+#' above the first object, its `page: footnotes:` below the last.  One
+#' object may keep the fixed name `plan`; two or more are named.  No
+#' `layout:`: the last object is placed (it is `plan`).  An object the
+#' layout places that the content does not make, one placed twice, or one
+#' that is not a table (a `table_plan`, a data frame, `rtftable` pages)
+#' stops (class `tfl_page_layout`); a table made, not placed and not used
+#' by another object is a note of [tfl_check_build()].  Tables and
+#' listings for now; figures in a layout come later (a figure placed
+#' stops, class `tfl_page_layout_phase2`).  The old `contents:` key stops
+#' with the form to write instead.  [tfl_run_output()] makes the RTF;
+#' [tfl_content_run()] makes the objects.
 #'
 #' ```yaml
-#' contents:
-#'   demog: [{table_plan: {cols: TRT01A}}, ...]
-#'   km:
-#'     data: {steps: [{step: read, dataset: ADTTE}, {step: param, value: OS}]}
-#'     template: {name: km_survival, args: {by: TRT01A}}
+#' content:
+#'   - {name: demog, from: ard, calls: [{normalize_ard: {}}, {table_plan: {cols: TRT01A}}]}
+#'   - {name: severe, from: adae, calls: [!r 'dplyr::filter(AESEV == "SEVERE")']}
+#'   - {name: ae_list, from: severe, calls: [{table_plan: {}}, {plan_paginate_rows: {max_rows: 20}}]}
 #' page:
 #'   layout:
 #'     - {object: demog}
-#'     - {object: km, page_break: false, space_before: 1, height_in: 3}
+#'     - {object: ae_list, page_break: false, space_before: 1}
 #' ```
 #'
 #' @param path The file.
@@ -263,17 +271,12 @@ tfl_read_output <- function(path) {
   on.exit(.spec_read$file <- NULL, add = TRUE)
   y <- .yaml_read_file(path, handlers = .yaml_handlers())
   if (!is.list(y)) stop("tfl_read_output(): ", path, " is not a map.", call. = FALSE)
-  out <- .outputs_of_yaml(y, path)
-  if (is.null(y$outputs)) out[[1L]] else out
+  .output_from_list(y, path)
 }
 
-# A report file's plain list as its reports: a list of tfl_output (one, or
-# a family's `outputs:` each over its `base:`)
+# A report file's plain list as its reports: a list of the one tfl_output
+# (one report a file: `outputs:` / `base:` are an old form, R/spec_keys.R)
 .outputs_of_yaml <- function(y, path = "") {
-  if (!is.null(y$outputs)) {
-    base <- y$base %||% list()
-    return(lapply(y$outputs, function(o) .output_from_list(.merge_plain(base, o), path)))
-  }
   list(.output_from_list(y, path))
 }
 
@@ -332,7 +335,7 @@ tfl_read_output <- function(path) {
 
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
-  txt <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  txt <- paste(.read_utf8(path), collapse = "\n")
   yaml::yaml.load(.yaml_flow_tags(txt), handlers = handlers)
 }
 
@@ -365,34 +368,22 @@ tfl_read_output <- function(path) {
 
 # the plain list of a report file as a tfl_output
 .output_from_list <- function(y, path = "") {
+  # (the keys a report takes: R/spec_keys.R; every one it does not take, an
+  # old form among them, in one stop naming its file)
+  .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
+    sprintf("report %s", y$id %||% "?")))
   need <- c("id", "kind")
   miss <- need[!need %in% names(y)]
   if (length(miss)) {
     stop("tfl_read_output(): ", path, " lacks ", paste(miss, collapse = ", "), ".",
          call. = FALSE)
   }
-  if (nzchar(path) && is.null(attr(y, "multi")) &&
-      !identical(tools::file_path_sans_ext(basename(path)), y$id) &&
-      !grepl("^outputs?$", basename(path))) {
-    # (a multi-report file is named as its author likes)
-  }
   who <- paste0("tfl_read_output(): ", y$id)
   # (the report named in a value's message: .r_tag_stop())
   old_id <- .spec_read$id
   .spec_read$id <- y$id
   on.exit(.spec_read$id <- old_id, add = TRUE)
-  # (the old places, each with a line saying where it moved)
-  if (!is.null(y[["population"]])) stop(who, ": ", .common_old_line, call. = FALSE)
-  # (`ard:`: an old form, .output_keys_check(); a registered template's
-  # part, .tpl_spec_args())
-  if ("ard" %in% names(y)) .old_form_stop("ard_key", who)
-  if (.is_tpl_spec(y$template) && !.tpl_is_file_name(y$template$name) && "ard" %in% names(y$template)) {
-    .old_form_stop("template_ard", who)
-  }
   common <- .common_in(y$common, who)
-  .yaml_keys_check(y)
-  # (a report's keys are a closed list: R/spec_old_forms.R)
-  .output_keys_check(names(y), y[["kind"]], who)
   y <- .data_list_in(y, who)
   # the ARD's analyses are the report's analysis: section (2026-10-15), not data:'s
   old <- intersect(c("analysis_data", "analyses"), names(y$data))
@@ -401,7 +392,7 @@ tfl_read_output <- function(path) {
          "; a report's ARD analyses are its analysis: section (analysis: {analysis_data, analyses}).",
          call. = FALSE)
   }
-  # ([[ ]]: `$content` would take `contents` when there is no content)
+  # ([[ ]]: `$content` would take a key that starts with it)
   content <- if (inherits(y[["content"]], "tfl_r")) y[["content"]] else
     lapply(y[["content"]] %||% list(), .item_from_list)
   # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
@@ -421,23 +412,9 @@ tfl_read_output <- function(path) {
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),
     data = .data_steps_in(.calls_in(y$data)), codelists = .codelists_norm(y$codelists, y$id),
     content = content, page = .calls_in(y$page %||% list()))
-  for (k in setdiff(names(y), c(.output_yaml_keys, "outputs", "base"))) out[[k]] <- .calls_in(y[[k]])
-  # several objects on its pages (R/output_objects.R): their items as items
-  if (!is.null(y$contents)) {
-    if (length(content)) {
-      stop("tfl_read_output(): ", y$id, " has both content: and contents:; one of them.",
-           call. = FALSE)
-    }
-    out$contents <- .contents_in(y$contents, y$id)
-  }
+  for (k in setdiff(names(y), .output_yaml_keys)) out[[k]] <- .calls_in(y[[k]])
   out
 }
-
-# The old top-level `population:` of a report, and where it went
-.common_old_line <- paste0("`population:` -> the report's data: its analysis set is written where ",
-                           "its data says it -- a subjects row's `population:`, a data map's ",
-                           "`population:`, or the template's set argument (tfl_set_report_set() ",
-                           "writes it).")
 
 # The keys of a report's `common:` (what several steps read): a closed list
 .common_keys <- c("population", "treatment", "population_label")
@@ -480,36 +457,6 @@ tfl_read_output <- function(path) {
   data = c("id", setdiff(.ard_spec_sheets$analysis_data, c("output_id", "data_id")),
            "population", "subjects_in", "arrange", "note")
 )
-
-# A key a report's map has that the reader does not know: a warning, with
-# the closest known key when it is close (2 edits or fewer, or one is the
-# start of the other), else "(not read)"
-.yaml_keys_check <- function(y) {
-  out <- as.character(y$id %||% "?")
-  say <- function(where, keys, kind) {
-    known <- .yaml_known_keys[[kind]]
-    for (k in setdiff(keys[nzchar(keys)], known)) {
-      near <- .near_name(k, known)
-      hint <- if (!is.na(near)) sprintf("; did you mean %s:?", near) else " (not read)"
-      warning(sprintf("%s: %s: is not a key%s", where, k, hint), call. = FALSE)
-    }
-  }
-  named <- function(x) is.list(x) && !is.null(names(x))
-  ard <- y[["analysis"]]
-  if (named(ard)) {
-    say(out, names(ard), "analysis_part")
-    for (a in if (is.list(ard$analyses) && is.null(names(ard$analyses))) ard$analyses) {
-      if (named(a)) say(paste(out, a$id %||% "?", sep = " / "), names(a), "analysis")
-    }
-  }
-  d <- y[["data"]]
-  if (is.list(d) && is.null(names(d))) {
-    for (r in d) {
-      if (named(r)) say(paste(out, r$id %||% "?", sep = " / "), names(r), "data")
-    }
-  }
-  invisible()
-}
 
 # The report's analysis set (NA when it has none)
 # (`[[`: a `$` would read `population_label` when the set is not written)
@@ -925,13 +872,6 @@ tfl_read_output <- function(path) {
   x
 }
 
-# a report's own keys over a family's base (plain lists, no layering rules
-# yet: a key the report has replaces the base's)
-.merge_plain <- function(base, own) {
-  for (k in names(own)) base[[k]] <- own[[k]]
-  base
-}
-
 # -- writing ----------------------------------------------------------------
 
 #' @rdname tfl_read_output
@@ -940,7 +880,6 @@ tfl_write_output <- function(x, path) {
   if (!inherits(x, "tfl_output")) stop("tfl_write_output(): `x` is a tfl_output.", call. = FALSE)
   # (a neutral condition of a slot of only R untagged: R/neutral.R)
   if (is.list(x$content) && !inherits(x$content, "tfl_r")) x$content <- .neutral_out_items(x$content)
-  for (i in seq_along(x$contents)) x$contents[[i]]$content <- .neutral_out_items(x$contents[[i]]$content)
   y <- .output_to_list(x)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
@@ -996,13 +935,12 @@ tfl_write_output <- function(x, path) {
   extra <- setdiff(names(x)[!vapply(x, is.null, NA)], .output_fields)
   .output_keys_check(extra, x$kind, paste0("tfl_write_output(): ", x$id))
   for (k in extra) y[[k]] <- .calls_out(x[[k]])
-  if (!is.null(x$contents)) {
-    y$contents <- .contents_out(x$contents)
-    if (!length(x$content)) y$content <- NULL
-  }
   # a template SPEC's arguments: a named vector as a map (`labels: {AGE: ...}`)
   if (!is.null(.tpl_spec_of(x))) y$template <- .named_as_map(y$template)
-  y
+  # (in the list's order, canon 11-28 CANON-3: who it is, the layers it
+  # picks, the named things several steps use -- codelists before data --,
+  # the steps, the rest, the run control last)
+  y[order(match(names(y), .output_keys$key))]
 }
 
 # a value's named vectors as maps, through lists
