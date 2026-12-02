@@ -306,8 +306,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       items[[i]]$denominator <- items[[match(dn, ids)]]$data
     }
   }
-  # a figure's analyses read the report's data rows as their analysis data
-  kind <- report$kind %||% tpl$kind %||% "table"
+  # a figure's analyses read the report's data rows as their analysis data;
+  # the kind: the report's, else its template's one kind (R/tpl_chain.R,
+  # inst/spec/kinds.yml), else a table
+  kind <- report$kind %||% .tpl_kind_of(def)
 
   # (labels and value_labels are one plan_labels: a later plan_labels
   # replaces an entry of the same name whole, a heading would be lost;
@@ -338,7 +340,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   style <- report$style %||% tpl$style
   if (inherits(style, "tfl_unset")) style <- NULL
 
-  y <- list(id = report$id, kind = report$kind %||% tpl$kind %||% "table",
+  y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
             # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
             common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],

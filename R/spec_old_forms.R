@@ -160,7 +160,11 @@
              "definition writes only `default:` and keeps its parent's type)"),
       "12-01 defaults"),
     c("template_template", "a template definition's `template:` (its name)",
-      "write `name: <its file's name>`", "12-01 definitions"))
+      "write `name: <its file's name>`", "12-01 definitions"),
+    c("template_kind", "a template definition's `kind:`",
+      paste0("leave it out: a template's kinds come from its blocks and cards (the kinds table, ",
+             "inst/spec/kinds.yml), and a report says its own `kind:`"),
+      "12-01 per-kind styles"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)

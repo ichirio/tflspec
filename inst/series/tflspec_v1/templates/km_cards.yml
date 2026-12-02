@@ -13,7 +13,6 @@
 # km_simple and forest_hr.
 name: km_cards
 label: KM curves (cards)
-kind: figure
 params:
   population:
     type: string

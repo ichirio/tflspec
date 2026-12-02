@@ -838,9 +838,11 @@ tfl_read_output <- function(path) {
   }
   # a report's own card with `when:` beside its function (a template report's;
   # R/tpl_when.R): the function's item, the condition as written
-  if (is.list(el) && !inherits(el, "tfl_item") && !is.null(names(el)) && "when" %in% names(el)) {
+  if (is.list(el) && !inherits(el, "tfl_item") && !is.null(names(el)) &&
+      any(.card_reserved %in% names(el))) {
     sp <- .card_split(el, sprintf("%s: a content item", .spec_read_file()))
     if (!is.null(sp)) {
+      .card_report_id_stop(sp, .spec_read_file())
       it <- .item_from_list(sp$card)
       if (!inherits(it, "tfl_item")) {
         stop(.spec_read_file(), ": `when:` is for a card that is one function (`- fn: {args}`).",

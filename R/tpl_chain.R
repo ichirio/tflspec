@@ -18,7 +18,11 @@
 #                                  by key (a row with `code:` replaces the row
 #                                  whole), a new id is appended, `!unset {id: x}`
 #                                  removes the row (.rows_over())
-#   content                        the cards (.cards_over())
+#   content                        the cards (.cards_over()): the creators first
+#                                  (inst/spec/kinds.yml), one each, merged by
+#                                  argument; the modifiers in chain order, one
+#                                  with an `id:` replaced by a later one of that
+#                                  id, `- <fn>: !unset` with `id: x` removing it
 #   page                           a call's arguments by name, a band's lines by
 #                                  number and a line's cells (.page_over())
 #   other lists (check)            the later replaces whole
@@ -27,8 +31,11 @@
 # The result carries attributes: "chain" (the definitions' names, root
 # first), "file" (the leaf's file), "files" (each definition's file, root
 # first), "from" (the definition each param, default, row and card came
-# from) and "untyped" (the params a definition gives only a `default:` for
-# with no definition above typing them; tfl_check_spec() stops on them).
+# from), "untyped" (the params a definition gives only a `default:` for
+# with no definition above typing them; tfl_check_spec() stops on them),
+# "kinds" (the report kinds the chain's kind-bound blocks and cards all
+# apply to, inst/spec/kinds.yml; none when it has none) and "kind_items"
+# (those blocks and cards: definition, item, kinds).
 
 # The keys a template definition takes are .spec_keys' part "template" (a
 # closed list; the old ones, .spec_keys_old's part "template", stop with
@@ -105,7 +112,11 @@
   }
   out[["extends"]] <- NULL
   out$name <- chain[[length(chain)]]
-  structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped))
+  items <- do.call(rbind, c(list(.tpl_kind_rows()), Map(.tpl_kind_items, defs, chain)))
+  kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
+                                   .tpl_kinds_table()$kinds) else character()
+  structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
+            kinds = kinds, kind_items = items)
 }
 
 # One definition file as read (an empty file: an empty map)
@@ -268,19 +279,176 @@
   list(rows = rows, from = from)
 }
 
-# The cards over the cards above: appended in chain order (package 2 of
-# PR-3a puts the creators first and replaces or removes by `id:`)
+# The cards over the cards above (plan 12.3): the creator cards
+# (inst/spec/kinds.yml `creators:`) first, in that order, one each, a later
+# definition's merged into the one above by argument (`<arg>: !unset`
+# removes it); a creator takes no `id:` and no `!unset`.  The modifier cards
+# follow in chain order: one with an `id:` an earlier one has replaces it
+# there, `- <fn>: !unset` with `id: x` removes the card of id x (one there
+# must be); any other is appended.  A list that is not cards (`!r`) replaces
+# whole.  `from`: the definition each card came from.  list(cards, from)
 .cards_over <- function(base, over, nm, from = character()) {
-  if (!is.list(over) || is.object(over)) return(list(cards = over, from = rep(nm, length(over))))
-  base <- if (is.list(base) && !is.object(base)) base else list()
-  list(cards = c(base, over), from = c(from, rep(nm, length(over))))
+  if (!is.list(over) || is.object(over) || !is.null(names(over))) {
+    return(list(cards = over, from = rep(nm, length(over))))
+  }
+  base <- if (is.list(base) && !is.object(base) && is.null(names(base))) base else list()
+  from <- rep_len(as.character(from), length(base))
+  creators <- .tpl_creators()
+  fn_of <- function(cards) vapply(cards, .tpl_card_fn, "")
+  for (card in over) {
+    fn <- .tpl_card_fn(card)
+    id <- .tpl_card_ids(list(card))
+    where <- sprintf("template %s: content: %s", nm, if (is.na(fn)) "a card" else fn)
+    if (!is.na(fn) && fn %in% creators) {
+      if (!is.na(id) || .tpl_is_unset(card[[fn]])) {
+        stop(where, ": a creator card (", paste(creators, collapse = ", "), ") has no `id:` and no ",
+             "`!unset`; a definition below changes only its arguments.", call. = FALSE)
+      }
+      k <- match(fn, fn_of(base))
+      if (is.na(k)) {
+        base <- c(base, list(card))
+        from <- c(from, nm)
+      } else {
+        base[[k]] <- .tpl_card_args_over(base[[k]], card, fn)
+        from[k] <- nm
+      }
+      next
+    }
+    k <- if (is.na(id)) NA_integer_ else match(id, .tpl_card_ids(base))
+    if (!is.na(fn) && .tpl_is_unset(card[[fn]])) {
+      if (is.na(k)) {
+        stop(sprintf("%s: `- %s: !unset` removes the card of its `id:`, %s.", where, fn,
+                     if (is.na(id)) "and it has none" else
+                       sprintf("and no card above has id %s (the ids: %s)", id,
+                               paste(stats::na.omit(.tpl_card_ids(base)), collapse = ", "))),
+             call. = FALSE)
+      }
+      base <- base[-k]
+      from <- from[-k]
+    } else if (is.na(k)) {
+      base <- c(base, list(card))
+      from <- c(from, nm)
+    } else {
+      base[[k]] <- card
+      from[k] <- nm
+    }
+  }
+  # (the creators first, in the table's order; the modifiers as they came)
+  cr <- match(fn_of(base), creators)
+  o <- order(is.na(cr), cr, seq_along(base))
+  list(cards = base[o], from = from[o])
+}
+
+# The cards' `id:`s (NA: none)
+.tpl_card_ids <- function(cards) {
+  vapply(cards, function(card) {
+    id <- if (is.list(card) && !is.object(card) && !is.null(names(card))) card[["id"]]
+    id <- as.character(unlist(id))
+    if (length(id) == 1L && !is.na(id) && nzchar(id)) id else NA_character_
+  }, "")
+}
+
+# A creator card's arguments over the one above, by name (`<arg>: !unset`
+# removes the argument); arguments that are not a map replace whole.  Its
+# other keys (`when:`) the later one's, where it gives them.
+.tpl_card_args_over <- function(base, over, fn) {
+  b <- base[[fn]]
+  v <- over[[fn]]
+  maplike <- function(x) is.null(x) || identical(x, list()) || .tpl_is_map(x)
+  base[fn] <- list(if (maplike(b) && maplike(v)) .tpl_map_over(b %||% list(), v %||% list()) else v)
+  for (k in setdiff(names(over), fn)) base[k] <- list(over[[k]])
+  base
+}
+
+# ---- the kinds a template applies to (inst/spec/kinds.yml) -----------------------
+
+.tpl_kinds_cache <- new.env(parent = emptyenv())
+
+# The kinds table as read: kinds, creators, blocks, cards
+.tpl_kinds_table <- function() {
+  if (is.null(.tpl_kinds_cache$table)) {
+    y <- .yaml_read(system.file("spec", "kinds.yml", package = "tflspec"))
+    y$kinds <- as.character(unlist(y$kinds))
+    for (k in c("creators", "blocks", "cards")) {
+      y[[k]] <- lapply(y[[k]], function(v) as.character(unlist(v)))
+    }
+    .tpl_kinds_cache$table <- y
+  }
+  .tpl_kinds_cache$table
+}
+
+# The creator cards' functions, in their order
+.tpl_creators <- function() unique(unlist(.tpl_kinds_table()$creators, use.names = FALSE))
+
+# A card's function (NA: not a card of one function, `!r`)
+.tpl_card_fn <- function(card) {
+  if (!is.list(card) || is.object(card) || is.null(names(card))) return(NA_character_)
+  fn <- setdiff(names(card), .card_reserved)
+  if (length(fn) == 1L && nzchar(fn)) fn else NA_character_
+}
+
+# The kinds a card's function is bound to (none: it binds none): those whose
+# creators or cards name it, else a figure for a figure function of the
+# schema (schema.yml marks it `figure:`)
+.tpl_card_kinds <- function(fn) {
+  t <- .tpl_kinds_table()
+  fn <- .schema_fn_name(fn)
+  out <- t$kinds[vapply(t$kinds, function(k) fn %in% c(t$creators[[k]], t$cards[[k]]), NA)]
+  if (!length(out)) {
+    ent <- tryCatch(.schema_all(figure = FALSE)[[fn]], error = function(e) NULL)
+    if (is.list(ent) && !is.null(ent$figure)) out <- "figure"
+  }
+  out
+}
+
+# Kind-bound items as rows: definition, item, kinds ("table|listing")
+.tpl_kind_rows <- function(definition = character(), item = character(), kinds = character()) {
+  data.frame(definition = definition, item = item, kinds = kinds, stringsAsFactors = FALSE)
+}
+
+# One definition's (`y`, named `nm`, as read) kind-bound blocks and cards (a
+# card that removes one binds none)
+.tpl_kind_items <- function(y, nm) {
+  t <- .tpl_kinds_table()
+  item <- character()
+  kinds <- character()
+  for (b in names(t$blocks)) {
+    if (!is.null(y[[b]]) && !.tpl_is_unset(y[[b]])) {
+      item <- c(item, paste0(b, ":"))
+      kinds <- c(kinds, paste(t$blocks[[b]], collapse = "|"))
+    }
+  }
+  cards <- y[["content"]]
+  if (is.list(cards) && !is.object(cards) && is.null(names(cards))) {
+    for (card in cards) {
+      fn <- .tpl_card_fn(card)
+      if (is.na(fn) || .tpl_is_unset(card[[fn]])) next
+      k <- .tpl_card_kinds(fn)
+      if (length(k)) {
+        item <- c(item, paste0("content: ", fn))
+        kinds <- c(kinds, paste(k, collapse = "|"))
+      }
+    }
+  }
+  .tpl_kind_rows(rep(nm, length(item)), item, kinds)
+}
+
+# A definition's report kind when the report says none: its one kind, else a
+# table (no kind-bound content, or several kinds)
+.tpl_kind_of <- function(def) {
+  k <- attr(def, "kinds")
+  if (length(k) == 1L) k else "table"
 }
 
 # ---- tfl_check_spec(): the chain's own rows --------------------------------------
 
 # The rows of a report's template definition (`o` a report as read, `id`
 # its id; `study` the study spec): a param a definition gives only a
-# `default:` for that no definition types (an error); a chain of more than
+# `default:` for that no definition types (an error); a report kind its
+# template's kinds exclude, or kind-bound content of no kind in common (an
+# error naming the definition and the block or card); a card's
+# `analysis_id` or an analysis row's `data:` naming no row of the merged
+# template (an error, .tpl_dangling_rows()); a chain of more than
 # .tpl_chain_note_depth definitions (a note).  None for a report on no series
 # template, or one whose definition cannot be read (its resolve says why).
 .tpl_chain_check_rows <- function(o, study, id) {
@@ -290,6 +458,9 @@
   if (is.null(def)) return(.check_rows())
   chain <- attr(def, "chain")
   rows <- list()
+  rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
+  res <- tryCatch(.series_as_code(o, study), error = function(e) NULL)
+  if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
       output_id = id, part = "template", item = paste0(ts$name, ": params: ", p), level = "error",
@@ -304,6 +475,72 @@
       message = sprintf("its template extends %d definitions deep (%s); more than %d is hard to follow.",
                         length(chain), paste(chain, collapse = " -> "), .tpl_chain_note_depth))
   }
-  if (!length(rows)) return(.check_rows())
   do.call(rbind, rows)
+}
+
+# The kind stop (plan 12.4): a report of kind `rk` on a definition `def`
+# whose kind-bound blocks and cards exclude it, or have no kind in common.
+# An error row naming each definition and block or card that does not fit.
+.tpl_kind_check_rows <- function(def, rk, id, template) {
+  ki <- attr(def, "kind_items")
+  kinds <- attr(def, "kinds")
+  if (!nrow(ki) || (length(kinds) && rk %in% kinds)) return(.check_rows())
+  show <- function(x) {
+    paste(sprintf("%s: %s (%s)", x$definition, x$item, gsub("|", ", ", x$kinds, fixed = TRUE)),
+          collapse = "; ")
+  }
+  off <- ki[!vapply(strsplit(ki$kinds, "|", fixed = TRUE), function(k) rk %in% k, NA), , drop = FALSE]
+  msg <- if (length(kinds)) {
+    sprintf("the report is a %s, and its template %s makes a %s: %s.", rk, template,
+            paste(kinds, collapse = " or "), show(off))
+  } else {
+    sprintf(paste0("its template %s has blocks and cards of no one kind (a table, a listing or a ",
+                   "figure): %s."), template, show(ki))
+  }
+  .check_rows(output_id = id, part = "template", item = paste0(template, ": kind"), level = "error",
+              message = msg)
+}
+
+# A resolved template report's (`out`) ids that name nothing: an analysis
+# row's `data:` that is no data row's id, a card's `analysis_id` that is no
+# analysis row's id (not when an analysis row makes its ids, `analyses:
+# {per: }`).  An error row each.
+.tpl_dangling_rows <- function(out, id, template) {
+  row_ids <- function(rows) {
+    if (!is.list(rows) || !is.null(names(rows))) return(character())
+    as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r$id))[1L])))
+  }
+  data_ids <- row_ids(out$ard$analysis_data)
+  an <- out$ard$analyses
+  an_ids <- row_ids(an)
+  item <- character()
+  msg <- character()
+  if (length(data_ids) && is.list(an) && is.null(names(an))) {
+    for (a in an) {
+      d <- if (is.list(a)) a$data
+      if (is.character(d) && length(d) == 1L && !is.na(d) && !grepl("{", d, fixed = TRUE) &&
+          !d %in% data_ids) {
+        item <- c(item, sprintf("analysis: %s: data", as.character(unlist(a$id))[1L] %||% "?"))
+        msg <- c(msg, sprintf("`data: %s` names no data row (the data rows: %s).", d,
+                              paste(data_ids, collapse = ", ")))
+      }
+    }
+  }
+  per <- is.list(an) && any(vapply(an, function(a) is.list(a) && !is.null(a$analyses), NA))
+  cards <- out$content
+  if (!per && is.list(cards) && !inherits(cards, "tfl_r")) {
+    for (it in cards) {
+      a <- if (inherits(it, "tfl_item")) it$args[["analysis_id"]]
+      if (!is.character(a)) next
+      ref <- trimws(unlist(strsplit(a, ",", fixed = TRUE)))
+      for (r in setdiff(ref[nzchar(ref) & !grepl("{", ref, fixed = TRUE)], an_ids)) {
+        item <- c(item, sprintf("content: %s: analysis_id", it$fn))
+        msg <- c(msg, sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s).", r,
+                              if (length(an_ids)) paste(an_ids, collapse = ", ") else "none"))
+      }
+    }
+  }
+  if (!length(item)) return(.check_rows())
+  .check_rows(output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
+              message = msg)
 }
