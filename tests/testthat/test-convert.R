@@ -40,7 +40,7 @@ conv_study <- function(dir) {
     datasets = c(NA, NA, NA), batches = c(NA, "Topline | Final", NA), stringsAsFactors = FALSE), keepNA = FALSE)
   openxlsx::saveWorkbook(wb, file.path(spec, "report_spec.xlsx"))
   writeLines(c(
-    '{"study": {"key": ["id", "output"], "value": ["USUBJID", "output/ard/ard.rds"]},',
+    '{"study": {"key": ["id"], "value": ["USUBJID"]},',
     ' "datasets": {"dataset": ["ADSL"], "level": ["ADaM"], "path": ["data/adam/adsl.rds"], "derive": [null]},',
     ' "populations": {"population_id": ["SAF"], "dataset": ["ADSL"], "where": ["SAFFL == \\"Y\\""], "derive": [null], "label": ["Safety Analysis Set"]},',
     ' "analysis_data": {"output_id": ["T-1"], "data_id": ["adsl_sub"], "from": ["ADSL"], "population_id": ["SAF"], "subjects_in": [null], "where": [null], "add": [null], "derive": [null], "keep": [null], "distinct": [null], "code": [null]},',
@@ -79,7 +79,7 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   st <- yaml::read_yaml(file.path(to, "study.yml"), handlers = tflspec:::.yaml_handlers())
   expect_identical(st$study_id, "CV-1")
   expect_null(st$tflplanner)
-  expect_identical(st$keys$output, "output/ard/ard.rds")
+  expect_identical(st$keys$id, "USUBJID")
   expect_identical(st$spec_version, tflspec:::.spec_version)
   # every report's file: the report sheet's study row
   expect_identical(st$settings$file, "{output_id}.rtf")

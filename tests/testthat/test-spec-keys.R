@@ -11,7 +11,7 @@ test_that("one list: study.yml, its settings, ai and keys, a report and its ai",
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
   expect_setequal(k$key[k$part == "ai"], c("run", "review", "language", "requests_per_chat", "carry",
                                            "max_rounds", "shell_footnotes", "shell_code"))
-  expect_identical(k$key[k$part == "keys"], c("id", "output", "source", "study_id"))
+  expect_identical(k$key[k$part == "keys"], c("id", "source", "study_id"))
   expect_false(any(c("series", "rounding", "shell_code", "layers") %in% k$key[k$part %in% c("study", "settings", "report")]))
   # (the report's in the writer's order: codelists before data, last_step last)
   r <- k$key[k$part == "report"]
@@ -408,6 +408,14 @@ test_that("the ARD sheets' study key rounding is an old form: the study's option
                                  "keys", ok = c(tflspec:::.spec_keys_of("keys"), "adam_levels"))
   expect_identical(p$form, "ard_study_rounding")
   expect_match(p$text, "spec/options.yml `rounding: sas`", fixed = TRUE)
+})
+
+test_that("the study key output is an old form: the ARD's place is fixed (#1027)", {
+  p <- tflspec:::.spec_keys_find(list(id = "USUBJID", output = "output/ard/ard.rds"), "keys",
+                                 "study.yml", "keys", ok = tflspec:::.spec_keys_of("keys"))
+  expect_identical(p$form, "ard_study_output")
+  expect_match(p$text, "output/ard/report/<id>.rds", fixed = TRUE)
+  expect_match(p$text, "remove the key", fixed = TRUE)
 })
 
 test_that("CG-3: the tables sheet's header_n is col_header_values; header_n stops naming it", {

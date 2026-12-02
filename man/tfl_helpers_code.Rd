@@ -47,15 +47,18 @@ baseline visit in a change's records, whose level a code list put back
 a percentage of subjects or more have, in any, every or the Total column;
 the other terms' rows dropped), \code{relevel_ard()} (an ARD's
 columns in their code lists' order, after an analysis that is not
-cards'), \code{save_ard()} (one report's rows into the
-study ARD, and what was built in \code{ard_status.csv}), \code{bign_values()} and
-\code{bign_drop()} (a table's BIGN rows: the column headings' N, apart from
-its rows), \code{read_ard()} (one
-report's rows of the study ARD; none, or no study ARD, stops the program,
-naming the ARD program to run first), and what a figure
-reads an ARD with: \code{ard_value()} (one statistic, as text),
+cards'), \code{save_ard()} (one report's ARD into its own file,
+\verb{output/ard/report/<id>.rds}, and what was built into its record,
+\verb{<id>.csv}), \code{read_ard()} (one report's ARD from its file; none, or no
+rows, stops the program, naming the ARD program to run first),
+\code{collect_ard()} (the study ARD: the reports' files bound into
+\code{output/ard/ard.rds} and their records into \code{ard_status.csv}; a run calls
+it once, at its end), \code{report_ard_file()} (a report's file),
+\code{bign_values()} and \code{bign_drop()} (a table's BIGN rows: the column
+headings' N, apart from its rows), and what a figure reads an ARD with:
+\code{ard_value()} (one statistic, as text),
 \code{ard_stats()} (statistics as a data frame) and \code{ard_fingerprint()} (the
-fingerprint \code{ard_status.csv} recorded for a report).  Base R, cards,
+fingerprint a report's record holds).  Base R, cards,
 dplyr and rtfreporter's \code{round_num()} (the study's rounding,
 \code{options(rtfreporter.rounding)}): a study writes them once into a file
 of its own (tflplanner:

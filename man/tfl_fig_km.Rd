@@ -56,7 +56,7 @@ a study's setup has it.}
 
 \item{ard}{R code (a string) that gives the ARD of the KM table --
 \code{cardx::ard_survival_survfit(times = )} -- e.g.
-\code{'readRDS("output/ard/ard.rds") |> subset(output_id == "T-14-2-2")'}.
+\code{'readRDS("output/ard/report/T-14-2-2.rds")'} (the report's own ARD file).
 The number at risk is then read from it, so the figure and the table
 agree, and checked against the curve's own count.  The risk table's
 times are the ARD's; the ARD's time unit must be the axis's.}

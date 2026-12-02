@@ -62,8 +62,7 @@ whole article runs on its own.
 df <- function(...) data.frame(..., stringsAsFactors = FALSE)
 
 ard_spec <- tfl_ard_spec(list(
-  study = df(key = c("id", "output"),
-             value = c("USUBJID", "output/ard/ard.rds")),
+  study = df(key = "id", value = "USUBJID"),
   datasets = df(dataset = c("ADSL", "ADAE"),
                 path = c("data/adsl.rds", "data/adae.rds"),
                 derive = c('BSLDGR1 = ifelse(BSLD < 60, "<60 mm", ">=60 mm")', NA)),
@@ -191,9 +190,8 @@ person can read top to bottom:
 
 ```{r, eval = FALSE}
 library(rtfreporter)
-# 1 DATA    the ARD (programs/ard.R, written by tfl_ard_code())
-ard <- readRDS("output/ard/ard.rds")
-ard <- ard[ard$output_id == "DM", ]
+# 1 DATA    the ARD (its own file; programs/ard.R, written by tfl_ard_code())
+ard <- readRDS("output/ard/report/DM.rds")
 # 2 TABLE   tfl_table_code(): the ARD normalized, then the plan
 plan <- ard |>
   normalize_ard() |>

@@ -497,7 +497,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
 # (#1051 T1 moves the standard into the standard catalog)
 .ai_standard_token_lines <- function() {
   f <- system.file("extdata", "standard", "options.yml", package = "tflspec")
-  tk <- if (nzchar(f)) yaml::read_yaml(f)$tokens
+  tk <- if (nzchar(f)) .yaml_read(f)$tokens
   if (!length(tk)) return(character())
   c("# the company's tokens: the sample standard's (the header says {COMPANY}, {STATUS})",
     .ai_yaml_text(list(tokens = tk)))

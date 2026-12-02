@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-1-1S.R
-#  Output     : T-14-1-1S -> its rows of output/ard/ard.rds
+#  Output     : T-14-1-1S -> output/ard/report/T-14-1-1S.rds
 #  Analyses   : BIGN (Subjects per group), DEMOG (Demographics, run
 #               together), CONT (Continuous), CAT (Categorical)
 #  Generated  : <masked>
@@ -82,7 +82,7 @@ adsl_saf <- adsl |>
   )
 
 ard <- bind_items(.ard_bign, .ard_demog)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "a437f5bf789937bf3fa66d4d86087223")
 
