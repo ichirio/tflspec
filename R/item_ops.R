@@ -78,7 +78,8 @@ tfl_item_own <- function(item, below = NULL) {
     }, NA)]
     own <- a[keys]
     for (k in setdiff(names(b), names(a))) own[[k]] <- tfl_unset()
-    if (!length(own)) return(NULL)
+    # (an item whose own `when:` differs from below's is its own, plan 18)
+    if (!length(own) && identical(item[["when"]], below[["when"]])) return(NULL)
     return(tfl_item(item$fn, own, from = "own", when = item[["when"]]))
   }
   if (any(un)) {
@@ -87,7 +88,7 @@ tfl_item_own <- function(item, below = NULL) {
     own <- if (identical(txt(a[!un]), txt(b))) list() else a[!un]
     return(tfl_item(item$fn, c(own, a[un]), from = "own", when = item[["when"]]))
   }
-  if (identical(txt(item$args), txt(below$args))) return(NULL)
+  if (identical(txt(item$args), txt(below$args)) && identical(item[["when"]], below[["when"]])) return(NULL)
   .item_bare(item, "own")
 }
 

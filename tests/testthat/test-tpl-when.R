@@ -343,6 +343,11 @@ test_that("a report file's own card with `when:`: read, resolved, written back, 
   expect_identical(tfl_item_own(o$content[[1L]])$when, list(mode = "b"))
   expect_identical(tfl_item_own(o$content[[1L]], below = tfl_item("plan_empty", list(text = "x")))$when,
                    list(mode = "b"))
+  # the same args as below: its own only when its `when:` differs from below's
+  same <- tfl_item(o$content[[1L]]$fn, o$content[[1L]]$args)
+  expect_identical(tfl_item_own(o$content[[1L]], below = same)$when, list(mode = "b"))
+  expect_null(tfl_item_own(o$content[[1L]], below = o$content[[1L]]))
+  expect_null(tfl_item_own(same, below = same))
   # tfl_item(): only the shape is checked
   expect_error(tfl_item("plan_empty", when = 3), "`when` is one text")
   expect_error(tfl_item("plan_empty", when = c("a", "b")), "`when` is one text")
