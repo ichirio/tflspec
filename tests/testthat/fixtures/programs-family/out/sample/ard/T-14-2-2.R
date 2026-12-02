@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-2-2.R
-#  Output     : T-14-2-2 -> its rows of output/ard/ard.rds
+#  Output     : T-14-2-2 -> output/ard/report/T-14-2-2.rds
 #  Analyses   : BIGN, KM (Kaplan-Meier estimates), HR (Hazard ratio vs
 #               control (Cox), not printed in the table)
 #  Generated  : <masked>
@@ -69,7 +69,7 @@ adtte_saf_ttskin <- adtte |>
   tag_ard(report_id, "HR", population = "SAF")
 
 ard <- bind_items(.ard_bign, .ard_km, .ard_hr)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "365c7d322319a2b6964f7f5c18dd9a0d")
 

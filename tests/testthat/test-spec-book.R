@@ -90,8 +90,10 @@ test_that("several specs share one workbook, and each reader takes its own", {
   expect_true(all(c("datasets", "tables", "report", "listings") %in% sh))
   # one study sheet with every kind's keys
   st <- as.data.frame(readxl::read_excel(f, "study", col_types = "text"))
-  expect_true(all(c("id", "output", "rounding", "output_path",
+  expect_true(all(c("id", "rounding", "output_path",
                     "program_dir") %in% st$key))
+  # (no `output`: the ARD's place is fixed, tflspec#1027)
+  expect_false("output" %in% st$key)
   # each reader takes its own sheets back, passing over the others'
   t2 <- tfl_read_report_spec(f)
   expect_identical(t2$tables, sp$tables)

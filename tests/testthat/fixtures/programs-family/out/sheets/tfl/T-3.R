@@ -15,7 +15,7 @@ report_id <- "T-3"
 
 # ---- data: this report's normalized ARD ------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-3.R)
-ard <- readRDS("output/ard/ard.rds") |>
+ard <- readRDS("output/ard/report/T-3.rds") |>
   dplyr::filter(output_id == report_id) |>
   dplyr::select(-c(output_id, population_id))
 if (!nrow(ard)) {

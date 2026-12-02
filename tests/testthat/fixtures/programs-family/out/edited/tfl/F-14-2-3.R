@@ -22,10 +22,8 @@ report_id <- "F-14-2-3"
 # (a value a list does not have stops the program: add it to the list)
 cl_trt01a <- c("Drug X", "Control")
 
-# the ARD of T-14-2-2 (its rows of the study ARD)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
-  filter(output_id == "T-14-2-2")
-if (!nrow(ard)) stop("The study ARD has no rows for T-14-2-2: run programs/ard/T-14-2-2.R first.")
+# the ARD of T-14-2-2 (its own file, made by programs/ard/T-14-2-2.R)
+ard <- read_ard("T-14-2-2")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("T-14-2-2")
 

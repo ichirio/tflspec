@@ -15,9 +15,9 @@ source("programs/study_setup.R")
 report_id <- "T-14-2-2"
 
 # ---- data: this report's normalized ARD ------------------------------------
-# Example Pharma: this report's rows of output/ard/ard.rds for T-14-2-2 (programs/tfl/T-14-2-2.R)
+# Example Pharma: this report's rows of output/ard/report/T-14-2-2.rds for T-14-2-2 (programs/tfl/T-14-2-2.R)
 # this report's rows of the study ARD (made by programs/ard/T-14-2-2.R)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
+ard <- readRDS(file.path(path_ard, "report/T-14-2-2.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
 if (!nrow(ard)) {

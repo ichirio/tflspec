@@ -6,10 +6,8 @@ source("programs/tfl/fig_setup.R")
 adsl <- readRDS("data/adam/adsl.rds")
 adsl <- blank_as_na(adsl)
 
-# the ARD of T-14-1-1 (its rows of the study ARD)
-ard <- readRDS("output/ard/ard.rds") |>
-  filter(output_id == "T-14-1-1")
-if (!nrow(ard)) stop("The study ARD has no rows for T-14-1-1: run programs/ard/T-14-1-1.R first.")
+# the ARD of T-14-1-1 (its own file, made by programs/ard/T-14-1-1.R)
+ard <- read_ard("T-14-1-1")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("T-14-1-1")
 

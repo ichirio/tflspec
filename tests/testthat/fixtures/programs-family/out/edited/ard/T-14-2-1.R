@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/T-14-2-1.R
-#  Output     : T-14-2-1 -> its rows of output/ard/ard.rds
+#  Output     : T-14-2-1 -> output/ard/report/T-14-2-1.rds
 #  Analyses   : BIGN, SYSBP (SYSBP at week 24)
 #  Generated  : <masked>
 # ============================================================================
@@ -58,7 +58,7 @@ advs_saf_sysbp <- advs |>
   tag_ard(report_id, "SYSBP", population = "SAF")
 
 ard <- bind_items(.ard_bign, .ard_sysbp)
-# the report's rows of the study ARD, with the fingerprint of its
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
 save_ard(ard, report_id, definition = "9f0c56747d10fa53e6274482e796ea46")
 

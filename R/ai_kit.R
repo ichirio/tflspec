@@ -41,8 +41,7 @@
 
 .ai_example_ard <- function() {
   list(
-    study = .ai_df(key = c("id", "output"),
-                   value = c("USUBJID", "output/ard/ard.rds")),
+    study = .ai_df(key = "id", value = "USUBJID"),
     datasets = .ai_df(dataset = c("ADSL", "ADAE", "ADVS"), level = "ADaM",
                       path = c("data/adam/adsl.rds", "data/adam/adae.rds",
                                "data/adam/advs.rds")),

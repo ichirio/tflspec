@@ -13,8 +13,8 @@ sa_spec <- function(items = list(list(analysis_id = "A", variables = "SEX"))) {
 }
 
 # One report's ARD program as a study runs it (programs/ard/<id>.R): the
-# study's helpers and setup, then the program, in the study folder; its rows
-# of the study ARD back
+# study's helpers and setup, then the program, in the study folder; its own
+# ARD file back
 sa_run_report <- function(sp, dir) {
   code <- tfl_ard_code(sp, output_id = "T", part = "body", save = TRUE, dir = dir)
   e <- new.env(parent = globalenv())
@@ -26,7 +26,7 @@ sa_run_report <- function(sp, dir) {
         eval(parse(text = code), envir = e)
       })
     }, quietly = TRUE), quietly = TRUE)
-    list(code = code, ard = e$ard, study = readRDS(file.path("output", "ard", "ard.rds")))
+    list(code = code, ard = e$ard, study = readRDS(file.path("output", "ard", "report", "T.rds")))
   })
 }
 
