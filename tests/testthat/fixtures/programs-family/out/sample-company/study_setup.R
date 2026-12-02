@@ -249,6 +249,15 @@ options(tflspec.ard_sources = c(
 
 # ==== page: what the report programs use ====================================
 
+options(
+  rtfreporter.tokens = list(
+    STUDY_ID = "SAMPLE-01",
+    STUDY_TITLE = "Sample study (tflspec's oncology sample data)",
+    STUDY_COMPOUND = "Drug X",
+    STUDY_PHASE = "2",
+    STUDY_DESCRIPTION = "The sample study of tflplanner: tflspec's simulated oncology study XYZ-ONC-01 (Drug X vs Control); one study ARD and tables, a listing and a figure made from it."
+  )
+)
 header_standard <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),

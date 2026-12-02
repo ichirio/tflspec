@@ -313,6 +313,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       add(output_id = id, part = "content", item = "", level = "error", message = one(ro))
       next
     }
+    # (a token its page says that has no value: the code cannot be written)
+    miss <- .page_missing_tokens(ro$page %||% list(), .report_page_value_cols(ro))
+    if (nrow(miss)) {
+      add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
+          level = "error", message = .page_missing_text(miss))
+    }
     # (a header that shows BIGN's N: the N check looks at that N only)
     if (.bign_shown(ro)) n_shown <- c(n_shown, id)
     # its own titles under a study header that prints the label, the title

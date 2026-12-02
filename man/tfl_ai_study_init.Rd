@@ -40,6 +40,11 @@ Each report file then says \verb{extends: [defaults]} and only what differs.
 Check the analysis sets' ids and labels: the table prompt gives them to
 the AI.
 }
+\details{
+The study's \code{spec/options.yml} holds the rounding and the company's
+\verb{tokens:} (\code{COMPANY}, \code{STATUS}), copied from the package's sample standard;
+#1051 T1 moves it into the standard catalog.
+}
 \examples{
 d <- file.path(tempdir(), "study-init")
 dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)

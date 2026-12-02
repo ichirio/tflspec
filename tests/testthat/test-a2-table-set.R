@@ -22,6 +22,8 @@ ts_dir <- function(outs) {
                "  - id: PKS", "    dataset: ADPC", "    where: !r PKFL == \"Y\"",
                "    label: PK Analysis Set"),
              file.path(d, "spec", "data.yml"))
+  # (the built-in header says {COMPANY}, {STATUS}, {STUDY_ID}: a token with no value stops)
+  write_study_yml(d, c("study_id: TS-1", "tokens: {COMPANY: Acme, STATUS: DRAFT}"))
   for (o in outs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
   d
 }

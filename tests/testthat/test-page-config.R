@@ -111,7 +111,7 @@ test_that("footer: {last: {1: !unset}} drops the configuration's program line, t
 })
 
 test_that("the default configuration: study.yml settings.style, else tfl_standard; study tokens from study.yml", {
-  d <- pc_dir(c(pc_defaults, pc_acme), "settings: {style: acme}\ntokens: {COMPANY: Acme Pharma}")
+  d <- pc_dir(c(pc_defaults, pc_acme), "study_id: ACME-01\nsettings: {style: acme}\ntokens: {COMPANY: Acme Pharma, STATUS: DRAFT}")
   s <- tfl_read_study_spec(d)
   o <- pc_report(d)
   expect_identical(tfl_resolve_output(o, s)$page$rtf_page$orientation, "portrait")
@@ -318,14 +318,15 @@ test_that("a series' page sets: after the study's, before the built-in ones; a b
 })
 
 test_that("the setup file writes each configuration's header and footer as header_<name> / footer_<name>", {
-  d <- pc_dir(c(pc_defaults, pc_acme), "settings: {style: acme}\ntokens: {COMPANY: Acme Pharma}")
+  d <- pc_dir(c(pc_defaults, pc_acme), "study_id: ACME-01\nsettings: {style: acme}\ntokens: {COMPANY: Acme Pharma, STATUS: DRAFT}")
   s <- tfl_read_study_spec(d)
   code <- tfl_report_setup_code(s)
   # (the study's own sets; a built-in one when it is the default)
   for (x in c("header_acme", "footer_acme")) expect_true(any(startsWith(code, paste(x, "<-"))), info = x)
   expect_false(any(grepl("tfl_standard|tfl_small", code)))
   # the study's tokens and the default configuration's font size
-  expect_match(paste(code, collapse = "\n"), "rtfreporter.tokens = list(COMPANY = \"Acme Pharma\")", fixed = TRUE)
+  expect_match(paste(code, collapse = "\n"), "STUDY_ID = \"ACME-01\"", fixed = TRUE)
+  expect_match(paste(code, collapse = "\n"), "COMPANY = \"Acme Pharma\"", fixed = TRUE)
   expect_match(paste(code, collapse = "\n"), "rtfreporter.font_size_half_points = 16", fixed = TRUE)
   # acme's header: its first line, then its last line
   i <- grep("^header_acme <-", code)
@@ -373,8 +374,9 @@ test_that("YAML -> sheets -> YAML keeps the configurations' lines, a report's pe
     "      header:",
     "        first:",
     "          '1': {left: WIDE}")
-  d <- pc_dir(c(pc_defaults, rt_styles), "settings: {style: acme}
-tokens: {COMPANY: Acme Pharma}", env = env)
+  d <- pc_dir(c(pc_defaults, rt_styles), "study_id: ACME-01
+settings: {style: acme}
+tokens: {COMPANY: Acme Pharma, STATUS: DRAFT}", env = env)
   o <- pc_report(d)
   # first / last per-line overrides: an !unset, a new text; a body line
   o$page$header <- list(first = list(`2` = tfl_unset()))
@@ -454,7 +456,7 @@ pc_three <- function(env) {
               "  wide:", "    page:", "      rtf_page: {orientation: landscape}",
               "      header:", "        first:", "          '1': {left: WIDE}",
               "      footer:", "        last:", "          '99': {left: \"{PROGRAM}\"}")
-  d <- pc_dir(c(pc_defaults, styles), "settings: {style: acme}\ntokens: {COMPANY: Acme Pharma}", env = env)
+  d <- pc_dir(c(pc_defaults, styles), "study_id: ACME-01\nsettings: {style: acme}\ntokens: {COMPANY: Acme Pharma, STATUS: DRAFT}", env = env)
   o <- pc_report(d)
   for (k in list(c("T-2", "compact"), c("T-3", "wide"))) {
     o2 <- o
