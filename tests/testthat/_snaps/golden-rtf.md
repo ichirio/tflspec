@@ -1,4 +1,4 @@
-# golden RTFs: every template in three studies, a company's copy the same RTF
+# golden RTFs: every template in three studies
 
     Code
       cat(line, sep = "\n")
@@ -18,15 +18,6 @@
       hierarchical               shipped  89971b68a929a2e5115ed40c7c8c7be8
       hierarchical               plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
       hierarchical               company  913ace08e6a44a9b3dfb99495743703d
-      ae_soc_pt                  shipped  ac14285cac49e0da0306d6c25fab9728
-      ae_soc_pt                  plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
-      ae_soc_pt                  company  cb8ffa7f79dbb14366dd6a5b59c142e6
-      ae_ser_soc_pt              shipped  ffbcf22a8771438b4b73e115b67720b0
-      ae_ser_soc_pt              plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
-      ae_ser_soc_pt              company  997cd31d6dc8f675ed14fa500203c84b
-      ae_disc_soc_pt             shipped  8e76787768c2b6489c41420890e1d8b3
-      ae_disc_soc_pt             plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
-      ae_disc_soc_pt             company  a9ecf4774ba44307b4ace9b34b3e7bb7
       ae_pt_freq                 shipped  10a72c67e5b1d1af48c272d1c5f6142d
       ae_pt_freq                 plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: label, Drug X, Control
       ae_pt_freq                 company  b0edd54e239bfa85ee7435a57cc67d73
@@ -48,12 +39,6 @@
       km_table                   shipped  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       km_table                   plain    -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       km_table                   company  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
-      km_survival                shipped  95c3880da9dca66833a1157d675085e7
-      km_survival                plain    95c3880da9dca66833a1157d675085e7
-      km_survival                company  95c3880da9dca66833a1157d675085e7
-      km_cumulative              shipped  95c3880da9dca66833a1157d675085e7
-      km_cumulative              plain    95c3880da9dca66833a1157d675085e7
-      km_cumulative              company  95c3880da9dca66833a1157d675085e7
       forest_hr                  shipped  95c3880da9dca66833a1157d675085e7
       forest_hr                  plain    95c3880da9dca66833a1157d675085e7
       forest_hr                  company  95c3880da9dca66833a1157d675085e7

@@ -10,8 +10,12 @@
 #' `spec/ard_definition.json` (or `spec/ard_spec.xlsx`),
 #' `spec/listing_figure_spec.xlsx`, `spec/figures/<id>.yml` -- and writes
 #' the YAML spec to `to`: `study.yml`, `spec/data.yml`, `spec/defaults.yml`
-#' (a sheets' `@<name>` is a page configuration there, `styles: <name>:`;
-#' one that names none stops), `spec/toc.yml` and one
+#' (the default rows of the page sheets are the study's default page set,
+#' complete, `styles: <name>:`, and study.yml `settings: style`; a sheets'
+#' `@<name>` is a page set there too, `styles: <name>:`; one that names
+#' none stops; the default tables' rows are `content: defaults:`; the
+#' `study` sheet's `rounding` is the study's `spec/options.yml` `rounding:`,
+#' which keeps its `tokens:`), `spec/toc.yml` and one
 #' `spec/outputs/<id>.yml` a report.  Loose files (a table and a report
 #' workbook alone) convert too: `from` may be a folder holding them.
 #'
@@ -58,7 +62,10 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
     ard = if (!is.null(src$ard)) .conv_read_ard(src$ard),
     listing = if (!is.null(src$lf)) .conv_read_lf(src$lf),
     figures = lapply(src$figs, .conv_read_fig),
-    study = if (!is.null(src$study)) yaml::read_yaml(src$study) else list())
+    # (with its folder: the settings the study's series declare are known)
+    study = if (!is.null(src$study)) {
+      structure(.yaml_read(src$study), study_dir = normalizePath(dirname(src$study), "/"))
+    } else list())
   tfl_yaml_from_sheets(sheets, to, content_fn = content_fn, overwrite = overwrite,
                        figures = figures)
 }
@@ -76,7 +83,10 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   (the study's code lists, written to `spec/defaults.yml` `codelists:`,
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`
 #'   already in `to`, else the lists the reports refer to named in a warning
-#'   and a note), `not_converted` ([tfl_sheets_from_yaml()]'s notes
+#'   and a note), `study_options` (`tokens`: the company's tokens of
+#'   `spec/options.yml`; a token of the default rows with the same text is
+#'   not written into study.yml `tokens:`; without it, the tokens of the
+#'   `spec/options.yml` already in `to`), `not_converted` ([tfl_sheets_from_yaml()]'s notes
 #'   on what the sheets could not hold: listed in `_not_converted.yml` too,
 #'   with one message saying how many).  What the app holds, or what the
 #'   workbooks read as.
@@ -98,7 +108,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   figs <- sheets$figures %||% list()
   meta <- sheets[["study"]] %||% list()
   # (an old form the sheets' study carries is not written: R/spec_old_forms.R)
-  .study_yml_form_check(meta)
+  # (its folder, where the sheets came from a study: attribute study_dir;
+  # none, and only the old `settings:` keys stop)
+  .study_yml_form_check(meta, attr(meta, "study_dir"))
   # the study sheet's rows no table spec reads (study.yml's `settings:` keys
   # of the app's own: the treatment variable ...) are not the bridge's: set
   # aside here and written back to settings below, not a stop (#689).  The
@@ -162,10 +174,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   study <- meta[setdiff(names(meta), c("created", "updated", "tflplanner"))]
   study$spec_version <- .spec_version
   study$packages <- .spec_packages()
-  # the table / report workbooks' study sheet (rounding, output_path,
-  # program_dir): the study's settings
+  # the table / report workbooks' study sheet (output_path, program_dir):
+  # the study's settings; its rounding is the study's (spec/options.yml
+  # `rounding:`), written below
   if (!is.null(sp$study) && nrow(sp$study)) {
-    st <- sp$study[!is.na(sp$study$key) & !is.na(sp$study$value), , drop = FALSE]
+    st <- sp$study[!is.na(sp$study$key) & !is.na(sp$study$value) & sp$study$key != "rounding", ,
+                   drop = FALSE]
     if (nrow(st)) study$settings <- stats::setNames(as.list(st$value), st$key)
   }
   # every report's file and program (the report sheet's study row: "{output_id}.rtf")
@@ -183,6 +197,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   if (!is.null(ard$study) && nrow(ard$study)) {
     keys <- stats::setNames(as.list(ard$study$value), ard$study$key)
+    # (the ARD's study keys are study.yml `keys:`, a closed list: its
+    # `rounding` is an old form, the study's options.yml `rounding:`; R/spec_keys.R)
+    .spec_keys_raise(.spec_keys_find(keys, "keys", "the ARD sheets' study sheet", "keys",
+                                     ok = c(.spec_keys_of("keys"), "adam_levels")))
     keys <- keys[!vapply(keys, is.na, NA)]
     # (adam_levels is a setting: the ARD's study sheet only carries it)
     if (!is.null(keys$adam_levels) && is.null(study$settings$adam_levels)) {
@@ -265,7 +283,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     pg
   }
 
-  # spec/defaults.yml
+  # spec/defaults.yml (the study sheet's rounding is spec/options.yml's, below)
   defaults <- list()
   if (!is.null(sp)) {
     if (!is.null(content_fn)) {
@@ -278,7 +296,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
         # normalize_ard()): once, for all of them
         # (unless the defaults say their own, with arguments)
         has_nz <- any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))
-        defaults$content <- .items_to_list(c(if (!has_nz) list(tfl_item("normalize_ard", list())), items))
+        defaults$content <- list(defaults = .items_to_list(c(
+          if (!has_nz) list(tfl_item("normalize_ard", list())), items)))
       }
     } else if (any(vapply(c("tables", "variables", "cells", "layout", "columns", "style", "col_header", "cell_styles"),
                         function(s) nrow(scope(sp[[s]], NA)) > 0L, NA))) {
@@ -287,7 +306,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # the default rows of the page sheets are the study's page configuration
     # (a style set, the study's default), its tokens study.yml's
     pg <- page_of(NA_character_)
-    if (length(pg$tokens)) study$tokens <- pg$tokens
+    tk <- .tokens_not_company(pg$tokens, file.path(to, "spec"), sheets$study_options$tokens)
+    if (length(tk)) study$tokens <- tk
     pg$tokens <- NULL
     dpg <- pg
     pg <- split_page(pg, dn)
@@ -296,8 +316,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       defaults$styles <- stats::setNames(list(set), dn)
       study$settings$style <- dn
     } else if (!identical(dn, "standard")) {
-      # (a default named in study.yml with no rows of its own: an empty set, so the name holds)
-      defaults$styles <- stats::setNames(list(list(page = list())), dn)
+      # (a default named in study.yml with no rows of its own: the name
+      # alone, `{}`, no page set -- a copied series' set of that name, or
+      # the built-in default, is its page; an empty page set would hide it)
+      defaults$styles <- stats::setNames(list(.conv_empty_map), dn)
       study$settings$style <- dn
     }
   }
@@ -321,8 +343,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     pg$tokens <- NULL
     pg <- split_page(pg, substring(p, 2L))
     set <- .conv_style_set(pg, note, substring(p, 2L))
-    # (a set with nothing in it keeps its name, as the default's does)
-    pat_styles[[substring(p, 2L)]] <- if (length(set)) set else list(page = list())
+    # (a set with nothing in it keeps its name, as the default's does: the
+    # name alone, no page set)
+    pat_styles[[substring(p, 2L)]] <- if (length(set)) set else .conv_empty_map
   }
   if (length(pat_styles)) defaults$styles <- c(defaults$styles, pat_styles)
   style_names <- names(defaults$styles)
@@ -334,7 +357,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (!"study_codelists" %in% names(sheets)) {
     old <- file.path(to, "spec", "defaults.yml")
     scl <- if (file.exists(old)) {
-      tryCatch(yaml::read_yaml(old, handlers = .yaml_handlers())$codelists, error = function(e) NULL)
+      tryCatch(.yaml_read(old, handlers = .yaml_handlers())$codelists, error = function(e) NULL)
     }
     named <- if (!is.null(sp$codelists) && !is.null(sp$codelists[["list"]])) {
       lc <- trimws(as.character(sp$codelists[["list"]]))
@@ -352,6 +375,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   if (length(scl)) defaults$codelists <- scl
   put("spec/defaults.yml", defaults)
+  # spec/options.yml: the study sheet's rounding.  Only `rounding:` is
+  # written; a file there keeps its `tokens:` (the sheets have none)
+  if (!is.null(sp)) {
+    of <- .options_yml_set_rounding(file.path(to, "spec"), .study_rounding(sp))
+    if (!is.null(of)) files <- c(files, of)
+  }
   # (the reports read below: a reference's rows are the study's lists')
   if (!is.null(sp)) {
     attr(sp, "study_codelists") <- tryCatch(.study_codelists_read(scl), error = function(e) {
@@ -465,7 +494,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # as data frames of text
 .conv_read_ard <- function(path) {
   if (grepl("[.]json$", path, ignore.case = TRUE)) {
-    j <- yaml::read_yaml(path)
+    j <- .yaml_read(path)
     out <- lapply(names(.ard_spec_sheets), function(s) {
       d <- j[[s]]
       cols <- .ard_spec_sheets[[s]]
@@ -706,6 +735,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }, NA)
   substring(ids[keep], 2L)
 }
+
+# A YAML map with nothing in it, `{}`
+.conv_empty_map <- stats::setNames(list(), character())
 
 # The study's default configuration's name: study.yml's settings.style when it
 # is a name of the study's own, else "standard"
@@ -948,7 +980,11 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     blank_row <- NULL
     more_items <- list()
     if (nrow(lr)) {
-      more <- .conv_rows(lr[1L, , drop = FALSE], note, id, "listings",
+      # (its note is the report's `note:`, kept: not one of the row's
+      # arguments, so not said to be lost)
+      lr1 <- lr[1L, , drop = FALSE]
+      lr1$note <- NULL
+      more <- .conv_rows(lr1, note, id, "listings",
                          drop = c("output_id", "note", "dataset", "data", "population_id", "where", "sort", "max_rows", "blank_row",
                                   "content_more"))[[1L]]
       # (record: TRUE / FALSE, or the record column's name)
@@ -1100,11 +1136,17 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       content <- tfl_r(gsub("\r\n?", "\n", cc))
     }
   }
-  # the note of a table's tables row (free text): the report's
-  tnote <- if (!is.null(sp$tables) && "note" %in% names(sp$tables)) {
-    tr <- sp$tables[!is.na(sp$tables$output_id) & sp$tables$output_id == id, , drop = FALSE]
-    if (nrow(tr) && !is.na(tr$note[1L]) && nzchar(trimws(tr$note[1L]))) tr$note[1L]
+  # the report's note (free text): a table's tables row's, a listing's
+  # listings row's, a figure's design list's
+  note_of <- function(d) {
+    if (is.null(d) || !"note" %in% names(d)) return(NULL)
+    r <- d[!is.na(d$output_id) & d$output_id == id, , drop = FALSE]
+    if (nrow(r) && !is.na(r$note[1L]) && nzchar(trimws(r$note[1L]))) r$note[1L]
   }
+  tnote <- switch(kind,
+                  listing = note_of(lf$listings),
+                  figure = if (is.character(y$note) && length(y$note) == 1L && nzchar(y$note)) y$note,
+                  note_of(sp$tables))
   # the report's analysis set (the planner's column): on its data when the
   # data reads subjects' records, a listing's or a figure's (canon 11-15:
   # the set is the data's; the data's own wins); a table's on its subjects
@@ -1241,7 +1283,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # An old figure design (spec/figures/<id>.yml) read as the designer wrote and
 # read it (tfl_read_fig_design()): YAML 1.1, so its yes / no are TRUE / FALSE
 # (x_log: yes, na.rm: yes), unlike the new spec's reader
-.conv_read_fig <- function(path) yaml::read_yaml(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
+.conv_read_fig <- function(path) .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
 
 # the data frames of a list of sheets with their text's CRLF / CR as LF
 .conv_lf_sheets <- function(x) {

@@ -23,7 +23,7 @@ test_that("the study's options: written by the setup, by rtfreporter's names", {
                "  rtfreporter.ard_pipe: '|>'", "  rtfreporter.font_lang: {east_asian: ja}"),
              file.path(d, "spec", "defaults.yml"))
   st <- tfl_read_study_spec(d)
-  expect_identical(st$options$rtfreporter.png_device, "ragg")
+  expect_identical(st$defaults_options$rtfreporter.png_device, "ragg")
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
   expect_match(code, "rtfreporter.png_device = \"ragg\"", fixed = TRUE)
   expect_match(code, "rtfreporter.figure.default_dpi = 300", fixed = TRUE)

@@ -8,19 +8,10 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "F-91"
-
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
 
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
@@ -28,10 +19,8 @@ source("programs/tfl/fig_setup.R")
 # ---- data: your code -------------------------------------------------------
 # the report's data: ADSL (data catalog)
 
-# this figure's ARD (its rows of the study ARD)
-ard <- readRDS(file.path(path_ard, "ard.rds")) |>
-  filter(output_id == "F-91")
-if (!nrow(ard)) stop("The study ARD has no rows for F-91: run programs/ard/F-91.R first.")
+# this figure's ARD (its own file, made by programs/ard/F-91.R)
+ard <- read_ard("F-91")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("F-91")
 

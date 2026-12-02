@@ -180,7 +180,6 @@ reference:
       - tfl_set_report_set
       - tfl_styles
       - tfl_run_output
-      - tfl_output_contents
       - tfl_output_objects
       - tfl_output_object_uses
       - tfl_output_rename
@@ -188,6 +187,7 @@ reference:
       - tfl_output_name_check
       - tfl_code_refs
       - tfl_write_study_part
+      - tfl_study_rounding
       - tfl_item_code
       - tfl_schema
       - tfl_args_to_r
@@ -241,7 +241,6 @@ reference:
       - tfl_template_to_spec
       - tpl_demog
       - tpl_summary
-      - tpl_ae_soc_pt
       - tpl_ae_pt_freq
       - tpl_ae_max_grade
       - tpl_hierarchical
@@ -270,35 +269,29 @@ reference:
       when it is loaded (`tfl_template()`, usually a tflspec template with
       the company's defaults), exports the function its reports' programs
       call (`tfl_template_run()`) and tests that no parameter is the look
-      (`tfl_test_templates()`).  `tfl_use_company_templates()` writes one to
-      start from.
+      (`tfl_test_templates()`).
     contents:
       - tfl_template
       - tfl_param
       - tfl_template_params
-      - tfl_template_variant
       - tfl_template_run
       - tfl_test_templates
-      - tfl_use_company_templates
   - title: Template SPEC, series
     desc: >
       A series is a versioned folder of template SPECs (`tflspec_v1`, ...)
       with its common values in `series.yml`.  A study copies the series and
-      the templates its reports use into `spec/series/<series>/`, reads only
-      its copy and changes it there; a source's changes are copied again only
-      for the templates chosen.
+      the templates its reports use into `spec/series/<series>/`
+      (tflplanner's `tfl_copy_templates()`), reads only its copy and
+      changes it there.
     contents:
       - tfl_series_dir
       - tfl_series_list
-      - tfl_copy_templates
-      - tfl_series_values_set
   - title: Template SPEC, a template's help
     desc: >
       A template's parameters by tier (required, usual, other): the value
-      in effect and where it is from -- the study standard, a variant, the
+      in effect and where it is from -- the study standard, the
       layout (`tfl_tpl_args()`, `tfl_tpl_help()`) -- and each table and
-      listing template's page and the Kaplan-Meier report types'
-      (`km_survival`, `km_cumulative`), `?tfl_tpl_<name>`, made from the
+      listing template's page, `?tfl_tpl_<name>`, made from the
       registry.
     contents:
       - tfl_tpl_args

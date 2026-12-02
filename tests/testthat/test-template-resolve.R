@@ -6,7 +6,7 @@
 # (a study given as a list, without its folder: the package's series read;
 # a study's own copies: test-study-template-copy.R)
 tr_study <- function() {
-  list(settings = list(rounding = "sas", output_path = "output/tfl"))
+  list(settings = list(output_path = "output/tfl"))
 }
 
 tr_report <- function(text) {
@@ -137,7 +137,8 @@ test_that("lab: a condition row a test and a direction, its id by PARAMCD and to
   expect_identical(sh$conditions$analysis_id, c(NA, NA, "NA_HIGH2"))
   expect_identical(sh$analysis_per, "PARAMCD|tox_dir")
   expect_identical(sh$levels$PARAM, "{param}")
-  expect_length(sh$ards, 4L)})
+  expect_length(sh$ards, 4L)
+})
 
 test_that("a conditions row may name its own analysis_id", {
   rows <- list(list(tox_dir = "High", analysis_id = "ALT_HIGH"), list(tox_dir = "Low"))
@@ -171,6 +172,20 @@ test_that("a required argument with no value stops, naming it", {
   rep <- tr_reports()$demog
   rep$template$analysis$colour <- "red"
   expect_error(tfl_template_resolve(rep, study = tr_study()), "no argument colour")
+})
+
+test_that("a report has `template` or `analysis: analyses:`, not both: its own analyses stop (#1052)", {
+  rep <- tr_reports()$demog
+  # (what the header-N advice once had a template report add)
+  rep$analysis <- list(analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_sub",
+                                            variables = "TRT01A")))
+  e <- expect_error(tfl_template_resolve(rep, study = tr_study()), "not both")
+  expect_match(conditionMessage(e), "T-14-1-1", fixed = TRUE)
+  expect_match(conditionMessage(e), "(BIGN) would not be read", fixed = TRUE)
+  expect_match(conditionMessage(e), "`template: args:`", fixed = TRUE)
+  # (no analyses, an empty `analysis:`: the template's, as before)
+  rep$analysis <- list(analyses = list())
+  expect_identical(tfl_template_resolve(rep, study = tr_study())$id, "T-14-1-1")
 })
 
 test_that("the fill: braces, splicing, NULL drops a key", {
@@ -250,7 +265,12 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
     expect_identical(b[[k]], a[[k]], info = k)
   }
   expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
-  expect_identical(attr(b, "args")[names(attr(a, "args"))], attr(a, "args"))
+  # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
+  # header's N on that row, the percentages' empty for the same row)
+  same <- setdiff(names(attr(a, "args")), "denominator")
+  expect_identical(attr(b, "args")[same], attr(a, "args")[same])
+  expect_identical(attr(b, "args")$col_header_n_data, attr(a, "args")$denominator)
+  expect_null(attr(b, "args")$denominator)
   # the analysis set: a param, its default the series' population_safety
   expect_identical(attr(b, "args")$population, "SAF")
   expect_identical(attr(b, "origins")[["population"]], "series")

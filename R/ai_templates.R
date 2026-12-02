@@ -124,9 +124,6 @@
     "(`percent_of`: `total` by default) are set separately; a group text over the ",
     "categories (`Worst post-baseline [a]: Low`) is `post_header` (`{col}`: the ",
     "category), not the code list's label."),
-  km_survival = paste0(
-    "the log-rank p-value is shown by default: set `pvalue: false` when the shell shows ",
-    "none."),
   forest_hr = paste0(
     "the subgroup headings read the common ADaM variables' labels (SEX Sex, AGEGR1 Age ",
     "group, REGION1 Region ...); `subgroup_labels: {ECOGBL: ECOG}` gives the shell's own."))
@@ -139,7 +136,7 @@
 }
 
 # The templates a request may answer with: one block each -- name, what it
-# is, its kind and layout (a variant: of which), then a line a parameter
+# is, its kind and layout, then a line a parameter
 # (the target ones marked: population, subset, where).  `kinds`: the kinds
 # listed (a table request lists tables, a figure request figures).
 # (`short`: each template's arguments on one line, their names only -- a
@@ -151,12 +148,11 @@
   for (i in seq_len(nrow(tt))) {
     t <- .tpl_get(tt$name[i], "tfl_ai_prepare()")
     p <- .tpl_shown(tfl_template_params(tt$name[i]))
-    from <- if (!is.na(tt$from[i])) sprintf("; variant of %s", tt$from[i]) else ""
     pkg <- if (!identical(tt$package[i], "tflspec")) sprintf("; %s's", tt$package[i]) else ""
     # (a template whose data stage is the report's: the rule beside it)
     own <- any(vapply(t$params %||% list(), function(p) isTRUE(p$hidden) && identical(p$step, "data"), NA))
-    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s%s)%s", tt$name[i], .ai_tpl_description(t),
-                          tt$kind[i], tt$layout[i], from, pkg,
+    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s)%s", tt$name[i], .ai_tpl_description(t),
+                          tt$kind[i], tt$layout[i], pkg,
                           if (own) paste0(" -- own data: the report writes `data` steps `read`, the analysis ",
                                           "set, `param`; not the template's own steps (`survfit`, `time_unit`)",
                                           if (startsWith(tt$name[i], "km_")) paste0(
@@ -648,11 +644,10 @@
 .ai_repair_log <- function(dir, request, file) {
   f <- file.path(dir, "_log.csv")
   md5 <- unname(tools::md5sum(file))
-  old <- if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE) else
+  old <- if (file.exists(f)) .csv_read(f, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character(), stringsAsFactors = FALSE)
   if (any(old$request == request & old$md5 == md5)) return(invisible())
-  utils::write.csv(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)),
-                   f, row.names = FALSE)
+  .csv_write(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)), f)
   invisible()
 }
 
@@ -684,13 +679,13 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   res <- suppressMessages(tfl_ai_collect_answers(study_dir))
   r <- res$reports
   log <- file.path(study_dir, "ai", "repairs", "_log.csv")
-  log <- if (file.exists(log)) utils::read.csv(log, stringsAsFactors = FALSE) else
+  log <- if (file.exists(log)) .csv_read(log, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character())
   # (the drafts' folder in a study with the AI's drafts apart)
   yml <- file.path(study_dir, .ai_area(study_dir) %||% file.path("spec", "outputs"),
                    paste0(r$output_id, ".yml"))
   read <- lapply(yml, function(f) if (file.exists(f)) {
-    tryCatch(yaml::read_yaml(f, handlers = list(r = function(x) x)), error = function(e) NULL)
+    tryCatch(.yaml_read(f, handlers = list(r = function(x) x)), error = function(e) NULL)
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
@@ -706,7 +701,7 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
     stringsAsFactors = FALSE)
   if (!is.null(file)) {
     dir.create(dirname(file.path(study_dir, file)), recursive = TRUE, showWarnings = FALSE)
-    utils::write.csv(out, file.path(study_dir, file), row.names = FALSE)
+    .csv_write(out, file.path(study_dir, file))
   }
   out
 }

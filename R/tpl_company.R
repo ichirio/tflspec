@@ -4,7 +4,6 @@
 # usually a thin wrapper of a tflspec template with the company's
 # defaults), exports the function its reports' programs call (the A use,
 # which calls tfl_template_run()), and tests them (tfl_test_templates()).
-# tfl_use_company_templates() writes such a package to start from.
 
 #' Register a template
 #'
@@ -15,8 +14,7 @@
 #' no templates of its own (a report of a study changes a template's
 #' arguments or adds cards after it).  The usual body is a tflspec
 #' template's with the company's defaults ([tfl_template_params()] to
-#' start from, [tfl_template_expand()] in the body); see
-#' [tfl_use_company_templates()].
+#' start from, [tfl_template_expand()] in the body).
 #'
 #' A name already registered is replaced, with a message (a company's
 #' `demog` over tflspec's: the package loaded later wins).  The look -- the
@@ -87,122 +85,8 @@ tfl_template <- function(name, kind = c("table", "figure", "listing"), layout, p
   invisible(name)
 }
 
-#' A template with other defaults
-#'
-#' A company's or a study's template is mostly its defaults: the variables
-#' of its demographics table, the severity's levels, the records kept.
-#' This registers one by them alone, no R body: `from`'s parameters, types
-#' and body, with `defaults` in place of `from`'s.  It is looked up as
-#' `from` is when it runs, so a fix to `from` reaches it.
-#'
-#' A report's YAML names it (`template: {name: demog_jp}`); its program
-#' (the A use, [tfl_content_code()]) calls `from`'s function with the
-#' variant's defaults written out, so the package that registers it
-#' exports nothing.  A value comes from, first to last: the report's
-#' arguments, the study standard (`study.yml`, `defaults.yml`: `tfl_param(study
-#' = )`), the variant's `defaults`, `from`'s.
-#'
-#' Register it in a company's package's `.onLoad()`
-#' ([tfl_use_company_templates()]).
-#'
-#' @param name The variant's name.  `from`'s own name replaces `from`
-#'   (with a message).
-#' @param from The template it is a variant of ([tfl_templates()]).
-#' @param defaults Its parameters' defaults, by name: `list(variables =
-#'   c("AGE", "SEX"))`.  Each is one of `from`'s parameters.
-#' @param label Its label; `NULL`: `from`'s.
-#' @param example The parameters [tfl_test_templates()] and its help page's
-#'   example run it with; `NULL`: `from`'s.
-#' @param ai `TRUE` to list it in the AI requests that answer with
-#'   templates ([tfl_ai_prepare()]`(templates = TRUE)`); `NULL`: `from`'s.
-#' @param hide Parameters of `from` that are not the variant's arguments:
-#'   left out of its help, [tfl_templates()] and the AI's list, and a
-#'   report's `template: args:` may not give them.  They keep their
-#'   defaults and the study standard's values (`tfl_param(study = )`), as
-#'   the look of a figure's report type takes the figure style standard's;
-#'   a report changes that with its own items (`+`) or `plot:`.
-#' @param key Parameters of `from` that are `"key"` in the variant: they
-#'   have a default but stay on top of its input form (the tier of
-#'   [tfl_param()]); `NULL`: each keeps `from`'s tier.
-#' @return `name`, invisibly.
-#' @examples
-#' tfl_template_variant("demog_age_sex", from = "demog",
-#'                      defaults = list(continuous = "AGE", categorical = "SEX"))
-#' tfl_template_params("demog_age_sex")$categorical$default
-#' @export
-tfl_template_variant <- function(name, from, defaults = list(), label = NULL, example = NULL,
-                                 ai = NULL, hide = NULL, key = NULL) {
-  fn <- "tfl_template_variant()"
-  if (!is.character(name) || length(name) != 1L || !grepl("^[A-Za-z][A-Za-z0-9_.]*$", name)) {
-    .ard_stop(sprintf("%s: `name` is one name of letters, digits, '_' and '.'.", fn))
-  }
-  src <- .tpl_get(from, fn)
-  if (!is.list(defaults) || (length(defaults) && is.null(names(defaults)))) {
-    .ard_stop(sprintf("%s: `defaults` is a named list, list(continuous = ...).", fn))
-  }
-  unknown <- setdiff(names(defaults), names(src$params))
-  if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s; its parameters: %s.", fn, from,
-                      paste(sQuote(unknown, FALSE), collapse = ", "),
-                      paste(names(src$params), collapse = ", ")))
-  }
-  unknown <- setdiff(key, names(src$params))
-  if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s to make key.", fn, from,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
-  }
-  unknown <- setdiff(hide, names(src$params))
-  if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s to hide.", fn, from,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
-  }
-  # where it is registered: a package
-  pkg <- getOption("tflspec.template_source") %||% environmentName(topenv(parent.frame()))
-  if (identical(pkg, "R_GlobalEnv")) pkg <- "(session)"
-  old <- get0(name, envir = .tpl_registry, inherits = FALSE)
-  if (!is.null(old)) {
-    message(sprintf("%s: %s's template %s replaces %s's.", fn, pkg, name,
-                    old$package %||% "tflspec"))
-  }
-  # replacing `from` itself: the variant reads the template it replaces
-  if (identical(name, from)) {
-    keep <- paste0(".base.", from)
-    assign(keep, old, envir = .tpl_registry)
-    from <- keep
-  }
-  assign(name, list(name = name, from = from, defaults = defaults, label = label,
-                    package = pkg, example = example, ai = ai, hide = hide, key = key),
-         envir = .tpl_registry)
-  invisible(name)
-}
-
-# A template's parameters a report gives: those its variant hides left out
+# A template's parameters a report gives: those marked hidden left out
 .tpl_shown <- function(params) Filter(function(p) !isTRUE(p$hidden), params)
-
-# A variant as a template: `from`'s, as it is now, with the variant's
-# defaults (a default given makes a required parameter optional)
-.tpl_variant <- function(v) {
-  src <- .tpl_get(v$from, "tfl_template_variant()")
-  params <- src$params
-  for (k in names(v$defaults)) {
-    params[[k]]$default <- v$defaults[[k]]
-    # (the doc a parameter keeps for the variants that give it a default)
-    if (!is.null(params[[k]]$variant_doc)) params[[k]]$doc <- params[[k]]$variant_doc
-    if (!is.null(v$defaults[[k]])) params[[k]]$required <- FALSE
-  }
-  # (hidden: not its arguments; a variant of it keeps them hidden)
-  for (k in v$hide) params[[k]]$hidden <- TRUE
-  # (key: its tier here; a variant of it keeps it)
-  for (k in v$key) params[[k]]$tier <- "key"
-  root <- src$root %||% src$name
-  list(name = v$name, kind = src$kind, layout = src$layout, params = params,
-       body = src$body, label = v$label %||% src$label, call = src$call,
-       package = v$package, parts = src$parts, example = v$example %||% src$example %||% .tpl_examples[[root]],
-       ai = if (is.null(v$ai)) isTRUE(src$ai) else isTRUE(v$ai),
-       from = sub("^[.]base[.]", "", v$from), root = root,
-       # every default it changes, the ones of a variant it is made from too
-       defaults = utils::modifyList(src$defaults %||% list(), v$defaults, keep.null = TRUE))
-}
 
 #' A template's parameters
 #'
@@ -365,7 +249,7 @@ tfl_template_run <- function(name, x, ..., codelists = NULL, sets = NULL) {
 #' the digits, the blank rows, the style) is not listed: the look is a
 #' parameter with a default, like any other.
 #' tflspec's own templates have no finding; a company's package tests its
-#' own with it (one line in its tests, [tfl_use_company_templates()]).
+#' own with it (one line in its tests).
 #'
 #' @param names The templates; `NULL`: every one registered.
 #' @return A data frame, one row a finding: a parameter with no type (`"no type (guessed: <type>)"`),
@@ -383,7 +267,7 @@ tfl_test_templates <- function(names = NULL) {
   do.call(rbind, out)
 }
 
-# ---- a company's package to start from ---------------------------------------
+# ---- the examples -------------------------------------------------------------
 
 # An example of each tflspec template's parameters: what a company's
 # package tests its wrapped templates with
@@ -395,9 +279,6 @@ tfl_test_templates <- function(names = NULL) {
   summary = list(population = "SAF", by = "TRT01A", continuous = "AGE"),
   disposition = list(population = "SAF", by = "TRT01A", categorical = "EOSSTT"),
   hierarchical = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD")),
-  ae_soc_pt = list(population = "SAF"),
-  ae_ser_soc_pt = list(population = "SAF"),
-  ae_disc_soc_pt = list(population = "SAF"),
   ae_pt_freq = list(population = "SAF", min_pct = 5),
   ae_max_grade = list(population = "SAF", grade_levels = c("MILD", "MODERATE", "SEVERE")),
   ae_overview = list(population = "SAF", by = "TRT01A"),
@@ -405,9 +286,6 @@ tfl_test_templates <- function(names = NULL) {
   lab_shift = list(population = "SAF", visit = "CYCLE 2 DAY 1", params = c("ALT", "AST")),
   listing = list(data = "ADAE", columns = list(list(vars = "USUBJID", label = "Subject"))),
   km_table = list(),
-  # (the KM report types: their data stage is a report's own data: steps)
-  km_survival = list(by = "TRT01P"),
-  km_cumulative = list(by = "TRT01P", time_unit = "weeks"),
   forest_hr = list(param = "PFS", population = "SAF", group = "TRT01A"),
   mean_se = list(param = "SYSBP", data = "ADVS", group = "TRT01A"),
   mean_ci = list(param = "SYSBP", data = "ADVS", group = "TRT01A"),
@@ -422,162 +300,3 @@ tfl_test_templates <- function(names = NULL) {
   ae_eair = list(population = "SAF"),
   ancova = list(population = "SAF", data = "ADVS", param = "SYSBP", visit = "CYCLE 2 DAY 1"),
   lab_abnormal = list(population = "SAF", levels = c("LOW", "HIGH"), where = "ONTRTFL == \"Y\""))
-
-#' Write a company's template package to start from
-#'
-#' A company's templates live in an R package of its own (decided
-#' 2026-10-17).  This writes one to start from, every file meant to be
-#' read and changed: for each template chosen, one
-#' [tfl_template_variant()] call -- tflspec's template with the company's
-#' defaults, so tflspec's fixes reach it -- registered when the package is
-#' loaded.  It exports nothing: a report's program calls tflspec's
-#' `tpl_<template>()` with the company's defaults written out.
-#'
-#' The files: `DESCRIPTION`, `NAMESPACE`, `LICENSE`, `R/templates.R` (the
-#' templates), `R/zzz.R` (their registration), `tests/` (that each is
-#' registered, has no finding and expands),
-#' `inst/standards/defaults.yml` (the company standard a new study's
-#' standard is copied from, the form of a study's `spec/defaults.yml`) and
-#' `README.md`.
-#'
-#' @param path The package's folder (made; it must be empty or new).
-#' @param package The package's name; the folder's name by default.
-#' @param templates tflspec templates to wrap ([tfl_templates()]).
-#' @param prefix The wrapped templates' names are `<prefix>_<template>`
-#'   (`acme_demog`); `NULL`: `package`.  `""`: the same names, replacing
-#'   tflspec's when the package is loaded.
-#' @return The files written, invisibly.
-#' @examples
-#' d <- file.path(tempdir(), "acmetpl")
-#' f <- tfl_use_company_templates(d, templates = c("demog", "ae_soc_pt"))
-#' basename(f)
-#' unlink(d, recursive = TRUE)
-#' @export
-tfl_use_company_templates <- function(path, package = basename(path),
-                                      templates = c("demog", "ae_soc_pt"), prefix = NULL) {
-  fn <- "tfl_use_company_templates()"
-  if (!grepl("^[A-Za-z][A-Za-z0-9.]*[A-Za-z0-9]$", package)) {
-    .ard_stop(sprintf("%s: %s is not a package name (letters, digits and '.').", fn, sQuote(package, FALSE)))
-  }
-  for (t in templates) .tpl_get(t, fn)
-  if (dir.exists(path) && length(list.files(path, all.files = TRUE, no.. = TRUE))) {
-    .ard_stop(sprintf("%s: %s is not empty.", fn, path))
-  }
-  prefix <- prefix %||% package
-  nm <- if (nzchar(prefix)) paste0(gsub("[.]", "_", prefix), "_", templates) else templates
-  dir.create(file.path(path, "R"), recursive = TRUE, showWarnings = FALSE)
-  dir.create(file.path(path, "tests", "testthat"), recursive = TRUE, showWarnings = FALSE)
-  dir.create(file.path(path, "inst", "standards"), recursive = TRUE, showWarnings = FALSE)
-  files <- character()
-  put <- function(rel, lines) {
-    f <- file.path(path, rel)
-    writeLines(enc2utf8(lines), f, useBytes = TRUE)
-    files <<- c(files, f)
-  }
-  ver <- as.character(utils::packageVersion("tflspec"))
-  put("DESCRIPTION", c(
-    paste("Package:", package),
-    paste0("Title: ", package, "'s Report Templates"),
-    "Version: 0.0.0.9000",
-    "Authors@R: person(\"First\", \"Last\", email = \"first.last@example.com\", role = c(\"aut\", \"cre\"))",
-    paste0("Description: The report templates of ", package, ", on 'tflspec''s: each a"),
-    "    template of 'tflspec' with the company's defaults, registered when the",
-    "    package is loaded.  A report's YAML names one (template: {name, args});",
-    "    its program calls the 'tflspec' template's function with them.",
-    "License: file LICENSE",
-    "Encoding: UTF-8",
-    "Depends: R (>= 4.1.0)",
-    paste0("Imports: tflspec (>= ", ver, ")"),
-    "Suggests: testthat (>= 3.0.0)",
-    "Config/testthat/edition: 3"))
-  put("LICENSE", "Proprietary: for the company's own use.")
-  put("NAMESPACE", c("# nothing exported: a report's program calls tflspec's tpl_*() with",
-                     "# the company's defaults written out"))
-  tpl <- lapply(templates, .tpl_get, fn = fn)
-  ex <- vapply(templates, function(t) {
-    e <- .tpl_examples[[t]] %||% list()
-    paste(deparse(e, width.cutoff = 70L), collapse = " ")
-  }, "")
-  body <- c(
-    paste0("# ", package, "'s report templates: tflspec's, with ", package, "'s defaults."),
-    "#",
-    "# Each is a variant of a tflspec template (tflspec::tfl_template_variant()):",
-    "# its parameters, types and body, with the company's defaults -- so",
-    "# tflspec's fixes reach it.  Registered when the package is loaded",
-    "# (R/zzz.R).  A report's YAML names it:",
-    "#   template: {name: <name>, args: {population: SAF}}",
-    "# and its program calls tflspec's function with these defaults written out.",
-    "# The look (widths, the rows a page, digits) is a parameter with a",
-    "# default, or the study's: inst/standards/defaults.yml says it for all.",
-    "",
-    "register_templates <- function() {")
-  for (i in seq_along(templates)) {
-    t <- tpl[[i]]
-    # a default to change, as an example: the continuous rows when it has them
-    hint <- if ("cells" %in% names(t$params)) {
-      "      # cells = list(n = \"{N:.0f}\", `Mean (SD)` = \"{mean:.1f} ({sd:.1f})\")"
-    } else {
-      sprintf("      # %s = ...", setdiff(names(t$params), "population")[1L])
-    }
-    body <- c(body,
-      sprintf("  # %s: tflspec's %s (the %s layout; tflspec::tfl_template_params(\"%s\"))",
-              nm[i], t$name, t$layout, t$name),
-      sprintf("  tflspec::tfl_template_variant(\"%s\", from = \"%s\",", nm[i], t$name),
-      "    defaults = list(",
-      "      # the company's defaults, e.g.:",
-      hint,
-      "    ))")
-  }
-  body <- c(body, "  invisible()", "}")
-  put(file.path("R", "templates.R"), body)
-  put(file.path("R", "zzz.R"), c(
-    "# the templates, registered when the package is loaded (a name of",
-    "# tflspec's is replaced, with a message)",
-    ".onLoad <- function(libname, pkgname) {",
-    "  register_templates()",
-    "}"))
-  put(file.path("tests", "testthat.R"), c(
-    "library(testthat)", paste0("library(", package, ")"), "", paste0("test_check(\"", package, "\")")))
-  put(file.path("tests", "testthat", "test-templates.R"), c(
-    "test_that(\"the templates are registered, and have no finding\", {",
-    sprintf("  tpl <- c(%s)", paste(sprintf("\"%s\"", nm), collapse = ", ")),
-    "  expect_true(all(tpl %in% tflspec::tfl_templates()$name))",
-    "  found <- tflspec::tfl_test_templates(tpl)",
-    "  expect_identical(nrow(found), 0L)",
-    "})",
-    "",
-    "test_that(\"each template expands into a report's items\", {",
-    unlist(lapply(seq_along(nm), function(i) c(
-      sprintf("  x <- tflspec::tfl_template_expand(\"%s\", %s)", nm[i], ex[[i]]),
-      "  expect_gt(length(x$content), 0L)"))),
-    "})"))
-  put(file.path("inst", "standards", "defaults.yml"), c(
-    paste0("# ", package, "'s company standard: what a new study's standard is copied"),
-    "# from, in the form of a study's spec/defaults.yml (the look of every table: the digits, the",
-    "# header, the label column, the blank rows, the widths, the style).",
-    "content:",
-    "  - normalize_ard: {}",
-    "  - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
-    "  - plan_digits: {rounding: sas}",
-    "  - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "  - plan_blanks: {where: between_groups, first: true, last: true}"))
-  put("README.md", c(
-    paste0("# ", package),
-    "",
-    paste0(package, "'s report templates, on [tflspec](https://ichirio.github.io/tflspec/)'s."),
-    "",
-    "| Template | A variant of tflspec's | Kind |",
-    "|---|---|---|",
-    sprintf("| `%s` | `%s` | %s |", nm, templates, vapply(tpl, `[[`, "", "kind")),
-    "",
-    "- `R/templates.R`: the templates. Change a default in its `defaults = list()`;",
-    "  the look (widths, the rows a page, digits) may be a parameter too, or the",
-    "  study's: `inst/standards/defaults.yml` is the defaults a new study starts from.",
-    "- A report's YAML names a template: `template: {name: <name>, args: {...}}`;",
-    paste0("  its program calls tflspec's function with the defaults written out; the"),
-    paste0("  templates are registered by `library(", package, ")`."),
-    paste0("- `devtools::test()`: each template is registered, has no finding"),
-    "  (`tflspec::tfl_test_templates()`) and expands.",
-    "- Written by `tflspec::tfl_use_company_templates()`."))
-  invisible(files)
-}

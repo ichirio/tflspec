@@ -6,24 +6,19 @@
 # .report_values(), .report_shared(), the company's inputs), and out/<study>/
 # the programs tflplanner wrote before the move, the `Generated` line
 # masked: tfl/<id>.R a report's program, data/<id>.R its data part as a
-# preview makes it, ard/<id>.R and ard/ard_setup.R the ARD programs.  No text
-# may change in this move (design Q1, option A).
+# preview makes it, ard/<id>.R the ARD programs.  No text may change in this
+# move (design Q1, option A).  Since tflspec#1038 both kinds source the one
+# study setup, study_setup.R (out/<study>/study_setup.R: its ARD section was
+# ard/ard_setup.R, its page section tflplanner's report_setup.R).
 
 prog_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
-# an ARD program's fingerprint (save_ard(definition = )) is the md5 of
-# printed values and of the study's files, which can differ between
-# platforms: it is masked here, and the test below checks it against
-# tfl_ard_spec_hash() on the platform the tests run on
-prog_fx_mask_hash <- function(txt) {
-  gsub('definition = "[0-9a-f]{32}"', 'definition = "<hash>"', txt)
-}
-
 # a program's text as it is written (writeLines(): a line an element), its
-# Generated line and its fingerprint masked
+# Generated line masked.  An ARD program's fingerprint (save_ard(definition
+# = )) is compared as it is: it is the same on every platform (#954)
 prog_fx_text <- function(code) {
   code <- sub("^(#  Generated  :).*$", "\\1 <masked>", code)
-  prog_fx_mask_hash(paste0(paste(enc2utf8(code), collapse = "\n"), "\n"))
+  paste0(paste(enc2utf8(code), collapse = "\n"), "\n")
 }
 
 # a fixture's text, its line ends as \n whatever the checkout made them;
@@ -33,7 +28,7 @@ prog_fx_read <- function(study, key) {
   if (!file.exists(f)) return(NULL)
   txt <- rawToChar(readBin(f, "raw", file.size(f)))
   Encoding(txt) <- "UTF-8"
-  prog_fx_mask_hash(gsub("\r\n", "\n", txt, fixed = TRUE))
+  gsub("\r\n", "\n", txt, fixed = TRUE)
 }
 
 prog_fx_studies <- function() sub("\\.rds$", "", list.files(prog_fx("in"), "\\.rds$"))
@@ -65,12 +60,29 @@ prog_fx_report <- function(x, id, part = "program") {
     layout = x$layout, date = x$date, generator = "tflplanner 0.0.0",
     part = part, todo = FALSE))
 }
-prog_fx_ard <- function(x, id = NULL) {
+prog_fx_ard <- function(x, id) {
   prog_fx_try(tfl_ard_program(x$ard$spec, id, standards = x$standards[c("ard_statistics", "ard_methods")],
                               codelists = x$ard$codelists, attached = x$attached,
                               dir = if (is.character(x$ard$dir)) x$ard$dir else ".",
                               study_code = x$study_code, layout = x$layout, date = x$date,
                               generator = "tflplanner 0.0.0"))
+}
+
+# the study's setup, study_setup.R, as a save writes it: its study (the
+# YAML spec, else the sheets'), its ARD definition, its setup code, the
+# company's ARD catalogs and the packages its setup attaches
+prog_fx_setup_study <- function(x) {
+  if (!is.null(x$study)) return(x$study)
+  tryCatch(tflspec:::.rp_value(x$shared$sheets), error = function(e) NULL)
+}
+prog_fx_setup <- function(x) {
+  st <- prog_fx_setup_study(x)
+  meta <- if (inherits(st, "tfl_study_spec")) st$study[c("study_id", "title")] else list()
+  std <- x$standards[intersect(c("ard_statistics", "ard_methods"), names(x$standards))]
+  prog_fx_try(tfl_setup_program("study_setup", meta = meta, study = st, ard = x$ard$spec,
+                                setup = x$shared$setup, standards = std,
+                                attached = x$attached, layout = x$layout, date = x$date,
+                                generator = "tflplanner 0.0.0"))
 }
 
 # every program of a fixture study compared with its fixture; the keys
@@ -87,8 +99,8 @@ prog_fx_diff <- function(study) {
     same(file.path("tfl", id), prog_fx_report(x, id))
     same(file.path("data", id), prog_fx_report(x, id, "data"))
   }
+  same("study_setup", prog_fx_setup(x))
   if (!is.null(x$ard)) {
-    same(file.path("ard", "ard_setup"), prog_fx_ard(x))
     for (id in x$ard$ids) same(file.path("ard", id), prog_fx_ard(x, id))
   }
   bad
@@ -143,7 +155,7 @@ test_that("the fixtures hold every kind of report and of ARD program", {
                     vapply(r, function(v) v$ard_source$kind, "")))
   # the sheets' study: no spec, its reports from the sheets
   expect_null(prog_fx_inputs("sheets")$study)
-  # the ARD setup and an output's ARD program
+  # an output's ARD program
   expect_gt(length(x$ard$ids), 0L)
   # the company's every input differs from tflspec's own
   s <- prog_fx_inputs("sample-company")$standards
@@ -194,6 +206,12 @@ test_that("a value given as a function is worked out only when a program needs i
   expect_true(any(startsWith(code, "#  Generated  : tflspec ")))
 })
 
+test_that("the table_data template keeps analysis_id (the report splits BIGN off by it)", {
+  code <- tfl_builtin_standards()$code_templates$code[1L]
+  expect_true(grepl("dplyr::select(-c(output_id, population_id))", code, fixed = TRUE))
+  expect_false(grepl("analysis_id", code, fixed = TRUE))
+})
+
 test_that("tflspec's own company inputs when none are given", {
   b <- tfl_builtin_standards()
   expect_identical(b$code_templates$name, c("table_data", "table_process", "figure_plot", "setup"))
@@ -224,5 +242,132 @@ test_that("the makers say what is wrong with their arguments", {
     analyses = data.frame(output_id = "T1", analysis_id = "AGE", method = "continuous",
                           population_id = "SAF", by = "TRT01A", variables = "AGE")))
   expect_error(tfl_ard_program(sp, c("T1", "T2")), "`output_id` is one output")
+  # (no ARD setup of its own: study_setup.R's ARD section, tflspec#1038)
+  expect_error(tfl_ard_program(sp), "`output_id` is one output")
+  expect_error(tfl_ard_program(sp, NULL), "study_setup")
   expect_error(tfl_ard_program(sp, "T9"), "No analyses for T9")
+})
+
+# ---- one study setup (tflspec#1038) ------------------------------------------
+
+# a program's setup sources: the files it source()s at its head (before its
+# report_id line)
+prog_fx_head_sources <- function(code) {
+  code <- unlist(strsplit(code, "\n", fixed = TRUE))
+  end <- match(TRUE, startsWith(code, "report_id <- "), nomatch = length(code))
+  s <- grep("^source\\(", code[seq_len(end)], value = TRUE)
+  sub("^source\\(\"([^\"]+)\"\\).*$", "\\1", s)
+}
+
+test_that("the ARD and report programs source the one study setup, study_setup.R", {
+  n <- 0L
+  for (study in prog_fx_studies()) {
+    x <- prog_fx_inputs(study)
+    progs <- c(lapply(stats::setNames(nm = names(x$reports)), function(id) prog_fx_report(x, id)),
+               if (!is.null(x$ard)) lapply(stats::setNames(nm = x$ard$ids), function(id) prog_fx_ard(x, id)))
+    for (id in names(progs)) {
+      code <- progs[[id]]
+      if (length(code) == 1L && startsWith(code, "ERROR:")) next
+      src <- prog_fx_head_sources(code)
+      # the study's setup first, the figure style after it for a figure
+      expect_identical(src[1L], "programs/study_setup.R", label = paste(study, id))
+      expect_true(all(src[-1L] %in% "programs/tfl/fig_setup.R"), label = paste(study, id))
+      txt <- paste(code, collapse = "\n")
+      expect_false(grepl("ard_setup.R|report_setup.R", txt), label = paste(study, id))
+      n <- n + 1L
+    }
+    # the data part (a preview's) has no setup code of its own: the
+    # preview sources study_setup.R first
+    if (!is.na(x$shared$setup %||% NA)) {
+      first <- unlist(strsplit(x$shared$setup, "\n", fixed = TRUE))[1L]
+      for (id in names(x$reports)) {
+        # (a report with no data part: none)
+        lines <- function(part) unlist(strsplit(as.character(prog_fx_report(x, id, part)),
+                                                "\n", fixed = TRUE))
+        expect_false(first %in% lines("program"), label = paste(study, id))
+        expect_false(first %in% lines("data"), label = paste(study, id, "data"))
+      }
+    }
+  }
+  expect_gt(n, 100L)
+})
+
+test_that("the study's rounding is set once: in study_setup.R, by no program", {
+  x <- prog_fx_inputs("sample")
+  ss <- prog_fx_setup(x)
+  progs <- c(lapply(names(x$reports), function(id) prog_fx_report(x, id)),
+             lapply(x$ard$ids, function(id) prog_fx_ard(x, id)))
+  lines <- function(code) unlist(strsplit(code, "\n", fixed = TRUE))
+  expect_identical(sum(grepl("rtfreporter.rounding =", lines(ss), fixed = TRUE)), 1L)
+  expect_identical(sum(grepl("cards.round_type =", lines(ss), fixed = TRUE)), 1L)
+  everywhere <- unlist(lapply(progs, lines))
+  expect_false(any(grepl("rtfreporter.rounding =|cards.round_type =", everywhere)))
+  # its ARD section: the statistics and formats ard_setup.R had, and the
+  # files each ARD is recorded with; its common section the setup code
+  heads <- tflspec:::.setup_section_heads
+  at <- vapply(heads, function(h) which(startsWith(ss, h)), 1L)
+  ard <- ss[at[["ard"]]:at[["page"]]]
+  expect_true(any(startsWith(ard, "fmt_default <- list(")))
+  expect_true(any(startsWith(ard, "options(tflspec.ard_sources = c(")))
+  setup_first <- unlist(strsplit(x$shared$setup, "\n", fixed = TRUE))[1L]
+  k <- match(setup_first, ss)
+  expect_true(k > at[["common"]] && k < at[["ard"]])
+})
+
+test_that("the sample studies' spec/defaults.yml: the running header in page: defaults:, the footer in each set; every set's page as the frozen study's", {
+  # (canon 11-29, the page sets row: the sample studies' header lines moved
+  # by hand from each page set into `page: defaults:`, over every set; the
+  # footer stays in each of the sample's sets, complete -- a built-in set
+  # keeps its own footer.  The frozen study, in/<study>.rds, has both in
+  # each set: the pages a report takes are the same, and so is the setup
+  # code, the header_<name> and footer_<name> objects)
+  lines <- function(p) unname(vapply(p, function(l) paste(unlist(l), collapse = "|"), ""))
+  head_study <- c("Sample Pharma (tflplanner sample)|DRAFT",
+                  "Protocol: SAMPLE-01 (tflspec's oncology sample data)|Page {PAGE} of {TOTAL_PAGES}",
+                  "", "{OUTPUT_LABEL}", "{OUTPUT_TITLE}", "({OUTPUT_POPULATION})")
+  foot_sample <- c(paste("Source: tflspec's oncology sample study XYZ-ONC-01 (simulated",
+                         "ADaM data; not real patients)."),
+                   "{PROGRAM}       Generated on: {DATETIME}")
+  for (study in c("sample", "sample-company")) {
+    x <- prog_fx_inputs(study)
+    y <- tfl_read_study_spec(prog_fx("study", study))
+    expect_true(length(y$defaults$page$header$first) > 0L, info = study)
+    expect_null(y$defaults$page$footer, info = study)
+    expect_true(length(y$styles$standard$page$footer$last) > 0L, info = study)
+    by_name <- function(p) p[order(names(p))]
+    for (nm in unique(c(names(x$study$styles), tflspec:::.style_default_name(x$study)))) {
+      expect_identical(by_name(tflspec:::.tpl_style_set(nm, y)$page),
+                       by_name(tflspec:::.tpl_style_set(nm, x$study)$page), info = paste(study, nm))
+    }
+    expect_identical(tflspec:::.study_setup_code(y), tflspec:::.study_setup_code(x$study), info = study)
+    # (every report's program made from the spec as read is the frozen one's,
+    # and is a program: no error in its place)
+    x2 <- x
+    x2$study <- y
+    for (id in names(x$reports)) {
+      got <- prog_fx_report(x2, id)
+      expect_false(any(startsWith(got, "ERROR:")), label = paste(study, id))
+      expect_identical(got, prog_fx_report(x, id), label = paste(study, id))
+    }
+    # the whole running header and footer: the sample's own set; a listing
+    # on tfl_small and a report on tfl_standard (the study's header, the
+    # set's own footer, once) -- the listing in the small look
+    outs <- tfl_read_outputs(prog_fx("study", study))
+    lst <- outs[["L-16-2-7"]]
+    pg <- tfl_resolve_output(lst, y)$page
+    expect_identical(lines(pg$header), head_study, info = study)
+    expect_identical(lines(pg$footer), foot_sample, info = study)
+    lst$style <- "tfl_small"
+    pg <- tfl_resolve_output(lst, y)$page
+    expect_identical(lines(pg$header), head_study, info = study)
+    expect_identical(lines(pg$footer), "{PROGRAM}|{DATETIME}", info = study)
+    expect_identical(pg$rtf_style$font_size_half_points, 14L, info = study)
+    expect_identical(pg$rtf_page$margin_left_in, 0.5, info = study)
+    tb <- outs[["T-14-1-1"]]
+    tb$style <- "tfl_standard"
+    pg <- tfl_resolve_output(tb, y)$page
+    expect_identical(lines(pg$header), head_study, info = study)
+    # (the table's own footer line, then tfl_standard's, once)
+    expect_identical(lines(pg$footer), c("SD = Standard Deviation.", "{PROGRAM}|{DATETIME}"), info = study)
+  }
 })

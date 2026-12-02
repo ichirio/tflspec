@@ -52,7 +52,7 @@ test_that("a plan through its spec and a workbook gives the same RTF", {
     unlink(f)
     data <- plan_layers(p)$data
     plan_b <- plan_cells(tfl_table_plan(data, back), notes = FALSE)
-    code_env <- new.env(parent = globalenv())
+    code_env <- study_env(globalenv())
     code_env$data <- data
     eval(parse(text = tfl_table_code(back, data = "data", plan = "plan_c", normalize = FALSE)),
          code_env)

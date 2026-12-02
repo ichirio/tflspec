@@ -106,7 +106,7 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
   # a KM figure from its analysis data (the OS records)
   f <- tfl_output("F-1", "figure", content = list())
   f$data <- list(steps = list(list(step = "read", data = "adtte_os")))
-  f$template <- list(name = "km_survival", args = list(by = "TRT01A"))
+  f$template <- list(name = "km", args = km_survival_args(by = "TRT01A"))
   f$ard <- list(analysis_data = list(list(id = "adtte_os", from = "ADTTE",
                                           where = tfl_r("PARAMCD == \"OS\""))))
   tfl_write_output(f, file.path(out, "F-1.yml"))

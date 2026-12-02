@@ -318,26 +318,6 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
 }
 
 
-# ---- a report of your own code: its `content` as rtfreporter takes it
-# (a ggplot becomes a figure; what is not a ggplot, an rtfplot, a table_plan,
-# a data frame or rtftable pages, or a list of them, stops, saying which item)
-report_content <- function(x, id = NULL) {
-  ok <- function(p) is.data.frame(p) ||
-    inherits(p, c("rtftable", "rtfplot", "ggplot", "table_plan"))
-  fig <- function(p) if (inherits(p, "ggplot")) rtfplot(p) else p
-  one <- ok(x)
-  items <- if (one) list(x) else if (is.list(x)) x else list(x)
-  for (i in seq_along(items)) if (!ok(items[[i]])) {
-    msg <- sprintf("%s`content`%s is %s: make it a ggplot, an rtfplot, a table_plan, a data frame or rtftable pages (or a list of them).",
-                   if (length(id)) paste0(id, ": ") else "",
-                   if (one || !is.list(x)) "" else sprintf(" (item %d)", i),
-                   class(items[[i]])[1L])
-    stop(structure(class = c("tfl_content_contract", "error", "condition"),
-                   list(message = msg, call = NULL)))
-  }
-  if (one) fig(x) else lapply(items, fig)
-}
-
 # ---- a figure at its size on the page (the report's, step 3): drawn so,
 # its text the size its theme says (a ggplot; anything else as it is)
 fig_sized <- function(x, width_in, height_in, dpi = 300) {
@@ -345,13 +325,4 @@ fig_sized <- function(x, width_in, height_in, dpi = 300) {
     width_twips = round(width_in * 1440), height_twips = round(height_in * 1440),
     render_width = width_in, render_height = height_in, render_dpi = dpi) else p
   if (inherits(x, "ggplot") || !is.list(x) || is.data.frame(x)) one(x) else lapply(x, one)
-}
-
-# ---- a data step of your own code: it left a data frame
-report_data <- function(x, what = "data") {
-  if (!is.data.frame(x)) {
-    stop(sprintf("The data step's code leaves `%s` as %s: make it a data frame.",
-                 what, class(x)[1L]), call. = FALSE)
-  }
-  x
 }

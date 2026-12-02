@@ -83,16 +83,16 @@ test_that("tflspec_hierarchy: a required list argument (hierarchy, by) is checke
                fixed = TRUE)
 })
 
-test_that("km_cards: x_breaks as a map, empty or with an NA entry stops", {
+test_that("km_1: x_breaks as a map, empty or with an NA entry stops", {
   kmc <- function(x_breaks) {
     list(id = "F-9", kind = "figure", label = "Kaplan-Meier", template = list(
-      name = "tflspec_v1/km_cards", data = list(by = "TRT01P", param = "OS"),
+      name = "tflspec_v1/km_1", data = list(by = "TRT01P", param = "OS"),
       content = list(x_breaks = x_breaks)))
   }
-  kst <- list(settings = list(rounding = "sas"))
+  kst <- list(settings = list())
   # "0\n30" read as "name | text" rows: {"0": "", "30": ""}
   expect_error(tfl_template_resolve(kmc(list(`0` = "", `30` = "")), study = kst),
-               "tflspec_v1/km_cards's x_breaks is a list (list<number>); the report gives a map",
+               "tflspec_v1/km_1's x_breaks is a list (list<number>); the report gives a map",
                fixed = TRUE)
   expect_error(tfl_template_resolve(kmc(list()), study = kst), "an empty list", fixed = TRUE)
   expect_error(tfl_template_resolve(kmc(list(0, NA)), study = kst), "an NA entry", fixed = TRUE)
