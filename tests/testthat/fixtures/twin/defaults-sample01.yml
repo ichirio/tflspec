@@ -8,7 +8,7 @@ styles:
               ADaM data; not real patients).'
           '99':
             left: '{PROGRAM}       Generated on: {DATETIME}'
-  compact:
+  small_table:
     page:
       footer:
         last:

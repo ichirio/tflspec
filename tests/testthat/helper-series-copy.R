@@ -50,13 +50,20 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
       stopifnot(file.copy(file.path(from, "series.yml"), file.path(to, "series.yml")))
     }
   }
-  for (id in ids) {
+  # (each template with the definitions it extends: its chain is read in
+  # the study's copy, the series closed)
+  todo <- ids
+  while (length(todo)) {
+    id <- todo[[1L]]
+    todo <- todo[-1L]
     s <- sub("/.*$", "", id)
     f <- paste0(sub("^.*/", "", id), ".yml")
     src <- file.path(tfl_series_dir(s, dir), "templates", f)
     stopifnot(file.exists(src))
     dest <- file.path(root, s, "templates", f)
     if (!file.exists(dest)) stopifnot(file.copy(src, dest))
+    p <- sub("^extends:[ ]*", "", grep("^extends:", readLines(src, warn = FALSE), value = TRUE))
+    if (length(p)) todo <- c(todo, paste0(s, "/", trimws(p[1L])))
   }
   invisible(ids)
 }

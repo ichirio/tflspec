@@ -7,15 +7,17 @@
 # layers are the step's default < the set < template < report < force.
 #
 # The page step is the other way round.  A page set is complete (a
-# company's named set, or tflspec's): every setting function -- rtf_page,
-# rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
+# company's named set, or a series' style): every setting function --
+# rtf_page, rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
 # rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
 # bands, header, footer, titles, footnotes, in two blocks, `first` and
 # `last` (plain lines are `first`).  The sets are the study's own
-# (spec/defaults.yml's top-level `styles: <name>: page:`), its copied
-# series' (spec/series/<series>/series.yml `styles:`) and the built-in
-# ones, a name found in that order; a study's or a series' set may not
-# take a built-in one's name.  The study's page (`page: defaults:`) is only
+# (spec/defaults.yml's top-level `styles: <name>: page:`) and the style
+# definitions of the report's series (templates/<name>.yml, its page;
+# plan 21: standard, standard_table, small_listing ...), a name found in
+# that order (.tpl_style_set()).  A series report with no `style:` (and no
+# study.yml `settings.style`) takes its template's chain's page as its set
+# (until PR-3b).  The study's page (`page: defaults:`) is only
 # what the study changes (a footer, a header line ...), over whichever set
 # a report picks: key by key, a band by its blocks, a line by its cells
 # (`!unset` takes one away).  A report's page is the chosen set < the
@@ -30,12 +32,6 @@
 .page_setting_keys <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_figures",
                         "rtf_titles", "rtf_footnotes", "rtf_header", "rtf_footer")
 .page_config_keys <- c(.page_setting_keys, .page_bands)
-
-# The built-in configurations tflspec ships; a study's set may not take one's
-# name (.style_names_check())
-.page_builtin_note <- function(name) {
-  sprintf("%s is a built-in: copy it and save it under your own name.", name)
-}
 
 # A band's lines as a map by line number: a sequence is numbered from 1
 .page_lines_norm <- function(x) {
@@ -74,7 +70,7 @@
 # none); `styles`, the study's sets by name -- the names of its page sets
 # (the top-level `styles:`, complete pages) and of the data and content
 # steps' sets, in the order the file has them -- each a layer
-# (.style_set_from_steps()).  A set may not take a built-in one's name.
+# (.style_set_from_steps()).
 .defaults_steps_read <- function(y) {
   b <- stats::setNames(lapply(.defaults_steps, function(s) if (.is_map(y[[s]])) y[[s]] else list()),
                        .defaults_steps)
@@ -85,13 +81,6 @@
   steps <- c("data", "content")
   nm <- unique(c(names(sets), unlist(lapply(steps, function(s) names(b[[s]]$styles)))))
   nm <- nm[!is.na(nm) & nzchar(nm)]
-  reserved <- intersect(nm, .tpl_style_builtin_names)
-  if (length(reserved)) {
-    at <- if (reserved[1L] %in% names(sets)) "" else
-      paste0(Filter(function(s) reserved[1L] %in% names(b[[s]]$styles), steps)[[1L]], ": ")
-    stop(sprintf("tfl_read_study_spec(): spec/defaults.yml %sstyles: ", at),
-         .page_builtin_note(reserved[1L]), call. = FALSE)
-  }
   # (`<name>: {}`, a name with nothing under it, is no page set: the page
   # step chooses nothing for it, as for a name it does not have -- the set
   # holds the name; `<name>: {page: {}}` is a page set with nothing in it)
@@ -158,34 +147,6 @@
     if (!inherits(pg[[b]], "tfl_unset")) pg[[b]] <- .page_config_band(pg[[b]], b, who)
   }
   pg
-}
-
-# The page sets of a study's copied series (spec/series/<series>/series.yml
-# `styles:`), by name: each the complete pages of that name, named by the
-# series that has one.  Read once, with the study (tfl_read_study_spec():
-# study$series_styles, .study_series_styles()), so a study in memory -- or
-# one saved and read back from a file -- resolves as it did when read; none
-# for a study with none.  A name two series have is the report's
-# template's series' (.style_page_of()), else it stops when picked.
-.series_style_sets <- function(study) {
-  ss <- study$series_styles
-  if (is.list(ss)) ss else list()
-}
-# (`dir`, the study folder: its copied series' page sets, as
-# .series_style_sets() gives them)
-.study_series_styles <- function(dir) {
-  if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !dir.exists(dir)) return(list())
-  root <- .study_series_root(dir)
-  ss <- sort(list.dirs(root, full.names = FALSE, recursive = FALSE))
-  ss <- ss[file.exists(file.path(root, ss, "series.yml"))]
-  out <- list()
-  for (s in ss) {
-    st <- .series_read_at(file.path(root, s), s, "tfl_read_study_spec()")$styles
-    for (n in names(st)) {
-      out[[n]] <- c(out[[n]], stats::setNames(list(st[[n]]), s))
-    }
-  }
-  out
 }
 
 # The study's page (spec/defaults.yml `page: defaults:`) over a set's
@@ -300,20 +261,49 @@
 }
 
 # The configurations the setup code writes a header and footer for: the
-# study's own sets, and the default one (a built-in one too)
+# study's own sets, and the default one (a series' style too)
 .setup_style_names <- function(study) unique(c(names(study$styles), .style_default_name(study)))
 
-# The names of the sets: the study's, its copied series', the built-in ones
-.style_names <- function(study) {
-  unique(c(names(study$styles), names(.series_style_sets(study)), .tpl_style_builtin_names))
+# The names of the sets: the study's own, the style definitions of the
+# series `series` (NULL: the package's own, .style_series_default)
+.style_names <- function(study, series = NULL) {
+  unique(c(names(study$styles), .style_def_names(series, study$dir)))
+}
+
+# The style definitions of a series (`series`, NULL: .style_series_default):
+# the definitions in its templates folder -- the study's copy, the series
+# folders' -- that are styles (a style's keys only, name, label, extends,
+# page, figure_style, and a page of its own or its chain's:
+# .tpl_style_flags())
+.style_def_names <- function(series = NULL, study_dir = NULL) {
+  series <- series %||% .style_series_default
+  dirs <- c(if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir))
+              file.path(.study_series_root(study_dir), series, "templates"),
+            file.path(.series_search_dirs(), series, "templates"))
+  files <- unlist(lapply(dirs[nzchar(dirs) & dir.exists(dirs)], list.files, pattern = "[.]yml$",
+                         full.names = TRUE))
+  files <- files[!duplicated(basename(files))]
+  keep <- vapply(files, function(f) {
+    y <- tryCatch(.tpl_def_read(f, .series_handlers()), error = function(e) NULL)
+    if (!is.list(y) || !.tpl_is_style_def(y)) return(FALSE)
+    nm <- sub("[.]yml$", "", basename(f))
+    sd <- if (length(dirs) > 1L && startsWith(f, dirs[[1L]])) study_dir
+    d <- tryCatch(.tpl_def(paste0(series, "/", nm), sd), error = function(e) NULL)
+    identical(attr(d, "style"), nm)
+  }, NA)
+  sort(sub("[.]yml$", "", basename(files[keep])))
+}
+
+# The name study.yml's settings.style gives the study's default set; NULL
+# when it gives none
+.style_study_name <- function(study) {
+  nm <- study$study$settings$style
+  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm
 }
 
 # The name of the study's default configuration: study.yml settings.style,
-# else tfl_standard
-.style_default_name <- function(study) {
-  nm <- study$study$settings$style
-  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm else "tfl_standard"
-}
+# else standard (the study's own set of that name, else its series')
+.style_default_name <- function(study) .style_study_name(study) %||% "standard"
 
 # The line numbers the sheets give a configuration's band lines (the inverse
 # of how the converter splits the default rows): the `first` lines keep their
@@ -580,30 +570,43 @@ tfl_page_origins <- function(output, study) {
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)
 
-# The set a report names (its `style:`, else the study's default, else
-# tfl_standard), as the report takes it (.tpl_style_set(): its page the
-# set's with the study's page over it; its content by its kind:
-# .content_for_kind()): the study's own, a series', a built-in one
+# The set a report names (its `style:`, else study.yml's settings.style),
+# as the report takes it (.tpl_style_set(): its page the set's with the
+# study's page over it; its content by its kind: .content_for_kind()): the
+# study's own, else a style of the report's series.  A series report that
+# names none, in a study with no settings.style, names its template's
+# style, `<series>/<style>` (tfl_template_resolve(), plan 21.6, until
+# PR-3b); any other report the set `standard`.  A registry template's own
+# set (stf_t02_demog's stf_t02, .tpl_own_style()) comes first.
 .style_of <- function(output, study) {
   nm <- output$style %||% .style_default_name(study)
   if (!is.character(nm) || length(nm) != 1L || is.na(nm)) {
     .ard_stop(sprintf("%s: `style` is one of the study's styles' names.", output$id))
   }
-  if (!nm %in% .style_names(study)) {
-    near <- .near_name(nm, .style_names(study))
-    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml (its styles: or a step's styles:), ",
-                             "the study's series' styles: or the built-in ones (%s)%s."),
-                      output$id, sQuote(nm, FALSE), paste(.style_names(study), collapse = ", "),
+  sn <- .style_split(nm, .output_series(output))
+  series <- sn$series
+  tn <- .tpl_spec_of(output)$name
+  if (is.null(.tpl_own_style(tn, nm)) && is.null(study$styles[[nm]]) &&
+      is.null(.style_def_page(sn$name, series, study$dir))) {
+    nms <- .style_names(study, series)
+    near <- .near_name(nm, nms)
+    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml (its styles: or a step's styles:) ",
+                             "or among the styles of series %s (%s)%s."),
+                      output$id, sQuote(nm, FALSE), series %||% .style_series_default,
+                      paste(nms, collapse = ", "),
                       if (is.na(near)) "" else sprintf("; did you mean %s?", sQuote(near, FALSE))))
   }
-  st <- .tpl_style_set(nm, study, .output_series(output))
+  st <- .tpl_style_set(nm, study, series, template = tn)
   st$content <- .content_for_kind(st$content, output$kind)
   st
 }
 
-# The series of a report's template (`series/template`), NULL for a report
-# on no series template: the series whose page sets it looks in first
+# The series of a report's template (`series/template`; a series report
+# resolved, its attribute "series"), NULL for a report on no series
+# template: the series whose styles it reads (closed)
 .output_series <- function(output) {
+  s <- attr(output, "series", exact = TRUE)
+  if (is.character(s) && length(s) == 1L && !is.na(s)) return(s)
   ts <- .tpl_spec_of(output)
   if (is.null(ts) || !is.character(ts$name) || !grepl("/", ts$name, fixed = TRUE)) return(NULL)
   sub("/.*$", "", ts$name)
@@ -619,7 +622,7 @@ tfl_page_origins <- function(output, study) {
 # The page the sheets' default rows hold: the study's default set's page
 # with the study's page over it (.study_default_page()) when the study
 # says one of its own -- a page (`page: defaults:`) or a default set of
-# its own; empty when every report's is the built-in one
+# its own; empty when every report's is its series' standard
 .study_default_rows_page <- function(s) {
   if (!length(s$defaults$page) && !.style_default_name(s) %in% names(s$styles)) return(list())
   .study_default_page(s)

@@ -152,8 +152,8 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   set <- tflspec:::.tpl_style_set("compact", s)
   expect_identical(set$page$header$first[["1"]], list(left = "ACME", right = "R"))
   expect_identical(set$page$rtf_style$font_size_half_points, 14L)
-  # (and a built-in one: its complete page, the study's over it)
-  std <- tflspec:::.tpl_style_set("tfl_standard", s)$page
+  # (and a series' style: its complete page, the study's over it)
+  std <- tflspec:::.tpl_style_set("standard", s)$page
   expect_identical(std$header$first[["1"]]$left, "ACME")
   expect_identical(std$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
   # every key it does not take at once: the top, a step's block, a page
@@ -180,9 +180,9 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   s <- tfl_read_study_spec(d)
   expect_null(s$styles$tight$page)
   expect_identical(s$styles$tight$content[[1L]]$fn, "plan_blanks")
-  # a page set named as a built-in one stops
-  writeLines(c("styles:", "  tfl_small:", "    page: {}"), f)
-  expect_error(tfl_read_study_spec(d), "styles: tfl_small is a built-in: copy it")
+  # a page set named as a series' style reads: the study's own (plan 21: no built-in sets)
+  writeLines(c("styles:", "  small_table:", "    page: {}"), f)
+  expect_length(tfl_read_study_spec(d)$styles$small_table$page, 0L)
 })
 
 test_that("spec/defaults.yml: the old forms stop, each with what to write instead (no alias)", {

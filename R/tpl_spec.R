@@ -376,46 +376,94 @@
 
 # The set a `style` parameter names, for the parameter that takes it
 # (a template's `style`, `tfl_param("style", study = "settings.style",
-# default = "tfl_standard")`).  A name is found in this order (canon 11-29,
-# the page sets row): the study's own sets (spec/defaults.yml `styles:`), its copied
-# series' (spec/series/<series>/series.yml `styles:`), the ones tflspec
-# ships ("tfl_standard", "tfl_small", "stf_t02"; a study's or a series'
-# set may not take one's name).  The page set of that name is complete;
-# the study's page (`page: defaults:`) lies over it (.page_study_over()).
-# The data and content steps' sets of that name are the study's (a
-# built-in set's content its own).  A step with no set of that name does
-# nothing (canon 11-28 CANON-1): a name of the data or content step only
-# chooses no page set, and the page is the study's default set's.  A name
-# no step has stops, naming the sets there are.
-#
-# The built-in sets, each a complete page and, for tfl_small and stf_t02,
-# a content part (the content step's set of that name): tfl_standard the
-# page a study's set is copied from; tfl_small a smaller page and table
-# look; stf_t02 FDA STF IG v2.0, section 2.1.2, Table 2's look (not an
-# FDA format), a landscape page with no running header or footer.
-.tpl_style_page_yaml <- function(margin = NULL) c(
-  "page:",
-  if (!is.null(margin)) sprintf("  rtf_page: {margin_left_in: %s, margin_right_in: %s}", margin, margin),
-  "  rtf_tables: {auto_section: true}",
-  "  header:",
-  "    first:",
-  "      - {left: \"{COMPANY}\", right: \"{STATUS}\"}",
-  "      - {left: \"Protocol: {STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
-  "      - {center: \"{OUTPUT_LABEL}\"}",
-  "      - {center: \"{OUTPUT_TITLE}\"}",
-  "      - {center: \"<{OUTPUT_POPULATION}>\"}",
-  "  footer:",
-  "    last:",
-  "      - {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")
-.tpl_style_builtin_yaml <- c(
-  tfl_standard = paste(.tpl_style_page_yaml(), collapse = "\n"),
-  tfl_small = paste(c(
-    .tpl_style_page_yaml(0.5),
-    "  rtf_style: {font_size_half_points: 14}",
-    "content:",
-    "  - plan_style: {font_size_half_points: 14}",
-    "  - plan_paginate_rows: {max_rows: 42}"), collapse = "\n"),
-  stf_t02 = paste(
+# default = "standard")`), or a report's `style:` (plan 21.6: until PR-3b
+# a study's `settings.style` and a report's `style:` still pick a set).  A
+# name is found in this order: the registry template's own set of that
+# name (`template`: stf_t02_demog's `stf_t02`, its fixed look); the
+# study's own sets (spec/defaults.yml `styles:`); else the definition of
+# that name in the report's series (`series`; none: tflspec_v1, the
+# package's own series) -- the study's copy when it has one, else the
+# series folders' (.style_def_page()).  A name `<series>/<style>` (a
+# series report's own, tfl_template_resolve()) is that series' style.
+# The series is closed: no other series is searched.  The page set of that name is complete; the study's
+# page (`page: defaults:`) lies over it (.page_study_over()).  The data and
+# content steps' sets of that name are the study's.  A step with no set of
+# that name does nothing (canon 11-28 CANON-1): a name of the data or
+# content step only chooses no page set, and the page is the study's
+# default set's.  A name no step has stops, naming the sets there are.
+.tpl_style_set <- function(name, study = NULL, series = NULL, template = NULL) {
+  if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
+    .ard_stop("`style` is one set's name (spec/defaults.yml's styles:, or a style of the report's series).")
+  }
+  sn <- .style_split(name, series)
+  series <- sn$series
+  tpl_own <- .tpl_own_style(template, name)
+  own <- if (is.null(tpl_own)) study$styles[[name]]
+  page <- tpl_own$page %||% own$page %||% .style_def_page(sn$name, series, study$dir)
+  if (is.null(page)) {
+    if (is.null(own)) {
+      nms <- .style_names(study, series)
+      near <- .near_name(name, nms)
+      .ard_stop(sprintf(paste0("no set %s in spec/defaults.yml (its styles: or a step's styles:) or ",
+                               "among the styles of series %s (%s)%s."),
+                        dQuote(name, FALSE), series %||% .style_series_default,
+                        paste(nms, collapse = ", "),
+                        if (is.na(near)) "" else sprintf("; did you mean %s?", dQuote(near, FALSE))))
+    }
+    # (a set of the data or content step only: the page step has no set of
+    # that name and chooses nothing, canon 11-28 CANON-1 -- the study's
+    # default set's page, else the series' standard)
+    dn <- .style_default_name(study)
+    page <- study$styles[[dn]]$page %||% .style_def_page(dn, series, study$dir) %||%
+      .style_def_page("standard", series, study$dir) %||% list()
+  }
+  set <- tpl_own %||% own %||% .layer_from_list(list(), paste0("style:", name))
+  set$page <- .page_study_over(page, study)
+  set
+}
+
+# The series whose style definitions a report on no series template reads
+# (a registry template's, a code SPEC's): the package's own
+.style_series_default <- "tflspec_v1"
+
+# A style's name and series: `<series>/<style>` names both; a plain name
+# is of the series `series`
+.style_split <- function(name, series = NULL) {
+  if (is.character(name) && length(name) == 1L && !is.na(name) && grepl("/", name, fixed = TRUE)) {
+    return(list(series = sub("/.*$", "", name), name = sub("^[^/]*/", "", name)))
+  }
+  list(series = series, name = name)
+}
+
+# The complete page of the style definition `name` of the series `series`
+# (NULL: .style_series_default): its definition's chain read in the
+# study's copy of the series when the study has the file (`study_dir`),
+# else in the series folders (tfl_series_dir(), the package's own): the
+# page its chain folds; NULL when the series has no style definition of
+# that name (a layout is none: .tpl_is_style_def())
+.style_def_page <- function(name, series = NULL, study_dir = NULL) {
+  if (!is.character(name) || length(name) != 1L || is.na(name) || !grepl("^[A-Za-z][A-Za-z0-9_]*$", name)) {
+    return(NULL)
+  }
+  series <- series %||% .style_series_default
+  sd <- if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir) &&
+            file.exists(file.path(.study_series_root(study_dir), series, "templates",
+                                  paste0(name, ".yml")))) study_dir
+  tpl <- paste0(series, "/", name)
+  f <- tryCatch(.template_file(tpl, sd), error = function(e) NULL)
+  if (is.null(f)) return(NULL)
+  def <- .tpl_def(tpl, sd)
+  if (!identical(attr(def, "style"), name)) return(NULL)
+  .page_set_read(list(page = def$page), sprintf("the style %s of series %s", name, series))
+}
+
+# The style sets a registry template holds as its own (plan 21.7): by
+# template, by name, each written as a set (`content:` and a complete
+# `page:`).  stf_t02_demog's `stf_t02`: FDA STF IG v2.0, section 2.1.2,
+# Table 2's look (not an FDA format), a landscape page with no running
+# header or footer; its `style` parameter is fixed to it.
+.tpl_own_style_yaml <- list(
+  stf_t02_demog = c(stf_t02 = paste(
     "content:",
     "  - plan_style:",
     "      font: Arial",
@@ -429,62 +477,28 @@
     "  - plan_cell_style: {cols: row_label, align: left}",
     "page:",
     "  rtf_page: {orientation: landscape}",
-    sep = "\n"))
-.tpl_style_builtin_names <- names(.tpl_style_builtin_yaml)
-# A built-in set as written: a layer, its page complete
-.tpl_style_builtin_set <- function(name) {
-  y <- yaml::yaml.load(.tpl_style_builtin_yaml[[name]], handlers = .yaml_handlers())
-  if (!length(y)) y <- list()
-  l <- .layer_from_list(list(content = y$content), paste0("style:", name))
-  l$page <- .page_set_read(list(page = y$page), sprintf("the built-in set %s", name))
-  l
-}
-.tpl_style_set <- function(name, study = NULL, series = NULL) {
-  if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
-    .ard_stop("`style` is one set's name (spec/defaults.yml's styles:, a series', or a built-in one).")
-  }
-  # (the study's: a built-in name is never one, the reader stops it)
-  own <- if (!name %in% .tpl_style_builtin_names) study$styles[[name]]
-  bi <- if (name %in% .tpl_style_builtin_names) .tpl_style_builtin_set(name)
-  page <- .style_page_of(name, study, series)
-  if (is.null(page)) {
-    if (is.null(own)) {
-      near <- .near_name(name, .style_names(study))
-      .ard_stop(sprintf(paste0("no set %s in spec/defaults.yml (its styles: or a step's styles:), the ",
-                               "study's series' styles: or the built-in ones (%s)%s."),
-                        dQuote(name, FALSE), paste(.style_names(study), collapse = ", "),
-                        if (is.na(near)) "" else sprintf("; did you mean %s?", dQuote(near, FALSE))))
-    }
-    # (a set of the data or content step only: the page step has no set of
-    # that name and chooses nothing, canon 11-28 CANON-1 -- the study's
-    # default set's page, else the built-in one)
-    page <- .style_page_of(.style_default_name(study), study, series) %||%
-      .tpl_style_builtin_set("tfl_standard")$page
-  }
-  set <- own %||% bi %||% .layer_from_list(list(), paste0("style:", name))
-  set$page <- .page_study_over(page, study)
-  set
-}
+    sep = "\n")))
 
-# The complete page of the page set `name`: the study's (spec/defaults.yml
-# `styles:`), else its copied series' -- the report's template's series'
-# first (`series`, its name: series may share names, canon 11-28 CANON-2),
-# else the one series that has it (two that have it, none of them the
-# template's, stop) --, else a built-in one's; NULL when none has it
-.style_page_of <- function(name, study, series = NULL) {
-  own <- if (!name %in% .tpl_style_builtin_names) study$styles[[name]]
-  if (!is.null(own$page)) return(own$page)
-  ser <- .series_style_sets(study)[[name]]
-  if (length(series) == 1L && !is.na(series) && series %in% names(ser)) return(ser[[series]])
-  if (length(ser) > 1L) {
-    .ard_stop(sprintf(paste0("the set %s is in more than one of the study's series (%s), and the ",
-                             "report's template is of none of them: copy the one it uses into ",
-                             "spec/defaults.yml styles: under a name of its own."),
-                      dQuote(name, FALSE), paste(names(ser), collapse = ", ")))
+# A registry template's own set `name` as a layer, its page complete; NULL
+# when no registry template holds one of that name.  The template's own
+# first (`template`); else the set of that name a registry template holds,
+# for any report -- a code SPEC tfl_template_to_spec() wrote from
+# stf_t02_demog names it, and a report written as the template report
+# resolves the same (the name is the registry template's, never a study's).
+.tpl_own_style <- function(template, name) {
+  if (!is.character(name) || length(name) != 1L || is.na(name)) return(NULL)
+  if (!is.character(template) || length(template) != 1L || is.na(template) ||
+      !name %in% names(.tpl_own_style_yaml[[template]])) {
+    has <- names(Filter(function(s) name %in% names(s), .tpl_own_style_yaml))
+    if (!length(has)) return(NULL)
+    template <- has[[1L]]
   }
-  if (length(ser)) return(ser[[1L]])
-  if (name %in% .tpl_style_builtin_names) return(.tpl_style_builtin_set(name)$page)
-  NULL
+  y <- .tpl_own_style_yaml[[template]][name]
+  if (is.null(y) || is.na(y)) return(NULL)
+  y <- yaml::yaml.load(y[[1L]], handlers = .yaml_handlers())
+  l <- .layer_from_list(list(content = y$content), paste0("style:", name))
+  l$page <- .page_set_read(list(page = y$page), sprintf("template %s's set %s", template, name))
+  l
 }
 
 # The template expanded for a report: its arguments with the study's

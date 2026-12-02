@@ -174,6 +174,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # root -> leaf, R/tpl_chain.R)
   def <- .tpl_def(template, study_dir)
   tf <- attr(def, "file")
+  # (the style its chain extends, R/tpl_chain.R; NA when none)
+  def_style <- attr(def, "style")
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(def, series, study, template)
   .tr_no_tokens(tpl, template, who)
@@ -243,7 +245,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
-  .tr_fig_check(tpl$figure, env, template, who)
+  .tr_fig_check(tpl[["figure"]], env, template, who)
 
   # (a standard's variable set for a variable the report does not use: not read)
   if (!is.null(env[["formats"]])) {
@@ -334,18 +336,25 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # for the final resolve over the page settings (.page_resolve())
   tpl_page <- .tr_fill(tpl$page %||% list(), env)
   page <- .page_over(tpl_page %||% list(), report$page)
-  # the style: the report's, else the template's; `!unset` (a study's
-  # `settings.style: !unset` read by the template's `!study`) is no style,
-  # so the report gets the study's default as a report without one does
-  style <- report$style %||% tpl$style
+  # the style (plan 21.6, until PR-3b): the report's own `style:`
+  # (`!unset`: none, the study's default); else the study's settings.style
+  # (`!unset`: none); else the style its template extends,
+  # `<series>/<style>` -- its page the report's set (.style_of())
+  style <- report$style
   if (inherits(style, "tfl_unset")) style <- NULL
+  st_style <- study$settings$style
+  if (is.null(style) && !is.null(st_style)) {
+    if (!inherits(st_style, "tfl_unset")) style <- st_style
+  } else if (is.null(style) && is.character(def_style) && length(def_style) == 1L && !is.na(def_style)) {
+    style <- paste0(sub("/.*$", "", template), "/", def_style)
+  }
 
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
             # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
             common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
             extends = report$extends, style = style,
-            figure = tpl$figure, data = rows,
+            figure = tpl[["figure"]], data = rows,
             analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
                                             list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
@@ -354,6 +363,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   out <- .output_from_list(y)
   attr(out, "template") <- template
   attr(out, "args") <- args_env
+  # (a figure's chain's figure style, the tables that differ from tflspec's
+  # catalog: its program sets them for its content call, R/tpl_fig_code.R)
+  fs <- .tpl_fig_style_diff(tpl$figure_style)
+  if (length(fs)) attr(out, "figure_style") <- fs
+  # (its series: the one whose styles its `style:` names, .output_series())
+  attr(out, "series") <- sub("/.*$", "", template)
   attr(out, "origins") <- origins
   # (the items `when:` left out: kind, layer, id, position, fn, reason; and
   # every item that carried a `when:`, placed or not, with `placed`)

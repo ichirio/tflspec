@@ -43,7 +43,9 @@
 # out.  A data frame, one row a template, by series and template --
 # `series`, `template`, `label` (`NA` when none), `kind` (the one kind its
 # blocks and cards apply to, inst/spec/kinds.yml, else a "table") and `file`
-# (the study's copy); no rows when the study has copied none.
+# (the study's copy); no rows when the study has copied none.  A style
+# definition (standard, small_listing ...: R/tpl_chain.R
+# .tpl_style_flags()) is the look a template extends, no template: left out.
 .series_templates <- function(study_dir) {
   fn <- ".series_templates()"
   study_dir <- .study_check_dir(study_dir, fn)
@@ -56,6 +58,7 @@
     for (t in tpl) {
       f <- file.path(root, s, "templates", paste0(t, ".yml"))
       h <- .study_tpl_head(f, paste0(s, "/", t), study_dir)
+      if (h$style) next
       rows[[length(rows) + 1L]] <- data.frame(
         series = s, template = t, label = h$label,
         kind = h$kind, file = normalizePath(f, winslash = "/", mustWork = TRUE),
@@ -80,5 +83,6 @@
     attr(y, "kinds") <- if (nrow(k)) Reduce(intersect, strsplit(k$kinds, "|", fixed = TRUE)) else character()
   }
   one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
-  list(label = one(y[["label"]]), kind = .tpl_kind_of(y))
+  list(label = one(y[["label"]]), kind = .tpl_kind_of(y),
+       style = identical(attr(y, "style"), sub("^.*/", "", template)))
 }

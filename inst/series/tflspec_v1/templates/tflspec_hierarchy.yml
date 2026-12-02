@@ -16,6 +16,7 @@
 # empty).
 name: tflspec_hierarchy
 label: Records by hierarchy
+extends: standard_table
 params:
   population:
     type: string
@@ -225,7 +226,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one
   # the header's N counts (canon 11-28, CANON-6: two params, the same row

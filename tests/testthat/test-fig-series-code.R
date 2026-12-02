@@ -45,7 +45,7 @@ test_that("every series figure template's figure: is in the content table, table
   figs <- character()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
-    if (!is.null(t$figure)) figs <- c(figs, t$figure)
+    if (!is.null(t[["figure"]])) figs <- c(figs, t[["figure"]])
   }
   expect_setequal(figs, names(tb))
   # the params a table lists are the function's own

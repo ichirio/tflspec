@@ -172,7 +172,7 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
   expect_identical(.fig_style_study(s$figure_style)$colors, .fig_style_builtin()$colors)
 })
 
-test_that("the style helper: defaults.yml's styles: first, then the built-in sets", {
+test_that("the style helper: defaults.yml's styles: first, then the series' styles", {
   s <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells: {categorical: x}",
                              "  styles:", "    compact:",
                              "      - plan_paginate_rows: {max_rows: 40}"))
@@ -181,22 +181,25 @@ test_that("the style helper: defaults.yml's styles: first, then the built-in set
   expect_identical(l$content[[1L]]$fn, "plan_paginate_rows")
   expect_identical(l$content[[1L]]$args$max_rows, 40L)
   # (no page set of that name: the page step chooses nothing, the default set's page)
-  expect_identical(l$page, .tpl_style_set("tfl_standard", s)$page)
-  # the built-in `tfl_standard`: a page and no content, whether or not the study has a set
-  l0 <- .tpl_style_set("tfl_standard", s)
+  expect_identical(l$page, .tpl_style_set("standard", s)$page)
+  # the series' `standard`: a page and no content
+  l0 <- .tpl_style_set("standard", s)
   expect_length(l0$content, 0L)
   expect_true(length(l0$page$header) > 0L)
   expect_identical(names(l0), c("data", "codelists", "content", "page"))
-  # a built-in name always is the built-in: a study's set of that name does not replace it
+  # a study's content set named as a series' style: its content the study's,
+  # its page the series' style's (the page step has no set of that name)
   s2 <- sr_study(defaults = c("content:", "  styles:", "    standard:",
                               "      - plan_paginate_rows: {max_rows: 12}"))
-  expect_length(.tpl_style_set("tfl_standard", s2)$content, 0L)
+  expect_identical(.tpl_style_set("standard", s2)$content[[1L]]$args$max_rows, 12L)
+  expect_identical(.tpl_style_set("standard", s2)$page, .tpl_style_set("standard", s)$page)
+  # a registry template's own set (stf_t02_demog's) by its name
   expect_identical(.tpl_style_set("stf_t02", s2)$content[[1L]]$fn, "plan_style")
   # no such set: the names that exist
-  expect_error(.tpl_style_set("nope", s), "no set \"nope\".*compact, tfl_standard")
+  expect_error(.tpl_style_set("nope", s), "no set \"nope\".*compact, small_listing")
   expect_error(.tpl_style_set(c("a", "b"), s), "one set")
-  # no study: the built-in sets alone
-  expect_length(.tpl_style_set("tfl_standard", NULL)$content, 0L)
+  # no study: the series' styles alone
+  expect_length(.tpl_style_set("standard", NULL)$content, 0L)
 })
 
 test_that("the set's extends: demog, summary, disposition, ae_overview, param_change [defaults], stf_t02_demog {content: none}; the other 23 the old order", {

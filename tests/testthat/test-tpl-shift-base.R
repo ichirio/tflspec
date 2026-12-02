@@ -47,7 +47,7 @@ shb_report <- function(id, tpl, data = shb_rec, more = character()) {
     "common:", "  population: SAF",
     "template:", "  name: tflspec_v1/tflspec_shift", tpl,
     if (length(data)) c("data:", data), more,
-    "style: compact")
+    "style: small_table")
 }
 
 shb_tpl <- c("  analysis:", "    by: [TRT01A]")

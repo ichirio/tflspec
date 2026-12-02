@@ -170,3 +170,17 @@ checked identical when rewritten).  No program's text in
   `inst/extdata/spec-yaml/outputs/T-14-1-1.yml`.  `{OUTPUT_SECTION}` is an
   ordinary token (no built-in style uses it).  Unchanged: every file under
   `out/` and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3a package 3, plan 12.2): SAMPLE-01's page set `compact`
+  is named `small_table`, as the series' style (style names only).  Edited
+  by hand: `study/sample/spec/defaults.yml` and
+  `study/sample-company/spec/defaults.yml` (`styles: compact:` ->
+  `small_table:`), the `style: compact` of their `T-14-3-1.yml` and
+  `T-14-3-1C.yml`, and the same in `twin/defaults-sample01.yml`,
+  `twin/T-14-3-1C.yml`, `twin/T-14-3-1T.yml`; `in/sample.rds` and
+  `in/sample-company.rds` renamed the same way (the `styles` element and the
+  reports' `style` values).  Changed in `out/sample/` and
+  `out/sample-company/`: the setup's objects `header_compact` /
+  `footer_compact` are `header_small_table` / `footer_small_table`
+  (`study_setup.R`, and `header =` in `tfl/T-14-3-1.R`, `tfl/T-14-3-1C.R`);
+  no other byte changed.  Unchanged: `in/edited.rds`, `out/edited/` (it
+  keeps `compact`), `out/sheets/` and `_snaps/golden-rtf.md`.

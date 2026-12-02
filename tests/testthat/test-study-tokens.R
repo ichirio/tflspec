@@ -172,7 +172,7 @@ test_that("a study made by tfl_ai_study_init() carries the sample standard's tok
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
   o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  style = "tfl_standard",
+                  style = "standard",
                   template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)

@@ -34,8 +34,10 @@
 # from), "untyped" (the params a definition gives only a `default:` for
 # with no definition above typing them; tfl_check_spec() stops on them),
 # "kinds" (the report kinds the chain's kind-bound blocks and cards all
-# apply to, inst/spec/kinds.yml; none when it has none) and "kind_items"
-# (those blocks and cards: definition, item, kinds).
+# apply to, inst/spec/kinds.yml; none when it has none), "kind_items"
+# (those blocks and cards: definition, item, kinds) and "style" (the
+# nearest definition of the chain, the leaf first, that is a style,
+# .tpl_style_flags(); NA when none).
 
 # The keys a template definition takes are .spec_keys' part "template" (a
 # closed list; the old ones, .spec_keys_old's part "template", stop with
@@ -100,6 +102,14 @@
     nm <- p
   }
   chain <- rev(seen)
+  # (a layout's page is its own: the pages of the styles it extends are not
+  # folded into it -- until PR-3b they are its report's set, .style_of();
+  # a style's chain, styles only, folds them)
+  is_style <- .tpl_style_flags(defs)
+  if (!all(is_style)) defs[is_style] <- lapply(defs[is_style], function(y) {
+    y[["page"]] <- NULL
+    y
+  })
   out <- list()
   from <- list(params = character(), defaults = character(), data = character(),
                analysis = character(), groups = character(), content = character())
@@ -115,8 +125,44 @@
   items <- do.call(rbind, c(list(.tpl_kind_rows()), Map(.tpl_kind_items, defs, chain)))
   kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
                                    .tpl_kinds_table()$kinds) else character()
+  style <- if (any(is_style)) chain[[max(which(is_style))]] else NA_character_
   structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
-            kinds = kinds, kind_items = items)
+            kinds = kinds, kind_items = items, style = style)
+}
+
+# A figure style block as a style definition writes it (`figure_style:`,
+# spec/defaults.yml's form: settings, colors, markers as lists of records;
+# R/fig_style.R .fig_style_study()) as the catalog's tables that differ
+# from tflspec's own (NULL: none).  standard_figure holds tflspec's own, so
+# a figure on it differs in none (plan 21.11).
+.tpl_fig_style_diff <- function(fs) {
+  if (!is.list(fs) || !length(fs)) return(NULL)
+  b <- .fig_style_builtin()
+  s <- .fig_style_study(fs)
+  d <- s[vapply(names(s), function(k) !isTRUE(all.equal(s[[k]], b[[k]], check.attributes = FALSE)), NA)]
+  if (length(d)) d
+}
+
+# The keys a style definition holds (plan 12.2: standard, standard_table,
+# small_listing ...): a page, a figure's style, its name and the one it
+# extends
+.tpl_style_keys <- c("name", "label", "extends", "page", "figure_style")
+
+# Does a definition as read (`y`) hold a style's keys only?
+.tpl_is_style_def <- function(y) is.list(y) && all(names(y) %in% .tpl_style_keys)
+
+# Which definitions of a chain (`defs`, root first) are styles: a style's
+# keys only, and a page or a figure's style of its own or a style it
+# extends (standard_table, extending standard with nothing of its own, is
+# one; a definition with its name only is none)
+.tpl_style_flags <- function(defs) {
+  out <- logical(length(defs))
+  for (i in seq_along(defs)) {
+    y <- defs[[i]]
+    out[i] <- .tpl_is_style_def(y) &&
+      (any(c("page", "figure_style") %in% names(y)) || (i > 1L && out[i - 1L]))
+  }
+  out
 }
 
 # One definition file as read (an empty file: an empty map)

@@ -3,6 +3,7 @@
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
 name: lab_tox_shift
 label: Shift in toxicity grade, baseline to worst, in each direction
+extends: standard_table
 params:
   by:
     type: list<column>
@@ -53,7 +54,6 @@ params:
     tier: usual
     description: The decimals (or the format) of each statistic.
       A report's names go over the series' formats; `!unset` removes one.
-style: !series style
 data:
   - id: adsl_sub
     from: ADSL

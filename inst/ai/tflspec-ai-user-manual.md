@@ -363,10 +363,11 @@ its `style:` picks (else `settings: style`), the study's `page:
 defaults:`, the template's, its own, then force; its content the step's
 default, the content set of that name, the template, the report, then
 force (a set's content reaches every report kind its functions fit,
-listings too).  A name is the study's set, else its series' (the copy's
-`series.yml` `styles:`), else a built-in one: `tfl_styles()` lists them,
-`tfl_standard`, `tfl_small` and `stf_t02` among them; a study or series set
-may not take a built-in name (copy it and save it under your own).  The
+listings too).  A name is the study's set, else a style of the report's
+series (`tflspec_v1`'s `standard`, `standard_table`, `standard_listing`,
+`standard_figure`, `small_table`, `small_listing`: definitions a template
+extends): `tfl_styles()` lists them.  A series template's report that names
+none takes the style its template extends.  The
 study's tokens are `study.yml`'s `tokens:`; a report's are its top-level `tokens:`.  An old top-level `content:`
 (the cards), a `page:` that holds the page's keys or `styles:`, a
 `content:` part in a page set, or `extends: {page: ...}` stops.  There are

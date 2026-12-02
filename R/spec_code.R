@@ -2420,8 +2420,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 .setup_band_names <- c(header = "header", footer = "footer")
 .sheets_style_name <- function(sp) {
   nm <- .ard_spec_study_value(sp, "style")
-  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm) &&
-      !nm %in% .tpl_style_builtin_names) nm else "standard"
+  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm else "standard"
 }
 
 #' The study's setup code for its report programs

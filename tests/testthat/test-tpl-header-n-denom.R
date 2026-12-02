@@ -114,7 +114,7 @@ hnd_run <- function(d, id, tpl = character(), data = character(), rtf = FALSE) {
                "template:", "  name: tflspec_v1/tflspec_shift", "  analysis:", "    by: [TRT01A]",
                "    post_total: true", tpl,
                "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data,
-               "style: compact"), f)
+               "style: small_table"), f)
   invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)

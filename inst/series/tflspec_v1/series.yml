@@ -9,9 +9,6 @@ released: 2026-11-17
 needs: tflspec (>= 0.x)
 fixes: []
 values:
-  extends: [defaults]
-  style: tfl_standard
-  style_listing: tfl_small
   population_safety: SAF
   population_efficacy: FAS
   formats: {N: 0, mean: 2, sd: 3, median: 1, min: 0, max: 0, p: "xx.x%", "AGE:mean": 1, "AGE:sd": 2}
@@ -28,9 +25,6 @@ values:
   censor: CNSR
   time_unit: months
 descriptions:
-  extends: "The SPEC files a report made from these templates builds on ([defaults]: the study's spec/defaults.yml)."
-  style: "The style of the Tables and Figures: a page set of the study's (defaults.yml styles:), of this series' (styles:) or a built-in one (tfl_styles())."
-  style_listing: "The style of the Listings: a page set of the study's (defaults.yml styles:), of this series' (styles:) or a built-in one (tfl_styles())."
   population_safety: "The analysis set of the safety reports."
   population_efficacy: "The analysis set of the efficacy reports."
   formats: "The decimals (a number) or the format of each statistic; AGE:mean is that variable's own. p: \"xx.x%\": % means ×100; no % sign is printed (e.g. 34.5)."

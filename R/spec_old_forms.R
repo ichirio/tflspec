@@ -164,7 +164,15 @@
     c("template_kind", "a template definition's `kind:`",
       paste0("leave it out: a template's kinds come from its blocks and cards (the kinds table, ",
              "inst/spec/kinds.yml), and a report says its own `kind:`"),
-      "12-01 per-kind styles"))
+      "12-01 per-kind styles"),
+    c("template_style", "a template definition's `style:`",
+      paste0("write `extends: <its style>` (standard_table, small_listing, standard_figure ...: a ",
+             "definition of the same series); a definition extends its style"),
+      "12-01 per-kind styles"),
+    c("series_styles", "series.yml `styles:` (the series' page sets)",
+      paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",
+             "template extends (`extends: <name>`)"),
+      "12-01 closed series"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)

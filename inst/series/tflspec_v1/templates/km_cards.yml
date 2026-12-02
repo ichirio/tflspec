@@ -13,6 +13,7 @@
 # km_simple and forest_hr.
 name: km_cards
 label: KM curves (cards)
+extends: standard_figure
 params:
   population:
     type: string
@@ -78,7 +79,6 @@ derive:
   legend_inside: {if: "{legend}", is: inside, then: [0.98, 0.98]}
   legend_corner: {if: "{legend}", is: inside, then: [1, 1]}
   legend_box: {if: "{legend}", is: inside, then: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
-style: !series style
 data:
   source: code
   population: "{population}"

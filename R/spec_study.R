@@ -153,15 +153,11 @@
 #'   `styles` (the study's named sets by name, a report picks one with
 #'   `style:`: each holds `page`, the page set of that name, complete --
 #'   its keys a closed list --, `NULL` when the study has none of that name
-#'   (a series' is the page then; with none, the page step chooses nothing
-#'   and the page is the study's default set's), and the data and
-#'   content steps' sets of that name, `data` and `content`, what differs
-#'   from each step's default; a set may not take the name of a built-in
-#'   one; `<name>: {}` holds the name alone, no page set),
-#'   `series_styles` (the copied series' page sets by name, each the pages
-#'   of that name by series: read once, with the study, so a study in
-#'   memory resolves as read; a report on a series' template takes its own
-#'   series' set of a name two series share),
+#'   (a style of the report's series is the page then; with none, the page
+#'   step chooses nothing and the page is the study's default set's), and
+#'   the data and content steps' sets of that name, `data` and `content`,
+#'   what differs from each step's default; `<name>: {}` holds the name
+#'   alone, no page set),
 #'   `figure_style`
 #'   (`defaults.yml`'s `figure_style:`: the study's figure style standard,
 #'   tflspec's built-in one for a part it does not give),
@@ -255,8 +251,6 @@ tfl_read_study_spec <- function(dir) {
     # the data and content steps' sets of that name, what differs from the
     # step's default)
     styles = steps$styles,
-    # (its copied series' page sets, by name: read once, here)
-    series_styles = .study_series_styles(dir),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
     toc = rd(file.path(spec, "toc.yml")) %||% list(),
@@ -347,10 +341,11 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' report has goes after them.  The `content` of `defaults` is a table's
 #' (normalize_ard, the digits ...): a figure or a listing takes its other
 #' parts (`data`, `codelists`), not its content.
-#' `extends: none` uses no layer.  The report's style (`style: compact`:
-#' the page set of that name, the study's, a series' or a built-in one,
-#' and the data and content steps' sets of that name; the study's
-#' `settings.style`, else `tfl_standard`, when it names none) is the
+#' `extends: none` uses no layer.  The report's style (`style: small_table`:
+#' the page set of that name, the study's or a style of the report's
+#' series, and the data and content steps' sets of that name; the study's
+#' `settings.style`, else `standard` -- a series report's template's own
+#' style, the page its definitions extend --, when it names none) is the
 #' nearest layer below its own: its data, its content -- every kind its
 #' cards fit, a listing its layout's cards ([tfl_styles()]) -- and its
 #' page, with the study's `page: defaults:` over it.  A
@@ -1401,36 +1396,34 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
 #' The named sets of a study
 #'
 #' A study's named sets: the names a report picks with `style:` -- the
-#' built-in ones tflspec ships (`tfl_standard`, `tfl_small` and
-#' `stf_t02`), its copied series' (`spec/series/<series>/series.yml`
-#' `styles:`) and the study's own (`spec/defaults.yml`'s `styles:`, and
-#' the names of the sets of its `data: styles:` and `content: styles:`).
-#' A name's page set is complete: the report's whole page for the page
-#' step -- the settings (`rtf_page`, `rtf_style`, `rtf_document`,
-#' `rtf_tables`, `rtf_figures`, `rtf_titles`, `rtf_footnotes`,
-#' `rtf_header`, `rtf_footer`) and the fixed lines of the header, footer,
-#' titles and footnotes in the blocks `first` and `last` --, found in the
-#' study's own sets, then its series', then the built-in ones; the
-#' study's `page: defaults:` (what it changes over every set) lies over
-#' it.  The data and content steps' sets of that name are what differs
-#' from the step's default (`plan_style`, `plan_paginate_rows` ... over
-#' the study's content; a built-in set's own: `tfl_small`'s and
-#' `stf_t02`'s table look).  A set's content reaches every kind its cards
-#' fit: a table all of them, a listing its layout's (not the cards of a
-#' table's statistics, rows and groups), a figure none of the plan cards.
-#' A study's or a series' set may not take the name of a built-in one;
-#' copy one and save it under your own name.  The study's default is the
-#' set `settings.style` of `study.yml` names (`tfl_standard` when it names
-#' none).
+#' styles of its series (`tflspec_v1`'s style definitions,
+#' `spec/series/tflspec_v1/templates/<name>.yml` in the study's copy, else
+#' the package's: `standard`, `standard_table`, `standard_listing`,
+#' `standard_figure`, `small_table`, `small_listing`) and the study's own
+#' (`spec/defaults.yml`'s `styles:`, and the names of the sets of its
+#' `data: styles:` and `content: styles:`).  A name's page set is complete:
+#' the report's whole page for the page step -- the settings (`rtf_page`,
+#' `rtf_style`, `rtf_document`, `rtf_tables`, `rtf_figures`, `rtf_titles`,
+#' `rtf_footnotes`, `rtf_header`, `rtf_footer`) and the fixed lines of the
+#' header, footer, titles and footnotes in the blocks `first` and `last` --,
+#' found in the study's own sets, then the report's series' styles; the
+#' study's `page: defaults:` (what it changes over every set) lies over it.
+#' The data and content steps' sets of that name are what differs from the
+#' step's default (`plan_style`, `plan_paginate_rows` ... over the study's
+#' content).  A set's content reaches every kind its cards fit: a table all
+#' of them, a listing its layout's (not the cards of a table's statistics,
+#' rows and groups), a figure none of the plan cards.  The study's default
+#' is the set `settings.style` of `study.yml` names (`standard` when it
+#' names none).
 #'
 #' @param study The study: a `tfl_study_spec` ([tfl_read_study_spec()]) or
 #'   the path of the study's folder.
-#' @return A data frame, one row a set: `name`; `source` (`"built-in"`,
-#'   `"series"` or `"study"`: where its page set is); `default` (`TRUE`
-#'   for the one a report without `style:` gets); `page_keys` (its page
-#'   set's keys, as written: the study's page not over it),
-#'   `content_verbs` and `data_keys` (what the set holds in the content
-#'   and data steps), each comma joined, empty for none.
+#' @return A data frame, one row a set: `name`; `source` (`"series"` or
+#'   `"study"`: where its page set is); `default` (`TRUE` for the one a
+#'   report without `style:` gets); `page_keys` (its page set's keys, as
+#'   written: the study's page not over it), `content_verbs` and
+#'   `data_keys` (what the set holds in the content and data steps), each
+#'   comma joined, empty for none.
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_styles(s)
@@ -1443,19 +1436,13 @@ tfl_styles <- function(study) {
   if (!inherits(study, "tfl_study_spec")) {
     .ard_stop(sprintf("%s: `study` is a tfl_study_spec, or the path of a study's folder.", fn))
   }
-  own <- setdiff(names(study$styles), .tpl_style_builtin_names)
-  ser <- .series_style_sets(study)
-  nm <- unique(c(.tpl_style_builtin_names, names(ser), own))
+  own <- names(study$styles)
+  ser <- setdiff(.style_def_names(NULL, study$dir), own)
+  nm <- c(ser, own)
   # (each set as written: its page set, what it changes in the other steps)
-  src <- character(length(nm))
-  sets <- lapply(seq_along(nm), function(i) {
-    n <- nm[[i]]
-    st <- if (n %in% .tpl_style_builtin_names) .tpl_style_builtin_set(n) else
-      study$styles[[n]] %||% list()
-    src[[i]] <<- if (n %in% .tpl_style_builtin_names) "built-in" else
-      if (is.null(st$page) && length(ser[[n]])) "series" else "study"
-    if (is.null(st$page) && length(ser[[n]])) st$page <- ser[[n]][[1L]]
-    st
+  src <- ifelse(nm %in% own, "study", "series")
+  sets <- lapply(nm, function(n) {
+    if (n %in% own) study$styles[[n]] else list(page = .style_def_page(n, NULL, study$dir))
   })
   dflt <- .style_default_name(study)
   data.frame(

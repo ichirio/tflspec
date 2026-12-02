@@ -378,7 +378,7 @@ test_that("tfl_tpl_args(): where each demog value comes from", {
   expect_true("population" %in% b$param)
 })
 
-test_that("style: demog follows settings.style, stf_t02_demog is fixed; a built-in name is always the built-in", {
+test_that("style: demog follows settings.style, stf_t02_demog is fixed; its set's name is always its set", {
   s <- b1_study()
   s$styles <- list(compact = list(data = list(), codelists = list(),
                                   content = list(tfl_item("plan_style", list(font_size_half_points = 14L),
@@ -392,16 +392,16 @@ test_that("style: demog follows settings.style, stf_t02_demog is fixed; a built-
     if (length(ps)) ps[[length(ps)]]$args$font_size_half_points
   }
   a <- b1_args()[-1L]
-  # no settings.style: tfl_standard (the built-in; no content step)
+  # no settings.style: the series' standard (a page only; no content step)
   expect_null(size(b1_out("demog", a)))
   # settings.style names the study's own set
   s$study$settings$style <- "compact"
   expect_identical(size(b1_out("demog", a)), 14L)
   # the template argument and the report's `style:` field
-  expect_null(size(b1_out("demog", c(a, list(style = "tfl_standard")))))
+  expect_null(size(b1_out("demog", c(a, list(style = "standard")))))
   expect_identical(size(b1_out("demog", a, style = "compact")), 14L)
-  expect_null(size(b1_out("demog", c(a, list(style = "tfl_standard"))), s))
-  # the built-in "stf_t02" is never the study's set of that name
+  expect_null(size(b1_out("demog", c(a, list(style = "standard"))), s))
+  # stf_t02_demog's own set "stf_t02" is never the study's set of that name
   expect_identical(size(b1_out("demog", c(a, list(style = "stf_t02")))), 16L)
   expect_identical(size(b1_out("stf_t02_demog", b1_fda()[-1L])), 16L)
   # stf_t02_demog does not follow settings.style
@@ -411,7 +411,7 @@ test_that("style: demog follows settings.style, stf_t02_demog is fixed; a built-
   expect_error(size(b1_out("demog", c(a, list(style = "nope")))), "no set \"nope\".*stf_t02")
   # .tpl_style_set(): the study's
   expect_identical(tflspec:::.tpl_style_set("compact", s)$content[[1L]]$args$font_size_half_points, 14L)
-  expect_length(tflspec:::.tpl_style_set("tfl_standard", s)$content, 0L)
+  expect_length(tflspec:::.tpl_style_set("standard", s)$content, 0L)
   expect_identical(tflspec:::.tpl_style_set("stf_t02", s)$content[[1L]]$args$font, "Arial")
   # the stf_t02 look's landscape page: PP-1b leaves stf_t02 a content set
   # with no page; PP-1c's built-in configuration tfl_stf brings it back

@@ -79,7 +79,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   # lines as one numbered list: the first block), its tokens study.yml's
   default_name <- function() {
     nm <- get_file("study.yml")$settings$style
-    if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else "tfl_standard"
+    if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else "standard"
   }
   # (the default rows are read as the workbook was written,
   # .study_default_rows_page(); a change to them stops when they are not
@@ -87,8 +87,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   # spec/defaults.yml `page: defaults:` -- the default set with that page
   # over it, two parts the rows do not tell apart: the change is made in
   # spec/defaults.yml --, or a default set that is no page set of the
-  # study's -- a series' or a built-in one, which the workbook does not
-  # change: copied under a name of the study's own first)
+  # study's -- a style of its series, which the workbook does not change:
+  # copied under a name of the study's own first)
   page_orig <- list()
   page_fixed <- NULL
   page_get <- function(rel) {
@@ -98,7 +98,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     # (the study is read only when the rows are not its own page set alone:
     # a page of its own, or a default set that is not its own page set)
     has_page <- .is_map(y$page) && length(y$page$defaults)
-    own <- !nm %in% .tpl_style_builtin_names && .is_map(y$styles[[nm]]) && "page" %in% names(y$styles[[nm]])
+    own <- .is_map(y$styles[[nm]]) && "page" %in% names(y$styles[[nm]])
     if (has_page || !own) {
       st <- tfl_read_study_spec(dir)
       page_fixed <<- if (has_page) {
@@ -106,8 +106,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
                "study's page (spec/defaults.yml `page: defaults:`) over it; change them in ",
                "spec/defaults.yml, not in the workbook.")
       } else {
-        from <- if (nm %in% .tpl_style_builtin_names) "a built-in one" else
-          if (nm %in% names(.series_style_sets(st))) "a set of the study's series" else "no page set of the study's"
+        from <- if (nm %in% .style_def_names(NULL, st$dir)) "a style of the study's series" else
+          "no page set of the study's"
         paste0("the default page rows are the study's default page configuration, and ", nm,
                " is not a page set of defaults.yml's styles: (", from, "); copy it into styles: under ",
                "your own name and set study.yml's settings: style.")

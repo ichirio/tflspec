@@ -19,7 +19,7 @@ sf_make <- function(root, name = "demo_v1", values = NULL) {
     "fixes: []",
     "values:",
     values %||% c(
-      "  style: tfl_standard",
+      "  style: standard",
       "  formats: {N: 0, mean: 2, sd: 3, median: 1, min: 0, max: 0}",
       "  total: false",
       "  max_rows: 30")

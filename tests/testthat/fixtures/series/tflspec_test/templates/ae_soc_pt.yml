@@ -3,6 +3,7 @@
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
 name: ae_soc_pt
 label: Adverse events by SOC and PT
+extends: standard_table
 params:
   by:
     type: list<column>
@@ -102,7 +103,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-style: !series style
 data:
   - id: adsl_sub
     from: ADSL

@@ -14,7 +14,7 @@ twin_fx <- function(f) test_path("fixtures", "twin", f)
 
 # A study of the package's data (fictional) with `defaults` as its
 # defaults.yml; `style`: FALSE drops study.yml's settings.style (the
-# spec-yaml study's page is the built-in tfl_standard).  The spec-yaml
+# spec-yaml study's page is the series' standard).  The spec-yaml
 # defaults have no normalize_ard card, which table_plan() now needs: it is
 # put first, the same for both twins.
 twin_study <- function(d, defaults, style = TRUE) {

@@ -9,6 +9,7 @@
 # version reads one ADSL-like row; a summary by visit is not in it yet.
 name: tflspec_summary
 label: Summary
+extends: standard_table
 params:
   population:
     type: string
@@ -207,7 +208,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one
   # the header's N counts (canon 11-28, CANON-6: two params, the same row

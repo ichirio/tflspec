@@ -241,7 +241,7 @@ test_that("T7: a stop value takes its maps_to out of the study's layers (A, B, t
   b <- tfl_template_to_spec(o, s)
   expect_s3_class(Filter(function(it) it$fn == "plan_blanks", b$content)[[1L]]$args$where, "tfl_unset")
   expect_identical(b$extends, "defaults")
-  expect_identical(b$style, "tfl_standard")
+  expect_identical(b$style, "standard")
   rb <- tfl_resolve_output(b, s)
   expect_identical(lapply(ro$content, unclass), lapply(rb$content, unclass))
   # none written: the set's [defaults], the same

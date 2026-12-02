@@ -59,7 +59,7 @@
 # The style of a template report, resolved before anything else (canon
 # 1.32): the report's `style:` field, else its `style` argument, else the
 # set's value -- the study's `settings.style` the parameter refers to, else
-# its fallback -- else "tfl_standard".  A template that fixes its style stops
+# its fallback -- else "standard".  A template that fixes its style stops
 # on another one.  `set`: the style set (.tpl_style_set()), NULL when the
 # style is unset or the template has no `style`; `route`: where the name is
 # from (.tpl_param_route()).
@@ -90,7 +90,7 @@
     }
   }
   if (is.null(nm) || inherits(nm, "tfl_unset")) return(list(name = NULL, set = NULL, route = route))
-  st <- .tpl_style_set(nm, study, .output_series(output))
+  st <- .tpl_style_set(nm, study, .output_series(output), template = t$name)
   st$content <- .content_for_kind(st$content, output$kind)
   list(name = nm, set = st, route = route)
 }
@@ -317,7 +317,7 @@ tfl_study_value <- function(study, key, output = NULL) {
 
 # The range a report's references read (.tpl_study_read()): `content`, the
 # layers' content merged, and `layers`, each layer's content nearest first.
-# No report: the `settings.style` set (else `tfl_standard`) over the defaults.
+# No report: the `settings.style` set (else `standard`) over the defaults.
 # A report whose content step lays nothing (`{content: none}`) reads none:
 # its content references take their fallbacks (canon 1.32).  NULL: the old
 # range (study$defaults$content) -- a template not yet migrated.

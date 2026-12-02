@@ -17,6 +17,7 @@
 # variable, by_heading is for pages, by_break and by_heading need `by`).
 name: tflspec_listing
 label: Listing of records
+extends: small_listing
 params:
   population:
     type: string
@@ -119,7 +120,6 @@ params:
     description: The decimals (or the format) of each statistic (a listing counts
       nothing; kept as every template has it).
       A report's names go over the series' formats; `!unset` removes one.
-style: !study {key: settings.style, fallback: !series style_listing}
 derive:
   # the printed columns, one listing_col a row of `columns`
   listing_cols:

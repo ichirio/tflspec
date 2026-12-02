@@ -335,18 +335,23 @@ cat(readLines(system.file("series", "tflspec_v1", "series.yml", package = "tflsp
     sep = "\n")
 ```
 
-A template may read the study before the series. The two listing
-templates write their style as
+A template may read the study before the series (`!study {key: ...,
+fallback: !series ...}`). A series's `values:` hold no `!study`: the
+series is the study's fallback.
+
+A template's look is a definition of the series it extends: the listing
+template writes
 
 ```yaml
-style: !study {key: settings.style, fallback: !series style_listing}
+extends: small_listing
 ```
 
-so a listing's style is the study's `settings.style` (`study.yml`),
-and the series's `style_listing` (`tfl_small` above) only when the
-study has none. The header and the footnotes of the study's style reach
-the listings too. A series's `values:` hold no `!study`: the series is
-the study's fallback.
+and the table templates `extends: standard_table`, the figures
+`extends: standard_figure`. These styles hold the page only (and a
+figure's style): `standard` the page every style extends, `small_listing`
+only what differs from `standard_listing` (the margins and the font
+size). The study's `settings.style` (`study.yml`) still picks a set of
+its own over it.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the

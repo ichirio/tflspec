@@ -172,3 +172,10 @@ test_that("`kind:` in a definition is an old form; study_templates' kind comes f
   expect_s3_class(e, "tflspec_spec_keys")
   expect_match(conditionMessage(e), "kinds come from its blocks and cards", fixed = TRUE)
 })
+
+test_that("`style:` in a definition is an old form: a definition extends its style", {
+  local_kd_copy(list(oldstyle = c("name: oldstyle", "style: tfl_standard")))
+  e <- tryCatch(tflspec:::.tpl_def("tflspec_chain/oldstyle"), error = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "write `extends: <its style>`", fixed = TRUE)
+})
