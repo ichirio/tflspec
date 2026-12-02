@@ -2323,11 +2323,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
     if (!is.na(v)) fmt[[w]] <- v
   }
   dir <- .ard_spec_study_value(sp, "program_dir")
-  in_dir <- function(p) {
-    if (is.null(p) || is.na(dir)) return(p)
-    sep <- if (grepl("\\", dir, fixed = TRUE)) "\\" else "/"
-    paste(sub("[\\\\/]+$", "", dir), p, sep = sep)
-  }
+  in_dir <- function(p) .program_in_dir(dir, p)
   # a program written in the sheet is said; with none, the report's ID is
   # rtfreporter's last resort, after the file name of the program that runs
   prog <- in_dir(r[["program"]])
