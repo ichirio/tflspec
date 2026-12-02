@@ -158,3 +158,15 @@ checked identical when rewritten).  No program's text in
   makers of `test-report-programs.R`.  Unchanged: every other file of this
   family (`edited`, `sheets`, all report and ARD programs), and
   `_snaps/golden-rtf.md` (the studies' headers say the id as before).
+- 2026-12-01 (PR-2b, plan 15 and 16.2): a report's tokens are its top-level
+  `tokens:`, before `page:`; `page: tokens:` is an old form.  Changed (input
+  files moved, output unchanged): the `tokens:` map of every report file
+  under `study/sample/spec/outputs/` and `study/sample-company/spec/outputs/`
+  (20 files each: F-14-2-1 ... T-14-3-1C) moved from `page:` to the top
+  level, and in `in/sample.rds` and `in/sample-company.rds` the same move in
+  each report's `output` and `spec_output` (38 each; the rest of the values as
+  frozen).  Also moved the same way: `twin/T-14-1-1C.yml`, `T-14-1-1T.yml`,
+  `T-14-3-1C.yml`, `T-14-3-1T.yml` and the package's sample
+  `inst/extdata/spec-yaml/outputs/T-14-1-1.yml`.  `{OUTPUT_SECTION}` is an
+  ordinary token (no built-in style uses it).  Unchanged: every file under
+  `out/` and `_snaps/golden-rtf.md`.

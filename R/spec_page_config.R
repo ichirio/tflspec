@@ -146,8 +146,7 @@
   if (!is.list(pg)) stop(who, ": page: is a map of the page's keys.", call. = FALSE)
   pg <- .page_style_norm(pg)
   if ("tokens" %in% names(pg)) {
-    stop(sprintf("%s: page: tokens moved to study.yml `tokens:` (a token's text is a study value, not a layout).",
-                 who), call. = FALSE)
+    .old_form_stop("report_page_tokens", who)
   }
   bad <- setdiff(names(pg), .page_config_keys)
   if (length(bad)) {
@@ -211,8 +210,8 @@
 
 # The study's tokens, a map NAME -> text, lowest layer first: the company's,
 # spec/options.yml `tokens:`; the study's fields, STUDY_* (.study_field_tokens());
-# study.yml `tokens:` (a report's own `page: tokens:` goes over all three,
-# .page_resolve()).  `fields = FALSE`: without the STUDY_* tokens -- the
+# study.yml `tokens:` (a report's own top-level `tokens:` goes over all three,
+# .tokens_resolve()).  `fields = FALSE`: without the STUDY_* tokens -- the
 # sheets' study rows, which carry study.yml over options.yml and never the
 # fields (the importer drops a STUDY_* row)
 .study_tokens <- function(study, fields = TRUE) {
@@ -224,6 +223,61 @@
   fld <- if (fields) .study_field_tokens(study$study) else list()
   if (!length(tk) && !length(base) && !length(fld)) return(list())
   .merge_map(.merge_map(.page_args(base %||% list()), fld), .page_args(tk %||% list()))
+}
+
+# `tokens =` of the report functions as a map NAME -> text (none: an empty
+# list); one name a text
+.tokens_arg <- function(tokens, who) {
+  if (is.null(tokens) || !length(tokens)) return(list())
+  tk <- as.list(tokens)
+  ok <- !is.null(names(tk)) && all(nzchar(names(tk))) && !anyDuplicated(names(tk)) &&
+    all(vapply(tk, function(v) is.atomic(v) && length(v) == 1L && !is.na(v) && !is.object(v), NA))
+  if (!ok) stop(who, ": `tokens` is a named list of text (list(NAME = \"text\")).", call. = FALSE)
+  lapply(tk, as.character)
+}
+
+# The report's layer of the tokens: its own `tokens:` and `tokens =` (one
+# layer; the one place both are read).  A name in both stops, naming the
+# token and the report.  A report as read keeps both in `$tokens`; a
+# resolved one (its `$tokens` the merged set) says which names its own layer
+# had (attribute `tokens_own`), and `tokens =` wins over the study's.
+.tokens_report_layer <- function(output, tokens, who = "tokens =") {
+  tk <- .tokens_arg(tokens, who)
+  if (!length(tk)) return(output)
+  id <- output$id %||% "?"
+  resolved <- isTRUE(attr(output, "resolved"))
+  own <- if (resolved) attr(output, "tokens_own") else names(output$tokens)
+  both <- intersect(names(tk), own)
+  if (length(both)) {
+    stop(sprintf("%s: %s is in the report's tokens: and in tokens =; keep one (report %s).",
+                 who, both[1L], id), call. = FALSE)
+  }
+  output$tokens <- .merge_map(output$tokens %||% list(), tk)
+  if (resolved) attr(output, "tokens_own") <- c(own, names(tk))
+  output
+}
+
+# `tokens =` for a report function: the report's layer (.tokens_report_layer());
+# a report of the sheets has no such layer
+.tokens_for_spec <- function(spec, tokens, who) {
+  if (is.null(tokens) || !length(tokens)) return(spec)
+  if (!inherits(spec, "tfl_output")) {
+    stop(who, ": `tokens =` is for a YAML report (a tfl_output); a report of the sheets ",
+         "gives its tokens in the tokens sheet.", call. = FALSE)
+  }
+  .tokens_report_layer(spec, tokens, who)
+}
+
+# The merged tokens of a report as read (the report's layer, `$tokens`, over
+# the study's: study.yml's and the STUDY_* fields, then options.yml's, .study_tokens()):
+# `$tokens` of the resolved report.  The names of the report's own layer
+# are kept (attribute `tokens_own`).
+.tokens_resolve <- function(output, study) {
+  own <- output$tokens %||% list()
+  tk <- .merge_map(.study_tokens(study), own)
+  output$tokens <- if (length(tk)) tk
+  attr(output, "tokens_own") <- names(own)
+  output
 }
 
 # The tokens of the study's fields (`study`, study.yml as a list): the fields
@@ -451,8 +505,9 @@ tfl_page_origins <- function(output, study) {
   lay <- .page_layers_of(output, study)
   tokens <- .study_tokens(study)
   run <- function(f) {
-    .page_resolve(f(lay$style, "style"), f(tokens, "study", map = TRUE),
-                  .page_over(f(lay$template, "template"), f(lay$report, "report")))
+    own <- .page_over(f(lay$template, "template"), f(lay$report, "report"))
+    if (length(output$tokens)) own$tokens <- f(output$tokens, "report", map = TRUE)
+    .page_resolve(f(lay$style, "style"), f(tokens, "study", map = TRUE), own)
   }
   val <- run(function(x, lab, map = FALSE) x)
   org <- run(function(x, lab, map = FALSE) .page_tag(x, lab, map = map))

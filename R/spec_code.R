@@ -2557,7 +2557,8 @@ tfl_report_setup_code <- function(spec) {
 #'   header = data.frame(output_id = NA, line = "1", center = "{OUTPUT_LABEL}"))
 #' tfl_report_tokens(sp, "T-14-1-1")
 #' @export
-tfl_report_tokens <- function(spec, output_id = NULL, study = NULL) {
+tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NULL) {
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report_tokens()")
   if (inherits(spec, "tfl_output")) return(.output_tokens(spec, study))
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens",
                                  output_id = output_id), output_id)
@@ -2600,7 +2601,8 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL) {
 #' cat(tfl_report_code(spec, content = "plan"), sep = "\n")
 #' @export
 tfl_report_code <- function(spec, output_id = NULL, content = "content",
-                            doc = "doc", setup = FALSE, study = NULL) {
+                            doc = "doc", setup = FALSE, study = NULL, tokens = NULL) {
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report_code()")
   if (inherits(spec, "tfl_output")) {
     return(.report_steps_code(.page_report_steps(spec, study, content, isTRUE(setup)), doc))
   }

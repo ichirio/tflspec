@@ -96,6 +96,8 @@ tfl_write_spec_xlsx <- function(dir, path) {
       }
     }
     .flat_page(o$page, id, add_rows, note)
+    # (the report's rows of the tokens sheet are its top-level `tokens:`)
+    .flat_tokens(o$tokens, id, add_rows)
     if (o$kind == "listing") {
       pl <- if (inherits(o$content, "tfl_r")) list() else Filter(function(it) identical(it$fn, "plan_listing"), o$content)
       cols <- if (length(pl)) Filter(function(cl) inherits(cl, "tfl_call"), pl[[1L]]$args$cols %||% list()) else list()
@@ -160,6 +162,16 @@ tfl_write_spec_xlsx <- function(dir, path) {
   out
 }
 
+# a scope's tokens (a map) as rows of the tokens sheet
+.flat_tokens <- function(tokens, id, add_rows) {
+  if (!length(tokens)) return(invisible())
+  add_rows("tokens", lapply(names(tokens), function(n) {
+    v <- tokens[[n]]
+    list(output_id = id, name = n, value = if (inherits(v, "tfl_unset")) "(none)" else as.character(v))
+  }))
+  invisible()
+}
+
 # the page parts of one scope as rows of the band, tokens, page and report sheets
 .flat_page <- function(page, id, add_rows, note) {
   if (is.null(page) || !length(page)) return()
@@ -178,12 +190,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
     })
     add_rows(s, rows)
   }
-  if (length(page$tokens)) {
-    add_rows("tokens", lapply(names(page$tokens), function(n) {
-      v <- page$tokens[[n]]
-      list(output_id = id, name = n, value = if (inherits(v, "tfl_unset")) "(none)" else as.character(v))
-    }))
-  }
+  .flat_tokens(page$tokens, id, add_rows)
   pr <- .page_columns(page)
   for (s in c("page", "report")) {
     if (length(pr[[s]])) add_rows(s, list(c(list(output_id = id), pr[[s]])))

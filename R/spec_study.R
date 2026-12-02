@@ -383,16 +383,24 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #'   one layer's whole) and `below` (the same verb's item with the report's
 #'   own layer left out, `NULL` when no layer has it: what a revert goes
 #'   back to).  `FALSE` (default): the items as they are.
-#' @return The `tfl_output`, resolved (attribute `resolved` = `TRUE`).
+#' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
+#'   tokens of the report's own layer, as its top-level `tokens:` (one name in
+#'   both stops).
+#' @return The `tfl_output`, resolved (attribute `resolved` = `TRUE`).  Its
+#'   `$tokens` is the merged set: the report's `tokens:` and `tokens =`, then
+#'   study.yml's `tokens:` and the `STUDY_*` fields, then options.yml's `tokens:`,
+#'   the earlier winning; its `$page` carries no tokens.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
 #' out <- tfl_resolve_output(tfl_read_outputs(d)[["T-14-1-1"]], s)
 #' vapply(out$content, function(it) paste(it$fn, it$from), "")
 #' @export
-tfl_resolve_output <- function(output, study, provenance = FALSE) {
+tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL) {
   if (!inherits(output, "tfl_output")) stop("tfl_resolve_output(): `output` is a tfl_output.", call. = FALSE)
   if (!inherits(study, "tfl_study_spec")) stop("tfl_resolve_output(): `study` is a tfl_study_spec.", call. = FALSE)
+  # (`tokens =`: the report's layer with its own `tokens:`, one name in one only)
+  output <- .tokens_report_layer(output, tokens, "tfl_resolve_output()")
   # a series template (`<series>/<template>`): its code SPEC, resolved as
   # any report from there
   # (a code list that refers to the study's, `{list: SEX}`: its rows, the
@@ -523,7 +531,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE) {
   # the page: the report's configuration < the template < the report < force;
   # the study's tokens under the report's
   cfg <- (lb$style %||% .style_of(output, study))$page
-  output$page <- .page_resolve(cfg, .study_tokens(study), own$page)
+  output$page <- .page_resolve(cfg, NULL, own$page)
+  # the tokens: the report's (`tokens:`, `tokens =`), the study's, options.yml's
+  output <- .tokens_resolve(output, study)
   output <- .page_font_to_plan(output)
   attr(output, "resolved") <- TRUE
   output

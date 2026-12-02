@@ -587,7 +587,7 @@
            layout = "content", columns = "content: plan_columns", style = "content: plan_style",
            cell_styles = "content: plan_cell_style", col_header = "content: plan_col_header",
            report = "page", page = "page", header = "page.header", footer = "page.footer",
-           titles = "page.titles", footnotes = "page.footnotes", tokens = "page.tokens",
+           titles = "page.titles", footnotes = "page.footnotes", tokens = "tokens",
            listings = "data", listing_cols = "content: plan_listing", study = "")
   k <- if (!is.na(sheet) && sheet %in% names(key)) key[[sheet]] else sheet %||% ""
   own <- !is.na(output_id) && nzchar(output_id)

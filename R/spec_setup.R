@@ -328,7 +328,7 @@ tfl_study_setup_code <- function(study) {
   if (!isTRUE(attr(output, "resolved")) && !is.null(study)) {
     output <- tfl_resolve_output(output, study)
   }
-  tk <- .page_tokens(output$page %||% list(), output$id %||% NA_character_,
+  tk <- .page_tokens(output$tokens, output$page %||% list(), output$id %||% NA_character_,
                      output$kind %||% "table", .page_own_tokens(output, study))
   if (is.null(tk)) return(stats::setNames(character(), character()))
   vapply(tk, as.character, "")

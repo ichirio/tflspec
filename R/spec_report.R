@@ -12,7 +12,9 @@
 #   rtf_titles / rtf_footnotes        their font size ...
 #   header, footer, titles, footnotes the lines, by their number: each
 #                                     {left, center, right}
-#   tokens                            {NAME: value}, the text of {NAME}
+#
+# (the report's tokens, {NAME: value}, are its top-level `tokens:`, the
+# resolved report's `$tokens`: not part of `page:`)
 #
 # .page_report_steps() makes the same calls .report_spec_steps() makes from
 # the report sheets: rtf_document() |> rtf_section() |> rtf_tables() (or
@@ -32,10 +34,10 @@
   # (a token with no value stops, as tfl_check_spec() says it; a report
   # that was not resolved has not got its study's tokens to say)
   if (isTRUE(attr(output, "resolved"))) {
-    miss <- .page_missing_tokens(pg, .report_page_value_cols(output))
+    miss <- .page_missing_tokens(pg, output$tokens, .report_page_value_cols(output))
     if (nrow(miss)) stop(paste(.page_missing_text(miss, id), collapse = "\n"), call. = FALSE)
   }
-  tokens <- .page_tokens(pg, id, kind, .page_own_tokens(output, study))
+  tokens <- .page_tokens(output$tokens, pg, id, kind, .page_own_tokens(output, study))
   args_of <- function(fn) .page_args(pg[[fn]])
   doc_a <- args_of("rtf_document")
   fmt <- .page_style(pg)
@@ -286,7 +288,7 @@
     if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
     if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points") &&
         !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
-  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(own$tokens)))
+  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
   obj <- if (cfg$name %in% .setup_style_names(study)) {
     lapply(bands, function(b) .setup_band_object(b, cfg$name))
@@ -333,7 +335,7 @@
 # The report's own values for the bands' tokens besides its id and label:
 # its title (`label:`) and its analysis set's label (data.yml's), so that
 # a study header printing {OUTPUT_TITLE} / {OUTPUT_POPULATION} shows them
-# without `page: tokens` (#518)
+# without the report's `tokens:` (#518)
 .page_own_tokens <- function(output, study = NULL) {
   own <- list()
   lab <- output$label
@@ -392,11 +394,12 @@
   list()
 }
 
-# The report's tokens, as rtf_document() takes them: page:'s, then the
-# report's own (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as
-# .ard_spec_tokens() gives them from the tokens sheet.
-.page_tokens <- function(pg, id, kind, own = list()) {
-  tk <- .page_args(pg$tokens)
+# The report's tokens, as rtf_document() takes them: the report's `tokens:`
+# (`tokens`, the resolved report's `$tokens`), then the report's own
+# (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as .ard_spec_tokens()
+# gives them from the tokens sheet.
+.page_tokens <- function(tokens, pg, id, kind, own = list()) {
+  tk <- .page_args(tokens)
   out <- lapply(tk, function(v) if (is.na(v)) "" else as.character(v))
   used <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(s)
     unlist(.page_args(pg[[s]]))))
@@ -420,7 +423,7 @@
 }
 
 # The tokens a resolved page's bands say that have no value: one row a token
-# and line -- `token`, `band`, `line`.  A token is `{NAME}` in a line of the
+# and line -- `token`, `band`, `line`.  `tokens`, the resolved report's.  A token is `{NAME}` in a line of the
 # page's header, footer, titles or footnotes with NAME upper case (a letter,
 # then letters, digits or _): the cells of a table (`{N}`, `{mean}`, `{n}`
 # of plan_cells and a column header) are not in these bands, and rtfreporter's
@@ -429,8 +432,8 @@
 # values, and so are `extra`, the columns the report pages on (rtfreporter
 # fills `{<column>}` with each page's value: .report_page_value_cols()).
 # `''` is a value.
-.page_missing_tokens <- function(pg, extra = character()) {
-  have <- c(names(.page_args(pg$tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
+.page_missing_tokens <- function(pg, tokens, extra = character()) {
+  have <- c(names(.page_args(tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
   rx <- "(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})"
   out <- list()
   for (band in c("header", "footer", "titles", "footnotes")) {
@@ -471,7 +474,7 @@
 # What to say of a token with no value (a row of .page_missing_tokens()), one
 # line each; `id`, the report, when the line names it
 .page_missing_text <- function(miss, id = NULL) {
-  sprintf("{%s} has no value (%s line %s%s): give it under `tokens:` in study.yml or options.yml, or in the report's `page: tokens:` (`''` prints empty)",
+  sprintf("{%s} has no value (%s line %s%s): give it in the report's `tokens:` (or `tokens =`), or under `tokens:` in study.yml or options.yml (`''` prints empty)",
           miss$token, miss$band, miss$line,
           if (is.null(id)) "" else paste0(" of report ", id))
 }

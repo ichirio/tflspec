@@ -16,7 +16,8 @@ tfl_report_program(
   date = Sys.Date(),
   generator = paste("tflspec", utils::packageVersion("tflspec")),
   part = c("program", "data"),
-  todo = TRUE
+  todo = TRUE,
+  tokens = NULL
 )
 }
 \arguments{
@@ -54,6 +55,11 @@ preview runs it.}
 
 \item{todo}{\code{part = "data"}: \code{FALSE} gives \code{NULL} instead of a TODO that
 stops when nothing makes the data.}
+
+\item{tokens}{Token values for the report, a named list of text
+(\code{list(OUTPUT_SECTION = "14.1")}), at the same layer as the report's
+own \verb{tokens:} (as \code{\link[=tfl_report_code]{tfl_report_code()}} takes them): \code{report$output} is a
+YAML report (\code{\link[=tfl_output]{tfl_output()}}); a name it says in its \verb{tokens:} too stops.}
 }
 \value{
 The program, one element per line (an element may hold more

@@ -57,6 +57,10 @@
       "380, 11-29 page sets"),
     # (spec/defaults.yml by step: canon 11-28 CANON-1; the page sets
     # complete: 11-29, the page sets row)
+    c("report_page_tokens", "a report's (or a template's) `page: tokens:`",
+      paste0("move the map to the report's top-level `tokens:` (before `page:`); a template ",
+             "holds no tokens"),
+      "d492a69"),
     c("defaults_page_styles", "spec/defaults.yml `page: styles:` (a page set as differences)",
       paste0("a page set is complete: write each under the top-level `styles: <name>: page:` (copy ",
              "a built-in one, tfl_styles(), and change it); `page:` holds only `defaults:`, what the ",

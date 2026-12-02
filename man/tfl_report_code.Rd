@@ -10,7 +10,8 @@ tfl_report_code(
   content = "content",
   doc = "doc",
   setup = FALSE,
-  study = NULL
+  study = NULL,
+  tokens = NULL
 )
 }
 \arguments{
@@ -19,8 +20,8 @@ report, or the path(s) to read it from; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: its shared level), \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
-arguments, and the lines of \code{header}, \code{footer}, \code{titles}, \code{footnotes}
-and the \code{tokens}.}
+arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
+(the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
 \item{output_id}{The report, when \code{spec} is a path or still defines
 several.}
@@ -50,6 +51,13 @@ its program (the TOC's \code{program}, else \code{settings: program}, in
 they are written: \code{page: titles} above the table, \code{page: footnotes}
 below it, \code{page: header} / \code{page: footer} in the running header and
 footer (canon 11-12: no setting moves them).}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of a YAML report's own layer, the same layer as its top-level
+\verb{tokens:} (the two together are the report's tokens, over study.yml's
+and options.yml's).  A name in both the report's \verb{tokens:} and \verb{tokens =}
+stops, naming the token and the report.  For a YAML report
+(\code{\link[=tfl_output]{tfl_output()}}) only.}
 }
 \value{
 The code, one element per line.

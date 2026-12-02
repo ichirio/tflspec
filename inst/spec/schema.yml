@@ -696,7 +696,7 @@ ard_stats_oneway_test:
 # ---- a report's page: the document's calls -----------------------------------
 # A report's `page:` says each of these by its name, its arguments a map
 # (`rtf_page: {orientation: portrait}`); the lines of `header`, `footer`,
-# `titles` and `footnotes` and the `tokens` are page:'s own keys.
+# `titles` and `footnotes` are page:'s own keys (a report's tokens are its top-level `tokens:`).
 
 rtf_page:
   package: rtfreporter
@@ -895,7 +895,7 @@ rtf_footer:
           {DATETIME} {DATETIME:%Y-%m-%d} (the run), the report''s own: {OUTPUT_ID},
           {OUTPUT_LABEL} (Table 14.1.1, made from the ID; the tokens rows OUTPUT_KIND_TABLE
           / _LISTING / _FIGURE change the words), {OUTPUT_TITLE} {OUTPUT_POPULATION}
-          {OUTPUT_SECTION} (blank unless the tokens sheet says them; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
+          (blank unless the tokens sheet says them; {OUTPUT_SECTION} is an ordinary token: give it in the report''s top-level `tokens:` or `tokens =`; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
           line left with nothing but them is not printed), and your own from the tokens
           sheet ({STUDY} ...). A titles line whose whole text is {PAGE_HEADING} is where
           the page''s heading goes (a table with a page a parameter: "Parameter: ALT"),
@@ -2226,8 +2226,8 @@ rtf_footer:
           row_height_twips; blank: the band''s. The footnotes in their table form.'
         example: '300'
   - sheet: tokens
-    description: 'Report: tokens of your own for the header, footer, titles and footnotes,
-      one row a token, written {NAME} there; a report''s row replaces the default
+    description: 'Report: tokens of your own for the header, footer, titles and footnotes
+      (a report''s rows are its top-level `tokens:`, with `tokens =`), one row a token, written {NAME} there; a report''s row replaces the default
       of the same name, (none) takes it out.'
     columns:
       - column: name

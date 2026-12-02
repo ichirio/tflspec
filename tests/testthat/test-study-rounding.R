@@ -104,8 +104,9 @@ test_that("options.yml `tokens:` is the lowest layer of the token lookup", {
   expect_identical(tk$STATUS, "DRAFT")
   expect_identical(tk$EXTRA, "from options")
   expect_identical(tk$ANALYSIS_TYPE, "Final Analysis")
-  # a report's own page: tokens: goes over both
-  pg <- tflspec:::.page_resolve(list(), tk, list(tokens = list(COMPANY = "Own", EXTRA = "own too")))
+  # a report's own top-level tokens: goes over both
+  pg <- tflspec:::.tokens_resolve(
+    tfl_output("T-1", "table", tokens = list(COMPANY = "Own", EXTRA = "own too")), st)
   expect_identical(pg$tokens$COMPANY, "Own")
   expect_identical(pg$tokens$EXTRA, "own too")
   expect_identical(pg$tokens$STATUS, "DRAFT")

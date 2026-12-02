@@ -41,7 +41,7 @@
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", c("template", "style")),
     part("report", c("extends", "codelists", "common", "data", "analysis", "content"), field = TRUE),
-    part("report", "page", field = TRUE),
+    part("report", c("tokens", "page"), field = TRUE),
     part("report", c("plot", "figure", "plots", "compose", "ggplot2_version"), kinds = "figure"),
     part("report", c("note", "ai", "last_step")),
     part("report_ai", c("assumptions", "confirm")),
@@ -79,18 +79,18 @@
   part = c("study", "study", "settings", "settings", "settings", "settings", "ai", "ai", "ai",
            "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
            "defaults", "defaults", "defaults", "defaults", "defaults_set", "defaults_set",
-           "defaults_page"),
+           "defaults_page", "report_page"),
   key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code",
           "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
           "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "ai", "ard", "analysis", "force", "content", "data", "styles"),
+          "ai", "ard", "analysis", "force", "content", "data", "styles", "tokens"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
            "settings_shell_code", "ai_ask_when", "ai_footnotes_at", "ai_titles_in_header",
            "ard_study_rounding", "ard_study_output", "population", "report_settings", "ard_key",
            "report_layers", "report_outputs", "report_outputs", "contents",
            "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
            "defaults_styles",
-           "defaults_styles_data", "defaults_page_styles"),
+           "defaults_styles_data", "defaults_page_styles", "report_page_tokens"),
   stringsAsFactors = FALSE)
 
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
@@ -108,7 +108,7 @@
          study = "study.yml", settings = "study.yml `settings:`", ai = "study.yml `ai:`",
          keys = "study.yml `keys:`",
          report = if (length(kind) && nzchar(kind)) sprintf("a %s report", kind) else "a report",
-         report_ai = "a report's `ai:`", defaults = "spec/defaults.yml",
+         report_ai = "a report's `ai:`", report_page = "a report's `page:`", defaults = "spec/defaults.yml",
          defaults_step = "a step's block of spec/defaults.yml",
          defaults_page = "spec/defaults.yml `page:`",
          defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
@@ -542,6 +542,11 @@
     p <- rbind(p, row("last_step", "later", paste0(
       "not built yet: a report is made to its last step, `page`, the one value read; ",
       "write `page` or remove the key.")))
+  }
+  # (a report's tokens are its top-level `tokens:`, not `page: tokens:`)
+  if (.is_map(y[["page"]]) && "tokens" %in% names(y[["page"]])) {
+    p <- rbind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
+                                  ok = .page_config_keys))
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {

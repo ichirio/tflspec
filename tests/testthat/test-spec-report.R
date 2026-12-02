@@ -31,8 +31,8 @@ rp_output <- function() {
     footer = list(`1` = list(left = "{PROGRAM}")),
     titles = list(`1` = list(center = "Demographics"),
                   `2` = list(center = "<{OUTPUT_POPULATION}>")),
-    footnotes = list(`1` = list(left = "SD = standard deviation.")),
-    tokens = list(COMPANY = "Sample Pharma")))
+    footnotes = list(`1` = list(left = "SD = standard deviation."))),
+    tokens = list(COMPANY = "Sample Pharma"))
 }
 
 # a study whose default configuration (rp) says no page: a report's page is its own
@@ -92,7 +92,7 @@ test_that("after the study's setup code, a YAML report says what its sheets say"
   study$patterns <- list()
   o <- tfl_output("T-1", "table",
                   page = full[setdiff(names(full), c("rtf_page", "rtf_style", "rtf_document", "header",
-                                                     "footer", "tokens"))])
+                                                     "footer"))])
   sheets <- tfl_report_code(rp_sheets(), "T-1", content = "plan", setup = TRUE)
   yaml <- tfl_report_code(o, content = "plan", setup = TRUE, study = study)
   expect_identical(yaml, sheets)

@@ -29,7 +29,8 @@ tfl_output(
   ard = NULL,
   template = NULL,
   style = NULL,
-  population = NULL
+  population = NULL,
+  tokens = list()
 )
 }
 \arguments{
