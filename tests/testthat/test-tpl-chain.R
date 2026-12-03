@@ -218,3 +218,96 @@ test_that("tfl_check_spec(): a param given only a default and typed nowhere stop
   expect_identical(nrow(tflspec:::.tpl_chain_check_rows(
     tfl_read_output(file.path(st, "spec", "outputs", "T-U.yml")), s, "T-U")), 0L)
 })
+
+test_that("a page-only child of a layout is a layout: its page is its own; a style's chain is styles only", {
+  local_chain_copy(list(
+    pc = c("name: pc", "extends: base", "page:", "  rtf_page: {margin_left_in: 0.5}"),
+    sty = c("name: sty", "page:", "  rtf_page: {margin_left_in: 0.7}"),
+    sty2 = c("name: sty2", "label: Sty2", "extends: sty"),
+    lay = c("name: lay", "extends: sty2", "content:", "  - table_plan: {cols: TRT01A}")))
+  d <- tflspec:::.tpl_def("tflspec_chain/pc")
+  expect_identical(attr(d, "style"), NA_character_)
+  expect_identical(d$page$rtf_page$margin_left_in, 0.5)
+  # (a style that extends a style with nothing of its own is one; its layout's page is its own)
+  s <- tflspec:::.tpl_def("tflspec_chain/sty2")
+  expect_identical(attr(s, "style"), "sty2")
+  expect_identical(s$page$rtf_page$margin_left_in, 0.7)
+  l <- tflspec:::.tpl_def("tflspec_chain/lay")
+  expect_identical(attr(l, "style"), "sty2")
+  expect_null(l$page)
+})
+
+test_that("`~` is not written: the parent's value stays (label, content, derive, params, a row's key, a card's argument)", {
+  local_chain_copy(list(
+    t1 = c("name: t1", "extends: base", "derive:", "  lab: {if: \"{total}\", is: true, then: Yes}"),
+    t2 = c("name: t2", "extends: t1", "label: ~", "content: ~", "derive: ~",
+           "params:", "  note: ~", "  total: {default: ~}",
+           "data:", "  - id: adae_sub", "    where: ~"),
+    t3 = c("name: t3", "extends: t1", "derive:", "  lab: ~",
+           "content:", "  - table_plan: {cols: ~, label: {label: X}}")))
+  d1 <- tflspec:::.tpl_def("tflspec_chain/t1")
+  d2 <- tflspec:::.tpl_def("tflspec_chain/t2")
+  expect_identical(d2$label, "Base")
+  expect_identical(d2$content, d1$content)
+  expect_identical(d2$derive, d1$derive)
+  expect_identical(d2$params, d1$params)
+  expect_identical(attr(d2, "from")$defaults[["total"]], "base")
+  expect_identical(d2$data, d1$data)
+  d3 <- tflspec:::.tpl_def("tflspec_chain/t3")
+  expect_identical(d3$derive, d1$derive)
+  expect_identical(d3$content[[1L]]$table_plan$cols, "{by}")
+  expect_identical(d3$content[[1L]]$table_plan$label$label, "X")
+  # (a report's data row over its template's: the same)
+  r <- tflspec:::.rows_over(list(list(id = "a", from = "ADSL", where = "X")), list(list(id = "a", where = NULL)))
+  expect_identical(r$rows, list(list(id = "a", from = "ADSL", where = "X")))
+})
+
+test_that("a row's keys are read whole, not by a prefix (`$`)", {
+  # `codelist:` is no `code:`: the row merges key by key
+  r <- tflspec:::.rows_over(list(list(id = "a", from = "ADSL")), list(list(id = "a", codelist = "y")))
+  expect_identical(r$rows, list(list(id = "a", from = "ADSL", codelist = "y")))
+  # an analysis row's `data_note:` is no `data:`
+  out <- list(ard = list(analysis_data = list(list(id = "adsl_sub")),
+                         analyses = list(list(id = "X", data_note = "nosuch"))))
+  expect_identical(nrow(tflspec:::.tpl_dangling_rows(out, "T-1", "s/t")), 0L)
+})
+
+test_that("`!unset` of a param that only has a default, and `params: !unset`: no untyped row; tfl_check_spec() runs", {
+  st <- withr::local_tempdir("chainunset")
+  write_study_yml(st, c("study_id: CH-3"))
+  to <- file.path(st, "spec", "series", "tflspec_chain")
+  dir.create(file.path(to, "templates"), recursive = TRUE)
+  src <- file.path(ch_dir(), "tflspec_chain")
+  file.copy(file.path(src, "series.yml"), to)
+  file.copy(list.files(file.path(src, "templates"), full.names = TRUE), file.path(to, "templates"))
+  writeLines(c("name: untyped", "extends: base", "params:", "  newp: {default: 3}"),
+             file.path(to, "templates", "untyped.yml"))
+  writeLines(c("name: gone", "extends: untyped", "params:", "  newp: !unset"),
+             file.path(to, "templates", "gone.yml"))
+  writeLines(c("name: allgone", "extends: untyped", "params: !unset"),
+             file.path(to, "templates", "allgone.yml"))
+  dir.create(file.path(st, "spec", "outputs"))
+  writeLines(c("id: T-G", "kind: table", "label: Gone",
+               "template:", "  name: tflspec_chain/gone", "  by: TRT01A"),
+             file.path(st, "spec", "outputs", "T-G.yml"))
+  s <- tfl_read_study_spec(st)
+  g <- tflspec:::.tpl_def("tflspec_chain/gone", s$dir)
+  expect_identical(attr(g, "untyped"), character())
+  expect_identical(nrow(tflspec:::.tpl_chain_check_rows(
+    tfl_read_output(file.path(st, "spec", "outputs", "T-G.yml")), s, "T-G")), 0L)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(st, adam = FALSE)))
+  expect_false(any(grepl("params: newp", p$item, fixed = TRUE)))
+  # `params: !unset`: no param, no default's definition, none untyped
+  a <- tflspec:::.tpl_def("tflspec_chain/allgone", s$dir)
+  expect_null(a$params)
+  expect_identical(unname(attr(a, "from")$params), character())
+  expect_identical(unname(attr(a, "from")$defaults), character())
+  expect_identical(attr(a, "untyped"), character())
+  # a template check that stops is an error row of its report, not tfl_check_spec()'s stop
+  testthat::local_mocked_bindings(.tpl_chain_check_rows = function(...) stop("boom"))
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(st, adam = FALSE)))
+  b <- p[grepl("boom", p$message, fixed = TRUE), , drop = FALSE]
+  expect_identical(nrow(b), 1L)
+  expect_identical(b$level, "error")
+  expect_identical(b$output_id, "T-G")
+})

@@ -179,3 +179,45 @@ test_that("`style:` in a definition is an old form: a definition extends its sty
   expect_s3_class(e, "tflspec_spec_keys")
   expect_match(conditionMessage(e), "write `extends: <its style>`", fixed = TRUE)
 })
+
+test_that("cards: two of one `id:` in a definition stop; an `!unset` names the card's function too", {
+  local_kd_copy(list(
+    dup = c("name: dup", "extends: base", "content:",
+            "  - plan_sort: {keys: [a]}", "    id: s",
+            "  - plan_hide: {cols: [x]}", "    id: s"),
+    srt = c("name: srt", "extends: base", "content:", "  - plan_sort: {keys: [a]}", "    id: s"),
+    wrongfn = c("name: wrongfn", "extends: srt", "content:", "  - plan_hide: !unset", "    id: s"),
+    qual = c("name: qual", "extends: srt", "content:", "  - tflspec::plan_sort: !unset", "    id: s")))
+  expect_error(tflspec:::.tpl_def("tflspec_chain/dup"), "template dup: content: two cards have id s",
+               fixed = TRUE)
+  expect_error(tflspec:::.tpl_def("tflspec_chain/wrongfn"),
+               "`- plan_hide: !unset` names id s, and the card of that id above is a plan_sort", fixed = TRUE)
+  # (`pkg::` is the same function)
+  expect_identical(kd_fns(tflspec:::.tpl_def("tflspec_chain/qual")$content), "table_plan")
+})
+
+test_that("a creator written `pkg::fn` is the creator: merged by argument, first", {
+  local_kd_copy(list(
+    qcr = c("name: qcr", "extends: base", "content:",
+            "  - plan_sort: {keys: [a]}",
+            "  - tflspec::table_plan: {label: {label: X}}")))
+  d <- tflspec:::.tpl_def("tflspec_chain/qcr")
+  expect_identical(kd_fns(d$content), c("tflspec::table_plan", "plan_sort"))
+  tp <- d$content[[1L]][["tflspec::table_plan"]]
+  expect_identical(tp$cols, "{by}")
+  expect_identical(tp$label$label, "X")
+  expect_identical(attr(d, "from")$content, c("qcr", "qcr"))
+})
+
+test_that("a card a later definition removes binds no kind", {
+  local_kd_copy(list(
+    k1 = c("name: k1", "content:", "  - plan_listing: {type: multiline}",
+           "  - plan_sort: {keys: [a]}", "    id: s"),
+    k2 = c("name: k2", "extends: k1", "content:", "  - plan_sort: !unset", "    id: s")))
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/k1"), "kinds"), character())
+  d <- tflspec:::.tpl_def("tflspec_chain/k2")
+  expect_identical(attr(d, "kinds"), "listing")
+  ki <- attr(d, "kind_items")
+  expect_identical(ki$definition, "k1")
+  expect_identical(ki$item, "content: plan_listing")
+})
