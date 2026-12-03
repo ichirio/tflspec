@@ -58,6 +58,8 @@
 #'   key stops.  The old `population` argument stops: write
 #'   `common = list(population = )`.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
+#' @param tokens The report's own tokens (its `tokens:`): a named list,
+#'   `NAME = text`, empty for none.
 #' @param extends The files layered under this one, nearest first
 #'   (`"defaults"`, `"patterns/<name>"`); `"none"` for none; or a list by
 #'   step (`data`, `analysis`, `content`, `page`), each such a value
