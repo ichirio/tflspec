@@ -41,8 +41,8 @@ test_that("YAML <-> sheets: plan_listing()'s align and record are the listings r
   expect_identical(ls$record[ls$output_id %in% "L-1"], "FALSE")
   expect_true(is.na(ls$content_more[ls$output_id %in% "L-1"]))
   to <- withr::local_tempdir()
-  suppressMessages(tfl_yaml_from_sheets(sh, to))
   copy_series_templates(to, series = "tflspec_v1")
+  suppressMessages(tfl_yaml_from_sheets(sh, to))
   f <- list.files(to, "^L-1[.]yml$", recursive = TRUE, full.names = TRUE)
   pl <- Filter(function(it) identical(it$fn, "plan_listing"), tfl_read_output(f[1L])$content)[[1L]]
   expect_identical(pl$args$align, "right")

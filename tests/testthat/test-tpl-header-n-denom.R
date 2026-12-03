@@ -101,8 +101,8 @@ hnd_study <- function(d) {
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(adlb, file.path(d, "adam", "adlb.xpt"))
   invisible(utils::capture.output(tfl_ai_study_init(d, adam = "adam", study_id = "FIC-1")))
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  # (the sample-01 copy of the series: its page and cards)
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
 
@@ -114,7 +114,7 @@ hnd_run <- function(d, id, tpl = character(), data = character(), rtf = FALSE) {
                "template:", "  name: tflspec_v1/tflspec_shift", "  by: [TRT01A]",
                "  post_total: true", tpl,
                "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data), f)
-  invisible(copy_series_templates(d))
+  invisible(copy_series_templates(d, series = "tflspec_v1"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)

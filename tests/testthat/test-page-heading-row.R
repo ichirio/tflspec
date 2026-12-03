@@ -235,6 +235,7 @@ test_that("the mark goes through the sheets and back, and the workbook", {
   expect_identical(tt$left[tt$output_id == "T-SH" & tt$line == "3"], "{PAGE_HEADING}")
   expect_identical(tt$right[tt$output_id == "T-PC" & tt$line == "3"], "{PAGE_HEADING}")
   d2 <- withr::local_tempdir()
+  copy_series_templates(d2, series = "tflspec_v1")
   tfl_yaml_from_sheets(sh, d2)
   back <- tfl_read_outputs(d2)
   expect_identical(back[["T-SH"]]$page$titles, hd_shell())

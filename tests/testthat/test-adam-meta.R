@@ -83,7 +83,8 @@ test_that("codelists: the study's lists by name, not a layer's", {
   expect_identical(unique(attr(cl, "problems")$level), "warning")
   attr(cl, "problems") <- NULL
   expect_identical(cl, list(SEX = c(F = "Female", M = "Male"), TOXGR = c("0", "1", "2")))
-  expect_identical(st$defaults$codelists, list())
+  # (no layer of the study holds lists: none reaches a report but by name)
+  expect_null(st$defaults$codelists)
 })
 
 test_that("a define read and adam_meta: written are the same tables", {
@@ -133,7 +134,8 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: F, order: 1}",
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  writeLines(c("id: T-AM", "kind: table", "common: {population: SAF}", "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
+  writeLines(c("id: T-AM", "kind: table", "template: {name: tflspec_v1/standard_table}",
+               "common: {population: SAF}", "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AM.yml"))
@@ -233,7 +235,8 @@ test_that("a listing's own read and tflspec's own reads put the same levels on",
 test_that("a data whose filter keeps one level of an adam_meta column has that level only", {
   skip_on_cran()
   d <- amt_run_study()
-  writeLines(c("id: T-AN", "kind: table", "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
+  writeLines(c("id: T-AN", "kind: table", "template: {name: tflspec_v1/standard_table}",
+               "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      data: adsl_f", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),

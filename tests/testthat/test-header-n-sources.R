@@ -23,7 +23,7 @@ hn_study <- function() {
                        file.path(d, "adam", paste0(x, ".xpt")))
     }
     tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
-    copy_series_templates(d, series = "tflspec_v1")
+    copy_init_series(d)
     hn_env$dir <- d
   }
   hn_env$dir

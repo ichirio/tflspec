@@ -25,6 +25,7 @@ ts_dir <- function(outs) {
   # (the built-in header says {COMPANY}, {STATUS}, {STUDY_ID}: a token with no value stops)
   write_study_yml(d, c("study_id: TS-1", "tokens: {COMPANY: Acme, STATUS: DRAFT}"))
   for (o in outs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
@@ -240,76 +241,45 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_identical(tfl_report_set(d2), "ENR")
   expect_identical(tfl_set_report_set(d2, "ENR"), d2)
   expect_null(tfl_set_report_set(d2, NA)$template$args$population)
-  # (in the part that gives it)
-  d3 <- d
-  d3$template$analysis <- list(population = "SAF")
-  expect_identical(tfl_set_report_set(d3, "ENR")$template$analysis$population, "ENR")
   # (km: its set is the argument `population`)
   k <- tfl_output("F-K", "figure", template = c(list(name = "km"), km_survival_args(by = "TRT01A")))
   k2 <- tfl_set_report_set(k, "SAF")
   expect_identical(k2$template$args$population, "SAF")
 })
 
-test_that("a template argument is read and written where it sits: args:, a part, a step section (one rule)", {
+test_that("a template argument is read and written where it sits: flat in `template:` (one rule)", {
   nm <- "tflspec_v1/tflspec_summary"
-  # the two forms of a template file's report: flat `args:` and by step
-  # (tflplanner's Add writes by step: `data:`, `analysis:`)
+  # (the arguments are flat in `template:`, the one form: no step sections)
   flat <- tfl_output("T-F", "table", template = list(name = nm, population = "ENR", by = "TRT01A"))
-  step <- tfl_output("T-B", "table", template = list(name = nm, population = "ENR",
-                                                     by = "TRT01A"))
-  for (o in list(flat, step)) {
-    expect_identical(.tpl_spec_of(o)$args[c("population", "by")], list(population = "ENR", by = "TRT01A"))
-    expect_identical(tfl_report_set(o), "ENR")
-    expect_identical(.tpl_set_given(o), "ENR")
-  }
+  expect_identical(.tpl_spec_of(flat)$args[c("population", "by")], list(population = "ENR", by = "TRT01A"))
+  expect_identical(tfl_report_set(flat), "ENR")
+  expect_identical(.tpl_set_given(flat), "ENR")
   # the writer: where it sits, never a second copy
   f2 <- tfl_set_report_set(flat, "FAS")
   expect_identical(f2$template$args$population, "FAS")
-  expect_null(f2$template$data)
-  s2 <- tfl_set_report_set(step, "FAS")
-  expect_identical(s2$template$data$population, "FAS")
-  expect_null(s2$template$args)
-  expect_identical(s2$template$analysis, list(by = "TRT01A"))
-  expect_identical(tfl_report_set(s2), "FAS")
-  expect_identical(tfl_set_report_set(s2, "FAS"), s2)
-  # (NA takes it away: an emptied section goes, the template's default is the set)
-  s3 <- tfl_set_report_set(step, NA)
-  expect_null(s3$template$data)
-  expect_identical(tfl_report_set(s3), "SAF")
-  # a report by step that does not give it: the section of its step (data);
-  # one with no argument yet: by step too (the canon's form); a flat one: args:
-  s4 <- tfl_set_report_set(s3, "ENR")
-  expect_identical(s4$template$data, list(population = "ENR"))
-  expect_null(s4$template$args)
+  expect_identical(f2$template$args$by, "TRT01A")
+  expect_identical(tfl_report_set(f2), "FAS")
+  expect_identical(tfl_set_report_set(f2, "FAS"), f2)
+  # (NA takes it away: the template's default is the set)
+  f3 <- tfl_set_report_set(flat, NA)
+  expect_null(f3$template$args$population)
+  expect_identical(tfl_report_set(f3), "SAF")
+  # one with no argument yet: the new argument goes in the same list
   n <- tfl_set_report_set(tfl_output("T-N", "table", template = list(name = nm)), "ENR")
-  expect_identical(n$template$data, list(population = "ENR"))
-  f3 <- tfl_set_report_set(tfl_set_report_set(flat, NA), "ENR")
-  expect_identical(f3$template$args$population, "ENR")
-  expect_null(f3$template$data)
-  # an argument written directly under `template:` (a template file's) stays there
-  bare <- tfl_output("T-R", "table", template = list(name = nm, population = "ENR", by = "TRT01A"))
-  expect_identical(tfl_report_set(bare), "ENR")
-  b2 <- tfl_set_report_set(bare, "FAS")
-  expect_identical(b2$template$population, "FAS")
-  expect_null(b2$template$data)
-  expect_null(b2$template$args)
-  # given twice (two sections): stops, as resolving it does
-  two <- tfl_output("T-2", "table", template = list(name = nm, population = "SAF",
-                                                    population = "ENR"))
-  expect_error(.tpl_spec_of(two), "'population' is given twice")
-  # a registered template: `args:` and its parts, as before
+  expect_identical(n$template$args, list(population = "ENR"))
+  expect_identical(tfl_set_report_set(f3, "ENR")$template$args$population, "ENR")
+  # a registered template: the same list
   dm <- tfl_output("T-D", "table", template = list(name = "demog", by = "TRT01A",
                                                    population = "ENR"))
   expect_identical(tfl_report_set(dm), "ENR")
   dm2 <- tfl_set_report_set(dm, "FAS")
-  expect_identical(dm2$template$analysis$population, "FAS")
-  expect_null(dm2$template$args$population)
-  # the reader of a YAML file reads the same (the step sections kept)
+  expect_identical(dm2$template$args$population, "FAS")
+  # the reader of a YAML file reads the same
   f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_output(step, f)
+  tfl_write_output(flat, f)
   expect_identical(tfl_report_set(tfl_read_output(f)), "ENR")
   # the resolver reads the same rule (.tr_given())
-  given <- .tr_given(step$template, c("population", "by"), nm, "t")
+  given <- .tr_given(flat$template, c("population", "by"), nm, "t")
   expect_identical(given[c("population", "by")], list(population = "ENR", by = "TRT01A"))
 })
 
@@ -342,8 +312,8 @@ test_that("sheets and back: a table keeps its set on its rows, a template table 
   expect_identical(pl$population[match(c("T-A", "T-B", "T-C", "T-D", "T-E"), pl$output_id)],
                    c("SAF", "ENR", "PKS", "ENR", "SAF"))
   to <- file.path(dir, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   for (id in c("T-A", "T-B", "T-C")) {
     expect_null(back[[id]]$common$population, info = id)
@@ -371,8 +341,8 @@ test_that("sheets and back: the TOC line carries the report's set by one rule, a
   copy_series_templates(dir, series = "tflspec_v1")
   b <- suppressWarnings(tfl_sheets_from_yaml(dir))
   to <- file.path(dir, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   toc <- yaml::read_yaml(file.path(to, "spec", "toc.yml"))$outputs
   pops <- vapply(toc, function(e) as.character(e$population %||% NA_character_), "")
   names(pops) <- vapply(toc, function(e) as.character(e$id), "")
@@ -395,16 +365,16 @@ test_that("the sheets' planner set a table's rows do not carry: on rows of no se
   b <- suppressWarnings(tfl_sheets_from_yaml(dir))
   b$planner$population[b$planner$output_id == "T-N"] <- "SAF"
   to <- file.path(dir, "back")
-  r <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  r <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_output(file.path(to, "spec", "outputs", "T-N.yml"))
   expect_identical(back$ard$analysis_data[[1L]]$population, "SAF")
   expect_null(back$common$population)
   # another set on its rows: the rows' kept, the planner's said
   b$ard$analysis_data$population_id[b$ard$analysis_data$output_id == "T-N"] <- "ENR"
   to2 <- file.path(dir, "back2")
-  r2 <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to2)))
   copy_series_templates(to2, series = "tflspec_v1")
+  r2 <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to2)))
   back2 <- tfl_read_output(file.path(to2, "spec", "outputs", "T-N.yml"))
   expect_identical(back2$ard$analysis_data[[1L]]$population, "ENR")
   nc <- r2$not_converted
@@ -421,7 +391,8 @@ test_that("tfl_template_to_spec(): the code SPEC's subjects row has the set, no 
     tfl_output("T-D", "table", common = list(population = "ENR"), template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")))) {
     b <- tfl_template_to_spec(o, st)
     expect_null(b$common$population)
-    expect_null(b$template)
+    # (B names the style A folds on, canon 11-10 :394)
+    expect_identical(b$template, list(name = "tflspec_v1/standard_table"))
     expect_identical(tfl_report_set(b), "ENR")
   }
 })
@@ -488,8 +459,8 @@ test_that("the sheets add no set to a table whose data names none: the TOC's lin
   expect_true(any(grepl("T-N: the TOC's analysis set SAF is not kept", w, fixed = TRUE)))
   expect_true(all(is.na(b$planner$population[b$planner$output_id == "T-N"])))
   to <- file.path(dir, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_output(file.path(to, "spec", "outputs", "T-N.yml"))
   expect_null(back$ard$analysis_data[[1L]]$population)
   expect_null(back$common$population)
@@ -504,7 +475,7 @@ test_that("a report of its own rows set to another set has one set, not two (#99
   # template and no data map, its subjects row of SAF and its toc line SAF)
   saf <- list(id = "adsl_saf", from = "ADSL", population = "SAF")
   an <- list(list(id = "AGE", method = "continuous", data = "adsl_saf", variables = list("AGE")))
-  o <- tfl_output("T-14-1-1", "table", content = ts_content, ard = list(analysis_data = list(saf), analyses = an))
+  o <- spec_output("table", "T-14-1-1", content = ts_content, ard = list(analysis_data = list(saf), analyses = an))
   expect_identical(tfl_report_set(o), "SAF")
   # the set written: the subjects row's set is replaced, no second row
   w <- tfl_set_report_set(o, "ITT")
@@ -529,7 +500,7 @@ test_that("a report of its own rows set to another set has one set, not two (#99
   expect_false(any(.check_static_rows(w2, "T-14-1-1")$item == "data$population"))
   expect_identical(tfl_set_report_set(w2, "ITT"), w2)
   # (the same in a flat `data:` of rows)
-  f <- tfl_output("T-14-1-1", "table", content = ts_content)
+  f <- spec_output("table", "T-14-1-1", content = ts_content)
   f$data <- list(saf, list(id = "adsl_itt", from = "ADSL", population = "ITT"),
                  list(id = "adae_sub", from = "ADAE", subjects_in = "adsl_itt"))
   f2 <- tfl_set_report_set(f, "ITT")

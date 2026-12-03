@@ -16,10 +16,12 @@ su_sheets <- function() {
 }
 
 # the study: the page of its copy's `standard` style, its tokens study.yml's
+# (its study_id is the token STUDY_ID, canon 12-01 :521)
 su_study <- function(page = su_page(), tokens = su_tokens, env = parent.frame()) {
-  series_study(page, tokens, settings = list(program_dir = "programs/tfl"), env = env)
+  series_study(page, tokens, settings = list(program_dir = "programs/tfl"), env = env,
+               study_id = "ABC-123")
 }
-su_tokens <- list(COMPANY = "Sample Pharma", STUDY_ID = "ABC-123", GONE = tfl_unset())
+su_tokens <- list(COMPANY = "Sample Pharma", GONE = tfl_unset())
 
 su_page <- function() {
   list(
@@ -52,14 +54,16 @@ test_that("a study's setup code from its configuration is what its sheets write:
   expect_match(txt, "footer_standard <- rtf_footer(", fixed = TRUE)
 })
 
-test_that("a configuration that says nothing of the page has no setup code", {
-  expect_identical(tfl_report_setup_code(su_study(list(), list())), character())
+test_that("a configuration that says nothing of the page has no setup code but the study's tokens", {
+  # (the study's fields are its tokens, canon 12-01 :521)
+  tok <- "options(rtfreporter.tokens = list(STUDY_ID = \"ABC-123\"))"
+  expect_identical(tfl_report_setup_code(su_study(list(), list())), tok)
   pg <- su_page()
   pg$header <- tfl_unset()
   pg$footer <- NULL
   pg$rtf_document <- NULL
   code <- tfl_report_setup_code(su_study(pg, list()))
-  expect_identical(code, "options(rtfreporter.font_size_half_points = 16)")
+  expect_identical(setdiff(code, tok), "options(rtfreporter.font_size_half_points = 16)")
 })
 
 test_that("a report's program after the setup refers to the setup's names", {

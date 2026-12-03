@@ -150,6 +150,7 @@ test_that("a records table with a part goes to the workbook and back: content_mo
   expect_match(more, paste0(sp_fn, ":"), fixed = TRUE)
   expect_identical(sh$planner$datasets[sh$planner$output_id %in% "T-PK"], "ADPC")
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T-PK[.]yml$", recursive = TRUE, full.names = TRUE)
   b <- tfl_read_output(f[1L])

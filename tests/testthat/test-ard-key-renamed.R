@@ -62,6 +62,7 @@ test_that("the sheets and the workbook write `analysis:`", {
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   b <- suppressMessages(tfl_sheets_from_yaml(src))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(b, to))))
   f1 <- list.files(to, "^T-14-1-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_length(f1, 1L)

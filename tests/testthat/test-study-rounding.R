@@ -279,8 +279,8 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   y <- yaml::read_yaml(file.path(d, "options.yml"))
   expect_identical(y$rounding, "sas")
   expect_identical(y$tokens, list(COMPANY = "Sample Pharma"))
-  tfl_write_study_part(st, "defaults")
-  expect_null(yaml::read_yaml(file.path(d, "defaults.yml"))$force)
+  # (defaults.yml is no builder's: its writer stops)
+  expect_error(tfl_write_study_part(st, "defaults"), "no builder writes here", fixed = TRUE)
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(d)), "sas")
   # (none: the rounding is gone, the tokens are kept)
   st <- tfl_study_rounding(st, NULL)
@@ -302,15 +302,14 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   # company's tokens are kept in study.yml)
   sh0 <- sh
   sh0$study_options <- NULL
+  copy_series_templates(to, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh0, to)))
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
   expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
-  y <- yaml::read_yaml(file.path(to, "spec", "defaults.yml"))
-  expect_null(y$force)
+  # (the study's default cards, its copy's standard_table: no rounding card)
+  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "standard_table.yml"))
   expect_false(any(grepl("rounding", unlist(y$content), fixed = TRUE)))
-  expect_false(any(vapply(y$content, function(it) identical(names(it), "plan_digits") &&
-                            !is.null(it$plan_digits$rounding), NA)))
   # tfl_yaml_from_sheets() over a folder that has options.yml: only `rounding:`
   # is set, the file's `tokens:` stay
   writeLines(c("rounding: sas", "tokens:", "  COMPANY: Sample Pharma"), file.path(to, "spec", "options.yml"))
@@ -322,6 +321,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   expect_identical(sh$study_options$tokens, list(COMPANY = "Sample Pharma"))
   to2 <- tempfile("sr-yaml2")
   on.exit(unlink(to2, recursive = TRUE), add = TRUE)
+  copy_series_templates(to2, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to2)))
   expect_null(yaml::read_yaml(file.path(to2, "study.yml"))$tokens$COMPANY)
   # (and a token options.yml holds with the same text is not copied into

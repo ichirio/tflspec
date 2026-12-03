@@ -100,6 +100,7 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
   expect_identical(ls$data[ls$output_id == "L-1"], "adae_ser")
   expect_identical(ls$population_id[ls$output_id == "L-2"], "SAF")
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   expect_identical(back[["L-1"]]$data$data, "adae_ser")

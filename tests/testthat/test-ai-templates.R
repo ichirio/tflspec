@@ -378,7 +378,7 @@ test_that("a listing drafted from the listing template is built (RTF)", {
 
 # shift's `levels` and `worst` against the data's values (#636)
 aitpl_shift_answer <- function(template = "shift", args = "levels: [Low, Normal, High]", codelists = FALSE,
-                                cl_vars = c("ANRIND", "BNRIND"), cl_missing = FALSE, extends = "none") {
+                                cl_vars = c("ANRIND", "BNRIND"), cl_missing = FALSE) {
   cl <- c("    codelists:",
           paste0("      ", cl_vars,
                  ": [{value: LOW, label: Low}, {value: NORMAL, label: Normal}, {value: HIGH, label: High}",
@@ -391,11 +391,9 @@ aitpl_shift_answer <- function(template = "shift", args = "levels: [Low, Normal,
     "    label: Shift table",
     "    common: {population: SAF}",
     if (codelists) cl,
-    paste0("    extends: ", extends),
     "    template:",
     sprintf("      name: %s", template),
-    "      args:",
-    paste0("        ", args),
+    paste0("      ", args),
     "assumptions: []"), "table")
 }
 aitpl_shift_check <- function(..., datasets = TRUE, study_dir = NULL) {
@@ -491,8 +489,10 @@ aitpl_layer_study <- function(defaults = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, "study_id: CL-1")
-  writeLines(c("content: {defaults: []}", if (length(defaults)) c("codelists:", paste0("  ", defaults))),
-             file.path(d, "spec", "defaults.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
+  if (length(defaults)) {
+    writeLines(c("codelists:", paste0("  ", defaults)), file.path(d, "spec", "defaults.yml"))
+  }
   d
 }
 aitpl_layer_lists <- paste0(c("ANRIND", "BNRIND"),
@@ -502,14 +502,12 @@ test_that("shift: `levels` are covered by the draft's own code lists, not the st
   skip_on_cran()
   # the study's own lists (defaults.yml codelists:) are no layer's: not the draft's
   d <- aitpl_layer_study(defaults = aitpl_layer_lists)
-  for (ext in c("defaults", "none")) {
-    p <- aitpl_shift_check(extends = ext, study_dir = d)
-    expect_identical(p$severity, "error", info = ext)
-  }
-  # the draft's own lists: covered, whatever it extends
-  expect_identical(nrow(aitpl_shift_check(codelists = TRUE, extends = "defaults", study_dir = d)), 0L)
+  p <- aitpl_shift_check(study_dir = d)
+  expect_identical(p$severity, "error")
+  # the draft's own lists: covered
+  expect_identical(nrow(aitpl_shift_check(codelists = TRUE, study_dir = d)), 0L)
   # one column's own list only: the error of the other column
-  p <- aitpl_shift_check(codelists = TRUE, cl_vars = "ANRIND", extends = "defaults", study_dir = d)
+  p <- aitpl_shift_check(codelists = TRUE, cl_vars = "ANRIND", study_dir = d)
   expect_identical(p$severity, "error")
   expect_match(p$problem, "both ANRIND and BNRIND", fixed = TRUE)
 })
@@ -522,13 +520,12 @@ test_that("shift: a study that cannot be read does not stop the check of the dra
   # (read when the context was made; not readable when the answer is checked)
   writeLines("codelists: [", file.path(d, "spec", "defaults.yml"))
   expect_error(tfl_read_study_spec(d))
-  chk <- function(extends, codelists = FALSE) {
-    p <- tfl_ai_check(aitpl_shift_answer(extends = extends, codelists = codelists), ctx)
+  chk <- function(codelists = FALSE) {
+    p <- tfl_ai_check(aitpl_shift_answer(codelists = codelists), ctx)
     p[grepl("template args (levels|worst)", p$where), , drop = FALSE]
   }
-  expect_identical(chk("defaults")$severity, "error")
-  expect_identical(chk("none")$severity, "error")
-  expect_identical(nrow(chk("defaults", codelists = TRUE)), 0L)
+  expect_identical(chk()$severity, "error")
+  expect_identical(nrow(chk(codelists = TRUE)), 0L)
 })
 
 test_that("templates.md never cuts a default, and lists km's look as its parameters", {

@@ -155,8 +155,8 @@ test_that("a listing's analysis set: its own, else the report's -- the sheets an
   expect_false(identical(pl$population[match("L-3", pl$output_id)], "SAF"))
   # back to YAML: the set is on the data, not in `common` (canon 11-15)
   to <- file.path(d, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   expect_identical(back[["L-1"]]$data$population, "SAF")
   expect_null(back[["L-1"]]$common$population)
@@ -272,8 +272,8 @@ test_that("a figure's set on its data and on its subjects row: the sheets write 
   # the ARD program reads the row's set: the sheets' row has it
   expect_identical(b$ard$analysis_data$population_id[b$ard$analysis_data$data_id == "adsl_saf"], "SAF")
   to <- file.path(d, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)[["F-1"]]
   # (the review of 2026-11-26, M1) back in YAML the set is the data's alone,
   # as a table's is `common`'s: the subjects row takes it from there
@@ -299,8 +299,8 @@ test_that("a report with only a population text has no analysis set (no `$` part
   expect_true(is.na(b$listing$listings$population_id[b$listing$listings$output_id == "L-1"]))
   expect_false(identical(b$planner$population[match("L-1", b$planner$output_id)], "All subjects"))
   to <- file.path(d, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_null(back$data[["population"]])
   expect_identical(back$common$population_label, "All subjects")
@@ -345,8 +345,8 @@ a2_back <- function(d) {
   copy_series_templates(d, series = "tflspec_v1")
   b <- suppressWarnings(tfl_sheets_from_yaml(d))
   to <- file.path(d, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   list(sheets = b, back = tfl_read_outputs(to))
 }
 
@@ -604,8 +604,8 @@ test_that("a TOC set the report does not name: the sheets keep the data as it is
   expect_true(is.na(pl$population[match("L-1", pl$output_id)]))
   expect_identical(pl$population[match("F-4", pl$output_id)], "SAF")
   to <- file.path(d, "back")
-  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   copy_series_templates(to, series = "tflspec_v1")
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   # nothing added to the listing's data: it reads all subjects, as written
   expect_null(back[["L-1"]]$data[["population"]])

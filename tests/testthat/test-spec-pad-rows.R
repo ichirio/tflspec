@@ -64,6 +64,7 @@ test_that("a line's height goes through the sheets and back, and the AI check ta
   expect_identical(as.character(ti$row_height_twips[ti$line == "1"]), "360")
   # back to YAML: the line keeps it
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
   f <- list.files(out, "^T-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$page$titles$`1`$row_height_twips, 360L)

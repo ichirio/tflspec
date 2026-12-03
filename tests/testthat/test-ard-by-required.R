@@ -38,6 +38,7 @@ test_that("by: [] says no columns; with the by, the program is written", {
   expect_false(any(grepl("by = ", code, fixed = TRUE)))
   # back to YAML: by: [] again
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$ard$analyses[[1L]]$by, list())

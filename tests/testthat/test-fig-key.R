@@ -83,6 +83,7 @@ test_that("the key goes through YAML and the sheets, and writes the same call as
     expect_equal(sh$figures[[spec$id]]$figure, spec$figure, info = k)
     out <- file.path(tempdir(), paste0("fig-key-out-", k))
     unlink(out, recursive = TRUE)
+    copy_series_templates(out, series = "tflspec_v1")
     suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
     g <- list.files(out, paste0("^", spec$id, "[.]yml$"), recursive = TRUE, full.names = TRUE)
     expect_length(g, 1L)

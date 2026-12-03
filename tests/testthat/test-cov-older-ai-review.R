@@ -15,6 +15,9 @@ cov_airv_base <- function() {
     kit <- suppressMessages(tflspec_ai_manual(file.path(d, "kit")))
     st <- file.path(d, "study")
     tfl_ai_unpack(kit[basename(kit) == "06_example_spec.md"], st)
+    # (the study's copy of its series, tflplanner's work before the answer;
+    # the answer's styles kept)
+    copy_series_templates(st, series = "tflspec_v1")
     b <- suppressMessages(tfl_sheets_from_yaml(st, templates = "expand"))
     tfl_write_specs(f, ard = tfl_ard_spec(b$ard), table = tfl_table_spec(b$table),
                     report = tfl_table_spec(b$table), listing = tfl_listing_spec(b$listing))

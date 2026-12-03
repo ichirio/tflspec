@@ -205,7 +205,7 @@ po_study <- function(xs = c("adsl", "adae")) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   d
 }
 

@@ -53,6 +53,7 @@ test_that("the sheets: the page sheet's text columns are rtf_style's, an old SPE
   expect_identical(as.character(pg$font_size_half_points), "16")
   expect_match(pg$page_more, "rtf_style", fixed = TRUE)
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
   f <- list.files(out, "^T-1[.]yml$", recursive = TRUE, full.names = TRUE)
   back <- tfl_read_output(f[1L])$page

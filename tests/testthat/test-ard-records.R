@@ -112,6 +112,7 @@ test_that("YAML: data.yml records: and a report's records: id; the any row in it
   nz <- Filter(function(it) identical(it$fn, "normalize_ard"), res$content)[[1L]]
   expect_identical(nz$args$overall, "Any SAE")
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$records, sh$ard$records)
