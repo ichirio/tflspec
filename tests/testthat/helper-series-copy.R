@@ -82,7 +82,7 @@ set_series_values <- function(study_dir, series, values) {
   for (k in names(values)) cur[k] <- list(values[[k]])
   cur <- cur[!vapply(cur, is.null, NA)]
   block <- if (length(cur)) c("values:", paste0("  ", strsplit(
-    sub("\n$", "", yaml::as.yaml(cur, handlers = list(logical = yaml::verbatim_logical))), "\n")[[1L]])) else "values: {}"
+    sub("\n$", "", yaml::as.yaml(cur, handlers = list(logical = function(x) structure(tolower(as.character(x)), class = "verbatim")))), "\n")[[1L]])) else "values: {}"
   writeLines(c(lines[seq_len(at - 1L)], block, if (end < length(lines)) lines[(end + 1L):length(lines)]),
              f, useBytes = TRUE)
   invisible(f)
