@@ -78,6 +78,9 @@
 .report_fold <- function(output, study, provenance = FALSE, tokens = NULL, who = ".report_fold()") {
   if (!inherits(output, "tfl_output")) stop(who, ": `output` is a tfl_output.", call. = FALSE)
   if (!inherits(study, "tfl_study_spec")) stop(who, ": `study` is a tfl_study_spec.", call. = FALSE)
+  # (a report the fold gave: as it is -- its chain is folded into it, and
+  # its template's name is gone)
+  if (isTRUE(attr(output, "resolved")) && is.null(output$template)) return(output)
   output <- .tokens_report_layer(output, tokens, who)
   output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id, who)
   ts <- .tpl_spec_of(output)

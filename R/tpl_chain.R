@@ -149,9 +149,10 @@
 }
 
 # The keys a style definition holds (plan 12.2: standard, standard_table,
-# small_listing ...): a page, a figure's style, its name and the one it
-# extends
-.tpl_style_keys <- c("name", "label", "extends", "page", "figure_style")
+# small_listing ...): a page, its cards (a study's copy of standard_table
+# holds the study's, plan 23 P4), a figure's style, its name and the one
+# it extends -- no params, data or analysis rows (a layout's)
+.tpl_style_keys <- c("name", "label", "extends", "page", "content", "figure_style")
 
 # Does a definition as read (`y`) hold a style's keys only?
 .tpl_is_style_def <- function(y) is.list(y) && all(names(y) %in% .tpl_style_keys)

@@ -14,6 +14,12 @@ tsr_study <- function(root) {
   # (pk_conc's concentrations: helper-pk.R)
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "TSR-1")
+  # (its copy of the series: the page and the cards tfl_ai_study_init()
+  # wrote in spec/defaults.yml before they moved to the series, plan 23 P4;
+  # until the AI's study init copies a series, plan 22.5)
+  root <- tflspec:::.study_series_root(d)
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  file.copy(test_path("fixtures", "ai-init", "series", "tflspec_v1"), root, recursive = TRUE)
   d
 }
 

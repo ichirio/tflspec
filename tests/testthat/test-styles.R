@@ -135,26 +135,19 @@ test_that("a set's content reaches a listing by an allow-list (a listing's own v
   expect_identical(tflspec:::.content_for_kind(items, "table"), items)
 })
 
-test_that("tfl_styles() lists the series' styles and the study's, and marks the default", {
+test_that("tfl_styles() lists the style definitions of the study's series (P9)", {
   s <- st_study()
   ts <- tfl_styles(s)
-  expect_true(all(c("name", "source", "default", "page_keys", "content_verbs") %in% names(ts)))
-  # (plan 21: the styles are definitions of the series, tflspec_v1's by default)
+  expect_identical(names(ts), c("name", "series", "extends", "page_keys"))
+  # (plan 21: the styles are definitions of the series; the study's copy of
+  # tflspec_v1, its standard_table holding the study's cards, P4)
   expect_identical(ts$name, c("small_listing", "small_table", "standard", "standard_figure",
                               "standard_listing", "standard_table"))
-  expect_true(all(ts$source == "series"))
+  expect_true(all(ts$series == "tflspec_v1"))
+  expect_identical(ts$extends[ts$name == "standard"], NA_character_)
+  expect_identical(ts$extends[ts$name == "small_table"], "standard_table")
   expect_true(all(c("rtf_page", "rtf_style", "header", "footer") %in%
                     strsplit(ts$page_keys[ts$name == "small_table"], ", ")[[1L]]))
-  # (a series' style holds the page only)
-  expect_identical(ts$content_verbs[ts$name == "small_table"], "")
-  expect_identical(ts$name[ts$default], "standard")
-  # the study's own set is listed with source "study"; the default pick
-  # (settings.style) is marked; a path is read
-  s$styles <- list(acme = st_compact())
-  s$study$settings <- list(style = "acme")
-  ts2 <- tfl_styles(s)
-  expect_identical(ts2$source[ts2$name == "acme"], "study")
-  expect_identical(ts2$name[ts2$default], "acme")
   expect_identical(tfl_styles(system.file("extdata", "spec-yaml", package = "tflspec")), ts)
   expect_error(tfl_styles(1L), "tfl_study_spec")
 })

@@ -207,7 +207,8 @@ tfl_read_study_spec <- function(dir) {
   if (dir.exists(file.path(dir, "spec"))) file.path(dir, "spec") else dir
 }
 
-# the defaults file as a layer: content items marked `from`, the
+# a set's parts as a layer (a registry template's own style set,
+# .tpl_own_style()): content items marked `from`, the
 # rest (data, page) as plain lists with calls resolved.  A layer has no code
 # lists (`codelists` is always empty): the study's are study$codelists, by
 # name, and a report's are its own.

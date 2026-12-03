@@ -390,9 +390,11 @@ print.tfl_ai_adam <- function(x, ...) {
 #' `spec/data.yml` (each ADaM file as a dataset, and an analysis set for
 #' each population flag of ADSL -- `SAFFL`, `FASFL`, `ITTFL`, `PPROTFL` ...
 #' -- as `<flag> == "Y"`), `spec/options.yml` (the study's rounding, `sas`,
-#' which every report uses) and `spec/defaults.yml` (the page every report
-#' starts from: the running header and footer, and the cell of a count).
-#' Each report file then says `extends: [defaults]` and only what differs.
+#' which every report uses) and `spec/defaults.yml` (the whole study's
+#' code lists and metadata, none at first).  The page and the cards every
+#' report starts from are the study's copy of a series
+#' (`spec/series/<series>/`, `tflplanner::tfl_copy_templates()`); each
+#' report file names its template (`template: {name: <series>/<name>}`).
 #' Check the analysis sets' ids and labels: the table prompt gives them to
 #' the AI.
 #'
@@ -444,8 +446,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   pops <- .ai_adam_populations(file.path(adam_dir, files[nm == "ADSL"]), fn)
   study <- list(spec_version = .spec_version, study_id = study_id, title = title %||% study_id,
                 settings = list(output_path = "output/tfl",
-                                program_dir = "programs/tfl", file = "{output_id}.rtf",
-                                style = "standard"),
+                                program_dir = "programs/tfl", file = "{output_id}.rtf"),
                 keys = list(id = "USUBJID"))
   data <- list(
     datasets = lapply(seq_along(nm), function(i) list(dataset = nm[i], level = "ADaM",
@@ -504,24 +505,11 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
 }
 
 .ai_defaults_yml <- function() {
-  c("# What every report starts from, step by step (each step's defaults:); a",
-    "# report file says only what differs (extends: [defaults]).",
-    "content:",
-    "  defaults:",
-    "    - normalize_ard: {}",
-    "    - plan_cells: {categorical: [!r \"n == 0 ~ '0'\", \"{n} ({p:.1f%})\"], na: \"-\"}",
-    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "    - plan_blanks: {where: between_groups}",
-    "# the study's page set (study.yml settings: style), complete; the first",
-    "# lines of the header, the last lines of the footer",
-    "styles:",
-    "  standard:",
-    "    page:",
-    "      header:",
-    "        '1': {left: \"{STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
-    "      footer:",
-    "        last:",
-    "          '1': {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")
+  c("# The whole study's code lists (codelists:), ADaM metadata (adam_meta:),",
+    "# figure style (figure_style:) and ARD statistics (ard_statistics:).  The",
+    "# page and the cards every report starts from are the study's copy of a",
+    "# series: spec/series/<series>/templates/standard*.yml",
+    "# (tflplanner::tfl_copy_templates()).")
 }
 
 # A data frame's factors as character (as an XPT file holds them).

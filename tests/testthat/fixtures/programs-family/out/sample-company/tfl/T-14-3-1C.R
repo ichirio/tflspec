@@ -85,7 +85,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-3-1C.rtf"
 ) |>
   rtf_section(
-    header = header_small_table,
+    header = header_standard,
     footer = rtf_footer(
       list(
         c(l = "Subjects are counted once per system organ class and once per preferred term."),

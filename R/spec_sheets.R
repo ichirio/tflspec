@@ -90,11 +90,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ids <- vapply(outs, function(o) o$id, "")
   outs <- outs[order(match(ids, toc_ids, nomatch = length(toc_ids) + 1L), seq_along(ids))]
   # a template SPEC is one row of the `templates` sheet; only
-  # `templates = "expand"` writes its items out first
+  # `templates = "expand"` writes its items out first, and an expanded
+  # report is its items on the sheets (the template it still names, the
+  # one its items fold on, is no templates row)
   if (identical(templates, "expand")) {
     outs <- lapply(outs, function(o) {
       if (is.null(.tpl_spec_of(o))) return(o)
-      tryCatch(tfl_template_to_spec(o, s), error = function(e) {
+      tryCatch({
+        x <- tfl_template_to_spec(o, s)
+        attr(x, "expanded") <- TRUE
+        x
+      }, error = function(e) {
         warning(sprintf("%s: kept as it is (its template not expanded): %s", o$id,
                         conditionMessage(e)), call. = FALSE)
         o
@@ -170,10 +176,13 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   norm_rows <- list()
   more_rows <- list()
-  # (the study's default cards: its copied series' standard_table, P4;
-  # P10 moves the sheets to the series)
-  table_rows(.series_style_below(s, paste0(.report_fold_series(s), "/standard_table"), "table")$content,
-             NA_character_)
+  # (the study's default cards: its copied series' standard_table, P4; a
+  # study of several series has no one standard_table -- none, as a study
+  # with no defaults had; P10 moves the sheets to the series)
+  ser <- tryCatch(.report_fold_series(s), error = function(e) NULL)
+  if (!is.null(ser)) {
+    table_rows(.series_style_below(s, paste0(ser, "/standard_table"), "table")$content, NA_character_)
+  }
 
   # -- the page parts ----------------------------------------------------------
   # the highest line number of a band among the reports' own (body) lines:
@@ -318,7 +327,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   for (id in names(outs)) {
     o <- outs[[id]]
     e <- toc_index[[id]] %||% list()
-    tpl <- .tpl_spec_of(o)
+    tpl <- if (!isTRUE(attr(o, "expanded"))) .tpl_spec_of(o)
     pset <- .planner_set(o, e[["population"]], tpl)
     if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
       warning(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",

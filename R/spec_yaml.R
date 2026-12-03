@@ -455,7 +455,7 @@ tfl_read_output <- function(path) {
 }
 
 # the plain list of a report file as a tfl_output
-.output_from_list <- function(y, path = "") {
+.output_from_list <- function(y, path = "", template = TRUE) {
   # (the keys a report takes: R/spec_keys.R; every one it does not take, an
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
@@ -467,7 +467,9 @@ tfl_read_output <- function(path) {
          call. = FALSE)
   }
   who <- paste0("tfl_read_output(): ", y$id)
-  if (is.null(y[["template"]])) .report_no_template_stop(list(id = y$id, kind = y$kind), "tfl_read_output()")
+  # (every report file names its template; a resolved report, the fold's
+  # result, names none: `template = FALSE`)
+  if (template && is.null(y[["template"]])) .report_no_template_stop(list(id = y$id, kind = y$kind), "tfl_read_output()")
   # (the report named in a value's message: .r_tag_stop())
   old_id <- .spec_read$id
   .spec_read$id <- y$id

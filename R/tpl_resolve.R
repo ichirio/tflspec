@@ -384,7 +384,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rest <- setdiff(names(report), c(names(y), "template"))
   y <- c(y, report[rest])
   y <- y[!vapply(y, is.null, NA)]
-  out <- .output_from_list(y)
+  out <- .output_from_list(y, template = FALSE)
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   # (a figure's chain's figure style, the tables that differ from tflspec's

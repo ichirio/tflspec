@@ -570,8 +570,9 @@
 #' The B use of a report's template SPEC (`template: {name, args}` in its
 #' YAML file): the template's items -- with the study's defaults for the
 #' parameters that take them, as [tfl_resolve_output()] gives them --
-#' merged with the report's own `analysis:`, `data:` and `content:`, and the
-#' `template:` taken out.  Each item the template made keeps the mark
+#' merged with the report's own `analysis:`, `data:` and `content:`; its
+#' `template:` then names the style it folds on (its kind's
+#' `<series>/standard_<kind>`, or a registry template's style).  Each item the template made keeps the mark
 #' `from = "template:<name>"`.  The report is then a code SPEC: later
 #' changes of the template do not reach it.  A series template
 #' (`<series>/<template>`) is written out by [tfl_template_resolve()], with
@@ -580,8 +581,7 @@
 #'
 #' @param output A `tfl_output` as read from its file ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).
-#' @return The `tfl_output`, unresolved (its `extends` kept): write it
-#'   with [tfl_write_output()].  A report with no template SPEC comes back
+#' @return The `tfl_output`, unresolved: write it with [tfl_write_output()].  A report with no template SPEC comes back
 #'   as it is.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -601,6 +601,11 @@ tfl_template_to_spec <- function(output, study) {
     out <- tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study))
     # a figure template's content: the report's `figure: {name, args}`
     if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
+    # (it names its kind's style of the same series, canon 12-01 :530 (3):
+    # the style's cards it holds already, folded again by their ids, and
+    # its page under the complete page it has)
+    out$template <- list(name = paste0(sub("/.*$", "", output$template$name), "/standard_",
+                                       out$kind %||% "table"))
     return(out)
   }
   lb <- .registry_below(output, study)

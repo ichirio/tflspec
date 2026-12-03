@@ -95,7 +95,7 @@ test_that("a code SPEC report on its kind's style takes the style's page, its ow
 })
 
 test_that("the style's cards fold under the report's: by id, then one call per verb (P2, P4)", {
-  d <- fold_study(cards = c("  - id: normalize", "    normalize_ard: {}", "  - id: cells", "    plan_cells: {na: \"-\"}",
+  d <- fold_study(cards = c("  - normalize_ard: {}", "  - id: cells", "    plan_cells: {na: \"-\"}",
                             "  - id: stub", "    plan_stub: {name: row_label, before: true}"))
   r <- fold_of(d)
   fns <- vapply(r$content, `[[`, "", "fn")
