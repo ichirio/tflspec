@@ -33,8 +33,8 @@ test_that("plan_paginate_rows na_label: YAML to sheets to YAML keeps it", {
   sh <- tfl_sheets_from_spec(s, outs)
   expect_identical(sh$table$layout$pages_na_label[sh$table$layout$output_id %in% "T-14-1-1"], "(Missing)")
   to <- withr::local_tempdir()
-  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_outputs(to)[["T-14-1-1"]]
   j <- which(vapply(back$content, function(it) identical(it$fn, "plan_paginate_rows"), NA))
   expect_identical(back$content[[j]]$args$na_label, "(Missing)")

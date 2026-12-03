@@ -145,7 +145,7 @@ test_that("tflspec_listing on ADAE: by starts a page each value, named in the ti
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-by"))
   on.exit(unlink(d, recursive = TRUE))
-  x <- lstb_run(d, "L-2", lstb_report("L-2", c("    by: [TRT01A]", "    max_rows: 200")))
+  x <- lstb_run(d, "L-2", lstb_report("L-2", c("  by: [TRT01A]", "  max_rows: 200")))
   arms <- sort(unique(tflspec::adsl$TRT01A[tflspec::adsl$SAFFL %in% "Y"]))
   # (the sample study's settings.style, standard, is the listing's style:
   # the heading is a line above the table, not a cell of it)
@@ -172,7 +172,7 @@ test_that("tflspec_listing on ADAE: no record left, the report carries empty_tex
   # the listing is made, its header and no record
   expect_true("Preferred Term" %in% x$cells)
   expect_false("SEVERE" %in% x$cells)
-  y <- lstb_run(d, "L-4", lstb_report("L-4", "    empty_text: No severe events.", where = "TRTEMFL == \"Z\""))
+  y <- lstb_run(d, "L-4", lstb_report("L-4", "  empty_text: No severe events.", where = "TRTEMFL == \"Z\""))
   expect_identical(empty_text(y), "No severe events.")
 })
 

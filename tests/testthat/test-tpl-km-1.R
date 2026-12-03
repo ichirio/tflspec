@@ -82,8 +82,8 @@ test_that("km_1' program is the card chain, ggsurvfit() + ... + add_risktable()"
   expect_false(any(grepl("legend.background", code, fixed = TRUE)))
   expect_no_error(parse(text = code, keep.source = FALSE))
   # risktable: false drops the card; x_breaks set the axis and the risk table's times
-  o2 <- tfl_template_resolve(kmc_report("  content:", "    risktable: false",
-                                        "    x_breaks: [0, 6, 12]", "    legend_position: inside"),
+  o2 <- tfl_template_resolve(kmc_report("  risktable: false",
+                                        "  x_breaks: [0, 6, 12]", "  legend_position: inside"),
                              study = kmc_study)
   expect_false("add_risktable" %in% kmc_fns(o2))
   expect_true("scale_x_continuous" %in% kmc_fns(o2))
@@ -92,7 +92,7 @@ test_that("km_1' program is the card chain, ggsurvfit() + ... + add_risktable()"
   expect_true(any(grepl("scale_x_continuous(breaks = c(0, 6, 12))", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.position = \"inside\"", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.background = element_rect(", code2, fixed = TRUE)))
-  o3 <- tfl_template_resolve(kmc_report("    time_unit: days", "  content:", "    x_breaks: [0, 100, 200]"),
+  o3 <- tfl_template_resolve(kmc_report("  time_unit: days", "  x_breaks: [0, 100, 200]"),
                              study = kmc_study)
   code3 <- tfl_content_code(o3)
   expect_true(grepl("times = c(0, 100, 200)", flat(code3), fixed = TRUE))
@@ -103,7 +103,7 @@ test_that("km_1' program is the card chain, ggsurvfit() + ... + add_risktable()"
 
 test_that("km_1' x label follows each of the four time units", {
   for (u in c("days", "weeks", "months", "years")) {
-    o <- tfl_template_resolve(kmc_report(paste0("    time_unit: ", u)), study = kmc_study)
+    o <- tfl_template_resolve(kmc_report(paste0("  time_unit: ", u)), study = kmc_study)
     code <- tfl_content_code(o)
     expect_true(any(grepl(paste0("Time (", tools::toTitleCase(u), ")"), code, fixed = TRUE)), info = u)
   }
@@ -139,7 +139,7 @@ test_that("km_1' set: the argument population -- its default, a value, the repor
   expect_identical(attr(o, "args")$population, "FAS")
   expect_identical(attr(o, "origins")[["population"]], "series")
   # a value given as the template's argument
-  o <- tfl_template_resolve(kmc_report("    population: SAF"), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report("  population: SAF"), study = kmc_study)
   expect_identical(o$data$population, "SAF")
   expect_identical(attr(o, "origins")[["population"]], "report")
   # the canon's place, the report's data map: the argument's value
@@ -154,7 +154,7 @@ test_that("km_1' set: the argument population -- its default, a value, the repor
   rep$common <- list(population = "SAF")
   expect_identical(tfl_template_resolve(rep, study = kmc_study)$data$population, "SAF")
   # the set given twice, two values: it stops
-  rep <- kmc_report("    population: ITT")
+  rep <- kmc_report("  population: ITT")
   rep$data <- list(population = "SAF")
   expect_error(tfl_template_resolve(rep, study = kmc_study), "write it once, on the report's data")
   # a data map says the set only
@@ -183,13 +183,13 @@ test_that("km_1' figure builds on the package's sample data", {
   tfl_ai_study_init(d, adam = "adam", study_id = "KMC-1")
   st <- tfl_read_study_spec(d)
   # (the number at risk on, the default, and off: each builds)
-  states <- list(character(), c("  content:", "    risktable: false"),
-                 c("  content:", "    legend_position: inside", "    conf_band: pointwise", "    median_line: true"),
-                 c("  analysis:", "    conf_type: plain"))
+  states <- list(character(), c("  risktable: false"),
+                 c("  legend_position: inside", "  conf_band: pointwise", "  median_line: true"),
+                 c("  conf_type: plain"))
   for (extra in states) {
     f <- tempfile(fileext = ".yml")
     writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                 "  by: TRT01P", paste0("    param: ", param), extra), f)
+                 "  by: TRT01P", paste0("  param: ", param), extra), f)
     o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
     unlink(f)
     expect_identical(o$data$population, "FAS")
@@ -221,63 +221,63 @@ test_that("km_1 with the defaults writes the cards in this order", {
 
 test_that("km_1's data and analysis params reach the steps", {
   code <- function(...) tfl_content_code(tfl_template_resolve(kmc_report(...), study = kmc_study))
-  w <- code("    where: !r AGEGR1 == \"<65\"")
+  w <- code("  where: !r AGEGR1 == \"<65\"")
   expect_true(any(grepl("filter(PARAMCD == \"OS\", AGEGR1 == \"<65\")", w, fixed = TRUE)), info = paste(w, collapse = "\n"))
   expect_false(any(grepl("AGEGR1", code(), fixed = TRUE)))
-  expect_true(any(grepl("tte_time(\"years\")", code("    time_unit: years"), fixed = TRUE)))
+  expect_true(any(grepl("tte_time(\"years\")", code("  time_unit: years"), fixed = TRUE)))
   # analysis: the time, the censor and the level
-  x <- code("  analysis:", "    time: ADY", "    censor: PARAMN", "    conf_level: 0.9")
+  x <- code("  time: ADY", "  censor: PARAMN", "  conf_level: 0.9")
   expect_true(any(grepl("Surv(ADY, PARAMN == 0)", x, fixed = TRUE)))
   expect_true(any(grepl("conf.int = 0.9", x, fixed = TRUE)))
   # conf_type: given, survfit's conf.type; not given, none
-  x <- code("  analysis:", "    conf_type: plain")
+  x <- code("  conf_type: plain")
   expect_true(any(grepl("conf.type = \"plain\"", x, fixed = TRUE)))
-  x <- code("  analysis:", "    conf_type: log-log")
+  x <- code("  conf_type: log-log")
   expect_true(any(grepl("conf.type = \"log-log\"", x, fixed = TRUE)))
 })
 
 test_that("km_1's content params make, or drop, their cards", {
   code <- function(...) {
     a <- c(...)
-    tfl_content_code(tfl_template_resolve(kmc_report(if (length(a)) "  content:", a), study = kmc_study))
+    tfl_content_code(tfl_template_resolve(kmc_report(if (length(a)) a), study = kmc_study))
   }
   has <- function(x, pat) {
     grepl(pat, gsub("\\(\\s+", "(", gsub("\\s+", " ", paste(x, collapse = "\n"))), fixed = TRUE)
   }
-  expect_true(has(code("    y_type: risk"), "type = \"risk\""))
-  expect_true(has(code("    y_type: risk"), "Cumulative Probability"))
-  expect_true(has(code("    y_label: Probability of event"), "Probability of event"))
-  expect_true(has(code("    x_label: Months since randomisation"), "Months since randomisation"))
+  expect_true(has(code("  y_type: risk"), "type = \"risk\""))
+  expect_true(has(code("  y_type: risk"), "Cumulative Probability"))
+  expect_true(has(code("  y_label: Probability of event"), "Probability of event"))
+  expect_true(has(code("  x_label: Months since randomisation"), "Months since randomisation"))
   # colours: a manual scale, and no palette; linetypes: a linetype scale and linetype_aes
-  x <- code("    colours: {Drug A: '#0072B2', Drug B: '#D55E00'}")
+  x <- code("  colours: {Drug A: '#0072B2', Drug B: '#D55E00'}")
   expect_true(has(x, "scale_colour_manual("))
   expect_true(has(x, "#0072B2"))
   expect_false(has(x, "scale_colour_tfl("))
-  x <- code("    linetypes: {Drug A: solid, Drug B: dashed}")
+  x <- code("  linetypes: {Drug A: solid, Drug B: dashed}")
   expect_true(has(x, "scale_linetype_manual("))
   expect_true(has(x, "linetype_aes = TRUE"))
   # the censor marks, the median line, the band
-  expect_false(has(code("    censor_mark: false"), "add_censor_mark"))
-  expect_true(has(code("    median_line: true"), "add_quantile(y_value = 0.5"))
-  expect_true(has(code("    conf_band: pointwise"), "add_confidence_interval("))
-  expect_false(has(code("    conf_band: none"), "add_confidence_interval"))
+  expect_false(has(code("  censor_mark: false"), "add_censor_mark"))
+  expect_true(has(code("  median_line: true"), "add_quantile(y_value = 0.5"))
+  expect_true(has(code("  conf_band: pointwise"), "add_confidence_interval("))
+  expect_false(has(code("  conf_band: none"), "add_confidence_interval"))
   # the axis, the legend
-  expect_true(has(code("    x_breaks: [0, 12, 24]"), "scale_x_continuous(breaks = c(0, 12, 24))"))
-  x <- code("    legend_position: inside", "    legend_inside: bottom_left")
+  expect_true(has(code("  x_breaks: [0, 12, 24]"), "scale_x_continuous(breaks = c(0, 12, 24))"))
+  x <- code("  legend_position: inside", "  legend_inside: bottom_left")
   expect_true(has(x, "c(0.02, 0.02)"))
   expect_true(has(x, "c(0, 0)"))
-  expect_true(has(code("    legend_position: none"), "legend.position = \"none\""))
-  expect_true(has(code("    legend_title: Arm"), "colour = \"Arm\""))
-  expect_true(has(code("    legend_title: Arm"), "legend.title = element_text()"))
+  expect_true(has(code("  legend_position: none"), "legend.position = \"none\""))
+  expect_true(has(code("  legend_title: Arm"), "colour = \"Arm\""))
+  expect_true(has(code("  legend_title: Arm"), "legend.title = element_text()"))
   expect_true(has(code(), "legend.title = element_blank()"))
   # the number at risk
-  x <- code("    risktable_stats: [n.risk, cum.event]", "    risktable_labels: {n.risk: At risk, cum.event: Events}")
+  x <- code("  risktable_stats: [n.risk, cum.event]", "  risktable_labels: {n.risk: At risk, cum.event: Events}")
   expect_true(has(x, "cum.event"))
   expect_true(has(x, "At risk"))
-  expect_false(has(code("    risktable: false"), "add_risktable"))
+  expect_false(has(code("  risktable: false"), "add_risktable"))
   # every card passes the schema, the optional ones on
-  o <- tfl_template_resolve(kmc_report("  content:", "    conf_band: pointwise", "    median_line: true",
-                                       "    linetypes: {A: solid}", "    colours: {A: red}"),
+  o <- tfl_template_resolve(kmc_report("  conf_band: pointwise", "  median_line: true",
+                                       "  linetypes: {A: solid}", "  colours: {A: red}"),
                             study = kmc_study)
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
 })

@@ -179,8 +179,8 @@ test_that("YAML -> sheets -> YAML keeps data: of the sample report, its set move
   # ... and the report row the other two keys
   rep_row <- sh$table$report[sh$table$report$output_id %in% "T-14-1-1", ]
   expect_identical(rep_row$treatment, "TRT01A")
-  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sh, to, overwrite = TRUE)
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_output(file.path(to, "spec", "outputs", "T-14-1-1.yml"))
   # (the set on the subjects row, as the sheet has it; `common:` keeps the rest)
   expect_identical(back$common, o0$common[setdiff(names(o0$common), "population")])

@@ -139,7 +139,7 @@ hnd_stat <- function(a, stat) {
 }
 
 hnd_den <- c("  - id: rec_den", "    from: rec_sub", "    distinct: [USUBJID, PARAMCD]")
-hnd_tested <- c("    col_header_n_data: adsl_sub", "    denominator: rec_den")
+hnd_tested <- c("  col_header_n_data: adsl_sub", "  denominator: rec_den")
 
 test_that("the subjects tested as the denominator: BIGN the arm's, each parameter's N its own", {
   hnd_skip()

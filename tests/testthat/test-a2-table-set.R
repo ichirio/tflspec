@@ -333,8 +333,8 @@ test_that("sheets and back: a table keeps its set on its rows, a template table 
   expect_identical(pl$population[match(c("T-A", "T-B", "T-C", "T-D", "T-E"), pl$output_id)],
                    c("SAF", "ENR", "PKS", "ENR", "SAF"))
   to <- file.path(dir, "back")
-  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_outputs(to)
   for (id in c("T-A", "T-B", "T-C")) {
     expect_null(back[[id]]$common$population, info = id)
@@ -362,8 +362,8 @@ test_that("sheets and back: the TOC line carries the report's set by one rule, a
   copy_series_templates(dir, series = "tflspec_v1")
   b <- suppressWarnings(tfl_sheets_from_yaml(dir))
   to <- file.path(dir, "back")
-  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
+  copy_series_templates(to, series = "tflspec_v1")
   toc <- yaml::read_yaml(file.path(to, "spec", "toc.yml"))$outputs
   pops <- vapply(toc, function(e) as.character(e$population %||% NA_character_), "")
   names(pops) <- vapply(toc, function(e) as.character(e$id), "")
@@ -386,16 +386,16 @@ test_that("the sheets' planner set a table's rows do not carry: on rows of no se
   b <- suppressWarnings(tfl_sheets_from_yaml(dir))
   b$planner$population[b$planner$output_id == "T-N"] <- "SAF"
   to <- file.path(dir, "back")
-  copy_series_templates(to, series = "tflspec_v1")
   r <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to)))
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_output(file.path(to, "spec", "outputs", "T-N.yml"))
   expect_identical(back$ard$analysis_data[[1L]]$population, "SAF")
   expect_null(back$common$population)
   # another set on its rows: the rows' kept, the planner's said
   b$ard$analysis_data$population_id[b$ard$analysis_data$output_id == "T-N"] <- "ENR"
   to2 <- file.path(dir, "back2")
-  copy_series_templates(to2, series = "tflspec_v1")
   r2 <- suppressMessages(suppressWarnings(tfl_yaml_from_sheets(b, to2)))
+  copy_series_templates(to2, series = "tflspec_v1")
   back2 <- tfl_read_output(file.path(to2, "spec", "outputs", "T-N.yml"))
   expect_identical(back2$ard$analysis_data[[1L]]$population, "ENR")
   nc <- r2$not_converted
@@ -479,8 +479,8 @@ test_that("the sheets add no set to a table whose data names none: the TOC's lin
   expect_true(any(grepl("T-N: the TOC's analysis set SAF is not kept", w, fixed = TRUE)))
   expect_true(all(is.na(b$planner$population[b$planner$output_id == "T-N"])))
   to <- file.path(dir, "back")
-  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_output(file.path(to, "spec", "outputs", "T-N.yml"))
   expect_null(back$ard$analysis_data[[1L]]$population)
   expect_null(back$common$population)

@@ -211,8 +211,8 @@ test_that("the sheets carry name and from, and the YAML comes back from them", {
   to <- tempfile("b5-back")
   dir.create(to)
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
-  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to))
+  copy_series_templates(to, series = "tflspec_v1")
   back <- tfl_read_outputs(to)[["T-B5"]]$ard$analyses
   b <- stats::setNames(back, vapply(back, function(e) e$id, ""))
   expect_identical(b$AGE$from, "adsl_sub")

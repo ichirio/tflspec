@@ -190,13 +190,13 @@ test_that("a template default !study {key, fallback}: the study's map, else the 
   expect_identical(attr(out_b, "origins")[["formats"]], "series")
 
   # (c) a report's map goes over the resolved map, by key
-  out_c <- tfl_template_resolve(sf_report("    formats: {mean: 3, q1: 1}"), study = sa)
+  out_c <- tfl_template_resolve(sf_report("  formats: {mean: 3, q1: 1}"), study = sa)
   f <- attr(out_c, "args")$formats
   expect_identical(f$mean, 3L)
   expect_identical(f$sd, 1L)
   expect_identical(f$q1, 1L)
   expect_identical(names(f), c("mean", "sd", "q1"))
-  out_d <- tfl_template_resolve(sf_report("    formats: {mean: 3, q1: 1}"), study = sb)
+  out_d <- tfl_template_resolve(sf_report("  formats: {mean: 3, q1: 1}"), study = sb)
   expect_identical(attr(out_d, "args")$formats$mean, 3L)
   expect_identical(attr(out_d, "args")$formats$sd, series_formats$sd)
 })

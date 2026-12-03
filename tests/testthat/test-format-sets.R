@@ -48,8 +48,8 @@ fs_code_report <- function(id, formats = NULL, content = character(), cells = NU
 
 fs_tpl_report <- function(id, name, formats, extra = character()) {
   c(paste0("id: ", id), "kind: table", "label: Demographics", "template:", paste0("  name: ", name),
-    "  args:", "    by: TRT01A", "    continuous: [AGE, BSLD]", "    categorical: [SEX]",
-    paste0("    formats: ", formats), extra,
+    "  by: TRT01A", "  continuous: [AGE, BSLD]", "  categorical: [SEX]",
+    paste0("  formats: ", formats), extra,
     "page:", "  titles:", "    1: {center: Table}")
 }
 
@@ -268,7 +268,7 @@ test_that("settings.params: a parameter's set through plan_digits(PARAMCD = ) (p
   pc <- function(id, params, formats) {
     c(paste0("id: ", id), "kind: table", "label: Lab", "template:", "  name: param_change",
       "  population: SAF", "  by: TRT01A", "  data: ADLB",
-      paste0("    params: ", params), paste0("    formats: ", formats),
+      paste0("  params: ", params), paste0("  formats: ", formats),
       "page:", "  titles:", "    1: {center: Table}")
   }
   d <- fs_study(list(`L-1` = pc("L-1", "[ALT, AST]", "{\"*\": continuous_1, AST: {mean: 3}}"),
