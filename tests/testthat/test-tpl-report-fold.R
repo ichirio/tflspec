@@ -1,0 +1,147 @@
+# PR-3b package 0 (plan 23): the report fold beside the old resolve
+# (R/tpl_report_fold.R), internal and wired to nothing yet.  A report is
+# folded on its template's chain (R/tpl_chain.R's rules), the report the last
+# definition; the chain's pages are folded too (P1) and say where each band,
+# line and key came from (P13).
+
+# a copy of the package's sample study (inst/extdata/spec-yaml) with tflspec_v1
+# copied in and its T-14-1-1 on `tmpl` (its `extends:` taken out); `cards`,
+# lines for the copy's standard_table.yml `content:`
+fold_study <- function(tmpl = "tflspec_v1/standard_table", cards = NULL, env = parent.frame()) {
+  d <- withr::local_tempdir("fold", .local_envir = env)
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  f <- file.path(d, "outputs", "T-14-1-1.yml")
+  l <- readLines(f, warn = FALSE)
+  l[grepl("^extends:", l)] <- paste0("template: {name: ", tmpl, "}")
+  writeLines(l, f)
+  if (length(cards)) {
+    tf <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_table.yml")
+    writeLines(c(readLines(tf, warn = FALSE), "content:", cards), tf)
+  }
+  d
+}
+
+fold_of <- function(d, id = "T-14-1-1") {
+  s <- tfl_read_study_spec(d)
+  tflspec:::.report_fold(tfl_read_outputs(d)[[id]], s)
+}
+
+test_that("a style chain's folded page is .tpl_def()'s; each key names the definition that set it", {
+  for (t in c("tflspec_v1/standard_table", "tflspec_v1/small_table")) {
+    expect_identical(tflspec:::.tpl_def_folded(t)$page, tflspec:::.tpl_def(t)$page, label = t)
+  }
+  from <- attr(tflspec:::.tpl_def_folded("tflspec_v1/small_table"), "from")$page
+  expect_identical(from[["header"]], "standard")
+  expect_identical(from[["header.first"]], "standard")
+  expect_identical(from[["header.first.1"]], "standard")
+  expect_identical(from[["footer.last.1"]], "standard")
+  expect_identical(from[["rtf_tables.auto_section"]], "standard")
+  expect_identical(from[["rtf_page"]], "small_table")
+  expect_identical(from[["rtf_page.margin_left_in"]], "small_table")
+  expect_identical(from[["rtf_style.font_size_half_points"]], "small_table")
+})
+
+test_that("a layout's folded page holds the pages of the styles it extends (P1)", {
+  own <- tflspec:::.tpl_def("tflspec_v1/tflspec_summary")$page
+  d <- tflspec:::.tpl_def_folded("tflspec_v1/tflspec_summary")
+  expect_null(own$header)
+  expect_identical(d$page$header, tflspec:::.tpl_def("tflspec_v1/standard")$page$header)
+  expect_identical(attr(d, "from")$page[["header.first"]], "standard")
+  # (the other attributes are .tpl_def()'s)
+  expect_identical(attr(d, "chain"), attr(tflspec:::.tpl_def("tflspec_v1/tflspec_summary"), "chain"))
+})
+
+test_that("the page's origins follow .page_over(): a line, a block, a band, a body", {
+  from <- c(header = "s", header.first = "s", header.first.1 = "s", header.first.2 = "s",
+            footer = "s", footer.last = "s", footer.last.1 = "s", titles = "l", titles.1 = "l")
+  u <- structure(list(), class = "tfl_unset")
+  f <- tflspec:::.page_from_over(from, list(header = list(first = list(`2` = list(left = "x")))), "report")
+  expect_identical(f[["header.first.2"]], "report")
+  expect_identical(f[["header.first.1"]], "s")
+  expect_identical(f[["header.first"]], "report")
+  f <- tflspec:::.page_from_over(from, list(footer = u), "report")
+  expect_identical(f[["footer"]], "report")
+  expect_false(any(startsWith(names(f), "footer.")))
+  f <- tflspec:::.page_from_over(from, list(titles = list(list(center = "a"), list(center = "b"))), "report")
+  expect_identical(f[c("titles.1", "titles.2")], c(titles.1 = "report", titles.2 = "report"))
+  f <- tflspec:::.page_from_over(from, list(rtf_page = list(orientation = "landscape")), "report")
+  expect_identical(f[["rtf_page.orientation"]], "report")
+})
+
+test_that("a code SPEC report on its kind's style takes the style's page, its own lines between", {
+  d <- fold_study()
+  r <- fold_of(d)
+  expect_true(isTRUE(attr(r, "resolved")))
+  std <- tflspec:::.tpl_def("tflspec_v1/standard")$page
+  expect_identical(r$page$header[["1"]], std$header$first[[1L]])
+  expect_identical(r$page$titles[["2"]], list(center = "Demographic Characteristics"))
+  expect_true(isTRUE(r$page$rtf_tables$auto_section))
+  from <- attr(r, "from")$page
+  expect_identical(from[["header.first"]], "standard")
+  expect_identical(from[["titles.1"]], "report")
+  # (the report's own cards, its analysis rows and data rows as it wrote them)
+  fns <- vapply(r$content, `[[`, "", "fn")
+  expect_identical(fns[[1L]], "table_plan")
+  expect_identical(vapply(r$ard$analyses, function(a) a$id, ""), c("BIGN", "CONT", "CAT"))
+  expect_identical(r$ard$analysis_data[[1L]]$id, "adsl_sub")
+  expect_identical(r$common$population, "SAF")
+})
+
+test_that("the style's cards fold under the report's: by id, then one call per verb (P2, P4)", {
+  d <- fold_study(cards = c("  - normalize_ard: {}", "  - id: cells", "    plan_cells: {na: \"-\"}",
+                            "  - id: stub", "    plan_stub: {name: row_label, before: true}"))
+  r <- fold_of(d)
+  fns <- vapply(r$content, `[[`, "", "fn")
+  # the creators first; one plan_cells, the style's argument and the report's
+  expect_identical(fns[1:2], c("normalize_ard", "table_plan"))
+  expect_identical(sum(fns == "plan_cells"), 1L)
+  pc <- r$content[[which(fns == "plan_cells")]]$args
+  expect_identical(pc$na, "-")
+  expect_false(is.null(pc$continuous))
+  expect_true("plan_stub" %in% fns)
+})
+
+test_that("a report on a small style names the definition that last sets each band (P3)", {
+  d <- fold_study("tflspec_v1/small_table")
+  s <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  st <- tflspec:::.report_fold_style(o, s)
+  expect_identical(st$bands, c(header = "standard", footer = "standard"))
+  expect_identical(st$set$page$rtf_page$margin_left_in, 0.5)
+  expect_null(st$set$page$titles)
+  expect_identical(tflspec:::.fold_setup_names(s), "standard")
+  sp <- tflspec:::.report_fold_split(o, s)
+  expect_identical(sp$band_obj, list(header = "header_standard", footer = "footer_standard"))
+})
+
+test_that("a report's analysis and data rows merge with the template's by id (P7)", {
+  d <- fold_study()
+  copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
+  writeLines(c("id: T-9", "kind: table", "label: Chain",
+               "template: {name: tflspec_chain/base, by: TRT01A}",
+               "data:", "  - {id: adae_sub, where: !r AESER == \"N\"}",
+               "analysis:", "  analyses:",
+               "    - {id: CAT, variables: [AGE]}",
+               "    - {id: NEW, method: categorical, data: adsl_sub, variables: [RACE]}"),
+             file.path(d, "outputs", "T-9.yml"))
+  r <- fold_of(d, "T-9")
+  ids <- vapply(r$ard$analyses, function(a) a$id, "")
+  expect_identical(ids, c("BIGN", "CAT", "NEW"))
+  expect_identical(unlist(r$ard$analyses[[2L]]$variables), "AGE")
+  expect_identical(unlist(r$ard$analyses[[2L]]$by), "TRT01A")
+  ad <- r$ard$analysis_data
+  expect_identical(vapply(ad, function(a) a$id, ""), c("adsl_sub", "adae_sub"))
+})
+
+test_that("a report names a template; a registry template's report takes the study's one series", {
+  d <- fold_study()
+  s <- tfl_read_study_spec(d)
+  expect_identical(tflspec:::.report_fold_series(s), "tflspec_v1")
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  o$template <- NULL
+  expect_error(tflspec:::.report_fold(o, s), "names no template")
+  copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
+  expect_error(tflspec:::.report_fold_series(s), "copies 2 series")
+})

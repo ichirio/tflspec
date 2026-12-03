@@ -160,6 +160,18 @@
 #' @seealso [tfl_arg_defs()], `tflplanner::tfl_copy_templates()`, [tfl_series_dir()]
 #' @export
 tfl_template_resolve <- function(report, template = NULL, study = NULL) {
+  .tr_resolve(report, template, study)
+}
+
+# tfl_template_resolve()'s body.  `fold = TRUE` is PR-3b's report fold
+# (R/tpl_report_fold.R, package 0: internal, wired to nothing yet): the
+# chain's pages folded root -> leaf, styles too (P1), with where each band,
+# line and key came from (P13, attribute "from"); the report's analysis
+# rows merged by id (P7) and its cards folded as a last definition named
+# "report" (P6); a report's data map is its own data when the template fills
+# no analysis set from it, and its `common: population` stays then; no
+# style is picked; the report's other keys kept.
+.tr_resolve <- function(report, template = NULL, study = NULL, fold = FALSE) {
   who <- "tfl_template_resolve()"
   if (is.character(report) && length(report) == 1L) {
     if (!file.exists(report)) stop(who, ": no file ", report, call. = FALSE)
@@ -172,7 +184,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   study_dir <- attr(study, "study_dir")
   # (the definition: its `extends:` chain in its series folder, folded
   # root -> leaf, R/tpl_chain.R)
-  def <- .tpl_def(template, study_dir)
+  def <- if (fold) .tpl_def_folded(template, study_dir) else .tpl_def(template, study_dir)
+  chain_def <- def
   tf <- attr(def, "file")
   # (the style its chain extends, R/tpl_chain.R; NA when none)
   def_style <- attr(def, "style")
@@ -184,7 +197,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # that is none says whether the report wrote `!unset` or a `!study K`)
   raw_t <- report$template
   report <- .series_resolve(report, series, study, template, origin = "report")
-  .tr_own_analyses_stop(report, template, who)
+  if (!fold) .tr_own_analyses_stop(report, template, who)
   defs <- tfl_arg_defs(template = template, study_dir = study_dir)
 
   given <- .tr_given(report$template, defs$name, template, who)
@@ -193,7 +206,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # give it (.tr_report_set(), .tpl_set_fill()); its data map is no rows
   sp <- .tpl_set_param(template, study_dir)
   if (is.na(sp)) sp <- .tr_map_set_param(tpl, defs$name)
-  rs <- .tr_report_set(report, given, sp, template, who)
+  rs <- if (fold && is.na(sp)) list(data = report[["data"]], given = given) else
+    .tr_report_set(report, given, sp, template, who)
   report$data <- rs$data
   given <- rs$given
   env <- list()
@@ -297,7 +311,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- .tr_den_keep(rows, env, defs$name)
 
   items <- list()
-  for (it in tpl$analysis %||% list()) {
+  an_rows <- tpl$analysis %||% list()
+  own_an <- if (fold && is.list(report$analysis)) report$analysis[["analyses"]]
+  if (length(own_an)) {
+    an_rows <- .rows_over(an_rows, own_an, "report",
+                          where = paste0(report$id %||% "the report", ": analysis"))$rows
+  }
+  for (it in an_rows) {
     items <- c(items, .tr_item(it, env, template))
   }
   # a denominator that is an item (BIGN, canon 23a41ff): that item's data
@@ -329,23 +349,28 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   content <- .tr_labels_join(content, cols)
   # (a variable's heading under `variable`, as every path writes it)
   content <- .tr_labels_args(content)
-  if (is.list(report$content)) content <- c(content, report$content)
+  if (fold) {
+    content <- .cards_over(content, report$content, "report")$cards
+  } else if (is.list(report$content)) content <- c(content, report$content)
   # the page: the template's `page:` (the defaults) under the report's,
   # which changes only what it writes (.page_over(): a call's arguments by
   # name, a band's lines by number, a line's cells); `!unset` stays a marker
   # for the final resolve over the page settings (.page_resolve())
   tpl_page <- .tr_fill(tpl$page %||% list(), env)
   page <- .page_over(tpl_page %||% list(), report$page)
+  if (fold) page_from <- .page_from_over(attr(chain_def, "from")$page, report$page, "report")
   # the style (plan 21.6, until PR-3b): the report's own `style:`
   # (`!unset`: none, the study's default); else the study's settings.style
   # (`!unset`: none); else the style its template extends,
   # `<series>/<style>` -- its page the report's set (.style_of())
-  style <- report$style
+  style <- if (!fold) report$style
   if (inherits(style, "tfl_unset")) style <- NULL
-  st_style <- study$settings$style
+  # (the fold picks no style: the chain's pages are folded into `page`)
+  st_style <- if (!fold) study$settings$style
   if (is.null(style) && !is.null(st_style)) {
     if (!inherits(st_style, "tfl_unset")) style <- st_style
-  } else if (is.null(style) && is.character(def_style) && length(def_style) == 1L && !is.na(def_style)) {
+  } else if (!fold && is.null(style) && is.character(def_style) && length(def_style) == 1L &&
+             !is.na(def_style)) {
     style <- paste0(sub("/.*$", "", template), "/", def_style)
   }
 
@@ -359,6 +384,19 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                                             list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
             page = page)
+  if (fold) {
+    # (the set stays in `common:` when no argument filled it; a figure's
+    # own analysis data over its data rows; the report's other keys kept)
+    if (is.na(sp)) y$common <- report$common
+    an <- if (is.list(report$analysis) && !is.null(names(report$analysis))) report$analysis else list()
+    an$analyses <- if (length(items)) items
+    if (identical(kind, "figure") && length(items) && is.null(names(rows))) {
+      an$analysis_data <- .rows_over(rows, an$analysis_data, "report")$rows
+    }
+    y$analysis <- if (length(an)) an
+    rest <- setdiff(names(report), c(names(y), "template", "extends", "style"))
+    y <- c(y, report[rest])
+  }
   y <- y[!vapply(y, is.null, NA)]
   out <- .output_from_list(y)
   attr(out, "template") <- template
@@ -376,6 +414,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   attr(out, "conditions") <- wh$conditions
   # (the template's page layer, for tfl_page_origins())
   attr(out, "page_template") <- tpl_page
+  if (fold) attr(out, "from") <- list(page = page_from)
   out
 }
 
