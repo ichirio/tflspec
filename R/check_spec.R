@@ -185,6 +185,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         # (keys it does not take: a row a key, R/spec_keys.R)
         if (inherits(r, "tflspec_spec_keys")) {
           rows[[length(rows) + 1L]] <- .spec_keys_check_rows(r$problems, id)
+        } else if (inherits(r, "tflspec_no_template")) {
+          # (no template: the report's row, every report names one)
+          add(output_id = id, part = "template", item = "template", level = "error", message = one(r))
         } else {
           add(output_id = id, part = "file", item = basename(f), level = "error",
               message = paste("the YAML cannot be read as a report file:", one(r)))

@@ -58,7 +58,8 @@ message.
 look (review doc section 3): \verb{rounding:} (\code{sas}, a half away from zero,
 or \code{r}, a half to even), which every report of the study uses whatever a
 layer, a template or the report says, and \verb{tokens:}, the company's default
-tokens (the lowest layer: a report's \verb{page: tokens:} > study.yml \verb{tokens:}options.yml tokens:):
+tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
+options.yml \verb{tokens:}):
 
 \if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rounding: sas
 tokens:

@@ -894,6 +894,15 @@ tfl_read_output <- function(path) {
       any(.card_reserved %in% names(el))) {
     sp <- .card_split(el, sprintf("%s: a content item", .spec_read_file()))
     if (!is.null(sp)) {
+      # (`- fn: !unset` with `id: x`: the report takes away its template
+      # chain's card of id x, canon 11-10 :390, R/tpl_chain.R .cards_over())
+      if (.tpl_is_unset(sp$card[[1L]])) {
+        out <- tfl_item(names(sp$card), list())
+        out$unset <- TRUE
+        id <- .tpl_card_id(sp$reserved[["id"]], .spec_read_file())
+        if (!is.na(id)) out$id <- id
+        return(out)
+      }
       it <- .item_from_list(sp$card)
       if (!inherits(it, "tfl_item")) {
         stop(.spec_read_file(), ": `when:` and `id:` are for a card that is one function ",
@@ -1185,6 +1194,11 @@ tfl_write_output <- function(x, path) {
     }
     if (identical(it$fn, ".r")) return(it$args$code)
     if (.is_part(it)) return(stats::setNames(list(.part_out(it$args)), it$fn))
+    # (a card the report takes away: `- fn: !unset` with its `id:`)
+    if (isTRUE(it[["unset"]])) {
+      out <- stats::setNames(list(tfl_unset()), it$fn)
+      return(if (!is.null(it[["id"]])) c(list(id = it[["id"]]), out) else out)
+    }
     a <- .calls_out(it$args)
     # no arguments: an empty map ({}), not an empty sequence
     if (!length(a)) a <- stats::setNames(list(), character())

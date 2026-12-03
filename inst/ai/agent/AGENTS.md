@@ -255,7 +255,8 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    (UTF-8), the forms of the instructions exactly (only the keys they
    name: any other key stops the read):
    - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
-     `extends: [defaults]`;
+     and, when no template fits, `template: {name: <series>/standard_<kind>}`
+     (its kind's style of the study's one series; never `extends:`);
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits

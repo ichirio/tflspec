@@ -13,7 +13,9 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
   write_study_yml(d, study %||% c("study_id: MIN-1", "title: minimal", "settings:",
                           "  output_path: output/tfl", "  program_dir: programs/tfl",
                           "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"))
-  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "content: {defaults: []}"
+  # (its page and default cards: its copy of the series, plan 23 P4)
+  copy_series_templates(d, series = "tflspec_v1")
+  if (is.null(files[["defaults.yml"]])) files[["defaults.yml"]] <- "codelists: {}"
   for (nm in names(files)) {
     f <- file.path(d, "spec", nm)
     dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
@@ -22,9 +24,9 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
   d
 }
 
-rts_table <- function(id = "T-1", extends = "defaults", ...) {
+rts_table <- function(id = "T-1", style = "standard_table", ...) {
   c(paste0("id: ", id), "kind: table", "label: One", "common: {population: SAF}",
-    paste0("extends: [", paste(extends, collapse = ", "), "]"), ...,
+    paste0("template: {name: tflspec_v1/", style, "}"), ...,
     "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}")
 }
 
@@ -34,6 +36,7 @@ rts_trip <- function(d, env = parent.frame(), ...) {
   msgs <- character()
   keep <- function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") }
   sh <- withCallingHandlers(tfl_sheets_from_yaml(d), message = keep)
+  copy_series_templates(to, series = "tflspec_v1")
   r <- withCallingHandlers(tfl_yaml_from_sheets(sh, to, overwrite = TRUE, ...), message = keep)
   list(sh = sh, r = r, to = to, msgs = msgs,
        nc = yaml::read_yaml(file.path(to, "spec", "_not_converted.yml"))$not_converted)
@@ -44,8 +47,7 @@ test_that("the sheets' notes are written to _not_converted.yml, and counted in o
   d <- rts_study(list("defaults.yml" = c("adam_meta:", "  variables:",
                                          "    - {dataset: ADSL, variable: SEX, codelist: CL.SEX}",
                                          "  codelists:",
-                                         "    - {codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1}",
-                                         "content: {defaults: []}"),
+                                         "    - {codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1}"),
                       "outputs/T-1.yml" = rts_table()))
   x <- rts_trip(d)
   expect_gt(nrow(x$sh$not_converted), 0L)
@@ -69,7 +71,8 @@ test_that("a study that lost nothing says nothing, and its list is the converter
 # -- item 2: a figure written as items -------------------------------------------
 
 rts_fig <- function(id = "F-1", top = NULL, data_extra = NULL) {
-  c(paste0("id: ", id), "kind: figure", "label: Fig one", "common: {population: SAF}", "extends: none", top,
+  c(paste0("id: ", id), "kind: figure", "label: Fig one", "common: {population: SAF}",
+    "template: {name: tflspec_v1/standard_figure}", top,
     "data:", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
     "content:", "  - ggplot: {data: data, mapping: {x: AVAL, y: AGE}}", "  - geom_point: {size: 2}",
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
@@ -115,28 +118,27 @@ test_that("what a figure of items has no place for is named in the notes, by rep
   expect_true(any(vapply(x2$nc, function(e) identical(e$output, "F-1"), NA)))
 })
 
-# -- item 3: options:, styles:, style: have no place on the sheets -------------------
+# -- item 3: options: has no place on the sheets; a report's style is its template cell --
 
-test_that("options.yml options: and a series' style: are named in the notes; a study's own style: is kept", {
+test_that("options.yml options: are named in the notes; a report's style goes through its template cell", {
   d <- rts_study(list(
     "options.yml" = c("options:", "  rtfreporter.png_device: ragg"),
-    "defaults.yml" = c("styles:", "  compact:",
-                       "    page: {rtf_style: {font_size_half_points: 16}}", "content: {defaults: []}"),
-    "outputs/T-1.yml" = rts_table("T-1", "defaults", "style: compact"),
-    "outputs/T-2.yml" = rts_table("T-2", "defaults", "style: small_table")))
+    "outputs/T-1.yml" = rts_table("T-1", "small_table"),
+    "outputs/T-2.yml" = rts_table("T-2")))
   x <- rts_trip(d)
   nc <- x$sh$not_converted
   expect_match(nc$reason[nc$part == "options"], "rtfreporter.png_device", fixed = TRUE)
-  expect_identical(nc$output[nc$part == "style"], "T-2")
-  expect_false("styles" %in% nc$part)
+  expect_false(any(nc$part %in% c("styles", "style")))
   # and they reach the person: the file, one message
-  expect_true(all(c("options", "style") %in% vapply(x$nc, function(e) e$sheet, "")))
-  expect_identical(sum(grepl("2 parts", x$msgs, fixed = TRUE)), 1L)
-  # the study's own style: goes through the sheets (the pattern cell), a built-in one is gone: said, not hidden
+  expect_true("options" %in% vapply(x$nc, function(e) e$sheet, ""))
+  expect_identical(sum(grepl("could not hold", x$msgs, fixed = TRUE)), 1L)
+  # the style a report names: its template cell, and back (plan 23 P10)
+  rp <- x$sh$table$report
+  expect_identical(rp$template[match(c("T-1", "T-2"), rp$output_id)],
+                   c("tflspec_v1/small_table", "tflspec_v1/standard_table"))
   outs <- tfl_read_outputs(x$to)
-  expect_identical(outs[["T-1"]]$style, "compact")
-  expect_null(outs[["T-2"]]$style)
-  expect_identical(x$sh$table$report$pattern[x$sh$table$report$output_id %in% "T-1"], "@compact")
+  expect_identical(outs[["T-1"]]$template, list(name = "tflspec_v1/small_table"))
+  expect_identical(outs[["T-2"]]$template, list(name = "tflspec_v1/standard_table"))
 })
 
 test_that("a study with none of them has no such note", {
@@ -230,6 +232,7 @@ test_that("a typed key study.yml never had still stops, with or without sheets$s
   sh <- tfl_sheets_from_yaml(d)
   sh$table$study <- rbind(sh$table$study, data.frame(key = "roundng", value = "sas"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   expect_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE), "it does not read")
   sh$study <- NULL
   expect_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE), "it does not read")
@@ -250,20 +253,27 @@ rts_flat_study <- function(env = parent.frame()) {
                    "objects:", "  - {id: n_saf, code: !r 200L, label: Subjects of the safety set}",
                    "groups:", "  - id: AGEG", "    label: Age group", "    levels:",
                    "      - {level: Young, where: !r AGE < 65}", "      - {level: Old, where: !r AGE >= 65}"),
-    "defaults.yml" = c("styles:", "  std:", "    page:",
-                       "      header:", "        1: {left: A, row_height_twips: 360}",
-                       "        2: {left: B, right: C}", "      footer:", "        1: {left: F, row_height_twips: 240}",
-                       "      titles:", "        1: {center: T, row_height_twips: 400}",
-                       "      footnotes:", "        1: {left: N, row_height_twips: 200}",
-                       "      rtf_document:", "        watermark: {fn: rtf_watermark, args: {text: DRAFT, angle: 30.0}}",
-                       "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table(),
     "outputs/T-2.yml" = c(rts_table("T-2")[1:5], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
                           rts_table("T-2")[-(1:5)])),
     study = c("study_id: MIN-1", "title: minimal", "settings:",
               "  output_path: output/tfl", "  program_dir: programs/tfl",
-              "  file: '{output_id}.rtf'", "  style: std", "keys:", "  id: USUBJID"),
+              "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"),
     env = env)
+}
+
+# the study's page (its copied series' standard): lines with heights
+rts_flat_page <- function(d) {
+  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  l <- readLines(f)
+  at <- grep("^page:", l)
+  writeLines(c(l[seq_len(at - 1L)], "page:",
+               "  header:", "    1: {left: A, row_height_twips: 360}",
+               "    2: {left: B, right: C}", "  footer:", "    1: {left: F, row_height_twips: 240}",
+               "  titles:", "    1: {center: T, row_height_twips: 400}",
+               "  footnotes:", "    1: {left: N, row_height_twips: 200}",
+               "  rtf_document:", "    watermark: {fn: rtf_watermark, args: {text: DRAFT, angle: 30.0}}"), f)
+  d
 }
 
 # a study's YAML files as parsed lists, the tags kept
@@ -275,7 +285,7 @@ rts_parsed <- function(d) {
 test_that("an unedited write and import changes nothing: the lines' heights stay", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")
-  d <- rts_flat_study()
+  d <- rts_flat_page(rts_flat_study())
   before <- rts_parsed(d)
   xl <- withr::local_tempfile(fileext = ".xlsx")
   tfl_write_spec_xlsx(d, xl)
@@ -288,9 +298,10 @@ test_that("an unedited write and import changes nothing: the lines' heights stay
   expect_identical(r$ignored, character())
   expect_identical(msgs, character())
   expect_identical(rts_parsed(d), before)
-  # the heights are there
-  y <- yaml::read_yaml(file.path(d, "spec", "defaults.yml"), handlers = .yaml_handlers())
-  pg <- y$styles$std$page
+  # the heights are there (the study's page: its series' standard)
+  y <- yaml::read_yaml(file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml"),
+                       handlers = .yaml_handlers())
+  pg <- y$page
   expect_identical(pg$header[["1"]]$row_height_twips, 360L)
   expect_identical(pg$titles[["1"]]$row_height_twips, 400L)
   expect_identical(pg$footnotes[["1"]]$row_height_twips, 200L)
@@ -300,19 +311,25 @@ test_that("an unedited write and import changes nothing: the lines' heights stay
 test_that("an edit to a line's text keeps the line's height", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")
-  d <- rts_flat_study()
+  d <- rts_flat_page(rts_flat_study())
   xl <- withr::local_tempfile(fileext = ".xlsx")
   tfl_write_spec_xlsx(d, xl)
   wb <- openxlsx::loadWorkbook(xl)
-  h <- openxlsx::read.xlsx(wb, "header")
-  h$left[h$line == "1"] <- "A (edited)"
-  openxlsx::writeData(wb, "header", h)
+  h <- openxlsx::read.xlsx(wb, "titles")
+  h$center[h$output_id %in% "T-2" & h$line == "1"] <- "Own (edited)"
+  openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
   r <- tfl_import_spec_xlsx(d, xl, write = TRUE)
-  expect_identical(r$changes$to[r$changes$sheet == "header"], "left=A (edited); row_height_twips=360")
-  y <- yaml::read_yaml(file.path(d, "spec", "defaults.yml"), handlers = .yaml_handlers())
-  expect_identical(y$styles$std$page$header[["1"]]$left, "A (edited)")
-  expect_identical(y$styles$std$page$header[["1"]]$row_height_twips, 360L)
+  expect_identical(r$changes$to[r$changes$sheet == "titles"], "center=Own (edited); row_height_twips=500")
+  y <- yaml::read_yaml(file.path(d, "spec", "outputs", "T-2.yml"), handlers = .yaml_handlers())
+  expect_identical(y$page$titles[["1"]]$center, "Own (edited)")
+  expect_identical(y$page$titles[["1"]]$row_height_twips, 500L)
+  # (a default row is the study's page, its series' standard: changed there, not here)
+  h <- openxlsx::read.xlsx(wb, "header")
+  h$left[is.na(h$output_id) & h$line == "1"] <- "A (edited)"
+  openxlsx::writeData(wb, "header", h)
+  openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
+  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "change it there, not in the workbook", fixed = TRUE)
 })
 
 test_that("an edit to the records or objects sheet is said, per sheet, and not taken in", {

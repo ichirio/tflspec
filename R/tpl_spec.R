@@ -568,16 +568,25 @@
 #' A template report written out as its items
 #'
 #' The B use of a report's template SPEC (`template: {name, args}` in its
-#' YAML file): the template's items -- with the study's defaults for the
-#' parameters that take them, as [tfl_resolve_output()] gives them --
-#' merged with the report's own `analysis:`, `data:` and `content:`; its
-#' `template:` then names the style it folds on (its kind's
-#' `<series>/standard_<kind>`, or a registry template's style).  Each item the template made keeps the mark
+#' YAML file): the report as a code SPEC that prints the same as the
+#' template report (A = B).  Its `template:` names the style the template
+#' report folds on -- the style in its template's chain
+#' (`<series>/standard_table`, `<series>/small_listing` ...), or the style
+#' a registry template takes (its `style` argument, else its kind's
+#' `<series>/standard_<kind>`; a registry template's own fixed set, as
+#' stf_t02_demog's, folds on no style of the series: its kind's
+#' `standard_<kind>`).  The report then writes, as its own blocks in
+#' positive form, everything where the template report's fold differs from
+#' that style's fold: each card the style's fold has not, or has with other
+#' arguments (with its `id:`; a creator card, the arguments that differ,
+#' an argument the style's has and the template report's has not as
+#' `!unset`), a style's card of an `id:` the template report has not as
+#' `- <fn>: !unset`; each page key and band line that differs, one the
+#' style sets and the template report has not as `!unset`; its data and
+#' analysis rows.  Each item the template made keeps the mark
 #' `from = "template:<name>"`.  The report is then a code SPEC: later
-#' changes of the template do not reach it.  A series template
-#' (`<series>/<template>`) is written out by [tfl_template_resolve()], with
-#' the study's `study.yml` values and its copies of the series
-#' (`tflplanner::tfl_copy_templates()`).
+#' changes of the template do not reach it.  The style is read in the
+#' study's copy of the series (`tflplanner::tfl_copy_templates()`).
 #'
 #' @param output A `tfl_output` as read from its file ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).
@@ -589,36 +598,51 @@
 #' o <- tfl_output("T-9", "table", common = list(population = "SAF"),
 #'                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 #' b <- tfl_template_to_spec(o, s)
+#' b$template$name
 #' vapply(b$content, function(it) it$fn, "")
 #' @export
 tfl_template_to_spec <- function(output, study) {
   if (!inherits(output, "tfl_output")) .ard_stop("tfl_template_to_spec(): `output` is a tfl_output.")
   if (!inherits(study, "tfl_study_spec")) .ard_stop("tfl_template_to_spec(): `study` is a tfl_study_spec.")
-  if (is.null(.tpl_spec_of(output))) return(output)
-  # a series template (`<series>/<template>`): the code SPEC is what
-  # tfl_template_resolve() makes of it, with the study's settings
-  if (grepl("/", output$template$name, fixed = TRUE)) {
-    out <- tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study))
-    # a figure template's content: the report's `figure: {name, args}`
-    if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
-    # (it names its kind's style of the same series, canon 12-01 :530 (3):
-    # the style's cards it holds already, folded again by their ids, and
-    # its page under the complete page it has)
-    out$template <- list(name = paste0(sub("/.*$", "", output$template$name), "/standard_",
-                                       out$kind %||% "table"))
-    return(out)
-  }
+  ts <- .tpl_spec_of(output)
+  if (is.null(ts)) return(output)
+  # A, the template report: its rows as a code SPEC, its fold's cards and
+  # page, and the style it folds on (a series template and a registry
+  # template fold by their own machinery, R/tpl_report_fold.R)
+  a <- if (.tpl_is_file_name(ts$name)) .to_spec_series_tpl(output, study) else
+    .to_spec_registry_tpl(output, study)
+  # B: A's rows, and what A's fold has that the style's fold has not (one
+  # rule for every template, canon 11-10 :394, 12-01 :530 (3))
+  .to_spec_over_style(a$out, a$style, study)
+}
+
+# A report on a series template as a code SPEC: what tfl_template_resolve()
+# makes of it, with the study's settings (its cards and page A's fold), and
+# the style its template's chain folds on (`attr(, "style")` of the chain;
+# a chain with no style: its kind's standard_<kind>)
+.to_spec_series_tpl <- function(output, study) {
+  out <- tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study))
+  # a figure template's content: the report's `figure: {name, args}`
+  if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
+  series <- sub("/.*$", "", output$template$name)
+  style <- attr(.tpl_def(output$template$name, .report_fold_dir(study, series)), "style")
+  if (is.na(style)) style <- paste0("standard_", out$kind %||% "table")
+  list(out = out, style = paste0(series, "/", style))
+}
+
+# A report on a registry template as a code SPEC: the template's rows merged
+# with the report's own, A's fold's cards (before what every report's fold
+# does after it, .report_fold()) and page, and the style it folds on (its
+# own fixed set: its kind's standard_<kind>)
+.to_spec_registry_tpl <- function(output, study) {
   lb <- .registry_below(output, study)
   # (a code list that refers to the study's, {list: SEX}: its rows for the
   # template; the code SPEC keeps the reference)
   rcl <- .codelists_refs(output$codelists, study$codelists, output$id, "tfl_template_to_spec()")
-  # (the resolve below says what `plot:` does not reach, once)
   e <- .tpl_expand_for(output, study, lb, .merge_map(lb$acc$codelists, rcl), warn = FALSE)
-  # the content: what the resolved report has from the template and its own
-  # file, argument by argument -- the study's layers stay the layers', so
-  # the report resolves the same
-  ro <- tfl_resolve_output(output, study, provenance = TRUE)
-  tp <- attr(ro, "template")
+  fo <- output
+  fo$codelists <- rcl
+  af <- .report_fold_registry(fo, study)
   output$ard <- .merge_ard(e$x$ard, output$ard)
   # the report's analysis set is on the subjects rows the template made
   # (A2-T: the set lives on the data), never in `common:`
@@ -627,12 +651,8 @@ tfl_template_to_spec <- function(output, study) {
   }
   own <- if (.tpl_composes(output$data, e$x)) .tpl_compose_data(output$data, e$x) else output$data
   output$data <- .merge_map(e$x$data %||% list(), own %||% list())
-  output$content <- if (inherits(ro$content, "tfl_r")) ro$content else .tpl_own_part(ro$content)
+  output$content <- af$content
   if (isTRUE(e$layered) && !inherits(output$content, "tfl_r")) {
-    # what a parameter's stop value took out of the study's layers (its
-    # `maps_to`: blanks = FALSE, no `where`, bug 9) is `!unset` in the code
-    # SPEC, whose layers would give it back
-    output$content <- .tpl_unset_removed(output$content, tp$removed)
     # (`widths = "auto"` with no code list for the arms: the template report
     # takes them from its ARD as it runs; the code SPEC gets the widths
     # written, from the report's ARD built here -- none when it cannot be)
@@ -646,13 +666,10 @@ tfl_template_to_spec <- function(output, study) {
         tfl_build_ard(study, dir = study$dir %||% ".", output_id = output$id, save = FALSE)),
         error = function(err) NULL, finally = .tpl_to_spec_busy$on <- FALSE)
     }
-    if (is.data.frame(ard)) {
-      ro$content <- output$content
-      output$content <- .tpl_auto_widths(ro, ard)
-    }
+    if (is.data.frame(ard)) output$content <- .tpl_auto_widths(af, ard)
   }
   # a figure's design: its settings, the template's under the report's
-  if (!is.null(ro$plot)) output$plot <- ro$plot
+  if (!is.null(af$plot)) output$plot <- af$plot
   if (!is.null(e$x$codelists)) {
     # (a reference stays one, unless the template's list adds codes to it)
     ref <- names(Filter(.cl_is_ref, output$codelists))
@@ -666,12 +683,205 @@ tfl_template_to_spec <- function(output, study) {
     add[keep] <- output$codelists[keep]
     output$codelists <- add
   }
-  # the code SPEC names the style the template report folds on (canon: B =
-  # A; a registry template's own set: its kind's standard, the set's cards
-  # written in the content)
+  output$page <- af$page
   style <- if (isTRUE(lb$own)) paste0("standard_", output$kind %||% "table") else lb$style_name
-  output$template <- list(name = paste0(.report_fold_series(study, output$id), "/", style))
-  output
+  list(out = output, style = paste0(.report_fold_series(study, output$id), "/", style))
+}
+
+# B over its style (`style`, "<series>/<name>"): A's cards and page (`out`)
+# as what differs from the style's fold, the style named.  A content of
+# objects: each placed object of the report's kind, whose items the fold
+# lays the style's cards under.
+.to_spec_over_style <- function(out, style, study) {
+  kind <- out$kind %||% "table"
+  sb <- .series_style_below(study, style, kind, out$id)
+  if (!inherits(out$content, "tfl_r")) {
+    if (.content_cards(out$content, kind)) {
+      placed <- .placed_objects(out)
+      out$content <- lapply(out$content, function(card) {
+        if (!.content_is_object(card) || !card$fn %in% placed ||
+            !identical(.card_kind(card, kind), kind)) return(card)
+        card$items <- .to_spec_cards(card$items, sb$content, out$id, style)
+        card
+      })
+    } else {
+      out$content <- .to_spec_cards(out$content, sb$content, out$id, style)
+    }
+  }
+  out$page <- .to_spec_page(out$page, sb$page)
+  out$template <- list(name = style)
+  out
+}
+
+# Two values the same (a number read as an integer or a double alike)
+.to_spec_same <- function(x, y) identical(x, y) || isTRUE(all.equal(x, y))
+
+# Which card of the style's (`s`, cards as written) each card of A's (`a`)
+# is, by R/tpl_chain.R's rules: a card of an `id:` the style's of that id,
+# a creator the style's of that function, a card of no id one of the
+# style's of its function and no id -- the same one first, then in order.
+# A card of no id that none of those is, is the style's card of its
+# function with an `id:` no card of A's names: a fold that merges by
+# function (a registry template's, R/spec_study.R .merge_content()) keeps
+# the card and not its id.  NA: none.
+.to_spec_match <- function(a, s) {
+  info <- function(cards) {
+    fn <- vapply(cards, function(card) {
+      f <- .tpl_card_fn(card)
+      if (is.na(f)) "" else .schema_fn_name(f)
+    }, "")
+    list(fn = fn, id = .tpl_card_ids(cards), cr = fn %in% .tpl_creators())
+  }
+  ai <- info(a)
+  si <- info(s)
+  hit <- rep(NA_integer_, length(a))
+  for (i in seq_along(a)) {
+    if (!is.na(ai$id[i])) {
+      hit[i] <- match(ai$id[i], si$id)
+    } else if (ai$cr[i] && nzchar(ai$fn[i])) {
+      hit[i] <- match(ai$fn[i], ifelse(si$cr, si$fn, NA_character_))
+    }
+  }
+  free_s <- which(is.na(si$id) & !si$cr)
+  free_a <- which(is.na(ai$id) & !ai$cr)
+  for (f in unique(ai$fn[free_a])) {
+    fa <- free_a[ai$fn[free_a] == f]
+    fs <- free_s[si$fn[free_s] == f]
+    for (i in fa) {
+      same <- fs[vapply(fs, function(j) .to_spec_same(a[[i]], s[[j]]), NA)]
+      if (length(same)) {
+        hit[i] <- same[1L]
+        fs <- setdiff(fs, same[1L])
+      }
+    }
+    for (i in fa[is.na(hit[fa])]) {
+      if (!length(fs)) break
+      hit[i] <- fs[1L]
+      fs <- fs[-1L]
+    }
+  }
+  # (the style's cards of an id A names not: the card of A's function that
+  # its fold kept without the id, in order)
+  free_id <- which(!is.na(si$id) & !si$cr & !si$id %in% ai$id)
+  for (i in free_a[is.na(hit[free_a])]) {
+    j <- free_id[si$fn[free_id] == ai$fn[i] & !free_id %in% hit]
+    if (length(j)) hit[i] <- j[1L]
+  }
+  hit
+}
+
+# A's cards (`items`) as what differs from the style's fold (`below`, its
+# cards as items): a card the style's fold has not, or has with other
+# arguments, written (with its `id:`); a creator or a card of no id that
+# the style has otherwise, the arguments that differ (a creator's argument
+# the style's has and A's has not, `!unset`); the style's card of an `id:`
+# A has not, `- <fn>: !unset`.  What a card of no id cannot say (an
+# argument taken away, a card A has not) stops, naming the card.
+.to_spec_cards <- function(items, below, id, style) {
+  a <- .items_to_list(items)
+  s <- .items_to_list(below)
+  hit <- .to_spec_match(a, s)
+  cant <- function(fn, what) {
+    stop(sprintf(paste0("tfl_template_to_spec(): %s: the style %s's card %s has no `id:`, and %s; ",
+                        "give the card an `id:` in the style to write the report out."),
+                 id, style, fn, what), call. = FALSE)
+  }
+  out <- list()
+  for (i in seq_along(a)) {
+    k <- hit[i]
+    if (is.na(k)) {
+      out <- c(out, list(items[[i]]))
+      next
+    }
+    fn <- .tpl_card_fn(a[[i]])
+    sid <- .tpl_card_ids(s[k])
+    if (is.na(.tpl_card_ids(a[i])) && !is.na(sid)) {
+      # (the style's card of an id, kept by A's fold without it: the same
+      # arguments, nothing; else A's card whole under that id, which
+      # replaces the style's)
+      if (.to_spec_same(a[[i]][[fn]], s[[k]][[.tpl_card_fn(s[[k]])]])) next
+      it <- items[[i]]
+      it$id <- sid
+      out <- c(out, list(it))
+      next
+    }
+    if (.to_spec_same(a[[i]], s[[k]])) next
+    if (!is.na(.tpl_card_ids(a[i]))) {
+      out <- c(out, list(items[[i]]))
+      next
+    }
+    av <- a[[i]][[fn]]
+    sv <- s[[k]][[.tpl_card_fn(s[[k]])]]
+    is_args <- function(x) is.list(x) && !is.object(x) && (!length(x) || !is.null(names(x)))
+    creator <- .schema_fn_name(fn) %in% .tpl_creators()
+    if (!is_args(av) || !is_args(sv)) {
+      if (creator) {
+        out <- c(out, list(items[[i]]))
+        next
+      }
+      cant(fn, "the template report's card of that function differs from it")
+    }
+    gone <- setdiff(names(sv), names(av))
+    if (length(gone) && !creator) {
+      cant(fn, sprintf("the template report's card of that function has not its %s",
+                       paste(gone, collapse = ", ")))
+    }
+    it <- items[[i]]
+    diff <- names(av)[!vapply(names(av), function(n) .to_spec_same(av[[n]], sv[[n]]), NA)]
+    it$args <- it$args[intersect(names(it$args), diff)]
+    for (g in gone) it$args[g] <- list(tfl_unset())
+    out <- c(out, list(it))
+  }
+  for (j in setdiff(seq_along(s), hit)) {
+    sid <- .tpl_card_ids(s[j])
+    fn <- .tpl_card_fn(s[[j]])
+    if (is.na(sid)) cant(if (is.na(fn)) "(not one function)" else fn, "the template report's fold has not that card")
+    u <- tfl_item(fn, list())
+    u$unset <- TRUE
+    u$id <- sid
+    out <- c(out, list(u))
+  }
+  out
+}
+
+# A's page (`page`, folded) as what differs from the style's page (`below`):
+# a setting's argument, a band's block, line or cell that differs, written;
+# one the style has and A has not, `!unset` (canon 11-10 :394; 12-01 Q-E: a
+# report's page may take away a style's line)
+.to_spec_page <- function(page, below) {
+  norm <- function(p) {
+    p <- .drop_unset(.page_style_norm(p %||% list()))
+    if (!is.list(p) || !length(p)) return(list())
+    for (b in intersect(names(p), .page_bands)) {
+      v <- p[[b]]
+      if (!is.list(v) || inherits(v, "tfl_unset")) next
+      v <- .page_lines_norm(v)
+      for (k in intersect(names(v), .page_blocks)) v[[k]] <- .page_lines_norm(v[[k]])
+      p[[b]] <- v
+    }
+    p
+  }
+  .to_spec_map_diff(norm(page), norm(below))
+}
+
+.to_spec_map_diff <- function(a, s) {
+  out <- list()
+  for (k in union(names(a), names(s))) {
+    av <- a[[k]]
+    sv <- s[[k]]
+    if (is.null(av)) {
+      out[k] <- list(tfl_unset())
+      next
+    }
+    if (!is.null(sv) && .to_spec_same(av, sv)) next
+    if (.is_map(av) && .is_map(sv)) {
+      d <- .to_spec_map_diff(av, sv)
+      if (length(d)) out[k] <- list(d)
+      next
+    }
+    out[k] <- list(av)
+  }
+  out
 }
 
 # (tfl_template_to_spec() building a report's ARD for its widths)
@@ -714,26 +924,6 @@ tfl_template_to_spec <- function(output, study) {
   }
   data$steps <- c(data$steps, call)
   data
-}
-
-# The resolved items' part from the template and the report's own file:
-# a named-dots verb's keys from them, any other verb's item when it is
-# theirs (its provenance, `arg_from`, dropped)
-.tpl_own_part <- function(items) {
-  mine <- function(f) startsWith(f, "template:") || identical(f, "own")
-  out <- list()
-  for (it in items) {
-    keys <- names(it$args) %||% character()
-    af <- it$arg_from %||% stats::setNames(rep(it$from %||% "own", length(keys)), keys)
-    k <- if (.arg_keyed(it$fn, items) && length(keys)) keys[vapply(af[keys], mine, NA)] else NULL
-    keep <- if (is.null(k)) mine(it$from %||% "own") else length(k) > 0L
-    if (!keep) next
-    if (!is.null(k)) it$args <- it$args[k]
-    it$arg_from <- NULL
-    it$below <- NULL
-    out <- c(out, list(it))
-  }
-  out
 }
 
 # The A use's lines after the template's call: what the resolved items have

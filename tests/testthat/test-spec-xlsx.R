@@ -13,8 +13,10 @@ test_that("the rows of a YAML spec go to a workbook; the rest is listed", {
   expect_identical(an$output_id, rep("T-14-1-1", 3L))
   expect_identical(an$id, c("BIGN", "CONT", "CAT"))
   expect_identical(an$variables[3L], "AGEGR1 | SEX | RACE | ECOGBL")
-  # the built-in default configuration's header is no row of the study; the report's titles by its id
-  expect_false("header" %in% r$sheets)
+  # the study's page (its copied series' standard) is the default header
+  # rows (plan 23 P10); the report's titles by its id
+  expect_true("header" %in% r$sheets)
+  expect_true(all(is.na(rd("header")$output_id)))
   ti <- rd("titles")
   expect_identical(ti$output_id, c("T-14-1-1", "T-14-1-1"))
   tk <- rd("tokens")
@@ -27,6 +29,9 @@ test_that("the rows of a YAML spec go to a workbook; the rest is listed", {
   expect_true(any(nx$output %in% "T-14-1-1" & nx$part == "content"))
   expect_true(any(is.na(nx$output) & nx$part == "content"))
   expect_identical(an$statistics[2L], "N | mean | sd | median | min | max")
-  # (the built-in configuration's rtf_tables(auto_section) is no row of the study either)
-  expect_false("report" %in% r$sheets)
+  # (the report sheet: the page's rtf_tables(auto_section) on the default
+  # row; a report's template is not of this flat view -- its import changes
+  # the YAML files in place, their `template:` kept)
+  rp <- rd("report")
+  expect_identical(rp$auto_section[is.na(rp$output_id)], "TRUE")
 })

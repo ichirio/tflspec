@@ -99,22 +99,6 @@
   list(layers = layers, removed = removed)
 }
 
-# A code SPEC's items with `!unset` for each argument taken out of the
-# layers below ("verb.arg"): its layers would give it back
-.tpl_unset_removed <- function(items, removed) {
-  for (k in names(removed)) {
-    verb <- sub("[.].*$", "", k)
-    arg <- sub("^[^.]*[.]", "", k)
-    at <- which(vapply(items, function(it) identical(it$fn, verb), NA))
-    if (!length(at)) {
-      items <- c(items, list(tfl_item(verb, stats::setNames(list(tfl_unset()), arg))))
-      next
-    }
-    for (i in at) if (!arg %in% names(items[[i]]$args)) items[[i]]$args[[arg]] <- tfl_unset()
-  }
-  items
-}
-
 # The route record of a template report: one row a parameter, in the
 # template's order (its `style` as the report's style, last), the
 # arguments the stop values took out of the style's cards.  `prov`: the

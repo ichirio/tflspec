@@ -316,10 +316,15 @@
 }
 
 # The made-up study as the files of its YAML spec, in a folder (made here):
-# the example's sheets through the one-time conversion, so the example is
-# always what this version reads and writes; and the assumptions the guide
-# asks for, as spec/_assumptions.yml.
+# its copy of the package's series (tflplanner::tfl_copy_templates()'s work
+# in a real study), then the example's sheets through the one-time
+# conversion, so the example is always what this version reads and writes;
+# and the assumptions the guide asks for, as spec/_assumptions.yml.  The
+# files the conversion wrote, invisibly.
 .ai_example_study <- function(dir) {
+  root <- .study_series_root(dir)
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  file.copy(tfl_series_dir(.style_series_default), root, recursive = TRUE)
   na <- .ai_blank_na
   rep_ <- .ai_example_report()
   titles <- rep_$titles
@@ -339,7 +344,7 @@
     figures = list(`F-1` = unclass(.ai_example_figure())),
     study = list(study_id = "XYZ-001",
                  title = "A made-up study (tflspec's oncology sample data)"))
-  suppressMessages(tfl_yaml_from_sheets(sheets, dir, overwrite = TRUE, figures = "items"))
+  r <- suppressMessages(tfl_yaml_from_sheets(sheets, dir, overwrite = TRUE, figures = "items"))
   unlink(file.path(dir, "spec", "_not_converted.yml"))
   a <- .ai_example_assumptions()
   where <- c(populations = "spec/data.yml populations", datasets = "spec/data.yml datasets",
@@ -354,14 +359,19 @@
   })
   .ai_write_text(yaml::as.yaml(rows, indent.mapping.sequence = TRUE),
                  file.path(dir, "spec", "_assumptions.yml"))
-  invisible(dir)
+  invisible(r$files)
 }
 
 # 06_example_spec.md: the example study's files in the answer's form
 .ai_example_spec_md <- function() {
   d <- file.path(tempfile("ai-example-"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  .ai_example_study(d)
+  wrote <- normalizePath(.ai_example_study(d), "/", mustWork = FALSE)
+  # (of its copy of the series, the styles the conversion wrote the
+  # study's defaults into)
+  f <- list.files(d, pattern = "[.]ya?ml$", recursive = TRUE)
+  f <- f[vapply(f, .ai_answer_path_ok, NA) & f != "spec/_not_converted.yml" &
+           (!startsWith(f, "spec/series/") | normalizePath(file.path(d, f), "/") %in% wrote)]
   c("# The example's answer -- study XYZ-001",
     "",
     "The specs written from `05_example_toc_shell.xlsx`, in the form of the answer:",
@@ -371,7 +381,7 @@
     "assumptions (`spec/_assumptions.yml`).  `tfl_ai_unpack()` writes an answer",
     "of this form into a study folder.",
     "",
-    .ai_answer_md(d))
+    .ai_answer_md(d, f))
 }
 
 # 04_blank_spec.md: every file of a study, its keys said in comments, in
@@ -415,24 +425,30 @@
         "    population: SAF"),
     blk("spec/options.yml",
         "rounding: sas                  # sas: half away from zero; r: half to even"),
-    blk("spec/defaults.yml",
-        "styles:                        # the page sets (study.yml settings: style picks one)",
-        "  standard:                    # complete: the whole page",
-        "    page:",
-        "      header:                  # the running header: the set's first lines",
-        "        '1': {left: '{STUDY_ID}', right: 'Page {PAGE} of {TOTAL_PAGES}'}",
-        "      footer:",
-        "        last:                  # its last lines, under the report's own",
-        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}",
-        "content:                       # the content step",
-        "  defaults:                    # what every table starts from",
-        "    - normalize_ard: {}",
-        "page:                          # the study's changes over every page set",
-        "  defaults: {}"),
+    blk("spec/series/tflspec_v1/templates/standard.yml",
+        "# the study's copy of its series (tflplanner::tfl_copy_templates()): its page",
+        "name: standard",
+        "label: Standard page",
+        "page:",
+        "  header:                      # the running header",
+        "    first:                     # its first lines, above the report's own",
+        "      '1': {left: '{STUDY_ID}', right: 'Page {PAGE} of {TOTAL_PAGES}'}",
+        "  footer:",
+        "    last:                      # its last lines, under the report's own",
+        "      '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}"),
+    blk("spec/series/tflspec_v1/templates/standard_table.yml",
+        "# what every table starts from: cards, each with its id",
+        "name: standard_table",
+        "label: Standard table",
+        "extends: standard",
+        "content:",
+        "  - normalize_ard: {}",
+        "  - id: cells",
+        "    plan_cells: {categorical: '{n} ({p:.1f%})'}"),
     blk("spec/outputs/T-1.yml",
         "id: T-1",
         "kind: table",
-        "extends: [defaults]            # the study's defaults under this report",
+        "template: {name: tflspec_v1/standard_table}   # its kind's style of the study's series",
         "codelists:                     # a variable's values, in the order printed",
         "  SEX:",
         "    - {value: M, label: Male}",
@@ -466,7 +482,7 @@
     blk("spec/outputs/L-1.yml",
         "id: L-1",
         "kind: listing",
-        "extends: [defaults]",
+        "template: {name: tflspec_v1/standard_listing}",
         "data:",
         "  source: dataset",
         "  dataset: ADAE",
@@ -484,7 +500,7 @@
     blk("spec/outputs/F-1.yml",
         "id: F-1",
         "kind: figure",
-        "extends: [defaults]",
+        "template: {name: tflspec_v1/standard_figure}",
         "data:",
         "  source: code",
         "  steps:                       # the figure's data, a step each",

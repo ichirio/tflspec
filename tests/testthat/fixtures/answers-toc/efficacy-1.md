@@ -7,7 +7,7 @@ outputs:
     kind: table
     label: Best Overall Response and Objective Response Rate
     common: {population: ITT}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     data:
       - {id: adrs_bor, from: ADRS, population: ITT, where: !r PARAMCD == "BOR", derive: !r 'RESP = AVALC %in% c("CR", "PR")'}
     analysis:

@@ -133,7 +133,9 @@
         has <- "when" %in% names(sp$reserved)
         w <- sp$reserved[["when"]]
         fn <- names(sp$card)
-        it <- sp$card
+        # (the card keeps its `id:`, which .cards_over() places it by; only
+        # its `when:` is taken here)
+        it <- c(sp$reserved[setdiff(names(sp$reserved), "when")], sp$card)
       }
     } else if (is.list(it) && !is.null(names(it)) && "when" %in% names(it)) {
       has <- TRUE

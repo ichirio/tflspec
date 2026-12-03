@@ -66,10 +66,12 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
   scope_rel <- function(output_id) {
     if (is.na(output_id) || !nzchar(output_id)) "defaults.yml"
-    # (a `@<name>` scope was a pattern file: an old form, canon 11-12 :380)
+    # (a `@<name>` scope, a page configuration of the sheets, is an old
+    # form: a study's other style is a definition of its copied series, Q-C)
     else if (startsWith(output_id, "@")) {
-      .old_form_stop("patterns_dir", "tfl_import_spec_xlsx()",
-                     was = sprintf("the rows of %s (a pattern file)", sQuote(output_id, FALSE)))
+      .old_form_stop("sheet_style_rows", "tfl_import_spec_xlsx()",
+                     was = sprintf("the rows of %s (a page configuration of the sheets)",
+                                   sQuote(output_id, FALSE)))
     }
     else out_rel(output_id)
   }
