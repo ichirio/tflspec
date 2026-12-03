@@ -14,7 +14,7 @@ b1_item <- function(x, fn) Filter(function(it) identical(it$fn, fn), x$content)
 b1_out <- function(name, args, ..., id = "T-9") {
   # (no `extends`: the template's, stf_t02_demog's content step fixed to none)
   tfl_output(id, "table", common = list(population = "SAF"),
-             template = list(name = name, args = args), ...)
+             template = c(list(name = name), args), ...)
 }
 
 # A study folder on the sample ADSL (factors as text), with a few values missing:
@@ -147,20 +147,20 @@ test_that("population is a shown data-step parameter, the template's set (A2-T Q
   s <- b1_study()
   # (the set from `common: population` until it goes: the argument filled, not a study default)
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "demog", args = b1_args()[-1L]))
+                  template = c(list(name = "demog"), b1_args()[-1L]))
   r <- tfl_resolve_output(o, s)
   expect_identical(r$ard$analysis_data[[1L]]$population, "SAF")
   expect_false("population" %in% attr(r, "template")$study)
   # written as the argument: the same report
-  o2 <- tfl_output("T-9", "table", template = list(name = "demog", args = b1_args()))
+  o2 <- tfl_output("T-9", "table", template = c(list(name = "demog"), b1_args()))
   r2 <- tfl_resolve_output(o2, s)
   expect_identical(r2$ard, r$ard)
   expect_identical(r2$content, r$content)
   # no set anywhere: the template's own, SAF
-  o4 <- tfl_output("T-9", "table", template = list(name = "demog", args = b1_args()[-1L]))
+  o4 <- tfl_output("T-9", "table", template = c(list(name = "demog"), b1_args()[-1L]))
   expect_identical(tfl_resolve_output(o4, s)$ard$analysis_data[[1L]]$population, "SAF")
   # the argument and another `common: population`: written twice
-  o3 <- tfl_output("T-9", "table", common = list(population = "ITT"), template = list(name = "demog", args = b1_args()))
+  o3 <- tfl_output("T-9", "table", common = list(population = "ITT"), template = c(list(name = "demog"), b1_args()))
   expect_error(tfl_resolve_output(o3, s), "the set is written twice")
 })
 
@@ -355,7 +355,6 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_identical(Filter(function(it) it$fn == "plan_paginate_rows", r3$content)[[1L]]$args,
                    list(max_rows = 40L, split = "group_safe"))
   expect_true("plan_cell_style" %in% vapply(r3$content, `[[`, "", "fn"))
-  o3$extends <- list(content = "none")
   expect_false("plan_cell_style" %in% vapply(tfl_resolve_output(o3, s3)$content, `[[`, "", "fn"))
   # the page of the study stays
   expect_true(length(r3$page$header) > 0L)
@@ -425,7 +424,7 @@ test_that("the two parts: analysis: and content:; flat args: still reads; every 
   a <- tflspec:::.tpl_spec_of(mk(list(name = "demog", analysis = list(by = "TRT01A", continuous = "AGE"),
                                       content = list(total_label = "All", widths = "auto"))))
   expect_setequal(names(a$args), c("by", "continuous", "total_label", "widths"))
-  flat <- tflspec:::.tpl_spec_of(mk(list(name = "demog", args = list(by = "TRT01A", total_label = "All"))))
+  flat <- tflspec:::.tpl_spec_of(mk(list(name = "demog", by = "TRT01A", total_label = "All")))
   expect_identical(flat$args$total_label, "All")
   expect_error(tflspec:::.tpl_spec_of(mk(list(name = "demog", analysis = list(widths = "auto")))),
                "'widths' acts in `content:`, not `analysis:`")
@@ -439,9 +438,9 @@ test_that("the two parts: analysis: and content:; flat args: still reads; every 
   }
   # a two-part report runs end to end and reads back
   d <- b1_folder(na = FALSE)
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"), extends = "defaults", template = list(
-    name = "demog", analysis = list(by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE"), total = TRUE),
-    content = list(total_label = "All subjects", blanks = FALSE, widths = c(40, 20, 20, 20))),
+  o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = list(
+    name = "demog", by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE"), total = TRUE,
+    total_label = "All subjects", blanks = FALSE, widths = c(40, 20, 20, 20)),
     codelists = list(TRT01A = list(list(value = "Drug X", label = "Drug X"),
                                    list(value = "Control", label = "Control"))))
   r <- b1_run(d, o)
@@ -596,7 +595,7 @@ b1_unset_loop <- function(name, base) {
     }
     if (identical(p, "style")) {
       # the style set is a layer of the report: none when unset (the FDA look's font is the set's)
-      o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = list(name = name, args = args[-1L]))
+      o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = c(list(name = name), args[-1L]))
       r <- tfl_resolve_output(o, s)
       expect_false(any(vapply(r$content, function(it) identical(it$args$font, "Arial"), NA)), info = info)
       expect_null(r$page$rtf_page$orientation, info = info)

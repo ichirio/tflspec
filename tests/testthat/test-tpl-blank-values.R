@@ -18,12 +18,13 @@ bv_study <- function(root, data) {
     haven::write_xpt(tflspec:::.ai_chr(data[[n]]), file.path(d, "adam", paste0(n, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "BV-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 bv_put <- function(d, id, name, args, population = "SAF") {
-  tfl_write_output(tfl_output(id, "table", common = list(population = population), extends = "defaults",
-                              template = list(name = name, args = args)),
+  tfl_write_output(tfl_output(id, "table", common = list(population = population),
+                              template = c(list(name = name), args)),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
 
@@ -164,9 +165,9 @@ test_that("forest_hr: a blank subgroup value is no subgroup", {
   pfs <- tt$USUBJID[tt$PARAMCD == "PFS" & tt$SAFFL == "Y"]
   ad$SEX[ad$USUBJID %in% pfs[c(2, 30, 60)]] <- NA
   d <- bv_study(withr::local_tempdir(), list(adsl = ad, adtte = tt))
-  tfl_write_output(tfl_output("F-1", "figure", common = list(population = "SAF"), extends = "defaults",
+  tfl_write_output(tfl_output("F-1", "figure", common = list(population = "SAF"),
                               template = list(name = "forest_hr",
-                                              args = list(param = "PFS", population = "SAF", group = "TRT01A"))),
+                                              param = "PFS", population = "SAF", group = "TRT01A")),
                    file.path(d, "spec", "outputs", "F-1.yml"))
   a <- suppressWarnings(bv_ard(d, "F-1"))
   lv <- unique(a$group1_level[a$analysis_id == "HR_SEX"])
@@ -239,14 +240,14 @@ test_that("stat_block: the study's stub folded first, built to RTF, the numbers 
   cells <- list(N = "{N}", "ORR(%) 95%CI" = c("{n} ({estimate:.1f%})", "{conf.low:.1f%}, {conf.high:.1f%}"))
   for (ext in c("defaults", "none")) {
     id <- paste0("T-SB-", ext)
-    o <- tfl_output(id, "table", common = list(population = "ITT"), extends = ext,
+    o <- tfl_output(id, "table", common = list(population = "ITT"),
       ard = list(
         analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
                                   where = tfl_r("PARAMCD == \"BOR\""),
                                   derive = tfl_r("RESP = AVALC %in% c(\"CR\", \"PR\")"))),
         analyses = list(list(id = "ORR", method = "proportion_ci", data = "adrs_bor", by = "TRT01P",
                              variables = "RESP"))),
-      template = list(name = "stat_block", args = list(by = "TRT01P", variable = "RESP", cells = cells)))
+      template = list(name = "stat_block", by = "TRT01P", variable = "RESP", cells = cells))
     tfl_write_output(o, file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   f1 <- suppressMessages(tfl_run_output("T-SB-defaults", dir = d))
@@ -297,14 +298,14 @@ test_that("tfl_check_spec() accepts orr's columns layout and stat_block's cells"
   bv_put(d, "T-O5", "orr", list(population = "ITT", stat_layout = "cols", conf_level = 0.9),
          population = "ITT")
   cells <- list(N = "{N}", "ORR(%) 95%CI" = c("{n} ({estimate:.1f%})", "{conf.low:.1f%}, {conf.high:.1f%}"))
-  tfl_write_output(tfl_output("T-SB", "table", common = list(population = "ITT"), extends = "defaults",
+  tfl_write_output(tfl_output("T-SB", "table", common = list(population = "ITT"),
     ard = list(
       analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
                                 where = tfl_r("PARAMCD == \"BOR\""),
                                 derive = tfl_r("RESP = AVALC %in% c(\"CR\", \"PR\")"))),
       analyses = list(list(id = "ORR", method = "proportion_ci", data = "adrs_bor", by = "TRT01P",
                            variables = "RESP"))),
-    template = list(name = "stat_block", args = list(by = "TRT01P", variable = "RESP", cells = cells))),
+    template = list(name = "stat_block", by = "TRT01P", variable = "RESP", cells = cells)),
     file.path(d, "spec", "outputs", "T-SB.yml"))
   p <- suppressMessages(tfl_check_spec(d))
   expect_identical(nrow(p[p$level == "error", ]), 0L)

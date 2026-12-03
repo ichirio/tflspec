@@ -14,6 +14,7 @@ clr_study <- function(codelists, env = parent.frame()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CLR-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -255,9 +256,8 @@ test_that("a template that adds codes to a reference: the code SPEC writes the l
   st <- tfl_read_study_spec(d)
   demog <- function(levels) {
     tfl_output("T-9", "table", common = list(population = "SAF"), codelists = list(SEX = list(list = "SEX")),
-               template = list(name = "demog", args = list(
-                 by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                 categorical_levels = list(SEX = levels))))
+               template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                 categorical_levels = list(SEX = levels)))
   }
   expect_message(cs <- tfl_template_to_spec(demog(c("F", "M", "U")), st),
                  "T-9: the template adds codes to SEX, a reference to the study's list SEX", fixed = TRUE)

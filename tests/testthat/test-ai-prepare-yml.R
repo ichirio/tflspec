@@ -13,6 +13,7 @@ pyml_study <- function(d) {
             file.path(d, "onco_toc_shell.xlsx"))
   d
 }
+copy_series_templates(d, series = "tflspec_v1")
 pyml_run <- function(d, ...) suppressMessages(tfl_ai_prepare(d, ..., unit = "toc", quiet = TRUE))
 pyml_files <- function(d) {
   f <- c(list.files(file.path(d, "ai", "requests"), full.names = TRUE),

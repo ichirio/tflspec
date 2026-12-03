@@ -47,8 +47,7 @@ ll_adam_meta <- function(v) {
 # a table of ALT's records, its visits across
 ll_report <- function(d, id, codelists = NULL) {
   writeLines(c(paste("id:", id), "kind: table", "label: ALT by visit",
-               "common: {population: SAF}", "extends: [defaults]",
-               "data:", "  source: dataset", "  dataset: ADLB", "  population: SAF",
+               "common: {population: SAF}", "data:", "  source: dataset", "  dataset: ADLB", "  population: SAF",
                "  where: !r 'PARAMCD == \"ALT\"'",
                if (length(codelists)) c("codelists:", paste0("  ", codelists)),
                "content:",

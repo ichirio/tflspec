@@ -40,7 +40,9 @@ numbers_study <- function() {
 }
 
 prep_numbers <- function(d, f, ..., adam = "adam") {
-  tfl_ai_prepare(d, f, adam = adam, quiet = TRUE, templates = FALSE, ...)
+  copy_series_templates(d, series = "tflspec_v1")
+  r <- tfl_ai_prepare(d, f, adam = adam, quiet = TRUE, templates = FALSE, ...)
+  r
 }
 
 test_that("a dry run's numbers: a row a number a sheet writes, the rule's make", {

@@ -17,6 +17,7 @@ test_that("a table with no widths gets the usual layout's in its report file, wh
   }
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   # read: the tables' widths written already (their data can be read)
@@ -82,7 +83,7 @@ test_that("the default rule: the user's three tiers, the row headings keeping th
 })
 
 test_that("a table that says its widths is left as it is", {
-  o <- tfl_output("T-1", "table", content = list(
+  o <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_columns", list(widths = list(row_label = 5, .values = 2)))))
   expect_true(.ai_has_widths(o))
@@ -95,14 +96,14 @@ test_that("a listing's columns get widths from their variables and headers", {
   col <- function(v, label, width = NULL) {
     tfl_call("listing_col", c(list(vars = as.list(v), label = label), if (!is.null(width)) list(width = width)))
   }
-  o <- tfl_output("L-1", "listing", content = list(tfl_item("plan_listing", list(cols = list(
+  o <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(cols = list(
     col("USUBJID", "Subject"), col("ASTDT", "Start date"), col("ASTDY", "Study day of onset"),
     col(c("AEBODSYS", "AEDECOD"), "SOC / PT"), col("ASTDY", "Day", width = 6))))))
   o$data <- list(source = "dataset", dataset = "ADAE")
   w <- vapply(.ai_listing_widths(o, vars)$content[[1L]]$args$cols, function(cl) cl$args$width, 1)
   expect_identical(unname(w), c(12, 10, 18, 20, 6))
   # a table is not touched
-  t1 <- tfl_output("T-1", "table", content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+  t1 <- spec_output("table", "T-1", content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   expect_identical(.ai_listing_widths(t1, vars), t1)
 })
 
@@ -120,6 +121,7 @@ aw639_study <- function(root) {
     haven::write_xpt(df, file.path(ad, paste0(x, ".xpt")))
   }
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                  adam = normalizePath(ad, winslash = "/"), quiet = TRUE, size = 3L)
   d
@@ -137,11 +139,10 @@ aw639_draft <- function(d, codelists = FALSE, title = "Table 14.3.5", widths = N
     "    kind: table",
     "    label: Shift table",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    if (codelists) cl,
+if (codelists) cl,
     "    template:",
     "      name: shift",
-    "      args: {data: ADLB, where: \"ONTRTFL == 'Y'\", percent_of: total}",
+    "      data: ADLB", "      where: \"ONTRTFL == 'Y'\"", "      percent_of: total",
     if (!is.null(widths)) c("    content:", paste0("      - plan_columns: {widths: ", widths, "}")),
     sprintf("    page: {titles: {\"1\": {center: %s}}}", title),
     "assumptions: []", "```"), collapse = "\n"), "table")

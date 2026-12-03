@@ -18,7 +18,7 @@ hd_shell <- function(mark = list(left = "{PAGE_HEADING}")) list(
 
 test_that("the mark's row is written as the row list rtfreporter reads, its alignment kept", {
   code <- function(mark, ...) {
-    o <- tfl_output("T-1", "table", extends = "none",
+    o <- spec_output("table", "T-1",
                     page = list(titles = hd_shell(mark)))
     paste(tfl_report_code(o), collapse = "\n")
   }
@@ -32,13 +32,13 @@ test_that("the mark's row is written as the row list rtfreporter reads, its alig
   expect_match(code(list(left = "{PAGE_HEADING}")),
                'c(c = "(Safety Analysis Set)")', fixed = TRUE)
   # a row of its own height: the same list, the height in it
-  o <- tfl_output("T-1", "table", extends = "none", page = list(titles = hd_shell(
+  o <- spec_output("table", "T-1", page = list(titles = hd_shell(
     list(left = "{PAGE_HEADING}", row_height_twips = 600L))))
   expect_match(paste(tfl_report_code(o), collapse = "\n"),
                'list(text = "{PAGE_HEADING}", align = "left", row_height_twips = 600)',
                fixed = TRUE)
   # a title without the mark: the code it was
-  o <- tfl_output("T-1", "table", extends = "none", page = list(titles = hd_shell(
+  o <- spec_output("table", "T-1", page = list(titles = hd_shell(
     list(center = "Parameter: x"))))
   expect_match(paste(tfl_report_code(o), collapse = "\n"),
                'c(c = "Parameter: x")', fixed = TRUE)
@@ -91,6 +91,7 @@ hd_study <- function(root) {
   }
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "HD-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
@@ -103,8 +104,8 @@ hd_args <- list(
   demog = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")))
 
 hd_write <- function(d, id, tpl, titles = NULL, args = list()) {
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = tpl, args = utils::modifyList(hd_args[[tpl]], args)),
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                              template = c(list(name = tpl), utils::modifyList(hd_args[[tpl]], args)),
                               page = if (!is.null(titles)) list(titles = titles) else list()),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }

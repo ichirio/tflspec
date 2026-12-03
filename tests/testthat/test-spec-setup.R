@@ -15,12 +15,9 @@ su_sheets <- function() {
                         value = c("Sample Pharma", "ABC-123", "(none)")))
 }
 
-# the study: its default page configuration (a set "standard"), its tokens study.yml's
-su_study <- function(page = su_page(), tokens = su_tokens) {
-  structure(list(study = list(settings = list(program_dir = "programs/tfl", style = "standard"),
-                              tokens = tokens),
-                 styles = list(standard = list(page = page)), defaults = list()),
-            class = "tfl_study_spec")
+# the study: the page of its copy's `standard` style, its tokens study.yml's
+su_study <- function(page = su_page(), tokens = su_tokens, env = parent.frame()) {
+  series_study(page, tokens, settings = list(program_dir = "programs/tfl"), env = env)
 }
 su_tokens <- list(COMPANY = "Sample Pharma", STUDY_ID = "ABC-123", GONE = tfl_unset())
 
@@ -35,7 +32,7 @@ su_page <- function() {
 }
 
 su_output <- function() {
-  tfl_output("T-1", "table", extends = "defaults",
+  spec_output("table", "T-1",
              page = list(titles = list(`1` = list(center = "Demographics"))))
 }
 
@@ -92,7 +89,7 @@ test_that("a YAML report's tokens are its document's, as its sheets give them", 
   expect_identical(tk[["COMPANY"]], "Sample Pharma")
   # resolved first, the same
   expect_identical(tfl_report_tokens(tfl_resolve_output(su_output(), st)), tk)
-  expect_length(tfl_report_tokens(tfl_output("T-2", "table")), 0L)
+  expect_length(tfl_report_tokens(spec_output("table", "T-2")), 0L)
 })
 
 test_that("a report's program: in the study's program_dir, not taken for it", {

@@ -20,6 +20,7 @@ tplfig_study <- function(d, datasets, id = "FIG-1") {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = id)
+  copy_series_templates(d, series = "tflspec_v1")
   lapply(stats::setNames(nm = datasets), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
 }

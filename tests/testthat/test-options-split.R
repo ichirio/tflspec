@@ -21,6 +21,7 @@ test_that("the look options are one closed list: the page's font and size, as th
 test_that("defaults.yml `options:` stops, naming each key's new place", {
   d <- os_dir(c("options:", "  rtfreporter.font_size_half_points: 16", "  rtfreporter.font: Arial",
                 "  rtfreporter.png_device: ragg", "  cards.round_type: round-to-even"))
+  copy_series_templates(d, series = "tflspec_v1")
   e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$keys, "options")
@@ -35,6 +36,7 @@ test_that("defaults.yml `options:` stops, naming each key's new place", {
   expect_true("defaults_options" %in% tflspec:::.old_forms()$id)
   # a font_lang is the page's rtf_document
   d2 <- os_dir(c("options:", "  rtfreporter.font_lang: {east_asian: ja}"))
+  copy_series_templates(d2, series = "tflspec_v1")
   e2 <- tryCatch(tfl_read_study_spec(d2), tflspec_spec_keys = function(e) e)
   expect_match(conditionMessage(e2), "rtf_document: {font_lang: {east_asian: ja}}", fixed = TRUE)
 })
@@ -42,6 +44,7 @@ test_that("defaults.yml `options:` stops, naming each key's new place", {
 test_that("options.yml `options:` is read; the setup writes it, after the font and size", {
   d <- os_dir(options = c("rounding: sas", "options:", "  rtfreporter.png_device: ragg",
                           "  rtfreporter.ard_pipe: '|>'"))
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   expect_identical(st$options$options, list(rtfreporter.png_device = "ragg", rtfreporter.ard_pipe = "|>"))
   code <- tflspec:::.study_setup_code(st)
@@ -78,6 +81,7 @@ test_that("the look options come from the style's page: font and size in the set
   d <- os_dir(defaults = c("page:", "  defaults:", "    rtf_style: {font: Arial, font_size_half_points: 16}",
                            "    rtf_document: {font_lang: {east_asian: ja}}"),
               options = c("options:", "  rtfreporter.png_device: ragg"))
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
   expect_match(code, "rtfreporter.font = \"Arial\"", fixed = TRUE)

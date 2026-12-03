@@ -3,7 +3,7 @@
 
 by_study <- function(d, analyses) {
   tplfig_study(d, "adsl", "BY-1")
-  o <- tfl_output("T1", "table", ard = list(analyses = analyses),
+  o <- spec_output("table", "T1", ard = list(analyses = analyses),
                   content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T1.yml"))
   tfl_read_study_spec(d)

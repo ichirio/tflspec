@@ -9,7 +9,7 @@ po_cols <- function() list(tfl_item("table_plan", list(cols = "ARM", rows = list
                            tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")))
 po_card <- function(name, from = NULL, items = po_cols()) tfl_plot(name, items, input = from, form = "map")
 po_out <- function(..., layout = NULL, kind = "table") {
-  o <- tfl_output("M-1", kind, content = list(...))
+  o <- spec_output(kind, "M-1", content = list(...))
   if (!is.null(layout)) o$page <- list(layout = layout)
   o
 }
@@ -51,7 +51,7 @@ test_that("a layout is read and written back; its rows are checked before anythi
   expect_identical(.placed_objects(back), c("demog", "again"))
   # no layout: the last object (one object: the fixed name, plan)
   expect_identical(.placed_objects(po_out(po_card("h", "ard"), po_card("plan", "h"))), "plan")
-  expect_identical(.placed_objects(tfl_output("T-1", "table", content = po_cols())), "plan")
+  expect_identical(.placed_objects(spec_output("table", "T-1", content = po_cols())), "plan")
   # the stops, each of class tfl_page_layout
   lay <- function(...) {
     x <- o
@@ -75,7 +75,7 @@ test_that("a layout is read and written back; its rows are checked before anythi
                              list(object = "again", page_break = FALSE, first_rows = 5L))),
                    c("demog", "again"))
   # a figure report's layout: phase 2
-  fo <- tfl_output("F-1", "figure", content = list())
+  fo <- spec_output("figure", "F-1", content = list())
   fo$page <- list(layout = list(list(object = "km")))
   expect_error(.page_layout_rows(fo), "phase 2", class = "tfl_page_layout_phase2")
 })
@@ -147,7 +147,7 @@ test_that("run: the objects made as the program makes them; the layout's checks 
   more <- c(objs, list(spare = objs$demog, df = data.frame(x = 1)))
   expect_identical(.layout_unplaced(o, more), "spare")
   # one object, a flat content: placed by its fixed name, `plan`
-  flat <- tfl_output("T-1", "table", content = c(list(tfl_item("normalize_ard", list())), po_cols()))
+  flat <- spec_output("table", "T-1", content = c(list(tfl_item("normalize_ard", list())), po_cols()))
   flat$page <- list(layout = list(list(object = "plan", space_before = 1L)))
   p <- tfl_content_run(flat, ard)
   expect_s3_class(tfl_report(flat, content = p), "rtf_document")
@@ -161,7 +161,7 @@ test_that("own content code that leaves a named list: the layout places its obje
     "a <- rtfreporter::normalize_ard(ard)",
     "content <- list(demog = rtfreporter::table_plan(a, cols = \"ARM\"),",
     "                again = rtfreporter::table_plan(a, cols = \"ARM\"))", sep = "\n")
-  o <- tfl_output("M-2", "table", content = tfl_r(code))
+  o <- spec_output("table", "M-2", content = tfl_r(code))
   o$page <- list(layout = list(list(object = "demog"), list(object = "again", page_break = FALSE)))
   objs <- suppressMessages(tfl_content_run(o, list(ard = po_ard())))
   expect_identical(names(objs), c("demog", "again"))
@@ -202,6 +202,7 @@ po_study <- function(xs = c("adsl", "adae")) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
@@ -284,7 +285,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
   expect_identical(strip(po_rtf(g)), strip(x))
   # own content code that leaves the objects as a named list: the program
   # takes each the layout places from it by name, and places it
-  own <- tfl_output("M-2", "table", content = tfl_r(paste(
+  own <- spec_output("table", "M-2", content = tfl_r(paste(
     "a <- rtfreporter::normalize_ard(ard)",
     "content <- list(one = rtfreporter::table_plan(a, cols = \"TRT01A\"),",
     "                two = rtfreporter::table_plan(a, cols = \"TRT01A\"))", sep = "\n")))
@@ -305,7 +306,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
 test_that("a listing beside a table: its records from a study dataset, a check note for what is not placed", {
   d <- po_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  m <- tfl_output("M-9", "table", label = "AEs and their listing", common = list(population = "SAF"))
+  m <- spec_output("table", "M-9", label = "AEs and their listing", common = list(population = "SAF"))
   m$ard <- list(analyses = list(list(id = "AE", method = "categorical", dataset = "ADAE",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AESEV"))))

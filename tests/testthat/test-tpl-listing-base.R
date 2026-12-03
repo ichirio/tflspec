@@ -27,12 +27,12 @@ lstb_study <- function(d) {
 lstb_report <- function(id, more = character(), where = "TRTEMFL == \"Y\" & AESEV == \"SEVERE\"") {
   c(paste0("id: ", id), "kind: listing", "label: Severe treatment-emergent adverse events",
     "template:", "  name: tflspec_v1/tflspec_listing",
-    "  data:", "    from: ADAE", "    subject_vars: [AGE, SEX]", "    sort: [USUBJID, AEDECOD]",
-    "  content:", "    columns:",
-    "      - {vars: [USUBJID], label: Subject, width: 20, collapse_repeats: true}",
-    "      - {vars: [AGE, SEX], label: Age/Sex, width: 8}",
-    "      - {vars: [AEDECOD], label: Preferred Term, width: 40}",
-    "      - {vars: [AESEV], label: Severity, width: 10}",
+    "  from: ADAE", "  subject_vars: [AGE, SEX]", "  sort: [USUBJID, AEDECOD]",
+    "  columns:",
+    "    - {vars: [USUBJID], label: Subject, width: 20, collapse_repeats: true}",
+    "    - {vars: [AGE, SEX], label: Age/Sex, width: 8}",
+    "    - {vars: [AEDECOD], label: Preferred Term, width: 40}",
+    "    - {vars: [AESEV], label: Severity, width: 10}",
     more,
     "data:", "  - id: lst_sub", paste0("    where: !r ", where))
 }
@@ -191,7 +191,6 @@ test_that("a data row's arrange: a column, -column or desc(column)", {
 # The listing template's resolved style for `study` (a list, a folder or NULL)
 lstb_style <- function(study, name = "tflspec_v1/tflspec_listing", report_style = NULL) {
   rep <- list(id = "X", kind = "listing", template = c(list(name = name), lstb_args))
-  rep$style <- report_style
   tfl_template_resolve(rep, study = study)$style
 }
 

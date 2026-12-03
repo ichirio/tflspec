@@ -70,7 +70,7 @@ test_that("tpl_demog() / tpl_summary(): the object is the items run on the ARD",
   expect_s3_class(p, "table_plan")
   # the same as the items, run as a report's content
   x <- tfl_template_expand("demog", dmv())
-  o <- tfl_output("T", extends = "none", data = x$data,
+  o <- spec_output("table", "T", data = x$data,
                   content = c(list(tfl_item("normalize_ard", list())), x$content))
   q <- suppressMessages(tfl_content_run(o, ard))
   expect_identical(suppressMessages(rtfreporter::plan_apply(p, "table")),
@@ -362,8 +362,9 @@ test_that("listing by, no by: the items as they were", {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADAE", "    path: data/adae.rds"), file.path(d, "spec", "data.yml"))
   write_study_yml(d, c("study_id: SS-1", "settings:", "  treatment: TRT01A"))
-  o <- tfl_output("L-1", "listing", extends = "none",
-                  template = list(name = "listing", args = list(data = "ADAE", columns = lby_cols)))
+  o <- tfl_output("L-1", "listing",
+                  template = list(name = "listing", columns = lby_cols, data = "ADAE"))
+  copy_series_templates(d, series = "tflspec_v1")
   ro <- tfl_resolve_output(o, tfl_read_study_spec(d))
   expect_null(attr(ro, "template")$args$by)
   expect_identical(vapply(ro$content, `[[`, "", "fn"), c("plan_listing", "plan_paginate_rows"))
@@ -487,8 +488,9 @@ lby_run <- function(args, rows = seq_len(12L), extends = "none", env = parent.fr
   haven::write_xpt(lby_data()[rows, ], file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
-  o <- tfl_output("L-1", "listing", label = "AEs", extends = extends,
-                  template = list(name = "listing", args = c(list(data = "ADAE"), args)),
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-1", "listing", label = "AEs",
+                  template = c(list(name = "listing"), c(list(data = "ADAE"), args)),
                   page = list(titles = list(`1` = list(center = "Listing 1"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   f <- withr::with_dir(d, suppressMessages(tfl_run_output("L-1", d, overwrite = TRUE)))
@@ -570,6 +572,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
   haven::write_xpt(lby_data(), file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   # (a single-item list and a text are the same in a file)
   norm <- function(a) {
@@ -586,8 +589,8 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
     list(columns = lby_cols, by = c("AESEV", "SITEID")),
     list(columns = c(lby_cols, list(lby_sev)), by = "AESEV", by_break = "block"),
     list(columns = lby_cols, by = "AESEV", by_break = "block", sort = "USUBJID"))) {
-    o <- tfl_output("L-1", "listing", label = "AEs", extends = "none",
-                    template = list(name = "listing", args = c(list(data = "ADAE"), args)))
+    o <- tfl_output("L-1", "listing", label = "AEs",
+                    template = c(list(name = "listing"), c(list(data = "ADAE"), args)))
     ro <- tfl_resolve_output(o, st)
     # the template's call keeps the arguments, as the report's file gives them
     expect_identical(attr(ro, "template")$args$by, args$by)

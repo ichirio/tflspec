@@ -17,16 +17,16 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-    "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-    "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "  by: TRT01A", "  comparison: Drug X",
+    "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 fp_km <- function() {
   fp_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
     "template:", "  name: tflspec_v1/km_simple",
-    "  analysis:", "    by: TRT01A"))
+    "  by: TRT01A"))
 }
 
 fp_subjects_row <- function(o) {

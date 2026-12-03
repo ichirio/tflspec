@@ -12,13 +12,14 @@ lvs_study <- function(root, data = c("adsl", "adlb")) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "LV-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 lvs_report <- function(d, name, args, population = "SAF", codelists = list()) {
   f <- file.path(d, "spec", "outputs", "T-LV.yml")
-  tfl_write_output(tfl_output("T-LV", "table", common = list(population = population), extends = "defaults",
-                              codelists = codelists, template = list(name = name, args = args)), f)
+  tfl_write_output(tfl_output("T-LV", "table", common = list(population = population),
+                              codelists = codelists, template = c(list(name = name), args)), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-LV", dir = d, save = FALSE))
   list(st = st, ard = ard, ro = tfl_resolve_output(tfl_read_output(f), st),

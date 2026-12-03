@@ -14,6 +14,7 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001"))
+  copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",
                             file = file.path(spec, "defaults.yml"), append = TRUE)

@@ -86,6 +86,7 @@ test_that("data.yml `groups:` <-> the groups sheet", {
          "  - id: ALL", "    label: All", "    levels:", "      - {level: \"\"}")
   writeLines(y, f)
   write_study_yml(d, c("study_id: GRP-1", "keys:", "  id: USUBJID"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   g <- sh$ard$groups
   expect_identical(g$group_id, c("AGE", "AGE", "ALL"))
@@ -93,6 +94,7 @@ test_that("data.yml `groups:` <-> the groups sheet", {
   expect_true(is.na(g$where[3L]))
   out <- tempfile()
   on.exit(unlink(out, recursive = TRUE), add = TRUE)
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$groups, g)

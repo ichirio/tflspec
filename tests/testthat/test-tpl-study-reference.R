@@ -10,6 +10,7 @@ sr_study <- function(settings = list(), defaults = NULL) {
                        full.names = TRUE), d, recursive = TRUE)
   write_study_yml(d, list(study_id = "SR-1", settings = c(list(treatment = "TRT01P"), settings)))
   if (!is.null(defaults)) writeLines(defaults, file.path(d, "defaults.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   unlink(d, recursive = TRUE)
   s
@@ -27,7 +28,7 @@ sr_register <- function(name, params) {
 }
 sr_resolve <- function(name, args, s) {
   tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
-                                template = list(name = name, args = args)), s)
+                                template = c(list(name = name), args)), s)
 }
 
 test_that("one generic reader: any settings.<key> works with no code change", {
@@ -160,6 +161,7 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
   cat(file = file.path(d, "defaults.yml"), append = TRUE, sep = "\n",
       "figure_style:", "  settings:",
       "    - {type: km, key: theme, value: classic}", "    - {key: base_size, value: 12}")
+  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   expect_identical(.tpl_study_read("figure_style.km.theme", NULL, s), "classic")
   expect_identical(.tpl_study_read("figure_style.base_size", NULL, s), "12")
@@ -214,7 +216,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(.tpl_get("stf_t02_demog", "test")$extends_fixed, "content")
   s <- sr_study()
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE"))
   ro1 <- tfl_resolve_output(o, s)
   # demog's set is [defaults] (canon 1.27): the study's content is laid under
   # the template's items -- a verb it does not make reaches it ...
@@ -227,7 +229,6 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   # ... the study's page is kept
   expect_true(length(ro1$page) > 0L)
   # written {content: none}: the template's items alone, the page kept
-  o$extends <- list(content = "none")
   ron <- tfl_resolve_output(o, s)
   fromn <- vapply(ron$content, function(it) it$from %||% "", "")
   expect_false(any(c("defaults", "style:compact") %in% fromn))
@@ -235,7 +236,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(ron$page, ro1$page)
   # stf_t02_demog: no defaults content, its style:stf_t02 items, the page kept
   o2 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "stf_t02_demog", args = list(by = "TRT01A", continuous = "AGE")))
+                   template = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE"))
   ro2 <- tfl_resolve_output(o2, s)
   from2 <- vapply(ro2$content, function(it) it$from %||% "", "")
   expect_false("defaults" %in% from2)
@@ -246,15 +247,15 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   # (extends [defaults], batch 2 (ii)): summary has the same set as demog: the
   # study's content is laid under its items, its own items marked template:summary
   o0 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE")))
+                   template = list(name = "summary", by = "TRT01A", continuous = "AGE"))
   from0 <- vapply(tfl_resolve_output(o0, s1)$content, function(it) it$from %||% "", "")
   expect_true("defaults" %in% from0)
   expect_true("template:summary" %in% from0)
   expect_identical(tfl_resolve_output(o0, s)$page, ro1$page)
   # another template of the same study is not migrated: the old order
   o3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                   template = list(name = "hierarchical", args = list(population = "SAF",
-                                                                  hierarchy = c("AEBODSYS", "AEDECOD"))))
+                   template = list(name = "hierarchical", population = "SAF",
+                                                                  hierarchy = c("AEBODSYS", "AEDECOD")))
   expect_true("defaults" %in% vapply(tfl_resolve_output(o3, s)$content,
                                       function(it) it$from %||% "", ""))
 })

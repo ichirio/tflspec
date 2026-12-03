@@ -158,7 +158,7 @@ test_that("patchwork's arrangement: an inset, a spacer, a layout; a ggsurvfit th
   p2 <- eval(str2lang(paste(c("p_main + plot_spacer() + p_main", codes[-1L]), collapse = " + ")), env)
   expect_no_error(patchwork::patchworkGrob(p2))
   # a ggsurvfit theme on a ggplot: the code attaches ggsurvfit
-  o <- tfl_output("F-1", "figure",
+  o <- spec_output("figure", "F-1",
     data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
     content = list(
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "TRTDURD"))),

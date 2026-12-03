@@ -120,12 +120,13 @@ tt_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "TT-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 tt_report <- function(d, id, name, args) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = name, args = args)), f)
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                              template = c(list(name = name), args)), f)
   f
 }
 tt_run <- function(d, id, f) {
@@ -220,7 +221,7 @@ test_that("the layout's own page and column header: the study standard's replace
   fn_args <- function(ro, fn) Filter(function(i) identical(i$fn, fn), ro$content)
   res <- function(name, args) {
     tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
-                                  template = list(name = name, args = args)), s)
+                                  template = c(list(name = name), args)), s)
   }
   # no plan_paginate_rows in the standard: the layout's
   pg <- fn_args(res("summary", list(by = "TRT01A", continuous = "AGE")), "plan_paginate_rows")

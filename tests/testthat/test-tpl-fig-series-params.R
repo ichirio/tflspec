@@ -16,13 +16,13 @@ sp_report <- function(text) {
 
 sp_forest_lines <- c(
   "id: F-2", "kind: figure", "label: Forest",
-  "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-  "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-  "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
+  "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+  "  by: TRT01A", "  comparison: Drug X",
+  "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
 sp_km_lines <- c(
   "id: F-1", "kind: figure", "label: Kaplan-Meier",
-  "template:", "  name: tflspec_v1/km_simple", "  analysis:", "    by: TRT01A")
+  "template:", "  name: tflspec_v1/km_simple", "  by: TRT01A")
 
 sp_row <- function(o, id) {
   rows <- o$ard$analysis_data %||% o$data
@@ -190,7 +190,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
 test_that("km_1: no param needed (OS); a report's param or !unset", {
   rep <- function(...) {
     sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                "  data:", "    by: TRT01P", ...))
+                "  by: TRT01P", ...))
   }
   o <- tfl_template_resolve(rep(), study = sp_study)
   expect_identical(o$data$steps[[2L]]$value, "OS")
@@ -227,7 +227,7 @@ test_that("a required argument's !unset keeps the required message (not the unse
   expect_identical(d$unset[d$name == "by"], "stop")
   for (lines in list(c(sp_km_lines[1:6], "    by: !unset"),
                      c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                       "  data:", "    by: !unset"))) {
+                       "  by: !unset"))) {
     tpl <- sub("^  name: ", "", lines[[grep("^  name: ", lines)]])
     e <- tryCatch(tfl_template_resolve(sp_report(lines), study = sp_study),
                   error = function(e) conditionMessage(e))

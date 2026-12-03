@@ -87,3 +87,59 @@ set_series_values <- function(study_dir, series, values) {
              f, useBytes = TRUE)
   invisible(f)
 }
+
+# The study's default cards, as the copied series carries them (plan 23 P4):
+# `lines` are what spec/defaults.yml `content: defaults:` held (the item lines
+# `    - plan_x: {...}`), appended to the copy's `<template>.yml` `content:` with
+# an `id:` each (the verb's name, numbered when it comes twice).
+set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template = "standard_table") {
+  f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
+  stopifnot(file.exists(f))
+  lines <- lines[!grepl("^[[:space:]]*(content:|defaults:)[[:space:]]*$", lines)]
+  ind <- nchar(sub("[^ ].*$", "", lines[grepl("^[[:space:]]*- ", lines)][1L]))
+  items <- list()
+  for (l in lines) {
+    if (grepl(sprintf("^ {%d}- ", ind), l)) items[[length(items) + 1L]] <- l else
+      items[[length(items)]] <- c(items[[length(items)]], l)
+  }
+  seen <- character()
+  out <- unlist(lapply(items, function(it) {
+    fn <- regmatches(it[1L], regexpr("[A-Za-z_.]+(?=:)", it[1L], perl = TRUE))
+    id <- if (fn %in% seen) paste0(fn, length(seen[seen == fn]) + 1L) else fn
+    seen <<- c(seen, fn)
+    c(substring(it, 3L), paste0("    id: ", id))
+  }))
+  y <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  if (!any(grepl("^content:", y))) y <- c(y, "content:")
+  writeLines(c(y, out), f, useBytes = TRUE)
+  invisible(f)
+}
+
+# Sets the `page:` of the study's copy of a style (`standard` by default) to
+# `page` (a list, as a report's page is written); the rest of the file is the
+# definition's name and label.
+set_series_page <- function(study_dir, page, series = "tflspec_v1", template = "standard") {
+  if (!length(page)) page <- stats::setNames(list(), character())
+  f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
+  old <- tflspec:::.series_read_yaml(f)
+  y <- list(name = old$name, label = old$label, extends = old$extends, page = page)
+  txt <- yaml::as.yaml(Filter(Negate(is.null), y), indent.mapping.sequence = TRUE,
+                       handlers = tflspec:::.yaml_out_handlers())
+  writeLines(strsplit(sub("[[:space:]]+$", "", txt), "\n")[[1L]], f, useBytes = TRUE)
+  invisible(f)
+}
+
+# A study (read) of a temporary folder with its copy of tflspec_v1, whose
+# `standard` style's `page:` is `page` when it is given, and its study.yml's
+# `tokens` / `settings`.  The setup and the programs read the page from the
+# copy (plan 23): the tests that said a page in memory say it here.
+series_study <- function(page = NULL, tokens = list(), settings = list(), env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
+  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
+  y <- Filter(length, list(study_id = "S-1", tokens = tokens, settings = settings))
+  write_study_yml(d, strsplit(sub("[[:space:]]+$", "", yaml::as.yaml(y, handlers = tflspec:::.yaml_out_handlers())),
+                              "\n")[[1L]])
+  copy_series_templates(d, series = "tflspec_v1")
+  if (!is.null(page)) set_series_page(d, page)
+  tfl_read_study_spec(d)
+}

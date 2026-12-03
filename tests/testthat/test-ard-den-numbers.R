@@ -90,7 +90,7 @@ test_that("a YAML study: the report's map of numbers is the program's, and comes
   tplfig_study(d, c("adsl", "adae"), "DEN-1")
   arms <- sort(unique(as.character(tflspec::adsl$TRT01A)))
   den <- stats::setNames(as.list(seq_along(arms) * 10L), arms)
-  o <- tfl_output("T-DEN", "table", ard = list(analyses = list(
+  o <- spec_output("table", "T-DEN", ard = list(analyses = list(
     list(id = "AE", method = "cards::ard_stack_hierarchical", dataset = "ADAE",
          population = "SAF", by = "TRT01A", variables = c("AEBODSYS", "AEDECOD"),
          denominator = den))))

@@ -77,7 +77,7 @@ sa_yaml_study <- function(dir) {
   writeLines(c("outputs:", "  - id: T-2", "    kind: table", "  - id: T-1", "    kind: table"),
              file.path(dir, "spec", "toc.yml"))
   one <- function(id, an, method, vars) {
-    writeLines(c(paste("id:", id), "kind: table", "extends: none", "analysis:", "  analyses:",
+    writeLines(c(paste("id:", id), "kind: table", "analysis:", "  analyses:",
                  paste("    - id:", an), paste("      method:", method),
                  "      population: SAF", "      by: [ARM]", paste0("      variables: [", vars, "]"),
                  "content:", "  - table_plan: {cols: ARM}"),
@@ -90,6 +90,7 @@ sa_yaml_study <- function(dir) {
 
 test_that("a YAML study's ARD program: its reports' analyses, in the TOC's order", {
   dir <- sa_yaml_study(withr::local_tempdir())
+  copy_series_templates(dir, series = "tflspec_v1")
   st <- tfl_read_study_spec(dir)
   code <- tfl_ard_code(st)
   at <- function(id) grep(paste0("report_id <- \"", id, "\""), code, fixed = TRUE)
@@ -111,6 +112,7 @@ test_that("a study with spec/codelists.yml builds its ARD as without the file (#
   dir <- sa_yaml_study(withr::local_tempdir())
   dir.create(file.path(dir, "data", "adam"), recursive = TRUE)
   saveRDS(getExportedValue("tflspec", "adsl"), file.path(dir, "data", "adam", "adsl.rds"))
+  copy_series_templates(dir, series = "tflspec_v1")
   without <- suppressMessages(tfl_build_ard(tfl_read_study_spec(dir), dir = dir,
                                             output_id = "T-1", save = FALSE))
   code_without <- tfl_ard_code(tfl_read_study_spec(dir), "T-1", save = FALSE)
@@ -133,6 +135,7 @@ test_that("a report's own code list applies, not the file's of the same variable
   f <- file.path(dir, "spec", "outputs", "T-2.yml")
   writeLines(c(readLines(f), "codelists:", "  SEX:", "    - {value: M, label: Men}",
                "    - {value: F, label: Women}"), f)
+  copy_series_templates(dir, series = "tflspec_v1")
   base <- tfl_ard_code(tfl_read_study_spec(dir), "T-2", save = FALSE)
   # (the report's own order; the ARD program takes the codes only)
   expect_true("cl_sex <- c(\"M\", \"F\")" %in% base)

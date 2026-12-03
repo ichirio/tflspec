@@ -9,7 +9,7 @@ kmc_report <- function(...) {
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
                "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01P", "    param: OS", ...), f)
+               "  by: TRT01P", "  param: OS", ...), f)
   .series_read_yaml(f)
 }
 
@@ -43,21 +43,21 @@ test_that("km_1 resolves: its data the figure's steps filled in, its content the
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01P"), f)
+               "  by: TRT01P"), f)
   o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(o$data$steps[[2L]]$step, "param")
   expect_identical(o$data$steps[[2L]]$value, "OS")
   expect_identical(attr(o, "origins")[["param"]], "template")
   expect_true(any(grepl("filter(PARAMCD == \"OS\")", tfl_content_code(o), fixed = TRUE)))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01P", "    param: PFS"), f)
+               "  by: TRT01P", "  param: PFS"), f)
   o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(o$data$steps[[2L]]$value, "PFS")
   code <- tfl_content_code(o)
   expect_true(any(grepl("filter(PARAMCD == \"PFS\")", code, fixed = TRUE)))
   expect_false(any(grepl("\"OS\"", code, fixed = TRUE)))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01P", "    param: !unset"), f)
+               "  by: TRT01P", "  param: !unset"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
                paste0("tfl_template_resolve(): tflspec_v1/km_1's param cannot be none (!unset): ",
                       "the template needs a value (unset: stop). Leave param out for the template's ",
@@ -189,7 +189,7 @@ test_that("km_1' figure builds on the package's sample data", {
   for (extra in states) {
     f <- tempfile(fileext = ".yml")
     writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                 "  data:", "    by: TRT01P", paste0("    param: ", param), extra), f)
+                 "  by: TRT01P", paste0("    param: ", param), extra), f)
     o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
     unlink(f)
     expect_identical(o$data$population, "FAS")

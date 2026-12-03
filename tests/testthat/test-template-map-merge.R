@@ -11,8 +11,8 @@ mm_report <- function(text) {
 
 mm_demog <- function(formats = NULL) {
   mm_report(c("id: T-MM-1", "kind: table", "label: Fictional demographics",
-              "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-              "    continuous: [AGE]", "    categorical: [SEX]", formats))
+              "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+              "  continuous: [AGE]", "  categorical: [SEX]", formats))
 }
 
 mm_series_formats <- function() tfl_series_read("tflspec_v1")$values$formats
@@ -133,8 +133,8 @@ test_that("a list argument is still replaced whole", {
   # canon 2026-11-24: its copy in the test series)
   local_test_series()
   r <- mm_report(c("id: T-MM-2", "kind: table", "label: Fictional AEs",
-                   "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A",
-                   "    sort: [label]"))
+                   "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A",
+                   "  sort: [label]"))
   out <- tfl_template_resolve(r)
   expect_identical(unlist(attr(out, "args")$sort), "label")
 })

@@ -82,7 +82,7 @@ test_that("a SPEC's `!unset` (flat args:, analysis:, content:) reaches the body 
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   s <- us_study()
-  for (template in list(list(name = "us_t", args = list(mr = tfl_unset())),
+  for (template in list(list(name = "us_t", mr = tfl_unset()),
                         list(name = "us_t", analysis = list(mr = tfl_unset())),
                         list(name = "us_t", content = list(mr = tfl_unset())))) {
     o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = template)
@@ -145,9 +145,9 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
             d, recursive = TRUE)
   yml <- file.path(d, "spec", "outputs")
   dir.create(yml, recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"), extends = "defaults",
-    template = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
-                                                  sd_missing = tfl_unset()))),
+  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"),
+    template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
+                                                  sd_missing = tfl_unset())),
     file.path(yml, "T-US.yml"))
   expect_match(paste(readLines(file.path(yml, "T-US.yml")), collapse = "\n"), "cells: !unset",
                fixed = TRUE)
@@ -267,8 +267,8 @@ test_that("tfl_item_own() keeps an `!unset` argument of a named-arguments verb",
 
 us_unset_output <- function() {
   tfl_output("T-9", "table", common = list(population = "SAF"), template = list(name = "summary",
-    args = list(by = "TRT01A", continuous = "AGE", cells = tfl_unset(), sd_missing = tfl_unset(),
-                total = tfl_unset())))
+    by = "TRT01A", continuous = "AGE", cells = tfl_unset(), sd_missing = tfl_unset(),
+                total = tfl_unset()))
 }
 
 test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset() when attached", {
@@ -291,7 +291,7 @@ test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset(
 test_that("a figure template's call writes `!unset` the same way", {
   o <- tfl_output("F-9", "figure", data = list(steps = list(
     list(step = "read", dataset = "ADTTE"), list(step = "param", value = "OS"))),
-    template = list(name = "km", args = km_survival_args(by = "TRT01A", title = tfl_unset())))
+    template = c(list(name = "km"), km_survival_args(by = "TRT01A", title = tfl_unset())))
   r <- tfl_resolve_output(o, us_study())
   code <- paste(tfl_content_code(r), collapse = "\n")
   expect_match(code, "title = tflspec::tfl_unset()", fixed = TRUE)

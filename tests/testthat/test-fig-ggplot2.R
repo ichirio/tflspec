@@ -120,7 +120,7 @@ test_that("the catalog's new cards: labelled, their shown arguments typed, each 
 })
 
 test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colours, theme_bw", {
-  o <- tfl_output("F-1", "figure",
+  o <- spec_output("figure", "F-1",
     data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
     content = list(
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGEGR1", y = "TRTDURD", colour = "TRT01A",

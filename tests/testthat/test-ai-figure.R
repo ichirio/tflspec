@@ -19,6 +19,7 @@ test_that("a figure is a request of its own: its shell, its analysis set, the de
   skip_if_not_installed("haven")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   fr <- r$requests[r$requests$type == "figure", ]
   expect_identical(fr$request, "figure-1")
@@ -33,6 +34,7 @@ test_that("a figure is a request of its own: its shell, its analysis set, the de
   expect_match(txt, "Read the figure's shell and its TOC row above", fixed = TRUE)
   expect_false(grepl("Attached:", txt, fixed = TRUE))
   # the dry run says the same requests
+  copy_series_templates(d, series = "tflspec_v1")
   dry <- tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L, dry_run = TRUE)
   expect_identical(dry$requests[c("request", "type", "family", "outputs")],
                    r$requests[c("request", "type", "family", "outputs")])
@@ -48,6 +50,7 @@ test_that("the figure's answer: its report file in the design's form, the same d
   skip_if_not_installed("haven")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ex <- test_path("fixtures", "answers-toc", "figure-1.md")
   ai_drafts_from_answer(d, ex, "figure")
@@ -93,6 +96,7 @@ test_that("tfl_ai_run(): the figure drawn, its PNG and RTF; agent_prompt", {
   skip_if_not_installed("ggsurvfit")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   # (from the ai folder, the agent's workspace: a copy of it says the same)
   expect_match(r$agent_prompt, "First read AGENTS.md in this folder and follow it", fixed = TRUE)
@@ -118,14 +122,14 @@ test_that("an agent's figure draft with its layers as content items (the instruc
   skip_if_not_installed("rtfreporter")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   # the agent's file: no template, the layers beside an empty content
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
-    "extends: [defaults]",
-    "data:", "  source: code", "  population: ITT", "  steps:",
+    "id: F-14-2-2", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: Best overall response by arm",
+"data:", "  source: code", "  population: ITT", "  steps:",
     "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
     "content:", "  - point: {x: AVISITN, y: AVAL}",
@@ -148,7 +152,7 @@ test_that("a design's preset written as a template is the design's preset, not a
   # a name of both (forest_hr): without the template SPEC's required
   # arguments the preset, with them the template SPEC
   expect_true(tflspec:::.fig_preset_named(list(name = "forest_hr")))
-  expect_false(tflspec:::.fig_preset_named(list(name = "forest_hr", args = list(param = "OS"))))
+  expect_false(tflspec:::.fig_preset_named(list(name = "forest_hr", param = "OS")))
   expect_null(tflspec:::.tpl_spec_of(tfl_output("F-3", "figure", template = list(name = "forest_hr"))))
   o <- tfl_output("F-1", "figure", template = list(name = "box_by_visit"))
   expect_null(tflspec:::.tpl_spec_of(o))
@@ -164,14 +168,14 @@ test_that("a built figure's facts beside its PNG; a figure of the agent's own co
   skip_if_not_installed("rtfreporter")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   # the fallback after two fixes: the data steps, and one layer_code that draws the whole plot
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
-    "extends: [defaults]",
-    "data:", "  source: code", "  population: ITT", "  steps:",
+    "id: F-14-2-2", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: Best overall response by arm",
+"data:", "  source: code", "  population: ITT", "  steps:",
     "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
     "content:",
@@ -196,20 +200,20 @@ test_that("a km draft with `codelists` for its arms is drawn (set_levels is arou
   skip_if_not_installed("ggsurvfit")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
     "id: F-14-2-2", "kind: figure", "label: Kaplan-Meier Plot of Overall Survival",
-    "extends: [defaults]",
-    "data:", "  source: code", "  population: ITT", "  steps:",
+"data:", "  source: code", "  population: ITT", "  steps:",
     "    - {step: read, dataset: ADTTE}",
     "    - {step: param, value: OS}",
     "content: []",
     "codelists:", "  TRT01P:",
     "    - {value: Control, label: Control}", "    - {value: Drug X, label: Drug X}",
     "template:", "  name: km",
-    "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}",
+    "  by: TRT01P", "  time_unit: months", "  y_type: survival", "  median_line: true", "  risk_table: true", "  ci: none", "  pvalue: true", "  censor_marks: true", "  legend: inside",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   res <- suppressMessages(tfl_ai_run(d, requests = "figure-1"))
   fr <- res$reports[res$reports$output_id == "F-14-2-2", ]
@@ -220,7 +224,7 @@ test_that("a km draft with `codelists` for its arms is drawn (set_levels is arou
 
 test_that("codelists written as plain values are read as {value, label} (E9)", {
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c("id: F-1", "kind: figure", "label: KM", "codelists:",
+  writeLines(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: KM", "codelists:",
                "  TRT01P: [Placebo, Drug A]",
                "  SEX:", "    - {value: F, label: Female}"), f)
   o <- tfl_read_output(f)
@@ -260,10 +264,12 @@ test_that("a figure sheet of two TOC reports: one request with both ids, both in
   b <- fig_two_book(file.path(root, "book.xlsx"))
   d <- file.path(root, "study")
   dir.create(d)
+  copy_series_templates(d, series = "tflspec_v1")
   dry <- tfl_ai_prepare(d, b, adam = fig_study(root), quiet = TRUE, templates = FALSE, dry_run = TRUE)
   expect_identical(dry$requests$request, "f.14.2.3")
   expect_identical(dry$requests$outputs, "F-14-2-3, F-14-2-4")
   expect_identical(dry$requests$n, 2L)
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, b, adam = fig_study(root), quiet = TRUE, templates = FALSE)
   expect_identical(r$requests$outputs, "F-14-2-3, F-14-2-4")
   expect_identical(tfl_ai_requests(d)$n, 2L)
@@ -279,6 +285,7 @@ test_that("a figure sheet of two reports: both drafts checked and written; one m
   root <- withr::local_tempdir()
   b <- fig_two_book(file.path(root, "book.xlsx"))
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(d, b, adam = fig_study(root), quiet = TRUE, templates = FALSE)
   fig_two_draft(d, "F-14-2-3")
   # one draft: the other is asked for
@@ -309,6 +316,7 @@ test_that("tfl_ai_run(): both figures of one request are drawn", {
   root <- withr::local_tempdir()
   b <- fig_two_book(file.path(root, "book.xlsx"))
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(d, b, adam = fig_study(root), quiet = TRUE, templates = FALSE)
   fig_two_draft(d, "F-14-2-3")
   fig_two_draft(d, "F-14-2-4")
@@ -323,13 +331,13 @@ test_that("tfl_ai_run(): both figures of one request are drawn", {
 fig_codelists_study <- function(own = FALSE) {
   root <- withr::local_tempdir(.local_envir = parent.frame())
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
     "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
-    "extends: [defaults]",
-    "data:", "  source: code", "  population: ITT", "  steps:",
+"data:", "  source: code", "  population: ITT", "  steps:",
     if (own) c("    - {step: read, dataset: ADTTE}",
                "    - {step: param, value: OS}") else
       c("    - {step: read, dataset: ADRS}",
@@ -337,7 +345,7 @@ fig_codelists_study <- function(own = FALSE) {
     if (own) c("codelists:", "  TRT01P:",
                "    - {value: Control, label: Own Control}", "    - {value: Drug X, label: Own Drug X}"),
     if (own) c("content: []", "template:", "  name: km",
-               "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}") else c("content:",
+               "  by: TRT01P", "  time_unit: months", "  y_type: survival", "  median_line: true", "  risk_table: true", "  ci: none", "  pvalue: true", "  censor_marks: true", "  legend: inside") else c("content:",
     "  - layer_code: {code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}"),
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   d
@@ -378,6 +386,7 @@ test_that("a figure's own code list applies, not the file's of the same variable
 fig_cl_study <- function(own = NULL, layer = NULL) {
   root <- withr::local_tempdir(.local_envir = parent.frame())
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   if (length(layer)) {
@@ -385,9 +394,8 @@ fig_cl_study <- function(own = NULL, layer = NULL) {
     writeLines(c(readLines(f), "codelists:", layer), f)
   }
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
-    "extends: [defaults]",
-    "data:", "  source: code", "  population: ITT", "  steps:",
+    "id: F-14-2-2", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: Best overall response by arm",
+"data:", "  source: code", "  population: ITT", "  steps:",
     "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
     if (length(own)) c("codelists:", own),

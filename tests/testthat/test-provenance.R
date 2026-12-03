@@ -19,7 +19,7 @@ prov_study <- function() {
 test_that("provenance: argument by argument, and the item below", {
   d <- prov_study()
   st <- tfl_read_study_spec(d)
-  o <- tfl_output("T", style = "Tight",
+  o <- spec_output("table", "T",
                   content = list(tfl_item("table_plan", list(cols = "TRT01A")),
                                  tfl_item("plan_cells", list(default = "{n}"))))
   r <- tfl_resolve_output(o, st, provenance = TRUE)

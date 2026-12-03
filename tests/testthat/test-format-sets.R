@@ -19,6 +19,7 @@ fs_study <- function(outs = list(), settings = list(format_sets = fs_sets),
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adlb), file.path(d, "adam", "adlb.xpt"))
   utils::capture.output(tfl_ai_study_init(d, adam = "adam", study_id = "FS-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   sy <- yaml::read_yaml(file.path(d, "study.yml"))
   for (k in names(settings)) sy$settings[k] <- list(settings[[k]])
   yaml::write_yaml(sy, file.path(d, "study.yml"))
@@ -31,8 +32,7 @@ fs_study <- function(outs = list(), settings = list(format_sets = fs_sets),
 # `formats` (a line of YAML) and its content's extra items
 fs_code_report <- function(id, formats = NULL, content = character(), cells = NULL,
                            variables = "[AGE, BSLD]") {
-  c(paste0("id: ", id), "kind: table", "label: Demographics", "extends: [defaults]",
-    "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
+  c(paste0("id: ", id), "kind: table", "label: Demographics", "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
     "analysis:", "  analyses:",
     "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
     "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",
@@ -267,7 +267,7 @@ test_that("settings.params: a parameter's set through plan_digits(PARAMCD = ) (p
   fs_skip()
   pc <- function(id, params, formats) {
     c(paste0("id: ", id), "kind: table", "label: Lab", "template:", "  name: param_change",
-      "  args:", "    population: SAF", "    by: TRT01A", "    data: ADLB",
+      "  population: SAF", "  by: TRT01A", "  data: ADLB",
       paste0("    params: ", params), paste0("    formats: ", formats),
       "page:", "  titles:", "    1: {center: Table}")
   }

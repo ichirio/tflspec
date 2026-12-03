@@ -14,6 +14,7 @@ ti_study <- function(root) {
     haven::write_xpt(df, file.path(ad, paste0(x, ".xpt")))
   }
   d <- file.path(root, "study")
+  copy_series_templates(d, series = "tflspec_v1")
   suppressMessages(tfl_ai_prepare(unit = "toc", d, ti_book(), adam = ad, study_id = "XYZ-ONC-01"))
   list(dir = d, adam = ad)
 }
@@ -52,6 +53,7 @@ test_that("tfl_ai_prepare(): data.yml's .rds paths against the .xpt files given:
   skip_on_cran()
   s <- ti_study(withr::local_tempdir())
   # as made: the paths are the files given
+  copy_series_templates(s$dir, series = "tflspec_v1")
   r0 <- suppressMessages(tfl_ai_prepare(unit = "toc", s$dir, ti_book(), adam = s$adam))
   expect_s3_class(r0$data_paths, "data.frame")
   expect_true(all(r0$data_paths$exists))
@@ -73,6 +75,7 @@ test_that("tfl_ai_prepare(): data.yml's .rds paths against the .xpt files given:
   # a new study has none
   new <- file.path(dirname(s$dir), "new")
   dir.create(new)
+  copy_series_templates(new, series = "tflspec_v1")
   r2 <- suppressMessages(tfl_ai_prepare(unit = "toc", new, ti_book(), adam = s$adam, dry_run = TRUE))
   expect_null(r2$data_paths)
 })

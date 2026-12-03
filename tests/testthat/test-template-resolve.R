@@ -21,50 +21,50 @@ tr_reports <- function() {
   list(
     demog = tr_report(c(
       "id: T-14-1-1", "kind: table", "label: Demographic characteristics",
-      "template:", "  name: tflspec_test/demog", "  analysis:", "    by: TRT01A",
-      "    continuous: [AGE]", "    categorical: [AGEGR1, SEX, RACE, ETHNIC]")),
+      "template:", "  name: tflspec_test/demog", "  by: TRT01A",
+      "  continuous: [AGE]", "  categorical: [AGEGR1, SEX, RACE, ETHNIC]")),
     ae = tr_report(c(
       "id: T-14-3-1", "kind: table", "label: TEAEs by SOC / PT",
-      "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A")),
+      "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A")),
     lab = tr_report(c(
       "id: T-14-4-1", "kind: table", "label: Shift in chemistry toxicity grade",
       "data:", "  - id: adlb_sub",
       "    where: !r APHASE == \"P2\" & PARCAT1 == \"CHEMISTRY\"",
-      "template:", "  name: tflspec_test/lab_tox_shift", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {tox_dir: Low, param: Albumin (g/L)}",
-      "      - {tox_dir: High, param: Creatinine (umol/L)}",
-      "      - {tox_dir: High, param: Sodium (mmol/L), analysis_id: NA_HIGH2}")),
+      "template:", "  name: tflspec_test/lab_tox_shift", "  by: TRT01A",
+      "  conditions:", "    - {tox_dir: Low, param: Albumin (g/L)}",
+      "    - {tox_dir: High, param: Creatinine (umol/L)}",
+      "    - {tox_dir: High, param: Sodium (mmol/L), analysis_id: NA_HIGH2}")),
     orr = tr_report(c(
       "id: T-14-2-4", "kind: table", "label: Overall response rate by subgroup",
       "data:", "  - id: adsl_sub", "    from: ADSLX", "    population: none",
       "    where: !r TRT01AN == 1", "  - id: adrs_sub",
       "    where: !r PARAMCD == \"BORC\"",
-      "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [BRCA, AGEGR1]",
-      "  analysis:", "    by: TR01AG1",
-      "    conditions:",
-      "      - {subgroup: BRCA, subgroup_lvl: POSITIVE, where: !r BRCA == \"POSITIVE\"}",
-      "      - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}",
-      "    conf_level: 0.9")),
+      "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [BRCA, AGEGR1]",
+      "  by: TR01AG1",
+      "  conditions:",
+      "    - {subgroup: BRCA, subgroup_lvl: POSITIVE, where: !r BRCA == \"POSITIVE\"}",
+      "    - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}",
+      "  conf_level: 0.9")),
     listing = tr_report(c(
       "id: L-16-2-8", "kind: listing", "label: Listing of severe TEAEs",
       "data:", "  - id: adsl_sub", "    from: ADSLX", "    population: SAFX",
       "  - id: lst_sub", "    from: ADAE", "    where: !r AESEV == \"SEVERE\"",
       "    arrange: [TRT01AN, USUBJID, ASTDT]",
-      "template:", "  name: tflspec_test/listing", "  data:", "    from: ADAE",
-      "  content:", "    columns: [USUBJID, AEDECOD, AESEV]")),
+      "template:", "  name: tflspec_test/listing", "  from: ADAE",
+      "  columns: [USUBJID, AEDECOD, AESEV]")),
     km = tr_report(c(
       "id: F-14-2-3", "kind: figure", "label: KM curves",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple", "  analysis:", "    by: TRT01A",
-      "    time_unit: days")),
+      "template:", "  name: tflspec_v1/km_simple", "  by: TRT01A",
+      "  time_unit: days")),
     forest = tr_report(c(
       "id: F-14-2-4", "kind: figure", "label: Hazard ratio by subgroup",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
-      "template:", "  name: tflspec_v1/forest_hr", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
-      "    ref: Control", "    comparison: Drug X"))
+      "template:", "  name: tflspec_v1/forest_hr", "  by: TRT01A",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
+      "  ref: Control", "  comparison: Drug X"))
   )
 }
 

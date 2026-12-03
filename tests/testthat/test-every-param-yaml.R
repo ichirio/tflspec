@@ -16,24 +16,24 @@
 # walked here)
 ep_reports <- list(
   forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
-                "  data:", "    subgroup_vars: [SEX]",
-                "  analysis:", "    by: TRT01A",
-                "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
+                "  subgroup_vars: [SEX]",
+                "  by: TRT01A",
+                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
   km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01A"),
+               "  by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  analysis:", "    by: TRT01A"),
+                "  by: TRT01A"),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
-                        "  data:", "    from: ADAE",
-                        "  analysis:", "    by: [TRT01A]", "    hierarchy: [AEBODSYS, AEDECOD]"),
+                        "  from: ADAE",
+                        "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
   tflspec_listing = c("kind: listing", "template:", "  name: tflspec_v1/tflspec_listing",
-                      "  data:", "    from: ADAE",
-                      "  content:", "    columns:", "      - {vars: [USUBJID], label: Subject}",
-                      "      - {vars: [AEDECOD], label: Preferred term}"),
+                      "  from: ADAE",
+                      "  columns:", "    - {vars: [USUBJID], label: Subject}",
+                      "    - {vars: [AEDECOD], label: Preferred term}"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
-                    "  analysis:", "    by: [TRT01A]"),
+                    "  by: [TRT01A]"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  analysis:", "    by: [TRT01A]", "    continuous: [AGE]", "    categorical: [SEX]")
+                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,

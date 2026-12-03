@@ -217,8 +217,8 @@ test_that("tflspec_summary: nest moves rows, the header has the arms and N, labe
     writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
                  "common: {population: SAF, treatment: TRT01A}",
                  "template:", "  name: tflspec_v1/tflspec_summary",
-                 "  analysis:", "    by: [TRT01A]", "    categorical: [SEX, RACE, ETHNIC]",
-                 "    missing_row: false", "  content:", content), f)
+                 "  by: [TRT01A]", "  categorical: [SEX, RACE, ETHNIC]",
+                 "  missing_row: false", , content), f)
     invisible(copy_series_templates(d))
     st <- tfl_read_study_spec(d)
     tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)

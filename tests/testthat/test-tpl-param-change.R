@@ -249,7 +249,7 @@ test_that("param_change: a cell with n < 3 prints its mean with the parameter's 
   digits <- tfl_item("plan_digits", list(
     continuous = list(mean = 1L, sd = 2L),
     PARAMCD = list(ALT = list(mean = 2L, sd = 3L))))
-  o <- tfl_output("T", "table", data = list(source = "ard"),
+  o <- spec_output("table", "T", data = list(source = "ard"),
                   content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
                                  cells, digits))
   # fictional ARD: arm A has n = 2 for both parameters, arm B has n = 10
@@ -270,7 +270,7 @@ test_that("param_change: a cell with n < 3 prints its mean with the parameter's 
   expect_identical(ms$B[ms$param == "BILI"], "1.2 (2.35)")
   # no digits by PARAMCD: the row's own chain still takes the plan's digits
   digits1 <- tfl_item("plan_digits", list(continuous = list(mean = 1L, sd = 2L)))
-  o1 <- tfl_output("T", "table", data = list(source = "ard"),
+  o1 <- spec_output("table", "T", data = list(source = "ard"),
                    content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
                                   cells, digits1))
   tb1 <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o1, ard)), "table"))
@@ -300,7 +300,7 @@ test_that("A (the call) = B (the items as the report's content)", {
     x <- tfl_template_expand("param_change", a)
     ard <- pc_ard(x)
     ta <- pc_tab(do.call(tpl_param_change, c(list(ard), a)))
-    b <- suppressMessages(tfl_content_run(tfl_output("T-1", "table", content = x$content),
+    b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
                                               rtfreporter::normalize_ard(ard)))
     expect_identical(pc_tab(b), ta, info = lay)
   }
@@ -318,11 +318,10 @@ test_that("in a study: the ARD program runs and the table is made from it", {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "PC-1")
+  copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-9-3.yml")
   tfl_write_output(tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Liver tests",
-                              extends = "defaults",
-                              template = list(name = "param_change",
-                                              args = c(pc_args[-1L], list(population = "SAF")))),
+                              template = c(list(name = "param_change"), c(pc_args[-1L], list(population = "SAF")))),
                    f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE))
@@ -356,6 +355,7 @@ test_that("vs_change's table (removed) from param_change: a baseline block, its 
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "VS-1")
+  copy_series_templates(d, series = "tflspec_v1")
   pc <- list(population = "SAF", data = "ADVS", params = "SYSBP", visits = "CYCLE 9 DAY 1",
              by = "TRT01A", layout = "rows", param_order = NULL, baseline = TRUE,
              # (the parameter's text: the report's, outside the ARD, canon 1.42)
@@ -365,8 +365,8 @@ test_that("vs_change's table (removed) from param_change: a baseline block, its 
              cells = list(n = "{N:.0f}", `Mean (SD)` = "{mean:.1f} ({sd:.2f})", SE = "{se:.2f}",
                           `95% CI of the mean` = "{mean_lcl:.1f}, {mean_ucl:.1f}",
                           Median = "{median:.1f}", `Min, Max` = "{min:.0f}, {max:.0f}"))
-  o <- tfl_output("T-P", "table", common = list(population = "SAF"), extends = "defaults",
-                  template = list(name = "param_change", args = pc))
+  o <- tfl_output("T-P", "table", common = list(population = "SAF"),
+                  template = c(list(name = "param_change"), pc))
   f <- file.path(d, "spec", "outputs", "T-P.yml")
   tfl_write_output(o, f)
   st <- tfl_read_study_spec(d)
@@ -435,8 +435,8 @@ pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", 
 # a report extending the study's defaults, resolved, run on the ARD the program makes
 pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
   a <- utils::modifyList(pc_args, args)
-  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), extends = extends, content = content,
-                  template = if (template) list(name = "param_change", args = a))
+  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), content = content,
+                  template = if (template) c(list(name = "param_change"), a))
   ro <- tfl_resolve_output(o, pch_study())
   ard <- pc_ard(tfl_template_expand("param_change", a))
   p <- suppressMessages(tfl_content_run(ro, ard))
@@ -516,7 +516,7 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   pc_skip()
   st <- function(r) Filter(function(it) it$fn == "plan_stub", r$content)
   base <- list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))))
-  ro <- tfl_resolve_output(tfl_output("T-N", "table", common = list(population = "SAF"), extends = "defaults",
+  ro <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            pch_study())
   # merged by argument: the layers' item (name, before), the report's indent on top
@@ -527,7 +527,7 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   ard <- rtfreporter::normalize_ard(cards::bind_ard(
     cards::ard_tabulate(saf, variables = TRT01A),
     cards::ard_tabulate(saf, by = TRT01A, variables = c(AGEGR1, SEX))))
-  ro <- tfl_resolve_output(tfl_output("T-N", "table", common = list(population = "SAF"), extends = "defaults",
+  ro <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = c(base, list(tfl_item("plan_stub", list(indent = 2L))))),
                            pch_study())
   p <- suppressMessages(tfl_content_run(ro, ard))
@@ -538,12 +538,12 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   expect_match(paste(tfl_content_code(ro), collapse = "\n"),
                "plan_stub(name = \"row_label\", before = TRUE, indent = 2)", fixed = TRUE)
   # no plan_stub below (extends: none): as written
-  rn <- tfl_resolve_output(tfl_output("T-N", "table", common = list(population = "SAF"), extends = "none",
+  rn <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            pch_study())
   expect_identical(st(rn)[[1L]]$args, list(indent = 2L))
   # a report with no plan_stub: the layers' item, as before
-  r0 <- tfl_resolve_output(tfl_output("T-N", "table", common = list(population = "SAF"), extends = "defaults",
+  r0 <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_paginate_rows", list(max_rows = 9L)))),
                            pch_study())
   expect_identical(st(r0)[[1L]]$args, list(name = "row_label", before = TRUE))
@@ -567,9 +567,8 @@ test_that("heading with no study plan_stub (extends: none, tpl_param_change()) b
     if (it$fn == "plan_stub") it$args <- list(name = "stub_x", indent = 3L)
     it
   })
-  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), extends = "defaults",
-                  template = list(name = "param_change",
-                                  args = utils::modifyList(pc_args, list(heading = "H"))))
+  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"),
+                  template = c(list(name = "param_change"), utils::modifyList(pc_args, list(heading = "H"))))
   ro <- tfl_resolve_output(o, s)
   st <- Filter(function(it) it$fn == "plan_stub", ro$content)
   expect_length(st, 1L)

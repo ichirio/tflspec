@@ -132,7 +132,7 @@ test_that("tfl_write_study_part() over the study's defaults.yml keeps its code l
 # ---- a template reads a report's own value -------------------------------------------
 
 test_that("a template's output.<key> reads the report's own value, none when it has none", {
-  o <- tfl_output("T-1", "table", label = "Demographics")
+  o <- spec_output("table", "T-1", label = "Demographics")
   expect_identical(.tpl_study_read1("output.label", output = o), "Demographics")
   expect_null(.tpl_study_read1("output.label", output = NULL))
   expect_null(.tpl_study_read1("output.page.missing", output = o))

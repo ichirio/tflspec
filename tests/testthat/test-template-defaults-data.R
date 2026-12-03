@@ -38,7 +38,7 @@ test_that("a heading given by name: A (the call) = B (the items)", {
   tab <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
   a <- tab(do.call(tpl_demog, c(list(ard), args)))
   x <- tfl_template_expand("demog", args)
-  b <- tab(suppressMessages(tfl_content_run(tfl_output("T-1", "table", content = x$content),
+  b <- tab(suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
                                             rtfreporter::normalize_ard(ard))))
   expect_identical(b, a)
   expect_true(any(grepl("Age (years) [a]", unlist(lapply(a, as.character)), fixed = TRUE)))
@@ -68,10 +68,10 @@ test_that("an ADSL with no ETHNIC: demog's table of the variables given, as writ
   sl$ETHNIC <- NULL
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "NO-ETH")
+  copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("T-9-1", "table", common = list(population = "SAF"), label = "Demographics",
-                  extends = "defaults",
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE",
-                                                              categorical = c("AGEGR1", "SEX", "RACE"))))
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE",
+                                                              categorical = c("AGEGR1", "SEX", "RACE")))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9-1.yml"))
   st <- tfl_read_study_spec(d)
   code <- tfl_ard_code(st, output_id = "T-9-1", save = FALSE, part = "body")

@@ -9,8 +9,7 @@ ak_write <- function(lines) {
   f
 }
 
-ak_table <- c("id: T-1", "kind: table", "common: {population: SAF}", "extends: [defaults]",
-              "data:", "  - {id: adsl_sub, from: ADSL}",
+ak_table <- c("id: T-1", "kind: table", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
               "analysis:", "  analyses:",
               "    - {id: SEX, method: categorical, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
               "content:", "  - table_plan: {cols: TRT01A}")
@@ -50,11 +49,11 @@ test_that("the old key `ard:` stops, saying to write `analysis:` (a report, a te
   a <- tflspec:::.tpl_spec_of(ok)$args
   expect_identical(lapply(a[c("by", "continuous")], unlist), list(by = "TRT01A", continuous = "AGE"))
   # a step of `extends`
-  ext <- c("id: T-3", "kind: table", "extends: {ard: none}", "content: []")
+  ext <- c("id: T-3", "kind: table", "content: []")
   expect_error(tfl_read_output(ak_write(ext)), "`extends: {ard:}` is no longer read: write `extends: {analysis:}`",
                fixed = TRUE)
-  expect_error(tfl_output("T-3", "table", extends = list(ard = "none")), "write `extends: {analysis:}`", fixed = TRUE)
-  e <- tfl_output("T-3", "table", extends = list(analysis = "none"))
+  expect_error(spec_output("table", "T-3"), "write `extends: {analysis:}`", fixed = TRUE)
+  e <- spec_output("table", "T-3")
   expect_identical(tfl_output_extends(e, "analysis"), character())
   expect_identical(tfl_output_extends(e, "content"), "defaults")
 })
@@ -99,7 +98,7 @@ test_that("the readers of the plain lists see `analysis:`: the AI check, the che
   expect_identical(nrow(r$problems), 0L)
   expect_identical(r$outputs[["T-1"]]$ard$analyses[[1L]]$id, "A")
   # the check's path is the file's: `analysis$analyses$<id>$<field>`, its part the ARD's
-  w <- tflspec:::.r_walk(NULL, list(`T-1` = tfl_output("T-1", "table", ard = list(
+  w <- tflspec:::.r_walk(NULL, list(`T-1` = spec_output("table", "T-1", ard = list(
     analyses = list(list(id = "A", method = "custom", where = tfl_r("x >")))))), "T-1")
   expect_identical(w$item, "analysis$analyses$A$where")
   expect_identical(w$part, "ard")

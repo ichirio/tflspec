@@ -23,6 +23,7 @@ hn_study <- function() {
                        file.path(d, "adam", paste0(x, ".xpt")))
     }
     tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
+    copy_series_templates(d, series = "tflspec_v1")
     hn_env$dir <- d
   }
   hn_env$dir
@@ -55,8 +56,8 @@ hn_try <- function(tpl, ..., pop = "SAF") {
   args <- utils::modifyList(as.list(hn_base[[tpl]]), list(...))
   if (tpl %in% c("ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt")) tpl <- "hierarchical"
   d <- hn_study()
-  o <- tfl_output("T-1", "table", common = list(population = pop), label = "T-1", extends = "defaults",
-                  template = list(name = tpl, args = args))
+  o <- tfl_output("T-1", "table", common = list(population = pop), label = "T-1",
+                  template = c(list(name = tpl), args))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   owd <- setwd(d)
   on.exit(setwd(owd), add = TRUE)

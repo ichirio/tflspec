@@ -145,13 +145,13 @@ test_that("tfl_report_tokens() gives the study's fields too, and the code says t
 })
 
 test_that("the columns a report pages on are values: {PARAMCD} in a title does not stop, {FOO} does", {
-  tab <- tfl_output("T-1", "table",
+  tab <- spec_output("table", "T-1",
                     content = list(tfl_item("plan_paginate_rows", list(max_rows = 20, page_by = "PARAMCD"))))
-  lst <- tfl_output("L-1", "listing",
+  lst <- spec_output("listing", "L-1",
                     content = list(tfl_item("plan_paginate_group", list(col = "USUBJID"))))
   expect_identical(tflspec:::.report_page_value_cols(tab), "PARAMCD")
   expect_identical(tflspec:::.report_page_value_cols(lst), "USUBJID")
-  expect_identical(tflspec:::.report_page_value_cols(tfl_output("T-2", "table")), character())
+  expect_identical(tflspec:::.report_page_value_cols(spec_output("table", "T-2")), character())
   pg <- list(titles = list(`1` = list(center = "Parameter: {PARAMCD}"),
                            `2` = list(center = "Subject {USUBJID}")))
   expect_identical(nrow(tflspec:::.page_missing_tokens(pg, NULL, tflspec:::.report_page_value_cols(tab))), 1L)
@@ -172,8 +172,7 @@ test_that("a study made by tfl_ai_study_init() carries the sample standard's tok
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
   o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  style = "standard",
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")))
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)
   expect_identical(sum(grepl("has no value", ck$message)), 0L)

@@ -26,39 +26,39 @@ e2e_reports <- function() {
     demog = e2e_rd(c(
       "id: T-1", "kind: table", "label: Demographics",
       "template:", "  name: tflspec_test/demog",
-      "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [AGEGR1, SEX]")),
+      "  by: TRT01A", "  continuous: [AGE]", "  categorical: [AGEGR1, SEX]")),
     ae = e2e_rd(c(
       "id: T-2", "kind: table", "label: Adverse events",
-      "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A")),
+      "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A")),
     orr = e2e_rd(c(
       "id: T-3", "kind: table", "label: Response",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adrs_sub", "    where: !r PARAMCD == \"BOR\"",
-      "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [SEX]",
-      "  analysis:", "    by: TRT01A", "    category: AVALC", "    responder: CR",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")),
+      "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [SEX]",
+      "  by: TRT01A", "  category: AVALC", "  responder: CR",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")),
     lab = e2e_rd(c(
       "id: T-4", "kind: table", "label: Lab shift",
-      "template:", "  name: tflspec_test/lab_tox_shift", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
-      "      - {tox_dir: Low, param: Hemoglobin (g/L)}")),
+      "template:", "  name: tflspec_test/lab_tox_shift", "  by: TRT01A",
+      "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
+      "    - {tox_dir: Low, param: Hemoglobin (g/L)}")),
     listing = e2e_rd(c(
       "id: L-1", "kind: listing", "label: Severe adverse events",
       "data:", "  - id: lst_sub", "    where: !r AESEV == \"SEVERE\"",
-      "template:", "  name: tflspec_test/listing", "  data:", "    from: ADAE")),
+      "template:", "  name: tflspec_test/listing", "  from: ADAE")),
     km = e2e_rd(c(
       "id: F-1", "kind: figure", "label: Kaplan-Meier",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
       "template:", "  name: tflspec_v1/km_simple",
-      "  analysis:", "    by: TRT01A", "    time_unit: days")),
+      "  by: TRT01A", "  time_unit: days")),
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-      "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+      "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+      "  by: TRT01A",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
 }
 
@@ -113,9 +113,9 @@ e2e_lab_then <- function() {
     "data:", "  - id: adlb_sub",
     paste0("    then: !r 'dplyr::filter(AVISIT != \"WORST POST-BASELINE\", !ABLFL %in% \"Y\") |> ",
            "dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = c(USUBJID, PARAMCD))'"),
-    "template:", "  name: tflspec_test/lab_tox_shift", "  data:", "    record_where: !r TRUE",
-    "  analysis:", "    by: TRT01A",
-    "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}"))
+    "template:", "  name: tflspec_test/lab_tox_shift", "  record_where: !r TRUE",
+    "  by: TRT01A",
+    "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}"))
 }
 
 skip_e2e <- function() {
@@ -322,27 +322,27 @@ e2e_planner_reports <- function() {
   local_test_series(parent.frame())
   list(
     demog = c("id: T-11", "kind: table", "label: Demographics", "template:", "  name: tflspec_test/demog",
-              "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [SEX, RACE]",
-              "    analysis_ids: {AGE: AGE_STATS}"),
+              "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX, RACE]",
+              "  analysis_ids: {AGE: AGE_STATS}"),
     ae = c("id: T-12", "kind: table", "label: Adverse events", "template:", "  name: tflspec_test/ae_soc_pt",
-           "  analysis:", "    by: TRT01A", "    min_pct: 5"),
+           "  by: TRT01A", "  min_pct: 5"),
     # (the category left at its default, AVALCAT1)
     orr = c("id: T-13", "kind: table", "label: Response",
             "data:", "  - id: adsl_sub", "    population: ITT",
-            "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [SEX]",
-            "  analysis:", "    by: TRT01A", "    conf_level: 0.9",
-            "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
+            "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [SEX]",
+            "  by: TRT01A", "  conf_level: 0.9",
+            "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
     lab = c("id: T-14", "kind: table", "label: Lab shift", "template:", "  name: tflspec_test/lab_tox_shift",
-            "  analysis:", "    by: TRT01A", "    formats: {n: 0, p: xx.xx%}",
-            "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
-            "      - {tox_dir: Low, param: Hemoglobin (g/L)}"),
+            "  by: TRT01A", "  formats: {n: 0, p: xx.xx%}",
+            "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
+            "    - {tox_dir: Low, param: Hemoglobin (g/L)}"),
     km = c("id: F-11", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  data:", "    time_unit: days",
-           "  analysis:", "    by: TRT01A"),
+           "template:", "  name: tflspec_v1/km_simple", "  time_unit: days",
+           "  by: TRT01A"),
     forest = c("id: F-12", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]", "    ref: Control",
-               "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-               "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+               "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]", "  ref: Control",
+               "  by: TRT01A", "  comparison: Drug X",
+               "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 # One report through the planner's path in the study `d`: its code SPEC, the

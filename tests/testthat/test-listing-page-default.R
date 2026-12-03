@@ -140,7 +140,7 @@ test_that("the listing template has one page size item, 22 rows", {
   writeLines(c("id: L-1", "kind: listing", "label: AEs", "common: {population: SAF}",
                "template:",
                "  name: listing",
-               "  args: {data: ADAE, columns: [{vars: [USUBJID], label: Subject}]}",
+               "  data: ADAE", "  columns: [{vars: [USUBJID], label: Subject}]",
                # (no running header or footer: the page breaks are the plain ones)
                "page:", "  titles: {'1': {center: Listing 1}}",
                "  header: !unset", "  footer: !unset"),
@@ -149,20 +149,21 @@ test_that("the listing template has one page size item, 22 rows", {
   expect_identical(sum(.lp_fns(ro) == "plan_paginate_rows"), 1L)
   expect_identical(ro$content[[which(.lp_fns(ro) == "plan_paginate_rows")]]$args$max_rows, 22L)
   # (as a spec: the template's items, one page size, none added a second time)
+  copy_series_templates(d, series = "tflspec_v1")
   sp <- tfl_template_to_spec(tfl_read_outputs(d)[["L-1"]], tfl_read_study_spec(d))
   expect_identical(sum(vapply(sp$content, function(it) identical(it$fn, "plan_paginate_rows"), NA)), 1L)
 })
 
 test_that("a table with no plan_listing, and a report's own code, get nothing", {
   skip_lp()
-  t <- tfl_output("T-1", "table", content = list(tfl_item("table_plan", list(cols = "ARM"))))
+  t <- spec_output("table", "T-1", content = list(tfl_item("table_plan", list(cols = "ARM"))))
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   r <- tfl_resolve_output(t, st)
   expect_false("plan_paginate_rows" %in% vapply(r$content, `[[`, "", "fn"))
   code <- tfl_r("content <- rtfreporter::table_plan(adae) |> rtfreporter::plan_listing()")
-  o <- tfl_output("L-9", "listing", extends = "none", content = code)
+  o <- spec_output("listing", "L-9", content = code)
   expect_identical(tfl_resolve_output(o, st)$content, code)
-  f <- tfl_output("F-1", "figure", extends = "none", content = list(tfl_item("plan_listing", list())))
+  f <- spec_output("figure", "F-1", content = list(tfl_item("plan_listing", list())))
   expect_identical(vapply(tfl_resolve_output(f, st)$content, `[[`, "", "fn"), "plan_listing")
 })
 
@@ -174,6 +175,7 @@ test_that("the program carries the page size, and the file is not given it", {
   code <- paste(tfl_content_code(ro), collapse = "\n")
   expect_match(code, "plan_paginate_rows(max_rows = 22", fixed = TRUE)
   # (the file the report is written to has its own items alone)
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   out <- tfl_read_outputs(d)[["L-1"]]
   f <- tempfile(fileext = ".yml")

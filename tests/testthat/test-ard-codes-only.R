@@ -98,7 +98,7 @@ test_that("the codes-only form of a report's lists", {
 })
 
 co_output <- function(codelists) {
-  tfl_output("T-9", "table",
+  spec_output("table", "T-9",
              ard = list(analyses = list(list(id = "A", method = "cards::ard_tabulate",
                                              by = list("TRT01A"), variables = list("SEX")))),
              codelists = codelists,
@@ -132,28 +132,27 @@ test_that("a report's code list that no step uses warns once, naming the variabl
   o4$label <- "RACE"
   expect_identical(tflspec:::.cl_unused(o4), c("ETHNIC", "RACE"))
   # a figure's steps
-  o5 <- tfl_output("F-9", "figure", codelists = cl["TRT01A"])
+  o5 <- spec_output("figure", "F-9", codelists = cl["TRT01A"])
   o5$plot <- list(aes = list(colour = "TRT01A"))
   expect_identical(tflspec:::.cl_unused(o5), character())
-  expect_identical(tflspec:::.cl_unused(tfl_output("F-8", "figure", codelists = cl["TRT01A"])),
+  expect_identical(tflspec:::.cl_unused(spec_output("figure", "F-8", codelists = cl["TRT01A"])),
                    "TRT01A")
 })
 
 test_that("a list a report's template or the study's layers use is not warned of", {
   cl <- list(TRT01A = list(list(value = "A", label = "Drug A")),
              ETHNIC = list(list(value = "HL", label = "Hispanic or Latino")))
-  o <- tfl_output("T-7", "table", codelists = cl)
+  o <- spec_output("table", "T-7", codelists = cl)
   expect_identical(tflspec:::.cl_unused(o), c("TRT01A", "ETHNIC"))
   # (the study's defaults name ETHNIC: a layer the report extends)
   st <- structure(list(defaults = list(content = list(list(fn = "plan_labels",
                                                            args = list(ETHNIC = "Ethnicity"))))),
                   class = "tfl_study_spec")
   expect_identical(tflspec:::.cl_unused(o, st), c("TRT01A"))
-  o$extends <- "none"
   expect_identical(tflspec:::.cl_unused(o, st), c("TRT01A", "ETHNIC"))
   # (a template's own definition: hierarchical's arms are TRT01A, by default)
   ot <- o
-  ot$template <- list(name = "hierarchical", args = ae_soc_args())
+  ot$template <- c(list(name = "hierarchical"), ae_soc_args())
   expect_identical(tflspec:::.cl_unused(ot), "ETHNIC")
   ot$template <- "no_such_template"
   expect_identical(tflspec:::.cl_unused(ot), c("TRT01A", "ETHNIC"))
@@ -161,6 +160,7 @@ test_that("a list a report's template or the study's layers use is not warned of
 
 test_that("tfl_report_codelists() warns of a report's unused list, and gives its rows all the same", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   outs <- tfl_read_outputs(d)
   # (the sample's lists are all used: no warning)

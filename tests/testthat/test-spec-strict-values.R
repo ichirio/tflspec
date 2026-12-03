@@ -4,7 +4,7 @@
 
 strict_read <- function(...) {
   f <- tempfile(fileext = ".yml")
-  writeLines(c("id: T-1", "kind: table", "content:",
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
                "  - table_plan: {cols: TRT01A}", ...), f)
   withr::defer(unlink(f), envir = parent.frame())
   list(file = f, out = function() tfl_read_output(f))

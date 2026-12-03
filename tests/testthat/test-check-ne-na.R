@@ -69,7 +69,7 @@ ne_study <- function(where = 'SEX != "F"', where2 = "AGE != 0") {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "NE-1")
-  o <- tfl_output("T-NE", "table", common = list(population = "SAF"), label = "Age",
+  o <- spec_output("table", "T-NE", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF",
                                                  where = where)),
                analyses = list(list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub",

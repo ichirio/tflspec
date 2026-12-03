@@ -5,12 +5,12 @@
 fk_lines <- function() {
   list(
     km = c("id: F-21", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  data:", "    time_unit: months",
-           "  analysis:", "    by: TRT01A"),
+           "template:", "  name: tflspec_v1/km_simple", "  time_unit: months",
+           "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-               "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-               "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+               "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+               "  by: TRT01A", "  comparison: Drug X",
+               "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 fk_adtte <- function() {
@@ -51,8 +51,8 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$time_unit, "months")
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE)))
+  expect_identical(fo$figure, list(name = "forest_hr", comparison = "Drug X", size_by_n = FALSE,
+                                                                    bold_headings = FALSE))
 })
 
 test_that("the key goes through YAML and the sheets, and writes the same call as the template's path", {
@@ -115,12 +115,12 @@ test_that("a code SPEC's figure program runs to a ggplot", {
 })
 
 test_that("an unknown figure name, a missing model argument, and figure: with content: stop", {
-  o <- tfl_output("F-9", "figure")
-  o$figure <- list(name = "waterfall", args = list())
+  o <- spec_output("figure", "F-9")
+  o$figure <- list(name = "waterfall")
   expect_error(tfl_content_code(o), "km_curves, forest_hr")
-  o$figure <- list(name = "km_curves", args = list(by = "TRT01A"))
+  o$figure <- list(name = "km_curves", by = "TRT01A")
   expect_error(tfl_content_code(o), "needs time, censor")
-  o$figure <- list(name = "forest_hr", args = list())
+  o$figure <- list(name = "forest_hr")
   o$content <- list(tfl_item("ggplot", list()))
   expect_error(tfl_content_code(o), "no `content:`")
 })
