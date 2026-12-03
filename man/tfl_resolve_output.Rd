@@ -48,10 +48,11 @@ report does not have keeps the layers' items; a function only the
 report has goes after them.  The \code{content} of \code{defaults} is a table's
 (normalize_ard, the digits ...): a figure or a listing takes its other
 parts (\code{data}, \code{codelists}), not its content.
-\code{extends: none} uses no layer.  The report's style (\code{style: compact}:
-the page set of that name, the study's, a series' or a built-in one,
-and the data and content steps' sets of that name; the study's
-\code{settings.style}, else \code{tfl_standard}, when it names none) is the
+\code{extends: none} uses no layer.  The report's style (\code{style: small_table}:
+the page set of that name, the study's or a style of the report's
+series, and the data and content steps' sets of that name; the study's
+\code{settings.style}, else \code{standard} -- a series report's template's own
+style, the page its definitions extend --, when it names none) is the
 nearest layer below its own: its data, its content -- every kind its
 cards fit, a listing its layout's cards (\code{\link[=tfl_styles]{tfl_styles()}}) -- and its
 page, with the study's \verb{page: defaults:} over it.  A

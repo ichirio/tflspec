@@ -261,9 +261,12 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   # summary, whose value_labels has no default)
   sm$template$content <- list(value_labels = attr(a, "args")$value_labels)
   b <- tfl_template_resolve(sm, study = tr_study())
-  for (k in c("id", "kind", "label", "extends", "style", "data", "ard", "content", "page")) {
+  for (k in c("id", "kind", "label", "extends", "data", "ard", "content", "page")) {
     expect_identical(b[[k]], a[[k]], info = k)
   }
+  # (the style each extends, named with its own series)
+  expect_identical(a$style, "tflspec_test/standard_table")
+  expect_identical(b$style, "tflspec_v1/standard_table")
   expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
   # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
   # header's N on that row, the percentages' empty for the same row)
@@ -355,7 +358,7 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   # a test-only figure template whose data is a map: `population` from an
   # argument with no default, `note` written `!unset`
   writeLines(c(
-    "template: fig_map", "label: A figure of its steps", "kind: figure",
+    "name: fig_map", "label: A figure of its steps",
     "params:",
     "  population:", "    type: string", "    input: pick", "    choices: populations",
     "    step: data", "    tier: usual", "    description: The analysis set.",

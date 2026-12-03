@@ -278,7 +278,7 @@ footer_standard <- rtf_footer(
     c(l = "{PROGRAM}       Generated on: {DATETIME}")
   )
 )
-header_compact <- rtf_header(
+header_small_table <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
     c(
@@ -292,7 +292,7 @@ header_compact <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_compact <- rtf_footer(
+footer_small_table <- rtf_footer(
   list(
     c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
     c(l = "{PROGRAM}       Generated on: {DATETIME}")

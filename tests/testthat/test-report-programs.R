@@ -350,24 +350,26 @@ test_that("the sample studies' spec/defaults.yml: the running header in page: de
       expect_identical(got, prog_fx_report(x, id), label = paste(study, id))
     }
     # the whole running header and footer: the sample's own set; a listing
-    # on tfl_small and a report on tfl_standard (the study's header, the
-    # set's own footer, once) -- the listing in the small look
+    # on the series' small_listing and a report on the series' standard
+    # (`tflspec_v1/standard`: the study has a set `standard` of its own) --
+    # the study's header, the set's own footer, once; the listing in the
+    # small look
     outs <- tfl_read_outputs(prog_fx("study", study))
     lst <- outs[["L-16-2-7"]]
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
     expect_identical(lines(pg$footer), foot_sample, info = study)
-    lst$style <- "tfl_small"
+    lst$style <- "small_listing"
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
     expect_identical(lines(pg$footer), "{PROGRAM}|{DATETIME}", info = study)
     expect_identical(pg$rtf_style$font_size_half_points, 14L, info = study)
     expect_identical(pg$rtf_page$margin_left_in, 0.5, info = study)
     tb <- outs[["T-14-1-1"]]
-    tb$style <- "tfl_standard"
+    tb$style <- "tflspec_v1/standard"
     pg <- tfl_resolve_output(tb, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
-    # (the table's own footer line, then tfl_standard's, once)
+    # (the table's own footer line, then the series' standard's, once)
     expect_identical(lines(pg$footer), c("SD = Standard Deviation.", "{PROGRAM}|{DATETIME}"), info = study)
   }
 })

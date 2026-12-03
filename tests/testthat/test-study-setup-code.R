@@ -46,9 +46,9 @@ test_that("tflspec.study_setup leaves the rounding out of the report setup", {
   expect_false(any(grepl("rounding|round_type", setup)))
   # the other options stay
   st <- ssc_study("sas")
-  st$defaults_options <- list(rtfreporter.font = "Arial")
+  st$options$options <- list(rtfreporter.png_device = "ragg")
   setup <- tfl_report_setup_code(st)
-  expect_true(any(grepl("rtfreporter.font", setup, fixed = TRUE)))
+  expect_true(any(grepl("rtfreporter.png_device", setup, fixed = TRUE)))
   expect_false(any(grepl("rounding|round_type", setup)))
   # the workbook's route
   sp <- tfl_table_spec(

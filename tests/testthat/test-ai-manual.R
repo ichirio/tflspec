@@ -61,9 +61,7 @@ test_that("every tflspec function the manual names exists", {
                             "tfl_stats",   # a generated program's list
                             # a figure's content items tflspec writes the code of
                             "tfl_ard_number", "tfl_risk_panel", "tfl_text_column",
-                            "tfl_n_panel", "tfl_image",
-                            # the built-in page configurations' names, not functions
-                            "tfl_standard", "tfl_small"))
+                            "tfl_n_panel", "tfl_image"))
   named <- named[!startsWith(named, "tfl_plan_")]
   # (the series' templates, tflspec_v1/tflspec_shift: names, not functions)
   tpl <- list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")

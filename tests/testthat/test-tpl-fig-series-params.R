@@ -34,8 +34,8 @@ test_that("every param a figure content function takes from its template is the 
   tb <- .fig_content_table()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
-    if (is.null(t$figure)) next
-    expect_identical(setdiff(tb[[t$figure]]$params, names(t$params)), character(), info = basename(f))
+    if (is.null(t[["figure"]])) next
+    expect_identical(setdiff(tb[[t[["figure"]]]]$params, names(t$params)), character(), info = basename(f))
   }
 })
 

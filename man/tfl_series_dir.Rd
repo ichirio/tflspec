@@ -43,10 +43,11 @@ its reports use into \verb{<study>/spec/series/<series>/}
 (\code{tflplanner::tfl_copy_templates()}) and reads its copy, and it changes a value in
 its copy's \verb{values:} (\code{tflplanner::tfl_series_values_set()}).
 
-A template's default may read the study first: the listing templates of
-\code{tflspec_v1} write \verb{style: !study \{key: settings.style, fallback: !series style_listing\}}, so a listing's style is the study's \code{settings.style},
-else the series's \code{style_listing} (\code{tfl_small}).  A series's \verb{values:}
-hold no \code{!study} (the series is the study's fallback).
+A template's default may read the study first (\verb{!study \{key: ..., fallback: !series ...\}}).  A series's \verb{values:} hold no \code{!study} (the
+series is the study's fallback).  A template's style is a definition of
+the series it extends (\code{extends: standard_table}; \code{standard},
+\code{standard_table}, \code{standard_listing}, \code{standard_figure}, \code{small_table},
+\code{small_listing} in \code{tflspec_v1}).
 
 \code{tfl_series_dir()} finds the source folder of a series.  It looks in \code{dir}, then
 \code{getOption("tflspec.series_dir")}, then

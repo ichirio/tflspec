@@ -33,8 +33,9 @@
 # names (not arguments) are worked out from the arguments when the
 # template is resolved; a call or a step whose derived value is nothing is
 # left out.
-template: tflspec_shift
+name: tflspec_shift
 label: Shift from baseline
+extends: standard_table
 params:
   population:
     type: string
@@ -259,8 +260,6 @@ params:
     step: content
     tier: usual
     description: The heading of a parameter's page ({value} the parameter).
-extends: !series extends
-style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one
   # the header's N counts (canon 11-28, CANON-6: two params, the same row

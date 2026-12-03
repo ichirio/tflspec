@@ -41,10 +41,11 @@
 # tflplanner::tfl_copy_templates()), its templates copied under a new name too.
 # A series folder without a `series.yml` is not a copied series and is left
 # out.  A data frame, one row a template, by series and template --
-# `series`, `template`, `label` (`NA` when none), `kind` (its `kind:`, else
-# a `figure:` key a "figure", a `style:` line naming a listing style a
-# "listing", else a "table") and `file` (the study's copy); no rows when
-# the study has copied none.
+# `series`, `template`, `label` (`NA` when none), `kind` (the one kind its
+# blocks and cards apply to, inst/spec/kinds.yml, else a "table") and `file`
+# (the study's copy); no rows when the study has copied none.  A style
+# definition (standard, small_listing ...: R/tpl_chain.R
+# .tpl_style_flags()) is the look a template extends, no template: left out.
 .series_templates <- function(study_dir) {
   fn <- ".series_templates()"
   study_dir <- .study_check_dir(study_dir, fn)
@@ -56,7 +57,8 @@
     tpl <- sort(sub("[.]yml$", "", list.files(file.path(root, s, "templates"), "[.]yml$")))
     for (t in tpl) {
       f <- file.path(root, s, "templates", paste0(t, ".yml"))
-      h <- .study_tpl_head(f)
+      h <- .study_tpl_head(f, paste0(s, "/", t), study_dir)
+      if (h$style) next
       rows[[length(rows) + 1L]] <- data.frame(
         series = s, template = t, label = h$label,
         kind = h$kind, file = normalizePath(f, winslash = "/", mustWork = TRUE),
@@ -68,18 +70,19 @@
              kind = character(), file = character(), stringsAsFactors = FALSE)
 }
 
-# A template file's label and kind: `kind:`, else a `figure:` key a figure,
-# a `style:` line naming a listing style a listing, else a table.  A file
-# that cannot be read: no label, its kind by its lines.
-.study_tpl_head <- function(f) {
-  lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
-  y <- tryCatch(.series_read_yaml(f), error = function(e) NULL)
-  if (!is.list(y)) y <- list()
-  one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
-  kind <- one(y[["kind"]])
-  if (is.na(kind)) {
-    kind <- if (!is.null(y[["figure"]]) || any(grepl("^figure:", lines))) "figure" else
-      if (any(grepl("^style:.*listing", lines))) "listing" else "table"
+# A template's label and kind (`f` its file in the study's copy, `template`
+# "<series>/<name>"): its definition's chain (R/tpl_chain.R) read, its kind
+# the one kind of its blocks and cards (the kinds table), else a table.  A
+# chain that cannot be read: the file alone, as one definition.
+.study_tpl_head <- function(f, template, study_dir) {
+  y <- tryCatch(.tpl_def(template, study_dir), error = function(e) NULL)
+  if (is.null(y)) {
+    y <- tryCatch(.series_read_yaml(f), error = function(e) NULL)
+    if (!is.list(y)) y <- list()
+    k <- .tpl_kind_items(y, "")
+    attr(y, "kinds") <- if (nrow(k)) Reduce(intersect, strsplit(k$kinds, "|", fixed = TRUE)) else character()
   }
-  list(label = one(y[["label"]]), kind = kind)
+  one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
+  list(label = one(y[["label"]]), kind = .tpl_kind_of(y),
+       style = identical(attr(y, "style"), sub("^.*/", "", template)))
 }

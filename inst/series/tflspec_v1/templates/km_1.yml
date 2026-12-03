@@ -13,9 +13,9 @@
 # the censor marks, the median line, the number at risk, the linetypes, the
 # colours) are cards whose argument is a derived value that is nothing when
 # the part is off: the card drops with it.
-template: km_1
+name: km_1
 label: KM curves
-kind: figure
+extends: standard_figure
 params:
   param:
     type: string
@@ -233,8 +233,6 @@ derive:
   legend_just: {if: "{inside}", then: ["{legend_jx}", "{legend_jy}"]}
   legend_box: {if: "{inside}", then: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
   legend_title_element: {if: "{legend_title}", then: !r 'element_text()', else: !r 'element_blank()'}
-extends: !series extends
-style: !series style
 data:
   source: code
   population: "{population}"

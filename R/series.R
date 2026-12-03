@@ -65,11 +65,12 @@
 #' (`tflplanner::tfl_copy_templates()`) and reads its copy, and it changes a value in
 #' its copy's `values:` (`tflplanner::tfl_series_values_set()`).
 #'
-#' A template's default may read the study first: the listing templates of
-#' `tflspec_v1` write `style: !study {key: settings.style, fallback: !series
-#' style_listing}`, so a listing's style is the study's `settings.style`,
-#' else the series's `style_listing` (`tfl_small`).  A series's `values:`
-#' hold no `!study` (the series is the study's fallback).
+#' A template's default may read the study first (`!study {key: ...,
+#' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
+#' series is the study's fallback).  A template's style is a definition of
+#' the series it extends (`extends: standard_table`; `standard`,
+#' `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
+#' `small_listing` in `tflspec_v1`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")`, then
@@ -172,22 +173,12 @@ tfl_series_read <- function(series, dir = NULL) {
             class = "tfl_series")
 }
 
-# A series.yml's `styles:` (`st`): its named page sets, each complete
-# (`<name>: {page: {...}}`, .page_set_read()), by name; none may take a
-# built-in one's name (canon 11-29, the page sets row)
+# A series.yml's `styles:` (`st`) is an old form (plan 21, item 3): a
+# style is a definition of the series, templates/<name>.yml, which a
+# template extends
 .series_styles_read <- function(st, series, file, fn) {
-  if (is.null(st) || !length(st)) return(list())
-  if (!.series_is_map(st)) {
-    stop(fn, ": series \"", series, "\": styles: is a map of the named page sets ",
-         "({<name>: {page: ...}}).", call. = FALSE)
-  }
-  reserved <- intersect(names(st), .tpl_style_builtin_names)
-  if (length(reserved)) {
-    stop(fn, ": ", file, ": styles: ", .page_builtin_note(reserved[1L]), call. = FALSE)
-  }
-  stats::setNames(lapply(names(st), function(n) {
-    .page_set_read(st[[n]], sprintf("%s: styles: %s", file, n))
-  }), names(st))
+  if (is.null(st)) return(list())
+  .old_form_stop("series_styles", sprintf("%s: %s", fn, file))
 }
 
 # A series.yml's values: hold no `!study` (the series is the study's fallback).

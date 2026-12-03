@@ -20,8 +20,7 @@ tw_params <- c(
 # `when:`, and two cards; `card_when` is the written `when:` line of the
 # first card (a form to try)
 tw_table <- function(card_when = "when: \"{flag}\"") {
-  c("template: when_t", "label: When table", tw_params,
-    "extends: !series extends", "style: !series style",
+  c("name: when_t", "label: When table", tw_params,
     "derive:", "  twice: {value: \"{flag}\"}",
     "data:",
     "  - {id: d1, from: ADSL}",
@@ -40,8 +39,7 @@ tw_table <- function(card_when = "when: \"{flag}\"") {
 
 # the figure template: the same, the cards a ggplot's
 tw_figure <- function() {
-  c("template: when_f", "label: When figure", "kind: figure", tw_params,
-    "extends: !series extends", "style: !series style",
+  c("name: when_f", "label: When figure", tw_params,
     "data:",
     "  - {id: d1, from: ADTTE}",
     "  - {id: d2, from: ADTTE, when: \"{flag}\"}",
@@ -296,8 +294,8 @@ test_that("conditions: every item that carried a `when:`, placed or not, with `p
   expect_identical(attr(off, "conditions")$layer[7L], "report")
   expect_identical(tw_np(off)$layer[tw_np(off)$fn %in% "plan_hide"], "report")
   # nothing carried a `when:`: empty frames of the same columns
-  tw_series(list(when_t = c("template: when_t", "label: W", tw_params, "extends: !series extends",
-                            "style: !series style", "data:", "  - {id: d1, from: ADSL}",
+  tw_series(list(when_t = c("name: when_t", "label: W", tw_params,
+                            "data:", "  - {id: d1, from: ADSL}",
                             "content:", "  - table_plan: {cols: SEX}",
                             "page:", "  titles: ~", "  footnotes: ~")))
   none <- tfl_template_resolve(tw_rep())

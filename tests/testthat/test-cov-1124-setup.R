@@ -66,11 +66,11 @@ test_that("the attached packages: base::library() is read, a call of a call is n
 
 test_that("defaults.yml written over keeps the study's whole-study blocks, before the step blocks", {
   old <- c("# the code lists", "codelists:", "  SEX: [F, M]", "# the page",
-           "page:", "  defaults: {}", "# the options", "options:", "  rtfreporter.font_size_half_points: 16")
+           "page:", "  defaults: {}", "# the statistics", "ard_statistics:", "  n: N")
   new <- c("content:", "  defaults:", "    - table_plan: {}", "page:", "  defaults: {}")
   expect_identical(.defaults_keep_blocks(new, old),
-                   c("# the code lists", "codelists:", "  SEX: [F, M]", "# the options", "options:",
-                     "  rtfreporter.font_size_half_points: 16", new))
+                   c("# the code lists", "codelists:", "  SEX: [F, M]", "# the statistics", "ard_statistics:",
+                     "  n: N", new))
   # (a step block of the old file is the writer's: one it did not write is
   # gone, the study has none now -- unless the read stopped on it, `keep`)
   expect_identical(.defaults_keep_blocks(c("page:", "  defaults: {}"),
@@ -120,14 +120,14 @@ test_that("tfl_write_study_part() over the study's defaults.yml keeps its code l
   st <- withr_tempdir()
   dir.create(file.path(st, "spec"))
   writeLines(c("spec_version: 2", "study_id: STUDY-D"), file.path(st, "study.yml"))
-  writeLines(c("content:", "  defaults:", "    - table_plan: {}", "# the study's own", "options:",
-               "  rtfreporter.font_size_half_points: 16"),
+  writeLines(c("content:", "  defaults:", "    - table_plan: {}", "# the study's own", "ard_statistics:",
+               "  n: N"),
              file.path(st, "spec", "defaults.yml"))
   s <- tfl_read_study_spec(st)
   p <- tfl_write_study_part(s, "defaults")
   got <- readLines(p)
-  expect_true(all(c("# the study's own", "options:", "  rtfreporter.font_size_half_points: 16") %in% got))
-  expect_lt(match("options:", got), match("content:", got))
+  expect_true(all(c("# the study's own", "ard_statistics:", "  n: N") %in% got))
+  expect_lt(match("ard_statistics:", got), match("content:", got))
 })
 
 # ---- a template reads a report's own value -------------------------------------------

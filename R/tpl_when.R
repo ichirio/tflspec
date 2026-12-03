@@ -11,10 +11,11 @@
 # downstream sees a `when:` key.  An item left out is listed, with its
 # reason, in the result's "not_placed" (attribute of the resolved output).
 
-# The keys of a content card that are not its function: `when` now, `id` in
-# PR-3a (through .card_split(), the one place that tells them from the
-# function).
-.card_reserved <- "when"
+# The keys of a content card that are not its function (.card_split(), the
+# one place that tells them from the function): `when` and `id` (a
+# modifier card's name, which a definition below replaces or removes it by,
+# R/tpl_chain.R .cards_over()).
+.card_reserved <- c("when", "id")
 
 # A card as its function and its reserved keys.  NULL for a card that has
 # none (it stays as it is); a card with reserved keys is one function and
@@ -33,6 +34,16 @@
          call. = FALSE)
   }
   list(card = card[!res], reserved = card[res])
+}
+
+# A report's own card takes no `id:`: its cards come after its template's,
+# in its order (an `id:` names a template definition's modifier card, which a
+# definition extending it replaces or removes, R/tpl_chain.R)
+.card_report_id_stop <- function(sp, where) {
+  if (!"id" %in% names(sp$reserved)) return(invisible())
+  stop(where, ": a report's own card (", names(sp$card)[1L], ") takes no `id:`; its cards come ",
+       "after its template's, in the order written (`id:` names a template definition's card).",
+       call. = FALSE)
 }
 
 # the form as written, for a message
@@ -128,6 +139,7 @@
         }
       }
       sp <- .card_split(it, sprintf("%s: card %d", what, i))
+      if (!is.null(sp) && identical(layer, "report")) .card_report_id_stop(sp, what)
       if (!is.null(sp)) {
         has <- "when" %in% names(sp$reserved)
         w <- sp$reserved[["when"]]

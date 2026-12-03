@@ -10,7 +10,7 @@ test_that("the study spec reads its files; missing ones are empty", {
   expect_true(all(vapply(s$defaults$content, `[[`, "", "from") == "defaults"))
   expect_s3_class(s$defaults$content[[which(fns == "plan_style")]]$args$border_header, "tfl_call")
   expect_identical(s$defaults$page, list())
-  expect_identical(tflspec:::.tpl_style_set("tfl_standard", s)$page$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
+  expect_identical(tflspec:::.tpl_style_set("standard", s)$page$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
   expect_identical(s$study$tokens$COMPANY, "Sample Pharma")
   expect_null(s$patterns)
   expect_identical(s$toc, list())
@@ -50,7 +50,7 @@ test_that("a report over the defaults: maps by key, items by function, order kep
   # (the zero guard, then the template)
   expect_identical(vapply(cells$categorical, as.character, ""), c("n == 0 ~ '0'", "{n:.0f} ({p:.1f%})"))
   expect_identical(names(cells$continuous)[1L], "n")
-  # page: the configuration's header lines (tfl_standard), the report's titles and tokens join
+  # page: the configuration's header lines (the series' standard), the report's titles and tokens join
   expect_identical(out$page$header[["1"]]$right, "{STATUS}")
   expect_identical(out$page$titles[["2"]]$center, "Demographic Characteristics")
   expect_identical(out$tokens$COMPANY, "Sample Pharma")

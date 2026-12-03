@@ -118,9 +118,9 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
                fixed = TRUE)
   expect_error(rd("kind: table", "layers: []"), "a figure's layers are its content's items", fixed = TRUE)
   # the kept keys beside canon :380's list read as they are
-  o <- rd("kind: table", "note: why", "style: tfl_small", "common: {population: SAF}")
+  o <- rd("kind: table", "note: why", "style: small_table", "common: {population: SAF}")
   expect_identical(o$note, "why")
-  expect_identical(o$style, "tfl_small")
+  expect_identical(o$style, "small_table")
   writeLines(c("id: F-1", "kind: figure", "note: n", "ggplot2_version: '4.0'",
                "content: [{point: {}}]"), f)
   o <- tfl_read_output(f)

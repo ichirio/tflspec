@@ -106,6 +106,6 @@ page:
     '1':
       left: Subjects are counted once per system organ class and once per preferred
         term.
-style: compact
+style: small_table
 note: TEAE by SOC / PT, frequency descending
 

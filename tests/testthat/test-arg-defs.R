@@ -106,7 +106,7 @@ test_that("a template's params: are read the same way, tags kept", {
   old <- options(tflspec.series_dir = dir)
   on.exit(options(old), add = TRUE)
   writeLines(c(
-    "template: demog",
+    "name: demog",
     "label: Demographics",
     "params:",
     "  by:",

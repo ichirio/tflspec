@@ -31,15 +31,11 @@ has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
 \code{styles} (the study's named sets by name, a report picks one with
 \verb{style:}: each holds \code{page}, the page set of that name, complete --
 its keys a closed list --, \code{NULL} when the study has none of that name
-(a series' is the page then; with none, the page step chooses nothing
-and the page is the study's default set's), and the data and
-content steps' sets of that name, \code{data} and \code{content}, what differs
-from each step's default; a set may not take the name of a built-in
-one; \verb{<name>: \{\}} holds the name alone, no page set),
-\code{series_styles} (the copied series' page sets by name, each the pages
-of that name by series: read once, with the study, so a study in
-memory resolves as read; a report on a series' template takes its own
-series' set of a name two series share),
+(a style of the report's series is the page then; with none, the page
+step chooses nothing and the page is the study's default set's), and
+the data and content steps' sets of that name, \code{data} and \code{content},
+what differs from each step's default; \verb{<name>: \{\}} holds the name
+alone, no page set),
 \code{figure_style}
 (\code{defaults.yml}'s \verb{figure_style:}: the study's figure style standard,
 tflspec's built-in one for a part it does not give),

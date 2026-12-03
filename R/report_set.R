@@ -177,7 +177,7 @@
   tryCatch({
     tf <- .template_file(name, study_dir)
     series <- .tr_series(name, tf, study_dir, ".tpl_set_default()")
-    y <- .series_resolve(.series_read_yaml(tf), series, NULL, name)
+    y <- .series_resolve(.tpl_def(name, study_dir), series, NULL, name)
     d <- y$params[[sp]]$default
     if (is.character(d) && length(d) == 1L) .na_scalar(d) else NA_character_
   }, error = function(e) NA_character_)

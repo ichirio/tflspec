@@ -16,11 +16,42 @@ series_read <- function(f) {
 
 # (the shipped series' templates; `dir` another series folder: the test
 # series of the purpose templates that left tflspec_v1, canon 2026-11-24)
+# A series' layouts (its style definitions left out: series_styles())
 series_templates <- function(dir = series_dir()) {
   fs <- list.files(file.path(dir, "templates"), "[.]yml$",
                    full.names = TRUE)
-  stats::setNames(lapply(fs, series_read), basename(fs))
+  ys <- stats::setNames(lapply(fs, series_read), basename(fs))
+  Filter(function(y) !tflspec:::.tpl_is_style_def(y), ys)
 }
+
+# A series' style definitions (plan 21: a style's keys only)
+series_styles <- function(dir = series_dir()) {
+  fs <- list.files(file.path(dir, "templates"), "[.]yml$",
+                   full.names = TRUE)
+  ys <- stats::setNames(lapply(fs, series_read), basename(fs))
+  Filter(function(y) tflspec:::.tpl_is_style_def(y), ys)
+}
+
+test_that("the series' styles: six definitions, a page or a figure style each, each extending standard", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  st <- series_styles()
+  expect_setequal(names(st), paste0(c("standard", "standard_table", "standard_listing", "standard_figure",
+                                      "small_table", "small_listing"), ".yml"))
+  ext <- vapply(st, function(y) y$extends %||% "", "")
+  expect_identical(ext[c("standard.yml", "standard_table.yml", "standard_listing.yml", "standard_figure.yml",
+                         "small_table.yml", "small_listing.yml")],
+                   c(standard.yml = "", standard_table.yml = "standard", standard_listing.yml = "standard",
+                     standard_figure.yml = "standard", small_table.yml = "standard_table",
+                     small_listing.yml = "standard_listing"))
+  # (only standard says a whole page; standard_figure a figure's style; the small ones what differs)
+  expect_null(st[["standard_table.yml"]]$page)
+  expect_null(st[["standard_figure.yml"]]$page)
+  expect_false(is.null(st[["standard_figure.yml"]]$figure_style))
+  expect_setequal(names(st[["small_table.yml"]]$page), c("rtf_page", "rtf_style"))
+  # each layout extends one of them
+  lay <- vapply(series_templates(), function(y) y$extends %||% "", "")
+  expect_true(all(paste0(lay, ".yml") %in% names(st)))
+})
 
 # Every "{x}" name in a value: the name before a ":" or the closing brace
 series_spots <- function(x) {
@@ -59,7 +90,7 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   no_analysis <- c("tflspec_listing.yml", "km_1.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
-    keys <- c("template", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
+    keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
     for (k in keys) {
       expect_false(is.null(t[[k]]), info = paste(nm, k))
     }
@@ -125,9 +156,10 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_true(isTRUE(tl$params$columns$required))
   expect_identical(tl$params$columns$type, "rows<vars,label,width,collapse_repeats>")
   expect_identical(tl$params$by_break$default, "page")
-  # the study's style, else the series's style_listing (canon e023312)
-  expect_identical(tl$style, list(key = "settings.style", fallback = "style_listing"))
-  expect_identical(ts[["listing.yml"]]$style, tl$style)
+  # its look the style it extends (plan 21: `style:` an old form)
+  expect_null(tl$style)
+  expect_identical(tl$extends, "small_listing")
+  expect_identical(ts[["listing.yml"]]$extends, tl$extends)
   cmp <- ts[["forest_hr.yml"]]$params$comparison
   expect_identical(cmp$type, "string")
   expect_identical(cmp$input, "pick")

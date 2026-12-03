@@ -8,6 +8,14 @@
 # tflspec_v1: a folder of that name under the option would shadow the
 # shipped series.  Not a setup file: a test that lists the series would
 # see it.
+# the files of tflspec_v1's style definitions (plan 21: standard, the kinds'
+# standards and small ones), which a series' templates extend
+test_series_styles <- function() {
+  file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
+            paste0(c("standard", "standard_table", "standard_listing", "standard_figure",
+                     "small_table", "small_listing"), ".yml"))
+}
+
 local_test_series <- function(env = parent.frame()) {
   root <- withr::local_tempdir("series", .local_envir = env)
   d <- file.path(root, "tflspec_test")
@@ -19,6 +27,9 @@ local_test_series <- function(env = parent.frame()) {
   src <- test_path("fixtures", "series", "tflspec_test", "templates")
   ok <- file.copy(list.files(src, "[.]yml$", full.names = TRUE), file.path(d, "templates"))
   stopifnot(length(ok) == 5L, all(ok))
+  # (the styles they extend: the package's, as a series holds its own)
+  ok <- file.copy(test_series_styles(), file.path(d, "templates"))
+  stopifnot(length(ok) == 6L, all(ok))
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"), .local_envir = env)
   invisible(root)
 }

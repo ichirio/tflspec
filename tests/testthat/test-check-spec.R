@@ -136,9 +136,10 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
 test_that("page: titles under a study header that prints the label, title and population: a warning (#518)", {
   skip_if_not_installed("haven")
   d <- cs_study()
-  # (the built-in tfl_standard's header prints the label, title and population)
+  # (the series' style standard's header prints the label, title and population;
+  # `tflspec_v1/standard`: the study has a set `standard` of its own)
   o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics", extends = "defaults",
-                  style = "tfl_standard",
+                  style = "tflspec_v1/standard",
                   template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
                   page = list(titles = list("1" = list(center = "Table 14.1.1"),
                                             "2" = list(center = "Demographics"))))
@@ -158,8 +159,9 @@ test_that("page: titles under a study header that prints the label, title and po
   o$page <- NULL
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   expect_false("page" %in% tfl_check_spec(d)$part)
-  # the agent's instructions say so (the study's default configuration prints them)
-  write_study_yml(d, list(settings = list(style = "tfl_standard")))
+  # the agent's instructions say so (the study's default configuration prints them:
+  # the series' standard, named with its series as the study has its own `standard`)
+  write_study_yml(d, list(settings = list(style = "tflspec_v1/standard")))
   s <- tflspec:::.ai_spec_settings(d)
   expect_identical(s$titles_in_header, c("OUTPUT_LABEL", "OUTPUT_TITLE", "OUTPUT_POPULATION"))
   expect_match(tflspec:::.ai_titles_text(s$titles_in_header), "no `page: titles`", fixed = TRUE)

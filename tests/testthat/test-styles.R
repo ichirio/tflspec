@@ -120,7 +120,7 @@ test_that("titles_at / footnotes_at stop (canon :433); titles and footnotes prin
 })
 
 test_that("a set's content reaches a listing by an allow-list (a listing's own verbs), a figure none", {
-  cont <- tflspec:::.tpl_style_builtin_set("stf_t02")$content
+  cont <- tflspec:::.tpl_own_style("stf_t02_demog", "stf_t02")$content
   fns <- vapply(cont, `[[`, "", "fn")
   # (stf_t02's content is a table's look: column headers, widths, cell styles)
   expect_true(any(c("plan_col_header", "plan_columns", "plan_cell_style") %in% fns))
@@ -135,16 +135,19 @@ test_that("a set's content reaches a listing by an allow-list (a listing's own v
   expect_identical(tflspec:::.content_for_kind(items, "table"), items)
 })
 
-test_that("tfl_styles() lists the built-in sets and the study's, and marks the default", {
+test_that("tfl_styles() lists the series' styles and the study's, and marks the default", {
   s <- st_study()
   ts <- tfl_styles(s)
   expect_true(all(c("name", "source", "default", "page_keys", "content_verbs") %in% names(ts)))
-  expect_identical(ts$name[1:3], c("tfl_standard", "tfl_small", "stf_t02"))
-  expect_true(all(ts$source == "built-in"))
-  expect_setequal(strsplit(ts$page_keys[ts$name == "tfl_small"], ", ")[[1L]],
-                  c("rtf_page", "rtf_style", "rtf_tables", "header", "footer"))
-  expect_identical(ts$content_verbs[ts$name == "tfl_small"], "plan_style, plan_paginate_rows")
-  expect_identical(ts$name[ts$default], "tfl_standard")
+  # (plan 21: the styles are definitions of the series, tflspec_v1's by default)
+  expect_identical(ts$name, c("small_listing", "small_table", "standard", "standard_figure",
+                              "standard_listing", "standard_table"))
+  expect_true(all(ts$source == "series"))
+  expect_true(all(c("rtf_page", "rtf_style", "header", "footer") %in%
+                    strsplit(ts$page_keys[ts$name == "small_table"], ", ")[[1L]]))
+  # (a series' style holds the page only)
+  expect_identical(ts$content_verbs[ts$name == "small_table"], "")
+  expect_identical(ts$name[ts$default], "standard")
   # the study's own set is listed with source "study"; the default pick
   # (settings.style) is marked; a path is read
   s$styles <- list(acme = st_compact())
@@ -156,24 +159,22 @@ test_that("tfl_styles() lists the built-in sets and the study's, and marks the d
   expect_error(tfl_styles(1L), "tfl_study_spec")
 })
 
-test_that("the built-in tfl_small: a report with style: tfl_small gets its margins, font, rows and the same header and footer", {
+test_that("the series' small_table: a report with style: small_table gets its margins and font, the same header and footer", {
   s <- st_study()
   o <- st_report()
-  o$style <- "tfl_small"
-  # the sample report says its own rows a page (30): its own item wins; without it the set's 42 reaches the table
+  o$style <- "small_table"
+  # (plan 21: a style holds the page only -- no content of its own: the
+  # report's rows a page are its own, none of the set's)
   o$content <- Filter(function(it) it$fn != "plan_paginate_rows", o$content)
   ro <- tfl_resolve_output(o, s)
   expect_identical(ro$page$rtf_page$margin_left_in, 0.5)
   expect_identical(ro$page$rtf_page$margin_right_in, 0.5)
   expect_identical(ro$page$rtf_style$font_size_half_points, 14L)
   fns <- vapply(ro$content, `[[`, "", "fn")
-  ps <- ro$content[[match("plan_style", fns)]]
-  expect_identical(ps$args$font_size_half_points, 14L)
-  pr <- ro$content[[match("plan_paginate_rows", fns)]]
-  expect_identical(pr$args$max_rows, 42L)
+  expect_false("plan_paginate_rows" %in% fns)
   r0 <- tfl_resolve_output(st_report(), s)
   expect_identical(r0$content[[match("plan_paginate_rows", vapply(r0$content, `[[`, "", "fn"))]]$args$max_rows, 30L)
-  # the default report is tfl_standard: rtfreporter's margins
+  # the default report is the series' standard: rtfreporter's margins
   expect_null(r0$page$rtf_page$margin_left_in)
   # the same header and footer lines, the sample's tokens filled
   expect_identical(ro$page$header, r0$page$header)
