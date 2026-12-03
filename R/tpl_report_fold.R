@@ -63,6 +63,18 @@
   s
 }
 
+# Is `name` ("<series>/<definition>") a style of its series, read in the
+# study's copy when `study_dir` has one, else in the series folders?  A
+# report that names one is written as its own items (a code SPEC report:
+# the sheets, the AI kit's answers); one on a layout or a registry template
+# is a template report.
+.tpl_is_style_name <- function(name, study_dir = NULL) {
+  if (!.tpl_is_file_name(name)) return(FALSE)
+  sd <- .report_fold_dir(list(dir = study_dir), sub("/.*$", "", name))
+  def <- tryCatch(.tpl_def(name, sd), error = function(e) NULL)
+  !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))
+}
+
 # The study folder a series template is read in: the study's, when it has
 # copied that series; else none (the series folders)
 .report_fold_dir <- function(study, series) {
@@ -136,12 +148,16 @@
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses
-# one template), naming the style a code SPEC report takes
+# one template), naming the style a code SPEC report takes: a classed
+# condition, `tflspec_no_template` (`cnd$output_id`; of the family
+# `tflspec_spec_form`), which tfl_check_spec() makes the report's row
 .report_no_template_stop <- function(output, who) {
-  stop(sprintf(paste0("%s: report %s names no template: every report names one, `template: ",
-                      "{name: <series>/<template>}`; a report written as its own code names its ",
-                      "kind's style, `<series>/standard_%s`."),
-               who, output$id %||% "?", output$kind %||% "table"), call. = FALSE)
+  msg <- sprintf(paste0("%s: report %s names no template: every report names one, `template: ",
+                        "{name: <series>/<template>}`; a report written as its own code names its ",
+                        "kind's style, `<series>/standard_%s`."),
+                 who, output$id %||% "?", output$kind %||% "table")
+  stop(structure(class = c("tflspec_no_template", "tflspec_spec_form", "error", "condition"),
+                 list(message = msg, call = NULL, output_id = output$id %||% NA_character_)))
 }
 
 # The cards of a table or a listing in the verbs' order, stably (P2): the

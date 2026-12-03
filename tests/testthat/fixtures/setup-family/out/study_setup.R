@@ -151,7 +151,7 @@ options(
     ANALYSIS_TYPE = "Week 16 Analysis"
   )
 )
-header_house <- rtf_header(
+header_standard <- rtf_header(
   list(
     c(l = "{COMPANY}", r = "{STATUS}"),
     c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
@@ -160,7 +160,7 @@ header_house <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_house <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+footer_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
 header_wide <- rtf_header(
   list(
     c(l = "{COMPANY} -- {ANALYSIS_TYPE}", r = "Page {PAGE} of {TOTAL_PAGES}")

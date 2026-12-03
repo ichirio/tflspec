@@ -59,9 +59,9 @@ xi_edit <- function(f, sheet, fun) {
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 }
 
-test_that("the default page rows of a study with page: defaults: import unchanged; a change to them stops", {
+test_that("the default page rows of the sample study import unchanged; a change to them stops", {
   skip_if_not_installed("openxlsx")
-  # (the sample study: its header in `page: defaults:`, a blank line '3': [])
+  # (the sample study: its page, its copied series' standard)
   src <- test_path("fixtures", "programs-family", "study", "sample")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
@@ -71,41 +71,35 @@ test_that("the default page rows of a study with page: defaults: import unchange
   r <- tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_identical(readLines(file.path(d, "spec", "defaults.yml")), before)
-  # (a default header row edited: the rows are the default set with the
-  # study's page over it, two parts they do not tell apart)
+  # (a default header row edited: the rows are the study's page, its copied
+  # series' style `standard`, which the workbook does not change)
   xi_edit(f, "header", function(x) {
     x$left[is.na(x$output_id) & x$line == "1"] <- "Edited Pharma"
     x
   })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "change them in spec/defaults.yml", fixed = TRUE)
+  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
+               "templates/standard.yml); change it there, not in the workbook", fixed = TRUE)
 })
 
-test_that("the default page rows of a series' default set import unchanged; a change stops, naming the series", {
+test_that("the default page rows of a spec folder's series import unchanged; a change stops, naming its standard", {
   skip_if_not_installed("openxlsx")
+  # (a spec folder: its series under series/, its page that series' standard)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  dir.create(file.path(d, "series", "acme_v1"), recursive = TRUE)
-  writeLines(c("name: acme_v1", "values: {}", "styles:", "  acme_small:", "    page:",
-               "      header:", "        first:", "          '1': {left: ACME}"),
-             file.path(d, "series", "acme_v1", "series.yml"))
-  writeLines(c(readLines(file.path(d, "defaults.yml")), "styles:", "  acme_small: {}"),
-             file.path(d, "defaults.yml"))
-  y <- yaml::read_yaml(file.path(d, "study.yml"))
-  y$settings$style <- "acme_small"
-  yaml::write_yaml(y, file.path(d, "study.yml"))
-  s <- tfl_read_study_spec(d)
-  expect_null(s$styles$acme_small$page)
+  std <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  before <- readLines(std)
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
   r <- tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
+  expect_identical(readLines(std), before)
   xi_edit(f, "header", function(x) {
     x$left[is.na(x$output_id) & x$line == "1"] <- "Edited"
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
-  expect_match(e, "acme_small is not a page set of defaults.yml's styles: (a set of the study's series)", fixed = TRUE)
-  expect_false(grepl("built-in", e, fixed = TRUE))
+  expect_match(e, "the style `standard` of its copied series", fixed = TRUE)
+  expect_identical(readLines(std), before)
 })
 

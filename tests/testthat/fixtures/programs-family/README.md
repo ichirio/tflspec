@@ -207,3 +207,11 @@ checked identical when rewritten).  No program's text in
   say `header = header_standard` (1 line each).  No other byte changed.
   Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`
   and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3b, plan 23 P3; canon 12-01 :516): the setup-family's
+  study keeps its page in its copied series' `standard` style (the old
+  default set `house` of `spec/defaults.yml` is the copy's `standard.yml`),
+  and a setup object is named after the definition that last changes the
+  band's fixed lines.  Written again by `setup_fx_programs()` of
+  `test-setup-programs.R`: in `setup-family/out/study_setup.R`,
+  `header_house` / `footer_house` are `header_standard` /
+  `footer_standard` (2 lines).  No other byte changed.

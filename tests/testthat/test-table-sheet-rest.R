@@ -38,17 +38,19 @@ trc_study <- function(content, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  y <- list(content = list(defaults = tflspec:::.items_to_list(list(tfl_item("normalize_ard", list())))))
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = tflspec:::.yaml_out_handlers()),
-             file.path(d, "spec", "defaults.yml"))
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"), extends = "defaults",
-                  data = list(source = "ard", object = "ard"), content = content)
+  # (the defaults normalize the ARD: the copied series' standard_table cards)
+  copy_series_templates(d, series = "tflspec_v1")
+  tflspec:::.conv_style_put(d, "tflspec_v1", "standard_table", "content",
+                            tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
+  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_table"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }
 
 trc_trip <- function(d, sh = tfl_sheets_from_yaml(d), env = parent.frame()) {
   to <- withr::local_tempdir(.local_envir = env)
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
@@ -358,7 +360,7 @@ test_that("a verb in two layers builds the same table as one call", {
   skip_if_not_installed("cards")
   run <- function(ard, content) {
     o <- tfl_output("T-1", "table", data = list(source = "ard"),
-                    content = c(list(tfl_item("normalize_ard", list())), content))
+                    content = c(list(tfl_item("normalize_ard", list())), content), template = list(name = "tflspec_v1/standard_table"))
     suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, ard), "pages"))
   }
   # plan_columns: the widths and titles, then the cell format

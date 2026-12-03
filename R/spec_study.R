@@ -30,8 +30,8 @@
 #' look (review doc section 3): `rounding:` (`sas`, a half away from zero,
 #' or `r`, a half to even), which every report of the study uses whatever a
 #' layer, a template or the report says, and `tokens:`, the company's default
-#' tokens (the lowest layer: a report's `page: tokens:` > study.yml `tokens:`
-#' > options.yml `tokens:`):
+#' tokens (the lowest layer: a report's `tokens:` > study.yml `tokens:` >
+#' options.yml `tokens:`):
 #'
 #' ```yaml
 #' rounding: sas

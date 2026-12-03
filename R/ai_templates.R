@@ -337,6 +337,9 @@
 .ai_answer_template <- function(o) {
   tp <- o$template
   if (is.null(tp) || !is.list(tp) || is.null(tp$name)) return(NULL)
+  # (a report written as its own items names its kind's style: no template
+  # of the catalog's, its own content checked as it is)
+  if (.tpl_is_style_name(tp$name)) return(NULL)
   tp
 }
 

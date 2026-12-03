@@ -2,6 +2,16 @@
 # cannot say goes whole, as YAML, into the tables row's content_more (not
 # into the other sheets as well), and comes back -- nothing lost (#448)
 
+# the study's default cards: its copied series' standard_table (plan 23 P4,
+# P10), read and written
+tsm_defaults <- function(dir) {
+  tflspec:::.series_style_below(tfl_read_study_spec(dir), "tflspec_v1/standard_table", "table")$content
+}
+tsm_set_defaults <- function(dir, items) {
+  tflspec:::.conv_style_put(dir, "tflspec_v1", "standard_table", "content",
+                            tflspec:::.items_to_list(tflspec:::.conv_card_ids(items)))
+}
+
 tsm_study <- function(extra = list(), defaults_extra = list(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -13,13 +23,7 @@ tsm_study <- function(extra = list(), defaults_extra = list(), env = parent.fram
     tfl_item("plan_cells", list(continuous = list(n = "{N}", `Mean (SD)` = "{mean} ({sd})"))),
     tfl_item("plan_paginate_rows", list(max_rows = 30L, split = "group_safe"))), extra)
   tfl_write_output(o, file.path(d, "outputs", "T-14-1-1.yml"))
-  if (length(defaults_extra)) {
-    f <- file.path(d, "defaults.yml")
-    y <- yaml::read_yaml(f, handlers = tflspec:::.yaml_handlers())
-    y$content$defaults <- c(y$content$defaults, tflspec:::.items_to_list(defaults_extra))
-    writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE,
-                             handlers = tflspec:::.yaml_out_handlers()), f)
-  }
+  if (length(defaults_extra)) tsm_set_defaults(d, c(tsm_defaults(d), defaults_extra))
   d
 }
 
@@ -29,6 +33,7 @@ tsm_key <- function(items) {
 
 tsm_back <- function(sh) {
   to <- withr::local_tempdir(.local_envir = parent.frame())
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   to
 }
@@ -89,10 +94,11 @@ test_that("the defaults' items the sheets cannot say: on the blank row, and back
   d <- tsm_study(defaults_extra = list(tfl_item("plan_footnotes", list(footnotes = list("Source: ADSL")))))
   sh <- tfl_sheets_from_yaml(d)
   tb <- sh$table$tables
-  expect_match(tb$content_more[is.na(tb$output_id)], "- plan_footnotes:", fixed = TRUE)
+  # (a card of the series' standard_table: with its id, plan 23 P10)
+  expect_match(tb$content_more[is.na(tb$output_id)], "  plan_footnotes:", fixed = TRUE)
   to <- tsm_back(sh)
-  back <- tfl_read_study_spec(to)$defaults$content
-  fn <- tfl_read_study_spec(d)$defaults$content
+  back <- tsm_defaults(to)
+  fn <- tsm_defaults(d)
   fn <- Filter(function(it) identical(it$fn, "plan_footnotes"), fn)
   expect_true(all(tsm_key(fn) %in% tsm_key(back)))
   expect_length(fn, 1L)
@@ -125,12 +131,11 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  y <- list(content = list(defaults = tflspec:::.items_to_list(defaults)))
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE,
-                           handlers = tflspec:::.yaml_out_handlers()),
-             file.path(d, "spec", "defaults.yml"))
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"), extends = "defaults",
-                  data = list(source = "ard", object = "ard"), content = content, ard = ard)
+  # (the defaults: the copied series' standard_table cards)
+  copy_series_templates(d, series = "tflspec_v1")
+  tsm_set_defaults(d, defaults)
+  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+                  data = list(source = "ard", object = "ard"), content = content, ard = ard, template = list(name = "tflspec_v1/standard_table"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }
@@ -138,6 +143,7 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
 t689_trip <- function(d, env = parent.frame()) {
   sh <- tfl_sheets_from_yaml(d)
   to <- withr::local_tempdir(.local_envir = env)
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
@@ -271,7 +277,7 @@ test_that("normalize_ard(): the defaults' arguments go whole too", {
   r <- t689_trip(d)
   tb <- r$sh$table$tables
   expect_match(tb$content_more[is.na(tb$output_id)], "drop_contexts", fixed = TRUE)
-  back <- tfl_read_study_spec(r$to)$defaults$content
+  back <- tsm_defaults(r$to)
   nz <- Filter(function(it) identical(it$fn, "normalize_ard"), back)
   expect_length(nz, 1L)
   expect_identical(as.character(unlist(nz[[1L]]$args$drop_contexts)), "alpha")
@@ -281,7 +287,7 @@ test_that("a template's hierarchy (ae_max_grade) comes back whole", {
   skip_if_not_installed("rtfreporter")
   d <- t689_study(t689_head)
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("T-mg", "table", common = list(population = "SAF"), extends = "defaults",
+  o <- tfl_output("T-mg", "table", common = list(population = "SAF"),
                   template = list(name = "ae_max_grade",
                                   args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"))))
   b <- suppressMessages(tfl_template_to_spec(o, s))
@@ -384,6 +390,7 @@ tnz_book <- function(sh, env = parent.frame()) {
   sh2 <- sh
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]
   to <- withr::local_tempdir(.local_envir = env)
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE))
   list(sh = sh2, to = to)
 }
@@ -495,6 +502,7 @@ test_that("normalize_ard(): the overall_label cell edited after writing wins on 
     for (route in c("memory", "workbook")) {
       if (route == "memory") {
         to <- withr::local_tempdir()
+        copy_series_templates(to, series = "tflspec_v1")
         suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
         r <- list(to = to)
       } else r <- tnz_book(sh)

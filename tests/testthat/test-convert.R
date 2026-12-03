@@ -19,9 +19,8 @@ conv_study <- function(dir) {
   tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
-                        file = c("{output_id}.rtf", NA, NA), pattern = c(NA, "@Compact", NA),
+                        file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/small_table", NA),
                         stringsAsFactors = FALSE),
-    page = data.frame(output_id = "@Compact", margin_top_in = "0.5", stringsAsFactors = FALSE),
     header = data.frame(output_id = c(NA, NA, "T-1"), line = c("1", "2", "2"),
                         left = c("Acme", "Protocol: {STUDY_ID}", "(none)"), right = c("DRAFT", NA, NA),
                         stringsAsFactors = FALSE),
@@ -70,9 +69,13 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   skip_if_not_installed("openxlsx")
   from <- conv_study(withr::local_tempdir())
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   r <- tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
   rel <- sub(paste0("^", normalizePath(to, "/"), "/"), "", normalizePath(r$files, "/"))
+  # (the default rows: the copied series' standard page and standard_table cards)
   expect_setequal(rel, c("study.yml", "spec/data.yml", "spec/defaults.yml",
+                         "spec/series/tflspec_v1/templates/standard.yml",
+                         "spec/series/tflspec_v1/templates/standard_table.yml",
                          "spec/outputs/T-1.yml", "spec/outputs/L-1.yml",
                          "spec/outputs/F-1.yml", "spec/toc.yml", "spec/_not_converted.yml"))
   # study.yml: the meta without the stamps, the keys, the setup as !r
@@ -93,25 +96,27 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(dt$populations[[1L]]$label, "Safety Analysis Set")
   # the study spec reads what was written
   s <- tfl_read_study_spec(to)
-  # the default rows are the study's page configuration (its default), the
-  # tokens study.yml's; a pattern's page rows are a page configuration too
-  expect_identical(s$styles$standard$page$header$first[["1"]]$left, "Acme")
-  expect_identical(s$styles$standard$page$footer$last[["99"]]$left, "{PROGRAM}")
+  # the default rows are the study's page, the style `standard` of its copied
+  # series (plan 23 P10); the tokens study.yml's
+  pg <- tflspec:::.study_default_page(s)
+  expect_identical(pg$header$first[[1L]]$left, "Acme")
+  expect_identical(pg$footer$last[[1L]]$left, "{PROGRAM}")
   expect_identical(s$study$tokens$COMPANY, "Acme")
-  expect_identical(s$study$settings$style, "standard")
+  expect_null(s$study$settings$style)
   expect_identical(s$codelists, list())        # a code list is a report's, or a layer's
-  # (a pattern with page rows is a page configuration: no pattern file)
   expect_length(s$patterns, 0L)
-  expect_identical(s$styles$Compact$page$rtf_page$margin_top_in, 0.5)
   expect_identical(vapply(s$toc$outputs, `[[`, "", "id"), c("T-1", "L-1", "F-1"))
   expect_identical(s$toc$outputs[[1L]]$sets, c("Topline", "Final"))
   expect_identical(s$toc$outputs[[1L]]$section, "14.1")
-  # the table: extends its pattern, its ARD analyses as maps, lists split, R as !r
+  # the table: its template cell's style, its ARD analyses as maps, lists split, R as !r
   outs <- tfl_read_outputs(to)
   t1 <- outs[["T-1"]]
   expect_identical(t1$kind, "table")
-  expect_identical(t1$extends, "defaults")
-  expect_identical(t1$style, "Compact")
+  expect_null(t1$extends)
+  expect_identical(t1$template, list(name = "tflspec_v1/small_table"))
+  # (a report of no template cell: its kind's standard style)
+  expect_identical(outs[["L-1"]]$template, list(name = "tflspec_v1/standard_listing"))
+  expect_identical(outs[["F-1"]]$template, list(name = "tflspec_v1/standard_figure"))
   # (its set on its subjects row, A2-T: never `common:`)
   expect_null(t1$common$population)
   expect_identical(t1$ard$analysis_data[[1L]]$population, "SAF")
@@ -177,6 +182,7 @@ test_that("the objects route writes what the files route writes", {
   skip_if_not_installed("openxlsx")
   from <- conv_study(withr::local_tempdir())
   a <- withr::local_tempdir(); b <- withr::local_tempdir()
+  copy_series_templates(a, series = "tflspec_v1")
   tfl_convert_sheets_to_yaml(from, a, overwrite = TRUE)
   books <- file.path(from, "spec", c("table_spec.xlsx", "report_spec.xlsx"))
   sheets <- list(
@@ -186,6 +192,7 @@ test_that("the objects route writes what the files route writes", {
     listing = tflspec:::.conv_read_lf(file.path(from, "spec", "listing_figure_spec.xlsx")),
     figures = list(`F-1` = yaml::read_yaml(file.path(from, "spec", "figures", "F-1.yml"))),
     study = yaml::read_yaml(file.path(from, "study.yml")))
+  copy_series_templates(b, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, b, overwrite = TRUE)
   fa <- list.files(a, recursive = TRUE); fb <- list.files(b, recursive = TRUE)
   expect_setequal(fb, fa)
@@ -209,6 +216,7 @@ test_that("a hand-written figure's datasets and ARD, and a row's note, go to YAM
                                        stringsAsFactors = FALSE)
   sheets$ard$analyses$note <- c("why this analysis", rep(NA, nrow(sheets$ard$analyses) - 1L))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   f1 <- tfl_read_outputs(to)[["F-1"]]
   expect_identical(unlist(f1$data$datasets), c("ADSL", "ADTTE"))
@@ -241,6 +249,7 @@ test_that("a figure with no design gets nothing of a table's", {
   r$type[nrow(r)] <- "figure"
   sheets$table$report <- r
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   f1 <- tfl_read_outputs(to)[["F-1"]]
   expect_identical(f1$kind, "figure")
@@ -275,9 +284,11 @@ test_that("a table of label NA, rows by name over a default template, row groups
                                       stringsAsFactors = FALSE),
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   o <- tfl_resolve_output(tfl_read_outputs(to)[["T-9"]], tfl_read_study_spec(to))
-  expect_identical(o$content[[1L]]$args$label, NA)
+  tp <- Filter(function(it) identical(it$fn, "table_plan"), o$content)
+  expect_identical(tp[[1L]]$args$label, NA)
   y <- no_bign(tfl_content_code(o))
   # the same plan as the sheets' (its data normalized first, a step of its own)
   s0 <- trimws(sub("^plan <- table_plan[(]data, ", "table_plan(", no_bign(tfl_table_code(sp, "T-9", data = "data", normalize = FALSE))))
@@ -314,6 +325,7 @@ test_that("an AE table with no ARD definition: its hierarchy from its rows and l
                                       stringsAsFactors = FALSE),
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   r <- tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   expect_true(any(grepl("hierarchy taken from the table's rows", r$not_converted$reason)))
   o <- tfl_resolve_output(tfl_read_outputs(to)[["AE-1"]], tfl_read_study_spec(to))
@@ -354,12 +366,13 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
                                       stringsAsFactors = FALSE),
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
+  # (the sheets say no header or footer: the study's page, its series'
+  # standard, is made one with none)
+  tflspec:::.conv_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
-  # (the sheets say no header or footer: the report names a configuration with none)
-  st$styles$plain <- list(data = list(), codelists = list(), content = list(), page = list())
   o8 <- tfl_read_outputs(to)[["T-8"]]
-  o8$style <- "plain"
   o <- tfl_resolve_output(o8, st)
   expect_identical(Filter(function(it) identical(it$fn, "plan_style"), o$content)[[1L]]$args$font_size_half_points, 16L)
   expect_null(o$page$rtf_tables$font_size_half_points)
@@ -389,12 +402,13 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
                                       stringsAsFactors = FALSE),
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
+  # (the sheets say no header or footer: the study's page, its series'
+  # standard, is made one with none)
+  tflspec:::.conv_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o <- tfl_read_outputs(to)[["T-7"]]
-  # (the sheets say no header or footer: the report names a configuration with none)
-  st$styles$plain <- list(data = list(), codelists = list(), content = list(), page = list())
-  o$style <- "plain"
   # the YAML holds the text itself
   expect_identical(o$page$titles[["1"]]$center, "Table 7\nDemographics")
   expect_identical(o$page$titles[["2"]]$center, "  Indented")

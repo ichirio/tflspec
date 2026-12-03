@@ -368,7 +368,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
             label = report$label %||% tpl$label,
             # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
             common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
-            figure = tpl[["figure"]], data = rows,
+            # (a figure's content key: its template's, else the report's own
+            # `figure: {name, args}` on a style with none)
+            figure = tpl[["figure"]] %||% report[["figure"]], data = rows,
             analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
                                             list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
