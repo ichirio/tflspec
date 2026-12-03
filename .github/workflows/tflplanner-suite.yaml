@@ -1,14 +1,20 @@
-# A pull request into next, labelled automerge (or tflplanner-check for a
-# pair PR merged by hand): tflplanner's next (or the pair's own pull
-# request, `pair: ichirio/tflplanner#<n>` in the body), its full suite, with
-# this pull request's tflspec installed. It replaces running tflplanner's
-# tests on a local PC before a tflspec change goes in (the user's decision
-# of 2026-11-22: the full regression once in CI before the merge, only the
-# changed area locally).
+# Run by hand only (workflow_dispatch, from 2026-12-03): tflplanner's full
+# suite, one job, with this branch's tflspec installed, against the
+# tflplanner ref given (a branch, tag or commit; next by default).
+# A pair's check moved to tflplanner's sharded quick-check (2026-12-02,
+# approved by the user through the coordinator): a tflplanner pull request
+# whose body says `merge-after: ichirio/tflspec#N` is tested there against
+# tflspec#N's head, and the automerge script merges tflspec#N only after a
+# green run of its pair printed N's head sha.  A tflspec pull request with
+# no pair: run tflplanner's quick-check by hand with its tflspec_ref, or
+# this workflow.
 on:
-  pull_request:
-    branches: [next]
-    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      tflplanner_ref:
+        description: "The tflplanner branch, tag or commit to test (next by default)"
+        required: false
+        default: next
 
 name: tflplanner-suite
 
@@ -17,20 +23,12 @@ permissions:
 
 jobs:
   tests:
-    # a label event runs only for the two labels (another label starts no
-    # run); other events, when the pull request has one of them already
-    if: >-
-      (github.event.action == 'labeled' &&
-       (github.event.label.name == 'automerge' || github.event.label.name == 'tflplanner-check')) ||
-      (github.event.action != 'labeled' &&
-       (contains(github.event.pull_request.labels.*.name, 'automerge') ||
-        contains(github.event.pull_request.labels.*.name, 'tflplanner-check')))
     runs-on: ubuntu-latest
     # (named tests...: automerge.sh asks for the head's tests runs)
     name: "tests: tflplanner with this tflspec"
     # (in the job, not the workflow: a run whose job is skipped cancels nothing)
     concurrency:
-      group: tflplanner-suite-${{ github.event.pull_request.number }}
+      group: tflplanner-suite-${{ github.run_id }}
       cancel-in-progress: true
 
     env:
@@ -42,17 +40,16 @@ jobs:
         with:
           path: tflspec
 
-      # a pair (tflplanner's code changes too): the PR body says
-      # `pair: ichirio/tflplanner#<n>`, and that pull request's head is
-      # tested; otherwise tflplanner's next
+      # the tflplanner ref given (next by default), checked to be a ref
       - name: Which tflplanner
         id: pair
         env:
-          BODY: ${{ github.event.pull_request.body }}
+          INPUT_REF: ${{ inputs.tflplanner_ref }}
         run: |
-          n=$(printf '%s' "$BODY" | grep -oE 'pair: *ichirio/tflplanner#[0-9]+' | head -n 1 | grep -oE '[0-9]+$' || true)
-          if [ -n "$n" ]; then echo "ref=refs/pull/$n/head" >> "$GITHUB_OUTPUT"; else echo "ref=next" >> "$GITHUB_OUTPUT"; fi
-          echo "tflplanner: ${n:+pull request #$n}${n:-next}"
+          ref=${INPUT_REF:-next}
+          if ! [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "::error::Not a ref: $ref"; exit 1; fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "tflplanner: $ref"
 
       - uses: actions/checkout@v4
         with:
