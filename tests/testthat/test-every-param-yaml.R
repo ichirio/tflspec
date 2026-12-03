@@ -66,8 +66,9 @@ ep_templates <- function() {
   sl <- tfl_series_list()
   sl <- sl[sl$source == "package", , drop = FALSE]
   unlist(lapply(seq_len(nrow(sl)), function(i) {
-    f <- list.files(file.path(sl$path[i], "templates"), "[.]yml$")
-    paste0(sl$name[i], "/", sub("[.]yml$", "", f))
+    f <- sub("[.]yml$", "", list.files(file.path(sl$path[i], "templates"), "[.]yml$"))
+    f <- setdiff(f, .style_def_names(sl$name[i]))
+    paste0(sl$name[i], "/", f)
   }))
 }
 

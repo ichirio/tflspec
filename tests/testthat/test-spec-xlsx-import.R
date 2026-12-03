@@ -85,17 +85,13 @@ test_that("the default page rows of a series' default set import unchanged; a ch
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  dir.create(file.path(d, "series", "acme_v1"), recursive = TRUE)
-  writeLines(c("name: acme_v1", "values: {}", "styles:", "  acme_small:", "    page:",
-               "      header:", "        first:", "          '1': {left: ACME}"),
-             file.path(d, "series", "acme_v1", "series.yml"))
-  writeLines(c(readLines(file.path(d, "defaults.yml")), "styles:", "  acme_small: {}"),
+  writeLines(c(readLines(file.path(d, "defaults.yml")), "styles:", "  small_table: {}"),
              file.path(d, "defaults.yml"))
   y <- yaml::read_yaml(file.path(d, "study.yml"))
-  y$settings$style <- "acme_small"
+  y$settings$style <- "small_table"
   yaml::write_yaml(y, file.path(d, "study.yml"))
   s <- tfl_read_study_spec(d)
-  expect_null(s$styles$acme_small$page)
+  expect_null(s$styles$small_table$page)
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
   r <- tfl_import_spec_xlsx(d, f)
@@ -105,7 +101,7 @@ test_that("the default page rows of a series' default set import unchanged; a ch
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
-  expect_match(e, "acme_small is not a page set of defaults.yml's styles: (a set of the study's series)", fixed = TRUE)
+  expect_match(e, "small_table is not a page set of defaults.yml's styles: (a style of the study's series)", fixed = TRUE)
   expect_false(grepl("built-in", e, fixed = TRUE))
 })
 
