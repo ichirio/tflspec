@@ -354,7 +354,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   content <- .tr_labels_join(content, cols)
   # (a variable's heading under `variable`, as every path writes it)
   content <- .tr_labels_args(content)
-  content <- .cards_over(content, report$content, "report")$cards
+  # (a report with no content of its own: the template's cards as they are)
+  if (!is.null(report$content)) content <- .cards_over(content, report$content, "report")$cards
   # the page: the template's `page:` (the defaults) under the report's,
   # which changes only what it writes (.page_over(): a call's arguments by
   # name, a band's lines by number, a line's cells); `!unset` stays a marker

@@ -22,6 +22,10 @@ A \code{tfl_output} (the report as a code SPEC).  Its attribute
 each came from (\code{"report"}, \code{"template"}, \code{"series"} -- a \code{!series}
 value, from the study's copy of \code{series.yml} --, \code{"study"} -- a
 \code{!study} value, from \code{study.yml}, or its fallback's origin --, \code{"fixed"}).
+Its attribute \code{"from"} holds \code{page}: for each page key, band, block and
+line, the definition of the chain that last set it, or \code{"report"} (a
+named character vector: \code{"rtf_page"}, \code{"rtf_page.margin_top_in"},
+\code{"header"}, \code{"header.first"}, \code{"header.first.1"}, \code{"footer.1"} ...).
 }
 \description{
 Reads the report's template (\verb{template: name: <series>/<template>}), puts

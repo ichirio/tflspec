@@ -12,16 +12,16 @@ tfl_template_to_spec(output, study)
 \item{study}{Its study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).}
 }
 \value{
-The \code{tfl_output}, unresolved (its \code{extends} kept): write it
-with \code{\link[=tfl_write_output]{tfl_write_output()}}.  A report with no template SPEC comes back
+The \code{tfl_output}, unresolved: write it with \code{\link[=tfl_write_output]{tfl_write_output()}}.  A report with no template SPEC comes back
 as it is.
 }
 \description{
 The B use of a report's template SPEC (\verb{template: \{name, args\}} in its
 YAML file): the template's items -- with the study's defaults for the
 parameters that take them, as \code{\link[=tfl_resolve_output]{tfl_resolve_output()}} gives them --
-merged with the report's own \verb{analysis:}, \verb{data:} and \verb{content:}, and the
-\verb{template:} taken out.  Each item the template made keeps the mark
+merged with the report's own \verb{analysis:}, \verb{data:} and \verb{content:}; its
+\verb{template:} then names the style it folds on (its kind's
+\verb{<series>/standard_<kind>}, or a registry template's style).  Each item the template made keeps the mark
 \code{from = "template:<name>"}.  The report is then a code SPEC: later
 changes of the template do not reach it.  A series template
 (\verb{<series>/<template>}) is written out by \code{\link[=tfl_template_resolve]{tfl_template_resolve()}}, with

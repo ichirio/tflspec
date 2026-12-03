@@ -34,9 +34,11 @@ keeps them, so the folder opens there as a study),
 \code{spec/data.yml} (each ADaM file as a dataset, and an analysis set for
 each population flag of ADSL -- \code{SAFFL}, \code{FASFL}, \code{ITTFL}, \code{PPROTFL} ...
 -- as \verb{<flag> == "Y"}), \code{spec/options.yml} (the study's rounding, \code{sas},
-which every report uses) and \code{spec/defaults.yml} (the page every report
-starts from: the running header and footer, and the cell of a count).
-Each report file then says \verb{extends: [defaults]} and only what differs.
+which every report uses) and \code{spec/defaults.yml} (the whole study's
+code lists and metadata, none at first).  The page and the cards every
+report starts from are the study's copy of a series
+(\verb{spec/series/<series>/}, \code{tflplanner::tfl_copy_templates()}); each
+report file names its template (\verb{template: \{name: <series>/<name>\}}).
 Check the analysis sets' ids and labels: the table prompt gives them to
 the AI.
 }

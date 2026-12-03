@@ -21,14 +21,12 @@ tfl_output(
   kind = c("table", "figure", "listing"),
   label = NA_character_,
   common = list(),
-  extends = if (is.null(template)) "defaults",
   data = NULL,
   codelists = list(),
   content = list(),
   page = list(),
   ard = NULL,
-  template = NULL,
-  style = NULL,
+  template,
   population = NULL,
   tokens = list()
 )
@@ -66,14 +64,6 @@ to replace the set's label); a report may have none of them.  Any other
 key stops.  The old \code{population} argument stops: write
 \code{common = list(population = )}.}
 
-\item{extends}{The files layered under this one, nearest first
-(\code{"defaults"}, \code{"patterns/<name>"}); \code{"none"} for none; or a list by
-step (\code{data}, \code{analysis}, \code{content}, \code{page}), each such a value
-(\code{list(content = "none")}), a step it does not name taking the
-template's, else \code{"defaults"}.  \code{NULL}: not written (a template report
-takes its template's); the default for a report with \code{template}, else
-\code{"defaults"}.}
-
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
 the report's flat \verb{data:} list) in the report's built data; or, for a
@@ -95,17 +85,16 @@ list (\code{source} -- \code{"ard"}, \code{"code"} or \code{"dataset"} -- and \c
 before any report (a list: \code{analyses}, and \code{analysis_data} for a figure);
 \code{NULL} none.  A table's or listing's definitions are \verb{data:} in a file.}
 
-\item{template}{A template SPEC, \code{list(name = , args = )}: the report
-is the template's items (\code{\link[=tfl_templates]{tfl_templates()}}) with \code{ard}, \code{data} and
-\code{content} adding to them or changing them (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
-\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}); \code{NULL} none.}
-
-\item{style}{The study's named set the report picks (\code{"small_table"}: a
-page set of \code{defaults.yml}'s \verb{styles:} or a style of the report's
-series, with the content step's set of that name; \code{\link[=tfl_styles]{tfl_styles()}} lists
-them); \code{NULL}: the template's set value, else the study's
-\code{settings.style}, else \code{standard} (a series template's report: the
-style its template extends).}
+\item{template}{The report's template, required:
+\verb{list(name = , <argument> = ...)}, its name a series' definition
+(\code{"tflspec_v1/standard_table"}, \verb{<series>/<name>}: a layout or a
+style) or a registered template's, its arguments beside the name (or
+as \code{args = list(...)}).  The report is the
+template's chain folded with the report's own \code{data}, \code{analysis},
+\code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
+\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}).  \code{NULL}: none, a report built in R that is
+not resolved against a study.  A report's old \verb{extends =} and
+\verb{style =} stop: its template names its style.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
 }
@@ -142,6 +131,7 @@ arguments by name (\code{args}), and where it came from (\code{from}: \code{"own
 }
 \examples{
 it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
-out <- tfl_output("T-1", "table", content = list(it))
+out <- tfl_output("T-1", "table", content = list(it),
+                  template = list(name = "tflspec_v1/standard_table"))
 out$content[[1]]$fn
 }
