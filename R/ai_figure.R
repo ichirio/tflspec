@@ -26,7 +26,7 @@
   })
   ttl <- ctx$titles %||% character()
   o <- tfl_output(id, kind = "figure", label = if (length(ttl)) ttl[1L] else NA_character_,
-                  data = data, content = content,
+                  data = data, content = content, template = NULL,
                   page = if (length(ttl)) list(titles = as.list(ttl)) else list())
   for (k in c("template", "ggplot2_version", "plot", "plots", "compose")) {
     if (length(y[[k]])) o[[k]] <- y[[k]]

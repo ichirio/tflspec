@@ -106,14 +106,10 @@
     nm <- p
   }
   chain <- rev(seen)
-  # (a layout's page is its own: the pages of the styles it extends are not
-  # folded into it -- until PR-3b they are its report's set, .style_of();
-  # a style's chain, styles only, folds them)
+  # (every definition's page is folded, a layout's over the styles it
+  # extends, P1; `from$page` says which definition set each page value,
+  # P13, .page_from_over())
   is_style <- .tpl_style_flags(defs)
-  if (!all(is_style)) defs[is_style] <- lapply(defs[is_style], function(y) {
-    y[["page"]] <- NULL
-    y
-  })
   out <- list()
   from <- list(params = character(), defaults = character(), data = character(),
                analysis = character(), groups = character(), content = character())
@@ -124,6 +120,11 @@
     from <- r$from
     untyped <- c(setdiff(untyped, c(r$typed, r$removed)), r$untyped)
   }
+  pf <- character()
+  for (i in seq_along(defs)) {
+    if (!is.null(defs[[i]][["page"]])) pf <- .page_from_over(pf, defs[[i]][["page"]], chain[[i]])
+  }
+  from$page <- pf
   out[["extends"]] <- NULL
   out$name <- chain[[length(chain)]]
   items <- .tpl_def_kind_items(out, defs, chain, from$content)
@@ -580,7 +581,7 @@
   chain <- attr(def, "chain")
   rows <- list()
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
-  res <- tryCatch(.series_as_code(o, study), error = function(e) NULL)
+  res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
   if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
   dflt <- attr(def, "from")$defaults
   for (p in attr(def, "untyped")) {

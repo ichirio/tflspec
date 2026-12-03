@@ -146,11 +146,8 @@ tfl_tpl_args <- function(name, study = NULL, population = NULL) {
   sp <- .tpl_set_param_of(t)
   output <- list()
   # (a template with an `extends` in its set reads the range its reports
-  # read when they write no `extends` or `style:`: the settings.style set
-  # over the defaults, or none under `{content: none}`)
-  range <- if (!is.null(study) && .tpl_layered(t$name)) {
-    if (length(.extends_norm(t$extends)$content)) .tpl_ref_range(NULL, study)$content else list()
-  }
+  # read: the cards of standard_table of the study's one series, P5)
+  range <- if (!is.null(study)) .tpl_ref_range(NULL, study)$content
   rows <- lapply(.tpl_shown(t$params), function(p) {
     rp <- root_p[[p$name]] %||% p
     # the nearest variant that sets it

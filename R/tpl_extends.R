@@ -1,98 +1,15 @@
-# A template's `extends` and the one layer order (canon 1.27, PLAN-5B):
-# a template whose set holds its `extends` (tfl_template(extends = )) has
-# its reports laid as a code SPEC's are -- the study's files of each step
-# (layer 1) < the style set its `style` names (layer 2) < the template's
-# items (layer 3) < the report's own (layer 4).  The style is resolved
-# first; a study reference reads the content step's range; a parameter's
-# stop value takes its `maps_to` out of layers 1 and 2; every value's route
-# is recorded once (tfl_template_routes()), and tfl_study_value() is the
-# one reader of a study reference.
+# A registry template's report (`template: {name: demog}`) and its one
+# layer order: the cards of its style's chain in the study's one series
+# (.registry_below(), R/tpl_report_fold.R) < the template's items < the
+# report's own.  A study reference reads that chain's cards (P5); a
+# parameter's stop value takes its `maps_to` out of the style's cards;
+# every value's route is recorded once (tfl_template_routes()), and
+# tfl_study_value() is the one reader of a study reference.
 
 # Is a report's `template:` a template SPEC (a map with one `name`, not a
 # figure design's preset)?
 .is_tpl_spec <- function(t) {
   is.list(t) && is.character(t$name) && length(t$name) == 1L && !.fig_preset_named(t)
-}
-
-# A report on a series template (`<series>/<template>`) as its code SPEC:
-# what tfl_template_resolve() makes of it with the study's study.yml values
-# and its copies of the series,
-# a plain report from there (none of the old registry's template marks);
-# any other report as it is.  The old registry knows no series name.
-.series_as_code <- function(output, study) {
-  ts <- .tpl_spec_of(output)
-  if (is.null(ts) || !grepl("/", ts$name, fixed = TRUE)) return(output)
-  out <- tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study))
-  # (a figure whose template names its content, `figure:`: its call takes
-  # the resolved arguments, .fig_content_key())
-  args <- if (!is.null(out$figure)) attr(out, "args")
-  attr(out, "template") <- attr(out, "args") <- attr(out, "origins") <- NULL
-  attr(out, "page_template") <- NULL
-  if (!is.null(args)) attr(out, "args") <- args
-  out
-}
-
-# The layers below a report.  A template with an `extends` in its set:
-# the style its `style` parameter resolves to first (.tpl_style_first()),
-# over the files each step of the report's `extends` names; any other
-# report (a template not yet migrated too): its own `style:` field.
-# `style_name` and `style_route` say which style and where it came from.
-.tpl_layers_below <- function(output, study) {
-  # (a series template's report: its code SPEC's layers)
-  output <- .series_as_code(output, study)
-  ts <- .tpl_spec_of(output)
-  t <- if (!is.null(ts)) .tpl_get(ts$name, sprintf("%s: template:", output$id))
-  if (!is.null(t$extends)) {
-    sf <- .tpl_style_first(output, t, study)
-    lb <- .layers_below(output, study, style = sf$set)
-    lb$style_name <- sf$name
-    lb$style_route <- sf$route
-    return(lb)
-  }
-  lb <- .layers_below(output, study)
-  own <- length(output$style) == 1L && !is.na(output$style)
-  lb$style_name <- if (!is.null(lb$style)) if (own) output$style else .style_default_name(study)
-  lb$style_route <- if (own) "own" else "template"
-  lb
-}
-
-# The style of a template report, resolved before anything else (canon
-# 1.32): the report's `style:` field, else its `style` argument, else the
-# set's value -- the study's `settings.style` the parameter refers to, else
-# its fallback -- else "standard".  A template that fixes its style stops
-# on another one.  `set`: the style set (.tpl_style_set()), NULL when the
-# style is unset or the template has no `style`; `route`: where the name is
-# from (.tpl_param_route()).
-.tpl_style_first <- function(output, t, study) {
-  p <- t$params$style
-  if (is.null(p)) return(list(name = NULL, set = NULL, route = NA_character_))
-  args <- .tpl_spec_of(output)$args
-  field <- output$style
-  has_field <- length(field) == 1L && !is.na(field)
-  has_arg <- "style" %in% names(args)
-  given <- if (has_field) field else if (has_arg) args$style
-  if (isTRUE(p$fixed_value) && (has_field || has_arg) && !identical(given, p$default)) {
-    .ard_stop(sprintf("%s: template %s fixes its style (%s); leave `style:` out.",
-                      output$id, t$name, p$default))
-  }
-  if (has_field || has_arg) {
-    nm <- given
-    route <- .tpl_param_route(p, list(given))
-  } else {
-    keys <- if (is.character(p$study)) p$study
-    hit <- if (length(keys)) .tpl_study_find(keys, output, study)
-    if (!is.null(hit$value)) {
-      nm <- hit$value
-      route <- .tpl_param_route(p, NULL, hit$key)
-    } else {
-      nm <- p$default %||% .style_default_name(study)
-      route <- .tpl_param_route(p)
-    }
-  }
-  if (is.null(nm) || inherits(nm, "tfl_unset")) return(list(name = NULL, set = NULL, route = route))
-  st <- .tpl_style_set(nm, study, .output_series(output), template = t$name)
-  st$content <- .content_for_kind(st$content, output$kind)
-  list(name = nm, set = st, route = route)
 }
 
 # Where a parameter's value comes from, one word (the route record's, the
@@ -200,8 +117,8 @@
 
 # The route record of a template report: one row a parameter, in the
 # template's order (its `style` as the report's style, last), the
-# arguments the stop values took out of the study's layers, then the
-# report's `extends`.  `prov`: the resolved items with their provenance.
+# arguments the stop values took out of the style's cards.  `prov`: the
+# resolved items with their provenance.
 .tpl_routes <- function(tpl, lb, output, prov = list()) {
   t <- tpl$t
   row <- function(param, step, value, route, key = NA_character_, fallback = NA_character_,
@@ -222,14 +139,6 @@
   for (k in names(tpl$removed)) {
     rows <- c(rows, list(row(k, "content", "(none)", sprintf("removed (%s)", tpl$removed[[k]]))))
   }
-  # (`reaches`: the resolved items the study's files give to, under the template)
-  study_from <- function(f) f %in% "defaults" | startsWith(f, "pattern:")
-  reaches <- sum(vapply(if (inherits(prov, "tfl_r")) list() else prov, function(it) {
-    any(study_from(c(it$from %||% "", unname(it$arg_from))))
-  }, NA))
-  rows <- c(rows, list(row("extends", NA_character_, .extends_text(.extends_compact(lb$extends)),
-                           if (!is.null(output$extends)) "own" else "template",
-                           fixed = length(t$extends_fixed) > 0L, reaches = reaches)))
   if (!is.null(t$params$style)) {
     p <- t$params$style
     rows <- c(rows, list(row("style", .tpl_param_step(t, p), lb$style_name %||% "(none)",
@@ -247,9 +156,9 @@
 #'
 #' Where each value of a template report comes from, as the report
 #' resolves ([tfl_resolve_output()]): one row a parameter of its template,
-#' then the plan arguments a parameter's stop value took out of the study's
-#' layers, then the report's `extends` and `style`.  The program's notes
-#' and an input form's labels read this one record.
+#' then the plan arguments a parameter's stop value took out of the cards
+#' of the report's style, then its `style`.  The program's notes and an
+#' input form's labels read this one record.
 #'
 #' @param output A template report ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).
@@ -259,8 +168,7 @@
 #'   `"unset"` or `"removed (<param>: <value>)"`), `key` (its reference to
 #'   the study standard, the key read when one was), `fallback` (the value
 #'   when the study has none), `fixed` (`TRUE`: the template fixes it) and
-#'   `reaches` (for `extends`: the items the study's layers add under the
-#'   template).
+#'   `reaches` (`NA`; kept for the column's readers).
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
@@ -287,9 +195,10 @@ tfl_template_routes <- function(output, study) {
 #' @param study The study ([tfl_read_study_spec()]).
 #' @param key A study-standard key (`<verb>.<argument>[.<name>]`,
 #'   `settings.<name>`, `figure_style.<...>`); several are read in order.
-#' @param output The report: its `extends` and `style:` say which layers
-#'   are read, nearest first; `NULL`: the study's defaults and the
-#'   `settings.style` set.
+#' @param output The report: the cards of its style's chain are read (a
+#'   registry template's report: the style of the study's one series it
+#'   names, else `standard_<kind>`); `NULL`: `standard_table` of the
+#'   study's one series.
 #' @return A list: `value` (`NULL` when the study has none), `key` (the
 #'   key read, `NA` none) and `from` (the layer it came from: `"defaults"`,
 #'   `"pattern:<name>"`, `"style:<name>"`, `"settings"`, `"figure_style"`;
@@ -315,22 +224,21 @@ tfl_study_value <- function(study, key, output = NULL) {
   list(value = NULL, key = NA_character_, from = NA_character_)
 }
 
-# The range a report's references read (.tpl_study_read()): `content`, the
-# layers' content merged, and `layers`, each layer's content nearest first.
-# No report: the `settings.style` set (else `standard`) over the defaults.
-# A report whose content step lays nothing (`{content: none}`) reads none:
-# its content references take their fallbacks (canon 1.32).  NULL: the old
-# range (study$defaults$content) -- a template not yet migrated.
+# The range a report's references read (.tpl_study_read(), P5): `content`,
+# the folded cards of the report's style chain (.registry_below(); a series
+# template's report, its template's chain), and `layers`, that one layer.
+# No report: `standard_table` of the study's one series.
 .tpl_ref_range <- function(output, study) {
   if (is.null(output)) {
-    nm <- .style_default_name(study)
-    st <- tryCatch(.tpl_style_set(nm, study), error = function(e) NULL)
-    layers <- c(if (!is.null(st)) list(st$content), list(study$defaults$content))
+    sb <- .series_style_below(study, paste0(.report_fold_series(study), "/standard_table"), "table")
+    layers <- list(sb$content)
   } else {
     ts <- .tpl_spec_of(output)
-    if (!is.null(ts) && !.tpl_layered(ts$name)) return(NULL)
-    lb <- .tpl_layers_below(output, study)
-    layers <- if (length(lb$extends$content)) lapply(lb$layers, function(l) l$content) else list()
+    if (!is.null(ts) && .tpl_is_file_name(ts$name)) {
+      layers <- list(.series_style_below(study, ts$name, output$kind %||% "table", output$id)$content)
+    } else {
+      layers <- list(.registry_below(output, study)$range)
+    }
   }
   layers <- Filter(function(x) !inherits(x, "tfl_r"), layers)
   acc <- list()

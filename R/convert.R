@@ -869,24 +869,6 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   items
 }
 
-# A report's `extends` cell: a chain (`defaults`, `none`), or a map by step
-# (`content=none; data=defaults`); checked as `extends` is (a pattern stops)
-.conv_extends_cell <- function(cell, id) {
-  one <- function(x) {
-    x <- trimws(strsplit(x, "|", fixed = TRUE)[[1L]])
-    x[nzchar(x)]
-  }
-  if (!grepl("=", cell, fixed = TRUE)) return(.extends_value(one(cell), sprintf("report %s", sQuote(id))))
-  parts <- trimws(strsplit(cell, ";", fixed = TRUE)[[1L]])
-  parts <- parts[nzchar(parts)]
-  if (!all(grepl("^[a-z]+ *=", parts))) {
-    stop("report ", sQuote(id), ": the `extends` cell is a chain (a | b) or steps (content=none; page=a | b).",
-         call. = FALSE)
-  }
-  out <- lapply(sub("^[a-z]+ *= *", "", parts), one)
-  names(out) <- trimws(sub("=.*$", "", parts))
-  .extends_value(out, sprintf("report %s", sQuote(id)))
-}
 
 # Does a report's analysis set go on its data (`data`, the data map the
 # sheets give back; `kind` the report's)?  When the data reads subjects'
@@ -911,11 +893,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # that names none (a pattern file) is an old form (canon 11-12 :380)
   style <- if (!is.null(pattern) && sub("^@", "", pattern) %in% style_names) sub("^@", "", pattern)
   if (!is.null(pattern) && is.null(style)) .conv_bare_pattern_stop(pattern, sprintf("report %s", sQuote(id)))
-  extends <- "defaults"
-  # the `extends` cell, when the report has one, says the chain as written
-  # (`none` stays `none`; a map by step, `content=none`)
+  # (the `extends` cell is an old form: a report names its template; until
+  # the sheets name the series, P10, a report from the sheets names none)
   if (nrow(rrow) && !is.null(rrow$extends) && !is.na(rrow$extends[1L]) && nzchar(trimws(rrow$extends[1L]))) {
-    extends <- .conv_extends_cell(rrow$extends[1L], id)
+    .old_form_stop("report_extends", sprintf("report %s", sQuote(id)))
   }
   data <- NULL
   content <- list()
@@ -1194,9 +1175,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   tokens <- pg$tokens
   pg$tokens <- NULL
   out <- tfl_output(id, kind, label = entry$label %||% NA, common = common,
-                    extends = extends, data = data, codelists = codelists, content = content,
-                    page = pg, ard = ard_part, tokens = tokens %||% list())
-  if (!is.null(style)) out$style <- style
+                    data = data, codelists = codelists, content = content,
+                    page = pg, ard = ard_part, tokens = tokens %||% list(), template = NULL)
   for (k in names(extra)) out[[k]] <- extra[[k]]
   if (!is.null(tnote)) out$note <- tnote
   out

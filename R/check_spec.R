@@ -335,7 +335,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # its own titles under a study header that prints the label, the title
     # and the population from the report's keys: printed twice (#518)
     if (length(.page_args(o$page$titles))) {
-      cfg <- tryCatch(.report_style(o, study)$set, error = function(e) NULL)
+      # (the report resolved above: its style is found)
+      cfg <- .report_fold_style(o, study)$set
       tok <- .page_output_tokens_used(.page_config_flat(cfg))
       if (length(tok)) {
         add(output_id = id, part = "page", item = "titles", level = "warning",

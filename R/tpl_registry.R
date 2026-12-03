@@ -356,11 +356,16 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tfl_template <- function(name, kind, layout, params, body, label = NULL, call = NULL,
                           package = "tflspec", example = NULL, ai = FALSE, parts = NULL,
                           extends = NULL, extends_fixed = character()) {
-  extends <- .extends_value(extends, sprintf("template %s", name))
-  if (!is.character(extends_fixed) || !all(extends_fixed %in% .extends_steps) ||
+  # (`extends`: the template's items lie over its reports' style, canon
+  # 1.27 -- the layered order; NULL: a template not yet migrated)
+  steps <- c("data", "analysis", "content")
+  if (!is.null(extends) && !(is.character(extends) || is.list(extends))) {
+    .ard_stop(sprintf("template %s: `extends` is the files its reports lay (\"defaults\"), or NULL.", name))
+  }
+  if (!is.character(extends_fixed) || !all(extends_fixed %in% steps) ||
         (length(extends_fixed) && is.null(extends))) {
     .ard_stop(sprintf("template %s: `extends_fixed` names steps (%s) of its `extends`.", name,
-                      paste(.extends_steps, collapse = ", ")))
+                      paste(steps, collapse = ", ")))
   }
   params <- lapply(params, .tpl_param_typed)
   names(params) <- vapply(params, `[[`, "", "name")
@@ -797,7 +802,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
     .listing_by_in_data(x, list(...)$by, fn)
     # `x` is the data as the program made it (its subjects kept already)
     it$data$steps <- NULL
-    o <- tfl_output(paste0("tpl-", name), kind = "listing", extends = "none",
+    o <- tfl_output(paste0("tpl-", name), kind = "listing", template = NULL,
                     data = it$data, content = .tpl_study_under(study, it$content))
     return(tfl_content_run(o, x))
   }
@@ -871,7 +876,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   if (!any(vapply(content, function(it) identical(it$fn, "normalize_ard"), NA))) {
     content <- c(list(tfl_item("normalize_ard", list())), content)
   }
-  o <- tfl_output(paste0("tpl-", name), kind = t$kind, extends = "none",
+  o <- tfl_output(paste0("tpl-", name), kind = t$kind, template = NULL,
                   data = x$data, content = content)
   tfl_content_run(o, ard)
 }
@@ -2173,7 +2178,7 @@ tpl_listing <- function(x, ...) {
   .listing_by_in_data(x, a$by, "tpl_listing()")
   # `x` is the data as the program made it (its subjects kept already)
   it$data$steps <- NULL
-  o <- tfl_output("tpl-listing", kind = "listing", extends = "none",
+  o <- tfl_output("tpl-listing", kind = "listing", template = NULL,
                   data = it$data, content = it$content)
   tfl_content_run(o, x)
 }

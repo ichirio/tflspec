@@ -60,7 +60,7 @@
     said <- c(said, .cl_said_names(tryCatch(unclass(.tpl_get(tp, "codelists")),
                                             error = function(e) NULL)))
   }
-  if (!is.null(study) && !identical(output$extends, "none")) {
+  if (!is.null(study)) {
     said <- c(said, .cl_said_names(unclass(study)[c("defaults", "styles", "patterns",
                                                     "figure_style")]))
   }
