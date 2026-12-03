@@ -212,13 +212,11 @@ The table program:
 cat(dm$table_code, sep = "\n")
 ```
 
-The analysis set is `SAF`, so `{OUTPUT_POPULATION}` prints its label:
+The analysis set is `SAF`, so `{OUTPUT_POPULATION}` is its label in
+`spec/data.yml`. It prints where the page has the token: the series
+style `standard` puts it in the header, on its own line.
 
-```{r}
-tfl_report_tokens(dm$spec, study = dm$study)[["OUTPUT_POPULATION"]]
-```
-
-The report program puts the token in the page header, on its own line:
+The report program:
 
 ```{r, opts.label = "code"}
 cat(tfl_report_code(dm$spec, content = "plan", study = dm$study), sep = "\n")
