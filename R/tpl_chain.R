@@ -27,6 +27,10 @@
 #                                  number and a line's cells (.page_over())
 #   other lists (check)            the later replaces whole
 #   `<key>: !unset`                removes the key
+#   `<key>: ~`                     is not written (canon 11-30): the value
+#                                  above stays (a param, a param's key, a
+#                                  row's key, a map's name, a card's argument
+#                                  too); the page's own rule, .page_over()
 #
 # The result carries attributes: "chain" (the definitions' names, root
 # first), "file" (the leaf's file), "files" (each definition's file, root
@@ -118,11 +122,11 @@
     r <- .tpl_def_over(out, defs[[i]], chain[[i]], from)
     out <- r$def
     from <- r$from
-    untyped <- c(setdiff(untyped, r$typed), r$untyped)
+    untyped <- c(setdiff(untyped, c(r$typed, r$removed)), r$untyped)
   }
   out[["extends"]] <- NULL
   out$name <- chain[[length(chain)]]
-  items <- do.call(rbind, c(list(.tpl_kind_rows()), Map(.tpl_kind_items, defs, chain)))
+  items <- .tpl_def_kind_items(out, defs, chain, from$content)
   kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
                                    .tpl_kinds_table()$kinds) else character()
   style <- if (any(is_style)) chain[[max(which(is_style))]] else NA_character_
@@ -151,18 +155,15 @@
 # Does a definition as read (`y`) hold a style's keys only?
 .tpl_is_style_def <- function(y) is.list(y) && all(names(y) %in% .tpl_style_keys)
 
-# Which definitions of a chain (`defs`, root first) are styles: a style's
-# keys only, and a page or a figure's style of its own or a style it
-# extends (standard_table, extending standard with nothing of its own, is
-# one; a definition with its name only is none)
+# Which definitions of a chain (`defs`, root first) are styles: it and every
+# definition it extends hold a style's keys only, and one of them a page or
+# a figure's style (standard_table, extending standard with nothing of its
+# own, is one; a definition with its name only is none, and so is a child
+# with a page only of a layout)
 .tpl_style_flags <- function(defs) {
-  out <- logical(length(defs))
-  for (i in seq_along(defs)) {
-    y <- defs[[i]]
-    out[i] <- .tpl_is_style_def(y) &&
-      (any(c("page", "figure_style") %in% names(y)) || (i > 1L && out[i - 1L]))
-  }
-  out
+  keys <- vapply(defs, .tpl_is_style_def, NA)
+  look <- vapply(defs, function(y) any(c("page", "figure_style") %in% names(y)), NA)
+  cumsum(!keys) == 0L & cumsum(look) > 0L
 }
 
 # One definition file as read (an empty file: an empty map)
@@ -199,15 +200,22 @@
 }
 
 # A definition (`over`, named `nm`) over the fold so far (`base`); `from`
-# says where each param, default, row and card came from.  list(def, from,
-# untyped: the params `over` adds with only a `default:`, typed: the names
-# `over` types)
+# says where each param, default, row and card came from.  A key written
+# `~` is not written (canon 11-30): the value above stays; `!unset` removes
+# it.  list(def, from, untyped: the params `over` adds with only a
+# `default:`, typed: the names `over` types, removed: the names it removes)
 .tpl_def_over <- function(base, over, nm, from) {
   untyped <- character()
   typed <- character()
+  removed <- character()
   for (k in names(over)) {
     v <- over[[k]]
+    if (is.null(v)) next
     if (.tpl_is_unset(v)) {
+      if (k == "params") {
+        removed <- names(base[["params"]])
+        from$defaults <- character()
+      }
       base[[k]] <- NULL
       if (k %in% names(from)) from[[k]] <- character()
       next
@@ -219,6 +227,7 @@
       from$defaults <- r$defaults
       untyped <- r$untyped
       typed <- r$typed
+      removed <- r$removed
     } else if (k %in% c("data", "analysis", "groups")) {
       r <- .rows_over(base[[k]], v, nm, from[[k]], where = paste0(nm, ": ", k))
       base[k] <- list(r$rows)
@@ -235,22 +244,27 @@
       base[k] <- list(v)
     }
   }
-  list(def = base, from = from, untyped = untyped, typed = typed)
+  list(def = base, from = from, untyped = untyped, typed = typed, removed = removed)
 }
 
 # A map over a map by name: a name's value replaced whole, `!unset` removes
-# the name, a new name appended (a value that is not a map replaces whole)
+# the name, `~` keeps it, a new name appended (a value that is not a map
+# replaces whole; `~` keeps the map above)
 .tpl_map_over <- function(base, over) {
+  if (is.null(over)) return(base)
   if (!.tpl_is_map(over)) return(over)
   out <- if (.tpl_is_map(base)) base else list()
   for (k in names(over)) {
-    if (.tpl_is_unset(over[[k]])) out[[k]] <- NULL else out[k] <- list(over[[k]])
+    v <- over[[k]]
+    if (is.null(v)) next
+    if (.tpl_is_unset(v)) out[[k]] <- NULL else out[k] <- list(v)
   }
   out
 }
 
-# The params over the params above: by name, a definition key by key.  A
-# new name with only `default:` has no type (`untyped`).
+# The params over the params above: by name, a definition key by key (`~`,
+# a param or a key, not written).  A new name with only `default:` has no
+# type (`untyped`); `removed`, the names `!unset` removes.
 .tpl_params_over <- function(base, over, nm, from, defaults) {
   if (!is.list(over) || (length(over) && !.series_is_map(over))) {
     stop(sprintf("template %s: params: is a map of argument definitions.", nm), call. = FALSE)
@@ -258,19 +272,24 @@
   out <- if (.tpl_is_map(base)) base else list()
   untyped <- character()
   typed <- character()
+  removed <- character()
   for (p in names(over)) {
     d <- over[[p]]
+    if (is.null(d)) next
     if (.tpl_is_unset(d)) {
       out[[p]] <- NULL
       from <- from[names(from) != p]
       defaults <- defaults[names(defaults) != p]
+      removed <- c(removed, p)
       next
     }
     if (!is.list(d) || is.object(d) || (length(d) && !.series_is_map(d))) {
       stop(sprintf("template %s: params: %s is a map of its definition's keys (type:, default: ...).",
                    nm, p), call. = FALSE)
     }
+    d <- d[!vapply(d, is.null, NA)]
     if (p %in% names(out) && is.list(out[[p]])) {
+      if (!length(d)) next
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
     } else {
       out[p] <- list(d)
@@ -280,25 +299,28 @@
     from[[p]] <- nm
     if ("default" %in% names(d)) defaults[[p]] <- nm
   }
-  list(params = out, from = from, defaults = defaults, untyped = untyped, typed = typed)
+  list(params = out, from = from, defaults = defaults, untyped = untyped, typed = typed,
+       removed = removed)
 }
 
 # Rows by `id:` (a template's data and analysis rows over its parent's, a
 # report's data rows over its template's): a row of an id already there is
 # rewritten key by key -- a row with `code:` (not `!unset`) replaces it
-# whole --, a new id is appended, `!unset {id: x}` removes the row of id x
-# (one there must be).  A list that is not rows (a figure's data map, the
-# steps form) replaces whole.  `nm`, the definition (or "report") the rows
-# come from, recorded in `from` by id.  list(rows, from)
+# whole --, a key written `~` keeps the one above, a new id is appended,
+# `!unset {id: x}` removes the row of id x (one there must be).  A list that
+# is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
+# the definition (or "report") the rows come from, recorded in `from` by
+# id.  list(rows, from)
 .rows_over <- function(base, over, nm = "report", from = character(), where = nm) {
   is_rows <- function(x) is.null(x) || (is.list(x) && !is.object(x) && is.null(names(x)))
   if (!is_rows(base) || !is_rows(over)) return(list(rows = over, from = character()))
   rows <- base %||% list()
   ids <- function() vapply(rows, function(e) {
-    id <- if (is.list(e) && !is.object(e)) e$id
+    id <- if (is.list(e) && !is.object(e)) e[["id"]]
     as.character(unlist(id) %||% NA_character_)[1L]
   }, "")
   for (r in over %||% list()) {
+    if (is.null(r)) next
     if (.tpl_is_unset(r)) {
       id <- .tpl_unset_id(r)
       k <- if (!is.na(id)) match(id, ids()) else NA_integer_
@@ -311,14 +333,14 @@
       from <- from[names(from) != id]
       next
     }
-    id <- if (is.list(r) && !is.object(r)) as.character(unlist(r$id) %||% NA_character_)[1L] else NA_character_
+    id <- if (is.list(r) && !is.object(r)) as.character(unlist(r[["id"]]) %||% NA_character_)[1L] else NA_character_
     k <- if (is.na(id)) NA_integer_ else match(id, ids())
     if (is.na(k)) {
       rows <- c(rows, list(r))
-    } else if (!is.null(r$code) && !.tpl_is_unset(r$code)) {
+    } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
       rows[[k]] <- r
     } else {
-      for (key in names(r)) rows[[k]][key] <- list(r[[key]])
+      for (key in names(r)) if (!is.null(r[[key]])) rows[[k]][key] <- list(r[[key]])
     }
     if (!is.na(id)) from[[id]] <- nm
   }
@@ -331,8 +353,10 @@
 # removes it); a creator takes no `id:` and no `!unset`.  The modifier cards
 # follow in chain order: one with an `id:` an earlier one has replaces it
 # there, `- <fn>: !unset` with `id: x` removes the card of id x (one there
-# must be); any other is appended.  A list that is not cards (`!r`) replaces
-# whole.  `from`: the definition each card came from.  list(cards, from)
+# must be, of the same function); any other is appended.  One `id:` names one
+# card of a definition.  A function is known by its name (`pkg::` aside).  A
+# list that is not cards (`!r`) replaces whole.  `from`: the definition each
+# card came from.  list(cards, from)
 .cards_over <- function(base, over, nm, from = character()) {
   if (!is.list(over) || is.object(over) || !is.null(names(over))) {
     return(list(cards = over, from = rep(nm, length(over))))
@@ -340,17 +364,25 @@
   base <- if (is.list(base) && !is.object(base) && is.null(names(base))) base else list()
   from <- rep_len(as.character(from), length(base))
   creators <- .tpl_creators()
-  fn_of <- function(cards) vapply(cards, .tpl_card_fn, "")
+  fn_of <- function(cards) vapply(cards, function(card) .schema_fn_name(.tpl_card_fn(card)), "")
+  own <- .tpl_card_ids(over)
+  dup <- unique(own[!is.na(own) & duplicated(own)])
+  if (length(dup)) {
+    stop(sprintf("template %s: content: two cards have id %s; an `id:` names one card of a definition.",
+                 nm, dup[1L]), call. = FALSE)
+  }
   for (card in over) {
+    if (is.null(card)) next
     fn <- .tpl_card_fn(card)
+    fn0 <- .schema_fn_name(fn)
     id <- .tpl_card_ids(list(card))
     where <- sprintf("template %s: content: %s", nm, if (is.na(fn)) "a card" else fn)
-    if (!is.na(fn) && fn %in% creators) {
+    if (!is.na(fn) && fn0 %in% creators) {
       if (!is.na(id) || .tpl_is_unset(card[[fn]])) {
         stop(where, ": a creator card (", paste(creators, collapse = ", "), ") has no `id:` and no ",
              "`!unset`; a definition below changes only its arguments.", call. = FALSE)
       }
-      k <- match(fn, fn_of(base))
+      k <- match(fn0, fn_of(base))
       if (is.na(k)) {
         base <- c(base, list(card))
         from <- c(from, nm)
@@ -368,6 +400,11 @@
                        sprintf("and no card above has id %s (the ids: %s)", id,
                                paste(stats::na.omit(.tpl_card_ids(base)), collapse = ", "))),
              call. = FALSE)
+      }
+      fk <- fn_of(base)[[k]]
+      if (!identical(fk, fn0)) {
+        stop(sprintf("%s: `- %s: !unset` names id %s, and the card of that id above is a %s; write `- %s: !unset`.",
+                     where, fn, id, fk, fk), call. = FALSE)
       }
       base <- base[-k]
       from <- from[-k]
@@ -395,14 +432,18 @@
 }
 
 # A creator card's arguments over the one above, by name (`<arg>: !unset`
-# removes the argument); arguments that are not a map replace whole.  Its
-# other keys (`when:`) the later one's, where it gives them.
+# removes the argument, `~` keeps it); arguments that are not a map replace
+# whole.  Its other keys (`when:`) the later one's, where it gives them.  The
+# card is written as the later one writes its function (`pkg::` or not).
 .tpl_card_args_over <- function(base, over, fn) {
-  b <- base[[fn]]
+  fb <- .tpl_card_fn(base)
+  b <- base[[fb]]
   v <- over[[fn]]
   maplike <- function(x) is.null(x) || identical(x, list()) || .tpl_is_map(x)
-  base[fn] <- list(if (maplike(b) && maplike(v)) .tpl_map_over(b %||% list(), v %||% list()) else v)
-  for (k in setdiff(names(over), fn)) base[k] <- list(over[[k]])
+  args <- if (is.null(v)) b else if (maplike(b) && maplike(v)) .tpl_map_over(b %||% list(), v) else v
+  names(base)[names(base) == fb] <- fn
+  base[fn] <- list(args)
+  for (k in setdiff(names(over), fn)) if (!is.null(over[[k]])) base[k] <- list(over[[k]])
   base
 }
 
@@ -450,6 +491,40 @@
 # Kind-bound items as rows: definition, item, kinds ("table|listing")
 .tpl_kind_rows <- function(definition = character(), item = character(), kinds = character()) {
   data.frame(definition = definition, item = item, kinds = kinds, stringsAsFactors = FALSE)
+}
+
+# A folded definition's (`out`; `defs`, `chain` its definitions as read,
+# root first) kind-bound blocks and cards, each with the definition it came
+# from: a block, the nearest that writes it; a card, `from` (its fold's
+# `from$content`).  A card a later definition removes binds none.  In chain
+# order, a definition's blocks before its cards.
+.tpl_def_kind_items <- function(out, defs, chain, from) {
+  t <- .tpl_kinds_table()
+  def <- character()
+  item <- character()
+  kinds <- character()
+  for (b in names(t$blocks)) {
+    if (is.null(out[[b]]) || .tpl_is_unset(out[[b]])) next
+    held <- vapply(defs, function(y) !is.null(y[[b]]) && !.tpl_is_unset(y[[b]]), NA)
+    def <- c(def, chain[[if (any(held)) max(which(held)) else length(chain)]])
+    item <- c(item, paste0(b, ":"))
+    kinds <- c(kinds, paste(t$blocks[[b]], collapse = "|"))
+  }
+  nb <- length(def)
+  cards <- out[["content"]]
+  if (is.list(cards) && !is.object(cards) && is.null(names(cards))) {
+    for (i in seq_along(cards)) {
+      fn <- .tpl_card_fn(cards[[i]])
+      if (is.na(fn)) next
+      k <- .tpl_card_kinds(fn)
+      if (!length(k)) next
+      def <- c(def, if (i <= length(from)) from[[i]] else chain[[length(chain)]])
+      item <- c(item, paste0("content: ", fn))
+      kinds <- c(kinds, paste(k, collapse = "|"))
+    }
+  }
+  o <- order(match(def, chain), seq_along(def) > nb, seq_along(def))
+  .tpl_kind_rows(def[o], item[o], kinds[o])
 }
 
 # One definition's (`y`, named `nm`, as read) kind-bound blocks and cards (a
@@ -507,13 +582,14 @@
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
   res <- tryCatch(.series_as_code(o, study), error = function(e) NULL)
   if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
+  dflt <- attr(def, "from")$defaults
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
       output_id = id, part = "template", item = paste0(ts$name, ": params: ", p), level = "error",
       message = sprintf(paste0("%s gives `%s` only a `default:`, and no definition it extends ",
                                "defines it (no type); write its definition (type:, input: ...) ",
                                "or extend the one that has it."),
-                        attr(def, "from")$defaults[[p]] %||% ts$name, p))
+                        if (p %in% names(dflt)) dflt[[p]] else ts$name, p))
   }
   if (length(chain) > .tpl_chain_note_depth) {
     rows[[length(rows) + 1L]] <- .check_rows(
@@ -554,7 +630,7 @@
 .tpl_dangling_rows <- function(out, id, template) {
   row_ids <- function(rows) {
     if (!is.list(rows) || !is.null(names(rows))) return(character())
-    as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r$id))[1L])))
+    as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r[["id"]]))[1L])))
   }
   data_ids <- row_ids(out$ard$analysis_data)
   an <- out$ard$analyses
@@ -563,16 +639,16 @@
   msg <- character()
   if (length(data_ids) && is.list(an) && is.null(names(an))) {
     for (a in an) {
-      d <- if (is.list(a)) a$data
+      d <- if (is.list(a)) a[["data"]]
       if (is.character(d) && length(d) == 1L && !is.na(d) && !grepl("{", d, fixed = TRUE) &&
           !d %in% data_ids) {
-        item <- c(item, sprintf("analysis: %s: data", as.character(unlist(a$id))[1L] %||% "?"))
+        item <- c(item, sprintf("analysis: %s: data", as.character(unlist(a[["id"]]))[1L] %||% "?"))
         msg <- c(msg, sprintf("`data: %s` names no data row (the data rows: %s).", d,
                               paste(data_ids, collapse = ", ")))
       }
     }
   }
-  per <- is.list(an) && any(vapply(an, function(a) is.list(a) && !is.null(a$analyses), NA))
+  per <- is.list(an) && any(vapply(an, function(a) is.list(a) && !is.null(a[["analyses"]]), NA))
   cards <- out$content
   if (!per && is.list(cards) && !inherits(cards, "tfl_r")) {
     for (it in cards) {
