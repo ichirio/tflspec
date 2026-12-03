@@ -21,7 +21,7 @@ ssc_study <- function(root, id = "STUDY-W") {
 
 ssc_copy <- function(st, ...) file.path(st, "spec", "series", "tflspec_v1", ...)
 
-ssc_basic <- c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec_listing", "km_cards")
+ssc_basic <- c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec_listing", "km_1")
 
 # the package's tflspec_v1 templates, as its folder has them
 ssc_source_templates <- function() {

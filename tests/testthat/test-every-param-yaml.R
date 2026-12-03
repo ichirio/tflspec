@@ -19,7 +19,7 @@ ep_reports <- list(
                 "  data:", "    subgroup_vars: [SEX]",
                 "  analysis:", "    by: TRT01A",
                 "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
-  km_cards = c("kind: figure", "template:", "  name: tflspec_v1/km_cards",
+  km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
                "  data:", "    by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
                 "  analysis:", "    by: TRT01A"),
@@ -40,7 +40,8 @@ ep_reports <- list(
 # name, value) each, for it and for the case with it absent
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
-  tflspec_listing.by_heading = list(list("content", "by", "AESEV"))
+  tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
+  km_1.legend_inside = list(list("content", "legend_position", "inside"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;

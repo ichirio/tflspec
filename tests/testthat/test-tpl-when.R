@@ -246,15 +246,20 @@ test_that("a card without `when:` is as it was (no check of its keys here)", {
   expect_identical(tw_fns(o)[1:2], c("table_plan", "plan_total"))
 })
 
-test_that("shipped templates: km_cards' risk table and tflspec_hierarchy's Total come and go by `when:`", {
+test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Total come and go by `when:`", {
   km <- function(...) tfl_template_resolve(list(id = "F-9", kind = "figure", template = c(list(
-    name = "tflspec_v1/km_cards", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
-  expect_true("add_risktable" %in% tw_fns(km(risk_table = TRUE)))
-  expect_false("add_risktable" %in% tw_fns(km(risk_table = FALSE)))
-  np <- tw_np(km(risk_table = FALSE))
-  expect_identical(np$fn, "add_risktable")
-  expect_identical(np$reason, "risk_table is false")
-  expect_identical(nrow(tw_np(km(risk_table = TRUE))), 0L)
+    name = "tflspec_v1/km_1", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
+  np_of <- function(o, fn) { np <- tw_np(o); np[np$fn %in% fn, , drop = FALSE] }
+  expect_true("add_risktable" %in% tw_fns(km(risktable = TRUE)))
+  expect_false("add_risktable" %in% tw_fns(km(risktable = FALSE)))
+  np <- np_of(km(risktable = FALSE), "add_risktable")
+  expect_identical(np$reason, "risktable is false")
+  expect_identical(nrow(np_of(km(risktable = TRUE), "add_risktable")), 0L)
+  # the band only for a pointwise band (a value, not a logical)
+  expect_true("add_confidence_interval" %in% tw_fns(km(conf_band = "pointwise")))
+  expect_false("add_confidence_interval" %in% tw_fns(km(conf_band = "none")))
+  expect_true("add_censor_mark" %in% tw_fns(km(censor_mark = TRUE)))
+  expect_false("add_quantile" %in% tw_fns(km(median_line = FALSE)))
   hi <- function(...) tfl_template_resolve(list(id = "X", kind = "table", template = c(list(
     name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...))))

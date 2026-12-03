@@ -103,7 +103,7 @@ test_that("a definition's kinds: the intersection of its chain's kind-bound bloc
   withr::local_options(tflspec.series_dir = NULL)
   expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_listing"), "kinds"), "listing")
   expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_simple"), "kinds"), "figure")
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_cards"), "kinds"), "figure")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_1"), "kinds"), "figure")
   expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_summary"), "kinds"), "table")
   # a report with no kind of its own takes its template's one kind
   expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/km_simple")), "figure")

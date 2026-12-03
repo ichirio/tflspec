@@ -85,7 +85,7 @@ section <- function(code, name) {
 
 A report's `data:` is a list of data lines. Each line makes one named
 data set in the ARD program (`adsl_sub`, `adlb_sub` ...). Its keys run in
-a fixed order: `from`, the subjects (`population` or `subjects`), the
+a fixed order: `from`, the subjects (`population` or `subjects_in`), the
 records `where` keeps, the columns `add` brings from the subjects' data,
 `derive`, `keep` and `distinct`.
 
@@ -399,7 +399,7 @@ data:
     population: ITT
   - id: adtte_sub
     from: ADTTE
-    subjects: adsl_sub
+    subjects_in: adsl_sub
     add: [TRT01A]
     where: !r PARAMCD == "OS"
     then: !r tte_time("months")
