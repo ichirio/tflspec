@@ -68,6 +68,24 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
   invisible(ids)
 }
 
+# The copy of tflspec_v1 a study made by tfl_ai_study_init() stood on before
+# its defaults moved into the series (plan 23 P4): the committed fixture
+# fixtures/ai-init (its standard_table's cards normalize_ard, cells, stub,
+# blanks; its page), the package's other templates beside it
+copy_init_series <- function(study_dir) {
+  copy_series_templates(study_dir, series = "tflspec_v1",
+                        dir = testthat::test_path("fixtures", "ai-init", "series"))
+  copy_series_templates(study_dir, series = "tflspec_v1")
+}
+
+# A temporary folder (removed when `env` ends) that holds the study's copy of
+# `series`: a folder tfl_yaml_from_sheets() writes into
+series_tempdir <- function(series = "tflspec_v1", env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
+  copy_series_templates(d, series = series)
+  d
+}
+
 # Sets values in the `values:` block of the study's copy of a series (a NULL
 # removes the key); the rest of the file stays as it is.
 set_series_values <- function(study_dir, series, values) {
@@ -133,10 +151,11 @@ set_series_page <- function(study_dir, page, series = "tflspec_v1", template = "
 # `standard` style's `page:` is `page` when it is given, and its study.yml's
 # `tokens` / `settings`.  The setup and the programs read the page from the
 # copy (plan 23): the tests that said a page in memory say it here.
-series_study <- function(page = NULL, tokens = list(), settings = list(), env = parent.frame()) {
+series_study <- function(page = NULL, tokens = list(), settings = list(), env = parent.frame(),
+                         study_id = "S-1") {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  y <- Filter(length, list(study_id = "S-1", tokens = tokens, settings = settings))
+  y <- Filter(length, list(study_id = study_id, tokens = tokens, settings = settings))
   write_study_yml(d, strsplit(sub("[[:space:]]+$", "", yaml::as.yaml(y, handlers = tflspec:::.yaml_out_handlers())),
                               "\n")[[1L]])
   copy_series_templates(d, series = "tflspec_v1")
