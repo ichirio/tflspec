@@ -49,18 +49,13 @@ test_that("options.yml `rounding:` holds the study's rounding; the setup writes 
   expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(st0))))
 })
 
-test_that("options.yml takes `rounding` and `tokens`; `options:` and a bad value stop", {
-  # a key it does not take; `options:` is read from defaults.yml until the style move
-  for (b in list(c("rounding: sas", "options: {}"), c("rounding: sas", "roundin: r"))) {
-    d <- sr_dir(opts = b)
-    e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
-    expect_s3_class(e, "tflspec_spec_keys")
-    unlink(d, recursive = TRUE)
-  }
-  d <- sr_dir(opts = c("options: {}"))
+test_that("options.yml takes `rounding`, `tokens` and `options`; a key it does not take and a bad value stop", {
+  # a key it does not take
+  d <- sr_dir(opts = c("rounding: sas", "roundin: r"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  expect_error(tfl_read_study_spec(d), "options.yml takes `rounding` and `tokens`; `options:` is read from defaults.yml until the style move",
-               fixed = TRUE)
+  e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "options.yml takes `rounding`, `tokens`, `options`", fixed = TRUE)
   # the value is sas or r, spelled so
   d2 <- sr_dir(opts = "rounding: iec60559")
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
@@ -149,7 +144,14 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   expect_match(conditionMessage(e), "`content: styles: house:`", fixed = TRUE)
   # cards' option, by cards' names: the options.yml that says the same, `rounding: r`
   for (v in list(c("round-to-even", "r"), c("round-half-up", "sas"))) {
-    d4 <- sr_dir(c("options:", paste0("  cards.round_type: ", v[1L])))
+    # (in defaults.yml, the whole `options:` is an old form that names it; in options.yml
+    # `options:` the rounding's own option is one)
+    d5 <- sr_dir(c("options:", paste0("  cards.round_type: ", v[1L])))
+    e5 <- tryCatch(tfl_read_study_spec(d5), tflspec_spec_keys = function(e) e)
+    unlink(d5, recursive = TRUE)
+    expect_identical(e5$problems$form, "defaults_options")
+    expect_match(conditionMessage(e5), paste0("spec/options.yml:\n      rounding: ", v[2L]), fixed = TRUE)
+    d4 <- sr_dir(opts = c("options:", paste0("  cards.round_type: ", v[1L])))
     e <- tryCatch(tfl_read_study_spec(d4), tflspec_spec_keys = function(e) e)
     unlink(d4, recursive = TRUE)
     expect_identical(e$problems$form, "options_rounding")

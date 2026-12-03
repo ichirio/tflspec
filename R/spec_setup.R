@@ -255,13 +255,18 @@ tfl_study_setup_code <- function(study) {
       opts[[.page_options[["font"]]]] <- if (is.null(names(first))) as.character(first[1L]) else first
     }
   }
+  # (the style's `rtf_style: font` says it too, and wins: it is the look option)
+  sf <- .page_style(pg)[["font"]]
+  if (length(sf) && !is.na(sf[1L]) && nzchar(sf[1L])) {
+    opts[[.page_options[["font"]]]] <- if (is.null(names(sf))) as.character(sf[1L]) else sf
+  }
   # the language of each font slot (rtfreporter's font_lang)
   fl <- .font_slots_value(.page_args(pg$rtf_document)$font_lang)
   if (length(fl)) opts[["rtfreporter.font_lang"]] <- fl
-  # rtfreporter's options the study says by name (defaults.yml's options:);
-  # they win over the page's font and size
-  for (k in names(study$defaults_options)) {
-    v <- study$defaults_options[[k]]
+  # rtfreporter's options the study says by name (options.yml's options:, not
+  # a look: the look is the style's, above)
+  for (k in names(study$options$options)) {
+    v <- study$options$options[[k]]
     opts[[k]] <- if (is.list(v) && !is.null(names(v))) unlist(v) else v
   }
   # the study's rounding, once for every report: options.yml's (a report's own

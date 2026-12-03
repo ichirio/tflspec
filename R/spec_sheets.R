@@ -580,11 +580,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       }
     }
   }
-  # defaults.yml's options: and styles:, and the style: a report picks, have
-  # no sheet or column to be put on: said (#689)
-  if (length(s$defaults_options)) {
+  # options.yml's options: and defaults.yml's styles:, and the style: a report
+  # picks, have no sheet or column to be put on: said (#689)
+  if (length(s$options$options)) {
     note(NA_character_, "options", paste0(
-      "defaults.yml options: (", paste(names(s$defaults_options), collapse = ", "), ") is not kept: no sheet or column holds it"))
+      "options.yml options: (", paste(names(s$options$options), collapse = ", "), ") is not kept: no sheet or column holds it"))
   }
   # (the study's page, spec/defaults.yml `page: defaults:`, has no sheet of
   # its own: it is in the default rows and each `@<name>` set's rows, the

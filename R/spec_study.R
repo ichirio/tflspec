@@ -143,9 +143,10 @@
 #'   `defaults` (each step's study default, a layer: `data`, `content`,
 #'   `page`, the study's page -- what it changes over every page set, an
 #'   `!unset` kept --, empty when it writes none), `options`
-#'   (`spec/options.yml`: `rounding`, `"sas"`, `"r"` or `NULL`, and `tokens`,
-#'   a named list, empty when the study has none), `defaults_options`
-#'   (`defaults.yml`'s `options:`, rtfreporter's and tflspec's options by name),
+#'   (`spec/options.yml`: `rounding`, `"sas"`, `"r"` or `NULL`, `tokens`,
+#'   a named list, empty when the study has none, and `options`, rtfreporter's
+#'   and tflspec's options that are not a look, by name, as a named list: the
+#'   look options, the font and its size, are the series style's),
 #'   `codelists` (the study's code lists by name, each a
 #'   character vector of the codes in order, named by the code when the list
 #'   has labels: `c(F = "Female", M = "Male")`), `adam_meta` (a
@@ -254,9 +255,6 @@ tfl_read_study_spec <- function(dir) {
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
     toc = rd(file.path(spec, "toc.yml")) %||% list(),
-    # rtfreporter's options for every program of the study (defaults.yml's
-    # options:, by rtfreporter's names: rtfreporter.png_device ...)
-    defaults_options = dflt$options %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec",
     # (the top-level keys of defaults.yml the read stopped on: a writer of
@@ -1213,7 +1211,7 @@ tfl_output_extends <- function(output, step = NULL) {
 #' `defaults:` and its sets' parts, `styles:`, and `page:`, the study's
 #' page, `defaults:`); written over the study's own `spec/defaults.yml`,
 #' the whole study's blocks it does not write (`codelists:`, `adam_meta:`,
-#' `figure_style:`, `options:`, `ard_statistics:`) are kept as the file has
+#' `figure_style:`, `ard_statistics:`) are kept as the file has
 #' them, before the page sets and the steps.
 #'
 #' @param study A `tfl_study_spec`.
@@ -1257,7 +1255,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   # (written over the study's own defaults.yml: its whole-study blocks the
   # writer does not write -- codelists:, adam_meta:, figure_style:,
-  # options:, ard_statistics: -- kept)
+  # ard_statistics: -- kept)
   own <- if (identical(part, "defaults") && !is.null(study$dir)) file.path(.spec_dir(study$dir), "defaults.yml")
   if (!is.null(own) && file.exists(path) && file.exists(own) &&
       identical(normalizePath(path, "/"), normalizePath(own, "/"))) {
@@ -1313,7 +1311,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
 # it writes over) that `lines` has not, as `old` has them: the key's line
 # to the next top-level key, the comment lines just above the key
 # included.  Every top-level block the writer does not write is kept --
-# the whole study's keys (codelists, adam_meta, figure_style, options,
+# the whole study's keys (codelists, adam_meta, figure_style,
 # ard_statistics) and any key the reader stopped on (an old form, a key
 # it does not take): never dropped.  The writer's own keys (styles,
 # data, content, page) are its: one it did not write is gone (the study

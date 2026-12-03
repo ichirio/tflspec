@@ -74,7 +74,8 @@
     }),
     list("defaults.yml", function() .r_leaves(unclass(s$defaults), character(), NULL)),
     list("defaults.yml", function() .r_leaves(list(styles = s$styles), character(), NULL)),
-    list("defaults.yml", function() .r_leaves(s[c("figure_style", "options")], character(), NULL)),
+    list("defaults.yml", function() .r_leaves(s["figure_style"], character(), NULL)),
+    list("options.yml", function() .r_leaves(list(options = s$options$options), character(), NULL)),
     list("data.yml", function() .r_entry_leaves(dd$populations, "populations")),
     list("data.yml", function() .r_entry_leaves(dd$records, "records")),
     list("data.yml", function() .r_entry_leaves(dd$datasets, "datasets", "dataset")))

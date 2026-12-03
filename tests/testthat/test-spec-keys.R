@@ -124,15 +124,14 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   f <- file.path(d, "spec", "defaults.yml")
   k <- tflspec:::.spec_keys_all()
   expect_identical(k$key[k$part == "defaults"],
-                   c("codelists", "adam_meta", "figure_style", "options", "ard_statistics",
+                   c("codelists", "adam_meta", "figure_style", "ard_statistics",
                      "styles", "data", "content", "page"))
   expect_identical(k$key[k$part == "defaults_step"], c("defaults", "styles"))
   expect_identical(k$key[k$part == "defaults_page"], "defaults")
   expect_identical(k$key[k$part == "defaults_set"], "page")
   # the current form reads: the page sets complete, the data and content
   # steps' defaults and sets, the study's page over every set
-  writeLines(c("options: {rtfreporter.font_size_half_points: 18}",
-               "styles:",
+  writeLines(c("styles:",
                "  compact:",
                "    page:",
                "      rtf_style: {font_size_half_points: 14}",
@@ -146,7 +145,6 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   expect_identical(s$defaults$page$header$first[["1"]]$left, "ACME")
   expect_identical(s$styles$compact$content[[1L]]$fn, "plan_paginate_rows")
   expect_setequal(names(s$styles$compact$page), c("rtf_style", "header"))
-  expect_identical(s$defaults_options[["rtfreporter.font_size_half_points"]], 18L)
   # (a set as a report takes it: the set's page with the study's over it,
   # a line by its cells)
   set <- tflspec:::.tpl_style_set("compact", s)
@@ -209,11 +207,12 @@ test_that("spec/defaults.yml: the old forms stop, each with what to write instea
   expect_identical(form_of(c("ard:", "  analyses: []")), c(ard = "defaults_analysis"))
   expect_identical(form_of(c("analysis:", "  analyses: []")), c(analysis = "defaults_analysis"))
   expect_identical(form_of(c("ai:", "  run: codex")), c(ai = "defaults_ai"))
-  expect_identical(form_of(c("options: {digits: 3}")), c("options: digits" = "options_name"))
-  expect_identical(form_of(c("options: {rtfreporter.rounding: sas}")),
-                   c("options: rtfreporter.rounding" = "options_rounding"))
+  # (the whole `options:` block: its keys are in two places, plan 21.12)
+  expect_identical(form_of(c("options: {digits: 3}")), c(options = "defaults_options"))
+  expect_identical(form_of(c("options: {rtfreporter.rounding: sas}")), c(options = "defaults_options"))
   writeLines("options: {rtfreporter.rounding: sas}", f)
-  expect_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "spec/options.yml `rounding: sas`", fixed = TRUE)
+  msg <- conditionMessage(keys_err(tfl_read_study_spec(d)))
+  expect_match(msg, "spec/options.yml:\n      rounding: sas", fixed = TRUE)
   # (a page set's content part: where it goes; the set itself reads)
   writeLines(c("styles:", "  compact:", "    page: {}", "    content:", "      - plan_blanks: {}"), f)
   e <- keys_err(tfl_read_study_spec(d))

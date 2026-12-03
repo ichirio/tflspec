@@ -117,9 +117,10 @@ test_that("what a figure of items has no place for is named in the notes, by rep
 
 # -- item 3: options:, styles:, style: have no place on the sheets -------------------
 
-test_that("defaults.yml options: and a series' style: are named in the notes; a study's own style: is kept", {
+test_that("options.yml options: and a series' style: are named in the notes; a study's own style: is kept", {
   d <- rts_study(list(
-    "defaults.yml" = c("options:", "  rtfreporter.png_device: ragg", "styles:", "  compact:",
+    "options.yml" = c("options:", "  rtfreporter.png_device: ragg"),
+    "defaults.yml" = c("styles:", "  compact:",
                        "    page: {rtf_style: {font_size_half_points: 16}}", "content: {defaults: []}"),
     "outputs/T-1.yml" = rts_table("T-1", "defaults", "style: compact"),
     "outputs/T-2.yml" = rts_table("T-2", "defaults", "style: small_table")))
