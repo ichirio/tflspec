@@ -500,7 +500,7 @@ test_that("a sheet's row is placed in study.yml or spec/defaults.yml when no out
   expect_identical(tflspec:::.ai_yaml_place("study", NA_character_), "study.yml")
   expect_identical(tflspec:::.ai_yaml_place("", ""), "study.yml")
   expect_identical(tflspec:::.ai_yaml_place("tokens", NA_character_),
-                   "spec/defaults.yml: page.tokens")
+                   "spec/defaults.yml: tokens")
   expect_identical(tflspec:::.ai_yaml_place("populations", ""), "spec/data.yml: populations")
   expect_identical(tflspec:::.ai_yaml_place("titles", "T-1"),
                    "spec/outputs/T-1.yml: page.titles")

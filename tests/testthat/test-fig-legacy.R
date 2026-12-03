@@ -25,6 +25,7 @@ lg_legend_cm <- function(p) {
 }
 
 test_that("a line's size is its linewidth where ggplot2 takes it so", {
+  skip_if_not(utils::packageVersion("ggplot2") >= "4.0.0")   # the spellings are read as 4.0 writes them
   expect_identical(lg_code("geom_line(size = 1)"), "geom_line(linewidth = 1)")
   expect_identical(lg_code("geom_hline(yintercept = 0, size = 0.5)"),
                    "geom_hline(yintercept = 0, linewidth = 0.5)")
@@ -96,6 +97,7 @@ test_that("aes_string() of texts is aes()", {
 })
 
 test_that("geom_errorbarh() is geom_errorbar(orientation = \"y\") and draws the same", {
+  skip_if_not(utils::packageVersion("ggplot2") >= "4.0.0")
   txt <- "geom_errorbarh(aes(xmin = l, xmax = u), height = 0.2, size = 0.6)"
   expect_identical(lg_code(txt),
                    'geom_errorbar(mapping = aes(xmin = l, xmax = u), width = 0.2, linewidth = 0.6, orientation = "y")')

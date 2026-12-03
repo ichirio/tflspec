@@ -422,12 +422,42 @@ to <- grep("^data:", x) - 1L
 cat(x[from:to], sep = "\n")
 ```
 
-`hierarchy_total` is a map only when `total` is on, so with `total:
-false` the template's `plan_total: "{hierarchy_total}"` is left out.
-`hierarchy_empty` does the same for `plan_empty` when `empty_text` is
-empty. The TEAE table above has no Total column, so it has no
+The template's `plan_total` card carries `when: "{total}"`, so with
+`total: false` it is left out (see `when:` below). `hierarchy_empty` is
+a map only when `empty_text` is not empty, so `plan_empty` is left out
+otherwise. The TEAE table above has no Total column, so it has no
 `plan_total`:
 
 ```{r}
 vapply(ae$spec$content, function(i) i$fn, "")
 ```
+
+## For template authors: `when:`
+
+A content card, a data row or an analysis row of a template may carry
+`when:`, so that it is placed only for some values of the arguments. A
+report's own content card may carry it too. A card is its function with
+`when:` beside it:
+
+```yaml
+content:
+  - add_risktable: {risktable_stats: n.risk, times: "{x_breaks}"}
+    when: "{risk_table}"
+```
+
+There are two forms and nothing else (no R):
+
+| Form | The item is placed when |
+|---|---|
+| `when: "{x}"` | the argument `x` is true; `x` must be a logical argument |
+| `when: {x: value}` | `x` equals `value` (compared as text; a list of values means "one of them"; a list argument never equals) |
+
+`x` must be an argument of the template, not a derived name. Any other
+form stops, naming the template (or report) and the item.
+
+`when:` is read once the arguments and `derive:` are set, before anything
+is filled in, and is taken off the items that stay. An item left out is
+not hidden: the resolved output's attribute `"not_placed"` lists it
+(`kind`, `id`, `position`, `fn`, `reason`, for example "risktable is
+false"). Use `when:` for an item that only comes and goes; `derive:` stays
+for a value that is worked out.

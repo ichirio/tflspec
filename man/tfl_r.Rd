@@ -14,7 +14,7 @@ tfl_unset()
 
 tfl_call(fn, args = list(), package = NULL)
 
-tfl_item(fn, args = list(), from = "own")
+tfl_item(fn, args = list(), from = "own", when = NULL)
 
 tfl_output(
   id,
@@ -46,6 +46,10 @@ tfl_output(
 \item{from}{Where an item came from: \code{"own"}, \code{"defaults"},
 \code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
 (the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
+
+\item{when}{A template report's own card only: the card's \verb{when:} (plan 18),
+placed when the template's param holds.  \code{"{x}"} or a named list of one
+(\code{list(x = value)}), as written; \code{tfl_template_resolve()} checks it.}
 
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}
@@ -103,6 +107,9 @@ that name; \code{\link[=tfl_styles]{tfl_styles()}} lists them); \code{NULL}: the
 value, else the study's \code{settings.style}, else \code{tfl_standard}.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
+
+\item{tokens}{The report's own tokens (its \verb{tokens:}): a named list,
+\code{NAME = text}, empty for none.}
 }
 \value{
 \code{tfl_r()}: a string of class \code{tfl_r}; \code{tfl_unset()}: an object

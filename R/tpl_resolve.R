@@ -101,6 +101,34 @@
 #' item written `plan_total: "{total_args}"` with `total_args: {if:
 #' "{total}", then: {position: last}}` is left out when `total` is off.
 #'
+#' A template's content card, data row or analysis row, and a report's own
+#' content card, may carry `when:`, a key of the item (a card is its one
+#' function key with `when:` beside it), in two forms and no R: `when:
+#' "{x}"` places the item when the param `x` is true (`x` must be a logical
+#' param), and `when: {x: value}` when `x` equals the value (text, after
+#' `as.character()`; a list of values: one of them; a list param never
+#' equals).  `x` must be a param of the template (not a derived name).  Any
+#' other form stops, naming the template or report and the item.  It is read
+#' once the params and `derive:` are set, before the rows and cards are
+#' filled in, and taken off the items placed.  An item whose condition fails
+#' is not placed; the result's attribute `"not_placed"` lists them, a data
+#' frame with `kind` (`"card"`, `"data"`, `"analysis"`), `layer` (`"template"`
+#' for the template's own lists, `"report"` for the report's own cards), `id`
+#' (the row's, or `NA`), `position` (its place in the list it came from), `fn` (a card's
+#' function, or `NA`), `reason` (`"risktable is false"`, for the console),
+#' and the condition as data, for a screen that words it in its own
+#' language: `param` (the param's name), `expect` (a list column: `TRUE`
+#' for the first form, the value or values for the second) and `value` (a
+#' list column: the param's value).  The attribute `"conditions"` is the same
+#' for every item that carried a `when:`, placed or not, in the order read,
+#' with a last column `placed` (logical); a placed item's `reason` is the
+#' positive sentence (`"flag is true"`, `"mode is b"`, `"mode is one of b,
+#' c"`), so a card can show its condition.  `"not_placed"` is its rows with
+#' `placed` `FALSE`, without that column.  For example `when: {conf_band:
+#' [pointwise, hall_wellner]}` places a card when `conf_band` is either.  A value that
+#' is only there to make a card or row empty is a `when:`; `derive:` stays
+#' for values it works out.
+#'
 #' A template's `check:` list states rules between its arguments.  Each
 #' item has two keys: `fail:` (one `derive:` operation, as above) and
 #' `message:` (text, `"{name}"` filled in).  The items are worked out in
@@ -228,6 +256,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   args_env <- env
   env <- .tr_derive(tpl$derive, env, defs$name, template, origins)
   .tr_check(tpl$check, env, defs$name, origins, template, who)
+  # `when:` on the template's data rows, analysis items and content cards
+  # and on the report's own cards: read once the params and derive: are set,
+  # before anything is filled; an item whose condition fails is not placed
+  # (listed in "not_placed"), `when:` is taken off the rest (R/tpl_when.R)
+  wh <- .tr_when_apply(tpl, report, env, defs, template, report$id)
+  tpl <- wh$tpl
+  report <- wh$report
 
   # data: rows -- the template's, the report's merged in by id key by key
   # (a report row with `code:` makes the whole data: it replaces the
@@ -250,6 +285,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       for (key in names(r)) rows[[k]][key] <- list(r[[key]])
     }
   }
+  .tr_when_rows_stop(rows, template)
   # (each row filled as a map: a key filled with no value -- nothing, or
   # `!unset` -- is no key.  A figure's data map is one such map, filled
   # whole: its `population: "{population}"` with no set is no set)
@@ -320,6 +356,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   attr(out, "origins") <- origins
+  # (the items `when:` left out: kind, layer, id, position, fn, reason; and
+  # every item that carried a `when:`, placed or not, with `placed`)
+  attr(out, "not_placed") <- wh$not_placed
+  attr(out, "conditions") <- wh$conditions
   # (the template's page layer, for tfl_page_origins())
   attr(out, "page_template") <- tpl_page
   out
