@@ -6,18 +6,15 @@
 adtte <- tflspec::adtte
 
 # the sample study, its study.yml saying the treatment
-ss_study <- function(treatment = "TRT01P") {
-  d <- tempfile()
-  dir.create(d)
+ss_study <- function(treatment = "TRT01P", env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"),
                        full.names = TRUE), d, recursive = TRUE)
   if (!is.null(treatment)) {
     write_study_yml(d, c("study_id: SS-1", "settings:", paste0("  treatment: ", treatment)))
   }
   copy_series_templates(d, series = "tflspec_v1")
-  s <- tfl_read_study_spec(d)
-  unlink(d, recursive = TRUE)
-  s
+  tfl_read_study_spec(d)
 }
 ss_resolve <- function(name, args, s, population = "SAF") {
   o <- tfl_output("T-9", "table", common = list(population = population),

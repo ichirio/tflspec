@@ -338,7 +338,7 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   expect_identical(as.character(unclass(a$SEX)), "study$codelists$SEX")
   expect_identical(as.character(unclass(a$AGEGR1)), "study$codelists$AGEGR1")
   # a report's own map wins; an empty one: no value labels
-  r$template$content$value_labels <- list()
+  r$template$value_labels <- list()
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
   expect_identical(lab[[1L]]$args, list(variable = list(SEX = "Sex, n (%)")))

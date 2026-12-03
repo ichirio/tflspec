@@ -32,7 +32,8 @@ fs_study <- function(outs = list(), settings = list(format_sets = fs_sets),
 # `formats` (a line of YAML) and its content's extra items
 fs_code_report <- function(id, formats = NULL, content = character(), cells = NULL,
                            variables = "[AGE, BSLD]") {
-  c(paste0("id: ", id), "kind: table", "label: Demographics", "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
+  c(paste0("id: ", id), "kind: table", "label: Demographics",
+    "template: {name: tflspec_v1/standard_table}", "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
     "analysis:", "  analyses:",
     "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
     "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",

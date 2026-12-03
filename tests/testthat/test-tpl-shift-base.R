@@ -46,8 +46,7 @@ shb_report <- function(id, tpl, data = shb_rec, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: Shift from baseline",
     "common:", "  population: SAF",
     "template:", "  name: tflspec_v1/tflspec_shift", tpl,
-    if (length(data)) c("data:", data), more,
-    "style: small_table")
+    if (length(data)) c("data:", data), more)
 }
 
 shb_tpl <- c("  analysis:", "    by: [TRT01A]")

@@ -29,8 +29,7 @@ hier_report <- function(id, tpl, data = character()) {
     "common:", "  population: SAF",
     "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
     "template:", "  name: tflspec_v1/tflspec_hierarchy", tpl,
-    if (length(data)) c("data:", data),
-    "style: small_table")
+    if (length(data)) c("data:", data))
 }
 
 # The report written to the study, as its code SPEC; its ARD and RTF

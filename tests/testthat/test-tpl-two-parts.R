@@ -19,82 +19,6 @@ tp_split <- function(ex, t) {
   list(analysis = ex[i], content = ex[!i])
 }
 
-test_that("every table template: the example as flat args: and as analysis:/content: resolves the same", {
-  s <- tp_study()
-  nm <- tfl_templates()$name[tfl_templates()$kind == "table"]
-  expect_gt(length(nm), 15L)
-  done <- 0L
-  for (t in nm) {
-    ex <- tflspec:::.tpl_examples[[t]]
-    if (is.null(ex) || !length(ex)) ex <- list()
-    # (demog and stf_t02_demog take the analysis set from the report: no `population` argument)
-    if (t %in% c("demog", "stf_t02_demog", "summary", "disposition")) ex$population <- NULL
-    flat <- tp_output(c(list(name = t), ex))
-    two <- tp_output(c(list(name = t), tp_split(ex, t)))
-    a <- tflspec:::.tpl_spec_of(flat)
-    b <- tflspec:::.tpl_spec_of(two)
-    # (a figure design's preset name is no template SPEC)
-    if (is.null(a) || is.null(b)) next
-    expect_identical(b$args[names(a$args)], a$args, label = t)
-    ra <- tryCatch(tfl_resolve_output(flat, s), error = function(e) NULL)
-    if (is.null(ra)) next
-    rb <- tfl_resolve_output(two, s)
-    expect_identical(rb$content, ra$content, label = t)
-    expect_identical(rb$ard, ra$ard, label = t)
-    expect_identical(rb$data, ra$data, label = t)
-    done <- done + 1L
-  }
-  expect_gt(done, 15L)
-})
-
-test_that("both forms together are read; a name in both stops, naming it", {
-  o <- tp_output(list(name = "demog", continuous = "AGE", content = list(total_label = "All"),
-                      analysis = list(categorical = "SEX")))
-  a <- tflspec:::.tpl_spec_of(o)$args
-  expect_identical(a[c("continuous", "total_label", "categorical")],
-                   list(continuous = "AGE", total_label = "All", categorical = "SEX"))
-  o <- tp_output(list(name = "demog", continuous = "AGE", analysis = list(continuous = "AGE")))
-  expect_error(tflspec:::.tpl_spec_of(o), "'continuous' is given twice")
-  o <- tp_output(list(name = "demog", by = "ARM", analysis = list(by = "ARM")))
-  expect_error(tflspec:::.tpl_spec_of(o), "'by' is given twice")
-  o <- tp_output(list(name = "demog", analysis = "SEX"))
-  expect_error(tflspec:::.tpl_spec_of(o), "`analysis:` is a map")
-})
-
-test_that("a template that declares its parts: a name in the other part stops, naming the right one", {
-  withr::defer(rm(list = "tp_parts", envir = tflspec:::.tpl_registry))
-  tflspec:::.tfl_template("tp_parts", kind = "table", layout = "summary",
-    params = list(tfl_param("population", "SAF"), tfl_param("continuous", "AGE"),
-                  tfl_param("widths", NULL, type = "number")),
-    body = function(a, ctx) list(), parts = list(ard = c("population", "continuous"), content = "widths"))
-  expect_identical(tflspec:::.tpl_part_of("tp_parts", "continuous"), "analysis")
-  expect_identical(tflspec:::.tpl_part_of("tp_parts", "widths"), "content")
-  expect_true(is.na(tflspec:::.tpl_part_of("tp_parts", "nope")))
-  # (demog declares its parts too)
-  expect_identical(tflspec:::.tpl_part_of("demog", "continuous"), "analysis")
-  expect_identical(tflspec:::.tpl_part_of("demog", "widths"), "content")
-  ok <- tp_output(list(name = "tp_parts", analysis = list(continuous = "AGE"), content = list(widths = 5)))
-  expect_identical(tflspec:::.tpl_spec_of(ok)$args, list(continuous = "AGE", widths = 5))
-  bad <- tp_output(list(name = "tp_parts", content = list(continuous = "AGE")))
-  expect_error(tflspec:::.tpl_spec_of(bad), "'continuous' acts in `analysis:`, not `content:`")
-  bad <- tp_output(list(name = "tp_parts", analysis = list(widths = 5)))
-  expect_error(tflspec:::.tpl_spec_of(bad), "'widths' acts in `content:`, not `analysis:`")
-  # the flat form is read as written
-  flat <- tp_output(list(name = "tp_parts", continuous = "AGE", widths = 5))
-  expect_identical(tflspec:::.tpl_spec_of(flat)$args, list(continuous = "AGE", widths = 5))
-})
-
-test_that("a two-part SPEC survives a YAML round trip", {
-  o <- tp_output(list(name = "demog", analysis = list(by = "TRT01A", continuous = "AGE", total = TRUE),
-                      content = list(labels = c(AGE = "Age (years)"), total_label = "All")))
-  f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_output(o, f)
-  back <- tfl_read_output(f)
-  expect_equal(lapply(tflspec:::.tpl_spec_of(back)$args, unlist), lapply(tflspec:::.tpl_spec_of(o)$args, unlist))
-  expect_identical(tfl_resolve_output(back, tp_study())$content,
-                   tfl_resolve_output(o, tp_study())$content)
-})
-
 test_that("population: not given, it is the report's `population:`", {
   s <- tp_study()
   o <- tp_output(list(name = "ae_pt_freq"), population = "SAF")
@@ -111,9 +35,6 @@ test_that("population: args equal to the report's, or the report has none: used,
   expect_no_message(r <- tfl_resolve_output(same, s))
   expect_identical(r$content, base$content)
   expect_identical(r$ard, base$ard)
-  # analysis: says it too
-  two <- tp_output(list(name = "ae_pt_freq", analysis = list(population = "SAF")))
-  expect_identical(tfl_resolve_output(two, s)$content, base$content)
   # the report has no `population:`: the template's is used
   none <- tp_output(list(name = "ae_pt_freq", population = "SAF"),
                     population = NULL)
@@ -126,8 +47,6 @@ test_that("population: args equal to the report's, or the report has none: used,
 test_that("population: args differing from the report's `common: population`: written twice, an error (A2-T Q6)", {
   s <- tp_study()
   o <- tp_output(list(name = "ae_pt_freq", population = "ITT"))
-  expect_error(tfl_resolve_output(o, s), "the set is written twice")
-  o <- tp_output(list(name = "ae_pt_freq", analysis = list(population = "ITT")))
   expect_error(tfl_resolve_output(o, s), "the set is written twice")
   # the argument alone: built with it
   r <- tfl_resolve_output(tp_output(list(name = "ae_pt_freq", population = "ITT"), population = NULL), s)
@@ -173,17 +92,14 @@ test_that("tfl_check_spec(): a template's set argument and the report's own row 
   expect_match(ck$message, "write it once, on the report's data", fixed = TRUE)
 })
 
-test_that("demog's `population` parameter (A2-T Q2): given in either part, the same report", {
+test_that("demog's `population` parameter (A2-T Q2): given on the template, the same report", {
   s <- tp_study()
   ok <- tp_output(list(name = "demog", by = "TRT01A", continuous = "AGE"))
   r <- tfl_resolve_output(ok, s)
   expect_identical(r$ard$analysis_data[[1L]]$population, "SAF")
-  for (key in c("args", "analysis")) {
-    own <- tp_output(list(name = "demog", by = "TRT01A", continuous = "AGE"), population = NULL)
-    own$template[[key]] <- c(own$template[[key]], list(population = "SAF"))
-    r2 <- tfl_resolve_output(own, s)
-    expect_identical(r2$ard, r$ard, info = key)
-  }
+  own <- tp_output(list(name = "demog", by = "TRT01A", continuous = "AGE", population = "SAF"), population = NULL)
+  r2 <- tfl_resolve_output(own, s)
+  expect_identical(r2$ard, r$ard)
 })
 
 test_that("the look as a template parameter is no warning, and no finding", {

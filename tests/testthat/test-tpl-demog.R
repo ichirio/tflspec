@@ -35,8 +35,9 @@ b1_folder <- function(env = parent.frame(), na = TRUE, defaults = b1_defaults) {
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "B1-01"))
   # (the study's default configuration, `standard`, which tfl_ai_study_init() names, empty;
   # `defaults`, the content step's default cards, under `content: defaults:`)
-  writeLines(c("content:", "  defaults:", paste0("  ", defaults[-1L]), "styles:", "  standard:", "    page: {}"),
-             file.path(d, "spec", "defaults.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
+  set_series_cards(d, defaults[-1L])
+  set_series_page(d, list())
   d
 }
 b1_run <- function(d, o) {

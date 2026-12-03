@@ -47,7 +47,7 @@ test_that("forest_hr and km_simple: the argument population, given as an argumen
   for (mk in list(fp_forest, fp_km)) {
     # the template's argument (its data step)
     rep <- mk()
-    rep$template$data$population <- "SAF"
+    rep$template$population <- "SAF"
     o <- tfl_template_resolve(rep, study = fp_study)
     expect_identical(fp_subjects_row(o)$population, "SAF")
     expect_identical(attr(o, "origins")[["population"]], "report")

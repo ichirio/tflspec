@@ -6,8 +6,7 @@
 # (YAML text lines); `defaults` / `style` the study's layers' content lines
 # (`style`: the content step's set `paged`, with an empty page set of that
 # name in defaults.yml's styles:, the report's style).
-.lp_study <- function(content, defaults = NULL, style = NULL, extra = NULL,
-                      extends = "none") {
+.lp_study <- function(content, defaults = NULL, style = NULL, extra = NULL) {
   d <- tempfile("lp")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) {
@@ -16,27 +15,20 @@
   }
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
   sp <- file.path(d, "spec")
-  if (length(defaults)) {
-    f <- file.path(sp, "defaults.yml")
-    y <- readLines(f, warn = FALSE)
-    at <- grep("^  defaults:", y)[1L]
-    # (the content step's default: the study's defaults.yml has one already)
-    y <- append(y, paste0("  ", defaults), after = at)
-    writeLines(y, f)
-  }
-  ext <- paste0("extends: ", extends)
+  copy_series_templates(d, series = "tflspec_v1")
+  # (the study's default cards are its copy's standard_table, a table's)
+  if (length(defaults)) set_series_cards(d, defaults)
+  # (a set of the content step: a definition of the copy, the listing style
+  # with the cards, which the report names)
+  tpl <- "standard_listing"
   if (length(style)) {
-    f <- file.path(sp, "defaults.yml")
-    y <- readLines(f, warn = FALSE)
-    # (a set of the content step, after the step's default)
-    end <- grep("^[^ ]", y)
-    end <- end[end > grep("^content:", y)[1L]][1L] - 1L
-    # (no page set of that name: the page step chooses nothing, the
-    # study's default set's page)
-    y <- append(y, c("  styles:", "    paged:", paste0("    ", style)), after = end)
-    writeLines(y, f)
-    ext <- c(ext, "style: paged")
+    root <- tflspec:::.study_series_root(d)
+    writeLines(c("name: paged", "extends: standard_listing", "content:"),
+               file.path(root, "tflspec_v1", "templates", "paged.yml"))
+    set_series_cards(d, style, template = "paged")
+    tpl <- "paged"
   }
+  ext <- paste0("template: {name: tflspec_v1/", tpl, "}")
   writeLines(c("id: L-1", "kind: listing", "label: AEs", "common: {population: SAF}", ext,
                "data: {source: dataset, dataset: ADAE, population: SAF, where: !r 'AESEV == \"MILD\"'}",
                extra, "content:", content,
@@ -119,8 +111,7 @@ test_that("a set's page size reaches a listing (its verbs fit one); the study's 
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   expect_identical(.lp_fns(.lp_resolved(d)), c("plan_listing", "plan_paginate_rows"))
   expect_identical(.lp_rows(d)[2L], "35")
-  d2 <- .lp_study(.lp_cols, defaults = "  - plan_paginate_rows: {max_rows: 40}",
-                  extends = "[defaults]")
+  d2 <- .lp_study(.lp_cols, defaults = "  - plan_paginate_rows: {max_rows: 40}")
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
   expect_identical(.lp_fns(.lp_resolved(d2)), c("plan_listing", "plan_paginate_rows"))
   expect_identical(.lp_rows(d2)[2L], "22")

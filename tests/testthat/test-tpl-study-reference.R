@@ -3,17 +3,14 @@
 # style helper, the figure style part, the set's extends, no study templates
 # (migration batch 0b)
 
-sr_study <- function(settings = list(), defaults = NULL) {
-  d <- tempfile()
-  dir.create(d)
+sr_study <- function(settings = list(), defaults = NULL, env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"),
                        full.names = TRUE), d, recursive = TRUE)
   write_study_yml(d, list(study_id = "SR-1", settings = c(list(treatment = "TRT01P"), settings)))
   if (!is.null(defaults)) writeLines(defaults, file.path(d, "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  s <- tfl_read_study_spec(d)
-  unlink(d, recursive = TRUE)
-  s
+  tfl_read_study_spec(d)
 }
 
 # a template with one parameter of each form, none of them tflspec's own

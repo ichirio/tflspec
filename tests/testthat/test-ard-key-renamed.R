@@ -9,7 +9,7 @@ ak_write <- function(lines) {
   f
 }
 
-ak_table <- c("id: T-1", "kind: table", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
+ak_table <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
               "analysis:", "  analyses:",
               "    - {id: SEX, method: categorical, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
               "content:", "  - table_plan: {cols: TRT01A}")
@@ -49,7 +49,7 @@ test_that("the old key `ard:` stops, saying to write `analysis:` (a report, a te
   a <- tflspec:::.tpl_spec_of(ok)$args
   expect_identical(lapply(a[c("by", "continuous")], unlist), list(by = "TRT01A", continuous = "AGE"))
   # a step of `extends`
-  ext <- c("id: T-3", "kind: table", "content: []")
+  ext <- c("id: T-3", "kind: table", "template: {name: tflspec_v1/standard_table}", "content: []")
   expect_error(tfl_read_output(ak_write(ext)), "`extends: {ard:}` is no longer read: write `extends: {analysis:}`",
                fixed = TRUE)
   expect_error(spec_output("table", "T-3"), "write `extends: {analysis:}`", fixed = TRUE)

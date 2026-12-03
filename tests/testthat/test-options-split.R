@@ -105,7 +105,7 @@ test_that("a series figure template reads its chain's figure_style:", {
     f <- tempfile(fileext = ".yml")
     on.exit(unlink(f))
     writeLines(c("id: F-1", "kind: figure", "label: KM", "template:", paste0("  name: tflspec_v1/", nm),
-                 "  analysis:", "    by: TRT01A"), f)
+                 "  by: TRT01A"), f)
     tflspec:::.series_read_yaml(f)
   }
   o <- tfl_template_resolve(rep("km_big"), study = list(settings = list()))
