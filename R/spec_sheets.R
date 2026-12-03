@@ -170,7 +170,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   norm_rows <- list()
   more_rows <- list()
-  table_rows(s$defaults$content, NA_character_)
+  # (the study's default cards: its copied series' standard_table, P4;
+  # P10 moves the sheets to the series)
+  table_rows(.series_style_below(s, paste0(.report_fold_series(s), "/standard_table"), "table")$content,
+             NA_character_)
 
   # -- the page parts ----------------------------------------------------------
   # the highest line number of a band among the reports' own (body) lines:
@@ -264,33 +267,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     for (sh in c("page", "report")) if (length(pr[[sh]])) add(sh, c(list(output_id = id), pr[[sh]]))
     for (k in setdiff(names(page), .page_known)) note(id, paste0("page.", k), "no sheet for it")
   }
-  # the study's default page (.study_default_rows_page(): the default set's
-  # with the study's page over it, when the study has either of its own; a
-  # built-in one is every report's anyway) with its tokens are the default
-  # rows; its other sets are `@name` rows, as a pattern's: each set's page
-  # as a report takes it, what differs from the default rows (a name with
-  # no page set anywhere has none)
-  dflt <- .style_default_name(s)
-  dpage <- .study_default_rows_page(s)
+  # the study's default page (.study_default_page(): its copied series'
+  # `standard` style) with its tokens are the default rows; a study has no
+  # sets of its own, so no `@name` rows (a study's extra style is a
+  # definition of its copied series, P10)
+  dpage <- .study_default_page(s)
   dpage$tokens <- .study_tokens(s, fields = FALSE)
   page_rows(dpage, NA_character_)
   base <- list(lines = stats::setNames(lapply(.page_bands, function(b) band_lines(dpage, b)), .page_bands),
                pr = .page_columns(dpage))
-  for (nm in setdiff(names(s$styles), dflt)) {
-    pg <- tryCatch(.tpl_style_set(nm, s)$page, error = function(e) NULL)
-    if (!is.null(pg)) page_rows(pg, paste0("@", nm), base = base)
-    # (a configuration with nothing that differs from the default rows has no
-    # row: one empty row of the report sheet keeps its name, which a report's
-    # pattern cell needs to be known)
-    mine <- vapply(rows, function(l) any(vapply(l, function(r) identical(r$output_id, paste0("@", nm)), NA)), NA)
-    if (!any(mine)) add("report", list(output_id = paste0("@", nm)))
-    for (step in c("content", "data")) {
-      if (length(s$styles[[nm]][[step]])) {
-        note(paste0("@", nm), step, sprintf(
-          "a set's %s (spec/defaults.yml `%s: styles: %s:`) is not kept: no sheet holds it", step, step, nm))
-      }
-    }
-  }
 
   # -- the ARD's study-wide sheets ----------------------------------------------
   ard <- list()
@@ -362,31 +347,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # (the report's `common:`: its population is the planner's / templates' column,
     # the other two the report row's)
     for (k in c("treatment", "population_label")) if (!is.null(o$common[[k]])) rr[[k]] <- cell(o$common[[k]])
-    # (a map by step: the cell says it step by step, `content=none; page=a | b`
-    # (Q6 of PLAN-5B); a template report that writes none takes its template's)
-    if (is.list(o$extends)) {
-      rr$extends <- paste(sprintf("%s=%s", names(o$extends),
-                                  vapply(o$extends, paste, "", collapse = " | ")), collapse = "; ")
-    }
-    # (a report's own configuration, a study set that is not the default, is
-    # the `@name` of its rows: the pattern cell says it; the extends cell the
-    # chain when that is not [defaults], which the pattern cell alone reads
-    # back as)
-    sty <- if (is.character(o$style) && length(o$style) == 1L && o$style != dflt &&
-               o$style %in% names(s$styles) &&
-               (is.null(o$extends) || identical(as.character(unlist(o$extends)), "defaults")) &&
-               !is.list(o$extends)) o$style
-    if (!is.null(sty)) rr$pattern <- paste0("@", sty)
-    if (!is.null(o$extends) && !is.list(o$extends) && is.null(sty) &&
-        !identical(as.character(unlist(o$extends)), "defaults")) {
-      rr$extends <- .sheet_cell(o$extends)
-    }
     for (k in c("file", "program")) if (!is.null(e[[k]])) rr[[k]] <- cell(e[[k]])
     # the report row: its kind, pattern, file and program here, its
     # rtfreporter arguments from page_rows() -- one row
     before <- length(rows$report %||% list())
-    rs <- tryCatch(.report_style(o, s), error = function(e) NULL)
-    page_rows(o$page, id, cfg = rs$set$page %||% list())
+    # (the report's style's page: its template's chain; a report on no
+    # template has none -- P10 gives the sheets the series)
+    cfg <- if (is.null(.tpl_spec_of(o))) list() else .report_fold_style(o, s)$set$page %||% list()
+    page_rows(o$page, id, cfg = cfg)
     # (the report's rows of the tokens sheet are its top-level `tokens:`)
     for (nm in names(o$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(o$tokens[[nm]])))
     after <- rows$report %||% list()
@@ -580,27 +548,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       }
     }
   }
-  # options.yml's options: and defaults.yml's styles:, and the style: a report
-  # picks, have no sheet or column to be put on: said (#689)
+  # options.yml's options: have no sheet or column to be put on: said (#689)
   if (length(s$options$options)) {
     note(NA_character_, "options", paste0(
       "options.yml options: (", paste(names(s$options$options), collapse = ", "), ") is not kept: no sheet or column holds it"))
-  }
-  # (the study's page, spec/defaults.yml `page: defaults:`, has no sheet of
-  # its own: it is in the default rows and each `@<name>` set's rows, the
-  # pages the study's reports take; back in YAML each set holds it)
-  if (length(s$defaults$page)) {
-    note(NA_character_, "page", paste0(
-      "defaults.yml page: defaults: (the study's page over every set) is not kept as its own: no sheet ",
-      "holds it; it is in the default rows and in each @<name> set's rows, and tfl_yaml_from_sheets() ",
-      "writes it into each set"))
-  }
-  for (id in names(outs)) {
-    st <- outs[[id]]$style
-    if (length(st) && !(is.character(st) && length(st) == 1L && (st %in% names(s$styles) || st == dflt))) {
-      note(id, "style", paste0("style: ", paste(unlist(st), collapse = ", "),
-                               " is a built-in configuration or not the study's: no sheet or column holds it"))
-    }
   }
   # the study's own lists, by name (defaults.yml `codelists:`): the
   # study_codelists sheet, a code a row in its order, its label when the list

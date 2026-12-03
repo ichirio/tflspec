@@ -298,8 +298,9 @@ tfl_study_setup_code <- function(study) {
     }
   }
   # the running header and footer of each configuration: the lines and the band
+  series <- .report_fold_series(study)
   for (nm in .setup_style_names(study)) {
-    cpg <- .page_config_flat(.tpl_style_set(nm, study))
+    cpg <- .page_config_flat(list(page = .style_def_page(nm, series, study$dir)))
     for (band in names(.setup_band_names)) {
       b <- .page_band(cpg, band, NULL)
       if (!length(b)) next
