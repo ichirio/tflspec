@@ -111,6 +111,9 @@ set_series_values <- function(study_dir, series, values) {
 # `- plan_x: {...}`, at any indent), appended to the copy's `<template>.yml`
 # `content:` with an `id:` each (the verb's name, numbered when it comes
 # twice) but a creator's (normalize_ard, table_plan ...: a creator takes none).
+# A card the copy already writes for one of those verbs (the series' look,
+# standard_table's cells / stub / blanks) is replaced: the lines are the
+# study's own cards for them.
 set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template = "standard_table") {
   f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
   stopifnot(file.exists(f))
@@ -130,9 +133,38 @@ set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template =
     c(paste0("  ", substring(it, ind + 1L)),
       if (!fn %in% tflspec:::.tpl_creators()) paste0("    id: ", id))
   }))
-  y <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  fns <- vapply(items, function(it) regmatches(it[1L], regexpr("[A-Za-z_.]+(?=:)", it[1L], perl = TRUE)), "")
+  y <- drop_series_cards(readLines(f, warn = FALSE, encoding = "UTF-8"), fns)
   if (!any(grepl("^content:", y))) y <- c(y, "content:")
   writeLines(c(y, out), f, useBytes = TRUE)
+  invisible(f)
+}
+
+# A template file's lines without its `content:` cards of the verbs `fns`
+# (all its cards, and `content:` itself, when `fns` is NULL)
+drop_series_cards <- function(y, fns = NULL) {
+  at <- match(TRUE, grepl("^content:", y))
+  if (is.na(at)) return(y)
+  rest <- y[-seq_len(at)]
+  n <- match(TRUE, !grepl("^(  |$)", rest))
+  if (is.na(n)) n <- length(rest) + 1L
+  body <- rest[seq_len(n - 1L)]
+  after <- rest[-seq_len(n - 1L)]
+  if (is.null(fns)) return(c(y[seq_len(at - 1L)], after))
+  grp <- cumsum(grepl("^  - ", body))
+  keep <- unlist(lapply(split(body, grp), function(it) {
+    keys <- sub("^ *(- )?([A-Za-z_.]+):.*$", "\\2", it[grepl("^ *(- )?[A-Za-z_.]+:", it)])
+    if (any(keys %in% fns)) character() else it
+  }), use.names = FALSE)
+  c(y[seq_len(at)], keep, after)
+}
+
+# A study whose copy of the series writes no cards (its standard_table's
+# look taken away): a report on it is as its template writes it
+clear_series_cards <- function(study_dir, series = "tflspec_v1", template = "standard_table") {
+  f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
+  stopifnot(file.exists(f))
+  writeLines(drop_series_cards(readLines(f, warn = FALSE, encoding = "UTF-8")), f, useBytes = TRUE)
   invisible(f)
 }
 
@@ -155,7 +187,7 @@ set_series_page <- function(study_dir, page, series = "tflspec_v1", template = "
 # `tokens` / `settings`.  The setup and the programs read the page from the
 # copy (plan 23): the tests that said a page in memory say it here.
 series_study <- function(page = NULL, tokens = list(), settings = list(), env = parent.frame(),
-                         study_id = "S-1") {
+                         study_id = "S-1", cards = TRUE) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   y <- Filter(length, list(study_id = study_id, tokens = tokens, settings = settings))
@@ -163,5 +195,6 @@ series_study <- function(page = NULL, tokens = list(), settings = list(), env = 
                               "\n")[[1L]])
   copy_series_templates(d, series = "tflspec_v1")
   if (!is.null(page)) set_series_page(d, page)
+  if (!cards) clear_series_cards(d)
   tfl_read_study_spec(d)
 }

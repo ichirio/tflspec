@@ -5,3 +5,10 @@
 name: standard_table
 label: Standard table
 extends: standard
+content:
+  - id: cells
+    plan_cells: {categorical: [!r "n == 0 ~ '0'", "{n} ({p:.1f%})"], na: "-"}
+  - id: stub
+    plan_stub: {name: row_label, heading: "", before: true}
+  - id: blanks
+    plan_blanks: {where: between_groups}
