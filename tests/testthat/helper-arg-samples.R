@@ -219,6 +219,9 @@ as_special <- list(
   `tflspec_v1/tflspec_hierarchy.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/tflspec_listing.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_listing_summary.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_listing_summary.statistics` = function() list(c("p25", "p75"), tfl_unset()),
+  `tflspec_v1/tflspec_listing_summary.analysis_ids` = function() list(list(CHEMISTRY = "CHEM")),
   `tflspec_v1/tflspec_listing.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),
   `tflspec_v1/tflspec_listing.sort` = function() list(c("AESEV", "AEDECOD"), tfl_unset()),
   `tflspec_v1/tflspec_listing.columns` = function() list(list(

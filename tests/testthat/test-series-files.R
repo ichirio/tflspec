@@ -53,10 +53,12 @@ test_that("every file in the tflspec_v1 series folder parses", {
 test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
-  expect_length(ts, 7L)
+  expect_length(ts, 8L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # does km_1, its figure drawn from the data's steps)
+  # does km_1, its figure drawn from the data's steps;
+  # tflspec_listing_summary's column headings have no N: no BIGN)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml")
+  no_bign <- "tflspec_listing_summary.yml"
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("template", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -71,7 +73,7 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    expect_true("BIGN" %in% ids, info = nm)
+    expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
   }
 })
 
@@ -80,7 +82,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 12L)
+  expect_length(ts, 13L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
