@@ -20,6 +20,18 @@ test_that("last wins argument by argument, key by key; a message says so", {
   expect_identical(out[[3L]]$args, list(font_size_half_points = 18L, row_height_twips = 240L))
 })
 
+test_that("the folded report's repeats (a report's card over its style's) are one call, no message", {
+  # (canon 1.4: the report's card overrides the style's by argument; the
+  # message is for a definition that writes a verb twice)
+  items <- pr_items(
+    tfl_item("table_plan", list(cols = "TRT01A")),
+    tfl_item("plan_cells", list(default = "{n} ({p:.1f%})", na = "-")),
+    tfl_item("plan_cells", list(default = "{n}")))
+  expect_no_message(out <- tflspec:::.plan_merge_repeats(items, "T-1", quiet = TRUE))
+  expect_identical(vapply(out, `[[`, "", "fn"), c("table_plan", "plan_cells"))
+  expect_identical(out[[2L]]$args, list(default = "{n}", na = "-"))
+})
+
 test_that("plan_hide()'s columns add up; filters, cell styles, steps after are left", {
   items <- pr_items(
     tfl_item("plan_hide", list(cols = list("A"))), tfl_item("plan_hide", list(cols = list("B"))),

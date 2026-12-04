@@ -25,8 +25,12 @@
 .plan_repeat_add <- c("plan_hide")
 
 # `file`: the code SPEC file the items are the own cards of (NULL: a
-# template report's items, put together)
-.plan_merge_repeats <- function(items, id = NA_character_, file = NULL) {
+# template report's items, put together).  `quiet`: the folded report's
+# items (tfl_resolve_output()), where a report's card over its style's or
+# template's card of the same verb is the override itself (canon 1.4: an
+# appended card, last wins by argument) -- put together, no message; the
+# message is for one definition that writes a verb twice (its file read)
+.plan_merge_repeats <- function(items, id = NA_character_, file = NULL, quiet = FALSE) {
   if (!is.list(items) || inherits(items, "tfl_r") || length(items) < 2L) return(items)
   fns <- vapply(items, function(it) if (inherits(it, "tfl_item")) it$fn else "", "")
   rep <- unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% .plan_repeat_kept &
@@ -64,7 +68,7 @@
     items[[at[1L]]] <- first
     drop <- c(drop, at[-1L])
   }
-  message(sprintf("%s: %s called more than once; put together in one call, a later one's arguments winning%s.",
+  if (!quiet) message(sprintf("%s: %s called more than once; put together in one call, a later one's arguments winning%s.",
                   if (is.na(id)) "content" else id, paste0(rep, "()", collapse = ", "),
                   if (any(rep %in% .plan_repeat_add)) " (plan_hide()'s columns added up)" else ""))
   items[-drop]

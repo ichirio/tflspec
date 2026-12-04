@@ -499,7 +499,8 @@ tfl_read_output <- function(path) {
   # cards of a verb that does not stack stop)
   if (y$kind %in% c("table", "listing")) {
     own_file <- if (nzchar(path) && !.is_tpl_spec(y$template)) path
-    content <- .plan_merge_repeats(content, y$id, own_file)
+    # (a resolved report, the fold's: its repeats are the layers' override)
+    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template)
   }
   out <- tfl_output(
     id = y$id, kind = y$kind, label = y$label, common = common,
