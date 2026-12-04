@@ -29,7 +29,10 @@
 .plan_merge_repeats <- function(items, id = NA_character_, file = NULL) {
   if (!is.list(items) || inherits(items, "tfl_r") || length(items) < 2L) return(items)
   fns <- vapply(items, function(it) if (inherits(it, "tfl_item")) it$fn else "", "")
-  rep <- unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% .plan_repeat_kept &
+  # (a verb that stacks is a layer of its own each call -- each part of
+  # plan_append() -- unless its arguments add up, .stack_verbs)
+  kept <- c(.plan_repeat_kept, setdiff(.stack_verbs, .plan_repeat_add))
+  rep <- unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% kept &
                       grepl("^(plan_|table_plan$)", fns)])
   if (!length(rep)) return(items)
   bad <- setdiff(rep, c(.plan_repeat_add, .stack_verbs))
