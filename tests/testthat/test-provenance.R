@@ -4,15 +4,15 @@
 
 prov_study <- function() {
   d <- withr::local_tempdir(.local_envir = parent.frame())
-  dir.create(file.path(d, "spec"), recursive = TRUE)
-  # (the layer between the defaults and the report: a set, Tight, of the
-  # content step, whose block is the file's last; no page set of that
-  # name: the default set's page)
-  writeLines(c(readLines(system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec")),
-               "  styles:", "    Tight:",
-               "      - plan_cells: {continuous: {n: '{N}'}}",
-               "      - plan_digits: {AGE: 1}"),
-             file.path(d, "spec", "defaults.yml"))
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  # (the layer between the study's standard_table and the report: a style of
+  # its copy of the series, tight_table, whose cards come after the
+  # standard's -- canon 12-01 :515, the styles are definitions in the series)
+  writeLines(c("name: tight_table", "label: Tight table", "extends: standard_table", "content:",
+               "  - id: tight_cells", "    plan_cells: {continuous: {n: '{N}'}}",
+               "  - id: tight_digits", "    plan_digits: {AGE: 1}"),
+             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "tight_table.yml"))
   d
 }
 
@@ -21,16 +21,17 @@ test_that("provenance: argument by argument, and the item below", {
   st <- tfl_read_study_spec(d)
   o <- spec_output("table", "T",
                   content = list(tfl_item("table_plan", list(cols = "TRT01A")),
-                                 tfl_item("plan_cells", list(default = "{n}"))))
+                                 tfl_item("plan_cells", list(default = "{n}"))),
+                  template = list(name = "tflspec_v1/tight_table"))
   r <- tfl_resolve_output(o, st, provenance = TRUE)
   pc <- Filter(function(it) it$fn == "plan_cells", r$content)[[1L]]
   expect_identical(pc$arg_from[["default"]], "own")
-  expect_identical(pc$arg_from[["continuous"]], "style:Tight")
+  expect_identical(pc$arg_from[["continuous"]], "style:tight_table")
   expect_identical(pc$arg_from[["categorical"]], "defaults")
   expect_identical(pc$below$args$continuous, list(n = "{N}"))
   expect_null(pc$below$args$default)
   dg <- Filter(function(it) it$fn == "plan_digits", r$content)[[1L]]
-  expect_identical(unname(dg$arg_from), "style:Tight")
+  expect_identical(unname(dg$arg_from), "style:tight_table")
   tp <- Filter(function(it) it$fn == "table_plan", r$content)[[1L]]
   expect_null(tp$below)
   # without it, nothing is added
