@@ -68,10 +68,12 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
   invisible(ids)
 }
 
-# The copy of tflspec_v1 a study made by tfl_ai_study_init() stood on before
-# its defaults moved into the series (plan 23 P4): the committed fixture
-# fixtures/ai-init (its standard_table's cards normalize_ard, cells, stub,
-# blanks; its page), the package's other templates beside it
+# A copy of tflspec_v1 that writes its own page and cards: the committed
+# fixture fixtures/ai-init (what tfl_ai_study_init() wrote in
+# spec/defaults.yml before plan 23 P4: its standard_table's cards
+# normalize_ard, cells, stub, blanks; a one-line header), the package's
+# other templates beside it.  A study tfl_ai_study_init() makes now takes
+# the series' page as copied (canon 582c662); the golden files keep this one
 copy_init_series <- function(study_dir) {
   copy_series_templates(study_dir, series = "tflspec_v1",
                         dir = testthat::test_path("fixtures", "ai-init", "series"))
