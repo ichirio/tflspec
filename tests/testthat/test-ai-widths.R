@@ -17,7 +17,7 @@ test_that("a table with no widths gets the usual layout's in its report file, wh
   }
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   # read: the tables' widths written already (their data can be read)
@@ -121,7 +121,7 @@ aw639_study <- function(root) {
     haven::write_xpt(df, file.path(ad, paste0(x, ".xpt")))
   }
   d <- file.path(root, "study")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                  adam = normalizePath(ad, winslash = "/"), quiet = TRUE, size = 3L)
   d

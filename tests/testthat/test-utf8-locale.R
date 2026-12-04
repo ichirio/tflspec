@@ -67,7 +67,7 @@ test_that("in the C locale: tfl_ai_run() builds the reports (#1054)", {
   d <- file.path(root, "study")
   u8_c_locale()
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   res <- suppressMessages(tfl_ai_run(d))

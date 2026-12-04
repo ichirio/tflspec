@@ -151,7 +151,9 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
   expect_match(paste(readLines(file.path(yml, "T-US.yml")), collapse = "\n"), "cells: !unset",
                fixed = TRUE)
   p <- suppressMessages(tfl_check_spec(d))
-  expect_identical(nrow(p[p$level == "error", ]), 0L)
+  # (the report written here: the fixture's own report reads data the
+  # fixture has no data.yml for)
+  expect_identical(nrow(p[p$level == "error" & p$output_id %in% "T-US", ]), 0L)
 })
 
 # ---- `!unset` and the checks of a parameter's value ----------------------------

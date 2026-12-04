@@ -19,7 +19,7 @@ test_that("tfl_ai_prepare(): the guide's step 3 in one call; a study.yml there i
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- prep_study(withr::local_tempdir())
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01"))
   expect_identical(nrow(r$requests), 5L)
   expect_true(all(file.exists(file.path(d, c("study.yml", "spec/data.yml", "ai/adam_summary.md",
@@ -27,13 +27,13 @@ test_that("tfl_ai_prepare(): the guide's step 3 in one call; a study.yml there i
   # again: the study's settings are kept, the requests written again
   y <- file.path(d, "study.yml")
   writeLines(c(readLines(y), "# kept"), y)
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r2 <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "OTHER", size = 1L))
   expect_true("# kept" %in% readLines(y))
   expect_identical(nrow(r2$requests), 5L)
   # and the drafts of the example still pass, as in the guide (its
   # requests: the default size's, size = 1 names them after the reports)
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   suppressMessages(tfl_ai_prepare(unit = "toc", d, book()))
   ai_drafts_from_fixtures(d)
   res <- suppressMessages(tfl_ai_collect_answers(d))
@@ -45,7 +45,7 @@ test_that("workbook = \"text\": the workbook's text in each request", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- prep_study(withr::local_tempdir())
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r_text <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01"))
   t_text <- req_text(d, r_text)
   expect_false(grepl("is attached to this message", t_text, fixed = TRUE))
@@ -78,7 +78,7 @@ test_that("tfl_ai_prepare(): a list for a screen; dry_run writes nothing; the AD
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- prep_study(withr::local_tempdir())
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   dry <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01", dry_run = TRUE))
   expect_s3_class(dry, "tfl_ai_prepared")
   expect_named(dry, c("requests", "toc", "shells", "counts", "sheets", "numbers", "adam", "data_paths", "files", "hint",
@@ -99,13 +99,13 @@ test_that("tfl_ai_prepare(): a list for a screen; dry_run writes nothing; the AD
   expect_output(print(dry), "dry run")
   # the define given: its value level in the summary
   skip_if_not_installed("xml2")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   dd <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01", dry_run = TRUE,
                                         define = test_path("fixtures", "define", "define-vl.xml")))
   expect_identical(nrow(dd$adam$value_level), 3L)
   expect_match(format(dd$adam), "## Value level (define.xml)", fixed = TRUE)
   # written, the ADaM summary of the look before passed back
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01",
                                        adam_summary = dry$adam))
   expect_identical(r$requests$request, dry$requests$request)
@@ -121,7 +121,7 @@ test_that("tfl_ai_collect_answers(): the drafts, the files, the repairs, the ass
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- prep_study(withr::local_tempdir())
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r <- suppressMessages(tfl_ai_prepare(unit = "toc", d, book(), study_id = "XYZ-ONC-01"))
   ex <- test_path("fixtures", "answers-toc")
   one <- r$requests$request[1L]

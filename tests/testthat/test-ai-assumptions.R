@@ -60,7 +60,7 @@ test_that("collected answers: ids kept; an assumption the agent fixed survives a
   }
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = normalizePath(ad, winslash = "/"),
                  quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)

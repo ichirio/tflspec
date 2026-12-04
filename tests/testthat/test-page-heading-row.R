@@ -260,5 +260,8 @@ test_that("the mark goes through the sheets and back, and the workbook", {
   expect_true(all(c("T-SH / 3", "T-PC / 3") %in% res$changes$key))
   expect_identical(tfl_read_outputs(d)[["T-SH"]]$page$titles, hd_shell())
   expect_identical(hd_page1(d, "T-SH"), before)
-  expect_identical(nrow(tfl_check_spec(d)), 0L)
+  # (no error; the series' standard header prints the label and title the
+  # shell's titles repeat, a warning of the shell's own)
+  r <- tfl_check_spec(d)
+  expect_identical(nrow(r[r$level == "error", ]), 0L)
 })

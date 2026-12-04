@@ -65,7 +65,7 @@ outs_study <- function(root) {
   }
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = normalizePath(ad, winslash = "/"),
                  quiet = TRUE, size = 3L)
   invisible(tfl_ai_migrate(d))
