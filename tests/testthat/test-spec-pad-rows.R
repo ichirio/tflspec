@@ -29,7 +29,7 @@ test_that("the schema takes the top and bottom padding where it takes the left a
 })
 
 test_that("a band's padding in rtf_header(); a line's height in its row list", {
-  o <- tfl_output("T-1", "table", page = pr_page(
+  o <- spec_output("table", "T-1", page = pr_page(
     rtf_header = list(cell_padding_top_twips = 20L, cell_padding_bottom_twips = 20L),
     header = list(`1` = list(left = "Sample Pharma", right = "Page {PAGE} of {TOTAL_PAGES}",
                              row_height_twips = 400L)),
@@ -46,17 +46,17 @@ test_that("a band's padding in rtf_header(); a line's height in its row list", {
   expect_match(flat, "list(columns = c(l = \"Note.\"), row_height_twips = 300)", fixed = TRUE)
   # a line without a height: as before
   expect_match(code, "c(c = \"Demographics\")", fixed = TRUE)
-  plain <- paste(tfl_report_code(tfl_output("T-1", "table", page = pr_page()), content = "content"),
+  plain <- paste(tfl_report_code(spec_output("table", "T-1", page = pr_page()), content = "content"),
                  collapse = "\n")
   expect_false(grepl("row_height_twips|cell_padding", plain))
   # a title line with two texts cannot have a height of its own
-  bad <- tfl_output("T-1", "table", page = pr_page(
+  bad <- spec_output("table", "T-1", page = pr_page(
     titles = list(`1` = list(left = "a", right = "b", row_height_twips = 300L))))
   expect_error(tfl_report_code(bad, content = "content"), "one text")
 })
 
 test_that("a line's height goes through the sheets and back, and the AI check takes it", {
-  o <- tfl_output("T-1", "table", page = pr_page(
+  o <- spec_output("table", "T-1", page = pr_page(
     titles = list(`1` = list(center = "Table 14.1.1", row_height_twips = 360L))))
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   sh <- suppressMessages(tfl_sheets_from_spec(st, list(`T-1` = o)))
@@ -64,6 +64,7 @@ test_that("a line's height goes through the sheets and back, and the AI check ta
   expect_identical(as.character(ti$row_height_twips[ti$line == "1"]), "360")
   # back to YAML: the line keeps it
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
   f <- list.files(out, "^T-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$page$titles$`1`$row_height_twips, 360L)
@@ -79,7 +80,7 @@ test_that("the program runs in rtfreporter: the lines' heights in the RTF", {
   skip_if_not_installed("rtfreporter")
   skip_if_not("cell_padding_top_twips" %in% names(formals(rtfreporter::rtf_header)),
               "rtfreporter before #125")
-  o <- tfl_output("T-1", "table", page = pr_page(
+  o <- spec_output("table", "T-1", page = pr_page(
     rtf_header = list(cell_padding_top_twips = 20L),
     header = list(`1` = list(left = "Sample Pharma", right = "Page {PAGE} of {TOTAL_PAGES}",
                              row_height_twips = 400L)),

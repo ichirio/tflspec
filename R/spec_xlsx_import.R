@@ -151,7 +151,9 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
   # the sheets hold reports only: a row with no report on the page and table
   # sheets (a study-wide look row) is a series edit, an old form (#1078)
-  look <- unique(c(setdiff(names(.ard_spec_schema()), c("codelists", "digits")), .ard_spec_pattern_sheets))
+  # (the tokens sheet's rows with no report are study.yml's `tokens:`, read back)
+  look <- setdiff(unique(c(setdiff(names(.ard_spec_schema()), c("codelists", "digits")), .ard_spec_pattern_sheets)),
+                  "tokens")
   .conv_study_rows_stop(stats::setNames(lapply(look, rd), look), "tfl_import_spec_xlsx()")
 
   # the records and objects sheets are written but not read back: a sheet

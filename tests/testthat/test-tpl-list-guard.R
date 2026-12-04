@@ -46,8 +46,8 @@ test_that("tflspec_hierarchy: the map a rows field writes, read from YAML, stops
   on.exit(unlink(f))
   writeLines(c("id: X", "kind: table", "label: Records by hierarchy",
                "template:", "  name: tflspec_v1/tflspec_hierarchy", "  from: ADAE",
-               "  analysis:", "    by: [TRT01A]", "    hierarchy: [AEBODSYS, AEDECOD]",
-               "  content:", "    heading: {'- Body system': '', '- Term': ''}"), f)
+               "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]",
+               "  heading: {'- Body system': '', '- Term': ''}"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f)),
                "the report gives a map (name: value)", fixed = TRUE)
 })
@@ -86,8 +86,8 @@ test_that("tflspec_hierarchy: a required list argument (hierarchy, by) is checke
 test_that("km_1: x_breaks as a map, empty or with an NA entry stops", {
   kmc <- function(x_breaks) {
     list(id = "F-9", kind = "figure", label = "Kaplan-Meier", template = list(
-      name = "tflspec_v1/km_1", data = list(by = "TRT01P", param = "OS"),
-      content = list(x_breaks = x_breaks)))
+      name = "tflspec_v1/km_1", by = "TRT01P", param = "OS",
+      x_breaks = x_breaks))
   }
   kst <- list(settings = list())
   # "0\n30" read as "name | text" rows: {"0": "", "30": ""}

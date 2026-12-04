@@ -10,13 +10,14 @@ pk_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "PK-1")
+  copy_series_templates(d, series = "tflspec_v1")
   list(dir = d, adpc = pc)
 }
 
 pk_report <- function(d, args) {
   f <- file.path(d, "spec", "outputs", "T-PK.yml")
-  tfl_write_output(tfl_output("T-PK", "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "pk_conc", args = args)), f)
+  tfl_write_output(tfl_output("T-PK", "table", common = list(population = "SAF"),
+                              template = c(list(name = "pk_conc"), args)), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)
   objs <- tflspec:::.parts_objects(ro, st, dir = d)
@@ -132,6 +133,7 @@ test_that("an AI draft with pk_conc builds in tfl_ai_run(): the parts' objects, 
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(ad, "adpc.xpt"))
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   # (the labs request answered with the template, as an agent would)
   ai_drafts_from_answer(d, paste(c("```yaml",
@@ -141,8 +143,7 @@ test_that("an AI draft with pk_conc builds in tfl_ai_run(): the parts' objects, 
     "    kind: table",
     "    label: Drug X Plasma Concentrations by Subject",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    "    template: {name: pk_conc, args: {blq: BLQFL == \"Y\", split_at: 4 hr}}",
+"    template: {name: pk_conc, blq: BLQFL == \"Y\", split_at: 4 hr}",
     "    page: {titles: {\"1\": {center: Table 14.3.5}}}",
     "assumptions: []", "```"), collapse = "\n"), "table")
   res <- suppressMessages(tfl_ai_run(d, requests = "labs-1"))

@@ -69,6 +69,6 @@ test_that("the table: the overall row first, the PTs by Drug X's subjects, the A
   expect_lt(nrow(all20), nrow(any20))
   # A (the call) = B (the items as the report's content)
   x <- tfl_template_expand("ae_pt_freq", list(population = "SAF", min_pct = 20), codelists = ptf_cl)
-  b <- suppressMessages(tfl_content_run(tfl_output("T-1", "table", content = x$content), ard_any))
+  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content), ard_any))
   expect_identical(tab(b), any20)
 })

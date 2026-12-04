@@ -50,7 +50,8 @@ tfl_write_spec_xlsx <- function(dir, path) {
   }
   # (the study's look -- its copied series' `standard` page and
   # `standard_table` cards -- is a series edit, made in that series' copy: no
-  # rows with a blank output_id, #1078)
+  # rows with a blank output_id, #1078; the study's own tokens are such rows)
+  .flat_tokens(.study_tokens(s, fields = FALSE), NA_character_, add_rows)
   # each report
   for (id in names(outs)) {
     o <- outs[[id]]

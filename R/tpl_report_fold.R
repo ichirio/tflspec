@@ -119,7 +119,14 @@
       card
     })
   }
-  out$content <- .cards_apply(out$content, out$kind, .report_fold_rank)
+  # (an `!unset` argument left after the fold had nothing under it: the
+  # argument is left out, as the content merge does, .drop_unset_items())
+  out$content <- .cards_apply(out$content, out$kind, .drop_unset_items)
+  # (a table's or a listing's verbs by rank; a figure's layers stay in their
+  # order, which draws them)
+  if ((out$kind %||% "table") %in% c("table", "listing")) {
+    out$content <- .cards_apply(out$content, out$kind, .report_fold_rank)
+  }
   out$content <- .cards_apply(out$content, out$kind,
                               function(items) .any_label_default(items, out, study))
   # the study's code lists the content names (study$codelists$SEX): one the

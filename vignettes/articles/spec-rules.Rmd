@@ -37,8 +37,10 @@ Most examples name a template of the `tflspec_v1` series. A study reads
 its own copy of a template. A study made in tflplanner has the copy of
 its series from the start. For a study made another way, as here,
 `tflplanner::tfl_copy_templates()` copies the series, whole, into
-`spec/series/tflspec_v1/`. tflspec reads only the layout of the copy, and
-the short helper below makes the same layout.
+`spec/series/tflspec_v1/`. A template extends the series' styles
+(`standard_table` and the others), so the copy holds them too.
+tflspec reads only the layout of the copy, and the short helper below
+makes the same layout.
 
 ```{r}
 copy_series <- function(study, series, templates = NULL) {

@@ -57,8 +57,14 @@
   tp <- output$template
   tp <- if (is.character(tp)) tp[1L] else if (is.list(tp)) tp$name
   if (is.character(tp) && length(tp) == 1L && !is.na(tp)) {
-    said <- c(said, .cl_said_names(tryCatch(unclass(.tpl_get(tp, "codelists")),
-                                            error = function(e) NULL)))
+    # (a series template: its chain's definitions, read in the study's copy
+    # of the series -- the cards its style gives every report too)
+    def <- if (.tpl_is_file_name(tp)) {
+      tryCatch(.tpl_def(tp, .report_fold_dir(study, sub("/.*$", "", tp))), error = function(e) NULL)
+    } else {
+      tryCatch(.tpl_get(tp, "codelists"), error = function(e) NULL)
+    }
+    said <- c(said, .cl_said_names(unclass(def)))
   }
   if (!is.null(study)) {
     said <- c(said, .cl_said_names(unclass(study)[c("defaults", "styles", "patterns",

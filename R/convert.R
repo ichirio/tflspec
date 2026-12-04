@@ -294,6 +294,19 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                                             "(`%s/<name>`); remove the rows"), ser, ser))
   }
   page_of <- function(id) .conv_page(sp, id, scope, note)
+  # the tokens sheet's rows with no report are the study's own values: study.yml's
+  # `tokens:` (the study's own file, not a series copy; not a look row)
+  if (!is.null(sp) && is.data.frame(sp$tokens) && nrow(sp$tokens) && !is.null(sp$tokens$output_id)) {
+    d <- sp$tokens[is.na(sp$tokens$output_id) | !nzchar(sp$tokens$output_id), , drop = FALSE]
+    tk <- list()
+    for (i in seq_len(nrow(d))) {
+      v <- .conv_text(.conv_cell(d$value[i], "value", character(), character(), note, NA_character_, "tokens", i),
+                      unquote = FALSE)
+      if (!is.null(v)) tk[[d$name[i]]] <- v
+    }
+    tk <- .tokens_not_company(tk, file.path(to, "spec"), sheets$study_options$tokens)
+    if (length(tk)) study$tokens <- tk
+  }
   put("study.yml", study)
   defaults <- list()
   # the study's code lists (the study_codelists sheet), each in its order;
@@ -642,7 +655,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (!is.null(cols)) r <- r[, intersect(names(r), cols), drop = FALSE]
     nrow(r) > 0L && any(vapply(r, function(v) any(!is.na(v) & nzchar(trimws(as.character(v)))), NA))
   }
-  bad <- Filter(function(s) has(sp[[s]]), unique(look))
+  # (the tokens sheet's rows with no report are the study's own values, study.yml's)
+  bad <- Filter(function(s) has(sp[[s]]), setdiff(unique(look), "tokens"))
   # (the report sheet: its study row's `file` and `program` are the study's settings)
   if (is.data.frame(sp$report) &&
       has(sp$report, setdiff(names(sp$report), c("file", "program")))) bad <- c(bad, "report")

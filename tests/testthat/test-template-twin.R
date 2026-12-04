@@ -145,19 +145,21 @@ test_that("AE: the template SPEC and the code SPEC give the same ARD", {
 
 test_that("tflspec_summary: DM's arguments give demog's ARD (demog from the test series)", {
   twin_skip()
-  local_test_series()
   d <- twin_study(file.path(tempdir(), "twin-summary"),
                   system.file("extdata", "spec-yaml", package = "tflspec"))
   on.exit(unlink(d, recursive = TRUE))
+  # (the test series' demog, in the study's one series: a study copies one
+  # series, canon 12-01 :469)
+  file.copy(test_path("fixtures", "series", "tflspec_test", "templates", "demog.yml"),
+            file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates"))
   out <- file.path(d, "spec", "outputs")
   x <- readLines(twin_fx("T-14-1-1T.yml"))
   y <- sub("^id: T-14-1-1T$", "id: T-14-1-1D", x)
-  y <- sub("^  name: tflspec_v1/tflspec_summary$", "  name: tflspec_test/demog", y)
+  y <- sub("^  name: tflspec_v1/tflspec_summary$", "  name: tflspec_v1/demog", y)
   expect_identical(sum(y != x), 2L)
   ids <- c(demog = "T-14-1-1D", summary = "T-14-1-1T")
   writeLines(x, file.path(out, "T-14-1-1T.yml"))
   writeLines(y, file.path(out, "T-14-1-1D.yml"))
-  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   for (id in ids) {
     f <- file.path(out, paste0(id, ".yml"))
@@ -217,8 +219,8 @@ test_that("tflspec_summary: nest moves rows, the header has the arms and N, labe
     writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
                  "common: {population: SAF, treatment: TRT01A}",
                  "template:", "  name: tflspec_v1/tflspec_summary",
-                 "  analysis:", "    by: [TRT01A]", "    categorical: [SEX, RACE, ETHNIC]",
-                 "    missing_row: false", "  content:", content), f)
+                 "  by: [TRT01A]", "  categorical: [SEX, RACE, ETHNIC]",
+                 "  missing_row: false", sub("^  ", "", content)), f)
     invisible(copy_series_templates(d))
     st <- tfl_read_study_spec(d)
     tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
