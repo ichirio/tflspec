@@ -87,3 +87,48 @@ set_series_values <- function(study_dir, series, values) {
              f, useBytes = TRUE)
   invisible(f)
 }
+
+# (a test helper: the copy of a series is edited by hand, as a user does)
+# Cards a style holds, each modifier with its `id:` (a report's card of the
+# same id replaces it: R/tpl_chain.R .cards_over()): its function without
+# `plan_`, `_2` ... for a second; a creator takes none
+series_card_ids <- function(items) {
+  creators <- tflspec:::.tpl_creators()
+  seen <- character()
+  lapply(items, function(it) {
+    if (it$fn %in% creators || !is.null(it[["id"]])) return(it)
+    base <- sub("^plan_", "", it$fn)
+    k <- sum(seen == base) + 1L
+    seen <<- c(seen, base)
+    it$id <- if (k == 1L) base else paste0(base, "_", k)
+    it
+  })
+}
+
+# Sets the top-level `key` of the study's copy of a style
+# (`<to>/spec/series/<series>/templates/<style>.yml`) to `value`, the rest
+# of the file as it is; the file's path, written.  A style the copy has
+# not got stops: the copy is tflplanner's (tfl_copy_templates())
+series_style_put <- function(to, series, style, key, value) {
+  f <- file.path(tflspec:::.study_series_root(to), series, "templates", paste0(style, ".yml"))
+  if (!file.exists(f)) {
+    stop(sprintf("the study's copy of %s has no %s (%s)", series, style, f), call. = FALSE)
+  }
+  lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  at <- grep(paste0("^", key, ":"), lines)
+  block <- strsplit(sub("\n$", "", yaml::as.yaml(stats::setNames(list(value), key),
+                                                  indent.mapping.sequence = TRUE,
+                                                  handlers = tflspec:::.yaml_out_handlers())), "\n")[[1L]]
+  if (length(at)) {
+    at <- at[[1L]]
+    top <- which(grepl("^[^[:space:]#]", lines) & seq_along(lines) > at)
+    end <- if (length(top)) top[[1L]] - 1L else length(lines)
+    # (a comment above the next key stays with it)
+    while (end > at && grepl("^(#|[[:space:]]*$)", lines[end])) end <- end - 1L
+    lines <- c(lines[seq_len(at - 1L)], block, if (end < length(lines)) lines[(end + 1L):length(lines)])
+  } else {
+    lines <- c(lines, block)
+  }
+  writeLines(enc2utf8(lines), f, useBytes = TRUE)
+  f
+}

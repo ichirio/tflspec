@@ -8,8 +8,8 @@ tsm_defaults <- function(dir) {
   tflspec:::.series_style_below(tfl_read_study_spec(dir), "tflspec_v1/standard_table", "table")$content
 }
 tsm_set_defaults <- function(dir, items) {
-  tflspec:::.conv_style_put(dir, "tflspec_v1", "standard_table", "content",
-                            tflspec:::.items_to_list(tflspec:::.conv_card_ids(items)))
+  series_style_put(dir, "tflspec_v1", "standard_table", "content",
+                            tflspec:::.items_to_list(series_card_ids(items)))
 }
 
 tsm_study <- function(extra = list(), defaults_extra = list(), env = parent.frame()) {

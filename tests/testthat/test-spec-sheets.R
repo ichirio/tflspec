@@ -33,14 +33,16 @@ test_that("the sheets of the fixture study come back: the report list, the page 
   expect_identical(sh$planner$population[2L], "SAF")
   rp <- sh$table$report
   expect_identical(rp$type[rp$output_id %in% "T-14-1-1"], "table")
-  # the default rows are the study's page, its copied series' standard
-  # (plan 23 P10): its settings and its header lines
-  expect_true("TRUE" %in% rp$auto_section[is.na(rp$output_id)])
+  # the sheets hold reports only: the study's page, its copied series'
+  # standard, is no study-wide row (#1078)
+  expect_false("TRUE" %in% rp$auto_section[is.na(rp$output_id)])
   he <- sh$table$header
-  expect_identical(he$left[is.na(he$output_id)][1:2], c("{COMPANY}", "Protocol: {STUDY_ID}"))
+  expect_false(any(is.na(he$output_id)))
+  expect_false(any(is.na(sh$table$tokens$output_id)))
+  expect_false(any(is.na(sh$table$tables$output_id)))
   # (the report written as its own items: its style in the template cell)
   expect_identical(rp$template[rp$output_id %in% "T-14-1-1"], "tflspec_v1/standard_table")
-  expect_identical(sh$table$tokens$value[sh$table$tokens$name == "COMPANY"], "Sample Pharma")
+  expect_false("COMPANY" %in% sh$table$tokens$name)
   expect_identical(sh$table$titles$center, c("Table 14.1.1", "Demographic Characteristics"))
   expect_identical(sh$ard$analyses$analysis_id, c("BIGN", "CONT", "CAT"))
   expect_identical(sh$ard$analyses$variables[3L], "AGEGR1 | SEX | RACE | ECOGBL")

@@ -37,6 +37,11 @@
              "`template` cell names (`<series>/<name>`); remove the rows"),
       "12-01 :516, plan 23 P10 (Q-C)"),
 
+    c("sheet_study_rows", "a row with no `output_id` on the page and table sheets (a study-wide look row)",
+      paste0("a series edit: change spec/series/<series>/templates/standard*.yml (the Page tab, ",
+             "per series); the sheets hold reports only"),
+      "12-04 sheets hold reports only, #1078"),
+
     c("item_fn_map", "a content item written as a map `{fn: <fn>, args: {...}}`",
       "write it `- <fn>: {<args>}`", "378"),
     c("titles_at", "study.yml `settings: titles_at`",

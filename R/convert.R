@@ -11,12 +11,12 @@
 #' `spec/listing_figure_spec.xlsx`, `spec/figures/<id>.yml` -- and writes
 #' the YAML spec to `to`: `study.yml`, `spec/data.yml`, `spec/defaults.yml`
 #' (the study's code lists), `spec/toc.yml` and one `spec/outputs/<id>.yml`
-#' a report.  The study's defaults go to its copy of the series (`to`'s
-#' `spec/series/<series>/templates/`, which tflplanner::tfl_copy_templates()
-#' makes first): the default rows of the page sheets are the page of
-#' `standard.yml` (`page:`, complete), the default tables' rows the cards of
-#' `standard_table.yml` (`content:`).  Each report names its template: its
-#' kind's style of that series (`template: {name: <series>/standard_table}`)
+#' a report.  The sheets hold reports only: nothing is written into a copy of
+#' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
+#' `output_id` on the page and table sheets (a study-wide look row) is an old
+#' form that stops -- a look is edited per series, in that series' copy
+#' (`standard.yml`, `standard_table.yml`).  Each report names its template: its
+#' kind's style of a series (`template: {name: <series>/standard_table}`)
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
 #' its row on the `report` sheet (`tflspec_v1/small_table`), written back as
@@ -43,7 +43,7 @@
 #' @param from The study folder (or a folder of the definition files).
 #' @param to The folder to write to (made if missing; `spec/` under it).
 #' @param content_fn A function `(spec, output_id)` returning a list of
-#'   [tfl_item()] for a table (`output_id = NA` for the defaults).  `NULL`:
+#'   [tfl_item()] for a table (a report's `output_id`).  `NULL`:
 #'   the package's own bridge from the sheets to the layers
 #'   (`.plan_content_from_sheets()`) when it is there, else none.
 #' @param overwrite Write over files already in `to`?
@@ -52,10 +52,10 @@
 #'   them; `"items"` its content of function calls, plot by plot
 #'   ([tfl_fig_content_from_design()]: `ggplot`, `geom_line`, ...,
 #'   `tfl_image`), the form the designer is moving to.
-#' @param series The series whose copy in `to` takes the study's defaults
-#'   and whose styles the reports name.  `NULL` (the default): the one
-#'   series `to` has copied; none copied, or several, stop (copy one with
-#'   tflplanner::tfl_copy_templates()).
+#' @param series The series whose styles a report with a blank `template`
+#'   cell names (`<series>/standard_<kind>`); nothing is written into it.
+#'   `NULL` (the default): the one series `to` has copied; none copied, or
+#'   several, stop.
 #' @return Invisibly, a list: `to`, `files` (paths written), `not_converted`
 #'   (a data frame: `output`, `sheet`, `row`, `column`, `reason`, `value`).
 #' @export
@@ -95,9 +95,7 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`
 #'   already in `to`, else the lists the reports refer to named in a warning
 #'   and a note), `study_options` (`tokens`: the company's tokens of
-#'   `spec/options.yml`; a token of the default rows with the same text is
-#'   not written into study.yml `tokens:`; without it, the tokens of the
-#'   `spec/options.yml` already in `to`), `not_converted` ([tfl_sheets_from_yaml()]'s notes
+#'   `spec/options.yml`), `not_converted` ([tfl_sheets_from_yaml()]'s notes
 #'   on what the sheets could not hold: listed in `_not_converted.yml` too,
 #'   with one message saying how many).  What the app holds, or what the
 #'   workbooks read as.
@@ -150,20 +148,19 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     stop("tfl_yaml_from_sheets(): ", to, " is not empty (overwrite = TRUE to write over it).",
          call. = FALSE)
   }
-  # the series whose copy takes the study's defaults, whose styles the
-  # reports name (P10)
+  # the series whose styles the reports name (a name only: nothing is
+  # written into its copy)
   ser <- .conv_series(to, series)
-  # the package's bridge: the defaults' rows alone for output_id = NA, a
-  # report's own rows (own = TRUE) for an id -- a report's file says only
-  # what is its own; a content_fn given is called (spec, output_id)
+  # the package's bridge: a report's own rows (own = TRUE) -- a report's
+  # file says only what is its own; a content_fn given is called
+  # (spec, output_id)
   if (is.null(content_fn)) {
     bridge <- .bridge_fn(".plan_content_from_sheets")
     if (!is.null(bridge)) {
       # (with the ARD definition: the orders the code lists give, which the
       # ARD already has, are not written into the report's file)
       content_fn <- function(sp, id) {
-        if (is.null(id) || is.na(id)) bridge(sp, NA) else
-          bridge(sp, id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
+        bridge(sp, id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
       }
     }
   }
@@ -270,12 +267,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     put("spec/data.yml", data)
   }
 
-  # the report-half sheets by scope: defaults (blank output_id), each report
+  # the report-half sheets by scope: each report's rows.  A row with no
+  # `output_id` is a study-wide look row, which the sheets no longer hold: a
+  # look is edited per series (an old form, stopped)
+  .conv_study_rows_stop(sp, "tfl_yaml_from_sheets()")
   scope <- function(d, id) {
     if (is.null(d) || !nrow(d)) return(d[0, , drop = FALSE])
     oid <- d$output_id
-    if (is.na(id)) d[is.na(oid) | !nzchar(oid), , drop = FALSE]
-    else d[!is.na(oid) & oid == id, , drop = FALSE]
+    d[!is.na(oid) & oid == id, , drop = FALSE]
   }
   # the `@<name>` rows (a page configuration of the sheets) are an old form:
   # a study's other style is a definition of its copied series (Q-C)
@@ -294,55 +293,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                                             "standard`), which a report's `template` cell names ",
                                             "(`%s/<name>`); remove the rows"), ser, ser))
   }
-  # (where the default lines went: the first or last block of `standard`;
-  # a report's rows then override them line by line)
-  dsplit <- list()
-  page_of <- function(id) {
-    pg <- .conv_page(sp, id, scope, note)
-    if (is.na(id)) return(pg)
-    .conv_page_over(pg, dsplit)
-  }
-  # the default page rows as the style's blocks; the split kept
-  split_page <- function(pg) {
-    for (b in .page_bands) {
-      if (!length(pg[[b]]) || !is.list(pg[[b]])) next
-      sb <- .conv_band_split(sp, b, pg[[b]])
-      dsplit[[b]] <<- sb
-      # (the style's lines are its blocks: plain lines are `first`)
-      pg[[b]] <- Filter(length, list(first = pg[[b]][sb$first], last = pg[[b]][sb$last]))
-    }
-    pg
-  }
-
-  # the study's defaults: its copied series' styles (P10).  The default
-  # tables' rows are standard_table's cards; the default page rows
-  # standard's page, complete; their tokens study.yml's
-  if (!is.null(sp)) {
-    if (!is.null(content_fn)) {
-      # (the bridge's scope of the defaults: the rows with no report)
-      items <- tryCatch(.conv_items(content_fn(sp, NA_character_)), error = function(e) e)
-      if (inherits(items, "error")) {
-        note(NA, "table sheets", "(defaults)", NA, paste0("defaults content: not converted -- ", conditionMessage(items)))
-      } else {
-        # every table starts from the ARD made a table's rows (the program's
-        # normalize_ard()): once, for all of them
-        # (unless the defaults say their own, with arguments)
-        has_nz <- any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))
-        items <- c(if (!has_nz) list(tfl_item("normalize_ard", list())), items)
-        files <- c(files, .conv_style_put(to, ser, "standard_table", "content",
-                                          .items_to_list(.conv_card_ids(items))))
-      }
-    } else if (any(vapply(c("tables", "variables", "cells", "layout", "columns", "style", "col_header", "cell_styles"),
-                        function(s) nrow(scope(sp[[s]], NA)) > 0L, NA))) {
-      note(NA, "table sheets", "(defaults)", NA, "content: not converted -- no sheets-to-content bridge given (content_fn)")
-    }
-    pg <- page_of(NA_character_)
-    tk <- .tokens_not_company(pg$tokens, file.path(to, "spec"), sheets$study_options$tokens)
-    if (length(tk)) study$tokens <- tk
-    pg$tokens <- NULL
-    set <- .conv_style_set(split_page(pg), note, "standard")
-    if (length(set)) files <- c(files, .conv_style_put(to, ser, "standard", "page", set$page))
-  }
+  page_of <- function(id) .conv_page(sp, id, scope, note)
   put("study.yml", study)
   defaults <- list()
   # the study's code lists (the study_codelists sheet), each in its order;
@@ -642,50 +593,6 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   page
 }
 
-# Where a band's default lines go in the configuration: a default row is a
-# `last` line when its number is higher than every report row's number seen
-# for the band in the study's sheets, else a `first` line (the sheets print
-# the lines in the order of their numbers)
-.conv_band_split <- function(sp, band, m) {
-  d <- sp[[band]]
-  rep <- numeric()
-  if (!is.null(d) && nrow(d) && !is.null(d$line)) {
-    oid <- d$output_id
-    own <- !is.na(oid) & nzchar(oid) & !startsWith(oid, "@")
-    rep <- suppressWarnings(as.numeric(d$line[own]))
-    # (a report row with a default row's number overrides it: it says nothing
-    # of where the lines go)
-    rep <- rep[!is.na(rep) & !rep %in% suppressWarnings(as.numeric(names(m)))]
-  }
-  if (!length(rep)) return(list(first = names(m), last = character()))
-  num <- suppressWarnings(as.numeric(names(m)))
-  last <- names(m)[!is.na(num) & num > max(rep)]
-  list(first = setdiff(names(m), last), last = last)
-}
-
-# A report's own band lines against the configuration's: a row whose number is
-# a default row's replaces that line (`first: {2: ...}`, `(none)` as !unset);
-# a row with a new number is a body line
-.conv_page_over <- function(page, dsplit) {
-  for (b in names(dsplit)) {
-    m <- page[[b]]
-    if (!length(m) || !is.list(m)) next
-    out <- list()
-    for (ln in names(m)) {
-      blk <- if (ln %in% dsplit[[b]]$first) "first" else if (ln %in% dsplit[[b]]$last) "last"
-      if (is.null(blk)) {
-        out[[ln]] <- m[[ln]]
-      } else {
-        cur <- out[[blk]] %||% list()
-        cur[[ln]] <- m[[ln]]
-        out[[blk]] <- cur
-      }
-    }
-    page[[b]] <- out
-  }
-  page
-}
-
 # A report's `pattern` cell (`p`, `@<name>`): a page configuration of the
 # sheets or a pattern file, an old form (canon 11-12 :380, Q-C), stopped at
 # `where`
@@ -693,80 +600,58 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   .old_form_stop("sheet_pattern", where, was = sprintf("the `pattern` cell %s", sQuote(p, FALSE)))
 }
 
-# The series the sheets' defaults go to (P10): `series`, else the one
+# The series a report with a blank `template` cell names (`<series>/standard_
+# <kind>`): `series` (a name, nothing is written into its copy), else the one
 # series the study `to` has copied (spec/series/<series>/series.yml); none
-# copied, the one named not copied, or several and none named, stop
+# copied and none named, or several copied and none named, stop
 .conv_series <- function(to, series = NULL, fn = "tfl_yaml_from_sheets()") {
-  root <- .study_series_root(to)
-  have <- if (dir.exists(root)) list.dirs(root, full.names = FALSE, recursive = FALSE) else character()
-  have <- sort(have[file.exists(file.path(root, have, "series.yml"))])
-  why <- paste0("the study's defaults go to its copy of the series, whose styles the reports ",
-                "name; copy it into the study with tflplanner::tfl_copy_templates() first")
   if (!is.null(series)) {
     if (!is.character(series) || length(series) != 1L || is.na(series) || !nzchar(series)) {
       stop(fn, ": `series` is one series' name.", call. = FALSE)
     }
-    if (!series %in% have) {
-      stop(sprintf("%s: %s has no copy of the series %s (spec/series/%s/series.yml): %s.",
-                   fn, to, series, series, why), call. = FALSE)
-    }
     return(series)
   }
+  root <- .study_series_root(to)
+  have <- if (dir.exists(root)) list.dirs(root, full.names = FALSE, recursive = FALSE) else character()
+  have <- sort(have[file.exists(file.path(root, have, "series.yml"))])
   if (!length(have)) {
-    stop(sprintf("%s: %s copies no series (spec/series/<series>/): %s.", fn, to, why), call. = FALSE)
+    stop(sprintf(paste0("%s: %s copies no series (spec/series/<series>/): name the series whose styles the ",
+                        "reports name, `series = `, or copy one into the study with ",
+                        "tflplanner::tfl_copy_templates() first."), fn, to), call. = FALSE)
   }
   if (length(have) > 1L) {
-    stop(sprintf(paste0("%s: %s copies %d series (%s): name the series to write the study rows into, ",
+    stop(sprintf(paste0("%s: %s copies %d series (%s): name the series whose styles the reports name, ",
                         "`series = `."),
                  fn, to, length(have), paste(have, collapse = ", ")), call. = FALSE)
   }
   have
 }
 
-# Cards a style holds, each modifier with its `id:` (a report's card of the
-# same id replaces it: R/tpl_chain.R .cards_over()): its function without
-# `plan_`, `_2` ... for a second; a creator takes none
-.conv_card_ids <- function(items) {
-  creators <- .tpl_creators()
-  seen <- character()
-  lapply(items, function(it) {
-    if (it$fn %in% creators || !is.null(it[["id"]])) return(it)
-    base <- sub("^plan_", "", it$fn)
-    k <- sum(seen == base) + 1L
-    seen <<- c(seen, base)
-    it$id <- if (k == 1L) base else paste0(base, "_", k)
-    it
-  })
-}
-
-# Sets the top-level `key` of the study's copy of a style
-# (`<to>/spec/series/<series>/templates/<style>.yml`) to `value`, the rest
-# of the file as it is; the file's path, written.  A style the copy has
-# not got stops: the copy is tflplanner's (tfl_copy_templates())
-.conv_style_put <- function(to, series, style, key, value) {
-  f <- file.path(.study_series_root(to), series, "templates", paste0(style, ".yml"))
-  if (!file.exists(f)) {
-    stop(sprintf(paste0("tfl_yaml_from_sheets(): the study's copy of %s has no %s (%s): the sheets' ",
-                        "default rows go there; copy it first, %s."),
-                 series, style, f, .study_copy_hint(to, paste0(series, "/", style))), call. = FALSE)
+# A row with no `output_id` on the page and table sheets is a study-wide look
+# row, which the sheets no longer hold (the sheets hold reports only): a look
+# is edited per series, in that series' copy.  The report sheet's study row
+# (`file`, `program`) is not a look.  `sp` the table sheets, `where` the caller
+.conv_study_rows_stop <- function(sp, where) {
+  if (is.null(sp)) return(invisible())
+  look <- c(setdiff(names(.ard_spec_schema()), c("codelists", "digits", "report")),
+            .ard_spec_pattern_sheets)
+  has <- function(d, cols = NULL) {
+    if (!is.data.frame(d) || !nrow(d) || is.null(d$output_id)) return(FALSE)
+    r <- d[is.na(d$output_id) | !nzchar(d$output_id), setdiff(names(d), c("output_id", "note")),
+           drop = FALSE]
+    if (!is.null(cols)) r <- r[, intersect(names(r), cols), drop = FALSE]
+    nrow(r) > 0L && any(vapply(r, function(v) any(!is.na(v) & nzchar(trimws(as.character(v)))), NA))
   }
-  lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
-  at <- grep(paste0("^", key, ":"), lines)
-  block <- strsplit(sub("\n$", "", yaml::as.yaml(stats::setNames(list(value), key),
-                                                  indent.mapping.sequence = TRUE,
-                                                  handlers = .yaml_out_handlers())), "\n")[[1L]]
-  if (length(at)) {
-    at <- at[[1L]]
-    top <- which(grepl("^[^[:space:]#]", lines) & seq_along(lines) > at)
-    end <- if (length(top)) top[[1L]] - 1L else length(lines)
-    # (a comment above the next key stays with it)
-    while (end > at && grepl("^(#|[[:space:]]*$)", lines[end])) end <- end - 1L
-    lines <- c(lines[seq_len(at - 1L)], block, if (end < length(lines)) lines[(end + 1L):length(lines)])
-  } else {
-    lines <- c(lines, block)
+  bad <- Filter(function(s) has(sp[[s]]), unique(look))
+  # (the report sheet: its study row's `file` and `program` are the study's settings)
+  if (is.data.frame(sp$report) &&
+      has(sp$report, setdiff(names(sp$report), c("file", "program")))) bad <- c(bad, "report")
+  if (length(bad)) {
+    .old_form_stop("sheet_study_rows", where,
+                   was = sprintf("a row with no `output_id` on the sheets %s (a study-wide look row)",
+                                 paste(sQuote(bad, FALSE), collapse = ", ")))
   }
-  writeLines(enc2utf8(lines), f, useBytes = TRUE)
-  f
+  invisible()
 }
 
 # The patterns of the sheets (the `@<name>` rows) that are page configurations:
@@ -793,17 +678,6 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 
 # A YAML map with nothing in it, `{}`
 .conv_empty_map <- stats::setNames(list(), character())
-
-# A page's rows as a page configuration (a style set): the keys a
-# configuration holds; the others (a report's own, `generate_rtfreport`) are
-# said, not kept
-.conv_style_set <- function(pg, note, name) {
-  keep <- pg[intersect(names(pg), .page_config_keys)]
-  for (k in setdiff(names(pg), .page_config_keys)) {
-    note(NA, "page", name, NA, sprintf("page.%s is not kept in a page configuration", k))
-  }
-  if (length(keep)) list(page = .calls_out(keep)) else list()
-}
 
 # The page and report sheets' columns as the rtfreporter functions' arguments
 # they are (design: page: by function; S1's table, 2026-10-15): a column ->

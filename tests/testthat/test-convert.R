@@ -9,10 +9,10 @@ conv_study <- function(dir) {
   write_study_yml(dir, c("study_id: CV-1", "title: A study", "phase: '2'", "created: '2026-10-14'",
                "tflplanner: 0.0.2.9222"))
   tb <- list(
-    tables = data.frame(output_id = c(NA, "T-1"), cols = c(NA, "ARM"), rows = c(NA, "group = variable"),
+    tables = data.frame(output_id = "T-1", cols = "ARM", rows = "group = variable",
                         stringsAsFactors = FALSE),
-    cells = data.frame(output_id = c(NA, "T-1"), variable = c(NA, "continuous"), row = c(NA, "n"),
-                       template = c("{n:.0f} ({p:.1f%})", "{N}"), stringsAsFactors = FALSE),
+    cells = data.frame(output_id = "T-1", variable = "continuous", row = "n",
+                       template = "{N}", stringsAsFactors = FALSE),
     codelists = data.frame(output_id = c("T-1", "T-1", "T-1"), variable = c("SEX", "ARM", "ARM"),
                            value = c("F", "A", "B"), label = c("Female", "Arm A", "Arm B"),
                            order = c("1", "1", "2"), stringsAsFactors = FALSE))
@@ -21,12 +21,12 @@ conv_study <- function(dir) {
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
                         file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/small_table", NA),
                         stringsAsFactors = FALSE),
-    header = data.frame(output_id = c(NA, NA, "T-1"), line = c("1", "2", "2"),
-                        left = c("Acme", "Protocol: {STUDY_ID}", "(none)"), right = c("DRAFT", NA, NA),
+    header = data.frame(output_id = c("T-1", "T-1"), line = c("1", "2"),
+                        left = c("Acme", "Protocol: {STUDY_ID}"), right = c("DRAFT", NA),
                         stringsAsFactors = FALSE),
-    footer = data.frame(output_id = c(NA, "T-1"), line = c("99", "1"),
+    footer = data.frame(output_id = c("T-1", "T-1"), line = c("99", "1"),
                         left = c("{PROGRAM}", "SD = Standard Deviation."), stringsAsFactors = FALSE),
-    tokens = data.frame(output_id = c(NA, "T-1"), name = c("COMPANY", "OUTPUT_TITLE"),
+    tokens = data.frame(output_id = c("T-1", "T-1"), name = c("COMPANY", "OUTPUT_TITLE"),
                         value = c("Acme", "Demographics"), stringsAsFactors = FALSE))
   wb <- openxlsx::createWorkbook()
   for (s in names(rp)) { openxlsx::addWorksheet(wb, s); openxlsx::writeData(wb, s, rp[[s]], keepNA = FALSE) }
@@ -72,10 +72,8 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   copy_series_templates(to, series = "tflspec_v1")
   r <- tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
   rel <- sub(paste0("^", normalizePath(to, "/"), "/"), "", normalizePath(r$files, "/"))
-  # (the default rows: the copied series' standard page and standard_table cards)
+  # (the sheets hold reports only: nothing is written into the copied series)
   expect_setequal(rel, c("study.yml", "spec/data.yml", "spec/defaults.yml",
-                         "spec/series/tflspec_v1/templates/standard.yml",
-                         "spec/series/tflspec_v1/templates/standard_table.yml",
                          "spec/outputs/T-1.yml", "spec/outputs/L-1.yml",
                          "spec/outputs/F-1.yml", "spec/toc.yml", "spec/_not_converted.yml"))
   # study.yml: the meta without the stamps, the keys, the setup as !r
@@ -96,12 +94,7 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(dt$populations[[1L]]$label, "Safety Analysis Set")
   # the study spec reads what was written
   s <- tfl_read_study_spec(to)
-  # the default rows are the study's page, the style `standard` of its copied
-  # series (plan 23 P10); the tokens study.yml's
-  pg <- tflspec:::.study_default_page(s)
-  expect_identical(pg$header$first[[1L]]$left, "Acme")
-  expect_identical(pg$footer$last[[1L]]$left, "{PROGRAM}")
-  expect_identical(s$study$tokens$COMPANY, "Acme")
+  expect_null(s$study$tokens)
   expect_null(s$study$settings$style)
   expect_identical(s$codelists, list())        # a code list is a report's, or a layer's
   expect_length(s$patterns, 0L)
@@ -132,15 +125,13 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   # the content through the package's bridge from the sheets
   expect_true(length(t1$content) > 0L)
   expect_identical(t1$content[[1L]]$fn, "table_plan")
-  # the report's header line 2 is (none): the configuration's line 2 unset, resolved to nothing
-  expect_s3_class(t1$page$header$first[["2"]], "tfl_unset")
-  r1 <- tfl_resolve_output(t1, s)
-  # (a report row with a default row's number overrides that line, (none) drops it;
-  # the default row 99 is higher than the reports' rows: a `last` line)
-  expect_identical(names(r1$page$header), "1")
-  expect_identical(r1$page$footer[["1"]]$left, "SD = Standard Deviation.")
-  expect_identical(r1$page$footer[["2"]]$left, "{PROGRAM}")
-  expect_identical(r1$tokens$OUTPUT_TITLE, "Demographics")
+  # the report's own lines and tokens
+  expect_identical(t1$page$header[["1"]]$left, "Acme")
+  expect_identical(t1$page$header[["2"]]$left, "Protocol: {STUDY_ID}")
+  expect_identical(t1$page$footer[["1"]]$left, "SD = Standard Deviation.")
+  expect_identical(t1$page$footer[["99"]]$left, "{PROGRAM}")
+  expect_identical(t1$tokens$OUTPUT_TITLE, "Demographics")
+  expect_identical(tfl_resolve_output(t1, s)$tokens$OUTPUT_TITLE, "Demographics")
   # the listing: its data, its columns as items, its spec and pages
   l1 <- outs[["L-1"]]
   expect_identical(l1$kind, "listing")
@@ -259,14 +250,14 @@ test_that("a figure with no design gets nothing of a table's", {
   expect_null(tfl_sheets_from_yaml(to)$figures[["F-1"]]$template)
 })
 
-test_that("a table of label NA, rows by name over a default template, row groups: YAML code = the sheets'", {
+test_that("a table of label NA, rows by name, row groups: YAML code = the sheets'", {
   # (a study converted from the workbooks: a label NA, rows by name)
   tb <- list(
     tables = data.frame(output_id = "T-9", cols = "TRT01A", rows = "group = variable", label = "NA",
                         sort = "group | .label", stringsAsFactors = FALSE),
-    cells = data.frame(output_id = c(NA, "T-9", "T-9"), variable = NA_character_,
-                       row = c(NA, "n", "ci"),
-                       template = c("{n} ({p:.1f%})", "{n}", "{estimate:.1f} ({conf.low:.1f}, {conf.high:.1f})"),
+    cells = data.frame(output_id = c("T-9", "T-9"), variable = NA_character_,
+                       row = c("n", "ci"),
+                       template = c("{n}", "{estimate:.1f} ({conf.low:.1f}, {conf.high:.1f})"),
                        stringsAsFactors = FALSE),
     layout = data.frame(output_id = "T-9", group_col = "variable", group_mode = "row",
                         group_collapse = "TRUE", blank_where = "groups", blank_first = "FALSE",
@@ -370,7 +361,7 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  tflspec:::.conv_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o8 <- tfl_read_outputs(to)[["T-8"]]
   o <- tfl_resolve_output(o8, st)
@@ -406,7 +397,7 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  tflspec:::.conv_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o <- tfl_read_outputs(to)[["T-7"]]
   # the YAML holds the text itself
@@ -422,4 +413,103 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   ry <- sub("STUDY_ID = \"U-1\", ", "", ry, fixed = TRUE)
   expect_true(any(grepl("  Indented", rs, fixed = TRUE)))
   expect_identical(ry, rs)
+})
+
+# the sheets hold reports only (#1078): the study's look is edited per series
+conv_series_files <- function(to) {
+  f <- list.files(tflspec:::.study_series_root(to), recursive = TRUE, full.names = TRUE)
+  unname(tools::md5sum(f))
+}
+conv_sheets <- function(from) {
+  books <- file.path(from, "spec", c("table_spec.xlsx", "report_spec.xlsx"))
+  list(table = tfl_read_table_spec(books),
+       planner = tflspec:::.conv_read_planner_sheet(books),
+       ard = tflspec:::.conv_read_ard(file.path(from, "spec", "ard_definition.json")),
+       listing = tflspec:::.conv_read_lf(file.path(from, "spec", "listing_figure_spec.xlsx")),
+       figures = list(`F-1` = yaml::read_yaml(file.path(from, "spec", "figures", "F-1.yml"))),
+       study = yaml::read_yaml(file.path(from, "study.yml")))
+}
+
+test_that("a convert writes into no series copy", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  before <- conv_series_files(to)
+  expect_true(length(before) > 0L)
+  r <- tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
+  expect_identical(conv_series_files(to), before)
+  expect_false(any(grepl("/spec/series/", normalizePath(r$files, "/"), fixed = TRUE)))
+  sh <- conv_sheets(from)
+  tfl_yaml_from_sheets(sh, to, overwrite = TRUE)
+  expect_identical(conv_series_files(to), before)
+  # (a study of two copies and no name: stop; named, it is a name only)
+  root <- tflspec:::.study_series_root(to)
+  file.copy(file.path(root, "tflspec_v1"), file.path(root, "tflspec_v2"), recursive = TRUE)
+  expect_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE), "copies 2 series")
+  expect_no_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE, series = "tflspec_v1"))
+})
+
+test_that("a row with no output_id on a page or table sheet stops as an old form", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  before <- conv_series_files(to)
+  msg <- "a series edit: change spec/series/<series>/templates/standard\\*[.]yml"
+  for (sh in c("header", "footer", "tokens", "cells", "tables")) {
+    s <- conv_sheets(from)
+    d <- s$table[[sh]]
+    d[nrow(d) + 1L, ] <- NA
+    if (sh == "header") { d$line[nrow(d)] <- "1"; d$left[nrow(d)] <- "Acme" }
+    if (sh == "footer") { d$line[nrow(d)] <- "1"; d$left[nrow(d)] <- "x" }
+    if (sh == "tokens") { d$name[nrow(d)] <- "A"; d$value[nrow(d)] <- "b" }
+    if (sh == "cells") d$template[nrow(d)] <- "{n}"
+    if (sh == "tables") d$cols[nrow(d)] <- "TRT"
+    s$table[[sh]] <- d
+    err <- tryCatch(tfl_yaml_from_sheets(s, to, overwrite = TRUE), error = identity)
+    expect_s3_class(err, "tflspec_old_form")
+    expect_match(conditionMessage(err), msg, info = sh)
+    expect_match(conditionMessage(err), sh, fixed = TRUE, info = sh)
+  }
+  expect_identical(conv_series_files(to), before)
+  # (the report sheet's study row, file and program, is not a look)
+  expect_no_error(tfl_yaml_from_sheets(conv_sheets(from), to, overwrite = TRUE))
+  # the workbook import stops the same
+  d <- to
+  tfl_yaml_from_sheets(conv_sheets(from), d, overwrite = TRUE)
+  x <- file.path(withr::local_tempdir(), "spec.xlsx")
+  tfl_write_spec_xlsx(d, x)
+  wb <- openxlsx::loadWorkbook(x)
+  hd <- openxlsx::read.xlsx(wb, "header", colNames = TRUE)
+  hd[nrow(hd) + 1L, "line"] <- 1
+  hd[nrow(hd), "output_id"] <- NA
+  openxlsx::writeData(wb, "header", hd, keepNA = FALSE)
+  openxlsx::saveWorkbook(wb, x, overwrite = TRUE)
+  expect_error(tfl_import_spec_xlsx(d, x), "series edit", class = "tflspec_old_form")
+})
+
+test_that("the sheets from the YAML and the workbook carry no study-wide rows", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
+  back <- tfl_sheets_from_yaml(to)
+  look <- c("tables", "variables", "cells", "layout", "columns", "style", "cell_styles", "col_header",
+            "page", "header", "footer", "titles", "footnotes", "tokens")
+  for (s in look) {
+    d <- back$table[[s]]
+    expect_false(any(is.na(d$output_id) | !nzchar(d$output_id)), info = s)
+  }
+  # (the report sheet's study row holds file and program only)
+  r <- back$table$report
+  study_row <- r[is.na(r$output_id), , drop = FALSE]
+  expect_identical(names(Filter(function(v) any(!is.na(v)), as.list(study_row))), "file")
+  x <- file.path(withr::local_tempdir(), "spec.xlsx")
+  w <- tfl_write_spec_xlsx(to, x)
+  for (s in intersect(c("header", "footer", "titles", "footnotes", "tokens", "page", "report"), w$sheets)) {
+    d <- openxlsx::read.xlsx(x, s)
+    expect_false(any(is.na(d$output_id)), info = s)
+  }
 })
