@@ -533,7 +533,10 @@
     p <- .ai_problem(p, k, "is a design's part: with a template it is not read (the template makes it)",
                      "warning")
   }
-  list(design = structure(list(template = x$template, data = data, layers = layers, plot = plot),
+  # (its template as a report holds it, {name, args}: the answer writes the
+  # arguments beside `name:`, as a report file does, .tpl_spec_in())
+  list(design = structure(list(template = .tpl_spec_in(x$template, "tfl_ai_parse()"), data = data,
+                                layers = layers, plot = plot),
                          class = "tfl_ai_tpl_figure"),
        problems = p)
 }
