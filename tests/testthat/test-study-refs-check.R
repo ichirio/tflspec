@@ -123,9 +123,10 @@ test_that("a template's default reference is pruned and not reported; the report
   o <- tfl_read_outputs(d)[["T-DM"]]
   r <- tfl_study_refs(o)
   expect_identical(r$part, "template")
-  expect_identical(r$item, "content / value_labels / RACE")
+  # (the keys as the file writes them: the argument beside `name:`)
+  expect_identical(r$item, "value_labels / RACE")
   rr <- srf_refs(tfl_check_spec(d, output_id = "T-DM", adam = FALSE))
-  expect_identical(rr$item, "template: content / value_labels / RACE")
+  expect_identical(rr$item, "template: value_labels / RACE")
 })
 
 test_that("the check of the reports in memory gives the rows tfl_check_spec() gives on the folder", {
