@@ -463,12 +463,12 @@ test_that("a page a parameter: the parameter's name in the titles, once a page",
 pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 # a report on the study's copy of the series, resolved, run on the ARD the
 # program makes; `extends = "none"`: a study whose copy has no cards (the
-# package's series: its standard_table writes none)
+# package's series with its standard_table's look taken away)
 pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
   a <- utils::modifyList(pc_args, args)
   o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), content = content,
                   template = if (template) c(list(name = "param_change"), a))
-  ro <- tfl_resolve_output(o, if (identical(extends, "none")) series_study() else pch_study())
+  ro <- tfl_resolve_output(o, if (identical(extends, "none")) series_study(cards = FALSE) else pch_study())
   ard <- pc_ard(tfl_template_expand("param_change", a))
   p <- suppressMessages(tfl_content_run(ro, ard))
   f <- tempfile(fileext = ".rtf")
@@ -571,8 +571,14 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   # no plan_stub below (a study whose copy writes no cards): as written
   rn <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
-                           series_study())
+                           series_study(cards = FALSE))
   expect_identical(st(rn)[[1L]]$args, list(indent = 2L))
+  # the package's series as it is: its standard_table's stub, the report's
+  # indent on top
+  rs <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+                                      content = list(tfl_item("plan_stub", list(indent = 2L)))),
+                           series_study())
+  expect_identical(st(rs)[[1L]]$args, list(name = "row_label", heading = "", before = TRUE, indent = 2L))
   # a report with no plan_stub: the layers' item, as before
   r0 <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_paginate_rows", list(max_rows = 9L)))),

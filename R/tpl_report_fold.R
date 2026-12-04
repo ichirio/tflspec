@@ -108,6 +108,11 @@
   out <- if (registry) .report_fold_registry(inner, study, provenance) else
     .report_fold_series_tpl(inner, study)
   from <- attr(out, "from")
+  # (a series template's report: where each item comes from, and with
+  # `provenance` each argument, as a registry template's report says them)
+  if (!registry && !objects && (out$kind %||% "table") %in% c("table", "listing")) {
+    out$content <- .series_provenance(out$content, output, study, ts$name, provenance)
+  }
   if (objects) {
     chain <- if (inherits(out$content, "tfl_r")) list() else out$content %||% list()
     placed <- .placed_objects(output)
@@ -122,6 +127,10 @@
   # (an `!unset` argument left after the fold had nothing under it: the
   # argument is left out, as the content merge does, .drop_unset_items())
   out$content <- .cards_apply(out$content, out$kind, .drop_unset_items)
+  # (a table's making cards: normalize_ard() before table_plan(), its own
+  # when no layer writes one -- canon 12-01, one per report, always first)
+  out$content <- .cards_apply(out$content, out$kind,
+                              .making_cards_first)
   # (a table's or a listing's verbs by rank; a figure's layers stay in their
   # order, which draws them)
   if ((out$kind %||% "table") %in% c("table", "listing")) {
@@ -152,6 +161,45 @@
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out
+}
+
+# A table's making cards (canon 12-01: fixed per kind, one per report,
+# always first): a content that makes a table (table_plan()) and has no
+# normalize_ard() takes one with its defaults, first -- whatever layer
+# writes the table, no study needs to write it.  Its provenance is the
+# defaults' (the same whichever chain the report folds on)
+.making_cards_first <- function(items) {
+  if (inherits(items, "tfl_r") || !length(items)) return(items)
+  fns <- vapply(items, function(it) it$fn %||% "", "")
+  if (!"table_plan" %in% fns || "normalize_ard" %in% fns) return(items)
+  c(list(tfl_item("normalize_ard", list(), from = "defaults")), items)
+}
+
+# A series template's report folded: each item's `from` -- a verb the
+# report writes is its own; else the chain's nearest card of that verb,
+# "defaults" for its kind's standard_<kind>, "style:<name>" for another
+# definition (.series_style_below()) -- and, with `provenance`, each
+# argument's (`arg_from`) and the item below, as a registry template's
+# report has them (.content_provenance()).  A chain that cannot be read
+# without the report's arguments says none.
+.series_provenance <- function(items, output, study, name, provenance = FALSE) {
+  if (inherits(items, "tfl_r") || !length(items)) return(items)
+  sb <- tryCatch(.series_style_below(study, name, output$kind %||% "table", output$id),
+                 error = function(e) NULL)
+  if (is.null(sb)) return(items)
+  own <- if (inherits(output$content, "tfl_r")) list() else output$content %||% list()
+  own <- Filter(function(it) inherits(it, "tfl_item"), own)
+  chain <- sb$content
+  own_fns <- vapply(own, function(it) as.character(it$fn), "")
+  for (i in seq_along(items)) {
+    fn <- items[[i]]$fn
+    if (!is.character(fn) || fn %in% own_fns) next
+    hit <- Filter(function(it) identical(it$fn, fn), chain)
+    if (length(hit)) items[[i]]$from <- hit[[length(hit)]]$from
+  }
+  if (!isTRUE(provenance)) return(items)
+  below <- .plan_merge_repeats(chain, output$id, quiet = TRUE)
+  .content_provenance(items, own, list(list(content = chain)), below)
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses

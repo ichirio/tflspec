@@ -86,9 +86,11 @@ test_that("a code SPEC report on its kind's style takes the style's page, its ow
   from <- attr(r, "from")$page
   expect_identical(from[["header.first"]], "standard")
   expect_identical(from[["titles.1"]], "report")
-  # (the report's own cards, its analysis rows and data rows as it wrote them)
+  # (the report's own cards, its analysis rows and data rows as it wrote them;
+  # the table's making card normalize_ard() first, written by no layer)
   fns <- vapply(r$content, `[[`, "", "fn")
-  expect_identical(fns[[1L]], "table_plan")
+  expect_identical(fns[1:2], c("normalize_ard", "table_plan"))
+  expect_identical(r$content[[1L]]$from, "defaults")
   expect_identical(vapply(r$ard$analyses, function(a) a$id, ""), c("BIGN", "CONT", "CAT"))
   expect_identical(r$ard$analysis_data[[1L]]$id, "adsl_sub")
   expect_identical(r$common$population, "SAF")

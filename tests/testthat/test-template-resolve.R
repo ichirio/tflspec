@@ -282,9 +282,10 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$name <- "tflspec_v1/tflspec_summary"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
-  # none given: no step (the content as it was before the params)
+  # none given: no step (the content as it was before the params; the
+  # series' look, standard_table's stub and blanks, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
-  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_paginate_rows"))
+  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_paginate_rows"))
   for (p in c("nest", "value_labels", "col_header")) {
     expect_null(attr(b, "args")[[p]], info = p)
   }
@@ -292,7 +293,10 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$nest <- list(ETHNIC = list(RACE = "ASIAN"))
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
-  expect_identical(fns(n), c("table_plan", "plan_nest", "plan_cells", "plan_paginate_rows"))
+  # (the series' look first, as standard_table writes it; the template's
+  # optional step after it)
+  expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_nest",
+                            "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
@@ -301,7 +305,8 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$col_header <- ln
   h <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(h, "plan_col_header"), list(header = ln))
-  expect_identical(fns(h), c("table_plan", "plan_cells", "plan_col_header", "plan_paginate_rows"))
+  expect_identical(fns(h), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_col_header",
+                            "plan_paginate_rows"))
 })
 
 test_that("tflspec_summary: labels and value_labels are one plan_labels, every heading under variable", {
