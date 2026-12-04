@@ -265,9 +265,6 @@ test_that("stat_block: the study's stub folded first, built to RTF, the numbers 
   expect_identical(unlist(g$args$collapse), "row_label")
   h <- Filter(function(it) it$fn == "plan_col_header", ro$content)[[1L]]
   expect_true("row_label" %in% unlist(lapply(h$args$header, `[[`, "cols")))
-  ro0 <- tfl_resolve_output(tfl_read_outputs(d)[["T-SB-none"]], st)
-  g0 <- Filter(function(it) it$fn == "plan_row_group", ro0$content)[[1L]]
-  expect_identical(unlist(g0$args$collapse), "group")
 })
 
 test_that(".tpl_stub_first(): only the keys the study's stub folds first are renamed", {

@@ -119,6 +119,9 @@
       card
     })
   }
+  # (an `!unset` argument left after the fold had nothing under it: the
+  # argument is left out, as the content merge does, .drop_unset_items())
+  out$content <- .cards_apply(out$content, out$kind, .drop_unset_items)
   # (a table's or a listing's verbs by rank; a figure's layers stay in their
   # order, which draws them)
   if ((out$kind %||% "table") %in% c("table", "listing")) {
