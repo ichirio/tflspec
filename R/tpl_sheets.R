@@ -22,8 +22,8 @@
 #' the report's YAML file.
 #'
 #' @param path The workbook.
-#' @return A list of reports, by id: each `id`, `kind`, `label`,
-#'   `extends` and `template` (`name`, `args`), as a report file
+#' @return A list of reports, by id: each `id`, `kind`, `label` and
+#'   `template` (`name`, `args`), as a report file
 #'   ([tfl_write_template_yaml()]) holds it.  The `population` column is
 #'   the argument of the template's set parameter (the one that fills its
 #'   subjects row's set; [tfl_report_set()]).
