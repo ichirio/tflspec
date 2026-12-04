@@ -519,6 +519,14 @@
   for (i in seq_along(outs)) {
     at <- sprintf("outputs[%d] %s", i, names(outs)[i])
     o <- outs[[i]]
+    # a report of another kind (a figure): its kind is the problem, said
+    # first -- not its template, checked against the tables' and listings'
+    if (!is.null(o[["kind"]]) && !o[["kind"]] %in% c("table", "listing")) {
+      bad <- c(bad, names(outs)[i])
+      p <- .ai_problem(p, paste(at, "kind"), sprintf("%s is %s; this task writes tables and listings",
+                                                    names(outs)[i], .ai_scalar_text(o[["kind"]]) %||% ""))
+      next
+    }
     # a template: its name and arguments; then what it stands for (its
     # items, the report's own after them) checked as a code SPEC
     tp <- .ai_answer_template(o)
