@@ -10,6 +10,8 @@ tn_resolve <- function(defaults = character(), report = character(), env = paren
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "outputs"))
   copy_series_templates(d, series = "tflspec_v1")
+  # (the copy's own look taken away: the layer below is `defaults` alone)
+  clear_series_cards(d)
   set_series_cards(d, c("    - plan_stub: {name: row_label}", if (length(defaults)) paste0("  ", defaults)))
   writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:", "  - table_plan: {cols: ARM}", report),
              file.path(d, "outputs", "T-1.yml"))
