@@ -16,7 +16,10 @@ test_series_styles <- function() {
                      "small_table", "small_listing"), ".yml"))
 }
 
-local_test_series <- function(env = parent.frame()) {
+# `with`: tflspec_v1 layouts the test series holds too (km_simple ...), for
+# a study that names them beside the test templates: a study copies one
+# series (canon 12-01 :469)
+local_test_series <- function(env = parent.frame(), with = character()) {
   root <- withr::local_tempdir("series", .local_envir = env)
   d <- file.path(root, "tflspec_test")
   dir.create(file.path(d, "templates"), recursive = TRUE)
@@ -30,6 +33,11 @@ local_test_series <- function(env = parent.frame()) {
   # (the styles they extend: the package's, as a series holds its own)
   ok <- file.copy(test_series_styles(), file.path(d, "templates"))
   stopifnot(length(ok) == 6L, all(ok))
+  if (length(with)) {
+    ok <- file.copy(file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
+                              paste0(with, ".yml")), file.path(d, "templates"))
+    stopifnot(all(ok))
+  }
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"), .local_envir = env)
   invisible(root)
 }

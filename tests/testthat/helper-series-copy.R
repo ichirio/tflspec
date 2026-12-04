@@ -108,8 +108,9 @@ set_series_values <- function(study_dir, series, values) {
 
 # The study's default cards, as the copied series carries them (plan 23 P4):
 # `lines` are what spec/defaults.yml `content: defaults:` held (the item lines
-# `    - plan_x: {...}`), appended to the copy's `<template>.yml` `content:` with
-# an `id:` each (the verb's name, numbered when it comes twice).
+# `- plan_x: {...}`, at any indent), appended to the copy's `<template>.yml`
+# `content:` with an `id:` each (the verb's name, numbered when it comes
+# twice) but a creator's (normalize_ard, table_plan ...: a creator takes none).
 set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template = "standard_table") {
   f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
   stopifnot(file.exists(f))
@@ -125,7 +126,9 @@ set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template =
     fn <- regmatches(it[1L], regexpr("[A-Za-z_.]+(?=:)", it[1L], perl = TRUE))
     id <- if (fn %in% seen) paste0(fn, length(seen[seen == fn]) + 1L) else fn
     seen <<- c(seen, fn)
-    c(substring(it, 3L), paste0("    id: ", id))
+    # (the card at the file's indent, its `id:` beside its verb)
+    c(paste0("  ", substring(it, ind + 1L)),
+      if (!fn %in% tflspec:::.tpl_creators()) paste0("    id: ", id))
   }))
   y <- readLines(f, warn = FALSE, encoding = "UTF-8")
   if (!any(grepl("^content:", y))) y <- c(y, "content:")
