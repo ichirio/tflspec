@@ -22,6 +22,8 @@ sr_dir <- function(dflt = character(), study = character(), opts = character()) 
   dir.create(file.path(d, "outputs"), recursive = TRUE)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(file.path(src, "outputs", "T-14-1-1.yml"), file.path(d, "outputs"))
+  # (its copy of the series, as the spec-yaml study has it)
+  file.copy(file.path(src, "series"), d, recursive = TRUE)
   writeLines(c(dflt, readLines(file.path(src, "defaults.yml"))), file.path(d, "defaults.yml"))
   writeLines(c(readLines(file.path(src, "study.yml")), study), file.path(d, "study.yml"))
   if (length(opts)) writeLines(opts, file.path(d, "options.yml"))
@@ -133,24 +135,6 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
                fixed = TRUE)
   expect_match(conditionMessage(e), "the study's rounding is spec/options.yml `rounding: r`", fixed = TRUE)
   expect_match(conditionMessage(e), "\n      rounding: r", fixed = TRUE)
-  # a plan_digits(rounding = ) card in defaults.yml's content step
-  d2 <- sr_dir()
-  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  writeLines(c("content:", "  defaults:", "    - plan_digits: {rounding: sas}"), file.path(d2, "defaults.yml"))
-  copy_series_templates(d2, series = "tflspec_v1")
-  e <- tryCatch(tfl_read_study_spec(d2), error = function(e) e)
-  expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "spec/defaults.yml `content: defaults:`", fixed = TRUE)
-  expect_match(conditionMessage(e), "spec/options.yml `rounding: sas`", fixed = TRUE)
-  # ... and in a set of the content step
-  d3 <- sr_dir()
-  on.exit(unlink(d3, recursive = TRUE), add = TRUE)
-  writeLines(c("content:", "  styles:", "    house:", "      - plan_digits: {rounding: r, AGE: 1}"),
-             file.path(d3, "defaults.yml"))
-  copy_series_templates(d3, series = "tflspec_v1")
-  e <- tryCatch(tfl_read_study_spec(d3), error = function(e) e)
-  expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "`content: styles: house:`", fixed = TRUE)
   # cards' option, by cards' names: the options.yml that says the same, `rounding: r`
   for (v in list(c("round-to-even", "r"), c("round-half-up", "sas"))) {
     # (in defaults.yml, the whole `options:` is an old form that names it; in options.yml

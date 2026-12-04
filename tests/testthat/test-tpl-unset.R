@@ -78,13 +78,12 @@ test_that("a required parameter left `!unset` is still needed", {
                "needs 'population'")
 })
 
-test_that("a SPEC's `!unset` (flat args:, analysis:, content:) reaches the body as absent", {
+test_that("a SPEC's `!unset` (a flat argument) reaches the body as absent", {
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   s <- us_study()
-  for (template in list(list(name = "us_t", mr = tfl_unset()),
-                        list(name = "us_t", analysis = list(mr = tfl_unset())),
-                        list(name = "us_t", content = list(mr = tfl_unset())))) {
+  # (the arguments are flat under `template:`: the step sections are an old form)
+  for (template in list(list(name = "us_t", mr = tfl_unset()))) {
     o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = template)
     r <- tfl_resolve_output(o, s)
     expect_s3_class(attr(r, "template")$args$mr, "tfl_unset")
@@ -143,8 +142,8 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
-  yml <- file.path(d, "spec", "outputs")
-  dir.create(yml, recursive = TRUE, showWarnings = FALSE)
+  # (the spec-yaml study's layout: its reports beside defaults.yml)
+  yml <- file.path(d, "outputs")
   tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"),
     template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
                                                   sd_missing = tfl_unset())),

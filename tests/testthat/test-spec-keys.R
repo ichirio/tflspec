@@ -7,18 +7,18 @@ keys_err <- function(expr) tryCatch(expr, tflspec_spec_keys = function(e) e)
 test_that("one list: study.yml, its settings, ai and keys, a report and its ai", {
   k <- tflspec:::.spec_keys_all()
   expect_setequal(unique(k$part), c("study", "settings", "ai", "keys", "report", "report_ai",
-                                    "defaults", "defaults_step", "defaults_page", "defaults_set", "options",
-                                    "template"))
+                                    "defaults", "options", "template"))
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
   expect_setequal(k$key[k$part == "ai"], c("run", "review", "language", "requests_per_chat", "carry",
                                            "max_rounds", "shell_footnotes", "shell_code"))
   expect_identical(k$key[k$part == "keys"], c("id", "source", "study_id"))
   expect_false(any(c("series", "rounding", "shell_code", "layers") %in% k$key[k$part %in% c("study", "settings", "report")]))
-  # (the report's in the writer's order: codelists before data, last_step last)
+  # (the report's in the writer's order: codelists before data; last_step an
+  # old form, a report is made to its last step)
   r <- k$key[k$part == "report"]
   expect_lt(match("codelists", r), match("data", r))
   expect_lt(match("template", r), match("data", r))
-  expect_identical(r[length(r)], "last_step")
+  expect_false("last_step" %in% r)
   expect_identical(tflspec:::.output_keys$key, r)
   # (the old keys each have their old form)
   expect_true(all(tflspec:::.spec_keys_old$form %in% tflspec:::.old_forms()$id))
@@ -117,70 +117,24 @@ test_that("spec/defaults.yml ai: is an old form: the AI kit's settings are study
   expect_true("defaults.yml: ai" %in% r$item[r$part == "file"])
 })
 
-test_that("spec/defaults.yml: the whole study's keys, the page sets, then a block a step; every key it does not take in one stop", {
+test_that("spec/defaults.yml: the whole study's keys; every key it does not take in one stop", {
   d <- withr::local_tempdir()
   write_study_yml(d, "study_id: S-1")
   dir.create(file.path(d, "spec"))
   f <- file.path(d, "spec", "defaults.yml")
   k <- tflspec:::.spec_keys_all()
-  expect_identical(k$key[k$part == "defaults"],
-                   c("codelists", "adam_meta", "figure_style", "ard_statistics",
-                     "styles", "data", "content", "page"))
-  expect_identical(k$key[k$part == "defaults_step"], c("defaults", "styles"))
-  expect_identical(k$key[k$part == "defaults_page"], "defaults")
-  expect_identical(k$key[k$part == "defaults_set"], "page")
-  # the current form reads: the page sets complete, the data and content
-  # steps' defaults and sets, the study's page over every set
-  writeLines(c("styles:",
-               "  compact:",
-               "    page:",
-               "      rtf_style: {font_size_half_points: 14}",
-               "      header:", "        first:", "          '1': {left: SET, right: R}",
-               "data:", "  defaults: {}",
-               "content:", "  defaults:", "    - plan_blanks: {where: between_groups}",
-               "  styles:", "    compact:", "      - plan_paginate_rows: {max_rows: 30}",
-               "page:", "  defaults:", "    header:", "      first:", "        '1': {left: ACME}"), f)
-  s <- tfl_read_study_spec(d)
-  expect_identical(s$defaults$content[[1L]]$fn, "plan_blanks")
-  expect_identical(s$defaults$page$header$first[["1"]]$left, "ACME")
-  expect_identical(s$styles$compact$content[[1L]]$fn, "plan_paginate_rows")
-  expect_setequal(names(s$styles$compact$page), c("rtf_style", "header"))
-  # (a set as a report takes it: the set's page with the study's over it,
-  # a line by its cells)
-  set <- tflspec:::.tpl_style_set("compact", s)
-  expect_identical(set$page$header$first[["1"]], list(left = "ACME", right = "R"))
-  expect_identical(set$page$rtf_style$font_size_half_points, 14L)
-  # (and a series' style: its complete page, the study's over it)
-  std <- tflspec:::.tpl_style_set("standard", s)$page
-  expect_identical(std$header$first[["1"]]$left, "ACME")
-  expect_identical(std$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
-  # every key it does not take at once: the top, a step's block, a page
-  # set's, a typo's near name
-  writeLines(c("codelist: {}", "styles:", "  compact:", "    paeg: {}", "content:", "  default: []",
-               "  styles: {}", "page:", "  defaults: {}", "  defualts: {}", "mystery: 1"), f)
+  # (what every report starts from, its page and cards, is the study's copy
+  # of the series, canon 12-01 :515: defaults.yml keeps the whole study's things)
+  expect_identical(k$key[k$part == "defaults"], c("codelists", "adam_meta", "figure_style", "ard_statistics"))
+  writeLines(c("codelists:", "  SEX: [{value: F, label: Female}]"), f)
+  expect_identical(tfl_read_study_spec(d)$codelists$SEX[[1L]]$label, "Female")
+  # every key it does not take at once: a typo's near name, an unknown key
+  writeLines(c("codelist: {}", "mystery: 1"), f)
   e <- keys_err(tfl_read_study_spec(d))
-  expect_setequal(e$keys, c("codelist", "styles: compact: paeg", "content: default", "page: defualts",
-                            "mystery"))
-  m <- conditionMessage(e)
-  expect_match(m, "`codelists`", fixed = TRUE)
-  expect_match(m, "`defaults`", fixed = TRUE)
-  expect_match(m, "`page`", fixed = TRUE)
+  expect_setequal(e$keys, c("codelist", "mystery"))
+  expect_match(conditionMessage(e), "`codelists`", fixed = TRUE)
   # (the read beside the stop: the study without them)
   expect_s3_class(e$spec, "tfl_study_spec")
-  # the page sets and a step's named sets are maps by name
-  writeLines(c("content:", "  styles: [a, b]"), f)
-  expect_identical(keys_err(tfl_read_study_spec(d))$keys, "content: styles")
-  writeLines(c("styles: [a, b]"), f)
-  expect_identical(keys_err(tfl_read_study_spec(d))$keys, "styles")
-  # a name of the content step only reads: the page step has no set of it
-  # (CANON-1: a step with none does nothing)
-  writeLines(c("content:", "  styles:", "    tight:", "      - plan_blanks: {}"), f)
-  s <- tfl_read_study_spec(d)
-  expect_null(s$styles$tight$page)
-  expect_identical(s$styles$tight$content[[1L]]$fn, "plan_blanks")
-  # a page set named as a series' style reads: the study's own (plan 21: no built-in sets)
-  writeLines(c("styles:", "  small_table:", "    page: {}"), f)
-  expect_length(tfl_read_study_spec(d)$styles$small_table$page, 0L)
 })
 
 test_that("spec/defaults.yml: the old forms stop, each with what to write instead (no alias)", {
@@ -193,12 +147,14 @@ test_that("spec/defaults.yml: the old forms stop, each with what to write instea
     e <- keys_err(tfl_read_study_spec(d))
     stats::setNames(e$problems$form, e$problems$key)
   }
+  # (the page sets, the steps' defaults and the page: the study's copy of the
+  # series now, canon 12-01 :515-:533; each block stops whole)
   expect_identical(form_of(c("styles:", "  compact:", "    page: {}", "    content:", "      - plan_blanks: {}")),
-                   c("styles: compact: content" = "defaults_styles"))
+                   c(styles = "defaults_styles"))
   expect_identical(form_of(c("styles:", "  compact:", "    data: {population: SAF}")),
-                   c("styles: compact: data" = "defaults_styles_data"))
+                   c(styles = "defaults_styles"))
   expect_identical(form_of(c("page:", "  styles:", "    compact:", "      rtf_style: {font_size_half_points: 14}")),
-                   c("page: styles" = "defaults_page_styles"))
+                   c(page = "defaults_page"))
   expect_identical(form_of(c("content:", "  - plan_blanks: {}")), c(content = "defaults_content"))
   expect_identical(form_of(c("content: !r plan_blanks()")), c(content = "defaults_content"))
   expect_identical(form_of(c("page:", "  header:", "    first:", "      '1': {left: X}")),
@@ -213,16 +169,13 @@ test_that("spec/defaults.yml: the old forms stop, each with what to write instea
   writeLines("options: {rtfreporter.rounding: sas}", f)
   msg <- conditionMessage(keys_err(tfl_read_study_spec(d)))
   expect_match(msg, "spec/options.yml:\n      rounding: sas", fixed = TRUE)
-  # (a page set's content part: where it goes; the set itself reads)
-  writeLines(c("styles:", "  compact:", "    page: {}", "    content:", "      - plan_blanks: {}"), f)
-  e <- keys_err(tfl_read_study_spec(d))
-  expect_match(conditionMessage(e), "content: styles: <name>:", fixed = TRUE)
-  expect_identical(names(e$spec$styles), "compact")
-  # (a flat page: a page set is complete, the study's page `page: defaults:`)
-  writeLines(c("page:", "  header:", "    first:", "      '1': {left: X}"), f)
-  m <- conditionMessage(keys_err(tfl_read_study_spec(d)))
-  expect_match(m, "styles: <name>: page:", fixed = TRUE)
-  expect_match(m, "page: defaults:", fixed = TRUE)
+  # (where each goes: the study's copy of the series)
+  for (b in list(c("styles:", "  compact:", "    page: {}"), c("content:", "  - plan_blanks: {}"),
+                 c("page:", "  header:", "    first:", "      '1': {left: X}"))) {
+    writeLines(b, f)
+    expect_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "spec/series/<series>/templates/",
+                 fixed = TRUE, info = b[1L])
+  }
 })
 
 test_that("a typo's near name: the edits scale with the key's length", {
@@ -269,13 +222,10 @@ test_that("force: an old form of defaults.yml; the spec beside the stop keeps th
   write_study_yml(d, "study_id: S-1")
   dir.create(file.path(d, "spec"))
   f <- file.path(d, "spec", "defaults.yml")
-  writeLines(c("force:", "  content:", "    - plan_digit: {rounding: half}", "content:",
-               "  defaults:", "    - plan_blanks: {where: between_groups}"), f)
+  writeLines(c("force:", "  content:", "    - plan_digit: {rounding: half}"), f)
   e <- keys_err(tfl_read_study_spec(d))
   expect_identical(e$keys, "force")
   expect_identical(e$problems$form, "defaults_force")
-  tfl_write_study_part(e$spec, "defaults")
-  expect_true(any(grepl("rounding: half", readLines(f), fixed = TRUE)))
   # tfl_study_rounding(): one value
   s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   expect_error(tfl_study_rounding(s, c("sas", "r")), "one value")
@@ -320,7 +270,8 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   p <- e$problems
   expect_identical(p$near[p$key == "contnet"], "content")
   expect_identical(p$kind[p$key == "ggplot2_version"], "kind")
-  expect_identical(p$kind[p$key == "last_step"], "later")
+  expect_identical(p$kind[p$key == "last_step"], "old_form")
+  expect_identical(p$form[p$key == "last_step"], "report_last_step")
   expect_identical(p$form[p$key == "layers"], "report_layers")
   expect_identical(p$form[p$key == "outputs"], "report_outputs")
   m <- conditionMessage(e)
@@ -328,9 +279,9 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_match(m, "`ggplot2_version`: a key of a figure report, not of a table one", fixed = TRUE)
   expect_match(m, "Your own memo: write it under `note:` or in a `#` comment", fixed = TRUE)
   expect_match(m, "a table report takes `id`, `kind`, `label`", fixed = TRUE)
-  # last_step: page is read
+  # last_step: page stops too (a report is made to its last step, always)
   writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "last_step: page"), f)
-  expect_identical(tfl_read_output(f)$last_step, "page")
+  expect_identical(keys_err(tfl_read_output(f))$keys, "last_step")
 })
 
 test_that("plot / plots: the value's shape names the other key; contents: is an old form", {

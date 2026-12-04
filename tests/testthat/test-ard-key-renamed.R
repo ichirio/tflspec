@@ -43,19 +43,11 @@ test_that("the old key `ard:` stops, saying to write `analysis:` (a report, a te
            "template:", "  name: demog", "  ard: {by: TRT01A, continuous: [AGE]}")
   expect_error(tfl_read_output(ak_write(tpl)), "`template: {ard:}` is no longer read: write `template: {analysis:}`",
                fixed = TRUE)
-  o <- tfl_output("T-2", "table", template = list(name = "demog", ard = list(by = "TRT01A")))
-  expect_error(tflspec:::.tpl_spec_of(o), "write `template: {analysis:}`", fixed = TRUE)
-  ok <- tfl_read_output(ak_write(sub("  ard:", "  analysis:", tpl, fixed = TRUE)))
+  # (the arguments are flat under `template:` now: the same arguments read)
+  ok <- tfl_read_output(ak_write(c("id: T-2", "kind: table", "common: {population: SAF}",
+                                   "template:", "  name: demog", "  by: TRT01A", "  continuous: [AGE]")))
   a <- tflspec:::.tpl_spec_of(ok)$args
   expect_identical(lapply(a[c("by", "continuous")], unlist), list(by = "TRT01A", continuous = "AGE"))
-  # a step of `extends`
-  ext <- c("id: T-3", "kind: table", "template: {name: tflspec_v1/standard_table}", "content: []")
-  expect_error(tfl_read_output(ak_write(ext)), "`extends: {ard:}` is no longer read: write `extends: {analysis:}`",
-               fixed = TRUE)
-  expect_error(spec_output("table", "T-3"), "write `extends: {analysis:}`", fixed = TRUE)
-  e <- spec_output("table", "T-3")
-  expect_identical(tfl_output_extends(e, "analysis"), character())
-  expect_identical(tfl_output_extends(e, "content"), "defaults")
 })
 
 test_that("the sheets and the workbook write `analysis:`", {
@@ -95,6 +87,7 @@ test_that("the readers of the plain lists see `analysis:`: the AI check, the che
     ard = list(analyses = list(list(id = "A", method = "categorical")))))))
   expect_true(any(grepl("write `analysis:`", r$problems$problem, fixed = TRUE)))
   r <- tflspec:::.ai_read_table(list(outputs = list(list(id = "T-1", kind = "table",
+    template = list(name = "tflspec_v1/standard_table"),
     analysis = list(analyses = list(list(id = "A", method = "categorical")))))))
   expect_identical(nrow(r$problems), 0L)
   expect_identical(r$outputs[["T-1"]]$ard$analyses[[1L]]$id, "A")
