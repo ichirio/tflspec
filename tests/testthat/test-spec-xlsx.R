@@ -19,7 +19,8 @@ test_that("the rows of a YAML spec go to a workbook; the rest is listed", {
   ti <- rd("titles")
   expect_identical(ti$output_id, c("T-14-1-1", "T-14-1-1"))
   tk <- rd("tokens")
-  expect_false(any(is.na(tk$output_id)))
+  # (the study's own tokens, study.yml's, are the rows with a blank output_id)
+  expect_true("COMPANY" %in% tk$name[is.na(tk$output_id)])
   expect_true("OUTPUT_POPULATION" %in% tk$name[tk$output_id %in% "T-14-1-1"])
   cl <- rd("codelists")
   expect_identical(cl$variable, rep("TRT01A", 2L))
@@ -30,6 +31,5 @@ test_that("the rows of a YAML spec go to a workbook; the rest is listed", {
   expect_identical(an$statistics[2L], "N | mean | sd | median | min | max")
   # (the report sheet: a report's template is not of this flat view -- its
   # import changes the YAML files in place, their `template:` kept)
-  rp <- rd("report")
-  expect_false(any(is.na(rp$output_id)))
+  if ("report" %in% r$sheets) expect_false(any(is.na(rd("report")$output_id)))
 })

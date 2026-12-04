@@ -91,6 +91,14 @@ old_form_triggers <- list(
     sh$table$header <- h
     sh
   }),
+  sheet_study_rows = function() of_sheets(function(sh) {
+    h <- sh$table$header
+    h[nrow(h) + 1L, "output_id"] <- NA
+    h$line[nrow(h)] <- "1"
+    h$left[nrow(h)] <- "X"
+    sh$table$header <- h
+    sh
+  }),
   item_fn_map = function() of_report(on_tpl, "content:", "  - fn: plan_cells", "    args: {categorical: '{n}'}"),
   titles_at = function() of_study(c("settings:", "  titles_at: header")),
   footnotes_at = function() of_study(c("settings:", "  footnotes_at: footer")),

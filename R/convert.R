@@ -15,7 +15,8 @@
 #' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
 #' `output_id` on the page and table sheets (a study-wide look row) is an old
 #' form that stops -- a look is edited per series, in that series' copy
-#' (`standard.yml`, `standard_table.yml`).  Each report names its template: its
+#' (`standard.yml`, `standard_table.yml`).  (The `tokens` sheet's rows with no
+#' report are the study's own values, `study.yml`'s `tokens:`: kept.)  Each report names its template: its
 #' kind's style of a series (`template: {name: <series>/standard_table}`)
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
@@ -655,11 +656,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (!is.null(cols)) r <- r[, intersect(names(r), cols), drop = FALSE]
     nrow(r) > 0L && any(vapply(r, function(v) any(!is.na(v) & nzchar(trimws(as.character(v)))), NA))
   }
-  # (the tokens sheet's rows with no report are the study's own values, study.yml's)
-  bad <- Filter(function(s) has(sp[[s]]), setdiff(unique(look), "tokens"))
-  # (the report sheet: its study row's `file` and `program` are the study's settings)
+  # (the tokens sheet's rows with no report are the study's own values, study.yml's;
+  # the report sheet is checked below, by its own columns)
+  bad <- Filter(function(s) has(sp[[s]]), setdiff(unique(look), c("tokens", "report")))
+  # (the report sheet: its study row's `file` and `program` are the study's settings;
+  # its `type`, `template`, `pattern` and `extends` cells name no look)
   if (is.data.frame(sp$report) &&
-      has(sp$report, setdiff(names(sp$report), c("file", "program")))) bad <- c(bad, "report")
+      has(sp$report, setdiff(names(sp$report), c("file", "program", "type", "template", "pattern",
+                                                 "extends")))) bad <- c(bad, "report")
   if (length(bad)) {
     .old_form_stop("sheet_study_rows", where,
                    was = sprintf("a row with no `output_id` on the sheets %s (a study-wide look row)",

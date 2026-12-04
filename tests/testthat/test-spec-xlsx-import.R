@@ -73,12 +73,11 @@ test_that("the sample study's workbook imports unchanged; a row with no report o
   expect_identical(readLines(file.path(d, "spec", "defaults.yml")), before)
   # (a header row with no output_id: the study's page is its copied series'
   # `standard`, edited there, not in the workbook)
-  xi_edit(f, "header", function(x) {
-    x[nrow(x) + 1L, ] <- NA
-    x$line[nrow(x)] <- "1"
-    x$left[nrow(x)] <- "Edited Pharma"
-    x
-  })
+  wb <- openxlsx::loadWorkbook(f)
+  openxlsx::addWorksheet(wb, "header")
+  openxlsx::writeData(wb, "header", data.frame(output_id = NA_character_, line = "1",
+                                               left = "Edited Pharma"), keepNA = FALSE)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
                "a series edit: change spec/series/<series>/templates/standard*.yml", fixed = TRUE)
 })
@@ -96,10 +95,10 @@ test_that("a spec folder's series is not written by an import; a row with no rep
   r <- tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_identical(readLines(std), before)
-  xi_edit(f, "header", function(x) {
+  xi_edit(f, "titles", function(x) {
     x[nrow(x) + 1L, ] <- NA
-    x$line[nrow(x)] <- "1"
-    x$left[nrow(x)] <- "Edited"
+    x$line[nrow(x)] <- "9"
+    x$center[nrow(x)] <- "Edited"
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)

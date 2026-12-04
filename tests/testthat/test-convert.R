@@ -283,7 +283,11 @@ test_that("a table of label NA, rows by name, row groups: YAML code = the sheets
   y <- no_bign(tfl_content_code(o))
   # the same plan as the sheets' (its data normalized first, a step of its own)
   s0 <- trimws(sub("^plan <- table_plan[(]data, ", "table_plan(", no_bign(tfl_table_code(sp, "T-9", data = "data", normalize = FALSE))))
-  s1 <- trimws(y[-(1:2)])
+  # (the study's copy of the series is the pristine one: no normalize_ard() of its own,
+  # the sheets hold reports only)
+  s1 <- trimws(y)
+  s1 <- sub("^plan <- table_plan[(]data, ", "table_plan(", s1)
+  s1 <- s1[seq(grep("table_plan[(]", s1)[[1L]], length(s1))]
   expect_identical(s1, s0)
 })
 
@@ -445,7 +449,9 @@ test_that("a convert writes into no series copy", {
   expect_identical(conv_series_files(to), before)
   # (a study of two copies and no name: stop; named, it is a name only)
   root <- tflspec:::.study_series_root(to)
-  file.copy(file.path(root, "tflspec_v1"), file.path(root, "tflspec_v2"), recursive = TRUE)
+  dir.create(file.path(root, "tflspec_v2"))
+  file.copy(list.files(file.path(root, "tflspec_v1"), full.names = TRUE), file.path(root, "tflspec_v2"),
+            recursive = TRUE)
   expect_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE), "copies 2 series")
   expect_no_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE, series = "tflspec_v1"))
 })
@@ -457,13 +463,12 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   copy_series_templates(to, series = "tflspec_v1")
   before <- conv_series_files(to)
   msg <- "a series edit: change spec/series/<series>/templates/standard\\*[.]yml"
-  for (sh in c("header", "footer", "tokens", "cells", "tables")) {
+  for (sh in c("header", "footer", "cells", "tables")) {
     s <- conv_sheets(from)
     d <- s$table[[sh]]
     d[nrow(d) + 1L, ] <- NA
     if (sh == "header") { d$line[nrow(d)] <- "1"; d$left[nrow(d)] <- "Acme" }
     if (sh == "footer") { d$line[nrow(d)] <- "1"; d$left[nrow(d)] <- "x" }
-    if (sh == "tokens") { d$name[nrow(d)] <- "A"; d$value[nrow(d)] <- "b" }
     if (sh == "cells") d$template[nrow(d)] <- "{n}"
     if (sh == "tables") d$cols[nrow(d)] <- "TRT"
     s$table[[sh]] <- d
@@ -497,7 +502,7 @@ test_that("the sheets from the YAML and the workbook carry no study-wide rows", 
   tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
   back <- tfl_sheets_from_yaml(to)
   look <- c("tables", "variables", "cells", "layout", "columns", "style", "cell_styles", "col_header",
-            "page", "header", "footer", "titles", "footnotes", "tokens")
+            "page", "header", "footer", "titles", "footnotes")
   for (s in look) {
     d <- back$table[[s]]
     expect_false(any(is.na(d$output_id) | !nzchar(d$output_id)), info = s)
@@ -508,8 +513,36 @@ test_that("the sheets from the YAML and the workbook carry no study-wide rows", 
   expect_identical(names(Filter(function(v) any(!is.na(v)), as.list(study_row))), "file")
   x <- file.path(withr::local_tempdir(), "spec.xlsx")
   w <- tfl_write_spec_xlsx(to, x)
-  for (s in intersect(c("header", "footer", "titles", "footnotes", "tokens", "page", "report"), w$sheets)) {
+  for (s in intersect(c("header", "footer", "titles", "footnotes", "page", "report"), w$sheets)) {
     d <- openxlsx::read.xlsx(x, s)
     expect_false(any(is.na(d$output_id)), info = s)
   }
+})
+
+test_that("the tokens sheet's rows with no report are the study's own tokens (study.yml), both ways", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  s <- conv_sheets(from)
+  d <- s$table$tokens
+  d[nrow(d) + 1L, ] <- NA
+  d$name[nrow(d)] <- "STUDY_NOTE"
+  d$value[nrow(d)] <- "a study note"
+  s$table$tokens <- d
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  before <- conv_series_files(to)
+  # (study.yml is the study's own file, not a series copy: no stop, no copy changed)
+  tfl_yaml_from_sheets(s, to, overwrite = TRUE)
+  expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
+  expect_identical(conv_series_files(to), before)
+  back <- tfl_sheets_from_yaml(to)$table$tokens
+  expect_identical(back$value[is.na(back$output_id) & back$name %in% "STUDY_NOTE"], "a study note")
+  # the workbook carries it and reads it back
+  x <- file.path(withr::local_tempdir(), "spec.xlsx")
+  tfl_write_spec_xlsx(to, x)
+  wb <- openxlsx::read.xlsx(x, "tokens")
+  expect_identical(wb$value[is.na(wb$output_id) & wb$name %in% "STUDY_NOTE"], "a study note")
+  expect_no_error(suppressMessages(tfl_import_spec_xlsx(to, x)))
+  expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
+  expect_identical(conv_series_files(to), before)
 })

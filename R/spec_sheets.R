@@ -13,7 +13,9 @@
 #' own (the files as written, not layered -- the sheets' readers layer them
 #' as they always did), and the study's look (its copied series' `standard`
 #' page and `standard_table` cards) is no row with a blank `output_id`: a
-#' look is edited per series, in that series' copy.  `tfl_sheets_from_spec()` does the same from a spec
+#' look is edited per series, in that series' copy.  (The study's own tokens,
+#' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
+#' `output_id`.)  `tfl_sheets_from_spec()` does the same from a spec
 #' already read (or changed in memory, not written yet):
 #' `tfl_sheets_from_yaml(dir)` is
 #' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.

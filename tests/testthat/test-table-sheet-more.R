@@ -31,9 +31,10 @@ tsm_key <- function(items) {
   vapply(items, function(it) paste(it$fn, paste(deparse(it$args[order(names(it$args))]), collapse = "")), "")
 }
 
-tsm_back <- function(sh) {
+tsm_back <- function(sh, from = NULL) {
   to <- withr::local_tempdir(.local_envir = parent.frame())
   copy_series_templates(to, series = "tflspec_v1")
+  if (!is.null(from)) copy_series_from(from, to)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   to
 }
@@ -90,18 +91,21 @@ test_that("a table_plan() the sheets cannot say goes whole, and is the only one 
   expect_setequal(tsm_key(back$content), tsm_key(tfl_read_outputs(d)[["T-14-1-1"]]$content))
 })
 
-test_that("the defaults' items the sheets cannot say: on the blank row, and back", {
+test_that("the series' own cards the sheets cannot say are no row, and a convert leaves the copy as it is", {
   d <- tsm_study(defaults_extra = list(tfl_item("plan_footnotes", list(footnotes = list("Source: ADSL")))))
   sh <- tfl_sheets_from_yaml(d)
   tb <- sh$table$tables
-  # (a card of the series' standard_table: with its id, plan 23 P10)
-  expect_match(tb$content_more[is.na(tb$output_id)], "  plan_footnotes:", fixed = TRUE)
+  # (the sheets hold reports only: a card of the series' standard_table is
+  # no row with a blank output_id, #1078)
+  expect_false(any(is.na(tb$output_id)))
+  expect_false(any(grepl("plan_footnotes", tb$content_more, fixed = TRUE)))
+  # (the study's copy is the series' look: a convert writes none of it)
   to <- tsm_back(sh)
-  back <- tsm_defaults(to)
-  fn <- tsm_defaults(d)
-  fn <- Filter(function(it) identical(it$fn, "plan_footnotes"), fn)
-  expect_true(all(tsm_key(fn) %in% tsm_key(back)))
+  expect_false(any(vapply(tsm_defaults(to), function(it) identical(it$fn, "plan_footnotes"), NA)))
+  fn <- Filter(function(it) identical(it$fn, "plan_footnotes"), tsm_defaults(d))
   expect_length(fn, 1L)
+  # a study that keeps the copy has it as it was
+  expect_identical(tsm_key(tsm_defaults(tsm_back(sh, d))), tsm_key(tsm_defaults(d)))
 })
 
 test_that("a table the sheets say whole: no content_more, as before", {
@@ -144,6 +148,8 @@ t689_trip <- function(d, env = parent.frame()) {
   sh <- tfl_sheets_from_yaml(d)
   to <- withr::local_tempdir(.local_envir = env)
   copy_series_templates(to, series = "tflspec_v1")
+  # (a convert writes no series copy: the study keeps the copy it had)
+  copy_series_from(d, to)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
@@ -270,13 +276,14 @@ test_that("normalize_ard(): a hierarchy the report's first hierarchical analysis
   expect_identical(t689_code(r2$to), t689_code(d2))
 })
 
-test_that("normalize_ard(): the defaults' arguments go whole too", {
+test_that("normalize_ard(): the series' arguments are its copy's: no row, the copy as it is", {
   d <- t689_study(t689_head, defaults = list(
     tfl_item("normalize_ard", list(drop_contexts = list("alpha"))),
     tfl_item("plan_paginate_rows", list(max_rows = 25L))))
   r <- t689_trip(d)
   tb <- r$sh$table$tables
-  expect_match(tb$content_more[is.na(tb$output_id)], "drop_contexts", fixed = TRUE)
+  expect_false(any(is.na(tb$output_id)))
+  expect_false(any(grepl("drop_contexts", tb$content_more, fixed = TRUE)))
   back <- tsm_defaults(r$to)
   nz <- Filter(function(it) identical(it$fn, "normalize_ard"), back)
   expect_length(nz, 1L)
@@ -382,7 +389,7 @@ tnz_cm <- function(sh, id = "T-1") {
   if (length(v) && !is.na(v)) v else NA_character_
 }
 # the table sheets through a workbook (tfl_write_table_spec() / tfl_read_table_spec()) and back to YAML
-tnz_book <- function(sh, env = parent.frame()) {
+tnz_book <- function(sh, from = NULL, env = parent.frame()) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
   tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
@@ -391,6 +398,7 @@ tnz_book <- function(sh, env = parent.frame()) {
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]
   to <- withr::local_tempdir(.local_envir = env)
   copy_series_templates(to, series = "tflspec_v1")
+  if (!is.null(from)) copy_series_from(from, to)
   suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE))
   list(sh = sh2, to = to)
 }
@@ -432,7 +440,7 @@ test_that("normalize_ard(): the tables row has what its columns say, the item th
     expect_false(grepl("overall:|stack:|stack_sep:|stack_nest:", tnz_cm(sh)), info = nm)
     want <- .nz_canon_t(cs$back %||% tnz_nz(d))
     for (route in c("memory", "workbook")) {
-      r <- if (route == "memory") t689_trip(d) else tnz_book(sh)
+      r <- if (route == "memory") t689_trip(d) else tnz_book(sh, d)
       expect_identical(.nz_canon_t(tnz_nz(r$to)), want, info = paste(nm, route))
       if (is.null(cs$back)) expect_identical(t689_code(r$to), t689_code(d), info = paste(nm, route))
       else expect_match(paste(t689_code(r$to), collapse = "
@@ -503,9 +511,10 @@ test_that("normalize_ard(): the overall_label cell edited after writing wins on 
       if (route == "memory") {
         to <- withr::local_tempdir()
         copy_series_templates(to, series = "tflspec_v1")
+        copy_series_from(d, to)
         suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
         r <- list(to = to)
-      } else r <- tnz_book(sh)
+      } else r <- tnz_book(sh, d)
       a <- tnz_nz(r$to)
       expect_identical(a$overall, "Any event, edited", info = paste(nm, route))
       # the rest of the item as written

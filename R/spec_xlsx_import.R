@@ -17,7 +17,8 @@
 #' | b` a list, `(none)` an `!unset`, the columns that hold R as `!r`.
 #' The workbook holds reports only: a row with no `output_id` on the page and
 #' table sheets (a study-wide look row) is an old form that stops -- a look
-#' is edited per series, in that series' copy; no series copy is written.
+#' is edited per series, in that series' copy; no series copy is written.  (The
+#' `tokens` sheet's rows with no report are `study.yml`'s `tokens:`: read back.)
 #' Nothing else of the YAML files changes: a line's height
 #' (`row_height_twips`), which the workbook has no column for, stays as it
 #' is.  The `records` and `objects` sheets are written but not read back; a

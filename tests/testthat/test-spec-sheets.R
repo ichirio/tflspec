@@ -38,11 +38,12 @@ test_that("the sheets of the fixture study come back: the report list, the page 
   expect_false("TRUE" %in% rp$auto_section[is.na(rp$output_id)])
   he <- sh$table$header
   expect_false(any(is.na(he$output_id)))
-  expect_false(any(is.na(sh$table$tokens$output_id)))
   expect_false(any(is.na(sh$table$tables$output_id)))
   # (the report written as its own items: its style in the template cell)
   expect_identical(rp$template[rp$output_id %in% "T-14-1-1"], "tflspec_v1/standard_table")
-  expect_false("COMPANY" %in% sh$table$tokens$name)
+  # (the study's own tokens, study.yml's, are the rows with a blank output_id)
+  tk <- sh$table$tokens
+  expect_identical(tk$value[tk$name == "COMPANY" & is.na(tk$output_id)], "Sample Pharma")
   expect_identical(sh$table$titles$center, c("Table 14.1.1", "Demographic Characteristics"))
   expect_identical(sh$ard$analyses$analysis_id, c("BIGN", "CONT", "CAT"))
   expect_identical(sh$ard$analyses$variables[3L], "AGEGR1 | SEX | RACE | ECOGBL")

@@ -63,13 +63,16 @@ test_that("the sheets say the slots and the languages, and give them back", {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, "study_id: S-1")
   copy_series_templates(d, series = "tflspec_v1")
-  set_series_page(d, list(rtf_document = list(font_table = list(list(name = fs_slots)),
-                                              font_lang = list(east_asian = "ja"))))
-  tfl_write_output(spec_output("table", "T-1"),
-                   file.path(d, "spec", "outputs", "T-1.yml"))
+  # (the sheets hold reports only: the slots are the report's own page; the
+  # series' page is not on them, #1078)
+  o <- spec_output("table", "T-1")
+  o$page <- list(rtf_document = list(font_table = list(list(name = fs_slots)),
+                                     font_lang = list(east_asian = "ja")))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
   pg <- sh$table$page
-  st <- is.na(pg$output_id)
+  expect_false(any(is.na(pg$output_id)))
+  st <- pg$output_id %in% "T-1"
   expect_identical(pg$font[st], "latin = Times New Roman | east_asian = MS Mincho")
   expect_identical(pg$font_lang[st], "east_asian = ja")
   page <- tflspec:::.page_put(list(), "page", "font", pg$font[st], function(...) NULL, NA)

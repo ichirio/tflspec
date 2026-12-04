@@ -79,7 +79,8 @@ a report.  The sheets hold reports only: nothing is written into a copy of
 a series (\code{to}'s \verb{spec/series/<series>/templates/}), and a row with no
 \code{output_id} on the page and table sheets (a study-wide look row) is an old
 form that stops -- a look is edited per series, in that series' copy
-(\code{standard.yml}, \code{standard_table.yml}).  Each report names its template: its
+(\code{standard.yml}, \code{standard_table.yml}).  (The \code{tokens} sheet's rows with no
+report are the study's own values, \code{study.yml}'s \verb{tokens:}: kept.)  Each report names its template: its
 kind's style of a series (\verb{template: \{name: <series>/standard_table\}})
 or the template its \code{template} cell names; a report on the
 templates sheet its template.  A report's style is the \code{template} cell of

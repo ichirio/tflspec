@@ -115,9 +115,10 @@
           "Mean (SE) Systolic Blood Pressure by Visit")
   list(
     report = .ai_df(output_id = ids, type = c("table", "table", "listing", "figure")),
-    header = .ai_df(output_id = "", line = "1", left = "XYZ-001",
+    # (the sheets hold reports only: each report's own header and footer line)
+    header = .ai_df(output_id = ids, line = "1", left = "XYZ-001",
                     right = "Page {PAGE} of {TOTAL_PAGES}"),
-    footer = .ai_df(output_id = "", line = "1", left = "{PROGRAM}",
+    footer = .ai_df(output_id = ids, line = "1", left = "{PROGRAM}",
                     right = "Generated on: {DATETIME}"),
     titles = .ai_df(output_id = rep(ids, each = 3), line = rep(c("1", "2", "3"), 4),
                     center = as.vector(rbind(t1, t2, "Safety Analysis Set"))),

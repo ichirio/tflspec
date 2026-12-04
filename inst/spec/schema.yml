@@ -891,7 +891,9 @@ rtf_footer:
         description: 'The report a row belongs to (ARD analyses: the report the
           analysis serves). The sheets hold reports only: a blank output_id on the
           page and table sheets (a study-wide look row) is an old form; a look is
-          edited per series, in that series'' copy (spec/series/<series>/templates/).'
+          edited per series, in that series'' copy (spec/series/<series>/templates/).
+          The tokens sheet''s blank-output_id rows are the study''s own tokens
+          (study.yml).'
         example: T-14-1-1
       - column: note
         description: A column for people, on any sheet; never read. Any other column

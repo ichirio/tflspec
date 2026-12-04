@@ -210,3 +210,17 @@ series_study <- function(page = NULL, tokens = list(), settings = list(), env = 
   if (!is.null(page)) set_series_page(d, page)
   tfl_read_study_spec(d)
 }
+
+# Lays the series copy of the study `from` into the study `to`, file for file.
+# A convert writes no series copy (the sheets hold reports only, #1078), so the
+# study a round trip is checked against keeps the copy the source had: the
+# test gives the look through the copy, as a user edits it.
+copy_series_from <- function(from, to) {
+  rf <- tflspec:::.study_series_root(from)
+  rt <- tflspec:::.study_series_root(to)
+  for (f in list.files(rf, recursive = TRUE, all.files = TRUE)) {
+    dir.create(dirname(file.path(rt, f)), recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(rf, f), file.path(rt, f), overwrite = TRUE)
+  }
+  invisible(rt)
+}

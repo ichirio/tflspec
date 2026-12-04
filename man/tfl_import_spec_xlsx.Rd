@@ -33,7 +33,8 @@ with a new key is added; an item the workbook no longer has is reported
 (\code{missing}), not removed.  Cells read as the converter reads sheets: \code{a | b} a list, \code{(none)} an \code{!unset}, the columns that hold R as \code{!r}.
 The workbook holds reports only: a row with no \code{output_id} on the page and
 table sheets (a study-wide look row) is an old form that stops -- a look
-is edited per series, in that series' copy; no series copy is written.
+is edited per series, in that series' copy; no series copy is written.  (The
+\code{tokens} sheet's rows with no report are \code{study.yml}'s \verb{tokens:}: read back.)
 Nothing else of the YAML files changes: a line's height
 (\code{row_height_twips}), which the workbook has no column for, stays as it
 is.  The \code{records} and \code{objects} sheets are written but not read back; a
