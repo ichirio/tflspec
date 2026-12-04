@@ -997,8 +997,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   cond <- it$conditions
   it$conditions <- NULL
+  # (`analyses:` is the item's map of its analyses, {per, ids, id_prefix};
+  # any other value -- a code SPEC row's ard_stack() calls, `!r`, `!unset`
+  # -- is the row's own argument, filled as the others)
   an <- it$analyses
-  it$analyses <- NULL
+  per_map <- is.null(an) || is.list(an) && !is.object(an) &&
+    (!length(an) || !is.null(names(an)) && all(names(an) %in% c("per", "ids", "id_prefix")))
+  if (per_map) it$analyses <- NULL else an <- NULL
   an <- .tr_fill(an, env, shadow)
   f <- .tr_fill(it, env, shadow)
   if (!is.null(f$params)) f$params <- as.character(unlist(f$params))
