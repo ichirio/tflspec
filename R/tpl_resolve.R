@@ -181,6 +181,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     report <- .series_read_yaml(report)
   }
   if (!is.list(report)) stop(who, ": `report` is a report SPEC (a list) or its file.", call. = FALSE)
+  # (a report as tfl_read_output() reads it: in its file's form, its template
+  # arguments beside `name:`, as the report fold gives it)
+  if (inherits(report, "tfl_output")) report <- .output_to_list(report)
   study <- .tr_study(study, who)
   # (a report's template: as a file writes it; its old forms stop)
   if (is.character(report$template) && length(report$template) == 1L) {
