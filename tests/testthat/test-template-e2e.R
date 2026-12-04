@@ -391,7 +391,8 @@ test_that("planner: a series report becomes its code SPEC, the sheets keep its c
 
   # demog: analysis_ids name the analyses on the analyses sheet; nothing lost
   dm <- e2e_planner(reps$demog, d, run = FALSE)
-  expect_null(dm$spec$template)
+  # (B names the style the template report folds on, canon 12-01 :520)
+  expect_match(dm$spec$template$name, "/standard_table$")
   expect_identical(dm$warnings, character())
   an <- dm$sheets$ard$analyses
   expect_identical(an$analysis_id[an$output_id == "T-11"], c("BIGN", "AGE_STATS", "SEX", "RACE"))
@@ -510,13 +511,17 @@ test_that("Lab with no worst record in the ADaM: record_where TRUE and a then on
 
   # then through the sheets and back: the analysis_data sheet's column, !r
   f <- file.path(d, "spec", "outputs", "T-5.yml")
-  tfl_write_output(rep, f)
+  # (the resolved report as a code SPEC: it names its kind's style, canon 12-01 :520)
+  rep_b <- rep
+  rep_b$template <- list(name = "tflspec_v1/standard_table")
+  tfl_write_output(rep_b, f)
   sh <- tfl_sheets_from_yaml(d)
   ad5 <- sh$ard$analysis_data[sh$ard$analysis_data$output_id == "T-5", ]
   expect_match(ad5$then[ad5$data_id == "adlb_sub"], "slice_max(ATOXGRH", fixed = TRUE)
   out <- file.path(tempdir(), "tpl-e2e-then-back")
   unlink(out, recursive = TRUE)
   on.exit(unlink(out, recursive = TRUE), add = TRUE)
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   y <- tfl_read_output(file.path(out, "spec", "outputs", "T-5.yml"))
   lb_back <- y$ard$analysis_data[[match("adlb_sub", vapply(y$ard$analysis_data, function(r) r$id, ""))]]

@@ -127,7 +127,7 @@ test_that("spec/defaults.yml: the whole study's keys; every key it does not take
   # of the series, canon 12-01 :515: defaults.yml keeps the whole study's things)
   expect_identical(k$key[k$part == "defaults"], c("codelists", "adam_meta", "figure_style", "ard_statistics"))
   writeLines(c("codelists:", "  SEX: [{value: F, label: Female}]"), f)
-  expect_identical(tfl_read_study_spec(d)$codelists$SEX[[1L]]$label, "Female")
+  expect_identical(tfl_read_study_spec(d)$codelists$SEX, c(F = "Female"))
   # every key it does not take at once: a typo's near name, an unknown key
   writeLines(c("codelist: {}", "mystery: 1"), f)
   e <- keys_err(tfl_read_study_spec(d))

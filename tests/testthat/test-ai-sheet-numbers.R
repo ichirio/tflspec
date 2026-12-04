@@ -40,7 +40,8 @@ numbers_study <- function() {
 }
 
 prep_numbers <- function(d, f, ..., adam = "adam") {
-  copy_series_templates(d, series = "tflspec_v1")
+  # (a dry run writes nothing: no copy either)
+  if (!isTRUE(list(...)$dry_run)) copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = adam, quiet = TRUE, templates = FALSE, ...)
   r
 }

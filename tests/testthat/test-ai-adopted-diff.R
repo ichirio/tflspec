@@ -95,6 +95,7 @@ aw_study <- function(env = parent.frame()) {
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
   saveRDS(tflspec::adae, file.path(d, "adam", "adae.rds"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
   dir.create(file.path(d, "ai", "spec", "outputs"), recursive = TRUE)
   d
 }

@@ -144,7 +144,8 @@ test_that("the agent's folder is ai/ alone: its paths from there, the study's fa
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  copy_series_templates(d, series = "tflspec_v1")
+  # (the study's copy of the series as tfl_ai_study_init() made its defaults: its cells, P4)
+  copy_init_series(d)
   r <- tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                       adam = "adam", quiet = TRUE, size = 3L)
   rd <- function(...) paste(readLines(file.path(d, "ai", ...), encoding = "UTF-8"), collapse = "\n")

@@ -352,11 +352,12 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_false(b$first)
   # max_rows is a reference (canon 1.29); a defaults.yml item of a verb the template does
   # not emit is laid under it (demog's set is [defaults], canon 1.27 and 1.32)
-  s3 <- s
-  s3$defaults$content[[length(s3$defaults$content) + 1L]] <- tfl_item("plan_paginate_rows", list(max_rows = 40L),
-                                                                      from = "defaults")
-  s3$defaults$content[[length(s3$defaults$content) + 1L]] <- tfl_item("plan_cell_style", list(bold = TRUE),
-                                                                      from = "defaults")
+  # (the study's cards in its copy of the series, canon 12-01 :515)
+  d3 <- withr::local_tempdir()
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d3, recursive = TRUE)
+  set_series_cards(d3, c("  - plan_paginate_rows: {max_rows: 40}", "  - plan_cell_style: {bold: true}"))
+  s3 <- tfl_read_study_spec(d3)
   r3 <- tfl_resolve_output(o, s3)
   expect_identical(Filter(function(it) it$fn == "plan_paginate_rows", r3$content)[[1L]]$args,
                    list(max_rows = 40L, split = "group_safe"))
@@ -678,7 +679,7 @@ test_that("demog: max_rows and widths reference the study standard (canon 1.29),
     if (n == "demog") {
       expect_identical(rows(r), 18L)
       # (the widths by column name, as the study's plan_columns(widths = ) gives them)
-      expect_identical(cols(r)[[1L]]$args$widths, list(row_label = 40, .values = 18))
+      expect_equal(cols(r)[[1L]]$args$widths, list(row_label = 40, .values = 18))
       expect_setequal(intersect(c("max_rows", "widths"), attr(r, "template")$study), c("max_rows", "widths"))
     } else {
       # canon 1.30: the template's values, not the study's

@@ -60,8 +60,9 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   p <- file.path(d, "spec", "outputs", "T-3.yml")
   tfl_write_output(o, p)
   before <- readLines(p)
-  # its file says no widths, the resolved report has them: nothing to do, no message
-  expect_no_message(set <- tfl_fill_widths(d, output_id = "T-3"))
+  # its file says no widths, the resolved report has them: nothing to do, no
+  # message of widths (its plan_cells over its style's is put together, P6)
+  expect_no_message(set <- tfl_fill_widths(d, output_id = "T-3"), message = "width")
   expect_length(set, 0L)
   expect_identical(readLines(p), before)
   expect_false(file.exists(file.path(d, "spec", "_assumptions.yml")) &&
