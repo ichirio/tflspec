@@ -207,7 +207,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
   # a figure report in a table answer: its kind said, not its template
   fig <- tfl_ai_parse(aitpl_answer(
     "tflspec_ai: {task: table, version: 1, outputs: [F-1]}",
-    "outputs:", "  - {id: F-1, kind: figure, template: {name: km, args: {by: TRT01A}}}", "assumptions: []"), "table")
+    "outputs:", "  - {id: F-1, kind: figure, template: {name: km, by: TRT01A}}", "assumptions: []"), "table")
   p <- tfl_ai_check(fig, tfl_ai_context("table", outputs = "F-1"))
   expect_true(any(grepl("F-1 is figure; this task writes tables and listings", p$problem, fixed = TRUE)))
   expect_false(any(grepl("is not a template", p$problem, fixed = TRUE)))
