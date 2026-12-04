@@ -255,7 +255,11 @@
 }
 
 # the object the setup code gives a configuration's header or footer
-.setup_band_object <- function(band, name) paste0(band, "_", gsub("[^A-Za-z0-9_.]", "_", name))
+# (`series`: given for a study of several series, whose objects say it,
+# header_<series>_<name>)
+.setup_band_object <- function(band, name, series = NULL) {
+  paste0(band, "_", gsub("[^A-Za-z0-9_.]", "_", paste(c(series, name), collapse = "_")))
+}
 
 # A content's place on the page, as rtfreporter's rtf_tables() /
 # rtf_figures() take it: on the page of the content before it

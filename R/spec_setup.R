@@ -236,15 +236,23 @@ tfl_study_setup_code <- function(study) {
   unlist(lapply(code, function(l) if (nzchar(l)) strsplit(l, "\n", fixed = TRUE)[[1L]] else ""))
 }
 
-# The setup code of a study's spec, one element a line (none: the study's
-# defaults say no font, size, tokens, header or footer).  The font and size
-# are its default configuration's; the tokens study.yml's `tokens:`; each
-# configuration's header and footer are written once, as objects
-# header_<name> and footer_<name>.
-.study_setup_code <- function(study) {
-  pg <- .page_config_flat(list(page = .study_default_page(study)))
-  out <- character()
-  # the company's font and size, for every report
+# The look a study's setup gives every report by options(): the font, the
+# font slots' languages and the size of each copied series' `standard` page
+# (`pages`, .study_series_pages()), each only when all of them say the same
+# (canon 12-04: no main series; a report of a series that differs says its
+# own).  A named list, the options by name.
+.study_setup_look <- function(study, pages = .study_series_pages(study)) {
+  looks <- lapply(pages, .page_look_opts)
+  out <- looks[[1L]]
+  for (k in names(out)) {
+    if (!all(vapply(looks, function(l) identical(l[[k]], out[[k]]), NA))) out[[k]] <- NULL
+  }
+  out
+}
+
+# The font, the font slots' languages and the size a page says, as the
+# options that give them (rtfreporter.font ...)
+.page_look_opts <- function(pg) {
   opts <- list()
   ft <- .page_args(pg$rtf_document)$font_table
   if (length(ft)) {
@@ -263,6 +271,26 @@ tfl_study_setup_code <- function(study) {
   # the language of each font slot (rtfreporter's font_lang)
   fl <- .font_slots_value(.page_args(pg$rtf_document)$font_lang)
   if (length(fl)) opts[["rtfreporter.font_lang"]] <- fl
+  sz <- .page_style(pg)$font_size_half_points
+  if (!is.null(sz)) {
+    n <- suppressWarnings(as.integer(sz))
+    opts[[.page_options[["font_size_half_points"]]]] <- if (is.na(n)) sz else n
+  }
+  opts
+}
+
+# The setup code of a study's spec, one element a line (none: the study's
+# defaults say no font, size, tokens, header or footer).  The font and size
+# are its copied series' `standard` pages' (.study_setup_look()); the tokens
+# study.yml's `tokens:`; each configuration's header and footer are written
+# once, as objects header_<name> and footer_<name> (several series:
+# header_<series>_<name>).
+.study_setup_code <- function(study) {
+  look <- .study_setup_look(study)
+  sz_opt <- .page_options[["font_size_half_points"]]
+  out <- character()
+  # the company's font and size, for every report
+  opts <- look[setdiff(names(look), sz_opt)]
   # rtfreporter's options the study says by name (options.yml's options:, not
   # a look: the look is the style's, above)
   for (k in names(study$options$options)) {
@@ -279,11 +307,7 @@ tfl_study_setup_code <- function(study) {
     ct <- .cards_round_type(opts[["rtfreporter.rounding"]])
     if (!is.null(ct) && is.null(opts[["cards.round_type"]])) opts[["cards.round_type"]] <- ct
   }
-  sz <- .page_style(pg)$font_size_half_points
-  if (!is.null(sz)) {
-    n <- suppressWarnings(as.integer(sz))
-    opts[[.page_options[["font_size_half_points"]]]] <- if (is.na(n)) sz else n
-  }
+  if (!is.null(look[[sz_opt]])) opts[[sz_opt]] <- look[[sz_opt]]
   if (length(opts)) {
     out <- c(out, .spec_call_code(do.call(.spec_call, c(list("options"), opts)), 0L))
   }
@@ -297,16 +321,17 @@ tfl_study_setup_code <- function(study) {
       out <- c(out, .spec_call_code(.spec_call("options", rtfreporter.tokens = tok), 0L))
     }
   }
-  # the running header and footer of each configuration: the lines and the band
-  series <- .report_fold_series(study)
-  for (nm in .setup_style_names(study)) {
+  # the running header and footer of each configuration of each copied
+  # series: the lines and the band (several series: the objects say the series)
+  all_ser <- .study_series_all(study)
+  for (series in all_ser) for (nm in .setup_style_names(study, series)) {
     cpg <- .page_config_flat(list(page = .style_def_page(nm, series, study$dir)))
     for (band in names(.setup_band_names)) {
       b <- .page_band(cpg, band, NULL)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
       own <- setdiff(.page_used_tokens(cpg[band]), .rtf_own_tokens())
-      obj <- .setup_band_object(band, nm)
+      obj <- .setup_band_object(band, nm, if (length(all_ser) > 1L) series)
       # (its look as the configuration says it: page.rtf_header / rtf_footer)
       style <- .band_style(cpg, band)
       if (is.null(style$drop_empty_rows) && length(own)) style$drop_empty_rows <- TRUE

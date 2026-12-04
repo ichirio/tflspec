@@ -39,15 +39,23 @@
 # machinery (the A use's call and the lines after it, the routes) until the
 # registry templates are series definitions.
 
-# The study's copied series when it has one (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
-# folder reads the package's own (tflspec_v1, as tfl_template_resolve()
-# reads the series folders); none copied, or several, stop.
-.report_fold_series <- function(study, id = NULL) {
+# The series a study has copied (spec/series/<series>/; one or more, no
+# main series, canon 12-04): their names, none copied character().  A study
+# read without its folder reads the package's own (tflspec_v1, as
+# tfl_template_resolve() reads the series folders).
+.study_series_all <- function(study) {
   dir <- study$dir
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(.style_series_default)
   root <- .study_series_root(dir)
   s <- if (dir.exists(root)) basename(list.dirs(root, full.names = TRUE, recursive = FALSE)) else character()
-  s <- s[file.exists(file.path(root, s, "series.yml"))]
+  s[file.exists(file.path(root, s, "series.yml"))]
+}
+
+# The study's one copied series (Q-A), for what names no series (a registry
+# template's report, a blank template): its name; none copied, or several,
+# stop.
+.report_fold_series <- function(study, id = NULL) {
+  s <- .study_series_all(study)
   who <- if (!is.null(id)) paste0(id, ": ") else ""
   if (!length(s)) {
     stop(sprintf(paste0("%sthe study copies no series (spec/series/<series>/): a report's template ",
@@ -56,11 +64,27 @@
   }
   if (length(s) > 1L) {
     stop(sprintf(paste0("%sthe study copies %d series (%s): what names no series (a registry template's report, ",
-                        "a blank template, the study's setup) takes its style only from a study with one series; name ",
+                        "a blank template) takes its style only from a study with one series; name ",
                         "the series, `<series>/<template>`."), who, length(s), paste(s, collapse = ", ")),
          call. = FALSE)
   }
   s
+}
+
+# A report's series: its template's, `<series>/<template>` (canon 12-04);
+# a report on a registry template, the study's one series
+# (.report_fold_series(): several stop)
+.report_series <- function(output, study) {
+  .output_series(output) %||% .report_fold_series(study, output$id)
+}
+
+# The `standard` page of each series the study has copied, as resolved
+# pages (.study_default_page()); none copied stops
+.study_series_pages <- function(study) {
+  s <- .study_series_all(study)
+  # (none copied: the stop that says how to copy one)
+  if (!length(s)) s <- .report_fold_series(study)
+  lapply(s, function(x) .page_config_flat(list(page = .study_default_page(study, x))))
 }
 
 # Is `name` ("<series>/<definition>") a style of its series, read in the
@@ -519,11 +543,10 @@
 }
 
 # The configurations the setup code writes a header and footer for (P3):
-# the definitions of the study's series (.report_fold_series()) whose
-# own page writes a header's or footer's fixed lines (`first:` / `last:`) --
-# header_standard for every report whose fixed lines `standard` writes last
-.setup_style_names <- function(study) {
-  series <- .report_fold_series(study)
+# the definitions of the study's copy of `series` whose own page writes a
+# header's or footer's fixed lines (`first:` / `last:`) -- header_standard
+# for every report whose fixed lines `standard` writes last
+.setup_style_names <- function(study, series) {
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) file.path(.study_series_root(sdir), series, "templates") else
     file.path(tfl_series_dir(series), "templates")
@@ -555,7 +578,11 @@
   }
   cfg <- .report_fold_style(output, study)
   cfg_pg <- .page_config_flat(cfg$set)
-  study_pg <- .page_config_flat(list(page = .study_default_page(study)))
+  # (the study's page: each copied series' `standard`; the setup gives a
+  # font or size only when all of them say it, .study_setup_look())
+  study_pgs <- .study_series_pages(study)
+  study_pg <- study_pgs[[1L]]
+  look <- .study_setup_look(study, study_pgs)
   own <- output$page %||% list()
   said <- function(key, sub = NULL) {
     v <- own[[key]]
@@ -565,19 +592,27 @@
   font_of <- function(p) .page_args(p$rtf_document)$font_table
   lang_of <- function(p) .page_args(p$rtf_document)$font_lang
   size_of <- function(p) .page_style(p)$font_size_half_points
-  same <- function(get) identical(get(cfg_pg), get(study_pg))
+  same <- function(get) all(vapply(study_pgs, function(p) identical(get(cfg_pg), get(p)), NA))
+  gives <- function(opt) !is.null(look[[opt]])
   page_study <- c(
-    if (length(font_of(study_pg)) && same(font_of) && !said("rtf_document", "font_table")) "font",
-    if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
-    if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points") &&
+    if (length(font_of(study_pg)) && same(font_of) && gives(.page_options[["font"]]) &&
+        !said("rtf_document", "font_table")) "font",
+    if (length(lang_of(study_pg)) && same(lang_of) && gives("rtfreporter.font_lang") &&
+        !said("rtf_document", "font_lang")) "font_lang",
+    if (!is.null(size_of(study_pg)) && same(size_of) && gives(.page_options[["font_size_half_points"]]) &&
+        !said("rtf_style", "font_size_half_points") &&
         !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
   tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
-  made <- .setup_style_names(study)
+  # (the setup's objects of the report's own series; several series copied:
+  # their names say the series)
+  ser <- .report_series(output, study)
+  all_ser <- .study_series_all(study)
+  made <- if (ser %in% all_ser) .setup_style_names(study, ser) else character()
   obj <- list()
   for (b in bands) {
     nm <- cfg$bands[[b]]
-    if (!is.na(nm) && nm %in% made) obj[[b]] <- .setup_band_object(b, nm)
+    if (!is.na(nm) && nm %in% made) obj[[b]] <- .setup_band_object(b, nm, if (length(all_ser) > 1L) ser)
   }
   list(page_study = page_study, tokens_study = tokens_study, cfg_flat = cfg_pg,
        band_obj = obj, band_style_cfg = lapply(bands, function(b) .band_style(cfg_pg, b)))

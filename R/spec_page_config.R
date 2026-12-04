@@ -509,11 +509,11 @@ tfl_page_origins <- function(output, study) {
 
 # The page the sheets' default rows hold: the study's `standard` page
 
-# The study's page: the style `standard` of its one series (the study's
-# copy, .report_fold_series()), folded, as the blocks; the page its setup's
-# fonts and every `standard_*` report start from
-.study_default_page <- function(study) {
-  series <- .report_fold_series(study)
+# The study's page of `series` (one the study has copied; default its one
+# series, .report_fold_series()): that series' style `standard` (the
+# study's copy), folded, as the blocks; the page its setup's fonts and every
+# `standard_*` report of the series start from
+.study_default_page <- function(study, series = .report_fold_series(study)) {
   pg <- .style_def_page("standard", series, study$dir)
   if (is.null(pg)) {
     stop(sprintf(paste0("the study's series %s has no style `standard` (its copy: ",
