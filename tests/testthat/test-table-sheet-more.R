@@ -143,7 +143,10 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
 t689_trip <- function(d, env = parent.frame()) {
   sh <- tfl_sheets_from_yaml(d)
   to <- withr::local_tempdir(.local_envir = env)
-  copy_series_templates(to, series = "tflspec_v1")
+  # (the study's own series copy: its sheets carry the study's rows, the
+  # cards its copy has with no row stay in the copy, as a study's own save)
+  dir.create(file.path(to, "spec"), recursive = TRUE, showWarnings = FALSE)
+  file.copy(tflspec:::.study_series_root(d), file.path(to, "spec"), recursive = TRUE)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
