@@ -488,7 +488,9 @@ lby_run <- function(args, rows = seq_len(12L), extends = "none", env = parent.fr
   haven::write_xpt(lby_data()[rows, ], file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
-  copy_series_templates(d, series = "tflspec_v1")
+  # (the page tfl_ai_study_init() wrote, fixtures/ai-init: what is checked is
+  # the listing's pages and their heading, not the page's bands)
+  copy_init_series(d)
   o <- tfl_output("L-1", "listing", label = "AEs",
                   template = c(list(name = "listing"), c(list(data = "ADAE"), args)),
                   page = list(titles = list(`1` = list(center = "Listing 1"))))
