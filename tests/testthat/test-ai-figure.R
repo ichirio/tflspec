@@ -67,6 +67,9 @@ test_that("the figure's answer: its report file in the design's form, the same d
   expect_identical(o$data$source, "code")
   # the design as the figure designer gets it back: the answer's design
   a <- tfl_ai_parse(readLines(ex, encoding = "UTF-8"), "figure")
+  # (the report names its kind's style, canon 12-01 :394: the design's preset
+  # name is not a report's template, so the design comes back without it)
+  a$design$template <- NULL
   # (the AI's drafts: read as the study's report files)
   fd <- withr::with_options(list(tflspec.outputs_dir = "ai/spec/outputs"),
                             tfl_sheets_from_yaml(d))$figures[["F-14-2-2"]]

@@ -686,6 +686,9 @@ tfl_read_fig_design <- function(path) {
     return(tfl_fig_design(layers = list(list(
       layer = "figure", type = x$type, style = x$style, args = x$args %||% list()))))
   }
+  # (a template SPEC map that is its kind's style, `<series>/standard_figure`,
+  # is no design template: the design is its own, .fig_design_of_output())
+  if (is.list(x$template) && .tpl_is_style_name(x$template$name)) x$template <- NULL
   # its size (before 0.0.24.9102 the design's): its report's now
   if (!is.null(x$plot)) x$plot[c("width", "height", "units")] <- NULL
   tfl_fig_design(x$data %||% list(), x$stats %||% list(), x$plot %||% list(),
