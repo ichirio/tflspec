@@ -404,8 +404,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # every item that carried a `when:`, placed or not, with `placed`)
   attr(out, "not_placed") <- wh$not_placed
   attr(out, "conditions") <- wh$conditions
-  # (the template's page layer, for tfl_page_origins())
-  attr(out, "page_template") <- tpl_page
+  # (the template's page layer, for tfl_page_origins(): what its own
+  # definitions set, attr(, "from")$page; its style's -- the chain up to
+  # its kind's style, standard_<kind> -- is the style layer's)
+  attr(out, "page_template") <- .page_from_drop(tpl_page, attr(chain_def, "from")$page,
+                                                .chain_styles(chain_def))
   attr(out, "from") <- list(page = page_from)
   out
 }
@@ -1158,4 +1161,39 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.null(v)) out <- c(out, list(v))
   }
   out
+}
+
+# The definitions of a chain that are its style (root first, up to the
+# nearest style definition, attr(, "style"): standard, standard_<kind>)
+.chain_styles <- function(def) {
+  ch <- as.character(attr(def, "chain") %||% character())
+  st <- attr(def, "style")
+  if (!is.character(st) || length(st) != 1L || is.na(st) || !st %in% ch) return(character())
+  ch[seq_len(match(st, ch))]
+}
+
+# A page with the values the definitions `drop` set (by `from`, P13:
+# page key -> definition, .page_from_over()) left out: a setting's
+# argument, a band's block or line; a key that says nothing (`~`) is no
+# value.  NULL when nothing is left.
+.page_from_drop <- function(page, from, drop) {
+  if (!is.list(page) || !length(page)) return(NULL)
+  set_by <- function(key) {
+    f <- if (key %in% names(from)) from[[key]] else NA_character_
+    !is.na(f) && f %in% drop
+  }
+  out <- list()
+  for (k in names(page)) {
+    v <- page[[k]]
+    if (is.null(v)) next
+    if (!is.list(v) || inherits(v, "tfl_unset") || (!k %in% .page_bands && !.is_map(v))) {
+      if (!set_by(k)) out[k] <- list(v)
+      next
+    }
+    # (a band's lines as written, a sequence or by number, when all are kept)
+    w <- if (k %in% .page_bands && is.null(names(v))) .page_lines_norm(v) else v
+    keep <- !vapply(names(w), function(a) is.null(w[[a]]) || set_by(paste0(k, ".", a)), NA)
+    if (all(keep)) out[[k]] <- v else if (any(keep)) out[[k]] <- w[keep]
+  }
+  if (length(out)) out
 }
