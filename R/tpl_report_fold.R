@@ -33,13 +33,13 @@
 #   "<band>.<n>"                      one body line
 #
 # A registry template's report (`template: {name: demog}`, no series) folds
-# on the style of the study's one series its `style` names, else
+# on the style of the study's series its `style` names, else
 # `standard_<kind>` (Q-A; several series stop): that chain's cards are the
 # one layer under the registry template's items, which keep their own
 # machinery (the A use's call and the lines after it, the routes) until the
 # registry templates are series definitions.
 
-# The study's one copied series (Q-A): its name.  A study read without its
+# The study's copied series when it has one (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
 # folder reads the package's own (tflspec_v1, as tfl_template_resolve()
 # reads the series folders); none copied, or several, stop.
 .report_fold_series <- function(study, id = NULL) {
@@ -55,9 +55,9 @@
                         "tflplanner::tfl_copy_templates()."), who), call. = FALSE)
   }
   if (length(s) > 1L) {
-    stop(sprintf(paste0("%sthe study copies %d series (%s): a report on a registry template takes ",
-                        "its style from the study's one series; keep one, or name ",
-                        "`<series>/<template>`."), who, length(s), paste(s, collapse = ", ")),
+    stop(sprintf(paste0("%sthe study copies %d series (%s): what names no series (a registry template's report, ",
+                        "a blank template, the study's setup) takes its style only from a study with one series; name ",
+                        "the series, `<series>/<template>`."), who, length(s), paste(s, collapse = ", ")),
          call. = FALSE)
   }
   s
@@ -186,7 +186,7 @@
 }
 
 # The style a registry template's report folds on (Q-A): `name`, the
-# definition of the study's one series -- the report's `style` argument
+# definition of the study's series -- the report's `style` argument
 # (a template with a `style` parameter: demog's), else its kind's
 # `standard_<kind>` (the parameter's "standard" is that one); `set`, the
 # registry template's own set of that name instead (stf_t02_demog's fixed
@@ -215,7 +215,7 @@
 }
 
 # What a registry template's report folds on (.registry_style()): the
-# chain of that style in the study's one series, its cards one layer (a
+# chain of that style in the study's series, its cards one layer (a
 # card its kind's `standard_<kind>` sets is the study's default, `from`
 # "defaults"; another definition's "style:<name>", as the program's notes
 # say them) and its page, with where each page value came from
@@ -464,7 +464,7 @@
 }
 
 # The configurations the setup code writes a header and footer for (P3):
-# the definitions of the study's one series (.report_fold_series()) whose
+# the definitions of the study's series (.report_fold_series()) whose
 # own page writes a header's or footer's fixed lines (`first:` / `last:`) --
 # header_standard for every report whose fixed lines `standard` writes last
 .setup_style_names <- function(study) {

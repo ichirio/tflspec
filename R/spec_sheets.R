@@ -21,7 +21,7 @@
 #' as its template (`<series>/standard_table`, `<series>/small_table`): the
 #' `template` cell of its row on the `report` sheet, always filled, which
 #' `tfl_yaml_from_sheets()` writes back (a blank cell: its kind's style of
-#' the study's one series).  A report on another template is a row of the
+#' the study's series).  A report on another template is a row of the
 #' `templates` sheet.
 #'
 #' @param dir The study folder (or its `spec/`).

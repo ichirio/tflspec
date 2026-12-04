@@ -1,12 +1,11 @@
 # Series: versioned folders of template SPECs (tflspec_v1, acme_v1, ...).
 #
 #   <series>/series.yml            name, label, released, needs, fixes, values,
-#                                  descriptions (a value key's meaning, for a screen),
-#                                  styles (its named page sets, each complete)
+#                                  descriptions (a value key's meaning, for a screen)
 #   <series>/templates/<name>.yml  the templates (`!series K` reads values:)
 #
-# These folders are the sources.  A study copies the series.yml and the
-# templates its reports use into <study>/spec/series/<series>/ (R/study_templates.R,
+# These folders are the sources.  A study copies the whole series (one or
+# more; canon 11-24, 12-04) into <study>/spec/series/<series>/ (R/study_templates.R,
 # tflplanner::tfl_copy_templates()) and reads only its copy; it changes a value in its
 # copy's values:.  A report SPEC names a template as
 # `template: name: <series>/<template>`.

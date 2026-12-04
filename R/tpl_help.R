@@ -146,7 +146,7 @@ tfl_tpl_args <- function(name, study = NULL, population = NULL) {
   sp <- .tpl_set_param_of(t)
   output <- list()
   # (a template with an `extends` in its set reads the range its reports
-  # read: the cards of standard_table of the study's one series, P5)
+  # read: the cards of standard_table of the study's series, P5)
   range <- if (!is.null(study)) .tpl_ref_range(NULL, study)$content
   rows <- lapply(.tpl_shown(t$params), function(p) {
     rp <- root_p[[p$name]] %||% p

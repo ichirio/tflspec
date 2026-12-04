@@ -272,7 +272,7 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' (the report's, by number), then its `last` lines.  The study's page and
 #' content defaults are its copy of the series (`spec/series/<series>/`).  A
 #' report on a template of the package's registry (`template: {name: demog}`)
-#' folds on the style of the study's one series its `style` names, else
+#' folds on the style of the study's series its `style` names, else
 #' `standard_<kind>`, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
 #' names no template stops.  Over all of them, the study's rounding

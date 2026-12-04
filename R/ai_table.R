@@ -111,7 +111,7 @@
     }
     out$data_yml <- .ai_data_yml_names(rd("data.yml"))
     out$defaults_yml <- rd("defaults.yml")
-    # (the study's one series, whose styles a report names: Q-A)
+    # (the study's series, whose styles a report names: Q-A)
     out$series <- tryCatch(.report_fold_series(st), error = function(e) NULL)
     out$populations <- .study_set_ids(st$data)
     out$patterns <- names(st$patterns)

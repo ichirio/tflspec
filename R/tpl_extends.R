@@ -1,5 +1,5 @@
 # A registry template's report (`template: {name: demog}`) and its one
-# layer order: the cards of its style's chain in the study's one series
+# layer order: the cards of its style's chain in the study's series
 # (.registry_below(), R/tpl_report_fold.R) < the template's items < the
 # report's own.  A study reference reads that chain's cards (P5); a
 # parameter's stop value takes its `maps_to` out of the style's cards;
@@ -180,7 +180,7 @@ tfl_template_routes <- function(output, study) {
 #' @param key A study-standard key (`<verb>.<argument>[.<name>]`,
 #'   `settings.<name>`, `figure_style.<...>`); several are read in order.
 #' @param output The report: the cards of its style's chain are read (a
-#'   registry template's report: the style of the study's one series it
+#'   registry template's report: the style of the study's series it
 #'   names, else `standard_<kind>`); `NULL`: `standard_table` of the
 #'   study's one series.
 #' @return A list: `value` (`NULL` when the study has none), `key` (the
@@ -211,7 +211,7 @@ tfl_study_value <- function(study, key, output = NULL) {
 # The range a report's references read (.tpl_study_read(), P5): `content`,
 # the folded cards of the report's style chain (.registry_below(); a series
 # template's report, its template's chain), and `layers`, that one layer.
-# No report: `standard_table` of the study's one series.
+# No report: `standard_table` of the study's series.
 .tpl_ref_range <- function(output, study) {
   if (is.null(output)) {
     sb <- .series_style_below(study, paste0(.report_fold_series(study), "/standard_table"), "table")

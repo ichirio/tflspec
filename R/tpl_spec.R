@@ -162,7 +162,7 @@
     km = .tpl_km_style_value(path[1L]),
     {
       # (the range is merged already: an `!unset` in it took the value away;
-      # no range given: the study's one series' standard_table cards, P5 --
+      # no range given: the study's series' standard_table cards, P5 --
       # never defaults.yml)
       items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
       if (inherits(items, "tfl_r") || !length(items)) return(NULL)

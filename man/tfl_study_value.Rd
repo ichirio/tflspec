@@ -13,7 +13,7 @@ tfl_study_value(study, key, output = NULL)
 \verb{settings.<name>}, \verb{figure_style.<...>}); several are read in order.}
 
 \item{output}{The report: the cards of its style's chain are read (a
-registry template's report: the style of the study's one series it
+registry template's report: the style of the study's series it
 names, else \verb{standard_<kind>}); \code{NULL}: \code{standard_table} of the
 study's one series.}
 }

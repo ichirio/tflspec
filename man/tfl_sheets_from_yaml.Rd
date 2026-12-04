@@ -64,7 +64,7 @@ A report written as its own items names a style of the study's series
 as its template (\verb{<series>/standard_table}, \verb{<series>/small_table}): the
 \code{template} cell of its row on the \code{report} sheet, always filled, which
 \code{tfl_yaml_from_sheets()} writes back (a blank cell: its kind's style of
-the study's one series).  A report on another template is a row of the
+the study's series).  A report on another template is a row of the
 \code{templates} sheet.
 }
 \examples{

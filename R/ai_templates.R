@@ -573,12 +573,17 @@
                                               answer$output_id, want))
   }
   tp <- answer$design$template
-  tpp <- .ai_check_template(tp, "", kinds = "figure")
+  # (a figure written as its own layers names its kind's style, as a table
+  # does: no template of the catalog's, its layers checked as they are --
+  # .ai_answer_template())
+  nm <- .ai_scalar_text(tp$name)
+  own <- !is.null(nm) && .tpl_is_style_name(nm, context$study_dir)
+  tpp <- if (own) .ai_problems() else .ai_check_template(tp, "", kinds = "figure")
   tpp$where <- trimws(tpp$where)
   p <- rbind(p, tpp)
   # a `plot:` key that does nothing in the template: a warning (the figure
   # still builds); the template alone says it, no study needed
-  t <- tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
+  t <- if (!own) tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
   for (k in if (!is.null(t)) .tpl_plot_unused(t, answer$design$plot)) {
     p <- .ai_problem(p, paste("plot", k), .tpl_plot_unused_text(t, k), "warning")
   }

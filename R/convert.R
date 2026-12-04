@@ -716,8 +716,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     stop(sprintf("%s: %s copies no series (spec/series/<series>/): %s.", fn, to, why), call. = FALSE)
   }
   if (length(have) > 1L) {
-    stop(sprintf(paste0("%s: %s copies %d series (%s): name the one for the study's defaults, ",
-                        "`series = `; a study has one series (tflplanner::tfl_copy_templates())."),
+    stop(sprintf(paste0("%s: %s copies %d series (%s): name the series to write the study rows into, ",
+                        "`series = `."),
                  fn, to, length(have), paste(have, collapse = ", ")), call. = FALSE)
   }
   have
