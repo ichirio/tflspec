@@ -1007,7 +1007,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   an <- .tr_fill(an, env, shadow)
   f <- .tr_fill(it, env, shadow)
   if (!is.null(f$params)) f$params <- as.character(unlist(f$params))
-  if (!is.null(cond)) f$conditions <- .tr_conditions(.tr_fill(cond, env), shadow, f$id, template)
+  # (conditions filled to none, or `!unset`: the argument left out)
+  cond <- if (!is.null(cond)) .tr_fill(cond, env)
+  if (!is.null(cond) && !inherits(cond, "tfl_unset")) {
+    f$conditions <- .tr_conditions(cond, shadow, f$id, template)
+  }
   if (is.null(f$type)) f$type <- "ard"
   f <- .derive_map_in(f)
   per <- as.character(unlist(an$per))
