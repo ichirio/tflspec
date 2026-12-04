@@ -61,6 +61,9 @@ test_that("the guide's steps 3 and 6 run on the bundled example, RTF and all", {
   b <- guide_blocks("tflspec-ai-table-guide.md")
   step3 <- b[[which(vapply(b, function(z) grepl("^## 3", z$heading), NA))[1L]]]$code
   run(step3)
+  # (the guide's next step, its own: the study's copy of its series --
+  # tflplanner::tfl_copy_templates(), here the test's copy of it)
+  copy_series_templates(file.path(d, "mystudy"), series = "tflspec_v1")
   # (the guide: the next steps are run from the study folder)
   withr::local_dir(file.path(d, "mystudy"))
   expect_true(all(file.exists(c("ai/adam_summary.md", "ai/toc_shell.md", "ai/requests/index.md"))))
