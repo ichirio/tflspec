@@ -496,9 +496,11 @@ tfl_read_output <- function(path) {
     }
   }
   # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
-  # cards of a verb that does not stack stop)
+  # cards of a verb that does not stack stop -- a code SPEC report's template
+  # is its kind's style, `<series>/standard_<kind>`)
   if (y$kind %in% c("table", "listing")) {
-    own_file <- if (nzchar(path) && !.is_tpl_spec(y$template)) path
+    code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
+    own_file <- if (nzchar(path) && code_spec) path
     content <- .plan_merge_repeats(content, y$id, own_file)
   }
   out <- tfl_output(
