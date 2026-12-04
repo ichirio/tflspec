@@ -172,7 +172,7 @@
 #'   rows when the report refers to none.
 #' @seealso [tfl_check_spec()], [tfl_read_study_spec()]
 #' @examples
-#' o <- tfl_output("T-1", "table",
+#' o <- tfl_output("T-1", "table", template = NULL,
 #'   codelists = list(SEX = list(list = "SEX"),
 #'                    AGEGR1 = list(list = "AGEGR1", codes = list(">=65", "<65"))),
 #'   content = list(tfl_item("plan_labels", list(RACE = tfl_r("study$codelists$RACE")))))

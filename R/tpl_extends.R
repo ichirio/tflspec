@@ -184,9 +184,9 @@ tfl_template_routes <- function(output, study) {
 #'   names, else `standard_<kind>`); `NULL`: `standard_table` of the
 #'   study's one series.
 #' @return A list: `value` (`NULL` when the study has none), `key` (the
-#'   key read, `NA` none) and `from` (the layer it came from: `"defaults"`,
-#'   `"pattern:<name>"`, `"style:<name>"`, `"settings"`, `"figure_style"`;
-#'   `NA` none).
+#'   key read, `NA` none) and `from` (the layer it came from: `"defaults"`
+#'   for the series' `standard_<kind>` cards, `"style:<name>"` for another
+#'   definition on the chain, `"settings"`, `"figure_style"`; `NA` none).
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_study_value(s, "plan_cells.continuous")$from

@@ -1,31 +1,16 @@
 # ---- the study's page configurations ------------------------------------------
 #
-# spec/defaults.yml is written by step (canon 11-28 CANON-1;
-# 11-29, the page sets row).  The data and content steps' blocks (`data:`, `content:`) hold
-# the study's default for that step (`defaults:`) and its named sets
-# (`styles:`), a set only what differs from the step's default; their
-# layers are the step's default < the set < template < report < force.
-#
-# The page step is the other way round.  A page set is complete (a
-# company's named set, or a series' style): every setting function --
-# rtf_page, rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
+# A page is complete in a style of the study's copy of its series
+# (spec/series/<series>/templates/<name>.yml, its `page:`; standard,
+# standard_table, small_listing ...): every setting function -- rtf_page,
+# rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
 # rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
 # bands, header, footer, titles, footnotes, in two blocks, `first` and
-# `last` (plain lines are `first`).  The sets are the study's own
-# (spec/defaults.yml's top-level `styles: <name>: page:`) and the style
-# definitions of the report's series (templates/<name>.yml, its page;
-# plan 21: standard, standard_table, small_listing ...), a name found in
-# that order (.tpl_style_set()).  A series report with no `style:` (and no
-# study.yml `settings.style`) takes its template's chain's page as its set
-# (until PR-3b).  The study's page (`page: defaults:`) is only
-# what the study changes (a footer, a header line ...), over whichever set
-# a report picks: key by key, a band by its blocks, a line by its cells
-# (`!unset` takes one away).  A report's page is the chosen set < the
-# study's page < template < report < force.  A report's (or a template's)
-# top-level `style:` picks a name: the page set of that name and, in the
-# data and content steps, the study's sets of that name.  A band prints
-# three blocks: the configuration's `first` lines, the body (the
-# template's and the report's lines), the configuration's `last` lines.
+# `last` (plain lines are `first`).  A report's page is the page of its
+# template's chain, changed by the template's and the report's own `page:`:
+# key by key, a band by its blocks, a line by its cells (`!unset` takes one
+# away).  A band prints three blocks: the `first` lines, the body (the
+# template's and the report's lines), the `last` lines.
 
 .page_bands <- c("header", "footer", "titles", "footnotes")
 .page_blocks <- c("first", "last")
@@ -63,8 +48,8 @@
   if (length(lines)) list(first = lines) else NULL
 }
 
-# A page set (`y`: `{page: {...}}`, as spec/defaults.yml's `styles:` and a
-# series' `styles:` have one; `who` names it) as its page: complete, its
+# A page set (`y`: `{page: {...}}`, as a series style's file holds it; `who`
+# names it) as its page: complete, its
 # keys a closed list, its bands in blocks (an `!unset` takes nothing
 # away from a complete page: none is kept)
 .page_set_read <- function(y, who) {
