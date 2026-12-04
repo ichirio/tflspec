@@ -92,5 +92,6 @@ test_that("the sheets of a study of two series are written", {
   dir.create(root)
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   s <- tfl_read_study_spec(ss_study(root))
-  expect_no_error(suppressMessages(tfl_sheets_from_spec(s)))
+  outs <- list(`T-1` = ss_report("tflspec_v1", "T-1"), `T-2` = ss_report("tflspec_v2", "T-2"))
+  expect_no_error(suppressMessages(tfl_sheets_from_spec(s, outs)))
 })

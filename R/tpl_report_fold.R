@@ -543,10 +543,11 @@
 }
 
 # The configurations the setup code writes a header and footer for (P3):
-# the definitions of the study's copy of `series` whose own page writes a
-# header's or footer's fixed lines (`first:` / `last:`) -- header_standard
-# for every report whose fixed lines `standard` writes last
-.setup_style_names <- function(study, series) {
+# the definitions of the study's copy of `series` (default its one series)
+# whose own page writes a header's or footer's fixed lines (`first:` /
+# `last:`) -- header_standard for every report whose fixed lines `standard`
+# writes last
+.setup_style_names <- function(study, series = .report_fold_series(study)) {
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) file.path(.study_series_root(sdir), series, "templates") else
     file.path(tfl_series_dir(series), "templates")
