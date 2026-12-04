@@ -386,7 +386,7 @@
       }
       k <- match(fn0, fn_of(base))
       if (is.na(k)) {
-        base <- c(base, list(card))
+        base <- c(base, list(.tpl_card_no_unset(card, fn)))
         from <- c(from, nm)
       } else {
         base[[k]] <- .tpl_card_args_over(base[[k]], card, fn)
@@ -411,10 +411,10 @@
       base <- base[-k]
       from <- from[-k]
     } else if (is.na(k)) {
-      base <- c(base, list(card))
+      base <- c(base, list(.tpl_card_no_unset(card, fn)))
       from <- c(from, nm)
     } else {
-      base[[k]] <- card
+      base[[k]] <- .tpl_card_no_unset(card, fn)
       from[k] <- nm
     }
   }
@@ -422,6 +422,14 @@
   cr <- match(fn_of(base), creators)
   o <- order(is.na(cr), cr, seq_along(base))
   list(cards = base[o], from = from[o])
+}
+
+# A card put in whole, with nothing of its own below it: its `!unset`
+# arguments are left out, as `!unset` takes away only a value from below
+# (.drop_unset(); the content merge does the same, .drop_unset_items())
+.tpl_card_no_unset <- function(card, fn) {
+  if (!is.na(fn) && is.list(card[[fn]])) card[fn] <- list(.drop_unset(card[[fn]]))
+  card
 }
 
 # The cards' `id:`s (NA: none)
