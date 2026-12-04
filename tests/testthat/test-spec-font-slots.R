@@ -15,7 +15,7 @@ test_that("the schema takes a family per slot and a language per slot", {
 })
 
 test_that("a report's rtf_document() call: the slots as a named vector, its font_lang", {
-  o <- tfl_output("T-1", "table", page = list(
+  o <- spec_output("table", "T-1", page = list(
     rtf_document = list(font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja")),
     rtf_titles = list(font = fs_slots),
     titles = list(`1` = list(center = "Table 1"))))
@@ -24,14 +24,14 @@ test_that("a report's rtf_document() call: the slots as a named vector, its font
   expect_match(code, "font_lang = c(east_asian = \"ja\")", fixed = TRUE)
   expect_match(code, "rtf_titles\\([^|]*font = c\\(latin = \"Times New Roman\"")
   # (one family: a string, as before)
-  o1 <- tfl_output("T-1", "table", page = list(rtf_document = list(font_table = list(list(name = "Arial")))))
+  o1 <- spec_output("table", "T-1", page = list(rtf_document = list(font_table = list(list(name = "Arial")))))
   expect_match(paste(tfl_report_code(o1, content = "content"), collapse = "\n"),
                "font_table = list(list(name = \"Arial\"))", fixed = TRUE)
 })
 
 test_that("the program runs in rtfreporter and writes the slots' fonts", {
   skip_if_not_installed("rtfreporter")
-  o <- tfl_output("T-1", "table", page = list(
+  o <- spec_output("table", "T-1", page = list(
     rtf_document = list(font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja"))))
   content <- rtfreporter::as_rtftables(data.frame(a = "1"))
   env <- list2env(list(content = content), parent = asNamespace("rtfreporter"))
@@ -46,16 +46,14 @@ test_that("the program runs in rtfreporter and writes the slots' fonts", {
 })
 
 test_that("the study setup: options() with the slots and the languages", {
-  st <- structure(list(study = list(settings = list(style = "std")),
-                       styles = list(std = list(page = list(rtf_document = list(
-    font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja")))))),
-    class = "tfl_study_spec")
+  st <- series_study(list(rtf_document = list(
+    font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja"))))
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
   expect_match(code, "rtfreporter.font = c(latin = \"Times New Roman\", east_asian = \"MS Mincho\")",
                fixed = TRUE)
   expect_match(code, "rtfreporter.font_lang = c(east_asian = \"ja\")", fixed = TRUE)
   # one family: a string, as before
-  st$styles$std$page$rtf_document <- list(font_table = list(list(name = "Courier New")))
+  st <- series_study(list(rtf_document = list(font_table = list(list(name = "Courier New")))))
   expect_match(paste(tflspec:::.study_setup_code(st), collapse = "\n"),
                "rtfreporter.font = \"Courier New\"", fixed = TRUE)
 })
@@ -63,11 +61,11 @@ test_that("the study setup: options() with the slots and the languages", {
 test_that("the sheets say the slots and the languages, and give them back", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("styles:", "  std:", "    page:", "      rtf_document:", "        font_table:",
-               "          - name: {latin: Times New Roman, east_asian: MS Mincho}",
-               "        font_lang: {east_asian: ja}"), file.path(d, "spec", "defaults.yml"))
-  write_study_yml(d, "settings: {style: std}")
-  tfl_write_output(tfl_output("T-1", "table", extends = "defaults"),
+  write_study_yml(d, "study_id: S-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  set_series_page(d, list(rtf_document = list(font_table = list(list(name = fs_slots)),
+                                              font_lang = list(east_asian = "ja"))))
+  tfl_write_output(spec_output("table", "T-1"),
                    file.path(d, "spec", "outputs", "T-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
   pg <- sh$table$page
@@ -90,11 +88,9 @@ test_that("a sheets-only study's setup writes the slots and languages as the YAM
     page = data.frame(output_id = NA,
                       font = "latin = Times New Roman | east_asian = MS Mincho",
                       font_lang = "east_asian = ja", font_size_half_points = "20"))
-  st <- structure(list(study = list(settings = list(style = "std")),
-                       styles = list(std = list(page = list(
+  st <- series_study(list(
     rtf_document = list(font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja")),
-    rtf_style = list(font_size_half_points = 20L))))),
-    class = "tfl_study_spec")
+    rtf_style = list(font_size_half_points = 20L)))
   from_sheets <- tfl_report_setup_code(sp)
   # (the options; the YAML route also writes the configuration's header and footer)
   expect_identical(from_sheets, tflspec:::.study_setup_code(st)[seq_along(from_sheets)])
@@ -144,7 +140,7 @@ test_that("a sheets-only report program writes the slots and languages as the YA
                       font = "latin = Times New Roman | east_asian = MS Mincho",
                       font_lang = "east_asian = ja"))
   code <- paste(tfl_report_code(sp, "T-1", content = "content"), collapse = "\n")
-  o <- tfl_output("T-1", "table", page = list(
+  o <- spec_output("table", "T-1", page = list(
     rtf_document = list(font_table = list(list(name = fs_slots)), font_lang = list(east_asian = "ja"))))
   yaml <- paste(tfl_report_code(o, content = "content"), collapse = "\n")
   expect_match(code, "name = c(latin = \"Times New Roman\", east_asian = \"MS Mincho\")", fixed = TRUE)

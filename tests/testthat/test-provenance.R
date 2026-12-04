@@ -19,7 +19,7 @@ prov_study <- function() {
 test_that("provenance: argument by argument, and the item below", {
   d <- prov_study()
   st <- tfl_read_study_spec(d)
-  o <- tfl_output("T", style = "Tight",
+  o <- spec_output("table", "T",
                   content = list(tfl_item("table_plan", list(cols = "TRT01A")),
                                  tfl_item("plan_cells", list(default = "{n}"))))
   r <- tfl_resolve_output(o, st, provenance = TRUE)
@@ -68,15 +68,21 @@ test_that("tfl_schema(): the function's formals and the required ones", {
 })
 
 test_that("tfl_write_study_part(): each part written back reads the same", {
-  d <- prov_study()
+  # (the study's whole defaults.yml: a set of styles there is an old form)
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "spec"))
+  file.copy(system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
+            file.path(d, "spec"))
   st <- tfl_read_study_spec(d)
   t <- withr::local_tempdir()
   st2 <- st
   st2$dir <- t
-  tfl_write_study_part(st2, "defaults")
+  tfl_write_study_part(st2, "options")
   back <- tfl_read_study_spec(t)
-  expect_identical(back$defaults, st$defaults)
-  expect_identical(back$styles, st$styles)
+  expect_identical(back$options, st$options)
+  # (spec/defaults.yml is no builder's to write: the study's page and cards
+  # are its copy of the series)
+  expect_error(tfl_write_study_part(st2, "defaults"), "no builder writes here", fixed = TRUE)
   # (a pattern file is an old form)
   expect_error(tfl_write_study_part(st2, "patterns", name = "Tight"), class = "tflspec_old_form")
 })

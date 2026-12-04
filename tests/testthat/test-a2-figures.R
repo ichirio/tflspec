@@ -264,10 +264,11 @@ test_that("a figure made in a session applies its report's set: tfl_content_code
   haven::write_xpt(.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  copy_series_templates(d, series = "tflspec_v1")
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   # a designed figure of ADTTE's OS records, its analysis set on its data
-  f <- tfl_output("F-1", "figure",
+  f <- spec_output("figure", "F-1",
                   content = list(tfl_item("point", list(data = "df", x = "AVAL", y = "AVAL"))))
   f$data <- list(source = "code", population = "SAF",
                  steps = list(list(step = "read", dataset = "ADTTE"),

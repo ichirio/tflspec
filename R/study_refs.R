@@ -199,7 +199,12 @@ tfl_study_refs <- function(output) {
     for (k in unlist(ref$codes, use.names = FALSE)) add("codelists", v, ref$list, k)
   }
   for (key in setdiff(names(output), "codelists")) {
-    for (r in .study_refs_walk(output[[key]], character())) {
+    v <- output[[key]]
+    # (a template's arguments as its file writes them, beside `name:`)
+    if (identical(key, "template") && is.list(v) && is.list(v$args)) {
+      v <- c(v[setdiff(names(v), "args")], v$args)
+    }
+    for (r in .study_refs_walk(v, character())) {
       for (nm in r$names) add(key, paste(r$at, collapse = " / "), nm)
     }
   }

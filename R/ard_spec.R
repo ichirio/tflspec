@@ -1269,9 +1269,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
-    defs <- paste0("  ", encodeString(ids, quote = "`"), " = ",
-                   encodeString(unname(hashes), quote = "\""),
-                   c(rep(",", length(ids) - 1L), ""))
+    # (a study of no analysis: no definitions)
+    defs <- if (length(ids)) {
+      paste0("  ", encodeString(ids, quote = "`"), " = ", encodeString(unname(hashes), quote = "\""),
+             c(rep(",", length(ids) - 1L), ""))
+    }
     code <- c(code,
               "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
               "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",

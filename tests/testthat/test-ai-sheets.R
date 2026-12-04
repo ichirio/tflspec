@@ -59,6 +59,7 @@ test_that("the requests: a sheet each, the TOC items with no shell one; what the
   on.exit(unlink(c(f, d), recursive = TRUE), add = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   dr <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE,
                        dry_run = TRUE)
   expect_identical(unname(dr$counts), c(7L, 7L, 2L))
@@ -66,6 +67,7 @@ test_that("the requests: a sheet each, the TOC items with no shell one; what the
                                           "t.15.1.4.2.2-2", "t.99.9", "t.15.2.1", "Cover", "no-shell"))
   expect_identical(dr$shells$request, dr$shells$sheet)
   expect_identical(dr$toc$request[dr$toc$toc_id == "Table 16.1.1"], "no-shell")
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE)
   expect_identical(r$requests$request, dr$requests$request)
   expect_identical(r$requests$sheets[r$requests$request == "t.99.9"], "t.99.9")
@@ -88,7 +90,7 @@ test_that("the requests: a sheet each, the TOC items with no shell one; what the
 })
 
 test_that("a sheet's answer: its ids the AI's; one no TOC item has, said; none, said", {
-  o <- function(id) tfl_output(id, "table", common = list(population = "SAF"))
+  o <- function(id) spec_output("table", id, common = list(population = "SAF"))
   ctx <- list(sheet_mode = TRUE, toc_keys = tflspec:::.ai_id_key(c("Table 15.1.4.2", "Table 15.3.1")))
   pr <- .ai_check_table(list(outputs = list(`Table-15.1.4.2.a` = o("Table-15.1.4.2.a"))), ctx)
   # (the report files are empty here: only what the ids say is looked at)
@@ -109,6 +111,7 @@ test_that("unit = \"toc\": a request a TOC item's reports, as before", {
   on.exit(unlink(c(f, d), recursive = TRUE), add = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE,
                       unit = "toc", dry_run = TRUE)
   expect_false("no-shell" %in% r$requests$request)
@@ -157,9 +160,11 @@ test_that("add = TRUE: a TOC item asked for already stops; overwrite asks it ane
   on.exit(unlink(c(f, d), recursive = TRUE), add = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE)
   expect_error(tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE,
                               add = TRUE), "already asked for")
+  copy_series_templates(d, series = "tflspec_v1")
   r2 <- suppressMessages(tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE,
                                         templates = FALSE, add = TRUE, overwrite = TRUE))
   # (the old requests asked anew, not beside them: a TOC item can be a
@@ -189,6 +194,7 @@ test_that("a sheet is asked for the TOC items it is the best sheet of; a close n
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE)
   rq <- r$requests
   # each sheet its own TOC item, not the close numbers of the others

@@ -946,7 +946,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     for (col in names(m)) {
       fn <- sub("[.].*$", "", m[[col]])
       arg <- if (grepl(".", m[[col]], fixed = TRUE)) sub("^[^.]*[.]", "", m[[col]]) else col
-      v <- page[[fn]][[arg]]
+      # (a call written `!unset` -- left out -- has no arguments: no cell)
+      v <- if (is.list(page[[fn]])) page[[fn]][[arg]]
       # (a call -- a watermark's look, rtf_watermark() -- is no cell: page_more)
       if (!is.null(v) && !inherits(v, "tfl_call")) pr[[sh]][[col]] <- cell(v)
     }

@@ -6,7 +6,7 @@ adiff_study <- function() {
   dir.create(file.path(d, "ai", "spec", "outputs"), recursive = TRUE)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   mk <- function(id, label, where) {
-    o <- tfl_output(id, "table", label = label, common = list(population = "SAF"))
+    o <- spec_output("table", id, label = label, common = list(population = "SAF"))
     o$ard <- list(analyses = list(list(id = "AE", method = "hierarchical", dataset = "ADAE",
                                        where = tfl_r(where), variables = list("AEDECOD"))))
     o$page <- list(titles = list(`1` = list(center = id), `2` = list(center = label)))
@@ -95,12 +95,12 @@ aw_study <- function(env = parent.frame()) {
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
   saveRDS(tflspec::adae, file.path(d, "adam", "adae.rds"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
   dir.create(file.path(d, "ai", "spec", "outputs"), recursive = TRUE)
   d
 }
 aw_table <- function(d, id, widths = FALSE) {
-  o <- tfl_output(id, "table", common = list(population = "SAF"))
-  o$extends <- list("defaults")
+  o <- spec_output("table", id, common = list(population = "SAF"))
   o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AGE"))))
@@ -115,7 +115,7 @@ aw_table <- function(d, id, widths = FALSE) {
 }
 aw_listing <- function(d, id) {
   cl <- function(v, label, width) tfl_call("listing_col", list(vars = list(v), label = label, width = width))
-  o <- tfl_output(id, "listing", label = id, extends = "defaults",
+  o <- spec_output("listing", id, label = id,
                   data = list(source = "dataset", dataset = "ADAE", population = "SAF"),
                   content = list(tfl_item("plan_listing", list(type = "multiline", cols = list(
                     cl("USUBJID", "Subject", 20L), cl("AEDECOD", "Preferred term", 40L))))))

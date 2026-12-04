@@ -533,7 +533,10 @@
     p <- .ai_problem(p, k, "is a design's part: with a template it is not read (the template makes it)",
                      "warning")
   }
-  list(design = structure(list(template = x$template, data = data, layers = layers, plot = plot),
+  # (its template as a report holds it, {name, args}: the answer writes the
+  # arguments beside `name:`, as a report file does, .tpl_spec_in())
+  list(design = structure(list(template = .tpl_spec_in(x$template, "tfl_ai_parse()"), data = data,
+                                layers = layers, plot = plot),
                          class = "tfl_ai_tpl_figure"),
        problems = p)
 }
@@ -697,7 +700,9 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
-    if (is.list(y$template) && !is.null(y$template$name)) paste0("template:", y$template$name) else "code"
+    # (a report on its kind's style, `<series>/standard_<kind>`, is code SPEC)
+    tp <- if (is.list(y$template)) y$template$name
+    if (is.character(tp) && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
   }, "")
   out <- data.frame(
     output_id = r$output_id, request = r$request,

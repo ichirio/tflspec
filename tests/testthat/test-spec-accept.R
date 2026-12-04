@@ -6,7 +6,7 @@ accept_yaml <- '
 id: T-1
 kind: table
 label: Demographics
-extends: none
+template: {name: tflspec_v1/standard_table}
 content:
   - normalize_ard: {}
   - table_plan: {cols: ARM, rows: {group: variable}}
@@ -74,7 +74,7 @@ test_that("every table case: its code, run, is what its content makes directly",
   for (nm in names(cases)) {
     p <- eval(cases[[nm]], env)
     sp <- suppressMessages(tfl_as_table_spec(p, output_id = "T", compare = FALSE))
-    out <- tfl_output("T", "table", content = tflspec:::.plan_content_from_sheets(sp, "T"))
+    out <- spec_output("table", "T", content = tflspec:::.plan_content_from_sheets(sp, "T"))
     run_env <- study_env()
     run_env$data <- p$data
     eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, data = "data", pipe = "|>"))),

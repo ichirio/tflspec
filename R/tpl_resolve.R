@@ -181,6 +181,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     report <- .series_read_yaml(report)
   }
   if (!is.list(report)) stop(who, ": `report` is a report SPEC (a list) or its file.", call. = FALSE)
+  # (a report as tfl_read_output() reads it: in its file's form, its template
+  # arguments beside `name:`, as the report fold gives it)
+  if (inherits(report, "tfl_output")) report <- .output_to_list(report)
   study <- .tr_study(study, who)
   # (a report's template: as a file writes it; its old forms stop)
   if (is.character(report$template) && length(report$template) == 1L) {
@@ -994,12 +997,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   cond <- it$conditions
   it$conditions <- NULL
+  # (`analyses:` is the item's map of its analyses, {per, ids, id_prefix};
+  # any other value -- a code SPEC row's ard_stack() calls, `!r`, `!unset`
+  # -- is the row's own argument, filled as the others)
   an <- it$analyses
-  it$analyses <- NULL
+  per_map <- is.null(an) || is.list(an) && !is.object(an) &&
+    (!length(an) || !is.null(names(an)) && all(names(an) %in% c("per", "ids", "id_prefix")))
+  if (per_map) it$analyses <- NULL else an <- NULL
   an <- .tr_fill(an, env, shadow)
   f <- .tr_fill(it, env, shadow)
   if (!is.null(f$params)) f$params <- as.character(unlist(f$params))
-  if (!is.null(cond)) f$conditions <- .tr_conditions(.tr_fill(cond, env), shadow, f$id, template)
+  # (conditions filled to none, or `!unset`: the argument left out)
+  cond <- if (!is.null(cond)) .tr_fill(cond, env)
+  if (!is.null(cond) && !inherits(cond, "tfl_unset")) {
+    f$conditions <- .tr_conditions(cond, shadow, f$id, template)
+  }
   if (is.null(f$type)) f$type <- "ard"
   f <- .derive_map_in(f)
   per <- as.character(unlist(an$per))

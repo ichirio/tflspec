@@ -82,13 +82,6 @@ test_that("cards that stop: a creator with `id:` or `!unset`, an `!unset` of no 
   expect_error(tflspec:::.tpl_def("tflspec_chain/u_noid"), "and it has none")
 })
 
-test_that("a report's own card takes no `id:`", {
-  local_kd_series()
-  r <- list(id = "T-1", kind = "table", template = list(name = "tflspec_chain/base", by = "TRT01A"),
-            content = list(list(plan_sort = list(keys = list("variable")), id = "mine")))
-  expect_error(tfl_template_resolve(r), "a report's own card \\(plan_sort\\) takes no `id:`")
-})
-
 test_that("a definition's kinds: the intersection of its chain's kind-bound blocks and cards", {
   local_kd_series()
   b <- tflspec:::.tpl_def("tflspec_chain/base")

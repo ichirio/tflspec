@@ -120,12 +120,13 @@ tt_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "TT-1")
+  copy_init_series(d)
   d
 }
 tt_report <- function(d, id, name, args) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = name, args = args)), f)
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                              template = c(list(name = name), args)), f)
   f
 }
 tt_run <- function(d, id, f) {
@@ -220,14 +221,15 @@ test_that("the layout's own page and column header: the study standard's replace
   fn_args <- function(ro, fn) Filter(function(i) identical(i$fn, fn), ro$content)
   res <- function(name, args) {
     tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
-                                  template = list(name = name, args = args)), s)
+                                  template = c(list(name = name), args)), s)
   }
   # no plan_paginate_rows in the standard: the layout's
   pg <- fn_args(res("summary", list(by = "TRT01A", continuous = "AGE")), "plan_paginate_rows")
   expect_identical(pg[[length(pg)]]$args, list(max_rows = 30L, split = "group_safe"))
-  # the standard's: it updates the layout's, argument by argument (the split stays)
-  s$defaults$content <- c(s$defaults$content,
-                          list(tfl_item("plan_paginate_rows", list(max_rows = 15L))))
+  # the standard's (a card of the study's copy of standard_table, canon 12-01
+  # :515): it updates the layout's, argument by argument (the split stays)
+  set_series_cards(d, "  - plan_paginate_rows: {max_rows: 15}")
+  s <- tfl_read_study_spec(d)
   ro <- res("summary", list(by = "TRT01A", continuous = "AGE"))
   pg <- fn_args(ro, "plan_paginate_rows")
   expect_identical(pg[[length(pg)]]$args, list(max_rows = 15L, split = "group_safe"))
@@ -236,8 +238,9 @@ test_that("the layout's own page and column header: the study standard's replace
   # hierarchical's column header is its shape (the counts' "n (%)" line, the
   # levels' heading): a standard's general header (Characteristic, (N=n))
   # does not replace it
-  s$defaults$content <- c(s$defaults$content, list(tfl_item("plan_col_header", list(
-    header = list(list(line = "1", cols = ".values", span = "each", text = "{col}"))))))
+  set_series_cards(d, c("  - plan_col_header:", "      header:",
+                        "        - {line: '1', cols: .values, span: each, text: '{col}'}"))
+  s <- tfl_read_study_spec(d)
   hh <- fn_args(res("hierarchical", ae_soc_args()), "plan_col_header")
   expect_length(hh, 1L)
   expect_identical(hh[[1L]]$args$header[[2L]]$text, "{col}\n(N={n})\nn (%)")

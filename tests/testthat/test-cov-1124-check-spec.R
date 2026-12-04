@@ -82,7 +82,7 @@ test_that("the N check's warning counts two subjects or more in the plural", {
 c24_header_out <- function(cols = TRUE, ard = NULL) {
   content <- list(tfl_item("plan_col_header", list(header = "{col}\n(N={n})")))
   if (cols) content <- c(list(tfl_item("table_plan", list(cols = "TRT01A"))), content)
-  o <- tfl_output("T-9", "table", content = content)
+  o <- spec_output("table", "T-9", content = content)
   o$ard <- ard
   o
 }
@@ -226,7 +226,7 @@ test_that("a flag step with no variable keeps no population", {
 c24_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 
 test_that("a report whose reference cannot be read is an error row and unresolved", {
-  o <- tfl_output("T-9", "table")
+  o <- spec_output("table", "T-9")
   o$codelists <- list(SEX = list(list = "SEX", order = "F"))
   p <- tfl_check_study_refs(c24_study(), o)
   expect_identical(nrow(p), 1L)
@@ -236,7 +236,7 @@ test_that("a report whose reference cannot be read is an error row and unresolve
 })
 
 test_that("R text right under a report's key names the key alone as its place", {
-  o <- tfl_output("T-9", "table")
+  o <- spec_output("table", "T-9")
   o$footnotes <- tfl_r("study$codelists$NOPE")
   p <- tfl_check_study_refs(c24_study(), o)
   expect_identical(nrow(p), 1L)

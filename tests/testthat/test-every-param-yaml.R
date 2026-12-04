@@ -16,24 +16,24 @@
 # walked here)
 ep_reports <- list(
   forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
-                "  data:", "    subgroup_vars: [SEX]",
-                "  analysis:", "    by: TRT01A",
-                "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
+                "  subgroup_vars: [SEX]",
+                "  by: TRT01A",
+                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
   km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01A"),
+               "  by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  analysis:", "    by: TRT01A"),
+                "  by: TRT01A"),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
-                        "  data:", "    from: ADAE",
-                        "  analysis:", "    by: [TRT01A]", "    hierarchy: [AEBODSYS, AEDECOD]"),
+                        "  from: ADAE",
+                        "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
   tflspec_listing = c("kind: listing", "template:", "  name: tflspec_v1/tflspec_listing",
-                      "  data:", "    from: ADAE",
-                      "  content:", "    columns:", "      - {vars: [USUBJID], label: Subject}",
-                      "      - {vars: [AEDECOD], label: Preferred term}"),
+                      "  from: ADAE",
+                      "  columns:", "    - {vars: [USUBJID], label: Subject}",
+                      "    - {vars: [AEDECOD], label: Preferred term}"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
-                    "  analysis:", "    by: [TRT01A]"),
+                    "  by: [TRT01A]"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  analysis:", "    by: [TRT01A]", "    continuous: [AGE]", "    categorical: [SEX]")
+                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,
@@ -66,8 +66,9 @@ ep_templates <- function() {
   sl <- tfl_series_list()
   sl <- sl[sl$source == "package", , drop = FALSE]
   unlist(lapply(seq_len(nrow(sl)), function(i) {
-    f <- list.files(file.path(sl$path[i], "templates"), "[.]yml$")
-    paste0(sl$name[i], "/", sub("[.]yml$", "", f))
+    f <- sub("[.]yml$", "", list.files(file.path(sl$path[i], "templates"), "[.]yml$"))
+    f <- setdiff(f, .style_def_names(sl$name[i]))
+    paste0(sl$name[i], "/", f)
   }))
 }
 
@@ -92,13 +93,14 @@ ep_study <- function(root) {
   d
 }
 
-# a param's value in a report's template, by its step
+# a param's value in a report's template (its arguments one list, written
+# flat under `template:`; `step` is the param's, not where it is written)
 ep_put <- function(o, step, name, v) {
   if (is.null(v)) {
-    o$template[[step]][[name]] <- NULL
-    if (!length(o$template[[step]])) o$template[[step]] <- NULL
+    o$template$args[[name]] <- NULL
+    if (!length(o$template$args)) o$template$args <- NULL
   } else {
-    o$template[[step]][name] <- list(v)
+    o$template$args[name] <- list(v)
   }
   o
 }
@@ -162,7 +164,7 @@ ep_walk_tpl <- function(d, tpl, first_only = FALSE) {
     a0 <- absent_cache[[ak]]
     for (v in vals) {
       got <- run(ep_put(o1, def$step, def$name, v))
-      rb <- got$back$template[[def$step]][[def$name]]
+      rb <- got$back$template$args[[def$name]]
       err <- grep("^ERROR:", got$code, value = TRUE)
       rows[[length(rows) + 1L]] <- data.frame(
         fn = tpl, arg = def$name, value = as_key(v),

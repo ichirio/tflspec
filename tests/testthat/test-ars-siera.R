@@ -137,6 +137,7 @@ test_that("round trip: siera makes the same numbers from the ARS as tflspec from
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
   skip_if_not_installed("dplyr")
+  skip_if_not_installed("readr")   # the programs siera writes call readr
   sp <- siera_spec()
   adsl <- as.data.frame(cards::ADSL)
   adsl$TRTA <- adsl$TRT01A
