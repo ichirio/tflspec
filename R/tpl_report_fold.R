@@ -122,6 +122,10 @@
   # (an `!unset` argument left after the fold had nothing under it: the
   # argument is left out, as the content merge does, .drop_unset_items())
   out$content <- .cards_apply(out$content, out$kind, .drop_unset_items)
+  # (a table's making cards: normalize_ard() before table_plan(), its own
+  # when no layer writes one -- canon 12-01, one per report, always first)
+  out$content <- .cards_apply(out$content, out$kind,
+                              .making_cards_first)
   # (a table's or a listing's verbs by rank; a figure's layers stay in their
   # order, which draws them)
   if ((out$kind %||% "table") %in% c("table", "listing")) {
@@ -152,6 +156,18 @@
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out
+}
+
+# A table's making cards (canon 12-01: fixed per kind, one per report,
+# always first): a content that makes a table (table_plan()) and has no
+# normalize_ard() takes one with its defaults, first -- whatever layer
+# writes the table, no study needs to write it.  Its provenance is the
+# defaults' (the same whichever chain the report folds on)
+.making_cards_first <- function(items) {
+  if (inherits(items, "tfl_r") || !length(items)) return(items)
+  fns <- vapply(items, function(it) it$fn %||% "", "")
+  if (!"table_plan" %in% fns || "normalize_ard" %in% fns) return(items)
+  c(list(tfl_item("normalize_ard", list(), from = "defaults")), items)
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses
