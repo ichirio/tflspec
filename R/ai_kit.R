@@ -115,11 +115,8 @@
           "Mean (SE) Systolic Blood Pressure by Visit")
   list(
     report = .ai_df(output_id = ids, type = c("table", "table", "listing", "figure")),
-    # (the sheets hold reports only: each report's own header and footer line)
-    header = .ai_df(output_id = ids, line = "1", left = "XYZ-001",
-                    right = "Page {PAGE} of {TOTAL_PAGES}"),
-    footer = .ai_df(output_id = ids, line = "1", left = "{PROGRAM}",
-                    right = "Generated on: {DATETIME}"),
+    # (no header or footer rows: the running header and footer are the
+    # page of the study's copy of its series -- canon 582c662, 13ecafe)
     titles = .ai_df(output_id = rep(ids, each = 3), line = rep(c("1", "2", "3"), 4),
                     center = as.vector(rbind(t1, t2, "Safety Analysis Set"))),
     footnotes = .ai_df(output_id = "T-2", line = c("1", "2"),
@@ -347,6 +344,11 @@
                  title = "A made-up study (tflspec's oncology sample data)"))
   r <- suppressMessages(tfl_yaml_from_sheets(sheets, dir, overwrite = TRUE, figures = "items"))
   unlink(file.path(dir, "spec", "_not_converted.yml"))
+  # (the company's tokens the series page names, {COMPANY} and {STATUS}:
+  # options.yml's, as tfl_ai_study_init() writes them)
+  opt <- file.path(dir, "spec", "options.yml")
+  writeLines(c(if (file.exists(opt)) readLines(opt, warn = FALSE, encoding = "UTF-8"),
+               .ai_standard_token_lines()), opt, useBytes = TRUE)
   a <- .ai_example_assumptions()
   where <- c(populations = "spec/data.yml populations", datasets = "spec/data.yml datasets",
              variables = "content", codelists = "codelists", tables = "content",

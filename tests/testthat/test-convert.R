@@ -276,6 +276,8 @@ test_that("a table of label NA, rows by name, row groups: YAML code = the sheets
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
+  # (the copy's own look taken away: the sheets' program here reads no study)
+  clear_series_cards(to)
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   o <- tfl_resolve_output(tfl_read_outputs(to)[["T-9"]], tfl_read_study_spec(to))
   tp <- Filter(function(it) identical(it$fn, "table_plan"), o$content)
@@ -321,6 +323,8 @@ test_that("an AE table with no ARD definition: its hierarchy from its rows and l
                  study = list(study_id = "U-1"))
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
+  # (the copy's own look taken away: the sheets' program here reads no study)
+  clear_series_cards(to)
   r <- tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   expect_true(any(grepl("hierarchy taken from the table's rows", r$not_converted$reason)))
   o <- tfl_resolve_output(tfl_read_outputs(to)[["AE-1"]], tfl_read_study_spec(to))
@@ -454,6 +458,14 @@ test_that("a convert writes into no series copy", {
             recursive = TRUE)
   expect_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE), "copies 2 series")
   expect_no_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE, series = "tflspec_v1"))
+  # (every report naming its template: no series is looked for, two copies or not)
+  rp <- sh$table$report
+  rp[nrow(rp) + 1L, ] <- NA
+  rp$output_id[nrow(rp)] <- "F-1"
+  rp$type[nrow(rp)] <- "figure"
+  rp$template <- ifelse(is.na(rp$output_id), NA, paste0("tflspec_v1/standard_", rp$type))
+  sh$table$report <- rp
+  expect_no_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
 })
 
 test_that("a row with no output_id on a page or table sheet stops as an old form", {

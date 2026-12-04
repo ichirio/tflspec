@@ -255,9 +255,11 @@ test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listi
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to2)))
   expect_identical(tpl_of(to2)[["T-14-3-1"]]$name, "tflspec_v1/standard_table")
   expect_identical(tpl_of(to2)[["L-16-2-7"]]$name, "tflspec_v1/standard_listing")
-  # no series copied: a stop naming the copy's maker
-  expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, withr::local_tempdir()))),
+  # a blank cell and no series copied: a stop naming the copy's maker; every
+  # report naming its template, no series is looked for
+  expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, withr::local_tempdir()))),
                "copies no series.*tflplanner::tfl_copy_templates\\(\\)")
+  expect_no_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, withr::local_tempdir()))))
   # the spec workbook: written, imported back, the templates as they were
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")

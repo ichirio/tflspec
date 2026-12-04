@@ -43,7 +43,8 @@ them; \code{"items"} its content of function calls, plot by plot
 
 \item{series}{The series whose styles a report with a blank \code{template}
 cell names (\verb{<series>/standard_<kind>}); nothing is written into it.
-\code{NULL} (the default): the one series \code{to} has copied; none copied, or
+\code{NULL} (the default): the one series \code{to} has copied.  It is looked
+for only when a report's \code{template} cell is blank: then none copied, or
 several, stop.}
 
 \item{sheets}{The definition as objects, a list: \code{table} (a

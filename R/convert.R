@@ -55,7 +55,8 @@
 #'   `tfl_image`), the form the designer is moving to.
 #' @param series The series whose styles a report with a blank `template`
 #'   cell names (`<series>/standard_<kind>`); nothing is written into it.
-#'   `NULL` (the default): the one series `to` has copied; none copied, or
+#'   `NULL` (the default): the one series `to` has copied.  It is looked
+#'   for only when a report's `template` cell is blank: then none copied, or
 #'   several, stop.
 #' @return Invisibly, a list: `to`, `files` (paths written), `not_converted`
 #'   (a data frame: `output`, `sheet`, `row`, `column`, `reason`, `value`).
@@ -150,8 +151,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
          call. = FALSE)
   }
   # the series whose styles the reports name (a name only: nothing is
-  # written into its copy)
-  ser <- .conv_series(to, series)
+  # written into its copy), looked for only when a report needs it -- a
+  # blank `template` cell; a study of several series whose reports all
+  # name theirs needs none (#1076)
+  if (!is.null(series)) ser <- .conv_series(to, series) else delayedAssign("ser", .conv_series(to))
   # the package's bridge: a report's own rows (own = TRUE) -- a report's
   # file says only what is its own; a content_fn given is called
   # (spec, output_id)
