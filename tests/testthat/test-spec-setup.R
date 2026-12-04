@@ -11,8 +11,9 @@ su_sheets <- function() {
                         right = c("DRAFT", "Page {PAGE} of {TOTAL_PAGES}", NA)),
     footer = data.frame(output_id = NA, line = "1", left = "{PROGRAM}"),
     titles = data.frame(output_id = "T-1", line = "1", center = "Demographics"),
-    tokens = data.frame(output_id = NA, name = c("COMPANY", "STUDY_ID", "GONE"),
-                        value = c("Sample Pharma", "ABC-123", "(none)")))
+    # (the study's fields first: its STUDY_ID, then its tokens, canon 12-01 :521)
+    tokens = data.frame(output_id = NA, name = c("STUDY_ID", "COMPANY", "GONE"),
+                        value = c("ABC-123", "Sample Pharma", "(none)")))
 }
 
 # the study: the page of its copy's `standard` style, its tokens study.yml's

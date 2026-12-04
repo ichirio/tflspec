@@ -93,13 +93,14 @@ ep_study <- function(root) {
   d
 }
 
-# a param's value in a report's template, by its step
+# a param's value in a report's template (its arguments one list, written
+# flat under `template:`; `step` is the param's, not where it is written)
 ep_put <- function(o, step, name, v) {
   if (is.null(v)) {
-    o$template[[step]][[name]] <- NULL
-    if (!length(o$template[[step]])) o$template[[step]] <- NULL
+    o$template$args[[name]] <- NULL
+    if (!length(o$template$args)) o$template$args <- NULL
   } else {
-    o$template[[step]][name] <- list(v)
+    o$template$args[name] <- list(v)
   }
   o
 }
@@ -163,7 +164,7 @@ ep_walk_tpl <- function(d, tpl, first_only = FALSE) {
     a0 <- absent_cache[[ak]]
     for (v in vals) {
       got <- run(ep_put(o1, def$step, def$name, v))
-      rb <- got$back$template[[def$step]][[def$name]]
+      rb <- got$back$template$args[[def$name]]
       err <- grep("^ERROR:", got$code, value = TRUE)
       rows[[length(rows) + 1L]] <- data.frame(
         fn = tpl, arg = def$name, value = as_key(v),

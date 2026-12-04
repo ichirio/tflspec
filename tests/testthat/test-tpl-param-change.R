@@ -165,7 +165,7 @@ test_that("a report's plan_digits() by parameter: keyed by PARAMCD and its codes
   db <- list(ALT = list(mean = 2, sd = 3, min = 0, max = 0))
   run <- function(...) {
     pc_tab(suppressMessages(tfl_content_run(
-      tfl_output("T-1", "table", content = c(x$content, list(tfl_item("plan_digits", list(...))))),
+      spec_output("table", "T-1", content = c(x$content, list(tfl_item("plan_digits", list(...))))),
       ard)))
   }
   t <- pc_tab(do.call(tpl_param_change, c(list(pc_ard(x)), pc_args, list(formats = db))))
@@ -347,7 +347,7 @@ test_that("in a study: the ARD program runs and the table is made from it", {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "PC-1")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   f <- file.path(d, "spec", "outputs", "T-9-3.yml")
   tfl_write_output(tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Liver tests",
                               template = c(list(name = "param_change"), c(pc_args[-1L], list(population = "SAF")))),
@@ -461,12 +461,14 @@ test_that("a page a parameter: the parameter's name in the titles, once a page",
 
 # the stub's heading (#641): param_change's `heading`, and a report's own plan_stub
 pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-# a report extending the study's defaults, resolved, run on the ARD the program makes
+# a report on the study's copy of the series, resolved, run on the ARD the
+# program makes; `extends = "none"`: a study whose copy has no cards (the
+# package's series: its standard_table writes none)
 pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
   a <- utils::modifyList(pc_args, args)
   o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), content = content,
                   template = if (template) c(list(name = "param_change"), a))
-  ro <- tfl_resolve_output(o, pch_study())
+  ro <- tfl_resolve_output(o, if (identical(extends, "none")) series_study() else pch_study())
   ard <- pc_ard(tfl_template_expand("param_change", a))
   p <- suppressMessages(tfl_content_run(ro, ard))
   f <- tempfile(fileext = ".rtf")
@@ -566,10 +568,10 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   expect_match(paste(readLines(f), collapse = "\n"), "Characteristic\\cell", fixed = TRUE)
   expect_match(paste(tfl_content_code(ro), collapse = "\n"),
                "plan_stub(name = \"row_label\", before = TRUE, indent = 2)", fixed = TRUE)
-  # no plan_stub below (extends: none): as written
+  # no plan_stub below (a study whose copy writes no cards): as written
   rn <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
-                           pch_study())
+                           series_study())
   expect_identical(st(rn)[[1L]]$args, list(indent = 2L))
   # a report with no plan_stub: the layers' item, as before
   r0 <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
@@ -590,12 +592,11 @@ test_that("heading with no study plan_stub (extends: none, tpl_param_change()) b
     p <- do.call(tpl_param_change, c(list(pc_ard(tfl_template_expand("param_change", a))), a))
     expect_identical(pc_tab(p), r$tab)
   }
-  # a study's own plan_stub wins, the template supplies only the name
-  s <- pch_study()
-  s$defaults$content <- lapply(s$defaults$content, function(it) {
-    if (it$fn == "plan_stub") it$args <- list(name = "stub_x", indent = 3L)
-    it
-  })
+  # a study's own plan_stub wins, the template supplies only the name (the
+  # study's: its copy's standard_table card, canon 12-01 :515)
+  s <- series_study()
+  set_series_cards(s$dir, "  - plan_stub: {name: stub_x, indent: 3}")
+  s <- tfl_read_study_spec(s$dir)
   o <- tfl_output("T-PCH", "table", common = list(population = "SAF"),
                   template = c(list(name = "param_change"), utils::modifyList(pc_args, list(heading = "H"))))
   ro <- tfl_resolve_output(o, s)

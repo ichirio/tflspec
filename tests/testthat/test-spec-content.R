@@ -586,20 +586,20 @@ test_that("a stub heading goes in the layout sheet's stub_heading and comes back
   d <- withr::local_tempdir()
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  f <- file.path(d, "defaults.yml")
+  # (the study's default cards: its copy of the series, canon 12-01 :515)
+  f <- file.path(d, "series", "tflspec_v1", "templates", "standard_table.yml")
   y <- sub("plan_stub: {name: row_label, before: true}",
            "plan_stub: {name: row_label, heading: \"\", before: true}", readLines(f), fixed = TRUE)
   writeLines(y, f)
-  out <- withr::local_tempdir()
+  out <- series_tempdir()
   sh <- tfl_sheets_from_yaml(d)
   # the layout sheet's column, quoted (an empty heading), not the item whole
   lay <- sh$table$layout
   expect_identical(lay$stub_heading[lay$stub_name %in% "row_label"], "\"\"")
   expect_false(any(grepl("plan_stub", unlist(sh$table$tables$content_more), fixed = TRUE)))
   suppressMessages(tfl_yaml_from_sheets(sh, out))
-  ff <- list.files(out, recursive = TRUE, full.names = TRUE)
-  st <- Filter(function(it) identical(names(it), "plan_stub"),
-               yaml::read_yaml(ff[basename(ff) == "defaults.yml"])$content$defaults)
+  sf <- file.path(tflspec:::.study_series_root(out), "tflspec_v1", "templates", "standard_table.yml")
+  st <- Filter(function(it) "plan_stub" %in% names(it), yaml::read_yaml(sf)$content)
   expect_length(st, 1L)
   expect_identical(st[[1L]]$plan_stub$heading, "")
   expect_identical(st[[1L]]$plan_stub$name, "row_label")

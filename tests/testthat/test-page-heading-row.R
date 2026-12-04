@@ -190,12 +190,13 @@ test_that("no heading to place: the mark's row is dropped (no parameter pages; d
   hd_write(d, "T-DM", "demog", hd_shell())
   t <- hd_page1(d, "T-DM")
   expect_identical(t$text, hd_shell_texts)
-  # the mark in the study's defaults: a report with a heading has it there, one without drops it
-  df <- file.path(d, "spec", "defaults.yml")
-  writeLines(c(readLines(df), "      titles:", "        '1': {center: Table 14.3.4.2}",
-               "        '2': {center: Shift Table of Laboratory Values}",
-               "        '3': {left: \"{PAGE_HEADING}\"}",
-               "        '4': {center: (Safety Analysis Set)}"), df)
+  # the mark in the study's page (its copy's `standard`, canon 12-01 :516): a
+  # report with a heading has it there, one without drops it
+  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  pg <- tflspec:::.series_read_yaml(std)$page
+  pg$titles <- list(`1` = list(center = "Table 14.3.4.2"), `2` = list(center = "Shift Table of Laboratory Values"),
+                    `3` = list(left = "{PAGE_HEADING}"), `4` = list(center = "(Safety Analysis Set)"))
+  set_series_page(d, pg)
   hd_write(d, "T-SHD", "shift")
   hd_write(d, "T-DMD", "demog")
   t <- hd_page1(d, "T-SHD")
@@ -236,7 +237,9 @@ test_that("the mark goes through the sheets and back, and the workbook", {
   expect_identical(tt$right[tt$output_id == "T-PC" & tt$line == "3"], "{PAGE_HEADING}")
   d2 <- withr::local_tempdir()
   copy_series_templates(d2, series = "tflspec_v1")
-  tfl_yaml_from_sheets(sh, d2)
+  # (the company's tokens: the study's spec/options.yml, already in `to`)
+  file.copy(file.path(d, "spec", "options.yml"), file.path(d2, "spec"))
+  tfl_yaml_from_sheets(sh, d2, overwrite = TRUE)
   back <- tfl_read_outputs(d2)
   expect_identical(back[["T-SH"]]$page$titles, hd_shell())
   expect_identical(back[["T-PC"]]$page$titles, hd_shell(list(right = "{PAGE_HEADING}")))

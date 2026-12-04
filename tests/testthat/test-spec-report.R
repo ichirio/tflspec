@@ -38,7 +38,8 @@ rp_output <- function() {
 # a study whose default configuration (rp) says no page: a report's page is its own
 rp_study <- function(page = list(), tokens = NULL, env = parent.frame()) {
   series_study(page, tokens %||% list(),
-               settings = list(program_dir = "programs/tfl", program = "{output_id}.R"), env = env)
+               settings = list(program_dir = "programs/tfl", program = "{output_id}.R"), env = env,
+               study_id = NULL)
 }
 
 test_that("a report's page: writes the code its sheets write", {

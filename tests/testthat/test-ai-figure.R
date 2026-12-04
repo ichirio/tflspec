@@ -205,7 +205,7 @@ test_that("a km draft with `codelists` for its arms is drawn (set_levels is arou
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: Kaplan-Meier Plot of Overall Survival",
+    "id: F-14-2-2", "kind: figure", "label: Kaplan-Meier Plot of Overall Survival",
 "data:", "  source: code", "  population: ITT", "  steps:",
     "    - {step: read, dataset: ADTTE}",
     "    - {step: param, value: OS}",
@@ -336,7 +336,8 @@ fig_codelists_study <- function(own = FALSE) {
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: Best overall response by arm",
+    "id: F-14-2-2", "kind: figure", if (!own) "template: {name: tflspec_v1/standard_figure}",
+    "label: Best overall response by arm",
 "data:", "  source: code", "  population: ITT", "  steps:",
     if (own) c("    - {step: read, dataset: ADTTE}",
                "    - {step: param, value: OS}") else

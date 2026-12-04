@@ -603,7 +603,8 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
                  fixed = TRUE)
     # to items in a file
     b <- tfl_template_to_spec(o, st)
-    expect_null(b$template)
+    # (B names the style A folds on, canon 11-10 :394)
+    expect_identical(b$template, list(name = "tflspec_v1/standard_listing"))
     expect_identical(key(b$content), key(Filter(function(it) it$from != "defaults", ro$content)))
     expect_identical(unlist(b$data$sort), unlist(ro$data$sort))
     f <- file.path(withr::local_tempdir(), "L-1.yml")
@@ -613,7 +614,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
     expect_identical(unlist(back$data$sort), unlist(b$data$sort))
     # and on the sheets, back to a file
     sh <- suppressMessages(tfl_sheets_from_spec(st, list(`L-1` = b)))
-    to <- withr::local_tempdir()
+    to <- series_tempdir()
     suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
     sb <- tfl_read_outputs(to)[["L-1"]]
     expect_identical(key(sb$content), key(b$content))
@@ -807,8 +808,10 @@ test_that("the kit prints a map of name and text as a mapping, and checks the li
   expect_true(any(grepl("`cells` (list {label, template})", txt, fixed = TRUE)))
   chk <- function(args) {
     a <- tfl_ai_parse(paste(c("```yaml", "tflspec_ai: {task: table, version: 1, outputs: [T-1]}",
-      "outputs:", "  - id: T-1", "    kind: table", "    template:", "      name: shift",
-      paste0("      args: ", args), "assumptions: []", "```"), collapse = "\n"), "table")
+      "outputs:", "  - id: T-1", "    kind: table",
+      # (the arguments beside `name:`, the one form)
+      paste0("    template: {name: shift, ", substring(args, 2L)), "assumptions: []", "```"),
+      collapse = "\n"), "table")
     tfl_ai_check(a, tfl_ai_context("table", outputs = "T-1"))
   }
   p <- chk("{population: SAF, param_labels: [{name: ALT, text: Alanine Aminotransferase (U/L)}]}")

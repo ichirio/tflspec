@@ -119,7 +119,7 @@ test_that("a template's default reference is pruned and not reported; the report
   expect_true("SEX" %in% names(lab))
   expect_false("RACE" %in% names(lab))
   # the report's own value_labels naming RACE: reported
-  writeLines(c(tmpl, "  content:", "    value_labels:", "      RACE: !r study$codelists$RACE"), f)
+  writeLines(c(tmpl, "  value_labels:", "    RACE: !r study$codelists$RACE"), f)
   o <- tfl_read_outputs(d)[["T-DM"]]
   r <- tfl_study_refs(o)
   expect_identical(r$part, "template")
@@ -342,9 +342,9 @@ test_that("the xlsx import says when the study cannot be read, not skip the chec
   openxlsx::writeData(wb, "codelists", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   cat("  RACE: {WHITE: White}\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  expect_message(tfl_import_spec_xlsx(d, f),
-                 "the references of the changed reports to the study's code lists are not checked: the study cannot be read",
-                 fixed = TRUE)
+  # (the import reads the study for its default page rows, the study's copy
+  # of the series: a study that cannot be read stops it, saying why)
+  expect_error(tfl_import_spec_xlsx(d, f), "RACE: a map of codes to labels", fixed = TRUE)
 })
 
 test_that("every study code-list block shipped in tflspec and its test fixtures reads with no problem (S5)", {

@@ -16,7 +16,7 @@ b")
   expect_error(tfl_item("plan_cells", from = "elsewhere"), "pattern")
   out <- spec_output("table", "T-1", content = list(it))
   expect_s3_class(out, "tfl_output")
-  expect_identical(out$extends, "defaults")
+  expect_identical(out$template, list(name = "tflspec_v1/standard_table"))
   expect_true(is.na(out$label))
   expect_error(spec_output("table", "T 1"), "letters")
   expect_error(spec_output("table", "T-1", content = list(1)), "tfl_item")
@@ -29,7 +29,7 @@ test_that("a report file reads: tags, nested calls, content items", {
   expect_identical(out$id, "T-14-1-1")
   expect_identical(out$kind, "table")
   expect_identical(out$common$population, "SAF")
-  expect_identical(out$extends, "defaults")
+  expect_identical(out$template, list(name = "tflspec_v1/standard_table"))
   fns <- vapply(out$content, `[[`, "", "fn")
   expect_identical(fns, c("table_plan", "plan_labels", "plan_cells", "plan_digits",
                           "plan_paginate_rows", "plan_cell_style"))
@@ -78,9 +78,11 @@ test_that("a key the reader does not know stops, naming the close one", {
   }
 })
 
-test_that("the defaults file reads with the same reader's pieces: a nested call", {
-  y <- yaml::read_yaml(yml_fixture("defaults.yml"), handlers = tflspec:::.yaml_handlers())
-  items <- lapply(y$content$defaults, tflspec:::.item_from_list)
+test_that("the study's copy of a style reads with the same reader's pieces: a nested call", {
+  # (the cards every report starts from: the copy's standard_table, canon 12-01 :515)
+  y <- yaml::read_yaml(yml_fixture("series", "tflspec_v1", "templates", "standard_table.yml"),
+                       handlers = tflspec:::.yaml_handlers())
+  items <- lapply(y$content, tflspec:::.item_from_list)
   st <- items[[which(vapply(items, `[[`, "", "fn") == "plan_style")]]
   expect_identical(st$fn, "plan_style")
   expect_s3_class(st$args$border_header, "tfl_call")
@@ -241,7 +243,7 @@ test_that("an NA argument (table_plan(label = NA)) is written .na and read back 
 
 test_that("one-element sequences of analysis: and listing_col vars stay sequences (text round trip)", {
   txt <- c(
-    "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "extends:", "  - defaults",
+    "id: T-1", "kind: table", "template:", "  name: tflspec_v1/standard_table",
     "data:", "  - id: adsl", "    from: ADSL",
     "    keep:", "      - USUBJID",
     "analysis:", "  analyses:", "    - id: DEM", "      method: categorical", "      data: adsl",

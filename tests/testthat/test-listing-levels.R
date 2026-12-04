@@ -17,6 +17,7 @@ ll_study <- function(defaults = NULL, levels = NULL) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "LL-1"))
+  copy_init_series(d)
   if (!is.null(levels)) {
     st <- yaml::read_yaml(file.path(d, "study.yml"))
     st$settings$adam_levels <- levels

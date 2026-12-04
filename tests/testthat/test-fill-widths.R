@@ -162,7 +162,8 @@ test_that("a code listing's and the listing template's widths are fitted to the 
   y <- yaml::read_yaml(fw_file(d, "L-2"))
   expect_identical(y$template$name, "listing")
   expect_length(y$content, 0L)
-  expect_type(y$template$args$columns[[1L]]$width, "integer")
+  # (the arguments beside `name:` in the file)
+  expect_type(y$template$columns[[1L]]$width, "integer")
   # the assumption says which: fitted
   ass <- yaml::read_yaml(file.path(d, "spec", "_assumptions.yml"))
   wa <- Filter(function(x) identical(x$item, "widths"), ass)
