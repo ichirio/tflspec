@@ -68,7 +68,11 @@ test_that("tfl_schema(): the function's formals and the required ones", {
 })
 
 test_that("tfl_write_study_part(): each part written back reads the same", {
-  d <- prov_study()
+  # (the study's whole defaults.yml: a set of styles there is an old form)
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "spec"))
+  file.copy(system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
+            file.path(d, "spec"))
   st <- tfl_read_study_spec(d)
   t <- withr::local_tempdir()
   st2 <- st

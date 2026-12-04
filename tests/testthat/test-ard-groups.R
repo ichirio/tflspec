@@ -78,8 +78,9 @@ test_that("data.yml `groups:` <-> the groups sheet", {
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   dir.create(d)
-  # (a study of its data catalog alone)
-  f <- file.path(d, "data.yml")
+  # (a study of its data catalog alone, in spec/ beside its copy of the series)
+  dir.create(file.path(d, "spec"))
+  f <- file.path(d, "spec", "data.yml")
   y <- c("groups:", "  - id: AGE", "    label: Age Group", "    levels:",
          "      - {level: \"<65 years\", where: !r AGE < 65}",
          "      - {level: \">=65 years\", where: !r AGE >= 65}",
