@@ -323,7 +323,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       items <- tryCatch(.conv_items(content_fn(sp, NA_character_)), error = function(e) e)
       if (inherits(items, "error")) {
         note(NA, "table sheets", "(defaults)", NA, paste0("defaults content: not converted -- ", conditionMessage(items)))
-      } else {
+      } else if (length(items)) {
+        # (no rows with no report: the copy is left as it is -- a first save
+        # changes no program; the converter adds no card of its own to a
+        # copy that the sheets do not change, tflspec#1078)
         # every table starts from the ARD made a table's rows (the program's
         # normalize_ard()): once, for all of them
         # (unless the defaults say their own, with arguments)
