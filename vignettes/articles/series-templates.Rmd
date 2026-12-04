@@ -75,7 +75,8 @@ defs[, c("name", "step", "required")]
 
 The examples run in one small study. `tfl_ai_study_init()` writes its
 `study.yml`, `spec/data.yml` (the datasets and the analysis sets) and
-`spec/defaults.yml`.
+`spec/defaults.yml`. It makes no copy of a series; the next section
+copies one.
 
 ```{r, message = FALSE}
 study <- file.path(tempdir(), "series-study")
@@ -88,9 +89,10 @@ outputs <- file.path(study, "spec", "outputs")
 ```
 
 A study reads its own copy of a series and of each template its reports
-use, never the series's folder. Making the copy is tflplanner's work
-(`tflplanner::tfl_copy_templates()` copies them, whole, into
-`spec/series/tflspec_v1/`, and records which file came from where);
+use, never the series's folder. A study made in tflplanner has its copy
+from the start. For a study made another way, as here,
+`tflplanner::tfl_copy_templates()` copies the series, whole, into
+`spec/series/tflspec_v1/`, and records which file came from where.
 tflspec reads only the layout of the copy. Here a short helper makes
 the same layout, so the examples run without tflplanner:
 
@@ -119,17 +121,16 @@ whole <- copy_series(study, "tflspec_v1")
 length(whole)
 ```
 
-One helper does the same steps for each report. It fills the template in
-(`tfl_template_resolve()`), saves the report in the study, and returns
+One helper does the same steps for each report. It saves the report in
+the study, fills its template in (`tfl_resolve_output()`), and returns
 the report, its ARD program (`tfl_ard_code()`), its ARD
 (`tfl_build_ard()`) and its table program (`tfl_content_code()`).
 
 ```{r}
 run_report <- function(file) {
-  out <- tfl_template_resolve(file, study = file.path(study, "study.yml"))
-  tfl_write_output(out, file.path(outputs, basename(file)))
+  file.copy(file, file.path(outputs, basename(file)), overwrite = TRUE)
   st <- tfl_read_study_spec(study)
-  out <- tfl_read_output(file.path(outputs, basename(file)))
+  out <- tfl_resolve_output(tfl_read_output(file.path(outputs, basename(file))), st)
   list(spec = out, study = st,
        ard_code = tfl_ard_code(st, output_id = out$id, save = FALSE, part = "body"),
        ard = suppressMessages(tfl_build_ard(st, dir = study, output_id = out$id, save = FALSE)),
@@ -171,8 +172,8 @@ Three params change the content:
   `{nested variable: {parent variable: level}}`. Write the level as the
   table shows it.
 - `col_header`: the column header lines, each a map of cell texts.
-  Empty (the default): the study's defaults apply, the column header of
-  its `spec/defaults.yml`.
+  Empty (the default): the cards of the study's copy of
+  `standard_table.yml` apply.
 
 ### Example: a demographics table
 
@@ -350,8 +351,8 @@ and the table templates `extends: standard_table`, the figures
 `extends: standard_figure`. These styles hold the page only (and a
 figure's style): `standard` the page every style extends, `small_listing`
 only what differs from `standard_listing` (the margins and the font
-size). The study's `settings.style` (`study.yml`) still picks a set of
-its own over it.
+size). A study's own style is a definition in its copy of the series,
+`templates/<name>.yml` with `extends: standard`.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the

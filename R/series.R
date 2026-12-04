@@ -52,11 +52,8 @@
 #' `acme_v1`, ...): `series.yml` (`name`, `label`, `released`, `needs`,
 #' `fixes`, the values its templates read with `!series K` under `values:`,
 #' and, optionally, what each value means under `descriptions:` (a value's
-#' key and one line of English, for a screen that shows the values), and
-#' its named page sets under `styles:` (each complete, `<name>: {page:
-#' ...}`; a study picks one by name, after its own `spec/defaults.yml`
-#' `styles:` and before the built-in ones, and may not take a built-in
-#' one's name) -- and `templates/<name>.yml`.  A report SPEC
+#' key and one line of English, for a screen that shows the values) -- and
+#' `templates/<name>.yml`.  A report SPEC
 #' names a template as `template: name: tflspec_v1/tflspec_summary`.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A

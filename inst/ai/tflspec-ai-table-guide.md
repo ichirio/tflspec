@@ -95,6 +95,20 @@ tflplanner's AI article).
 
 ## 3. What to run
 
+The flow has four steps. The first two are yours, before the agent starts:
+
+1. **Make the study.** tflplanner makes it, and the study's series is chosen
+   and copied in the same step (`tflplanner::tfl_copy_templates()` is the one
+   copy path; tflspec makes no copy).
+2. **Edit the study information, and the copy if the study needs it.** The
+   page goes in the copy's `spec/series/<series>/templates/standard.yml`
+   `page:`. The cards every table starts from go in `standard_table.yml`
+   `content:`.
+3. **The AI makes the reports** (this section and sections 4 and 5).
+4. **QC of the reports** (sections 6 and 7).
+
+The call below starts from a study that has its copy.
+
 ```r
 library(tflspec)
 r <- tfl_ai_prepare("mystudy", "mystudy/TOC_SHELL.xlsx", adam = "adam",
@@ -104,7 +118,10 @@ r                                   # sheets, shell sheets, requests; then "Next
 
 One call does the steps: the study folder when there is none (`study.yml`,
 `spec/data.yml`, `spec/defaults.yml`; an existing `study.yml` is kept, so
-the call can be run again), the ADaM summary (`ai/adam_summary.md`: the
+the call can be run again; a study folder made here has no copy of a series
+yet, so copy its series next, as its own step,
+`tflplanner::tfl_copy_templates("mystudy", series = "tflspec_v1")`, and edit
+the copy if the study needs it, before the agent builds), the ADaM summary (`ai/adam_summary.md`: the
 variables, their labels and short value lists -- no records), the workbook
 read (`ai/toc_shell.md`), the requests (`ai/requests/<request>.md`, one a
 report by default: `T-14-1-1.md` ...; `size = 3` groups a family's reports,
@@ -224,7 +241,7 @@ the names of the files to read. A request longer than `max_chars` is split.
    `page: titles` and the shell's footnotes (`shell_footnotes`) -- and under
    `ai:`, its `assumptions` (each `from: D<n>`) and what is to `confirm`.
    No header rows, pages, borders or fonts: the study's
-   defaults and your builder do those. Then it goes on as `run` says (below).
+   copy of its series and your builder do those. Then it goes on as `run` says (below).
 5. With `run: one` it stops after each request, at the menu (see `run`,
    below). When every request is done it stops and tells you the files written,
    the decisions added and what is to confirm. Check them (step 6). You can
@@ -507,6 +524,10 @@ for (x in c("adsl", "adae", "adrs", "adlb", "adtte")) {
 ex <- system.file("ai", "example", package = "tflspec")
 r  <- tfl_ai_prepare(d, file.path(ex, "onco_toc_shell.xlsx"), adam = "adam",
                      study_id = "XYZ-ONC-01", size = 3, overwrite = TRUE)
+# the study's copy of its series (tflplanner makes it with a study; here the package's
+# series, copied as tflplanner::tfl_copy_templates(d, series = "tflspec_v1") would)
+dir.create(file.path(d, "spec", "series"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(tfl_series_dir("tflspec_v1"), file.path(d, "spec", "series"), recursive = TRUE))
 # the stored drafts stand in for the agent's: one a report
 invisible(file.copy(list.files(file.path(ex, "drafts"), full.names = TRUE),
                     file.path(d, "ai", "spec", "outputs"), overwrite = TRUE))

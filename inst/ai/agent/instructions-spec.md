@@ -2,8 +2,8 @@
 
 A draft is a report file, `ai/spec/outputs/<id>.yml`, in the form above
 (one report; no `tflspec_ai` header, no `reports` list).  Its keys are
-these only: `id`, `kind`, `label`, `common`, `template`, `style`,
-`extends`, `codelists` (before `data`), `data`, `analysis`, `content`
+these only: `id`, `kind`, `label`, `common`, `template`,
+`codelists` (before `data`), `data`, `analysis`, `content`
 (several objects: its named items, placed by `page: layout:`), `page`,
 `note`, and `ai` last; a figure also `plot`,
 `figure`, `plots`, `compose`, `ggplot2_version`.  Any other key stops the
@@ -15,15 +15,16 @@ report's skeleton and nothing of its look:
   `common` (`population`: the analysis set's id from `spec/data.yml`;
   `treatment`: the arm variable; `population_label`: the text the title's
   `{OUTPUT_POPULATION}` prints when there is no set -- never a top-level
-  `population:`), `extends: [defaults]`;
+  `population:`);
 - `data`: a flat list of the datasets the analyses read, one definition
   each (the analysis set's subjects with a condition; a table of statistics
   writes no `data: {source: ard}`; a listing's records as the listing
   section says);
 - `analysis`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
   never `analysis: analysis_data`, which is `data:`;
-- the content: `template: {name: <template>, args: {...}}` when one fits
-  (only the arguments that differ from the default; the content then holds
+- the content: `template: {name: <template>, <argument>: <value>}` when one fits
+  (the arguments are written beside `name`, only the ones that differ from
+  the default; the content then holds
   only what the template does not do), else `content:` with `table_plan`
   (`cols`, `rows`, `label`) and `plan_cells` -- and nothing else;
 - a figure's layers (a design's `layers`): `content:` items, one a layer,
@@ -90,7 +91,7 @@ report's skeleton and nothing of its look:
 
 Not in a draft, ever: header rows (`plan_col_header`, but the N under the
 arm above), pages (`plan_paginate_*`), blank rows, borders, fonts,
-`plan_style`.  The study's defaults and the person's builder do those.
+`plan_style`.  The study's copy of its series and the person's builder do those.
 The column widths are in every table and listing draft, each from a
 basis (the shell's proportions, else the content; ai/AGENTS.md, step 5):
 for a table a `plan_columns` item in `content:`, `- plan_columns:
@@ -132,7 +133,7 @@ kind: table
 label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
 common:
   population: SAF
-extends: [defaults]
+template: {name: tflspec_v1/standard_table}
 analysis:
   analyses:
     - id: AE
@@ -171,16 +172,14 @@ kind: table
 label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
 common:
   population: SAF
-extends: [defaults]
 template:
   name: hierarchical
-  args:
-    population: SAF
-    by: TRT01A
-    hierarchy: [AEBODSYS, AEDECOD]
-    where: TRTEMFL == "Y"
-    any_row: true
-    any_row_label: Any TEAE
+  population: SAF
+  by: TRT01A
+  hierarchy: [AEBODSYS, AEDECOD]
+  where: TRTEMFL == "Y"
+  any_row: true
+  any_row_label: Any TEAE
 page:
   titles:
     "1": {center: Table 14.3.1}
@@ -202,7 +201,7 @@ analysis:
     - {id: SHIFT, method: categorical, data: lb_worst, by: [TRT01A, PARAMCD], variables: [WORST], denominator: column}
 ```
 
-A figure from a template with its own data (`km`): the template by `name` and `args`, and its data as
+A figure from a template with its own data (`km`): the template by `name`, its arguments beside it, and its data as
 `steps` under `data` (never a bare list) -- the data stage only: `read`,
 `param` (and a record condition the shell names).  **Not the template's
 own steps**: no `survfit`, no `time_unit` -- the template makes them, and
@@ -217,11 +216,17 @@ flag, `ANL01FL`).
 id: F-14-2-2
 kind: figure
 label: "Kaplan-Meier Plot of Overall Survival"
-extends: [defaults]
 template:
   name: km
-  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true,
-         risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}
+  by: TRT01P
+  time_unit: months
+  y_type: survival
+  median_line: true
+  risk_table: true
+  ci: none
+  pvalue: true
+  censor_marks: true
+  legend: inside
 data:
   source: code
   population: ITT
@@ -246,7 +251,7 @@ it to these rules (every agent of tflspec#512 tripped on them):
   an argument; an R value is `!r` (`breaks: !r c(0.5, 1, 2)`,
   `axis.text.x: !r element_text(angle = 45)`); a plain value is plain
   (`scales: free_x`, not `'"free_x"'`).
-- A list of numbers in `template: args` (`x_breaks: [0.25, 0.5, 1, 2, 4]`)
+- A list of numbers under `template:` (`x_breaks: [0.25, 0.5, 1, 2, 4]`)
   is several numbers.
 
 ## The fields, exactly
@@ -366,7 +371,7 @@ Group: {RENALGR}"`.
 - **PK concentrations by subject with their summary** (a row a subject
   `ID/Age/Sex`, the time points across, BLQ; N, Mean, SD ... under them, a
   page an analyte and arm): the template `pk_conc`, not a code SPEC --
-  `template: {name: pk_conc, args: {population: PK, blq: 'BLQFL == "Y"'}}`,
+  `template: {name: pk_conc, population: PK, blq: 'BLQFL == "Y"'}`,
   with `by` (the page groups), `time` / `time_order`, `subject`, `stats`
   and `split_at` (a second block of columns) as the shell says.
 - **A shift table of counts** (baseline category down, worst post-baseline
@@ -385,14 +390,13 @@ Group: {RENALGR}"`.
   ```yaml
   template:
     name: shift
-    args:
-      population: SAF
-      where: 'PARAMCD %in% c("ALT", "AST", "BILI", "HGB", "NEUT", "PLAT") & ONTRTFL == "Y"'
-      percent_of: total
-      cell: "{n} ({p:.1f%}%)"
-      worst: [HIGH, LOW, NORMAL]
-      worst_by: {HGB: [LOW, HIGH, NORMAL], NEUT: [LOW, HIGH, NORMAL], PLAT: [LOW, HIGH, NORMAL]}
-      param_labels: {ALT: "Alanine Aminotransferase (U/L)", BILI: "Bilirubin (umol/L)"}
+    population: SAF
+    where: 'PARAMCD %in% c("ALT", "AST", "BILI", "HGB", "NEUT", "PLAT") & ONTRTFL == "Y"'
+    percent_of: total
+    cell: "{n} ({p:.1f%}%)"
+    worst: [HIGH, LOW, NORMAL]
+    worst_by: {HGB: [LOW, HIGH, NORMAL], NEUT: [LOW, HIGH, NORMAL], PLAT: [LOW, HIGH, NORMAL]}
+    param_labels: {ALT: "Alanine Aminotransferase (U/L)", BILI: "Bilirubin (umol/L)"}
   ```
 
   A zero count the SAP prints as `0`: the cell a guarded list, `cell:
@@ -408,7 +412,7 @@ Group: {RENALGR}"`.
   variable's values).  Prefer `plot:` for them.  `x_by`, `y_by` and
   `colours` work only in `plot:`; `km` also
   takes `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
-  `y_step`, `legend` and `legend_title` as `template: args:` items;
+  `y_step`, `legend` and `legend_title` as arguments under `template:`;
   set one thing in one place only.  A `content:` item (a layer of the
   figure's own, `- geom_hline: {yintercept: 0.5, linetype: dashed}`) is for
   what no argument or setting does -- never both for one thing.
@@ -464,10 +468,9 @@ otherwise, and a condition copied as it is can keep no record.
 | `plan_cells: {categorical: {n} ({p:.1f%})}` | `plan_cells: {categorical: "{n} ({p:.1f%})"}` -- braces in a text: quote it |
 | `"{n} ({p:.1%})"` | `"{n} ({p:.1f%}%)"` -- `.1%` is not a tflspec format; `.1f%` prints no sign, so the shell's `%` goes after the brace |
 | a key of your own (`notes:`, `comment:`, `denominator_note:`) | none: a key the schema does not have is refused; a note is an `ai: assumptions` or `ai: confirm` item |
-| `extends: defaults` | `extends: [defaults]` |
 | `population: Safety Analysis Set` | `common: {population: SAF}` -- the id from `spec/data.yml`; never a top-level `population:` |
 | `ard: {analysis_data: [...], analyses: [...]}` | `data: [...]` (the definitions) and `analysis: {analyses: [...]}` |
-| `ard: {analyses: [...]}` (and `template: {ard: ...}`, `extends: {ard: ...}`) | `analysis: {analyses: [...]}`: the same map under `analysis:`; `ard:` is not read |
+| `ard: {analyses: [...]}` (and `template: {ard: ...}`) | `analysis: {analyses: [...]}`: the same map under `analysis:`; `ard:` is not read |
 | `data: {source: ard}` in a table | nothing: a table always reads its ARD |
 | a table's rework steps under `data:` or `ard: data:` | the first item of `content:`: `- rework: {steps: [...]}` |
 | a figure's `layers: [{layer: hline, yintercept: 40}]` | `content: [{hline: {yintercept: 40}}]`: one `content:` item a layer; `layers:` is not read |

@@ -391,12 +391,18 @@ print.tfl_ai_adam <- function(x, ...) {
 #' each population flag of ADSL -- `SAFFL`, `FASFL`, `ITTFL`, `PPROTFL` ...
 #' -- as `<flag> == "Y"`), `spec/options.yml` (the study's rounding, `sas`,
 #' which every report uses) and `spec/defaults.yml` (the whole study's
-#' code lists and metadata, none at first).  The page and the cards every
+#' code lists and metadata, none at first).  Check the analysis sets' ids
+#' and labels: the table prompt gives them to the AI.
+#'
+#' The folder has no copy of a series yet.  The page and the cards every
 #' report starts from are the study's copy of a series
-#' (`spec/series/<series>/`, `tflplanner::tfl_copy_templates()`); each
-#' report file names its template (`template: {name: <series>/<name>}`).
-#' Check the analysis sets' ids and labels: the table prompt gives them to
-#' the AI.
+#' (`spec/series/<series>/`), and each report file names its template
+#' (`template: {name: <series>/<name>}`).  Copy the series as the next
+#' step, with `tflplanner::tfl_copy_templates()`; this function makes no
+#' copy.  A study made in tflplanner already has its copy.  Edit the
+#' copy if the study needs it (the page in `standard.yml` `page:`, the
+#' cards every table starts from in `standard_table.yml` `content:`), and
+#' then let the AI make the reports.
 #'
 #' @param dir The study folder (made if need be).
 #' @param adam The ADaM folder, as the study's programs reach it from `dir`
@@ -508,8 +514,9 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   c("# The whole study's code lists (codelists:), ADaM metadata (adam_meta:),",
     "# figure style (figure_style:) and ARD statistics (ard_statistics:).  The",
     "# page and the cards every report starts from are the study's copy of a",
-    "# series: spec/series/<series>/templates/standard*.yml",
-    "# (tflplanner::tfl_copy_templates()).")
+    "# series: spec/series/<series>/templates/standard*.yml.  This study has",
+    "# no copy yet; copy its series as the next step, with",
+    "# tflplanner::tfl_copy_templates().")
 }
 
 # A data frame's factors as character (as an XPT file holds them).
