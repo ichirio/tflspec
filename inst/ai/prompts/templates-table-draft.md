@@ -8,7 +8,9 @@ common:
   population: SAF
 template:
   name: demog
-  analysis: {by: TRT01A, continuous: [AGE], categorical: [AGEGR1, SEX, RACE]}
+  by: TRT01A
+  continuous: [AGE]
+  categorical: [AGEGR1, SEX, RACE]
 page:
   titles:
     "1": {center: "Table 14.1.1"}
