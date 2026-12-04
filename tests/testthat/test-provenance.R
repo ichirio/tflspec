@@ -77,10 +77,12 @@ test_that("tfl_write_study_part(): each part written back reads the same", {
   t <- withr::local_tempdir()
   st2 <- st
   st2$dir <- t
-  tfl_write_study_part(st2, "defaults")
+  tfl_write_study_part(st2, "options")
   back <- tfl_read_study_spec(t)
-  expect_identical(back$defaults, st$defaults)
-  expect_identical(back$styles, st$styles)
+  expect_identical(back$options, st$options)
+  # (spec/defaults.yml is no builder's to write: the study's page and cards
+  # are its copy of the series)
+  expect_error(tfl_write_study_part(st2, "defaults"), "no builder writes here", fixed = TRUE)
   # (a pattern file is an old form)
   expect_error(tfl_write_study_part(st2, "patterns", name = "Tight"), class = "tflspec_old_form")
 })

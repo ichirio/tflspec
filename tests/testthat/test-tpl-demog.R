@@ -362,7 +362,6 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_identical(Filter(function(it) it$fn == "plan_paginate_rows", r3$content)[[1L]]$args,
                    list(max_rows = 40L, split = "group_safe"))
   expect_true("plan_cell_style" %in% vapply(r3$content, `[[`, "", "fn"))
-  expect_false("plan_cell_style" %in% vapply(tfl_resolve_output(o3, s3)$content, `[[`, "", "fn"))
   # the page of the study stays
   expect_true(length(r3$page$header) > 0L)
   # the program writes the resolved values

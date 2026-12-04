@@ -99,7 +99,7 @@ test_that("tfl_ai_run(): the figure drawn, its PNG and RTF; agent_prompt", {
   skip_if_not_installed("ggsurvfit")
   root <- withr::local_tempdir()
   d <- file.path(root, "study")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   r <- tfl_ai_prepare(unit = "toc", d, fig_book(), adam = fig_study(root), quiet = TRUE, size = 3L)
   # (from the ai folder, the agent's workspace: a copy of it says the same)
   expect_match(r$agent_prompt, "First read AGENTS.md in this folder and follow it", fixed = TRUE)
