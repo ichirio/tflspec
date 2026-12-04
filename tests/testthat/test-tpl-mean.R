@@ -36,7 +36,7 @@ test_that("in a study: A (the data steps, the call) = B (the design) = the templ
   data <- tplfig_study(d, c("adsl", "advs"), "MEAN-1")
   for (nm in c("mean_se", "mean_ci")) {
     o <- tfl_output(paste0("F-9-", nm), "figure", common = list(population = "SAF"), label = "Mean SBP",
-                    template = c(list(name = nm, param = "SYSBP", value = "CHG", group = "TRT01A"), "ADVS"),
+                    template = list(name = nm, param = "SYSBP", data = "ADVS", value = "CHG", group = "TRT01A"),
                     content = list(tfl_item("geom_hline", list(yintercept = 0, linetype = "dashed")),
                                    tfl_item("labs", list(x = "Visit (cycle)"))))
     # (a visit with one record: no SD, its interval NaN -- the preset's)

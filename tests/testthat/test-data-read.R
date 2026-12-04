@@ -194,7 +194,6 @@ test_that("YAML -> sheets -> YAML keeps data: of the sample report, its set move
 
 test_that("a template report written as a code SPEC: its set on the subjects definition, not in common: (A2-T)", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   o <- tfl_output("T-9", "table", common = list(population = "SAF", treatment = "TRT01A"),
                   template = list(name = "demog", by = "TRT01A", continuous = "AGE"))

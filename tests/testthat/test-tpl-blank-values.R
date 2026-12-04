@@ -18,7 +18,7 @@ bv_study <- function(root, data) {
     haven::write_xpt(tflspec:::.ai_chr(data[[n]]), file.path(d, "adam", paste0(n, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "BV-1"))
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   d
 }
 

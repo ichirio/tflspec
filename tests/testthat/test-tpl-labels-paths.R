@@ -14,6 +14,7 @@ tlp_study <- function(d, adsl = NULL) {
   }
   for (x in names(ds)) haven::write_xpt(ds[[x]], file.path(d, "adam", paste0(x, ".xpt")))
   tfl_ai_study_init(d, adam = "adam", study_id = "LBL-1")
+  copy_init_series(d)
   d
 }
 

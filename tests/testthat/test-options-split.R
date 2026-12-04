@@ -78,10 +78,14 @@ test_that("options.yml `options:` stops on a look option, a rounding option and 
 })
 
 test_that("the look options come from the style's page: font and size in the setup", {
-  d <- os_dir(defaults = c("page:", "  defaults:", "    rtf_style: {font: Arial, font_size_half_points: 16}",
-                           "    rtf_document: {font_lang: {east_asian: ja}}"),
-              options = c("options:", "  rtfreporter.png_device: ragg"))
+  d <- os_dir(options = c("options:", "  rtfreporter.png_device: ragg"))
   copy_series_templates(d, series = "tflspec_v1")
+  # (the style's page: the study's copy of the series, canon 12-01 :515)
+  f <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  pg <- tflspec:::.series_read_yaml(f)$page
+  pg$rtf_style <- list(font = "Arial", font_size_half_points = 16L)
+  pg$rtf_document <- list(font_lang = list(east_asian = "ja"))
+  set_series_page(d, pg)
   st <- tfl_read_study_spec(d)
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
   expect_match(code, "rtfreporter.font = \"Arial\"", fixed = TRUE)

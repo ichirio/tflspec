@@ -93,7 +93,7 @@ test_that("a model item with `from:` writes `name <- from |> method(args)`", {
   named <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, list(name = "fit_age"))))
   expect_match(named, "\nfit_age <- adsl_sub |>\n  (stats::)?lm\\(")
   # without `from:`, `name:` gives the name only: today's `data = ` form
-  plain <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, c(list(from = NULL, name = "fit_age", population_id = "SAF"), "formula = AGE ~ SEX"))))
+  plain <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, list(from = NULL, name = "fit_age", args = "formula = AGE ~ SEX", population_id = "SAF"))))
   expect_match(plain, "\nfit_age <- (stats::)?lm\\(formula = AGE ~ SEX, data = ")
 })
 

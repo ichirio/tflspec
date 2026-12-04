@@ -190,9 +190,10 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   ro1 <- tfl_resolve_output(o, s)
   # demog's set is [defaults] (canon 1.27): the study's content is laid under
   # the template's items -- a verb it does not make reaches it ...
-  s1 <- s
-  s1$defaults$content <- c(s1$defaults$content,
-                           list(tfl_item("plan_cell_style", list(bold = TRUE), from = "defaults")))
+  # (the study's card in its copy of the series, canon 12-01 :515)
+  s1 <- sr_study()
+  set_series_cards(s1$dir, "  - plan_cell_style: {bold: true}")
+  s1 <- tfl_read_study_spec(s1$dir)
   from1 <- vapply(tfl_resolve_output(o, s1)$content, function(it) it$from %||% "", "")
   expect_true("defaults" %in% from1)
   expect_true(any(startsWith(from1, "template:")))

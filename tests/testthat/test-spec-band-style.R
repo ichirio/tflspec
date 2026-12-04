@@ -54,8 +54,11 @@ test_that("the program runs in rtfreporter", {
 
 test_that("the study setup: its bands' look in header_<name> / footer_<name>", {
   # (the object is named after the definition that sets the band: `standard`)
-  st <- series_study(bs_page(list(
-    rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE))))))
+  # (a definition's own bands are its first / last lines, as the series' standard writes them)
+  st <- series_study(list(
+    header = list(first = list(list(left = "Sample Pharma", right = "Page {PAGE} of {TOTAL_PAGES}"))),
+    footer = list(last = list(list(left = "{PROGRAM}"))),
+    rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)))))
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
   expect_match(code, "header_standard <- rtf_header\\([^|]*border = rtf_border\\(bottom = TRUE\\)")
 })

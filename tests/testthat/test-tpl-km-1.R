@@ -181,6 +181,7 @@ test_that("km_1' figure builds on the package's sample data", {
     haven::write_xpt(.ai_chr(adam[[x]]), file.path(d, "adam", paste0(tolower(x), ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "KMC-1")
+  copy_init_series(d)
   st <- tfl_read_study_spec(d)
   # (the number at risk on, the default, and off: each builds)
   states <- list(character(), c("  risktable: false"),

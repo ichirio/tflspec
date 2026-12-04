@@ -43,7 +43,8 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   on.exit(unlink(d, recursive = TRUE))
   tplfig_study(d, c("adsl", "adtte"), id = "FK-1")
   km <- fk_spec(fk_lines()$km, d)
-  expect_null(km$template)
+  # (B names the style its template's chain folds on, canon 12-01 :520)
+  expect_identical(km$template$name, "tflspec_v1/standard_figure")
   expect_identical(km$figure$name, "km_curves")
   # the model's arguments, then the function's params
   expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))
@@ -51,8 +52,8 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$time_unit, "months")
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
-  expect_identical(fo$figure, list(name = "forest_hr", comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE))
+  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
+                                                                    bold_headings = FALSE)))
 })
 
 test_that("the key goes through YAML and the sheets, and writes the same call as the template's path", {
@@ -119,7 +120,7 @@ test_that("an unknown figure name, a missing model argument, and figure: with co
   o <- spec_output("figure", "F-9")
   o$figure <- list(name = "waterfall")
   expect_error(tfl_content_code(o), "km_curves, forest_hr")
-  o$figure <- list(name = "km_curves", by = "TRT01A")
+  o$figure <- list(name = "km_curves", args = list(by = "TRT01A"))
   expect_error(tfl_content_code(o), "needs time, censor")
   o$figure <- list(name = "forest_hr")
   o$content <- list(tfl_item("ggplot", list()))

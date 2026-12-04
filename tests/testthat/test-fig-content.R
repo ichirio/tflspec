@@ -209,7 +209,7 @@ test_that("tfl_image: the figure drawn at its size on the page and its dpi, save
   st <- structure(list(study = list(study_id = "F-1", tokens = list(COMPANY = "Acme", STATUS = "DRAFT")),
                        data = list(),
                        defaults = list(content = list(), page = list()), codelists = list(),
-                       patterns = list(), toc = list(), dir = tempdir()), class = "tfl_study_spec")
+                       patterns = list(), toc = list(), dir = series_tempdir()), class = "tfl_study_spec")
   code <- paste(tfl_report_code(o, study = st, content = "content"), collapse = "\n")
   # the body of a landscape letter page (11 - 2 x 0.75), at 4 in and 150 dpi
   expect_match(code, "rtfplot(content, render_width = 9.5, render_height = 4, render_dpi = 150)",

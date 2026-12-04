@@ -173,7 +173,7 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SP-3")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   st <- tfl_read_study_spec(d)
   keep <- "PARAMCD == \"ALT\""
   o <- spec_output("table", "T-LB", common = list(population = "SAF"),

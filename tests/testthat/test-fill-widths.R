@@ -6,7 +6,7 @@ test_that("a table with no widths gets them written, with an assumption; one wit
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   mk <- function(id, extra = list()) {
     o <- spec_output("table", id, common = list(population = "SAF"))
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
@@ -47,12 +47,9 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-  copy_series_templates(d, series = "tflspec_v1")
-  # the defaults give every table its widths
-  f <- file.path(d, "spec", "defaults.yml")
-  y <- readLines(f, encoding = "UTF-8")
-  at <- grep("^    - plan_blanks:", y)
-  writeLines(append(y, "    - plan_columns: {widths: {row_label: 2, .values: 1}}", after = at), f)
+  copy_init_series(d)
+  # the study's style gives every table its widths (its copy of the series, canon 12-01 :515)
+  set_series_cards(d, "  - plan_columns: {widths: {row_label: 2, .values: 1}}")
   o <- spec_output("table", "T-3", common = list(population = "SAF"))
   o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                      population = "SAF", by = list("TRT01A"),
@@ -84,7 +81,7 @@ fw_study <- function(adam = TRUE, env = parent.frame()) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   d
 }
 fw_col <- function(v, label, ...) {
@@ -293,7 +290,7 @@ fw_tables <- function(ids, bad = character(), env = parent.frame()) {
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   for (id in ids) {
     o <- spec_output("table", id, common = list(population = "SAF"))
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous",

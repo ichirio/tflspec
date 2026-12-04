@@ -55,7 +55,7 @@ test_that("the AI's list names a template once, its aliases on a line; an alias 
   expect_false(any(grepl("^- `stf_t15_ae_common`", l)))
   expect_true(any(grepl("aliases (the same template): `stf_t15_ae_common`", l, fixed = TRUE)))
   p <- tflspec:::.ai_check_template(list(name = "stf_t15_ae_common",
-                                         population = "SAF"), "T-1")
+                                         args = list(population = "SAF")), "T-1")
   expect_false(any(p$severity == "error"))
 })
 

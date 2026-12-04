@@ -113,7 +113,7 @@ test_that("in a study: the ARD program runs (its analysis data made from the rec
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "MG-1")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   o <- tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "AEs by maximum severity",
                   template = list(name = "ae_max_grade", population = "SAF",
                                                                      grade_levels = mg_lv))
@@ -138,7 +138,7 @@ test_that("grade_in = cols: the arm's N is over every column, the any-grade colu
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "MG-2")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
   arms <- unique(saf$TRT01A)
   for (any in c("Any grade", "Total")) {

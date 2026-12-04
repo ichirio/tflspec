@@ -87,7 +87,7 @@ test_that("in a study: the report's own ARD built, the table made from it", {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SB-1")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   o <- tfl_output("T-SB", "table", common = list(population = "ITT"),
     ard = list(
       analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
@@ -133,7 +133,7 @@ test_that("orr(stat_layout = \"cols\"): each arm's rate and CI side by side, the
                      file.path(d, "adam", paste0(v, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SB-2")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   o <- tfl_output("T-C", "table", common = list(population = "ITT"),
                   template = list(name = "orr", population = "ITT", stat_layout = "cols",
                                                             conf_level = 0.9))

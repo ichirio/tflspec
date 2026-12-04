@@ -73,6 +73,8 @@ test_that("tfl_styles() lists the style definitions of the study's series (P9)",
 test_that("the series' small_table: a report with style: small_table gets its margins and font, the same header and footer", {
   s <- st_study()
   o <- st_report()
+  # (the report names the style as its template, canon 12-01 :515)
+  o$template <- list(name = "tflspec_v1/small_table")
   # (plan 21: a style holds the page only -- no content of its own: the
   # report's rows a page are its own, none of the set's)
   o$content <- Filter(function(it) it$fn != "plan_paginate_rows", o$content)

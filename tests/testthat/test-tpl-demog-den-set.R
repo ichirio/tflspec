@@ -68,7 +68,7 @@ dd_study <- function(blank_race = TRUE, args = list(), template = "demog", codel
   }
   haven::write_xpt(a, file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "DD-1")
-  copy_series_templates(d, series = "tflspec_v1")
+  copy_init_series(d)
   o <- tfl_output("T-DD", "table", common = list(population = "SAF"), label = "demog", codelists = codelists,
     template = c(list(name = template), c(list(
       by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE")), args)))

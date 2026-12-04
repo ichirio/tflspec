@@ -51,7 +51,8 @@ test_that("a second read makes df2; df is kept", {
 
 test_that("any function: its arguments as written, the object it reads as its data", {
   d <- io_design(list(list(step = "read", dataset = "ADTTE"),
-                      c(list(step = "function", fn = "survival::survfit", name = "fit2"), "formula = Surv(AVAL, CNSR == 0) ~ TRT01A | conf.type = \"log-log\"")))
+                      list(step = "function", fn = "survival::survfit", name = "fit2",
+                           args = "formula = Surv(AVAL, CNSR == 0) ~ TRT01A | conf.type = \"log-log\"")))
   expect_match(code_of(d),
                "fit2 <- survival::survfit(formula = Surv(AVAL, CNSR == 0) ~ TRT01A, conf.type = \"log-log\", data = adtte_sub)",
                fixed = TRUE)

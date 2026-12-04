@@ -28,10 +28,11 @@ su_page <- function() {
   list(
     rtf_document = list(font_table = list(list(name = "Arial"))),
     rtf_default_format = list(font_size_half_points = 16L),
-    header = list(`1` = list(left = "{COMPANY}", right = "DRAFT"),
-                  `2` = list(left = "Protocol: {STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}"),
-                  `3` = list(center = "{OUTPUT_LABEL}")),
-    footer = list(`1` = list(left = "{PROGRAM}")))
+    # (a definition's own bands: its first / last lines, as the series' standard writes them)
+    header = list(first = list(list(left = "{COMPANY}", right = "DRAFT"),
+                               list(left = "Protocol: {STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}"),
+                               list(center = "{OUTPUT_LABEL}"))),
+    footer = list(last = list(list(left = "{PROGRAM}"))))
 }
 
 su_output <- function() {
