@@ -213,8 +213,10 @@
   r$data$steps <- NULL
   r$data$code <- NULL
   # (its data part made `data`: the plan keeps every plan_levels(), as a
-  # report whose data steps make its data does, .levels_prune())
+  # report whose data steps make its data does, .levels_prune(), and says
+  # each of its code lists, .levels_from_codelists())
   attr(r, "data_made") <- TRUE
+  if (identical(r$kind, "table")) r$content <- .levels_from_codelists(r$content, r$codelists)
   r
 }
 
