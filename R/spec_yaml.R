@@ -489,7 +489,7 @@ tfl_read_output <- function(path) {
   content <- if (inherits(y[["content"]], "tfl_r")) y[["content"]] else
     lapply(y[["content"]] %||% list(), .item_from_list)
   # (`when:` on a card reads the template's params: a template report's only;
-  # a code SPEC report's template is its kind's style, `<series>/standard_<kind>`)
+  # a report SPEC report's template is its kind's style, `<series>/standard_<kind>`)
   code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
   if (is.list(content) && code_spec) {
     for (i in seq_along(content)) {
@@ -499,8 +499,8 @@ tfl_read_output <- function(path) {
       }
     }
   }
-  # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
-  # cards of a verb that does not stack stop -- a code SPEC report's template
+  # (a table's verb twice: one call, R/plan_repeats.R; a report SPEC file's own
+  # cards of a verb that does not stack stop -- a report SPEC report's template
   # is its kind's style, `<series>/standard_<kind>`)
   if (y$kind %in% c("table", "listing")) {
     own_file <- if (nzchar(path) && code_spec) path

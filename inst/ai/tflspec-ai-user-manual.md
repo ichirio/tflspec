@@ -15,7 +15,7 @@ differ, trust the package, not this file, and fetch the matching copy with
 > 日本語で質問しても構いません（本文は英語ですが、回答は質問の言語で返ります）。
 
 > **Scope: *using* tflspec** — writing a study's specification, the
-> **code spec** (YAML files: one file a report, its `content:` one item a
+> **report SPEC** (YAML files: one file a report, its `content:` one item a
 > function call), and the report programs made from it. The older form of
 > the same definition, Excel sheets, is Appendix A. How a table becomes RTF pages is
 > rtfreporter's; attach rtfreporter's own manual
@@ -83,7 +83,7 @@ ADaM ──(each report's analysis:)──> study ARD ──(content:)──> pl
                                        tfl_content_code()       tfl_report_path()
 ```
 
-A study folder (§5) holds the code spec, a report a file:
+A study folder (§5) holds the report SPEC, a report a file:
 `tfl_build_ard(study)` makes the study ARD from every report's `analysis:`,
 `tfl_content_code(report)` / `tfl_content_run(report, data)` write / run
 its content (the table's plan), and `tfl_report(report, content, study = )`
@@ -216,7 +216,7 @@ stops and names the ARD program to run first.
 | review the whole definition: errors, what is probably wrong, what to set by hand | `tfl_review_spec(spec, ard, listings, figures)`; against the data: `facts = tfl_data_facts(data, populations = ard)`; the rules: `tfl_review_rules()`; each row's sentence is `template` filled with `args` (`message` is the two put together; the sentences beyond the rules': `tfl_review_templates()`) |
 | attach this manual to a chat session | `tflspec_ai_manual()` (its path) |
 | draft a study's specs from its TOC and shells in an AI chat | `tflspec_ai_manual(dir)` writes the kit to attach; `tfl_ai_unpack(answer, dir)` writes the answer into a study folder; `tfl_ai_review(dir, toc = )` checks it (§9.3) |
-| draft tables' report files (the code spec) from a TOC / SHELL workbook with an AI chat | `tfl_ai_study_init()`, `tfl_ai_adam_summary()`, `tfl_ai_read_shell()`, `tfl_ai_batches()` → `tfl_ai_context("table", ...)` → `tfl_ai_prompt("table", ctx)` → the chat → `tfl_ai_parse()` → `tfl_ai_check()` → `tfl_ai_unpack()` (§9.1) |
+| draft tables' report files (the report SPEC) from a TOC / SHELL workbook with an AI chat | `tfl_ai_study_init()`, `tfl_ai_adam_summary()`, `tfl_ai_read_shell()`, `tfl_ai_batches()` → `tfl_ai_context("table", ...)` → `tfl_ai_prompt("table", ctx)` → the chat → `tfl_ai_parse()` → `tfl_ai_check()` → `tfl_ai_unpack()` (§9.1) |
 | draft a TOC or a figure design with an AI chat | `tfl_ai_context()` → `tfl_ai_prompt()` → the chat → `tfl_ai_parse()` → `tfl_ai_check()` (problems: `tfl_ai_repair_prompt()`) → `tfl_ai_diff()` (§9.2) |
 
 ### 4.1 How the columns are named
@@ -383,7 +383,7 @@ the copy's `standard_table.yml` `content:` stops; a report's own `plan_digits(ro
 = )` of another value is warned of and takes the forced one.
 
 ---
-## 6. A table's report file — the code spec
+## 6. A table's report file — the report SPEC
 
 A table's file is short: what its shell shows, over the study's copy of its series.
 The sample study's demographics table (`spec/outputs/T-14-1-1.yml`):
@@ -437,7 +437,7 @@ page:
 | row headings, the order of the arms and values | `plan_labels`, `plan_levels`; a value printed in other words: `codelists` |
 | titles and footnotes | `page: titles / footnotes`, by line number |
 | the rows in one arm's order (the SOCs and PTs by the Drug A 20 mg column, most first, ties alphabetical) | `plan_sort: {keys: [.overall, "-n@group1[Drug A 20 mg]", group1, .depth, "-n[Drug A 20 mg]", label]}` -- `-n@group1[<column>]` orders the SOCs by their own count in that column, `group1` right after it keeps each SOC's rows together when two SOCs tie, `-n[<column>]` the PTs by theirs, `-n` the count over every column; `group1` alone in place of the `@` key keeps the SOCs alphabetical; the AE templates' `sort` takes the same list |
-| digits that differ by parameter (ALT one decimal, bilirubin three) | on `param_change`, its `formats` by the parameter's code (`formats: {ALT: {mean: 1, sd: 2}, BILI: {mean: 3, sd: 4}}`); as an item, `plan_digits` keyed by a variable of the analyses' `by`, each value its code (`plan_digits: {PARAMCD: {ALT: 1, BILI: 3}}`; `PARAM` matches nothing when the analyses are by `PARAMCD`); a code SPEC's own cells: guarded cell templates, one a parameter and the last for the rest: `plan_cells: {continuous: [!r 'PARAMCD == "ALT" ~ "{mean:.1f} ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f} ({sd:.4f})"', "{mean:.2f} ({sd:.3f})"]}`; the same list under one row's label when only that row differs (`continuous: {"Mean (SD)": [...]}`; the label as an entry of its own, `plan_cells: {"Mean (SD)": [...]}`, is refused); a guard compares the value as the ARD holds it, the code (a key with a code list too: `PARAMCD == "BILI"`, not its label) |
+| digits that differ by parameter (ALT one decimal, bilirubin three) | on `param_change`, its `formats` by the parameter's code (`formats: {ALT: {mean: 1, sd: 2}, BILI: {mean: 3, sd: 4}}`); as an item, `plan_digits` keyed by a variable of the analyses' `by`, each value its code (`plan_digits: {PARAMCD: {ALT: 1, BILI: 3}}`; `PARAM` matches nothing when the analyses are by `PARAMCD`); a report SPEC's own cells: guarded cell templates, one a parameter and the last for the rest: `plan_cells: {continuous: [!r 'PARAMCD == "ALT" ~ "{mean:.1f} ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f} ({sd:.4f})"', "{mean:.2f} ({sd:.3f})"]}`; the same list under one row's label when only that row differs (`continuous: {"Mean (SD)": [...]}`; the label as an entry of its own, `plan_cells: {"Mean (SD)": [...]}`, is refused); a guard compares the value as the ARD holds it, the code (a key with a code list too: `PARAMCD == "BILI"`, not its label) |
 | a title line that changes with the page (`Parameter: <PARAM>`, a parameter a page) | `plan_paginate_rows: {page_by: [PARAMCD], heading: "Parameter: {PARAM}", heading_at: title}` (two keys: `page_by: [ANALYTE, RENALGR]`, a heading of two lines with `\n`); the heading goes under the report's titles on each page, or where a titles line `{PAGE_HEADING}` is (the shell's Parameter line above the population line) |
 | a listing with its summary under it (the PK samples) | the listing as the table (`table_plan: {cols: ATPT, rows: {subject: !r '~ "{USUBJID}/{AGE}/{SEX}"'}, value: AVAL}`), the summary as a part: `plan_append: {name: summary, data: {source: ard}, content: [...]}`, the whole-table items after it |
 | a p-value column (Fisher / chi-square of a categorical, Kruskal-Wallis / one-way of a continuous, a t-test of two arms) | one analysis a test with the counts' `by` and `variables` (`method: fisher`, `kruskal` ...; `oneway` takes its formula in `args` and no `by` or `variables`: `args: !r 'formula = AGE ~ TRT01A'`), and `plan_compare: {p: [!r 'p.value < 0.001 ~ "<0.001"', "{p.value:.3f}"]}` -- the column named as you like, the p-value on the variable's first row, `<0.001` below 0.001, else 3 decimals |
@@ -669,7 +669,7 @@ and `plan_apply(plan, stage = "args")` shows the calls it amounts to.
 ---
 ## 9. Drafting with an AI chat
 
-### 9.1 Tables' code spec from a TOC / SHELL workbook: the table task
+### 9.1 Tables' report SPEC from a TOC / SHELL workbook: the table task
 
 The main path.  A company's TOC and shells (one Excel workbook, its own
 layout) and its ADaM (XPT files, never sent) become report files, a batch
@@ -1181,7 +1181,7 @@ back): rename the value or choose another separator.
 
 ## Appendix A. The sheet spec (Excel workbooks)
 
-The older form of the definition: the workbooks a study kept before the YAML spec, and what the review and the ARS writer read. Every key of the code spec has its column here (§5 says which).
+The older form of the definition: the workbooks a study kept before the YAML spec, and what the review and the ARS writer read. Every key of the report SPEC has its column here (§5 says which).
 
 ### Starter with workbooks
 

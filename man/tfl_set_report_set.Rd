@@ -33,7 +33,7 @@ name), where \verb{template:} gives it (\verb{args:}, a part, a step section
 such as \verb{data:}), else where a new argument goes -- never a second
 copy; a template with none: a report data row of the template's
 subjects row's id, over the template's (\code{study} needed);
-\item a report of its own rows (a code SPEC's table): the rows that
+\item a report of its own rows (a report SPEC's table): the rows that
 carry the report's current set (a row of no other's subjects that
 names it); none: every row that makes its subjects -- of ADSL or of
 the set's dataset, of no other's subjects and no code -- and names
