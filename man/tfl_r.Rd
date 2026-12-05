@@ -97,6 +97,9 @@ not resolved against a study.  A report's old \verb{extends =} and
 \verb{style =} stop: its template names its style.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
+
+\item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
+the report's own tokens, written as its top-level \verb{tokens:}.}
 }
 \value{
 \code{tfl_r()}: a string of class \code{tfl_r}; \code{tfl_unset()}: an object
