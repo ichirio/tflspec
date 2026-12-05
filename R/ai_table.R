@@ -800,7 +800,6 @@
         "`args: over_variables = TRUE`"), "warning")
     }
   }
-  if (!length(o[["page"]]$titles)) add("page", "has no titles", "warning")
   # a line's cells are left, center, right: another key is a text cut at
   # an unquoted comma (`{left: a, b}` reads `b` as a key)
   for (band in c("titles", "footnotes", "header", "footer")) {

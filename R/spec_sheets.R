@@ -240,18 +240,20 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       for (k in names(ob[[blk]])) add_line(nums[[blk]][[k]] %||% k, ob[[blk]][[k]])
     }
     # (a body line takes a number the configuration does not use, else it would
-    # read as an override of that line)
+    # read as an override of that line: when one would, all of the report's
+    # lines are numbered after the configuration's, in their order -- one
+    # moved alone would come back out of order)
     taken <- c(unlist(nums$first), unlist(nums$last))
-    free <- max(suppressWarnings(as.numeric(c(taken, names(ob$body)))), 0, na.rm = TRUE)
-    for (k in names(ob$body)) {
-      line <- k
-      if (k %in% taken) {
-        free <- free + 1
-        line <- as.character(as.integer(free))
-        note(id, paste0("page.", band), paste0("line ", k, " is a number of the page configuration's lines on the sheets; written as line ", line))
-      }
-      add_line(line, ob$body[[k]])
+    body <- names(ob$body)
+    lines <- body
+    if (any(body %in% taken)) {
+      top <- max(suppressWarnings(as.numeric(taken)), 0, na.rm = TRUE)
+      lines <- as.character(as.integer(top + seq_along(body)))
+      note(id, paste0("page.", band), paste0(
+        "lines ", paste(body, collapse = ", "), " take numbers of the page configuration's lines ",
+        "on the sheets; written as lines ", paste(lines, collapse = ", ")))
     }
+    for (j in seq_along(body)) add_line(lines[[j]], ob$body[[body[[j]]]])
   }
   # a page: its bands (rows by line), tokens, and the rtfreporter arguments
   # as the page and report columns; `cfg` the configuration's page a report's
