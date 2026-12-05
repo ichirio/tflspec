@@ -71,10 +71,7 @@ parsed, never run.  A series with R functions says its package in
 the same); without \verb{R/}, the definitions come from that package
 installed (its help's \code{tflspec} section).  A template sees its own
 series' functions only; a function named as one of tflspec's stops
-("rename it"), and so does one with an argument named as a key of an
-analysis row that tflspec reads itself and never passes (\code{conditions},
-\code{post}, \code{missing_row}, \code{statistics}, \code{overall}, \code{label}, \code{where} ...:
-rename the argument).  A program calls them by their names; the study's
+("rename it").  A program calls them by their names; the study's
 \code{study_setup.R} loads them (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).
 }
 \examples{

@@ -105,25 +105,29 @@ test_that("each read stop names what to write", {
   expect_error(tfl_series_read("demo_v1", dir = d), "a key a function's entry does not take: `lable`")
 })
 
-test_that("an argument named as a key of the analysis row stops at read; other names read (#1103)", {
-  one <- function(args) {
-    d <- fns_series_dir()
-    fns_write(d, "demo_v1/R/demo_curves.R",
-              c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
-                sprintf("demo_curves <- function(data, %s) data", args)))
-    tfl_series_read("demo_v1", dir = d)
-  }
-  expect_error(one("conditions = NULL"),
-               "demo_curves.R: rename the argument `conditions` of demo_curves[(][)]: `conditions` is a key of the analysis row, which tflspec reads itself and never passes to the function[.]",
-               perl = FALSE)
-  for (k in c("post", "missing_row", "missing_label", "statistics", "overall")) {
-    expect_error(one(k), sprintf("rename the argument `%s` of demo_curves", k))
-  }
-  # (the keys the row passes, and the names the samples use, read)
-  for (a in c("by", "variables", "strata", "denominator", "defs", "post_var", "missing",
-              "missing_text")) {
-    expect_named(one(a)$functions, "demoseries::demo_curves")
-  }
+test_that("an analysis row that writes a key tflspec reads, which is a formal of its series function, stops; args: gives it (#1103)", {
+  d <- fns_study()
+  fns_write(d, "spec/series/demo_v1/R/demo_curves.R",
+            c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
+              "demo_curves <- function(data, conditions = NULL, statistics = c(\"n\", \"N\"), overall = FALSE, defs = NULL) data"))
+  o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
+  chk <- function(a) tfl_with_series_fns(o, .series_row_keys_check(a, "R1"), study = d)
+  # (a key at the top level, meant for the function)
+  expect_error(chk(list(id = "a1", method = "demo_curves", conditions = list(list(x = 1)))),
+               "R1: analysis row a1: `conditions` is read by tflspec itself [(]it makes the item run once for each condition row[)] and never reaches demo_curves[(][)]; to give it to demo_curves[(][)], write it under `args:`[.]")
+  expect_error(chk(list(id = "a1", method = "demo_curves", statistics = "n")),
+               "`statistics` is read by tflspec itself")
+  expect_error(chk(list(id = "a1", method = "demo_curves", overall = TRUE)),
+               "`overall` is read by tflspec itself")
+  # (the same value under args: reaches the function's call; a formal the row does not write
+  # at its top level, and a key that is no formal, are untouched)
+  a <- list(id = "a1", method = "demo_curves", args = list(conditions = "x"), by = "TRTA")
+  expect_no_error(chk(a))
+  expect_identical(.analysis_keys_carried(a, "R1")$args, "conditions = x")
+  expect_no_error(chk(list(id = "a1", method = "demo_curves", defs = "x", by = "TRTA", label = "L")))
+  expect_no_error(chk(list(id = "a1", method = "demo_curves")))
+  # (a method that is no series function: untouched)
+  expect_no_error(chk(list(id = "a1", method = "categorical", statistics = "n")))
 })
 
 test_that(".ard_row_keys_own: the row keys the writer reads itself, not the ones it passes to the call", {

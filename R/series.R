@@ -90,10 +90,7 @@
 #' the same); without `R/`, the definitions come from that package
 #' installed (its help's `tflspec` section).  A template sees its own
 #' series' functions only; a function named as one of tflspec's stops
-#' ("rename it"), and so does one with an argument named as a key of an
-#' analysis row that tflspec reads itself and never passes (`conditions`,
-#' `post`, `missing_row`, `statistics`, `overall`, `label`, `where` ...:
-#' rename the argument).  A program calls them by their names; the study's
+#' ("rename it").  A program calls them by their names; the study's
 #' `study_setup.R` loads them ([tfl_setup_program()]).
 #'
 #' @param series The series's name: lower-case letters, digits and `_`,

@@ -234,14 +234,6 @@
     stop(where, ": args: is a map, one argument a key.", call. = FALSE)
   }
   formal <- setdiff(names(fo), "...")
-  # (an argument named as a key of the analysis row, which the writer reads
-  # itself and never passes: the function could not be an analysis's method)
-  own <- intersect(formal, .ard_row_keys_own)
-  if (length(own)) {
-    stop(where, ": rename the argument `", own[[1L]], "` of ", nm, "(): `", own[[1L]],
-         "` is a key of the analysis row, which tflspec reads itself and never passes ",
-         "to the function.", call. = FALSE)
-  }
   bad <- setdiff(names(args), formal)
   if (length(bad)) {
     stop(where, ": args: ", paste0("`", bad, "`", collapse = ", "), " is not an argument of ",
@@ -325,6 +317,41 @@
   }
   params <- if (length(params)) unlist(params) else character()
   list(name = nm, entry = .series_fn_entry(y, formals(f), params, pkg, nm, where))
+}
+
+# ---- an analysis row's keys ---------------------------------------------------
+
+# What the main keys of an analysis row do, for the stop below
+.ard_row_key_does <- c(
+  conditions = "it makes the item run once for each condition row",
+  post = "it is the post-processing steps",
+  missing_row = "it adds a row for each variable's missing values",
+  missing_label = "it labels the missing row",
+  statistics = "it keeps the statistics of the result",
+  overall = "it binds the same call without `by` as the Total column",
+  formats = "it sets the formats of the result")
+
+# An analysis row whose `method:` is a series function (the context's
+# series_fns) and that writes, at its top level, a key tflspec reads itself
+# (.ard_row_keys_own) which is also a formal of that function stops (#1103):
+# the key never reaches the function; `args:` does.  `a`: the row's map
+# (`id`, `method`, its keys); a method that is no series function is
+# untouched
+.series_row_keys_check <- function(a, output_id = NULL) {
+  m <- a$method
+  if (!is.character(m) || length(m) != 1L || is.na(m)) return(invisible())
+  ent <- tryCatch(.series_fn_entry_in_context(m), error = function(e) NULL)
+  if (is.null(ent)) return(invisible())
+  # (`id` and `method` are on every row: not a trap)
+  hit <- intersect(intersect(names(a), setdiff(.ard_row_keys_own, c("id", "method"))), ent$formals)
+  if (!length(hit)) return(invisible())
+  k <- hit[[1L]]
+  fn <- sub("^.*::", "", m)
+  does <- if (k %in% names(.ard_row_key_does)) .ard_row_key_does[[k]] else "a key of the analysis row"
+  .ard_stop(sprintf(paste0("%s: analysis row %s: `%s` is read by tflspec itself (%s) and never ",
+                           "reaches %s(); to give it to %s(), write it under `args:`."),
+                    if (is.null(output_id)) "report ?" else paste("report", output_id),
+                    a$id %||% "?", k, does, fn, fn))
 }
 
 # ---- names --------------------------------------------------------------------
