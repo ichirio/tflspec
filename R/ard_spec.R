@@ -266,7 +266,9 @@
 #' @param spec An ARD definition: an [tfl_ard_spec()], or a list of the sheets.
 #' @param path The workbook to write.
 #' @param statistics,methods The catalogs ([tfl_ard_statistics()],
-#'   [tfl_ard_methods()]) to use instead of the current ones.
+#'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
+#'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
+#'   [tfl_read_ard_methods()]), the whole catalog.
 #' @param catalogs `TRUE` also writes the catalogs the spec is checked
 #'   against, as the sheets `_methods` and `_statistics` (for reference: the
 #'   reader passes over sheets whose name starts with `_`).

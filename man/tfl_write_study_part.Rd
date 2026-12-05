@@ -30,7 +30,7 @@ Writes the study-level file of one part of a \code{\link[=tfl_read_study_spec]{t
 result -- what a builder changes for the whole study (the rounding every
 report uses, \code{study$options}) -- in the form the reader reads.
 \code{"defaults"} stops: \code{spec/defaults.yml} holds the whole study's code
-lists, ADaM metadata, figure style and ARD statistics, which no builder
+lists, ADaM metadata and figure style, which no builder
 writes here, and the study's page and content defaults are its copy of
 the series (\verb{spec/series/<series>/templates/standard*.yml}).
 }
