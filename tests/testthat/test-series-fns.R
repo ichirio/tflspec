@@ -6,9 +6,10 @@
 fns_src <- function() test_path("fixtures", "series-fns")
 
 # a copy of a fixture series (and more) in a folder of series of its own
-fns_series_dir <- function(series = "demo_v1", env = parent.frame()) {
+fns_series_dir <- function(series = "demo_v1", env = parent.frame(), r_dir = TRUE) {
   d <- withr::local_tempdir(.local_envir = env)
   for (s in series) file.copy(file.path(fns_src(), s), d, recursive = TRUE)
+  if (!r_dir) for (s in series) unlink(file.path(d, s, "R"), recursive = TRUE)
   d
 }
 
@@ -56,9 +57,9 @@ test_that("tfl_series_read() gives the package and the entry: types from the sec
   expect_identical(e$args$risktable$description, "Whether the risk table is shown under the curves.")
   expect_identical(e$args$linewidth$description, "The curves' line width.")
   expect_identical(e$data_args, "data")
-  # (a series with no R/ and no package: none, as before)
-  expect_null(tfl_series_read("tflspec_v1")$package)
-  expect_length(tfl_series_read("tflspec_v1")$functions, 0L)
+  # (tflspec_v1 brings samples of series functions, package tflspecv1)
+  expect_identical(tfl_series_read("tflspec_v1")$package, "tflspecv1")
+  expect_true("tflspecv1::sample_dm_table" %in% names(tfl_series_read("tflspec_v1")$functions))
 })
 
 test_that("the file is parsed, never run", {
@@ -147,7 +148,8 @@ test_that("tfl_series_read() gives r_dir, the R/ folder read, or NA", {
   s <- tfl_series_read("demo_v1", dir = fns_series_dir())
   expect_identical(basename(s$r_dir), "R")
   expect_true(dir.exists(s$r_dir))
-  expect_identical(tfl_series_read("tflspec_v1")$r_dir, NA_character_)
+  expect_identical(basename(tfl_series_read("tflspec_v1")$r_dir), "R")
+  expect_identical(tfl_series_read("demo_v1", dir = fns_series_dir(r_dir = FALSE))$r_dir, NA_character_)
 })
 
 test_that("a figure function's @param text is not replaced by ggplot2's help", {

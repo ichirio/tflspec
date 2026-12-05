@@ -6,6 +6,10 @@ there are -- tflspec's and the company's -- with their arguments. Each request
 names the templates likely for its reports. A template has no study variant.
 To change one for a report, set an argument, or add override cards after the
 template in `content` (the last one wins).
+Cards before functions: when a card template or a card does what a report
+needs, use it; use a template or a card of a series function (a sample_*
+template, a function of the series' `R/`) only when none does. Generated code
+stays readable to an R programmer when it is cards.
 When one fits a report, answer that report as the template:
 `template: {name: <template>, <argument>: <value>}`, only the arguments that
 differ from the default, and in `content` only the report's own items for what the
