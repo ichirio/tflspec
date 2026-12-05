@@ -40,8 +40,9 @@ of \code{study_setup.R}.  \code{NULL}: none (the section says so).}
 \code{NA} or \code{NULL}: none.}
 
 \item{standards}{The company's inputs: a list with any of \code{about},
-\code{setup_code}, \code{figure_settings}, \code{figure_colors} and \code{figure_markers},
-the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
+\code{setup_code} (a data frame or the path of its part file,
+\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colors} and
+\code{figure_markers}, the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
 the ARD catalogs (as \code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them, a data frame or
 the path of its part file: \code{study_setup.R}'s \code{tfl_stats} and
 \code{fmt_default}).  One left out is tflspec's own
