@@ -83,17 +83,18 @@
 #'   `N`) is written in quotes.
 #'
 #' `spec/defaults.yml` holds only what the whole study has: `codelists:`,
-#' `adam_meta:`, `figure_style:` and `ard_statistics:`.  The study's page and
-#' content defaults are its copy of the series
+#' `adam_meta:` and `figure_style:` (the study's ARD statistics are its copy
+#' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
+#' study's page and content defaults are its copy of the series
 #' (`spec/series/<series>/templates/standard*.yml`: the page in
 #' `standard.yml`, the table's cards, each with an `id:`, in
 #' `standard_table.yml`), which every report reaches through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
 #' `defaults.yml`'s `styles:`, `data:`, `content:` and `page:` (the study's
-#' page sets and its step defaults), study.yml's `settings: style`, and a
-#' `spec/patterns/` file.  The keys a file takes are a closed list: a key
-#' the list has not stops too.
+#' page sets and its step defaults) and `ard_statistics:`, study.yml's
+#' `settings: style`, and a `spec/patterns/` file.  The keys a file takes are
+#' a closed list: a key the list has not stops too.
 #'
 #' @param dir The study folder (holds `study.yml` and `spec/`).
 #' @param skip_bad `TRUE` to leave out a report file that cannot be read, with a
@@ -791,7 +792,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 #' result -- what a builder changes for the whole study (the rounding every
 #' report uses, `study$options`) -- in the form the reader reads.
 #' `"defaults"` stops: `spec/defaults.yml` holds the whole study's code
-#' lists, ADaM metadata, figure style and ARD statistics, which no builder
+#' lists, ADaM metadata and figure style, which no builder
 #' writes here, and the study's page and content defaults are its copy of
 #' the series (`spec/series/<series>/templates/standard*.yml`).
 #'
@@ -817,8 +818,8 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
   }
   part <- match.arg(part)
   if (identical(part, "defaults")) {
-    .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta, ",
-                             "figure_style and ard_statistics, which no builder writes here; the ",
+    .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
+                             "and figure_style, which no builder writes here; the ",
                              "study's page and content defaults are its copy of the series ",
                              "(spec/series/<series>/templates/standard*.yml)."), fn))
   }

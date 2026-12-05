@@ -1,9 +1,9 @@
-# コーディングエージェントで表の code SPEC を下書きする
+# コーディングエージェントで表の report SPEC を下書きする
 
 ## 1. 何をする機能か
 
 試験の **TOC/SHELL ワークブック**と **ADaM（XPT）**から、コーディングエージェント
-（VS Code の GitHub Copilot のエージェントなど）が各表の **code SPEC** の下書き
+（VS Code の GitHub Copilot のエージェントなど）が各表の **report SPEC** の下書き
 （`ai/spec/outputs/<id>.yml`）を書きます。エージェントは、帳票を決めるのに
 まだ決まっていないことを**チャットで質問**し、あなたの答えを試験の決定として
 残し、各帳票の骨組み（見た目は含まない）を書きます。tflspec は下書きを確かめて
@@ -314,7 +314,7 @@ tfl_ai_run(".")   # もう一度確かめ、帳票ごとに ARD と RTF: ai/outp
 | `tfl_ai_confirm()` | エージェントが要確認とした項目 |
 | `tfl_ai_run()` | 確かめた後、帳票ごとに ARD と RTF。`ai/status.md` |
 | `tfl_ai_adopt()` | 確かめた下書きを試験の `spec/outputs/` へ |
-| `tfl_ai_compare()` | 帳票ごとに 1 行: テンプレートかコード SPEC か、値の数、検査、直し（`ai/compare.csv`） |
+| `tfl_ai_compare()` | 帳票ごとに 1 行: テンプレートか帳票 SPEC か、値の数、検査、直し（`ai/compare.csv`） |
 | `tfl_build_ard()` | ARD。エラーの帳票を探すときは 1 本ずつ: `output_id = "T-14-1-1"` |
 | `tfl_content_run()`, `tfl_report()` | 表とページ → RTF |
 
@@ -449,12 +449,12 @@ tflplanner を使わないときは、先にフォルダを決めます: `option
 5. `tfl_ai_collect_answers(".")` はいつ実行してもよい。そこにある下書きを全部読み、
    残り（`no answer`、`error`、要確認）を一覧にする。
 
-## テンプレートかコード SPEC か（`templates`）
+## テンプレートか帳票 SPEC か（`templates`）
 
 既定（`templates = TRUE`）では、各依頼がエージェントに、合う試験のテンプレートが
 あればそれで帳票を下書きするよう頼みます（`template: {name,
 args}`、既定と違う引数だけ。テンプレートにない部分は帳票自身の内容の項目で）。合わなければ
-コード SPEC で答えます。`ai/templates.md` には、依頼を書くときに登録されていた
+帳票 SPEC で答えます。`ai/templates.md` には、依頼を書くときに登録されていた
 テンプレート（tflspec の物、会社の物、試験の変種）が引数つきで並び、各依頼には
 その帳票に合いそうなテンプレートの名前が入ります。テンプレートがエージェントに見えるのは、その `ai` フラグが TRUE のときだけです。カードが先で、関数は後です。エージェントは、目的に合うカードのテンプレートやカードがあればそれを使い、
 シリーズの関数のテンプレートやカード（`sample_*` のテンプレート、シリーズの `R/` の関数）は、合うものがないときだけ使います。

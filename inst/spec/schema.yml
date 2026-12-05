@@ -5539,17 +5539,17 @@ free:
   args:
     x: {type: "object|r", label: {en: Plot (by name), ja: plot（名前）}, description: "The plot left out of the alignment, by its name."}
 
-tfl_image:
-  package: tflspec
+rtfplot:
+  package: rtfreporter
   figure: image
   rank: 900
   stage: output
   label: {en: Image, ja: 画像}
-  description: "The image the figure is written as -- its size on the page, resolution, format and file; always the content's last item."
-  visible: [width_in, height_in, dpi, format, file]
+  description: "The rtfplot() rtf_figures() takes -- the size the plot is drawn at (its size on the page), its resolution; and the file it is saved as, in its format; always the content's last item."
+  visible: [render_width, render_height, render_dpi, format, file]
   args:
-    width_in: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
-    height_in: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
-    dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
+    render_width: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
+    render_height: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
+    render_dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
     format: {type: "enum[png|svg|pdf]", label: {en: Format, ja: 形式}}
     file: {type: string, label: {en: File, ja: ファイル}}

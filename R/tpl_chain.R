@@ -17,7 +17,8 @@
 #   data, analysis, groups         rows by `id:`: the same id is rewritten key
 #                                  by key (a row with `code:` replaces the row
 #                                  whole), a new id is appended, `!unset {id: x}`
-#                                  removes the row (.rows_over())
+#                                  removes the row, `<key>: !unset` in a same-id
+#                                  row removes that key of the row (.rows_over())
 #   content                        the cards (.cards_over()): the creators first
 #                                  (inst/spec/kinds.yml), one each, merged by
 #                                  argument; the modifiers in chain order, one
@@ -309,7 +310,8 @@
 # report's data rows over its template's): a row of an id already there is
 # rewritten key by key -- a row with `code:` (not `!unset`) replaces it
 # whole --, a key written `~` keeps the one above, a new id is appended,
-# `!unset {id: x}` removes the row of id x (one there must be).  A list that
+# `!unset {id: x}` removes the row of id x (one there must be), a key written
+# `!unset` in a same-id row removes that key (in a new row it is dropped).  A list that
 # is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
 # the definition (or "report") the rows come from, recorded in `from` by
 # id.  list(rows, from)
@@ -338,11 +340,15 @@
     id <- if (is.list(r) && !is.object(r)) as.character(unlist(r[["id"]]) %||% NA_character_)[1L] else NA_character_
     k <- if (is.na(id)) NA_integer_ else match(id, ids())
     if (is.na(k)) {
+      if (is.list(r) && !is.object(r)) r <- r[!vapply(r, .tpl_is_unset, logical(1))]
       rows <- c(rows, list(r))
     } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
       rows[[k]] <- r
     } else {
-      for (key in names(r)) if (!is.null(r[[key]])) rows[[k]][key] <- list(r[[key]])
+      for (key in names(r)) {
+        if (is.null(r[[key]])) next
+        if (.tpl_is_unset(r[[key]])) rows[[k]][key] <- NULL else rows[[k]][key] <- list(r[[key]])
+      }
     }
     if (!is.na(id)) from[[id]] <- nm
   }

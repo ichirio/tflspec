@@ -184,3 +184,28 @@ test_that("a report card with `id:` replaces the style's card of that id (P6)", 
   expect_length(pc, 1L)
   expect_identical(pc[[1L]]$args$na, "n/a")
 })
+
+test_that("a table's making card: one rule for every path (canon 12-01, #1084)", {
+  mk <- tflspec:::.making_cards_first
+  tp <- list(tfl_item("table_plan", list(cols = "TRT01A")), tfl_item("plan_cells", list()))
+  fns <- function(x) vapply(x, function(it) it$fn, "")
+  # a table's content with none: one, first, the defaults'
+  r <- mk(tp)
+  expect_identical(fns(r), c("normalize_ard", "table_plan", "plan_cells"))
+  expect_identical(r[[1L]]$from, "defaults")
+  expect_identical(r[[1L]]$args, list())
+  # the arguments a caller knows (the sheets'), still the defaults' card
+  r <- mk(tp, args = list(hierarchy = c("AEBODSYS", "AEDECOD")))
+  expect_identical(r[[1L]]$args, list(hierarchy = c("AEBODSYS", "AEDECOD")))
+  expect_identical(r[[1L]]$from, "defaults")
+  # its own, or one the layers below bring: none more, and the arguments are not read
+  own <- c(list(tfl_item("normalize_ard", list(overall = "Any"))), tp)
+  expect_identical(mk(own, args = stop("not read")), own)
+  expect_identical(mk(tp, args = stop("not read"), below = list(tfl_item("normalize_ard", list()))), tp)
+  # a content that makes no table: none (a listing, a figure, nothing)
+  li <- list(tfl_item("plan_listing", list()))
+  expect_identical(mk(li), li)
+  expect_identical(mk(list()), list())
+  # a template's items over a layer that makes the table: one
+  expect_identical(fns(mk(tp[2L], below = tp[1L])), c("normalize_ard", "plan_cells"))
+})
