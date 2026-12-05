@@ -215,6 +215,9 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      value level while others of the variable have: the variable-level
      digits are not known to be the collected precision.  Offer them as
      the default.
+   - Ask for the digits of a summary by parameter (lab, vital signs, ECG)
+     when the shell shows none and the define has none by parameter: one
+     question that lists the parameters.  Do not apply one rule to all.
    **Your default choice** (the one you take when the person says
    "default"):
    - never a variable or a value that `ai/adam_summary.md` does not list
@@ -265,7 +268,8 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      the rows -- `table_plan` (cols, rows, label) and `plan_cells`;
    - the **digits** when the shell shows them (`xx.x`, `xx.xx`): in the
      cell templates (`{mean:.1f}`) or `plan_digits`; when it does not,
-     write none (the study's default applies; do not ask);
+     write none (the study's default applies; do not ask -- but a summary
+     by parameter is a question, see above);
    - the **cell form and the N** when the shell's differ from the study's
      (`study_facts.md`): `xx (xx.x%)` is `"{n} ({p:.1f%}%)"` (`.1f%` prints
      no `%` sign), `xx (xx.x)` is `"{n} ({p:.1f%})"` -- a template's

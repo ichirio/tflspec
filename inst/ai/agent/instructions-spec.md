@@ -32,14 +32,18 @@ report's skeleton and nothing of its look:
   dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;
 - the digits, only when the shell shows them (`xx.x`): in the cell
   templates (`{mean:.1f} ({sd:.2f})`) or a `plan_digits` item; a shell
-  without them takes the study's default -- do not ask, and do not invent
+  without them takes the study's default -- do not ask (except a summary
+  by parameter, below), and do not invent
   a rule of your own (one decimal for Min and Max, ...): a rule the shell
   does not show is the study's, not yours.  Digits that differ by
   parameter (a lab table's rows) are a question when the shell does not
   show them per row -- unless `ai/adam_summary.md` lists them from the
   define (`[define.xml: digits 1]` on a variable, or its "Value level"
   section by parameter): those are the study's digits, use them and say
-  so in an assumption (`from: define`).  When the value level gives
+  so in an assumption (`from: define`).  When the shell shows no digits
+  and the define has none by parameter (a lab, vital-signs or ECG
+  summary), ask one question that lists the parameters; do not apply one
+  rule to all.  When the value level gives
   digits for some parameters of a variable and not for this one, the
   variable-level digits are not known to be the collected precision.
   This defines the report's numbers: ask, with the variable-level
