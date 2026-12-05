@@ -38,7 +38,10 @@ test_that("tfl_content_code(): a resolved spec file's table, its inherited items
   code <- tfl_content_code(out, pipe = "|>")
   # (BIGN's lines first: its rows out of the table's data, its n for the header)
   expect_match(code[1L], "^# BIGN", perl = TRUE)
-  expect_true(any(grepl("^plan <- table_plan\\(data, cols = \"TRT01A\"", code, perl = TRUE)))
+  # (a table's making card first, canon 12-01: the ARD normalized, then the plan)
+  expect_true(any(grepl("^plan <- ard [|]>$", code, perl = TRUE)))
+  expect_true(any(grepl("^  normalize_ard[(][)] [|]>$", code, perl = TRUE)))
+  expect_true(any(grepl("^  table_plan[(]cols = \"TRT01A\"", code, perl = TRUE)))
   expect_true(any(grepl("# (study default)", code, fixed = TRUE)))
   expect_true(any(grepl("plan_cell_style(where = ~ p > 0.5, bold = TRUE)", code, fixed = TRUE)))
   expect_true(any(grepl("border_header = rtf_border(top = TRUE, bottom = TRUE)", code, fixed = TRUE)))
@@ -56,7 +59,7 @@ test_that("tfl_content_code(): the content runs as the plan the code writes", {
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
   data <- rtfreporter::normalize_ard(ard)
-  out <- tfl_output("T-1", "table", content = list(
+  out <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")),
     tfl_item("plan_sort", list(keys = "-n"))))
@@ -136,7 +139,7 @@ test_that("versions: an unknown argument warns, a renamed one says its new name,
   expect_identical(p$level, "warning")
   expect_identical(p$message, "plan_sort(sortkeys = ) is now `keys` (since rtfreporter 0.8.2.9040).")
   expect_identical(tfl_schema_check(tfl_item("plan_sort", list(keys = "-n", sortt = 1)))$level, "warning")
-  out <- tfl_output("T-1", "table", content = list(
+  out <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "ARM")),
     tfl_item("plan_total", list(label = "Total"))))
   expect_warning(code <- tfl_content_code(out), "rtfreporter >= 99.0.0")
@@ -156,7 +159,7 @@ test_that("the bridge reads a workbook's defaults alone (NA), or a table's own r
 
 test_that("a Rework comes after normalize_ard() and before the plan, as written, and runs the same", {
   skip_if_not_installed("cards")
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "ard", object = "ard", steps = list(tfl_r(
       "data <- data[data$variable != \"RACE\", ]"))),
     content = list(
@@ -192,7 +195,7 @@ test_that("a Rework does not normalize a second time: the defaults' normalizatio
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cells", list(SEX = "{n}")),
     tfl_item("plan_labels", list(variable = list(SEX = "Sex"))))
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "ard", object = "ard", steps = list(tfl_r(
       "data$.label[data$variable == \"SEX\"] <- \"Sex (n)\""))),
     content = tflspec:::.merge_content(defaults, own))
@@ -226,7 +229,7 @@ test_that("a Rework keeps the content's normalize_ard() arguments; with none, `d
       tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
       tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")))
     if (!is.null(norm)) content <- c(list(tfl_item("normalize_ard", norm, from = "defaults")), content)
-    tfl_output("T-1", "table",
+    spec_output("table", "T-1",
                data = list(source = "ard", object = "ard",
                            steps = if (!is.null(steps)) list(tfl_r(steps))),
                content = content)
@@ -264,7 +267,7 @@ test_that("a Rework keeps the content's normalize_ard() arguments; with none, `d
 test_that("a Rework that never mentions `data` is an error, on both routes", {
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "ard", object = "ard", steps = list(tfl_r(
       "ard <- ard[ard$variable != \"RACE\", ]"))),
     content = list(
@@ -305,7 +308,7 @@ test_that("an old-style Rework (it normalizes itself) builds the table it built 
     # under the study default's normalize_ard() with other arguments, and with none
     for (items in list(c(list(tfl_item("normalize_ard", list(drop_contexts = "attributes"), from = "defaults")), cells),
                        c(list(tfl_item("normalize_ard", list(), from = "defaults")), cells), cells)) {
-      o <- tfl_output("T-1", "table",
+      o <- spec_output("table", "T-1",
                       data = list(source = "ard", object = "ard", steps = list(tfl_r(st[k]))),
                       content = items)
       expect_identical(pages(tfl_content_run(o, ard)), expected[[k]])
@@ -320,14 +323,14 @@ test_that("an old-style Rework (it normalizes itself) builds the table it built 
 test_that("a table of records, a report's own data code, a listing and a figure keep their steps alone", {
   tp <- list(tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))))
   # source: dataset -- no ARD to normalize
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "dataset", object = "ard", steps = list(tfl_r("data <- ard[ard$AGE > 70, ]"))),
     content = c(list(tfl_item("normalize_ard", list())), tp))
   expect_identical(no_bign(tfl_content_code(out, pipe = "|>")),
                    c("data <- ard[ard$AGE > 70, ]", "",
                      "plan <- table_plan(data, cols = \"ARM\", rows = c(group = \"variable\"))"))
   # source: code -- `data$code` is the step
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "code", code = tfl_r("data <- normalize_ard(ard)\ndata <- data[data$variable == \"SEX\", ]")),
     content = c(list(tfl_item("normalize_ard", list())), tp))
   # (two statements: in a scope of their own that leaves `data`, A1)
@@ -339,7 +342,7 @@ test_that("a table of records, a report's own data code, a listing and a figure 
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))
   expect_identical(unique(tfl_content_run(out, ard)$data$variable), "SEX")
   # a listing with steps
-  out <- tfl_output("L-1", "listing",
+  out <- spec_output("listing", "L-1",
     data = list(source = "ard", object = "ard", steps = list(tfl_r("data <- ard"))), content = tp)
   expect_identical(no_bign(tfl_content_code(out, pipe = "|>"))[1:2], c("data <- ard", ""))
 })
@@ -347,7 +350,7 @@ test_that("a table of records, a report's own data code, a listing and a figure 
 test_that("a Rework starts from the output's own object name", {
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))
-  out <- tfl_output("T-1", "table",
+  out <- spec_output("table", "T-1",
     data = list(source = "ard", object = "ard_t1", steps = list(tfl_r(
       "data <- data[data$variable != \"RACE\", ]"))),
     content = list(
@@ -365,7 +368,7 @@ test_that("a Rework starts from the output's own object name", {
 })
 
 test_that("the content as the report's own code is written as it is and runs to `content`", {
-  out <- tfl_output("F-1", "figure",
+  out <- spec_output("figure", "F-1",
                     data = list(source = "ard", object = "ard",
                                 steps = list(tfl_r("data <- ard[ard$x > 1, , drop = FALSE]"))))
   out$content <- tfl_r("content <- nrow(data)\ncontent <- data.frame(n = content * 10)")
@@ -382,7 +385,7 @@ test_that("the content as the report's own code is written as it is and runs to 
 })
 
 test_that("a data step of the report's own code is that code, whatever else data says", {
-  out <- tfl_output("F-1", "figure", data = list(
+  out <- spec_output("figure", "F-1", data = list(
     source = "code", code = tfl_r("df <- ard\ndata <- df[df$x > 1, , drop = FALSE]"),
     steps = list(list(fn = "geom_point"))))
   out$content <- tfl_r("content <- data.frame(n = nrow(data))")
@@ -538,7 +541,7 @@ test_that("plan_digits() by a row key's value: the schema takes both forms, the 
     stat_name = rep(c("mean", "sd"), 3),
     stat = c(31.2345, 4.10234, 0.61234, 0.123456, 28.5555, 3.3333),
     stringsAsFactors = FALSE)
-  out <- tfl_output("T-LB", "table", content = list(
+  out <- spec_output("table", "T-LB", content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
     tfl_item("plan_cells", list(continuous = list(`Mean (SD)` = "{mean} ({sd})"), notes = FALSE)),
     tfl_item("plan_digits", list(continuous = list(mean = 2, sd = 3),
@@ -569,7 +572,7 @@ test_that("plan_empty(): the schema checks it, places it with the mapping, and i
   expect_false(ok(list(txt = "No events.")))
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  out <- tfl_output("T-1", "table", content = list(
+  out <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")),
     tfl_item("plan_empty", list(text = "No events.", position = "replace"))))
@@ -586,23 +589,24 @@ test_that("a stub heading goes in the layout sheet's stub_heading and comes back
   d <- withr::local_tempdir()
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  f <- file.path(d, "defaults.yml")
-  y <- sub("plan_stub: {name: row_label, before: true}",
-           "plan_stub: {name: row_label, heading: \"\", before: true}", readLines(f), fixed = TRUE)
-  writeLines(y, f)
-  out <- withr::local_tempdir()
+  # (the report's own stub: the sheets hold reports only, so not the series')
+  o <- tfl_read_outputs(d)[[1L]]
+  stub <- tfl_item("plan_stub", list(name = "row_label", heading = "", before = TRUE))
+  stub$id <- "stub"
+  o$content <- c(Filter(function(it) !identical(it$fn, "plan_stub"), o$content), list(stub))
+  tfl_write_output(o, file.path(d, "outputs", paste0(o$id, ".yml")))
+  out <- series_tempdir()
   sh <- tfl_sheets_from_yaml(d)
   # the layout sheet's column, quoted (an empty heading), not the item whole
   lay <- sh$table$layout
-  expect_identical(lay$stub_heading[lay$stub_name %in% "row_label"], "\"\"")
+  expect_identical(lay$stub_heading[lay$stub_name %in% "row_label" & lay$output_id %in% o$id], "\"\"")
   expect_false(any(grepl("plan_stub", unlist(sh$table$tables$content_more), fixed = TRUE)))
   suppressMessages(tfl_yaml_from_sheets(sh, out))
-  ff <- list.files(out, recursive = TRUE, full.names = TRUE)
-  st <- Filter(function(it) identical(names(it), "plan_stub"),
-               yaml::read_yaml(ff[basename(ff) == "defaults.yml"])$content$defaults)
+  back <- tfl_read_outputs(out)[[o$id]]
+  st <- Filter(function(it) identical(it$fn, "plan_stub"), back$content)
   expect_length(st, 1L)
-  expect_identical(st[[1L]]$plan_stub$heading, "")
-  expect_identical(st[[1L]]$plan_stub$name, "row_label")
+  expect_identical(st[[1L]]$args$heading, "")
+  expect_identical(st[[1L]]$args$name, "row_label")
 })
 
 test_that("a guard's numbers reach the cells sheet as written, not as 5e-04", {

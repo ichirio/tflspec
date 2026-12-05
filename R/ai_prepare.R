@@ -156,7 +156,7 @@
 #'   read), then `"request"`, `i` of `n` requests written -- for a progress
 #'   bar (shiny's `setProgress()`); see [tfl_ai_write_requests()].
 #' @param templates `TRUE` (default): the agent writes a report with one of
-#'   the study's templates where it fits (`template: {name, args}`, and the
+#'   the study's templates where it fits (`template: {name, <argument>: <value>}`, and the
 #'   report's own content items for what it does not cover), else as a code
 #'   SPEC; the requests (and `AGENTS.md`) list the templates registered now
 #'   -- tflspec's, a company's, the study's variants.  `FALSE`: the code
@@ -492,6 +492,9 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
     }
     files <- c(files, list.files(rq, "[.](md|rds)$", full.names = TRUE))
     nxt <- c(
+      paste0("the study's copy of a series (a study made in tflplanner has it; for a study made here, ",
+             "copy its series with tflplanner::tfl_copy_templates()); edit the copy if the study ",
+             "needs it: the page in standard.yml, the cards in standard_table.yml"),
       sprintf("open %s in VS Code (the ai folder alone: the agent reads its AGENTS.md)",
               file.path(normalizePath(dir, winslash = "/"), "ai",
                         paste0(.ai_file_id(basename(normalizePath(dir, mustWork = FALSE))),

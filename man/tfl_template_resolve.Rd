@@ -22,12 +22,16 @@ A \code{tfl_output} (the report as a code SPEC).  Its attribute
 each came from (\code{"report"}, \code{"template"}, \code{"series"} -- a \code{!series}
 value, from the study's copy of \code{series.yml} --, \code{"study"} -- a
 \code{!study} value, from \code{study.yml}, or its fallback's origin --, \code{"fixed"}).
+Its attribute \code{"from"} holds \code{page}: for each page key, band, block and
+line, the definition of the chain that last set it, or \code{"report"} (a
+named character vector: \code{"rtf_page"}, \code{"rtf_page.margin_top_in"},
+\code{"header"}, \code{"header.first"}, \code{"header.first.1"}, \code{"footer.1"} ...).
 }
 \description{
 Reads the report's template (\verb{template: name: <series>/<template>}), puts
 the report's arguments (directly under \verb{template:}, next to \verb{name:};
-\verb{template: args:} and the step sections \verb{template: analysis:},
-\verb{content:}, ... are read too) over the template's defaults, resolves the
+\verb{template: args:} and step sections holding arguments are old forms and
+stop) over the template's defaults, resolves the
 series' and the study's values (\code{!series}, \code{!study}, \code{!fixed}), fills in
 the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
 content and page, and merges the report's own \verb{data:} rows into the

@@ -15,6 +15,10 @@
 #' with a new key is added; an item the workbook no longer has is reported
 #' (`missing`), not removed.  Cells read as the converter reads sheets: `a
 #' | b` a list, `(none)` an `!unset`, the columns that hold R as `!r`.
+#' The workbook holds reports only: a row with no `output_id` on the page and
+#' table sheets (a study-wide look row) is an old form that stops -- a look
+#' is edited per series, in that series' copy; no series copy is written.  (The
+#' `tokens` sheet's rows with no report are `study.yml`'s `tokens:`: read back.)
 #' Nothing else of the YAML files changes: a line's height
 #' (`row_height_twips`), which the workbook has no column for, stays as it
 #' is.  The `records` and `objects` sheets are written but not read back; a
@@ -66,58 +70,27 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
   scope_rel <- function(output_id) {
     if (is.na(output_id) || !nzchar(output_id)) "defaults.yml"
-    # (a `@<name>` scope was a pattern file: an old form, canon 11-12 :380)
+    # (a `@<name>` scope, a page configuration of the sheets, is an old
+    # form: a study's other style is a definition of its copied series, Q-C)
     else if (startsWith(output_id, "@")) {
-      .old_form_stop("patterns_dir", "tfl_import_spec_xlsx()",
-                     was = sprintf("the rows of %s (a pattern file)", sQuote(output_id, FALSE)))
+      .old_form_stop("sheet_style_rows", "tfl_import_spec_xlsx()",
+                     was = sprintf("the rows of %s (a page configuration of the sheets)",
+                                   sQuote(output_id, FALSE)))
     }
     else out_rel(output_id)
   }
 
-  # the page of a scope: a report's `page:`; the defaults' is the
-  # study's default page configuration (a set of defaults.yml's styles:, its
-  # lines as one numbered list: the first block), its tokens study.yml's
-  default_name <- function() {
-    nm <- get_file("study.yml")$settings$style
-    if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else "standard"
-  }
-  # (the default rows are read as the workbook was written,
-  # .study_default_rows_page(); a change to them stops when they are not
-  # the study's own page set alone: a study with a page of its own,
-  # spec/defaults.yml `page: defaults:` -- the default set with that page
-  # over it, two parts the rows do not tell apart: the change is made in
-  # spec/defaults.yml --, or a default set that is no page set of the
-  # study's -- a style of its series, which the workbook does not change:
-  # copied under a name of the study's own first)
+  # the page of a scope: a report's `page:`; the defaults' is the study's
+  # `standard` page of its copied series (.study_default_page()), which
+  # the workbook does not change: a change to the default rows stops
   page_orig <- list()
-  page_fixed <- NULL
+  page_fixed <- paste0("the default page rows are the study's page, the style `standard` of its copied ",
+                       "series (spec/series/<series>/templates/standard.yml); change it there, not in ",
+                       "the workbook.")
   page_get <- function(rel) {
     y <- get_file(rel)
     if (!identical(rel, "defaults.yml")) return(y$page %||% list())
-    nm <- default_name()
-    # (the study is read only when the rows are not its own page set alone:
-    # a page of its own, or a default set that is not its own page set)
-    has_page <- .is_map(y$page) && length(y$page$defaults)
-    own <- .is_map(y$styles[[nm]]) && "page" %in% names(y$styles[[nm]])
-    if (has_page || !own) {
-      st <- tfl_read_study_spec(dir)
-      page_fixed <<- if (has_page) {
-        paste0("the default page rows are the study's default set (study.yml's settings: style) with the ",
-               "study's page (spec/defaults.yml `page: defaults:`) over it; change them in ",
-               "spec/defaults.yml, not in the workbook.")
-      } else {
-        from <- if (nm %in% .style_def_names(NULL, st$dir)) "a style of the study's series" else
-          "no page set of the study's"
-        paste0("the default page rows are the study's default page configuration, and ", nm,
-               " is not a page set of defaults.yml's styles: (", from, "); copy it into styles: under ",
-               "your own name and set study.yml's settings: style.")
-      }
-      pg <- .page_resolve(.study_default_rows_page(st), NULL, NULL)
-      if (is.null(page_orig[[rel]])) page_orig[[rel]] <<- pg
-      return(pg)
-    }
-    cfg <- .page_config_check(.calls_in(y$styles[[nm]]$page %||% list()), "defaults.yml styles")
-    pg <- .page_resolve(cfg, NULL, NULL)
+    pg <- .page_resolve(.study_default_page(tfl_read_study_spec(dir)), NULL, NULL)
     if (is.null(page_orig[[rel]])) page_orig[[rel]] <<- pg
     pg
   }
@@ -128,7 +101,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       stop("tfl_import_spec_xlsx(): ", page_fixed, call. = FALSE)
     }
     y <- get_file(rel)
-    if (identical(rel, "defaults.yml")) y$styles[[default_name()]]$page <- page else y$page <- page
+    y$page <- page
     set_file(rel, y)
   }
 
@@ -176,6 +149,13 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
   # a code list is a report's: a row with no report stops the import, as in a table spec
   .codelists_check(rd("codelists"))
+
+  # the sheets hold reports only: a row with no report on the page and table
+  # sheets (a study-wide look row) is a series edit, an old form (#1078)
+  # (the tokens sheet's rows with no report are study.yml's `tokens:`, read back)
+  look <- setdiff(unique(c(setdiff(names(.ard_spec_schema()), c("codelists", "digits")), .ard_spec_pattern_sheets)),
+                  "tokens")
+  .conv_study_rows_stop(stats::setNames(lapply(look, rd), look), "tfl_import_spec_xlsx()")
 
   # the records and objects sheets are written but not read back: a sheet
   # that was edited in Excel is said, per sheet, not ignored in silence (#689)

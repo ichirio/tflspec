@@ -172,7 +172,7 @@
 #'   rows when the report refers to none.
 #' @seealso [tfl_check_spec()], [tfl_read_study_spec()]
 #' @examples
-#' o <- tfl_output("T-1", "table",
+#' o <- tfl_output("T-1", "table", template = NULL,
 #'   codelists = list(SEX = list(list = "SEX"),
 #'                    AGEGR1 = list(list = "AGEGR1", codes = list(">=65", "<65"))),
 #'   content = list(tfl_item("plan_labels", list(RACE = tfl_r("study$codelists$RACE")))))
@@ -199,7 +199,12 @@ tfl_study_refs <- function(output) {
     for (k in unlist(ref$codes, use.names = FALSE)) add("codelists", v, ref$list, k)
   }
   for (key in setdiff(names(output), "codelists")) {
-    for (r in .study_refs_walk(output[[key]], character())) {
+    v <- output[[key]]
+    # (a template's arguments as its file writes them, beside `name:`)
+    if (identical(key, "template") && is.list(v) && is.list(v$args)) {
+      v <- c(v[setdiff(names(v), "args")], v$args)
+    }
+    for (r in .study_refs_walk(v, character())) {
       for (nm in r$names) add(key, paste(r$at, collapse = " / "), nm)
     }
   }

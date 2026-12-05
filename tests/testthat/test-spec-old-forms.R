@@ -17,8 +17,6 @@ test_that("the old forms' table: one row a form, each with what to write instead
   f <- tflspec:::.old_forms()
   expect_false(anyDuplicated(f$id) > 0L)
   expect_true(all(nzchar(f$was) & nzchar(f$instead) & nzchar(f$canon)))
-  expect_true(all(c("spec_version", "patterns_dir", "extends_pattern", "item_fn_map", "titles_at",
-                    "footnotes_at", "population", "defaults_page", "series_settings") %in% f$id))
   l <- tflspec:::.old_form_lines()
   expect_length(l, nrow(f) - 1L)
   expect_true(all(startsWith(l, "- ")))
@@ -29,6 +27,154 @@ test_that("the name closest to a key that is not in a closed list", {
   expect_identical(tflspec:::.near_name("contnet", c("content", "codelists")), "content")
   expect_identical(tflspec:::.near_name("zzz", c("content", "codelists")), NA_character_)
   expect_identical(tflspec:::.near_name("x", character()), NA_character_)
+})
+
+# ---- every old form, raised where it is read ---------------------------------
+
+# the forms a condition names: its own (tflspec_old_form) or its rows'
+# (tflspec_spec_keys)
+of_forms <- function(e) unique(c(e$form, if (is.data.frame(e$problems)) e$problems$form))
+caught <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+# a study whose study.yml has `study` (lines), and its spec/defaults.yml and
+# spec/options.yml when given; `more(d)` adds what else it needs
+of_study <- function(study = character(), defaults = NULL, options = NULL, more = NULL) {
+  d <- withr::local_tempdir()
+  write_study_yml(d, c("study_id: S-1", study))
+  dir.create(file.path(d, "spec"))
+  if (!is.null(defaults)) writeLines(defaults, file.path(d, "spec", "defaults.yml"))
+  if (!is.null(options)) writeLines(options, file.path(d, "spec", "options.yml"))
+  if (!is.null(more)) more(d)
+  caught(tfl_read_study_spec(d))
+}
+# a report file of these lines, read
+of_report <- function(...) {
+  f <- file.path(withr::local_tempdir(), "T-1.yml")
+  writeLines(c("id: T-1", ...), f)
+  caught(tfl_read_output(f))
+}
+on_tpl <- c("kind: table", "template: {name: tflspec_v1/standard_table}")
+# a definition of the study's copy of tflspec_v1 with these lines, read
+of_def <- function(...) {
+  d <- withr::local_tempdir()
+  copy_series_templates(d, templates = "tflspec_v1/standard_table")
+  writeLines(c("name: bad", "extends: standard_table", ...),
+             file.path(d, "spec", "series", "tflspec_v1", "templates", "bad.yml"))
+  caught(tflspec:::.tpl_def("tflspec_v1/bad", d))
+}
+# the sheets of the fixture study, changed by `edit`, back to YAML in a
+# study with its copy of the series
+of_sheets <- function(edit) {
+  src <- system.file("extdata", "spec-yaml", package = "tflspec")
+  sh <- edit(suppressWarnings(suppressMessages(tfl_sheets_from_yaml(src))))
+  to <- withr::local_tempdir()
+  dir.create(file.path(to, "spec"))
+  file.copy(file.path(src, "series"), file.path(to, "spec"), recursive = TRUE)
+  caught(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to))))
+}
+
+# one trigger a form: the table's ids and these are the same list
+old_form_triggers <- list(
+  spec_version = function() of_study("spec_version: 1"),
+  patterns_dir = function() of_study(more = function(d) {
+    dir.create(file.path(d, "spec", "patterns"))
+    writeLines("content: []", file.path(d, "spec", "patterns", "pp.yml"))
+  }),
+  sheet_pattern = function() of_sheets(function(sh) {
+    sh$table$report$pattern[sh$table$report$output_id %in% "T-14-1-1"] <- "@house"
+    sh
+  }),
+  sheet_style_rows = function() of_sheets(function(sh) {
+    h <- sh$table$header
+    h[nrow(h) + 1L, "output_id"] <- "@house"
+    h$line[nrow(h)] <- "1"
+    h$left[nrow(h)] <- "X"
+    sh$table$header <- h
+    sh
+  }),
+  sheet_study_rows = function() of_sheets(function(sh) {
+    h <- sh$table$header
+    h[nrow(h) + 1L, "output_id"] <- NA
+    h$line[nrow(h)] <- "1"
+    h$left[nrow(h)] <- "X"
+    sh$table$header <- h
+    sh
+  }),
+  item_fn_map = function() of_report(on_tpl, "content:", "  - fn: plan_cells", "    args: {categorical: '{n}'}"),
+  titles_at = function() of_study(c("settings:", "  titles_at: header")),
+  footnotes_at = function() of_study(c("settings:", "  footnotes_at: footer")),
+  population = function() of_report("kind: table", "population: SAF"),
+  defaults_page = function() of_study(defaults = c("page:", "  header: {}")),
+  report_page_tokens = function() of_report(on_tpl, "page:", "  tokens: {A: b}"),
+  defaults_styles = function() of_study(defaults = "styles: {}"),
+  defaults_content = function() of_study(defaults = "content: {}"),
+  defaults_data = function() of_study(defaults = "data: {}"),
+  defaults_ai = function() of_study(defaults = "ai: {}"),
+  defaults_analysis = function() of_study(defaults = "analysis: {}"),
+  defaults_options = function() of_study(defaults = "options: {}"),
+  options_name = function() of_study(options = c("options:", "  foo.bar: 1")),
+  defaults_force = function() of_study(defaults = "force: {}"),
+  options_rounding = function() of_study(options = c("options:", "  rtfreporter.rounding: sas")),
+  content_rounding = function() caught(tflspec:::.layer_from_list(
+    list(content = list(list(plan_digits = list(rounding = "sas")))), "defaults")),
+  series_settings = function() of_study(c("series_settings:", "  a_v1: {}")),
+  contents = function() of_report("kind: table", "contents: {}"),
+  ard_key = function() of_report("kind: table", "ard: {}"),
+  template_ard = function() of_report("kind: table", "template: {name: demog, ard: {}}"),
+  report_settings = function() of_report("kind: table", "settings: {file: x.rtf}"),
+  study_series = function() of_study("series: tflspec_v1"),
+  settings_shell_code = function() of_study(c("settings:", "  shell_code: x")),
+  ai_ask_when = function() of_study(c("ai:", "  ask_when: x")),
+  ai_footnotes_at = function() of_study(c("ai:", "  footnotes_at: x")),
+  ai_titles_in_header = function() of_study(c("ai:", "  titles_in_header: true")),
+  report_layers = function() of_report("kind: figure", "layers: []"),
+  report_outputs = function() of_report("kind: table", "base: {}"),
+  ard_study_rounding = function() of_study(c("keys:", "  rounding: sas")),
+  ard_study_output = function() of_study(c("keys:", "  output: x")),
+  header_n_column = function() caught(tflspec:::.ard_spec_sheet(
+    data.frame(output_id = "T-1", header_n = "x", stringsAsFactors = FALSE), "tables")),
+  settings_rounding = function() of_study(c("settings:", "  rounding: sas")),
+  template_defaults = function() of_def("defaults: {}"),
+  template_template = function() of_def("template: bad"),
+  template_kind = function() of_def("kind: table"),
+  template_style = function() of_def("style: standard_table"),
+  # (the sheets' study row `style`, the default page rows' set; study.yml's
+  # settings.style is demog's declared setting, its `style` parameter)
+  settings_style = function() of_sheets(function(sh) {
+    st <- sh$table$study %||% data.frame(key = character(), value = character(), stringsAsFactors = FALSE)
+    st[nrow(st) + 1L, "key"] <- "style"
+    st$value[nrow(st)] <- "house"
+    sh$table$study <- st
+    sh
+  }),
+  report_extends = function() of_report("kind: table", "extends: [defaults]"),
+  report_style = function() of_report("kind: table", "style: small_table"),
+  report_last_step = function() of_report("kind: table", "last_step: page"),
+  template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
+  template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
+  template_preset = function() of_report("kind: figure", "template: km_simple"),
+  series_styles = function() {
+    d <- withr::local_tempdir()
+    dir.create(file.path(d, "x_v1"))
+    writeLines(c("name: x_v1", "styles: {}"), file.path(d, "x_v1", "series.yml"))
+    caught(tfl_series_read("x_v1", d))
+  })
+
+test_that("every old form of the table has its one trigger here, and no trigger is of no form", {
+  expect_setequal(names(old_form_triggers), tflspec:::.old_forms()$id)
+})
+
+test_that("each old form stops where it is read, naming its form (or saying its line)", {
+  skip_on_cran()
+  f <- tflspec:::.old_forms()
+  for (id in names(old_form_triggers)) {
+    e <- old_form_triggers[[id]]()
+    expect_true(inherits(e, "error"), info = id)
+    if (!inherits(e, "error")) next
+    # (a sheet's column says the form's line: no condition of its own)
+    said <- id %in% of_forms(e) ||
+      grepl(f$instead[f$id == id], conditionMessage(e), fixed = TRUE)
+    expect_true(said, info = paste(id, ":", conditionMessage(e)))
+  }
 })
 
 test_that("study.yml series_settings: stops in both readers, as an old form of its keys", {
@@ -44,34 +190,20 @@ test_that("study.yml series_settings: stops in both readers, as an old form of i
   expect_identical(e$problems$form, "series_settings")
 })
 
-test_that("defaults.yml page: of the page's own keys stops as an old form, told from the step's block by its shape", {
-  d <- withr::local_tempdir()
-  write_study_yml(d, "study_id: S-1")
-  dir.create(file.path(d, "spec"))
-  f <- file.path(d, "spec", "defaults.yml")
-  writeLines(c("page:", "  header:", "    1: {left: X}"), f)
-  e <- tryCatch(tfl_read_study_spec(d), error = function(e) e)
-  expect_s3_class(e, c("tflspec_spec_keys", "tflspec_spec_form"))
-  expect_identical(e$problems$form, "defaults_page")
-  expect_match(conditionMessage(e), "page: defaults:", fixed = TRUE)
-  # (the page step's block: the study's page, `defaults:`)
-  writeLines(c("page:", "  defaults:", "    header:", "      first:", "        '1': {left: X}"), f)
-  expect_identical(tfl_read_study_spec(d)$defaults$page$header$first[["1"]]$left, "X")
-})
-
-test_that("the old forms of defaults.yml are rows of the table, each with its canon line", {
-  f <- tflspec:::.old_forms()
-  ids <- c("defaults_styles", "defaults_content", "defaults_data", "defaults_ai", "defaults_analysis",
-           "options_name", "options_rounding", "defaults_page", "defaults_styles_data",
-           "defaults_page_styles")
-  expect_true(all(ids %in% f$id))
-  expect_true(all(nzchar(f$instead[f$id %in% ids])))
+test_that("defaults.yml page: stops as an old form, whatever it holds: the page is the copied series'", {
+  for (lines in list(c("page:", "  header:", "    1: {left: X}"),
+                     c("page:", "  defaults:", "    header:", "      first:", "        '1': {left: X}"))) {
+    e <- of_study(defaults = lines)
+    expect_s3_class(e, c("tflspec_spec_keys", "tflspec_spec_form"))
+    expect_identical(e$problems$form, "defaults_page")
+    expect_match(conditionMessage(e), "standard.yml", fixed = TRUE)
+  }
 })
 
 test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon :378)", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "content:", "  - fn: plan_cells",
+  writeLines(c("id: T-1", on_tpl, "content:", "  - fn: plan_cells",
                "    args: {categorical: '{n}'}"), f)
   e <- tryCatch(tfl_read_output(f), error = function(e) e)
   expect_s3_class(e, "tflspec_old_form")
@@ -80,18 +212,19 @@ test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon 
                fixed = TRUE)
   expect_match(conditionMessage(e), "write it `- plan_cells: {<args>}`", fixed = TRUE)
   # (with `from:` too, and in a layer: the same)
-  writeLines(c("id: T-1", "kind: table", "content:", "  - {fn: plan_cells, from: defaults}"), f)
+  writeLines(c("id: T-1", on_tpl, "content:", "  - {fn: plan_cells, from: defaults}"), f)
   expect_error(tfl_read_output(f), class = "tflspec_old_form")
   expect_error(tflspec:::.layer_from_list(list(content = list(list(fn = "plan_cells"))), "defaults"),
                class = "tflspec_old_form")
   # the current form reads, and an item made in code is taken as it is
-  writeLines(c("id: T-1", "kind: table", "content:", "  - plan_cells: {categorical: '{n}'}"), f)
+  writeLines(c("id: T-1", on_tpl, "content:", "  - plan_cells: {categorical: '{n}'}"), f)
   expect_identical(tfl_read_output(f)$content[[1]]$fn, "plan_cells")
   o <- tflspec:::.output_from_list(list(id = "T-2", kind = "table",
+                                        template = list(name = "tflspec_v1/standard_table"),
                                         content = list(tfl_item("plan_cells", list(categorical = "{n}")))))
   expect_identical(o$content[[1]]$args$categorical, "{n}")
   # (a call's value {fn, args} is a nested call, not an item: untouched)
-  writeLines(c("id: T-1", "kind: table", "content:",
+  writeLines(c("id: T-1", on_tpl, "content:",
                "  - plan_style: {border_header: {fn: rtf_border, args: {top: true}}}"), f)
   expect_s3_class(tfl_read_output(f)$content[[1]]$args$border_header, "tfl_call")
 })
@@ -108,26 +241,30 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
                "T-1.yml: a key it does not take:\n  - `lable`: not a key: a typo? did you mean `label:`?",
                fixed = TRUE)
   expect_error(rd("kind: table", "zzz: 1"), "a table report takes `id`, `kind`", fixed = TRUE)
-  # `settings:` (a report's file) is an old form; `last_step:` takes page only
-  e <- tryCatch(rd("kind: table", "settings: {file: x.rtf}"), error = function(e) e)
-  expect_s3_class(e, "tflspec_spec_keys")
-  expect_identical(e$problems$form, "report_settings")
-  expect_error(rd("kind: table", "last_step: ard"), "`last_step`: not built yet", fixed = TRUE)
+  # `settings:` (a report's file) is an old form, as are `extends:`, `style:`
+  # and `last_step:` (a report names its template and is made to its page)
+  ks <- c(report_settings = "settings: {file: x.rtf}", report_extends = "extends: [defaults]",
+          report_style = "style: small_table", report_last_step = "last_step: page")
+  for (form in names(ks)) {
+    e <- tryCatch(rd("kind: table", ks[[form]]), error = function(e) e)
+    expect_s3_class(e, "tflspec_spec_keys")
+    expect_true(form %in% e$problems$form, info = form)
+  }
   # a figure's own parts are a figure's only; `layers:` is an old form
   expect_error(rd("kind: table", "plots: {a: {}}"), "`plots`: a key of a figure report, not of a table one",
                fixed = TRUE)
   expect_error(rd("kind: table", "layers: []"), "a figure's layers are its content's items", fixed = TRUE)
   # the kept keys beside canon :380's list read as they are
-  o <- rd("kind: table", "note: why", "style: small_table", "common: {population: SAF}")
+  o <- rd(on_tpl, "note: why", "common: {population: SAF}")
   expect_identical(o$note, "why")
-  expect_identical(o$style, "small_table")
-  writeLines(c("id: F-1", "kind: figure", "note: n", "ggplot2_version: '4.0'",
-               "content: [{point: {}}]"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "note: n",
+               "ggplot2_version: '4.0'", "content: [{point: {}}]"), f)
   o <- tfl_read_output(f)
   expect_identical(o$ggplot2_version, "4.0")
   expect_identical(o$content[[1]]$fn, "point")
   # the writer writes the closed list only
-  o <- tfl_output("T-2", "table", content = list(tfl_item("plan_cells", list(categorical = "{n}"))))
+  o <- tfl_output("T-2", "table", content = list(tfl_item("plan_cells", list(categorical = "{n}"))),
+                  template = list(name = "tflspec_v1/standard_table"))
   o$note <- "kept"
   g <- file.path(d, "T-2.yml")
   tfl_write_output(o, g)
@@ -139,11 +276,11 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   o$plots <- list(a = list())
   expect_error(tfl_write_output(o, g), "`plots`: a key of a figure report, not of a table one", fixed = TRUE)
   # the kept keys, beside canon :380's
-  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "common", "last_step") %in%
+  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "common", "template") %in%
                     tflspec:::.output_keys$key))
-  expect_false("layers" %in% tflspec:::.output_keys$key)
+  expect_false(any(c("layers", "extends", "style", "last_step") %in% tflspec:::.output_keys$key))
   expect_setequal(tflspec:::.output_fields,
-                  c("id", "kind", "label", "common", "extends", "ard", "data", "codelists", "content", "tokens", "page"))
+                  c("id", "kind", "label", "common", "ard", "data", "codelists", "content", "tokens", "page"))
 })
 
 test_that("#7 a report's own settings: file is not read: its TOC entry's, else the study's", {

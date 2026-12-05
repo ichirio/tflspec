@@ -314,13 +314,12 @@ test_that("the study's rounding is set once: in study_setup.R, by no program", {
   expect_true(k > at[["common"]] && k < at[["ard"]])
 })
 
-test_that("the sample studies' spec/defaults.yml: the running header in page: defaults:, the footer in each set; every set's page as the frozen study's", {
-  # (canon 11-29, the page sets row: the sample studies' header lines moved
-  # by hand from each page set into `page: defaults:`, over every set; the
-  # footer stays in each of the sample's sets, complete -- a built-in set
-  # keeps its own footer.  The frozen study, in/<study>.rds, has both in
-  # each set: the pages a report takes are the same, and so is the setup
-  # code, the header_<name> and footer_<name> objects)
+test_that("the sample studies' copied series: the running header and footer in standard.yml; every report's program as the frozen study's", {
+  # (canon 12-01 :516, plan 23 P4: the study's page lines are written once,
+  # in its copy of the series' `standard` style, and every style of the
+  # series takes them through `extends:`.  The frozen study, in/<study>.rds,
+  # was read from the same files: the setup code and every report's
+  # program are the same)
   lines <- function(p) unname(vapply(p, function(l) paste(unlist(l), collapse = "|"), ""))
   head_study <- c("Sample Pharma (tflplanner sample)|DRAFT",
                   "Protocol: SAMPLE-01 (tflspec's oncology sample data)|Page {PAGE} of {TOTAL_PAGES}",
@@ -331,14 +330,6 @@ test_that("the sample studies' spec/defaults.yml: the running header in page: de
   for (study in c("sample", "sample-company")) {
     x <- prog_fx_inputs(study)
     y <- tfl_read_study_spec(prog_fx("study", study))
-    expect_true(length(y$defaults$page$header$first) > 0L, info = study)
-    expect_null(y$defaults$page$footer, info = study)
-    expect_true(length(y$styles$standard$page$footer$last) > 0L, info = study)
-    by_name <- function(p) p[order(names(p))]
-    for (nm in unique(c(names(x$study$styles), tflspec:::.style_default_name(x$study)))) {
-      expect_identical(by_name(tflspec:::.tpl_style_set(nm, y)$page),
-                       by_name(tflspec:::.tpl_style_set(nm, x$study)$page), info = paste(study, nm))
-    }
     expect_identical(tflspec:::.study_setup_code(y), tflspec:::.study_setup_code(x$study), info = study)
     # (every report's program made from the spec as read is the frozen one's,
     # and is a program: no error in its place)
@@ -349,27 +340,18 @@ test_that("the sample studies' spec/defaults.yml: the running header in page: de
       expect_false(any(startsWith(got, "ERROR:")), label = paste(study, id))
       expect_identical(got, prog_fx_report(x, id), label = paste(study, id))
     }
-    # the whole running header and footer: the sample's own set; a listing
-    # on the series' small_listing and a report on the series' standard
-    # (`tflspec_v1/standard`: the study has a set `standard` of its own) --
-    # the study's header, the set's own footer, once; the listing in the
-    # small look
+    # the whole running header and footer: the copy's standard, through
+    # standard_listing; on small_listing the same lines in the small look
     outs <- tfl_read_outputs(prog_fx("study", study))
     lst <- outs[["L-16-2-7"]]
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
     expect_identical(lines(pg$footer), foot_sample, info = study)
-    lst$style <- "small_listing"
+    lst$template <- list(name = "tflspec_v1/small_listing")
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
-    expect_identical(lines(pg$footer), "{PROGRAM}|{DATETIME}", info = study)
+    expect_identical(lines(pg$footer), foot_sample, info = study)
     expect_identical(pg$rtf_style$font_size_half_points, 14L, info = study)
     expect_identical(pg$rtf_page$margin_left_in, 0.5, info = study)
-    tb <- outs[["T-14-1-1"]]
-    tb$style <- "tflspec_v1/standard"
-    pg <- tfl_resolve_output(tb, y)$page
-    expect_identical(lines(pg$header), head_study, info = study)
-    # (the table's own footer line, then the series' standard's, once)
-    expect_identical(lines(pg$footer), c("SD = Standard Deviation.", "{PROGRAM}|{DATETIME}"), info = study)
   }
 })

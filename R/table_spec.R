@@ -92,7 +92,9 @@
     border_bottom = "text"),
   # the report half
   report = c(
-    type = "text", file = "text", program = "text", auto_section = "bool",
+    # (template: the template a report written as its own items names, a
+    # style of the study's series; tfl_yaml_from_sheets() writes it back)
+    type = "text", template = "text", file = "text", program = "text", auto_section = "bool",
     section_align = "text", auto_title = "bool", title_align = "text",
     table_font_size_half_points = "int", title_font_size_half_points = "int",
     footnote_font_size_half_points = "int", page_header = "bool",
