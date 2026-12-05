@@ -17,3 +17,8 @@ R/km_plot.R). Every study is fictional and uses the package's own adsl and adtte
 
 Run them from the package folder. The studies go to ~/scratch/e1097 (st1 to st3). Run them with
 `Rscript dev/eval-1097/variants.R`.
+
+Settling tests, after S1's reviews:
+- settle_km.R compares km_1, km_ids (km_1 with card ids), km_hybrid (km_ids with R/km_legend_theme.R) and km_fn on 7 reports. It also tests a censor card changed by a study template that extends each form. Its studies are st4 and st4ref.
+- settle_ars.R compares DM form 1 and form 2 on the ARD spec, tfl_ars(), tfl_check_ars(), tfl_ars_unmapped() and the built ARD's analysis ids. Its study is st5.
+- settle_order.R builds DM page splits (col_header, max_rows) in both forms. Its study is st6.
