@@ -36,7 +36,7 @@ the reader reads.  For
 \verb{defaults:} and its sets' parts, \verb{styles:}, and \verb{page:}, the study's
 page, \verb{defaults:}); written over the study's own \code{spec/defaults.yml},
 the whole study's blocks it does not write (\verb{codelists:}, \verb{adam_meta:},
-\verb{figure_style:}, \verb{options:}, \verb{ard_statistics:}) are kept as the file has
+\verb{figure_style:}) are kept as the file has
 them, before the page sets and the steps.
 }
 \examples{

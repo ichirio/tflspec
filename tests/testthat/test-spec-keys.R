@@ -124,7 +124,7 @@ test_that("spec/defaults.yml: the whole study's keys, the page sets, then a bloc
   f <- file.path(d, "spec", "defaults.yml")
   k <- tflspec:::.spec_keys_all()
   expect_identical(k$key[k$part == "defaults"],
-                   c("codelists", "adam_meta", "figure_style", "ard_statistics",
+                   c("codelists", "adam_meta", "figure_style",
                      "styles", "data", "content", "page"))
   expect_identical(k$key[k$part == "defaults_step"], c("defaults", "styles"))
   expect_identical(k$key[k$part == "defaults_page"], "defaults")

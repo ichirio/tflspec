@@ -21,9 +21,10 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 \code{defaults} (each step's study default, a layer: \code{data}, \code{content},
 \code{page}, the study's page -- what it changes over every page set, an
 \code{!unset} kept --, empty when it writes none), \code{options}
-(\code{spec/options.yml}: \code{rounding}, \code{"sas"}, \code{"r"} or \code{NULL}, and \code{tokens},
-a named list, empty when the study has none), \code{defaults_options}
-(\code{defaults.yml}'s \verb{options:}, rtfreporter's and tflspec's options by name),
+(\code{spec/options.yml}: \code{rounding}, \code{"sas"}, \code{"r"} or \code{NULL}, \code{tokens},
+a named list, empty when the study has none, and \code{options}, rtfreporter's
+and tflspec's options that are not a look, by name, as a named list: the
+look options, the font and its size, are the series style's),
 \code{codelists} (the study's code lists by name, each a
 character vector of the codes in order, named by the code when the list
 has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
@@ -118,7 +119,9 @@ the code lists it maps to each dataset's variables, and of those only
 \code{spec/defaults.yml} is written by step (canon 11-28 CANON-1, 11-29).
 First what the whole study has: \verb{codelists:}, \verb{adam_meta:},
 \verb{figure_style:}, \verb{options:} (rtfreporter's and tflspec's options by
-name, \verb{rtfreporter.*}, \verb{tflspec.*}) and \verb{ard_statistics:}.
+name, \verb{rtfreporter.*}, \verb{tflspec.*}).  (\verb{ard_statistics:} is an old
+form: the study's ARD statistics are its copy of the part file
+\code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}.)
 Then the study's page sets, \verb{styles:}, each complete (\verb{<name>: page:}:
 every page setting and the fixed lines of the bands; copy one of
 \code{\link[=tfl_styles]{tfl_styles()}} and change it): study.yml's \code{settings: style} picks the

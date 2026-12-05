@@ -86,7 +86,9 @@
 #' `spec/defaults.yml` is written by step (canon 11-28 CANON-1, 11-29).
 #' First what the whole study has: `codelists:`, `adam_meta:`,
 #' `figure_style:`, `options:` (rtfreporter's and tflspec's options by
-#' name, `rtfreporter.*`, `tflspec.*`) and `ard_statistics:`.
+#' name, `rtfreporter.*`, `tflspec.*`).  (`ard_statistics:` is an old
+#' form: the study's ARD statistics are its copy of the part file
+#' `ard_statistics.yml`, [tfl_read_ard_statistics()].)
 #' Then the study's page sets, `styles:`, each complete (`<name>: page:`:
 #' every page setting and the fixed lines of the bands; copy one of
 #' [tfl_styles()] and change it): study.yml's `settings: style` picks the
@@ -1211,7 +1213,7 @@ tfl_output_extends <- function(output, step = NULL) {
 #' `defaults:` and its sets' parts, `styles:`, and `page:`, the study's
 #' page, `defaults:`); written over the study's own `spec/defaults.yml`,
 #' the whole study's blocks it does not write (`codelists:`, `adam_meta:`,
-#' `figure_style:`, `ard_statistics:`) are kept as the file has
+#' `figure_style:`) are kept as the file has
 #' them, before the page sets and the steps.
 #'
 #' @param study A `tfl_study_spec`.
@@ -1254,8 +1256,7 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   # (written over the study's own defaults.yml: its whole-study blocks the
-  # writer does not write -- codelists:, adam_meta:, figure_style:,
-  # ard_statistics: -- kept)
+  # writer does not write -- codelists:, adam_meta:, figure_style: -- kept)
   own <- if (identical(part, "defaults") && !is.null(study$dir)) file.path(.spec_dir(study$dir), "defaults.yml")
   if (!is.null(own) && file.exists(path) && file.exists(own) &&
       identical(normalizePath(path, "/"), normalizePath(own, "/"))) {
@@ -1311,8 +1312,8 @@ tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "opt
 # it writes over) that `lines` has not, as `old` has them: the key's line
 # to the next top-level key, the comment lines just above the key
 # included.  Every top-level block the writer does not write is kept --
-# the whole study's keys (codelists, adam_meta, figure_style,
-# ard_statistics) and any key the reader stopped on (an old form, a key
+# the whole study's keys (codelists, adam_meta, figure_style) and any key
+# the reader stopped on (an old form, a key
 # it does not take): never dropped.  The writer's own keys (styles,
 # data, content, page) are its: one it did not write is gone (the study
 # has none now), unless `keep` names it (the read stopped on it, so the
