@@ -146,7 +146,6 @@
       "(where: PARAMCD == \"...\"), or show PARAM in a column for a listing of them all;",
       "if the shell does not say which, ask it in a question -- do not guess"), ds))
   }
-  if (!length(o[["page"]]$titles)) add("page", "has no titles", "warning")
   p$where <- trimws(p$where)
   p
 }
