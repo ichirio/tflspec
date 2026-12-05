@@ -65,7 +65,7 @@
 
 # Is `name` ("<series>/<definition>") a style of its series, read in the
 # study's copy when `study_dir` has one, else in the series folders?  A
-# report that names one is written as its own items (a code SPEC report:
+# report that names one is written as its own items (a report SPEC report:
 # the sheets, the AI kit's answers); one on a layout or a registry template
 # is a template report.
 .tpl_is_style_name <- function(name, study_dir = NULL) {
@@ -165,14 +165,23 @@
 
 # A table's making cards (canon 12-01: fixed per kind, one per report,
 # always first): a content that makes a table (table_plan()) and has no
-# normalize_ard() takes one with its defaults, first -- whatever layer
-# writes the table, no study needs to write it.  Its provenance is the
-# defaults' (the same whichever chain the report folds on)
-.making_cards_first <- function(items) {
-  if (inherits(items, "tfl_r") || !length(items)) return(items)
-  fns <- vapply(items, function(it) it$fn %||% "", "")
-  if (!"table_plan" %in% fns || "normalize_ard" %in% fns) return(items)
-  c(list(tfl_item("normalize_ard", list(), from = "defaults")), items)
+# normalize_ard() takes one, first -- whatever layer writes the table, no
+# study needs to write it.  Its provenance is the defaults' (the same
+# whichever path makes the content).  The one rule for every path: the
+# fold, a registry template's items (.tpl_expand_for()), its A use
+# (.tpl_object()) and the sheets' program (tfl_table_code()).
+#   `args`   the card's arguments: its defaults, or those the caller knows
+#            (the sheets' guessed ones); read only when the card is added
+#   `below`  the items a merge lays under `items` (a study's layers): a
+#            normalize_ard() there is the content's, a table_plan() there
+#            makes it a table's
+.making_cards_first <- function(items, args = list(), below = list()) {
+  if (inherits(items, "tfl_r")) return(items)
+  fns <- function(x) if (inherits(x, "tfl_r")) character() else
+    vapply(x %||% list(), function(it) if (is.character(it$fn) && length(it$fn) == 1L) it$fn else "", "")
+  all_fns <- c(fns(items), fns(below))
+  if (!"table_plan" %in% all_fns || "normalize_ard" %in% all_fns) return(items)
+  c(list(tfl_item("normalize_ard", args, from = "defaults")), items)
 }
 
 # A series template's report folded: each item's `from` -- a verb the
@@ -203,7 +212,7 @@
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses
-# one template), naming the style a code SPEC report takes: a classed
+# one template), naming the style a report SPEC report takes: a classed
 # condition, `tflspec_no_template` (`cnd$output_id`; of the family
 # `tflspec_spec_form`), which tfl_check_spec() makes the report's row
 .report_no_template_stop <- function(output, who) {
@@ -228,7 +237,7 @@
 }
 
 # A report on a series template folded: tfl_template_resolve()'s fold as a
-# code SPEC, its template marks dropped
+# report SPEC, its template marks dropped
 .report_fold_series_tpl <- function(output, study) {
   out <- .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
   # (a figure whose template names its content, `figure:`: its call takes

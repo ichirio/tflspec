@@ -21,14 +21,14 @@ fc_output <- function(x, id = "F-1") {
   tfl_read_output(f)
 }
 
-test_that("a figure's plots, its R items and tfl_image read and write as they are", {
+test_that("a figure's plots, its R items and rtfplot read and write as they are", {
   o <- spec_output("figure", "F-1", content = list(
     tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")),
                         tfl_item("add_censor_mark", list(shape = 4)),
                         tfl_item(".r", list(code = tfl_r("annotate(\"text\", x = 1, y = 1, label = \"A\")"))))),
     tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit", title = "At risk")))),
     tfl_item("wrap_plots", list(plots = c("km", "risk"), ncol = 1L, heights = c(3, 1))),
-    tfl_item("tfl_image", list(dpi = 300L))))
+    tfl_item("rtfplot", list(render_dpi = 300L))))
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(o, f)
   y <- readLines(f)
@@ -38,24 +38,24 @@ test_that("a figure's plots, its R items and tfl_image read and write as they ar
   expect_s3_class(back$content[[1L]], "tfl_plot")
   expect_identical(back$content[[1L]]$fn, "km")
   expect_identical(vapply(back$content[[1L]]$items, `[[`, "", "fn"), c("ggsurvfit", "add_censor_mark", ".r"))
-  expect_identical(back$content[[4L]]$fn, "tfl_image")
+  expect_identical(back$content[[4L]]$fn, "rtfplot")
   expect_true(.fig_new_content(back$content))
   # the designer's pieces are not this form
   expect_false(.fig_new_content(list(tfl_item("km_curve", list()))))
 })
 
-test_that("the reading rules: plots or items, a plot starts with what makes it, tfl_image last", {
+test_that("the reading rules: plots or items, a plot starts with what makes it, rtfplot last", {
   p <- function(name, fn) tfl_plot(name, list(tfl_item(fn, list())))
   expect_error(.fig_split_content(list(p("a", "ggplot"), tfl_item("labs", list()))), "not both")
   expect_error(.fig_split_content(list(p("labs", "ggplot"))), "a function's name")
   expect_error(.fig_split_content(list(p("a", "geom_line"))), "starts with the function")
-  expect_error(.fig_split_content(list(tfl_item("ggplot", list()), tfl_item("tfl_image", list()),
+  expect_error(.fig_split_content(list(tfl_item("ggplot", list()), tfl_item("rtfplot", list()),
                                        tfl_item("labs", list()))), "last")
   s <- .fig_split_content(list(tfl_item("ggplot", list()), tfl_item("labs", list(x = "X")),
-                               tfl_item("tfl_image", list(dpi = 300))))
+                               tfl_item("rtfplot", list(render_dpi = 300))))
   expect_length(s$plots, 1L)
   expect_null(s$plots[[1L]]$name)
-  expect_identical(s$image$dpi, 300)
+  expect_identical(s$image$render_dpi, 300)
 })
 
 test_that("an item and its call, both ways", {
@@ -154,7 +154,7 @@ test_that("the figure catalog: every function and argument is the installed pack
   fig <- Filter(function(e) !is.null(e$figure) && !is.null(e$rank), s)
   expect_gte(length(fig), 60L)
   ranks <- vapply(fig, function(e) as.numeric(e$rank), 0)
-  expect_identical(names(fig)[which.max(ranks)], "tfl_image")
+  expect_identical(names(fig)[which.max(ranks)], "rtfplot")
   for (fn in names(fig)) {
     e <- fig[[fn]]
     expect_true(all(c("en", "ja") %in% names(e$label)), info = fn)
@@ -197,12 +197,12 @@ test_that("an item's arguments as R text and back (the builder's R form)", {
   expect_error(tfl_args_from_r("labs", "x = ("), "not R")
 })
 
-test_that("tfl_image: the figure drawn at its size on the page and its dpi, saved when it names a file", {
+test_that("rtfplot: the figure drawn at its size on the page and its dpi, saved when it names a file", {
   skip_if_not_installed("rtfreporter")
   x <- tfl_fig_content_from_design(fc_template("mean_se"))
   n <- length(x$content)
-  x$content[[n]] <- tfl_item("tfl_image", list(width_in = "fit", height_in = 4, dpi = 150,
-                                               file = "{output_id}.png"))
+  x$content[[n]] <- tfl_item("rtfplot", list(render_width = "fit", render_height = 4, render_dpi = 150,
+                                             file = "{output_id}.png"))
   o <- spec_output("figure", "F-1", data = x$data, content = x$content,
                   page = list(rtf_page = list(orientation = "landscape"),
                               titles = list(`1` = list(center = "Figure 1"))))
@@ -217,8 +217,8 @@ test_that("tfl_image: the figure drawn at its size on the page and its dpi, save
   cc <- tfl_content_code(o)
   expect_identical(utils::tail(cc, 1L),
                    'ggsave("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
-  # no file: nothing saved; no tfl_image: drawn at the figure's own size, 300 dpi
-  x$content[[n]] <- tfl_item("tfl_image", list(dpi = 300))
+  # no file: nothing saved; no rtfplot item: drawn at the figure's own size, 300 dpi
+  x$content[[n]] <- tfl_item("rtfplot", list(render_dpi = 300))
   o2 <- spec_output("figure", "F-1", data = x$data, content = x$content)
   expect_false(any(grepl("ggsave", tfl_content_code(o2))))
   expect_match(paste(tfl_report_code(o2, study = st, content = "content"), collapse = "\n"),
@@ -233,7 +233,7 @@ test_that("tfl_fig_template(form = \"items\"): the content of calls, marked as t
   expect_true(length(x$data$steps) > 0L)
   froms <- unlist(lapply(x$content, function(it) c(it$from, vapply(it$items %||% list(), `[[`, "", "from"))))
   expect_true(all(froms == "template:km_risk_table"))
-  expect_identical(vapply(x$content, `[[`, "", "fn"), c("plot", "risk", "wrap_plots", "tfl_image"))
+  expect_identical(vapply(x$content, `[[`, "", "fn"), c("plot", "risk", "wrap_plots", "rtfplot"))
   # the same figure as the design converted
   d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
   expect_identical(lapply(.fig_mark_from(tfl_fig_content_from_design(d)$content, "own"), `[[`, "fn"),
@@ -259,7 +259,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
                   content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "WEIGHTBL", label = "USUBJID"))),
                                  tfl_item("geom_point", list()),
                                  tfl_item("geom_text_repel", list(size = 2, max.overlaps = 5)),
-                                 tfl_item("tfl_image", list())))
+                                 tfl_item("rtfplot", list())))
   code <- tfl_content_code(o)
   expect_true(any(grepl("ggrepel::geom_text_repel(size = 2, max.overlaps = 5)", code, fixed = TRUE)))
   expect_true("ggrepel" %in% attr(.fig_content_code(o), "needs"))
@@ -316,7 +316,7 @@ test_that("a figure type of its own converts to its R, the same figure; a compos
                                                 list(fn = "theme", args = list(legend.position = "bottom"), op = "&"))),
                       plot = list(dpi = 300))
   x <- tfl_fig_content_from_design(d)
-  expect_identical(vapply(x$content, `[[`, "", "fn"), c("km", "box", "wrap_plots", "plot_annotation", "theme", "tfl_image"))
+  expect_identical(vapply(x$content, `[[`, "", "fn"), c("km", "box", "wrap_plots", "plot_annotation", "theme", "rtfplot"))
   o <- fc_output(x)
   code <- tfl_content_code(o)
   expect_true(any(grepl("^content <- wrap_plots\\(p_km, p_box, nrow = 1\\) \\+$", code)))

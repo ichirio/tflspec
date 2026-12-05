@@ -199,9 +199,16 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_true(any(startsWith(from1, "template:")))
   # ... the study's page is kept
   expect_true(length(ro1$page) > 0L)
-  # written {content: none}: the template's items alone, the page kept
+  # written {content: none}: the template's items alone, the page kept --
+  # and the table's making card, first, the defaults' (canon 12-01: fixed
+  # per kind, whatever layer writes the table)
+  making <- function(content) {
+    expect_identical(content[[1L]]$fn, "normalize_ard")
+    expect_identical(content[[1L]]$from, "defaults")
+    content[-1L]
+  }
   ron <- tfl_resolve_output(o, s)
-  fromn <- vapply(ron$content, function(it) it$from %||% "", "")
+  fromn <- vapply(making(ron$content), function(it) it$from %||% "", "")
   expect_false(any(c("defaults", "style:compact") %in% fromn))
   expect_true(all(startsWith(fromn, "template:") | fromn == "own"))
   expect_identical(ron$page, ro1$page)
@@ -209,7 +216,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   o2 <- tfl_output("T-9", "table", common = list(population = "SAF"),
                    template = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE"))
   ro2 <- tfl_resolve_output(o2, s)
-  from2 <- vapply(ro2$content, function(it) it$from %||% "", "")
+  from2 <- vapply(making(ro2$content), function(it) it$from %||% "", "")
   expect_false("defaults" %in% from2)
   expect_true("style:stf_t02" %in% from2)
   # (stf_t02 is a content set: it has no page, so no header comes from it)

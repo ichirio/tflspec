@@ -268,7 +268,7 @@
 
 # The look items' order in the content: a layered template's (demog's);
 # a template still in the old order puts them where the study's land, its
-# style last, so the report and its code SPEC (A and B) list them alike
+# style last, so the report and its report SPEC (A and B) list them alike
 .tpl_look_order <- function(tn) {
   if (.tpl_layered(tn)) c("blank", "stub", "style", "widths", "paginate") else
     c("stub", "blank", "widths", "paginate", "style")
@@ -301,7 +301,7 @@
   blank <- NULL
   if (!is.null(bl) || length(nn(list(a$blanks_first, a$blanks_last, a$blanks_counted)))) {
     off <- identical(bl, FALSE)
-    # (FALSE: no `where` either; a code SPEC written from the report,
+    # (FALSE: no `where` either; a report SPEC written from the report,
     # tfl_template_to_spec(), writes it `!unset` when the study's layers below
     # give one: bug 9)
     where <- if (isTRUE(bl)) "between_groups" else if (is.character(bl)) bl

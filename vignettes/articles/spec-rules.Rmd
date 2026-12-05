@@ -379,7 +379,7 @@ ARD outdated. Under `none`, a report's own levels and labels still work.
 ## 4. Figures: `figure: {name, args}`
 
 A figure report may name its content as a figure content function. The
-code SPEC key is `figure:`, with the function's `name` and its `args`.
+report SPEC key is `figure:`, with the function's `name` and its `args`.
 There are two functions:
 
 - `km_curves`: Kaplan-Meier curves. Its `args` are the model's `by`,
