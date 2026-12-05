@@ -153,6 +153,7 @@ old_form_triggers <- list(
   template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
   template_preset = function() of_report("kind: figure", "template: km_simple"),
+  old_style_name = function() caught(tflspec:::.template_file("tflspec_v1/tfl_small")),
   series_styles = function() {
     d <- withr::local_tempdir()
     dir.create(file.path(d, "x_v1"))
@@ -290,4 +291,70 @@ test_that("#7 a report's own settings: file is not read: its TOC entry's, else t
   base <- tfl_report_path(o, study = s)
   o$settings <- list(file = "other.rtf")
   expect_identical(tfl_report_path(o, study = s), base)
+})
+
+test_that("an old built-in style name stops with the new name, wherever a style is looked up", {
+  # a series template lookup: the new name by kind, bare or after a series
+  expect_error(tflspec:::.template_file("tflspec_v1/tfl_small"), "tfl_small.*small_table.*small_listing")
+  expect_error(tflspec:::.template_file("tflspec_v1/tfl_standard"),
+               "tfl_standard.*standard_table.*standard_listing.*standard_figure")
+  expect_error(tflspec:::.template_file("tfl_small"), "small_table")
+  e <- tryCatch(tflspec:::.template_file("tflspec_v1/tfl_small"), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "old_style_name")
+  # what the page-only styles do not hold
+  expect_match(conditionMessage(e), "plan_paginate_rows` 42", fixed = TRUE)
+  expect_match(conditionMessage(e), "font size", fixed = TRUE)
+  # a registry template's `style` argument (demog's), the kind says the one name
+  t <- tflspec:::.tpl_get("demog", "x")
+  o <- list(id = "T-1", kind = "table", template = list(name = "demog", args = list(style = "tfl_standard")))
+  expect_error(tflspec:::.registry_style(o, t), "tfl_standard.*standard_table")
+  o$template$args$style <- "tfl_small"
+  expect_error(tflspec:::.registry_style(o, t), "tfl_small.*small_table.*plan_paginate_rows")
+})
+
+test_that("tfl_output() stops on an old report key with its old form, and names any other argument", {
+  tp <- list(name = "tflspec_v1/standard_table")
+  expect_error(tfl_output("T-1", "table", template = tp, extends = "x"),
+               "`extends:` .*is no longer read|report's `extends:`")
+  e <- tryCatch(tfl_output("T-1", "table", template = tp, style = "tfl_small"), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "report_style")
+  expect_error(tfl_output("T-1", "table", template = tp, last_step = "page"), "last_step")
+  expect_error(tfl_output("T-1", "table", template = tp, nope = 1), "no argument `nope`")
+  # the positional order is kept: `tokens` stays the last argument before `...`
+  expect_identical(utils::tail(names(formals(tfl_output)), 2L), c("tokens", "..."))
+})
+
+test_that("a figure whose template is a design preset in the map form stops with the template_preset line", {
+  pre <- tfl_fig_templates()$template[1L]
+  o <- list(id = "F-1", kind = "figure", template = list(name = pre))
+  skip_if(!tflspec:::.fig_preset_named(o$template))
+  e <- tryCatch(tflspec:::.report_no_template_stop(o, "x"), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "template_preset")
+  expect_match(conditionMessage(e), pre, fixed = TRUE)
+  # a map with no preset still says it names no template
+  e <- tryCatch(tflspec:::.report_no_template_stop(list(id = "F-1", kind = "figure"), "x"),
+                error = function(e) e)
+  expect_s3_class(e, "tflspec_no_template")
+})
+
+test_that("two rows with one id in one definition stop at read", {
+  f <- tempfile("dup", fileext = ".yml")
+  on.exit(unlink(f), add = TRUE)
+  writeLines(c("name: dup", "analysis:", "  - {id: A, method: x}", "  - {id: A, method: y}"), f)
+  expect_error(tflspec:::.tpl_def_read(f, tflspec:::.series_handlers()), "two analysis rows have id `A`")
+  writeLines(c("name: dup", "data:", "  - {id: d, from: adsl}", "  - {id: d, from: adae}"), f)
+  expect_error(tflspec:::.tpl_def_read(f, tflspec:::.series_handlers()), "two data rows have id `d`")
+  writeLines(c("name: dup", "groups:", "  - {id: g}", "  - {id: g}"), f)
+  expect_error(tflspec:::.tpl_def_read(f, tflspec:::.series_handlers()), "two groups rows have id `g`")
+  # one row of an id, and an `!unset` of it beside, are no duplicate
+  writeLines(c("name: dup", "data:", "  - {id: d, from: adsl}", "  - !unset {id: e}"), f)
+  expect_silent(tflspec:::.tpl_def_read(f, tflspec:::.series_handlers()))
+  g <- file.path(tempdir(), "T-DUP.yml")
+  on.exit(unlink(g), add = TRUE)
+  writeLines(c("id: T-DUP", "kind: table", "template: {name: tflspec_v1/standard_table}",
+               "data:", "  - {id: d, from: adsl}", "  - {id: d, from: adae}"), g)
+  expect_error(tfl_read_output(g), "T-DUP.yml: two data rows have id `d`")
 })

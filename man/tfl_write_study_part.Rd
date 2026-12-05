@@ -4,12 +4,7 @@
 \alias{tfl_write_study_part}
 \title{Write one part of a study's YAML spec}
 \usage{
-tfl_write_study_part(
-  study,
-  part = c("defaults", "data", "toc", "options"),
-  path = NULL,
-  name = NULL
-)
+tfl_write_study_part(study, part, path = NULL, name = NULL)
 }
 \arguments{
 \item{study}{A \code{tfl_study_spec}.}
