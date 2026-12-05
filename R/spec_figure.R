@@ -688,7 +688,11 @@
     old <- ent$args[[a]]
     if (!is.null(old$type) && !identical(old$type, .schema_gg_generic)) next
     new <- list(type = g$type[i], label = list(en = g$en[i], ja = g$ja[i]))
-    if (!is.na(g$help[i])) new$description <- g$help[i]
+    # (the shared help only for an argument with no description of its
+    # own: a series function's @param text stays, tflspec#1096)
+    own_doc <- is.character(old$description) && length(old$description) == 1L &&
+      !is.na(old$description) && nzchar(old$description)
+    if (!is.na(g$help[i]) && !own_doc) new$description <- g$help[i]
     if (identical(kind, "layer") && identical(a, "position") &&
         g$type[i] %in% c("call|string|r", "call|call<position_*>|string|r")) {
       new$values <- .fig_position_values

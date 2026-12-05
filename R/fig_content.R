@@ -30,6 +30,13 @@
 # the functions that make a plot: a plot's first item
 .fig_p_fns <- c("ggplot", "ggsurvfit", "ggcuminc", "tfl_risk_panel", "tfl_text_column",
                 "tfl_n_panel")
+# ... or a function of the report's template's series that makes one (its
+# entry a plot's, `figure: plot`, at the mapping stage: tflspec#1096)
+.fig_is_p_fn <- function(fn) {
+  if (fn %in% .fig_p_fns) return(TRUE)
+  e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
+  !is.null(e) && identical(e$figure, "plot") && identical(e$stage, "mapping")
+}
 # the items that arrange the plots, after them
 .fig_compose_fns <- c("wrap_plots", "plot_layout", "plot_annotation")
 # tflspec's own items, written as the code they stand for
@@ -87,7 +94,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   first <- content[[1L]]
   if (inherits(first, "tfl_plot")) return(TRUE)
   fn <- .schema_fn_name(first$fn %||% "")
-  fn %in% .fig_p_fns || identical(fn, ".r")
+  .fig_is_p_fn(fn) || identical(fn, ".r")
 }
 
 # The content as plots (each a name and its items), then the items that
@@ -123,7 +130,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       .ard_stop(sprintf("A figure's plot is named `%s`, a function's name: name it otherwise.", p$name))
     }
     f <- if (length(p$items)) .schema_fn_name(p$items[[1L]]$fn %||% "") else ""
-    if (!f %in% c(.fig_p_fns, ".r")) {
+    if (!identical(f, ".r") && !.fig_is_p_fn(f)) {
       .ard_stop(sprintf(paste0("A figure's plot%s starts with the function that makes it ",
                                "(%s, or !r), not `%s`."),
                         if (is.null(p$name)) "" else paste0(" `", p$name, "`"),
