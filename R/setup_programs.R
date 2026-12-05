@@ -228,6 +228,15 @@ tfl_builtin_standards <- function() {
 #' @param date The date the banner says (and `company_setup.R`'s copy date).
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it.
+#' @param series_fns The series whose own R functions the study's programs
+#'   call ([tfl_series_read()]): the names of the study's copies
+#'   (`spec/series/<series>/`).  `NULL` (the default): every copy in
+#'   `study`'s folder whose `series.yml` names a `package:`.
+#'   `study_setup.R` loads them in its common section, after the company's
+#'   and the study's setup code: a copy with `R/` by `source()` of its files
+#'   (sorted), one without by `library(<package>)`; two series with a
+#'   function of one name stop.  `record_report()`'s fingerprint then has
+#'   the md5s of the `R/` files too.
 #' @return The program, one element per line (an element may hold more
 #'   than one line).
 #' @seealso [tfl_study_layout()], [tfl_setup_values()], [tfl_ard_program()]
@@ -242,7 +251,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
-                              generator = paste("tflspec", utils::packageVersion("tflspec"))) {
+                              generator = paste("tflspec", utils::packageVersion("tflspec")),
+                              series_fns = NULL) {
   fn <- "tfl_setup_program()"
   # (the values as the caller has them: worked out before the context is set)
   force(meta)
@@ -275,6 +285,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   }
   layout <- .layout_check(layout, c("programs_ard", "programs_tfl", "tfl"), fn)
   vars <- .setup_path_vars(layout)
+  # (the series whose functions study_setup.R loads: read before the context)
+  sfns <- if (identical(file, "study_setup")) .setup_series_fns(series_fns, study, fn)
   # the options the makers read, from these values alone (.with_code_context())
   context <- switch(file,
     study_setup = list(paths = vars),
@@ -284,7 +296,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     list())
   .with_code_context(switch(file,
     study_setup = .setup_study_setup(meta, study, ard, setup, standards, attached,
-                                     layout, date, generator),
+                                     layout, date, generator, sfns),
     company_setup = .setup_company_seed(meta, standards, layout, date),
     study_user = .setup_user_seed(layout),
     study_helpers = .setup_helpers(layout, date, generator),
@@ -316,7 +328,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 # ---- programs/study_setup.R
 
 .setup_study_setup <- function(meta, study, ard, setup, standards, attached, layout,
-                               date, generator) {
+                               date, generator, sfns = list()) {
   p <- .setup_paths(layout)
   f <- .setup_file_names
   q <- function(x) encodeString(x, quote = "\"")
@@ -372,13 +384,14 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     # (where the programs ran it before: after the study's folders, data and
     # helpers)
     if (length(own)) c("# ---- the study's setup code (the study's Setup code)", own, ""),
+    .setup_series_fns_lines(sfns),
     .setup_section_line("ard", "what the ARD programs use"),
     "",
     ard_part,
     .setup_section_line("page", "what the report programs use"),
     "",
     if (length(page_part)) c(page_part, ""),
-    .setup_record_report(layout),
+    .setup_record_report(layout, sfns),
     "",
     .setup_content_checks,
     "",
@@ -485,13 +498,19 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 # sections) joined by "+" (those that are there), then "|" and nothing
 # (the place of the report setup of before, which is study_setup.R's page
 # section now: a record made with one is outdated once).
-.setup_record_report <- function(layout) {
+.setup_record_report <- function(layout, sfns = list()) {
   p <- .setup_paths(layout)
   q <- function(x) paste(encodeString(x, quote = "\""), collapse = ", ")
   sf <- file.path(layout[["tfl"]], "report_status.csv")
+  # (and the series' R files the setup sources, tflspec#1096: a change of a
+  # series function outdates the reports made with it)
+  rf <- vapply(Filter(function(s) isTRUE(s$source), sfns), function(s) {
+    sprintf("sort(list.files(%s, \"[.][Rr]$\", full.names = TRUE))", .setup_series_r_dir(s))
+  }, "")
   hash <- sprintf(paste0("paste0(paste(unname(tools::md5sum(Filter(file.exists, c(%s)))),\n",
                          "                 collapse = \"+\"), \"|\")"),
-                  q(p[c("company_setup", "study_setup", "study_user")]))
+                  paste(c(q(p[c("company_setup", "study_setup", "study_user")]), rf),
+                        collapse = ",\n      "))
   c("# what was made, with which study setup, and -- a figure printing an",
     "# ARD's numbers -- from which definition of that ARD (tflplanner reads it);",
     "# `empty`: TRUE when the report has no rows (the official run notes it)",
