@@ -320,7 +320,7 @@ sections follow this order.
 | `analysis` | the report's part of the study ARD: `analyses:` (the `analyses` sheet's rows, `analysis_id` as `id`, `population_id` as `population`) -- §A.1 |
 | `data` (a figure, or a listing's records) | what the report reads, a map.  a table's Rework is not written here: it is the first item of `content:`, `- rework: {steps: [...]}` (optional R after the content's `normalize_ard()` and before `table_plan()`: it starts from `data`, which is the object normalized by the `normalize_ard` item (`data <- ard` when there is none), and leaves `data`; a Rework that never names `data` is an error; `object: ard` names the ARD object; never under `data:`); `source: dataset` (a listing: `dataset`, `where`, `sort`); `source: code` (a figure: `steps:`, the design's data steps of §7; or `code: !r ...`, the report's own R) |
 | `codelists` | the report's own, by variable, a list of `{value, label}` in the order printed (the `codelists` sheet); a nested count's inner value may say `under:` (its parent's value, for `complete_hierarchy()`).  No layer gives a report a list: the study's lists (`spec/defaults.yml` `codelists:`, by name) are named where used, in R: `plan_labels: {SEX: !r study$codelists$SEX}` (the template `tflspec_v1/demog` does so by default, its `value_labels`; a list the study has not got is left out) |
-| `content` | the report, a list of items, each one call: `- plan_cells: {categorical: '{n} ({p:.1f%})'}`.  A table's items are rtfreporter's `normalize_ard()`, `table_plan()` and `plan_*()` verbs; a listing's `plan_listing()` (its columns `listing_col()` calls); a figure's the calls of its plot -- `ggplot`, `geom_*`, `scale_*`, `labs`, `theme` ..., and `tfl_image` last (§7.1).  Or `content: !r ...`, the report's own R |
+| `content` | the report, a list of items, each one call: `- plan_cells: {categorical: '{n} ({p:.1f%})'}`.  A table's items are rtfreporter's `normalize_ard()`, `table_plan()` and `plan_*()` verbs; a listing's `plan_listing()` (its columns `listing_col()` calls); a figure's the calls of its plot -- `ggplot`, `geom_*`, `scale_*`, `labs`, `theme` ..., and `rtfplot` last (§7.1).  Or `content: !r ...`, the report's own R |
 | `tokens` | the report's tokens, `{NAME: text}`, at the top of the report (before `page:`), the same layer as `tokens =` of `tfl_report()`, `tfl_report_code()`, `tfl_report_tokens()` and `tfl_check_spec()`; a name in both stops. It is read before study.yml's `tokens:` and the `STUDY_*` fields, then options.yml's. `page: tokens:` is an old form: move the map here. A template holds no tokens |
 | `page` | the document: `titles`, `footnotes`, `header`, `footer` (maps by line number: `'1': {center: Table 14.1.1}`), and rtfreporter's calls by name (`rtf_page: {orientation: landscape}`, `rtf_tables: {auto_section: true}`, `rtf_document: {watermark: DRAFT}`); where a table's page names print is better said in its content, `plan_paginate_group: {heading_at: section}` -- a page's `rtf_tables: {auto_section: }` given wins |
 | `template` | a template SPEC, `{name: km, by: TRT01A, ...}`, the arguments beside `name` (`tfl_templates()`; a catalog alias runs its template as itself, `{name: stf_t14_ae_soc_pt}`, and a report keeps the name it was written with -- `tfl_templates(source = "FDA STF IG v2")` / `"PhUSE CSS"` / `"CDISC ARS"` lists a collection's every item with its alias and template; FDA STF Figures 1, 4, 13: `km` with `y_type: risk, y_percent: true, ci: bars, censor_marks: false, legend: bottom`, its data step in `data:` steps, samples in `extdata/report-definitions/`); a figure designer's preset is a name (`km_simple` ...), the designer's `plot`, `plots`, `compose` its old form (§7).  A series template, `{name: tflspec_v1/demog, analysis: {...}}`, is read from the study's own copy only: tflplanner makes the copy when it makes the study (`tflplanner::tfl_copy_templates(<study>)` is the one copy path; it copies the series and the templates into `spec/series/<series>/`), and a report on a template not copied stops, naming the call; a report that no template fits names its kind's style of the copy, `{name: tflspec_v1/standard_table}` (`standard_listing`, `standard_figure`); the study changes a template in its copy, and a series value in the copy's `series.yml` `values:` (tflplanner's `tflplanner::tfl_series_values_set()` writes it).  A template's content card, data row or analysis row, and a report's own content card on a template, may carry `when:` beside its function (`- add_risktable: {...}` with `when: "{risk_table}"` under it): the item is placed only when the logical param is true (`when: "{x}"`) or the param equals the value or one of a list of values (`when: {x: value}`); no R, any other form stops, `x` must be a param of the template.  An item left out is listed in the resolved output's attribute `"not_placed"` (`kind`, `id`, `position`, `fn`, `reason`) |
@@ -472,7 +472,7 @@ content:
   - labs: {x: Visit, 'y': Mean (SE), colour: !r NULL}
   - theme_tfl: {theme: boxed}
   - theme: {legend.position: bottom}
-  - tfl_image: {dpi: 300}                                               # the image: always last
+  - rtfplot: {render_dpi: 300}                                          # the image: always last
 ```
 
 - The first item **makes the plot**: `ggplot` (data, mapping), `ggsurvfit`
@@ -502,7 +502,7 @@ content:
   `scale_fill_tfl` and `theme_tfl` are the study's figure setup's
   (`tfl_fig_setup_code()`): the company standard's colours and theme.
 - **Several plots** are named, each a sequence of its items, then the
-  patchwork items that arrange them and `tfl_image`:
+  patchwork items that arrange them and `rtfplot`:
 
 ```yaml
 content:
@@ -513,13 +513,13 @@ content:
   - risk:
       - tfl_risk_panel: {fit: fit, title: Number of Patients at Risk, size: 3, by: TRT01P, palette: treatment}
   - wrap_plots: {plots: [km, risk], ncol: 1, heights: [0.833, 0.167]}
-  - tfl_image: {dpi: 300}
+  - rtfplot: {render_dpi: 300}
 ```
 
   A content with named plots holds nothing else but the arrangement
-  (`wrap_plots`, `plot_layout`, `plot_annotation`) and `tfl_image`; a
+  (`wrap_plots`, `plot_layout`, `plot_annotation`) and `rtfplot`; a
   plot's first item makes it; a plot is not named as a function;
-  `tfl_image` is the last item.  The code is each plot as `p_<name>`, then
+  `rtfplot` is the last item.  The code is each plot as `p_<name>`, then
   `content <- wrap_plots(p_km, p_risk, ...)`; one plot is `content`.  A
   `position_dodge()` said twice is written once as `pd`.
   `wrap_plots`'s `plots` names only the figure's plots, and an object
@@ -531,9 +531,10 @@ content:
   report's objects with their R names; `tfl_default_name(report, "plot")`
   names a new one (`plot_1`, `model_1`; a data row `<dataset>_sub`, then
   `_sub2`).
-- `tfl_image: {width_in, height_in, dpi, format, file}` is the image:
-  its size on the page (inches, or `fit` -- the page's body; left out: the
-  page's `rtf_figures` size, else the figure's own 6.5 x 4.5 in) and its
+- `rtfplot: {render_width, render_height, render_dpi, format, file}` is
+  the image, what `rtf_figures()` takes, by `rtfplot()`'s names: its size
+  on the page (inches, or `fit` -- the page's body; left out: the page's
+  `rtf_figures` size, else the figure's own 6.5 x 4.5 in) and its
   resolution (300 dpi when not said).  The report draws the figure at that
   size and resolution (`rtf_figures(doc, rtfplot(content, render_width =,
   render_height =, render_dpi =))`), so it is never stretched into its box;

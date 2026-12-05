@@ -214,8 +214,9 @@ and the step sections (`analysis:`, `content:`) are accepted. Canon:
 PRINCIPLES.md, 11-28 row "The roles of layout and report templates" and
 11-29 rows on the one form and on the same series.
 
-Planned: `content` of a figure ends with an `rtfplot` card (it replaces
-`tfl_image`), and `page` holds the placing and no drawing size. Canon:
+`content` of a figure ends with an `rtfplot` card (it replaced
+`tfl_image`, #1033 P3). Planned: `page` holds the placing and no drawing
+size. Canon:
 PRINCIPLES.md, 11-29 row "content makes what rtfreporter places".
 
 Planned: the study ARD takes only the object named `ard`. Canon:

@@ -483,7 +483,7 @@ test_that("the recommended order: the mapping first, then the finishing (rank an
   # every figure function says its stage: the plot and layers, the settings, the output
   fig <- Filter(function(e) !is.null(e$figure), s)
   expect_true(all(vapply(fig, function(e) e$stage %in% c("mapping", "finishing", "output"), NA)))
-  expect_identical(tfl_schema("tfl_image")$stage, "output")
+  expect_identical(tfl_schema("rtfplot")$stage, "output")
   expect_identical(tfl_schema("scale_x_continuous")$stage, "finishing")
   expect_identical(tfl_schema("geom_line")$stage, "mapping")
   # the bridge writes the verbs in that order
