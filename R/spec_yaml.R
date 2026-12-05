@@ -1065,9 +1065,11 @@ tfl_write_output <- function(x, path) {
   extra <- setdiff(names(x)[!vapply(x, is.null, NA)], .output_fields)
   .output_keys_check(extra, x$kind, paste0("tfl_write_output(): ", x$id))
   for (k in extra) y[[k]] <- .calls_out(x[[k]])
-  # a template SPEC's arguments: a named vector as a map (`labels: {AGE: ...}`),
-  # written directly under `template:`, beside `name:`
-  if (!is.null(.tpl_spec_of(x))) {
+  # a template's arguments: a named vector as a map (`labels: {AGE: ...}`),
+  # written directly under `template:`, beside `name:` -- the one form a
+  # file has, whatever the template turns out to be (a figure design's
+  # preset too: #1085)
+  if (is.list(y$template) && !is.null(y$template$name)) {
     t <- .named_as_map(y$template)
     y$template <- c(list(name = t$name), t[["args"]], t[setdiff(names(t), c("name", "args"))])
   }
