@@ -1,11 +1,11 @@
-# A report SPEC that names a series template, as a code SPEC (package C).
+# A report SPEC that names a series template, as a report SPEC of its own cards (package C).
 #
 # The loader is thin: the template's params (tfl_arg_defs(template =), the
 # one definition) take the report's values over their defaults, the series'
 # and the study's values fill the tags (.series_resolve()), and the
 # template's `data:` rows, analysis items, content and page get their
 # "{name}" spots filled.  The result is what tfl_read_output() gives for a
-# code SPEC file; the generator reads it as it reads any report.
+# report SPEC file; the generator reads it as it reads any report.
 #
 #   "{name}"        a whole value: the param's value as it is (a vector is
 #                   spliced into a list; NULL drops the key)
@@ -29,7 +29,7 @@
 #' content and page, and merges the report's own `data:` rows into the
 #' template's by id, key by key; a report row with `code:` makes the whole
 #' data, and replaces the template's row of its id.  The result is a plain
-#' code SPEC, as [tfl_read_output()] reads one.
+#' report SPEC, as [tfl_read_output()] reads one.
 #'
 #' The template's `page:` holds the page's defaults; the report's `page:`
 #' changes only what it writes: a call's arguments (`rtf_page`, ...) and
@@ -152,7 +152,7 @@
 #' @param study The study: the study folder, its `study.yml` file, or
 #'   `study.yml` read as a list (`settings:`; with attribute `"study_dir"`,
 #'   the study folder, it reads that study's copies); `NULL` for none.
-#' @return A `tfl_output` (the report as a code SPEC).  Its attribute
+#' @return A `tfl_output` (the report as a report SPEC).  Its attribute
 #'   `"args"` holds the template's arguments as used, and `"origins"` where
 #'   each came from (`"report"`, `"template"`, `"series"` -- a `!series`
 #'   value, from the study's copy of `series.yml` --, `"study"` -- a
@@ -296,7 +296,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # template's row of its id; `!unset {id: x}` removes the row x: the one
   # row merge of R/tpl_chain.R, .rows_over()), then filled in
   # (a figure's data written as its steps, `data: {source, steps}` as a
-  # code SPEC writes it, is filled in as it is; a report's rows have no
+  # report SPEC writes it, is filled in as it is; a report's rows have no
   # place in it)
   if (is.list(tpl$data) && !is.null(names(tpl$data)) && length(report$data)) {
     stop(who, ": ", template, "'s data are its steps (data: steps:); a report adds no data rows to them.",
@@ -1001,7 +1001,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   cond <- it$conditions
   it$conditions <- NULL
   # (`analyses:` is the item's map of its analyses, {per, ids, id_prefix};
-  # any other value -- a code SPEC row's ard_stack() calls, `!r`, `!unset`
+  # any other value -- a report SPEC row's ard_stack() calls, `!r`, `!unset`
   # -- is the row's own argument, filled as the others)
   an <- it$analyses
   per_map <- is.null(an) || is.list(an) && !is.object(an) &&

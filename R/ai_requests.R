@@ -50,8 +50,8 @@
 #'   report with a template (`template: {name, <argument>: <value>}`) where one fits --
 #'   the templates registered when the requests are written listed in
 #'   `ai/templates.md`, each request naming the ones likely for its reports,
-#'   a line near its top, `<!-- templates: TRUE -->` -- else as a code SPEC.
-#'   `FALSE`: the code SPEC only.
+#'   a line near its top, `<!-- templates: TRUE -->` -- else as a report SPEC.
+#'   `FALSE`: the report SPEC only.
 #' @param progress `NULL`, or a function(step, i, n) called as the requests
 #'   are made: `step` `"request"`, `i` of `n` written (0 first) -- for a
 #'   progress bar (shiny's `setProgress()`).  Each request is written as

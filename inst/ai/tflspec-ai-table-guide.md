@@ -1,10 +1,10 @@
-# Drafting tables' code spec with a coding agent
+# Drafting tables' report SPEC with a coding agent
 
 ## 1. What it does
 
 From a study's **TOC/SHELL workbook** and its **ADaM (XPT)**, a coding agent
 (GitHub Copilot's agent in VS Code, and the like) drafts each table's
-**code spec** (`ai/spec/outputs/<id>.yml`): it **asks you in its chat**
+**report SPEC** (`ai/spec/outputs/<id>.yml`): it **asks you in its chat**
 what defines a report and is not settled, keeps your answers as the
 study's decisions, and writes each report's skeleton -- nothing of the
 look. tflspec checks the drafts and makes the **RTF**; you finish them in
@@ -347,7 +347,7 @@ does the same from the command line.
 | `tfl_ai_confirm()` | what the agent marked to confirm |
 | `tfl_ai_run()` | checks, then each report's ARD and RTF; `ai/status.md` |
 | `tfl_ai_adopt()` | a checked draft into the study's `spec/outputs/` |
-| `tfl_ai_compare()` | one row a report: drafted with a template or a code SPEC, its values, check, repairs (`ai/compare.csv`) |
+| `tfl_ai_compare()` | one row a report: drafted with a template or a report SPEC, its values, check, repairs (`ai/compare.csv`) |
 | `tfl_build_ard()` | the ARD; one report at a time to find an error: `output_id = "T-14-1-1"` |
 | `tfl_content_run()`, `tfl_report()` | the table and its page → RTF |
 
@@ -487,19 +487,19 @@ The hints never override the shell, the SAP or the standard.
 5. `tfl_ai_collect_answers(".")` any time: it reads every draft there and
    lists what is left (`no answer`, `error`, to confirm).
 
-## Templates or the code SPEC (`templates`)
+## Templates or the report SPEC (`templates`)
 
 By default (`templates = TRUE`) each request asks the agent to draft a
 report with a template where one fits (`template: {name, args}`, only the
 arguments that differ from the default, and the report's own content items
-for what the template does not do), else as a code SPEC. `ai/templates.md`
+for what the template does not do), else as a report SPEC. `ai/templates.md`
 lists the templates registered when the requests were written -- tflspec's
 and the company's -- with their arguments, and each request names the ones
 likely for its reports. A template appears to the agent only when its `ai`
 flag is TRUE. A template has no study variant: a report changes
 it with an argument, or with override cards added after it (the last one
 wins).
-`templates = FALSE`: the code SPEC only. The setting is a line near the
+`templates = FALSE`: the report SPEC only. The setting is a line near the
 top of each request (`<!-- templates: TRUE -->`) and `ai/status.md`'s.
 `tfl_ai_compare()` says, a row a report, which was used.
 

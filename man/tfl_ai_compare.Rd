@@ -2,7 +2,7 @@
 % Please edit documentation in R/ai_templates.R
 \name{tfl_ai_compare}
 \alias{tfl_ai_compare}
-\title{Compare a study's AI answers: with templates or the code SPEC only}
+\title{Compare a study's AI answers: with templates or the report SPEC only}
 \usage{
 tfl_ai_compare(study_dir, file = file.path("ai", "compare.csv"))
 }
@@ -20,7 +20,7 @@ A data frame, one row a report: \code{output_id}, \code{request},
 \description{
 One row a report of the study's requests, for setting the two forms
 side by side (\code{\link[=tfl_ai_prepare]{tfl_ai_prepare()}}'s \code{templates}): the setting its request
-was written with, what the answer used (a template, or a code SPEC), how
+was written with, what the answer used (a template, or a report SPEC), how
 many values its report file holds (the leaves of its YAML: what a person
 reviews), its checks' result and how many answers needed a repair.  Run
 after \code{\link[=tfl_ai_run]{tfl_ai_run()}} (or \code{\link[=tfl_ai_collect_answers]{tfl_ai_collect_answers()}}): the answers are

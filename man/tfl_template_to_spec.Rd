@@ -17,7 +17,7 @@ as it is.
 }
 \description{
 The B use of a report's template SPEC (\verb{template: \{name, args\}} in its
-YAML file): the report as a code SPEC that prints the same as the
+YAML file): the report as a report SPEC that prints the same as the
 template report (A = B).  Its \verb{template:} names the style the template
 report folds on -- the style in its template's chain
 (\verb{<series>/standard_table}, \verb{<series>/small_listing} ...), or the style
@@ -33,7 +33,7 @@ an argument the style's has and the template report's has not as
 \verb{- <fn>: !unset}; each page key and band line that differs, one the
 style sets and the template report has not as \code{!unset}; its data and
 analysis rows.  Each item the template made keeps the mark
-\code{from = "template:<name>"}.  The report is then a code SPEC: later
+\code{from = "template:<name>"}.  The report is then a report SPEC of its own cards: later
 changes of the template do not reach it.  The style is read in the
 study's copy of the series (\code{tflplanner::tfl_copy_templates()}).
 }
