@@ -150,7 +150,38 @@ test_that("a report names a template; a registry template's report takes the stu
   o$template <- NULL
   expect_error(tflspec:::.report_fold(o, s), "names no template")
   copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
-  expect_error(tflspec:::.report_fold_series(s), "copies 2 series")
+  expect_error(tflspec:::.report_fold_series(s), "copies several series \\(tflspec_chain, tflspec_v1\\)")
+})
+
+test_that("a study of two series copies: what names no series stops naming both, a report that names one folds", {
+  d <- fold_study()
+  copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
+  s <- tfl_read_study_spec(d)
+  # (nothing names a series: the study's setup, its page, the setup's configurations, a styles list)
+  expect_error(tflspec:::.study_setup_code(s), "several series \\(tflspec_chain, tflspec_v1\\)")
+  expect_error(tflspec:::.setup_style_names(s), "setup_style_names\\(\\).*several series \\(tflspec_chain, tflspec_v1\\)")
+  expect_error(tflspec:::.study_default_page(s), "several series \\(tflspec_chain, tflspec_v1\\); .*`<series>/<template>`")
+  expect_error(tfl_styles(s), "tfl_styles\\(\\): the study copies several series \\(tflspec_chain, tflspec_v1\\); pass `series")
+  # (a report that names its series reads it; so does its setup)
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  expect_no_error(tflspec:::.report_fold(o, s))
+  expect_no_error(tflspec:::.page_split(o, s))
+  expect_no_error(tfl_styles(s, series = "tflspec_v1"))
+  # (a registry template's report names none)
+  expect_error(tflspec:::.report_fold_series(s, "T-14-1-1"), "T-14-1-1: the study copies several series")
+})
+
+test_that("a study copy made before this tflspec says to copy the series again", {
+  d <- fold_study()
+  s <- tfl_read_study_spec(d)
+  root <- tflspec:::.study_series_root(d)
+  unlink(file.path(root, "tflspec_v1", "templates", "standard_table.yml"))
+  expect_error(tflspec:::.series_style_below(s, "tflspec_v1/standard_table"),
+               "is not a definition of series tflspec_v1.*copy of series tflspec_v1 is older than this tflspec: copy the series again with tflplanner::tfl_copy_templates\\(.*series = \"tflspec_v1\"")
+  # (a package's own series: no copy to say)
+  e <- tryCatch(tflspec:::.series_style_below(list(), "tflspec_v1/nothere"), error = conditionMessage)
+  expect_match(e, "is not a definition of series tflspec_v1")
+  expect_false(grepl("copy the series again", e, fixed = TRUE))
 })
 
 test_that("a report on the empty template that writes it all equals the report on a style (21.9)", {

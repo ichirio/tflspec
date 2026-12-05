@@ -38,8 +38,9 @@
       "12-01 :516, plan 23 P10 (Q-C)"),
 
     c("sheet_study_rows", "a row with no `output_id` on the page and table sheets (a study-wide look row)",
-      paste0("a series edit: change spec/series/<series>/templates/standard*.yml (the Page tab, ",
-             "per series); the sheets hold reports only"),
+      paste0("move them into the study's series with tfl_series_look_from_sheets(sheets, ",
+             "\"spec/series/<series>\") (it writes spec/series/<series>/templates/standard*.yml), ",
+             "or edit those files (the Page tab); the sheets hold reports only"),
       "12-04 sheets hold reports only, #1078"),
 
     c("item_fn_map", "a content item written as a map `{fn: <fn>, args: {...}}`",

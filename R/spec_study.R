@@ -906,7 +906,9 @@ tfl_styles <- function(study, series = NULL) {
   if (!inherits(study, "tfl_study_spec")) {
     .ard_stop(sprintf("%s: `study` is a tfl_study_spec, or the path of a study's folder.", fn))
   }
-  if (is.null(series)) series <- .report_fold_series(study)
+  if (is.null(series)) {
+    series <- .report_fold_series(study, fn = fn, name_with = "pass `series = ` (the series' name)")
+  }
   if (!is.character(series) || length(series) != 1L || is.na(series) || !nzchar(series)) {
     .ard_stop(sprintf("%s: `series` is one series name.", fn))
   }
