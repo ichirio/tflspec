@@ -150,6 +150,22 @@ test_that("the program calls it bare; study_setup.R sources the copy's R/, or at
   expect_false(any(grepl("the series' own functions|path_spec, \"series\"", none)))
 })
 
+test_that("tfl_content_run() runs a report's content with its series' functions in scope", {
+  skip_if_not_installed("ggplot2")
+  d <- fns_study()
+  st <- tfl_read_study_spec(d)
+  o <- tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml")), st)
+  # (the function as study_setup.R makes it: sourced where the program runs)
+  source(file.path(d, "spec", "series", "demo_v1", "R", "demo_curves.R"), local = globalenv())
+  withr::defer(rm("demo_curves", envir = globalenv()))
+  # (adtte_sub, the records joined to the analysis set, given as made: the
+  # fictional study has no ADaM files for its subjects)
+  p <- suppressMessages(suppressWarnings(tfl_content_run(o, list(adtte = adtte, adtte_sub = adtte),
+                                                         study = st)))
+  expect_s3_class(p, "ggplot")
+  expect_true(any(vapply(p$layers, function(l) inherits(l$stat, "StatEcdf"), NA)))
+})
+
 test_that("two series a study loads with one function name stop, naming both packages", {
   d <- fns_study()
   file.copy(file.path(fns_src(), "other_v1"), file.path(d, "spec", "series"), recursive = TRUE)

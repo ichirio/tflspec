@@ -1741,6 +1741,13 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
+  # (its template's series' own functions in scope, as tfl_content_code()
+  # has them: tflspec#1096)
+  .with_series_fns(output, .content_run(output, data, study),
+                   study_dir = .series_study_dir(study))
+}
+
+.content_run <- function(output, data, study = NULL) {
   if (inherits(output$content, "tfl_r")) return(.content_own_run(output, data))
   if (identical(output$kind, "figure")) return(.content_fig_run(output, data, study))
   if (!output$kind %in% c("table", "listing")) {
