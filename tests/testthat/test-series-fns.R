@@ -105,6 +105,44 @@ test_that("each read stop names what to write", {
   expect_error(tfl_series_read("demo_v1", dir = d), "a key a function's entry does not take: `lable`")
 })
 
+test_that("an argument named as a key of the analysis row stops at read; other names read (#1103)", {
+  one <- function(args) {
+    d <- fns_series_dir()
+    fns_write(d, "demo_v1/R/demo_curves.R",
+              c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
+                sprintf("demo_curves <- function(data, %s) data", args)))
+    tfl_series_read("demo_v1", dir = d)
+  }
+  expect_error(one("conditions = NULL"),
+               "demo_curves.R: rename the argument `conditions` of demo_curves[(][)]: `conditions` is a key of the analysis row, which tflspec reads itself and never passes to the function[.]",
+               perl = FALSE)
+  for (k in c("post", "missing_row", "missing_label", "statistics", "overall")) {
+    expect_error(one(k), sprintf("rename the argument `%s` of demo_curves", k))
+  }
+  # (the keys the row passes, and the names the samples use, read)
+  for (a in c("by", "variables", "strata", "denominator", "defs", "post_var", "missing",
+              "missing_text")) {
+    expect_named(one(a)$functions, "demoseries::demo_curves")
+  }
+})
+
+test_that(".ard_row_keys_own: the row keys the writer reads itself, not the ones it passes to the call", {
+  expect_true(all(c("conditions", "post", "missing_row", "missing_label", "statistics") %in%
+                    .ard_row_keys_own))
+  expect_false(any(.ard_row_keys_passed %in% .ard_row_keys_own))
+  expect_true(all(.ard_row_keys_own %in% .yaml_known_keys$analysis))
+  # the writer's call: its arguments are the passed keys and the row's args, never an own key
+  r <- .normalize_ard_sheet(data.frame(
+    output_id = "T1", analysis_id = "a1", method = "mypkg::my_fn", by = "TRTA",
+    variables = "AGE", strata = "SEX", denominator = "N", statistics = "n", post = "x()",
+    overall = "true", missing_row = "true", missing_label = "Missing", formats = "n=1",
+    args = "extra = 1"), "analyses")
+  node <- .analysis_node(r, tfl_ard_methods(), "USUBJID", function(arg) arg %in% "extra",
+                         den = "den")
+  expect_true(all(c("by", "variables", "strata", "denominator") %in% names(node$args)))
+  expect_false(any(names(node$args) %in% .ard_row_keys_own))
+})
+
 test_that("a function with no tflspec section is no entry, and a card that calls it stops", {
   d <- fns_series_dir()
   fns_write(d, "demo_v1/R/demo_curves.R", c("#' Curves", "demo_curves <- function(data) data"))

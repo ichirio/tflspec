@@ -234,6 +234,14 @@
     stop(where, ": args: is a map, one argument a key.", call. = FALSE)
   }
   formal <- setdiff(names(fo), "...")
+  # (an argument named as a key of the analysis row, which the writer reads
+  # itself and never passes: the function could not be an analysis's method)
+  own <- intersect(formal, .ard_row_keys_own)
+  if (length(own)) {
+    stop(where, ": rename the argument `", own[[1L]], "` of ", nm, "(): `", own[[1L]],
+         "` is a key of the analysis row, which tflspec reads itself and never passes ",
+         "to the function.", call. = FALSE)
+  }
   bad <- setdiff(names(args), formal)
   if (length(bad)) {
     stop(where, ": args: ", paste0("`", bad, "`", collapse = ", "), " is not an argument of ",

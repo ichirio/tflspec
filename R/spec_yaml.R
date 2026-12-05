@@ -560,6 +560,25 @@ tfl_read_output <- function(path) {
            "population", "subjects_in", "arrange", "note")
 )
 
+# The keys of an analysis row that reach its method's call as arguments:
+# .analysis_node() writes `by`, `variables`, `strata` and `denominator`
+# (and `data`, the first argument) into the call itself.
+.ard_row_keys_passed <- c("by", "variables", "strata", "denominator", "data")
+
+# The keys of an analysis row that tflspec reads itself and never passes to
+# its method's function as an argument (#1103): every key the row is read
+# for (.yaml_known_keys$analysis) but those it passes.  The writer reads
+# `conditions` (.item_conditions(): a run each), `post` (.post_steps()),
+# `missing_row` and `missing_label` (.item_missing()), `statistics`
+# (keep_stats / the keyword's `statistic`), `overall` (the same call again
+# without `by`), `formats` (the format step, fmt_fun), `optional`
+# (`variables` made `any_of()`), and the row's bookkeeping (`label`,
+# `where`, `parent`, ...).  A series function's argument of such a name is
+# never given by the row; tfl_series_read() stops on it.  One definition
+# of the set, so that it cannot drift from the keys the row is read for
+# (a key a row is newly read for is reserved until it is passed).
+.ard_row_keys_own <- setdiff(.yaml_known_keys$analysis, .ard_row_keys_passed)
+
 # The report's analysis set (NA when it has none)
 # (`[[`: a `$` would read `population_label` when the set is not written)
 .out_population <- function(o) .na_scalar(o[["common"]][["population"]])
