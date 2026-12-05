@@ -15,7 +15,7 @@ report, or the path(s) to read it from; or a report of the YAML spec
 several.}
 
 \item{study}{For a YAML report as read: the study
-(\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), its defaults and patterns.}
+(\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), its tokens and fields.}
 
 \item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
 tokens of a YAML report's own layer, the same layer as its top-level

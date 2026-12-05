@@ -56,14 +56,14 @@ cov_study <- function(env = parent.frame()) {
 test_that("a figure's subjects are made from a study given as its folder", {
   skip_if_not_installed("haven")
   d <- cov_study()
-  f <- tfl_output("F-9", "figure", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
+  f <- spec_output("figure", "F-9", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
   f$data <- list(source = "code", population = "SAF", steps = list(list(step = "read", dataset = "ADSL")))
   sj <- .fig_output_subjects(f, d, "the test")
   expect_identical(sj$subjects$dataset, "ADSL")
 })
 
 test_that("a study with no ARD definition stops the figure of a set", {
-  f <- tfl_output("F-9", "figure", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
+  f <- spec_output("figure", "F-9", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
   f$data <- list(source = "code", population = "SAF")
   st <- structure(list(), class = "tfl_study_spec")
   e <- tryCatch(local({
@@ -77,7 +77,7 @@ test_that("a study with no ARD definition stops the figure of a set", {
 test_that("a figure run with a study given as its folder reads the study", {
   skip_if_not_installed("haven")
   d <- cov_study()
-  f <- tfl_output("F-9", "figure", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
+  f <- spec_output("figure", "F-9", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
   p <- suppressMessages(tfl_content_run(f, data.frame(AGE = c(30, 40)), study = d))
   expect_s3_class(p, "ggplot")
 })

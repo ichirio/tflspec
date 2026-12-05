@@ -68,7 +68,7 @@ new ones named after them (\code{ae-2} when \code{ae-1} is there, \code{figure-3
 workbook its reports' shells are in.}
 
 \item{templates}{\code{TRUE} (default): each request asks the AI to write a
-report with a template (\verb{template: \{name, args\}}) where one fits --
+report with a template (\verb{template: \{name, <argument>: <value>\}}) where one fits --
 the templates registered when the requests are written listed in
 \code{ai/templates.md}, each request naming the ones likely for its reports,
 a line near its top, \verb{<!-- templates: TRUE -->} -- else as a code SPEC.

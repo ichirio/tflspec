@@ -42,7 +42,8 @@ A template's default reference is not the report's and is not checked.
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 st <- tfl_read_study_spec(d)
-o <- tfl_output("T-1", "table", codelists = list(SEX = list(list = "GENDER")))
+o <- tfl_output("T-1", "table", codelists = list(SEX = list(list = "GENDER")),
+                template = list(name = "tflspec_v1/standard_table"))
 tfl_check_study_refs(st, list(o))
 }
 \seealso{

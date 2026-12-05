@@ -255,11 +255,12 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    (UTF-8), the forms of the instructions exactly (only the keys they
    name: any other key stops the read):
    - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
-     `extends: [defaults]`;
+     and, when no template fits, `template: {name: <series>/standard_<kind>}`
+     (its kind's style of the study's copy of its series);
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits
-     (`template: {name: ..., args: {...}}`, only the arguments that differ
+     (`template: {name: ..., <argument>: <value>}`, only the arguments that differ
      from the default; see *Templates first*), else the items that make
      the rows -- `table_plan` (cols, rows, label) and `plan_cells`;
    - the **digits** when the shell shows them (`xx.x`, `xx.xx`): in the
@@ -294,7 +295,7 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      a table's `plan_columns` item in `content:`,
      `- plan_columns: {widths: {row_label: 3, .values: 1}}`
      (relative; `row_label` is the stub, `.values` every value column),
-     never a template argument (not `widths:` under `template: args:`); a
+     never a template argument (not a `widths:` under `template:`); a
      listing column's `width:` (characters).  The basis: the
      shell's proportions when it shows them; else the kind of table
      and its content -- the longest row label against a value cell

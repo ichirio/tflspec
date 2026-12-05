@@ -3,16 +3,19 @@
 # style helper, the figure style part, the set's extends, no study templates
 # (migration batch 0b)
 
-sr_study <- function(settings = list(), defaults = NULL) {
-  d <- tempfile()
-  dir.create(d)
+# (`cards`: the content lines of the study's copy of standard_table, the
+# study standard's cards, in place of the fixture's)
+sr_study <- function(settings = list(), cards = NULL, env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"),
                        full.names = TRUE), d, recursive = TRUE)
   write_study_yml(d, list(study_id = "SR-1", settings = c(list(treatment = "TRT01P"), settings)))
-  if (!is.null(defaults)) writeLines(defaults, file.path(d, "defaults.yml"))
-  s <- tfl_read_study_spec(d)
-  unlink(d, recursive = TRUE)
-  s
+  copy_series_templates(d, series = "tflspec_v1")
+  if (!is.null(cards)) {
+    writeLines(c("name: standard_table", "label: Standard table", "extends: standard", "content:", cards),
+               file.path(d, "series", "tflspec_v1", "templates", "standard_table.yml"))
+  }
+  tfl_read_study_spec(d)
 }
 
 # a template with one parameter of each form, none of them tflspec's own
@@ -27,7 +30,7 @@ sr_register <- function(name, params) {
 }
 sr_resolve <- function(name, args, s) {
   tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
-                                template = list(name = name, args = args)), s)
+                                template = c(list(name = name), args)), s)
 }
 
 test_that("one generic reader: any settings.<key> works with no code change", {
@@ -73,7 +76,7 @@ test_that("the three forms: with a fallback, with none (unset), required (stops)
   expect_silent(sr_resolve("sr_forms", list(theta = "own"), sr_study()))
 })
 
-test_that("a reference to a verb's argument reads spec/defaults.yml only", {
+test_that("a reference to a verb's argument reads the study's copy of standard_table only", {
   suppressMessages(sr_register("sr_verb", list(
     tfl_param("cell", NULL, type = "text", study = "plan_cells.categorical"))))
   on.exit(rm("sr_verb", envir = .tpl_registry))
@@ -83,15 +86,13 @@ test_that("a reference to a verb's argument reads spec/defaults.yml only", {
   expect_identical(vapply(attr(sr_resolve("sr_verb", list(), s), "template")$args$cell, as.character, ""),
                    zero_cell)
   # a named-dots argument's own name as the last part
-  s2 <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells:", "        continuous:",
-                              "          n: \"{N:.0f}\""))
+  s2 <- sr_study(cards = c("  - id: cells", "    plan_cells:", "      continuous:",
+                           "        n: \"{N:.0f}\""))
   expect_identical(.tpl_study_read("plan_cells.continuous.n", NULL, s2), "{N:.0f}")
   expect_null(.tpl_study_read("plan_cells.continuous.x", NULL, s2))
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s2))
-  # a pattern's item and a style set's are not the study standard
-  s3 <- s
-  s3$patterns <- list(p = list(content = list(tfl_item("plan_cells", list(categorical = "X")))))
-  s3$defaults$content <- list()
+  # (a copy whose standard_table has no cards: none)
+  s3 <- sr_study(cards = character())
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s3))
   # the report's own field
   expect_identical(.tpl_study_read("output.common.population", list(common = list(population = "SAF")), s), "SAF")
@@ -160,6 +161,7 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
   cat(file = file.path(d, "defaults.yml"), append = TRUE, sep = "\n",
       "figure_style:", "  settings:",
       "    - {type: km, key: theme, value: classic}", "    - {key: base_size, value: 12}")
+  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   expect_identical(.tpl_study_read("figure_style.km.theme", NULL, s), "classic")
   expect_identical(.tpl_study_read("figure_style.base_size", NULL, s), "12")
@@ -170,36 +172,6 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
   expect_null(.tpl_study_read("figure_style.km.no_such_key", NULL, s))
   # the study's palettes and markers are the built-in ones when it gives none
   expect_identical(.fig_style_study(s$figure_style)$colors, .fig_style_builtin()$colors)
-})
-
-test_that("the style helper: defaults.yml's styles: first, then the series' styles", {
-  s <- sr_study(defaults = c("content:", "  defaults:", "    - plan_cells: {categorical: x}",
-                             "  styles:", "    compact:",
-                             "      - plan_paginate_rows: {max_rows: 40}"))
-  # the study's own set
-  l <- .tpl_style_set("compact", s)
-  expect_identical(l$content[[1L]]$fn, "plan_paginate_rows")
-  expect_identical(l$content[[1L]]$args$max_rows, 40L)
-  # (no page set of that name: the page step chooses nothing, the default set's page)
-  expect_identical(l$page, .tpl_style_set("standard", s)$page)
-  # the series' `standard`: a page and no content
-  l0 <- .tpl_style_set("standard", s)
-  expect_length(l0$content, 0L)
-  expect_true(length(l0$page$header) > 0L)
-  expect_identical(names(l0), c("data", "codelists", "content", "page"))
-  # a study's content set named as a series' style: its content the study's,
-  # its page the series' style's (the page step has no set of that name)
-  s2 <- sr_study(defaults = c("content:", "  styles:", "    standard:",
-                              "      - plan_paginate_rows: {max_rows: 12}"))
-  expect_identical(.tpl_style_set("standard", s2)$content[[1L]]$args$max_rows, 12L)
-  expect_identical(.tpl_style_set("standard", s2)$page, .tpl_style_set("standard", s)$page)
-  # a registry template's own set (stf_t02_demog's) by its name
-  expect_identical(.tpl_style_set("stf_t02", s2)$content[[1L]]$fn, "plan_style")
-  # no such set: the names that exist
-  expect_error(.tpl_style_set("nope", s), "no set \"nope\".*compact, small_listing")
-  expect_error(.tpl_style_set(c("a", "b"), s), "one set")
-  # no study: the series' styles alone
-  expect_length(.tpl_style_set("standard", NULL)$content, 0L)
 })
 
 test_that("the set's extends: demog, summary, disposition, ae_overview, param_change [defaults], stf_t02_demog {content: none}; the other 23 the old order", {
@@ -214,20 +186,20 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(.tpl_get("stf_t02_demog", "test")$extends_fixed, "content")
   s <- sr_study()
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE"))
   ro1 <- tfl_resolve_output(o, s)
   # demog's set is [defaults] (canon 1.27): the study's content is laid under
   # the template's items -- a verb it does not make reaches it ...
-  s1 <- s
-  s1$defaults$content <- c(s1$defaults$content,
-                           list(tfl_item("plan_cell_style", list(bold = TRUE), from = "defaults")))
+  # (the study's card in its copy of the series, canon 12-01 :515)
+  s1 <- sr_study()
+  set_series_cards(s1$dir, "  - plan_cell_style: {bold: true}")
+  s1 <- tfl_read_study_spec(s1$dir)
   from1 <- vapply(tfl_resolve_output(o, s1)$content, function(it) it$from %||% "", "")
   expect_true("defaults" %in% from1)
   expect_true(any(startsWith(from1, "template:")))
   # ... the study's page is kept
   expect_true(length(ro1$page) > 0L)
   # written {content: none}: the template's items alone, the page kept
-  o$extends <- list(content = "none")
   ron <- tfl_resolve_output(o, s)
   fromn <- vapply(ron$content, function(it) it$from %||% "", "")
   expect_false(any(c("defaults", "style:compact") %in% fromn))
@@ -235,7 +207,7 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(ron$page, ro1$page)
   # stf_t02_demog: no defaults content, its style:stf_t02 items, the page kept
   o2 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "stf_t02_demog", args = list(by = "TRT01A", continuous = "AGE")))
+                   template = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE"))
   ro2 <- tfl_resolve_output(o2, s)
   from2 <- vapply(ro2$content, function(it) it$from %||% "", "")
   expect_false("defaults" %in% from2)
@@ -246,15 +218,15 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   # (extends [defaults], batch 2 (ii)): summary has the same set as demog: the
   # study's content is laid under its items, its own items marked template:summary
   o0 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE")))
+                   template = list(name = "summary", by = "TRT01A", continuous = "AGE"))
   from0 <- vapply(tfl_resolve_output(o0, s1)$content, function(it) it$from %||% "", "")
   expect_true("defaults" %in% from0)
   expect_true("template:summary" %in% from0)
   expect_identical(tfl_resolve_output(o0, s)$page, ro1$page)
   # another template of the same study is not migrated: the old order
   o3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
-                   template = list(name = "hierarchical", args = list(population = "SAF",
-                                                                  hierarchy = c("AEBODSYS", "AEDECOD"))))
+                   template = list(name = "hierarchical", population = "SAF",
+                                                                  hierarchy = c("AEBODSYS", "AEDECOD")))
   expect_true("defaults" %in% vapply(tfl_resolve_output(o3, s)$content,
                                       function(it) it$from %||% "", ""))
 })

@@ -337,6 +337,9 @@
 .ai_answer_template <- function(o) {
   tp <- o$template
   if (is.null(tp) || !is.list(tp) || is.null(tp$name)) return(NULL)
+  # (a report written as its own items names its kind's style: no template
+  # of the catalog's, its own content checked as it is)
+  if (.tpl_is_style_name(tp$name)) return(NULL)
   tp
 }
 
@@ -530,7 +533,10 @@
     p <- .ai_problem(p, k, "is a design's part: with a template it is not read (the template makes it)",
                      "warning")
   }
-  list(design = structure(list(template = x$template, data = data, layers = layers, plot = plot),
+  # (its template as a report holds it, {name, args}: the answer writes the
+  # arguments beside `name:`, as a report file does, .tpl_spec_in())
+  list(design = structure(list(template = .tpl_spec_in(x$template, "tfl_ai_parse()"), data = data,
+                                layers = layers, plot = plot),
                          class = "tfl_ai_tpl_figure"),
        problems = p)
 }
@@ -570,12 +576,17 @@
                                               answer$output_id, want))
   }
   tp <- answer$design$template
-  tpp <- .ai_check_template(tp, "", kinds = "figure")
+  # (a figure written as its own layers names its kind's style, as a table
+  # does: no template of the catalog's, its layers checked as they are --
+  # .ai_answer_template())
+  nm <- .ai_scalar_text(tp$name)
+  own <- !is.null(nm) && .tpl_is_style_name(nm, context$study_dir)
+  tpp <- if (own) .ai_problems() else .ai_check_template(tp, "", kinds = "figure")
   tpp$where <- trimws(tpp$where)
   p <- rbind(p, tpp)
   # a `plot:` key that does nothing in the template: a warning (the figure
   # still builds); the template alone says it, no study needed
-  t <- tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
+  t <- if (!own) tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
   for (k in if (!is.null(t)) .tpl_plot_unused(t, answer$design$plot)) {
     p <- .ai_problem(p, paste("plot", k), .tpl_plot_unused_text(t, k), "warning")
   }
@@ -689,7 +700,9 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
-    if (is.list(y$template) && !is.null(y$template$name)) paste0("template:", y$template$name) else "code"
+    # (a report on its kind's style, `<series>/standard_<kind>`, is code SPEC)
+    tp <- if (is.list(y$template)) y$template$name
+    if (is.character(tp) && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
   }, "")
   out <- data.frame(
     output_id = r$output_id, request = r$request,

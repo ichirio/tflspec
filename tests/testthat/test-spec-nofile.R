@@ -58,6 +58,7 @@ test_that("the sheets of a study with the file have no row with no report; the r
   f <- withr::local_tempfile(fileext = ".xlsx")
   expect_no_error(suppressMessages(tfl_write_specs(f, table = sh$table)))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   expect_no_error(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   expect_length(list.files(to, "^codelists[.]ya?ml$", recursive = TRUE), 0L)
   # the workbook of the flat view has no such row either

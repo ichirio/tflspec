@@ -192,7 +192,6 @@ reference:
       - tfl_study_rounding
       - tfl_study_fields
       - tfl_study_value
-      - tfl_output_extends
       - tfl_item_code
       - tfl_schema
       - tfl_fn_defs

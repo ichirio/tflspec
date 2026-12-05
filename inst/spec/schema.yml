@@ -888,9 +888,12 @@ rtf_footer:
       comment and by tfl_spec_columns().'
     columns:
       - column: output_id
-        description: 'The report a row belongs to. Blank: a study-wide default; a
-          row naming a report replaces the default row with the same key (ARD analyses:
-          the report the analysis serves).'
+        description: 'The report a row belongs to (ARD analyses: the report the
+          analysis serves). The sheets hold reports only: a blank output_id on the
+          page and table sheets (a study-wide look row) is an old form; a look is
+          edited per series, in that series'' copy (spec/series/<series>/templates/).
+          The tokens sheet''s blank-output_id rows are the study''s own tokens
+          (study.yml).'
         example: T-14-1-1
       - column: note
         description: A column for people, on any sheet; never read. Any other column
@@ -1855,7 +1858,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows replace the default rows whole.'
+      own rows are its own cell styles (the series'' `standard_table` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1928,12 +1931,16 @@ rtf_footer:
         description: The cell's bottom rule, as border_top.
         example: single
   - sheet: report
-    description: 'Report: one row a report; blank output_id: the study''s default.'
+    description: 'Report: one row a report. A blank output_id holds only the study''s
+      file and program settings, never a look.'
     columns:
       - column: type
         description: 'table / listing / figure; blank: table. A step of the report
           may be its own code instead (data_code, content_code).'
         example: listing
+      - column: template
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's style, for example tflspec_v1/standard_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_table
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'
@@ -2161,9 +2168,9 @@ rtf_footer:
         example: '{rtf_header: {font_size_half_points: 16}}'
   - sheet: header
     description: 'Report: the running page header, one row a line; the line is the
-      key (the study''s lines on blank output_id, a report''s own on its rows). A
-      line with no text is a blank line; a report''s line that says (none) takes the
-      study''s line of that number out.'
+      key (a report''s own on its rows; the series'' lines are its copy''s `standard`
+      page). A line with no text is a blank line; a report''s line that says (none)
+      takes the series'' line of that number out.'
     columns:
       - column: line
         description: The line number, a whole number (1 = the top).
@@ -2183,7 +2190,7 @@ rtf_footer:
         example: '400'
   - sheet: footer
     description: 'Report: the running page footer, one row a line, as header. A line
-      99 on blank output_id closes every report.'
+      99 in the series'' `standard` page closes every report.'
     columns:
       - column: line
         description: The line number.

@@ -209,6 +209,22 @@
   r
 }
 
+# A table normalized in its data part (its process or data code makes
+# `data`): its resolved content without the data's steps (normalize_ard(),
+# the Rework), which its program's data part has written
+.rp_own_norm_content <- function(y) {
+  r <- .rp_code_content(y)
+  r$content <- .content_drop_data_steps(r$content)
+  r$data$steps <- NULL
+  r$data$code <- NULL
+  # (its data part made `data`: the plan keeps every plan_levels(), as a
+  # report whose data steps make its data does, .levels_prune(), and says
+  # each of its code lists, .levels_from_codelists())
+  attr(r, "data_made") <- TRUE
+  if (identical(r$kind, "table")) r$content <- .levels_from_codelists(r$content, r$codelists)
+  r
+}
+
 # A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the
 # report's own ARD file), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
 # report's ARD by its own name (data.object) in table_data and
@@ -975,11 +991,14 @@
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))
         }
+      } else if (!is.null(y)) {
+        # a table normalized in its data part: the plan of its definition
+        # (its template's chain, the study's series copy) from `data`, which
+        # the data part made: no normalize_ard() and no data steps here
+        tfl_content_code(.rp_own_norm_content(y), data = "data", pipe = "|>",
+                         template = "items")
       } else {
-        # (a table normalized in its data part keeps the sheets' plan for
-        # now)
-        tfl_table_code(sp %||% sheets(), id, data = "data", pipe = "|>",
-                       normalize = FALSE)
+        tfl_table_code(sp, id, data = "data", pipe = "|>", normalize = FALSE)
       },
       ""),
     paste0("# the report, as ", file.path(lay[["spec"]], "outputs", paste0(id, ".yml")),

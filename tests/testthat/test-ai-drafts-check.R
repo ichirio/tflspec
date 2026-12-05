@@ -11,6 +11,7 @@ dc_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                  adam = "adam", quiet = TRUE, size = 3L)
   file.copy(list.files(system.file("ai", "example", "drafts", package = "tflspec"), full.names = TRUE),

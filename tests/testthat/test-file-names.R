@@ -32,7 +32,7 @@ test_that("a report's RTF path: the study's pattern with its TOC entry's code; a
                                           output_path = "output/tfl")),
              toc = list(outputs = list(list(id = "t.15.1.5.1", shell_code = "151_t_dem_sub_01"))))
   class(st) <- "tfl_study_spec"
-  o <- tfl_output("t.15.1.5.1.a", "table")
+  o <- spec_output("table", "t.15.1.5.1.a")
   expect_identical(.output_rtf_path(o, st), file.path("output/tfl", "m1_151_t_dem_sub_01.rtf"))
   o$id <- "t.15.1.5.1"
   expect_identical(.output_rtf_path(o, st), file.path("output/tfl", "151_t_dem_sub_01.rtf"))
@@ -62,6 +62,7 @@ test_that("tfl_ai_prepare(): the code at the top of each shell goes to the TOC e
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   invisible(tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE))
   toc <- yaml::read_yaml(file.path(d, "spec", "toc.yml"))$outputs
   sc <- vapply(toc, function(e) e$shell_code %||% NA_character_, "")

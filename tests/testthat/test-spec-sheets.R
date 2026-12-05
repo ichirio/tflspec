@@ -11,6 +11,7 @@ test_that("a workbook -> YAML -> sheets makes the same table code, and the page 
     from <- withr::local_tempdir()
     file.copy(b, file.path(from, "table_spec.xlsx"))
     to <- withr::local_tempdir()
+    copy_series_templates(to, series = "tflspec_v1")
     r <- tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
     expect_false(any(grepl("bridge", r$not_converted$reason)), info = basename(b))
     back <- tfl_sheets_from_yaml(to)
@@ -32,10 +33,17 @@ test_that("the sheets of the fixture study come back: the report list, the page 
   expect_identical(sh$planner$population[2L], "SAF")
   rp <- sh$table$report
   expect_identical(rp$type[rp$output_id %in% "T-14-1-1"], "table")
-  # the built-in default configuration is no row of the study's sheets
+  # the sheets hold reports only: the study's page, its copied series'
+  # standard, is no study-wide row (#1078)
   expect_false("TRUE" %in% rp$auto_section[is.na(rp$output_id)])
-  expect_false(any(is.na(sh$table$header$output_id)))
-  expect_identical(sh$table$tokens$value[sh$table$tokens$name == "COMPANY"], "Sample Pharma")
+  he <- sh$table$header
+  expect_false(any(is.na(he$output_id)))
+  expect_false(any(is.na(sh$table$tables$output_id)))
+  # (the report written as its own items: its style in the template cell)
+  expect_identical(rp$template[rp$output_id %in% "T-14-1-1"], "tflspec_v1/standard_table")
+  # (the study's own tokens, study.yml's, are the rows with a blank output_id)
+  tk <- sh$table$tokens
+  expect_identical(tk$value[tk$name == "COMPANY" & is.na(tk$output_id)], "Sample Pharma")
   expect_identical(sh$table$titles$center, c("Table 14.1.1", "Demographic Characteristics"))
   expect_identical(sh$ard$analyses$analysis_id, c("BIGN", "CONT", "CAT"))
   expect_identical(sh$ard$analyses$variables[3L], "AGEGR1 | SEX | RACE | ECOGBL")
@@ -58,6 +66,7 @@ test_that("tfl_sheets_from_yaml(dir) is tfl_sheets_from_spec() of what is read f
   file.copy(system.file("extdata", "ard-spec", "AE.xlsx", package = "tflspec"),
             file.path(from, "table_spec.xlsx"))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE)
   a <- tfl_sheets_from_yaml(to)
   b <- tfl_sheets_from_spec(tfl_read_study_spec(to), tfl_read_outputs(to))
@@ -96,6 +105,21 @@ test_that("tfl_sheets_from_spec(): a report changed in memory gives the changed 
   expect_identical(sh, tfl_sheets_from_yaml(d))
 })
 
+test_that("a report's own lines on the configuration's numbers keep their order on the sheets", {
+  # (tflspec_v1's standard header takes lines 1 to 5 first: own lines 3 to 6
+  # are all numbered after them, in their order, not one by one)
+  d <- system.file("extdata", "spec-yaml", package = "tflspec")
+  s <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  own <- c("own A", "own B", "own C", "own D")
+  outs[["T-14-1-1"]]$page$header <- stats::setNames(lapply(own, function(x) list(left = x)),
+                                                    as.character(3:6))
+  he <- tfl_sheets_from_spec(s, outs)$table$header
+  he <- he[he$output_id %in% "T-14-1-1" & he$left %in% own, , drop = FALSE]
+  expect_identical(he$left[order(as.numeric(he$line))], own)
+  expect_identical(sort(as.numeric(he$line)), 6:9 + 0)
+})
+
 test_that("tfl_sheets_from_spec() refuses what is not a read spec", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   expect_error(tfl_sheets_from_spec(list(), tfl_read_outputs(d)), "tfl_read_study_spec")
@@ -117,6 +141,7 @@ test_that("tfl_sheets_from_spec() refuses what is not a read spec", {
 lst_study <- function() {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "data"))
   ae <- as.data.frame(cards::ADAE)
   ae$TRT01A <- ae$TRTA
@@ -132,7 +157,7 @@ lst_study <- function() {
   writeLines(c(
     "id: L-16-2-7", "kind: listing",
     "label: Listing of severe treatment-emergent adverse events",
-    "extends:", "  - defaults",
+    "template: {name: tflspec_v1/standard_listing}",
     "data:", "  source: dataset", "  dataset: ADAE",
     "  where: !r AESEV == \"SEVERE\" & TRTEMFL == \"Y\"",
     "  sort:", "    - TRT01AN", "    - USUBJID", "    - ASTDT",
@@ -204,4 +229,57 @@ test_that("a listing's label `\\n`: the same line break on both paths", {
   skip_if_not_installed("rtfreporter")
   r <- lst_both(lst_study())
   expect_identical(r$content, r$sheets)
+})
+
+test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listing, a figure, a small_table (P10)", {
+  skip_on_cran()
+  src <- test_path("fixtures", "programs-family", "study", "sample")
+  d <- withr::local_tempdir()
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  # each report file's `template:`, as written
+  tpl_of <- function(dir) {
+    f <- sort(list.files(file.path(dir, "spec", "outputs"), "[.]yml$", full.names = TRUE))
+    stats::setNames(lapply(f, function(x) tflspec:::.yaml_read(x, handlers = tflspec:::.yaml_handlers())$template),
+                    sub("[.]yml$", "", basename(f)))
+  }
+  # a study's folder with its copy of the series only
+  with_series <- function() {
+    to <- withr::local_tempdir(.local_envir = parent.frame())
+    dir.create(file.path(to, "spec"))
+    file.copy(file.path(d, "spec", "series"), file.path(to, "spec"), recursive = TRUE)
+    to
+  }
+  ids <- c("T-14-1-1", "L-16-2-7", "F-14-2-1", "T-14-3-1")
+  before <- tpl_of(d)
+  expect_identical(vapply(before[ids], function(t) t$name, ""),
+                   stats::setNames(paste0("tflspec_v1/", c("standard_table", "standard_listing", "standard_figure",
+                                                           "small_table")), ids))
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_yaml(d)))
+  rp <- sh$table$report
+  # (the report sheet's `template` cell, always filled for a report written as its own items)
+  expect_identical(rp$template[match(ids, rp$output_id)], vapply(before[ids], function(t) t$name, "", USE.NAMES = FALSE))
+  to <- with_series()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
+  expect_identical(tpl_of(to), before)
+  # a blank cell (a sheet made by hand): its kind's style of the study's one series
+  sh2 <- sh
+  sh2$table$report$template[sh2$table$report$output_id %in% c("T-14-3-1", "L-16-2-7")] <- NA
+  to2 <- with_series()
+  copy_series_templates(to2, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to2)))
+  expect_identical(tpl_of(to2)[["T-14-3-1"]]$name, "tflspec_v1/standard_table")
+  expect_identical(tpl_of(to2)[["L-16-2-7"]]$name, "tflspec_v1/standard_listing")
+  # a blank cell and no series copied: a stop naming the copy's maker; every
+  # report naming its template, no series is looked for
+  expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, withr::local_tempdir()))),
+               "copies no series.*tflplanner::tfl_copy_templates\\(\\)")
+  expect_no_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, withr::local_tempdir()))))
+  # the spec workbook: written, imported back, the templates as they were
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("readxl")
+  f <- file.path(withr::local_tempdir(), "spec.xlsx")
+  suppressWarnings(suppressMessages(tfl_write_spec_xlsx(d, f)))
+  suppressWarnings(suppressMessages(tfl_import_spec_xlsx(d, f)))
+  expect_identical(tpl_of(d), before)
 })

@@ -18,11 +18,6 @@
   add <- function(where, what, severity = "error") {
     p <<- .ai_problem(p, paste(at, where), what, severity)
   }
-  # (every file it names, a map's steps' too)
-  for (e in unique(as.character(unlist(o[["extends"]])))) {
-    # (a pattern is an old form: R/spec_old_forms.R)
-    if (!e %in% c("defaults", "none")) add("extends", sprintf("%s is not defaults or none", sQuote(e, FALSE)))
-  }
   pops <- context$populations
   chk_pop <- function(where, x) {
     m <- .pop_unknown_text(x, pops)
@@ -151,7 +146,6 @@
       "(where: PARAMCD == \"...\"), or show PARAM in a column for a listing of them all;",
       "if the shell does not say which, ask it in a question -- do not guess"), ds))
   }
-  if (!length(o[["page"]]$titles)) add("page", "has no titles", "warning")
   p$where <- trimws(p$where)
   p
 }

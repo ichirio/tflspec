@@ -87,14 +87,15 @@ test_that("in a study: the report's own ARD built, the table made from it", {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SB-1")
-  o <- tfl_output("T-SB", "table", common = list(population = "ITT"), extends = "defaults",
+  copy_init_series(d)
+  o <- tfl_output("T-SB", "table", common = list(population = "ITT"),
     ard = list(
       analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
                                 where = tfl_r("PARAMCD == \"BOR\""),
                                 derive = tfl_r("RESP = AVALC %in% c(\"CR\", \"PR\")"))),
       analyses = list(list(id = "ORR", method = "proportion_ci", data = "adrs_bor", by = "TRT01P",
                            variables = "RESP"))),
-    template = list(name = "stat_block", args = list(by = "TRT01P", variable = "RESP", cells = sb_cells)))
+    template = list(name = "stat_block", by = "TRT01P", variable = "RESP", cells = sb_cells))
   f <- file.path(d, "spec", "outputs", "T-SB.yml")
   tfl_write_output(o, f)
   st <- tfl_read_study_spec(d)
@@ -132,9 +133,10 @@ test_that("orr(stat_layout = \"cols\"): each arm's rate and CI side by side, the
                      file.path(d, "adam", paste0(v, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SB-2")
-  o <- tfl_output("T-C", "table", common = list(population = "ITT"), extends = "defaults",
-                  template = list(name = "orr", args = list(population = "ITT", stat_layout = "cols",
-                                                            conf_level = 0.9)))
+  copy_init_series(d)
+  o <- tfl_output("T-C", "table", common = list(population = "ITT"),
+                  template = list(name = "orr", population = "ITT", stat_layout = "cols",
+                                                            conf_level = 0.9))
   f <- file.path(d, "spec", "outputs", "T-C.yml")
   tfl_write_output(o, f)
   st <- tfl_read_study_spec(d)

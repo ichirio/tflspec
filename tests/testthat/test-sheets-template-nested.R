@@ -11,7 +11,7 @@ tn_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", p
 
 tn_code <- function() {
   tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))))
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_table"))
 }
 
 tn_demog <- function() {
@@ -51,13 +51,16 @@ tn_round_trip <- function(sh, to = NULL) {
     dir.create(to)
     on.exit(unlink(to, recursive = TRUE), add = TRUE)
   }
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   tfl_read_outputs(to)
 }
 
-# a report's template as tfl_template_resolve() writes it out
+# a report's template as tfl_template_resolve() writes it out (its `template:`
+# as a file writes it: the arguments beside `name:`)
 tn_resolve <- function(o, s) {
-  tfl_template_resolve(list(id = o$id, kind = o$kind, label = o$label, template = o$template),
+  t <- c(list(name = o$template$name), o$template$args)
+  tfl_template_resolve(list(id = o$id, kind = o$kind, label = o$label, template = t),
                        study = s$study)
 }
 
@@ -170,6 +173,7 @@ test_that("demog back to YAML into an empty folder: the maps lost are named, in 
   to <- tempfile("tn-yaml")
   dir.create(to)
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
+  copy_series_templates(to, series = "tflspec_v1")
   expect_warning(r <- suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)),
                  "analysis_ids, formats", fixed = TRUE)
   nc <- r$not_converted

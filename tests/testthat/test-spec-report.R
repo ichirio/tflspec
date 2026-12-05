@@ -20,7 +20,7 @@ rp_sheets <- function() {
 }
 
 rp_output <- function() {
-  tfl_output("T-1", "table", page = list(
+  spec_output("table", "T-1", page = list(
     rtf_page = list(orientation = "portrait", margin_top_in = 1),
     rtf_style = list(font_size_half_points = 16L),
     rtf_document = list(font_table = list(list(name = "Arial"))),
@@ -36,13 +36,10 @@ rp_output <- function() {
 }
 
 # a study whose default configuration (rp) says no page: a report's page is its own
-rp_study <- function(page = list(), tokens = NULL) {
-  structure(list(study = list(settings = list(program_dir = "programs/tfl",
-                                              program = "{output_id}.R", style = "standard"),
-                              tokens = tokens),
-                 styles = list(standard = list(data = list(), codelists = list(), content = list(),
-                                         page = page))),
-            class = "tfl_study_spec")
+rp_study <- function(page = list(), tokens = NULL, env = parent.frame()) {
+  series_study(page, tokens %||% list(),
+               settings = list(program_dir = "programs/tfl", program = "{output_id}.R"), env = env,
+               study_id = NULL)
 }
 
 test_that("a report's page: writes the code its sheets write", {
@@ -90,7 +87,7 @@ test_that("after the study's setup code, a YAML report says what its sheets say"
               header = list(first = full$header), footer = list(first = full$footer))
   study <- rp_study(page = cfg, tokens = list(COMPANY = "Sample Pharma"))
   study$patterns <- list()
-  o <- tfl_output("T-1", "table",
+  o <- spec_output("table", "T-1",
                   page = full[setdiff(names(full), c("rtf_page", "rtf_style", "rtf_document", "header",
                                                      "footer"))])
   sheets <- tfl_report_code(rp_sheets(), "T-1", content = "plan", setup = TRUE)
