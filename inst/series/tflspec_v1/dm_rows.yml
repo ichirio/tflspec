@@ -1,0 +1,9 @@
+# tflspec_v1/dm_rows.yml -- tflspec#1097 form 3b (evaluation only): the
+# demographics table's definition table as a file of the series, one row
+# an analysis variable.  A study changes its copy
+# (spec/series/tflspec_v1/dm_rows.yml); dm_rows_b names it, and
+# dm_ard_rows() reads it when the program runs.
+- {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
+- {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
+- {analysis_id: SEX, variable: SEX, type: categorical}
+- {analysis_id: RACE, variable: RACE, type: categorical}

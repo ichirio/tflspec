@@ -1,0 +1,32 @@
+# tflspec_v1/templates/dm_rows_b.yml -- tflspec#1097 form 3b (evaluation
+# only, not for merge): as dm_rows_a, its definition table the series'
+# file dm_rows.yml (the study's copy), which dm_ard_rows() reads when the
+# program runs.  Its content is the summary's cards.
+name: dm_rows_b
+label: Demographics (definition file)
+extends: tflspec_summary
+params:
+  continuous: !unset
+  categorical: !unset
+  analysis_ids: !unset
+  dm_rows_file:
+    type: string
+    input: text
+    default: series/tflspec_v1/dm_rows.yml
+    step: analysis
+    tier: other
+    description: The definition table's file, under the study's spec folder.
+  by: {default: [TRT01A]}
+analysis:
+  - !unset {id: CONT}
+  - !unset {id: CAT}
+  - id: DM
+    label: Demographics
+    method: dm_ard_rows
+    data: adsl_sub
+    by: ["{by}"]
+    defs: "{dm_rows_file}"
+    denominator: "{denominator_row}"
+    missing: "{missing_row}"
+    missing_text: "{missing_label}"
+    formats: "{formats}"

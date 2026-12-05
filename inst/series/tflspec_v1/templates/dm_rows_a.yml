@@ -1,0 +1,45 @@
+# tflspec_v1/templates/dm_rows_a.yml -- tflspec#1097 form 3a (evaluation
+# only, not for merge): tflspec_summary with its analysis variables as one
+# definition table, the param dm_rows (one row an analysis variable),
+# analysed row by row by the series function dm_ard_rows()
+# (R/dm_ard_rows.R).  Its content is the summary's cards.
+name: dm_rows_a
+label: Demographics (definition table)
+extends: tflspec_summary
+params:
+  continuous: !unset
+  categorical: !unset
+  analysis_ids: !unset
+  dm_rows:
+    type: rows<analysis_id, variable, type, statistics, format, label, order>
+    input: table
+    columns:
+      analysis_id: {label: {en: "Analysis ID"}, type: string, input: text, description: "The variable's analysis id; empty for its name."}
+      variable: {label: {en: "Variable"}, type: column, input: pick, description: The analysis variable.}
+      type: {label: {en: "Type"}, type: "enum[continuous|categorical]", input: pick, description: continuous or categorical.}
+      statistics: {label: {en: "Statistics"}, type: string, input: text, description: "The statistics, | between them; empty for the type's."}
+      format: {label: {en: "Format"}, type: string, input: text, description: "Not read yet (the formats param formats)."}
+      label: {label: {en: "Label"}, type: string, input: text, description: "Not read yet (the labels param labels)."}
+      order: {label: {en: "Order"}, type: string, input: text, description: The row's place in the table; empty for as written.}
+    default:
+      - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
+      - {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
+      - {analysis_id: SEX, variable: SEX, type: categorical}
+      - {analysis_id: RACE, variable: RACE, type: categorical}
+    step: analysis
+    tier: required
+    description: The analysis variables, one row each, in the table's order.
+  by: {default: [TRT01A]}
+analysis:
+  - !unset {id: CONT}
+  - !unset {id: CAT}
+  - id: DM
+    label: Demographics
+    method: dm_ard_rows
+    data: adsl_sub
+    by: ["{by}"]
+    defs: "{dm_rows}"
+    denominator: "{denominator_row}"
+    missing: "{missing_row}"
+    missing_text: "{missing_label}"
+    formats: "{formats}"
