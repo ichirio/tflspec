@@ -48,8 +48,11 @@
 .fig_design_of_output <- function(output) {
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
-  # (a template SPEC, {name, args}: the design is its template's)
-  if (is.list(fd$template)) fd$template <- fd$template$name
+  # (a template SPEC, {name, args}: the design is its template's; its kind's
+  # style, `<series>/standard_figure`, is no template: the design its own)
+  if (is.list(fd$template)) {
+    fd$template <- if (!.tpl_is_style_name(fd$template$name)) fd$template$name
+  }
   if (!is.null(output$data$steps)) fd$data <- output$data$steps
   if (!is.null(output$data$stats)) fd$stats <- output$data$stats
   if (!is.null(output$plot)) fd$plot <- output$plot

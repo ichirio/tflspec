@@ -1,9 +1,8 @@
 id: F-14-2-4
 kind: figure
+template: {name: tflspec_v1/standard_figure}
 label: Hazard ratio of the time to first skin disorder by subgroup (forest plot, its
   own ARD)
-extends:
-  - defaults
 analysis:
   analysis_data:
     - id: adtte_saf_ttskin
@@ -181,7 +180,6 @@ page:
     orientation: landscape
   report:
     ard_source: own
-template: forest_hr
 plot:
   x_label: Hazard Ratio (95% CI), Drug X vs Control
   legend: none

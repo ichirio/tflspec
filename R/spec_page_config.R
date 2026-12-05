@@ -1,31 +1,16 @@
 # ---- the study's page configurations ------------------------------------------
 #
-# spec/defaults.yml is written by step (canon 11-28 CANON-1;
-# 11-29, the page sets row).  The data and content steps' blocks (`data:`, `content:`) hold
-# the study's default for that step (`defaults:`) and its named sets
-# (`styles:`), a set only what differs from the step's default; their
-# layers are the step's default < the set < template < report < force.
-#
-# The page step is the other way round.  A page set is complete (a
-# company's named set, or a series' style): every setting function --
-# rtf_page, rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
+# A page is complete in a style of the study's copy of its series
+# (spec/series/<series>/templates/<name>.yml, its `page:`; standard,
+# standard_table, small_listing ...): every setting function -- rtf_page,
+# rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
 # rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
 # bands, header, footer, titles, footnotes, in two blocks, `first` and
-# `last` (plain lines are `first`).  The sets are the study's own
-# (spec/defaults.yml's top-level `styles: <name>: page:`) and the style
-# definitions of the report's series (templates/<name>.yml, its page;
-# plan 21: standard, standard_table, small_listing ...), a name found in
-# that order (.tpl_style_set()).  A series report with no `style:` (and no
-# study.yml `settings.style`) takes its template's chain's page as its set
-# (until PR-3b).  The study's page (`page: defaults:`) is only
-# what the study changes (a footer, a header line ...), over whichever set
-# a report picks: key by key, a band by its blocks, a line by its cells
-# (`!unset` takes one away).  A report's page is the chosen set < the
-# study's page < template < report < force.  A report's (or a template's)
-# top-level `style:` picks a name: the page set of that name and, in the
-# data and content steps, the study's sets of that name.  A band prints
-# three blocks: the configuration's `first` lines, the body (the
-# template's and the report's lines), the configuration's `last` lines.
+# `last` (plain lines are `first`).  A report's page is the page of its
+# template's chain, changed by the template's and the report's own `page:`:
+# key by key, a band by its blocks, a line by its cells (`!unset` takes one
+# away).  A band prints three blocks: the `first` lines, the body (the
+# template's and the report's lines), the `last` lines.
 
 .page_bands <- c("header", "footer", "titles", "footnotes")
 .page_blocks <- c("first", "last")
@@ -63,55 +48,8 @@
   if (length(lines)) list(first = lines) else NULL
 }
 
-# spec/defaults.yml's steps read (`y`, the file as a list, its keys
-# checked: .defaults_yml_key_problems()): `defaults`, the layer of each
-# step's study default (`data`, `content`, and `page`: the study's page,
-# only what it changes over a set, an `!unset` kept; empty when it has
-# none); `styles`, the study's sets by name -- the names of its page sets
-# (the top-level `styles:`, complete pages) and of the data and content
-# steps' sets, in the order the file has them -- each a layer
-# (.style_set_from_steps()).
-.defaults_steps_read <- function(y) {
-  b <- stats::setNames(lapply(.defaults_steps, function(s) if (.is_map(y[[s]])) y[[s]] else list()),
-                       .defaults_steps)
-  defaults <- .layer_from_list(list(data = b$data$defaults, content = b$content$defaults), "defaults")
-  defaults$page <- .page_config_check(.calls_in(b$page$defaults %||% list()),
-                                      "spec/defaults.yml page: defaults")
-  sets <- if (.is_map(y$styles)) y$styles else list()
-  steps <- c("data", "content")
-  nm <- unique(c(names(sets), unlist(lapply(steps, function(s) names(b[[s]]$styles)))))
-  nm <- nm[!is.na(nm) & nzchar(nm)]
-  # (`<name>: {}`, a name with nothing under it, is no page set: the page
-  # step chooses nothing for it, as for a name it does not have -- the set
-  # holds the name; `<name>: {page: {}}` is a page set with nothing in it)
-  styles <- stats::setNames(lapply(nm, function(n) {
-    .style_set_from_steps(list(data = b$data$styles[[n]], content = b$content$styles[[n]],
-                               page = sets[[n]]), n, page = length(sets[[n]]) > 0L)
-  }), nm)
-  list(defaults = defaults, styles = styles)
-}
-
-# A study's set as read (`parts`: the data and content steps' sets of that
-# name, NULL where a step has none, and `page`, the page set of that name,
-# `styles: <name>:`): a layer -- `data` (a map) and `content` (cards, from
-# "style:<name>"), what differs from the step's default; `page`, the set's
-# complete page (its keys a closed list, its bands in blocks), none when
-# the study has no page set of that name (`page` FALSE: a series' is the
-# page then, else the page step chooses nothing -- the study's default
-# set's page: .tpl_style_set()).
-.style_set_from_steps <- function(parts, name, page = TRUE) {
-  v <- parts$data
-  if (!is.null(v) && length(v) && !.is_map(v)) {
-    stop(sprintf("spec/defaults.yml data: styles: %s: a set of the data step is a map of its keys.",
-                 name), call. = FALSE)
-  }
-  l <- .layer_from_list(list(data = parts$data, content = parts$content), paste0("style:", name))
-  l$page <- if (isTRUE(page)) .page_set_read(parts$page, sprintf("spec/defaults.yml styles: %s", name))
-  l
-}
-
-# A page set (`y`: `{page: {...}}`, as spec/defaults.yml's `styles:` and a
-# series' `styles:` have one; `who` names it) as its page: complete, its
+# A page set (`y`: `{page: {...}}`, as a series style's file holds it; `who`
+# names it) as its page: complete, its
 # keys a closed list, its bands in blocks (an `!unset` takes nothing
 # away from a complete page: none is kept)
 .page_set_read <- function(y, who) {
@@ -147,13 +85,6 @@
     if (!inherits(pg[[b]], "tfl_unset")) pg[[b]] <- .page_config_band(pg[[b]], b, who)
   }
   pg
-}
-
-# The study's page (spec/defaults.yml `page: defaults:`) over a set's
-# complete page `page`: the page a report of that set takes, before its
-# template's and its own (no `!unset` left)
-.page_study_over <- function(page, study) {
-  .drop_unset(.page_over(page %||% list(), study$defaults$page %||% list()))
 }
 
 # A set's content as a report of `kind` takes it (canon 11-28 CANON-1: a
@@ -260,17 +191,8 @@
   out
 }
 
-# The configurations the setup code writes a header and footer for: the
-# study's own sets, and the default one (a series' style too)
-.setup_style_names <- function(study) unique(c(names(study$styles), .style_default_name(study)))
-
-# The names of the sets: the study's own, the style definitions of the
-# series `series` (NULL: the package's own, .style_series_default)
-.style_names <- function(study, series = NULL) {
-  unique(c(names(study$styles), .style_def_names(series, study$dir)))
-}
-
-# The style definitions of a series (`series`, NULL: .style_series_default):
+# The style definitions of a series (`series`; NULL: the package's own,
+# tflspec_v1 -- a study's reports read its one series, .report_fold_series()):
 # the definitions in its templates folder -- the study's copy, the series
 # folders' -- that are styles (a style's keys only, name, label, extends,
 # page, figure_style, and a page of its own or its chain's:
@@ -293,17 +215,6 @@
   }, NA)
   sort(sub("[.]yml$", "", basename(files[keep])))
 }
-
-# The name study.yml's settings.style gives the study's default set; NULL
-# when it gives none
-.style_study_name <- function(study) {
-  nm <- study$study$settings$style
-  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm
-}
-
-# The name of the study's default configuration: study.yml settings.style,
-# else standard (the study's own set of that name, else its series')
-.style_default_name <- function(study) .style_study_name(study) %||% "standard"
 
 # The line numbers the sheets give a configuration's band lines (the inverse
 # of how the converter splits the default rows): the `first` lines keep their
@@ -457,7 +368,7 @@
                                         "tfl_page_origins()")
     attr(tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study)), "page_template")
   }
-  list(style = .report_style(output, study)$set$page %||% list(), template = tpl,
+  list(style = .report_fold_style(output, study)$set$page %||% list(), template = tpl,
        report = output$page)
 }
 
@@ -570,37 +481,6 @@ tfl_page_origins <- function(output, study) {
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)
 
-# The set a report names (its `style:`, else study.yml's settings.style),
-# as the report takes it (.tpl_style_set(): its page the set's with the
-# study's page over it; its content by its kind: .content_for_kind()): the
-# study's own, else a style of the report's series.  A series report that
-# names none, in a study with no settings.style, names its template's
-# style, `<series>/<style>` (tfl_template_resolve(), plan 21.6, until
-# PR-3b); any other report the set `standard`.  A registry template's own
-# set (stf_t02_demog's stf_t02, .tpl_own_style()) comes first.
-.style_of <- function(output, study) {
-  nm <- output$style %||% .style_default_name(study)
-  if (!is.character(nm) || length(nm) != 1L || is.na(nm)) {
-    .ard_stop(sprintf("%s: `style` is one of the study's styles' names.", output$id))
-  }
-  sn <- .style_split(nm, .output_series(output))
-  series <- sn$series
-  tn <- .tpl_spec_of(output)$name
-  if (is.null(.tpl_own_style(tn, nm)) && is.null(study$styles[[nm]]) &&
-      is.null(.style_def_page(sn$name, series, study$dir))) {
-    nms <- .style_names(study, series)
-    near <- .near_name(nm, nms)
-    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml (its styles: or a step's styles:) ",
-                             "or among the styles of series %s (%s)%s."),
-                      output$id, sQuote(nm, FALSE), series %||% .style_series_default,
-                      paste(nms, collapse = ", "),
-                      if (is.na(near)) "" else sprintf("; did you mean %s?", sQuote(near, FALSE))))
-  }
-  st <- .tpl_style_set(nm, study, series, template = tn)
-  st$content <- .content_for_kind(st$content, output$kind)
-  st
-}
-
 # The series of a report's template (`series/template`; a series report
 # resolved, its attribute "series"), NULL for a report on no series
 # template: the series whose styles it reads (closed)
@@ -612,27 +492,18 @@ tfl_page_origins <- function(output, study) {
   sub("/.*$", "", ts$name)
 }
 
-# The style set and its name a report's page comes from
-.report_style <- function(output, study) {
-  lb <- .tpl_layers_below(output, study)
-  list(name = lb$style_name %||% output$style %||% .style_default_name(study),
-       set = lb$style %||% .style_of(output, study))
-}
+# The page the sheets' default rows hold: the study's `standard` page
 
-# The page the sheets' default rows hold: the study's default set's page
-# with the study's page over it (.study_default_page()) when the study
-# says one of its own -- a page (`page: defaults:`) or a default set of
-# its own; empty when every report's is its series' standard
-.study_default_rows_page <- function(s) {
-  if (!length(s$defaults$page) && !.style_default_name(s) %in% names(s$styles)) return(list())
-  .study_default_page(s)
-}
-
-# The study's default configuration's page (the one a report with no
-# `style:` gets: the default set's with the study's page over it), as the
-# blocks
+# The study's page: the style `standard` of its one series (the study's
+# copy, .report_fold_series()), folded, as the blocks; the page its setup's
+# fonts and every `standard_*` report start from
 .study_default_page <- function(study) {
-  nm <- .style_default_name(study)
-  st <- tryCatch(.tpl_style_set(nm, study), error = function(e) NULL)
-  st$page %||% list()
+  series <- .report_fold_series(study)
+  pg <- .style_def_page("standard", series, study$dir)
+  if (is.null(pg)) {
+    stop(sprintf(paste0("the study's series %s has no style `standard` (its copy: ",
+                        "spec/series/%s/templates/standard.yml): the study's page is that style's."),
+                 series, series), call. = FALSE)
+  }
+  pg
 }

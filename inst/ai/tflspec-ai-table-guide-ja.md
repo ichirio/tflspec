@@ -90,6 +90,18 @@ remotes::install_github(paste0("ichirio/tflplanner@", ref), upgrade = "never")
 
 ## 3. 何を実行するか
 
+流れは 4 つの手順です。最初の 2 つは、エージェントを始める前にあなたが行います。
+
+1. **試験を作る。** tflplanner で作ります。試験で使うシリーズは、同じ手順で選んでコピーされます
+   （コピーの道は `tflplanner::tfl_copy_templates()` の 1 つだけです。tflspec はコピーしません）。
+2. **試験の情報を直す。必要なら、コピーも直す。** ページは、コピーの
+   `spec/series/<シリーズ>/templates/standard.yml` の `page:` に書きます。どの表も
+   そこから始めるカードは、`standard_table.yml` の `content:` に書きます。
+3. **AI が帳票を作る**（この節と、4 と 5 の節）。
+4. **帳票の QC**（6 と 7 の節）。
+
+下の呼び出しは、コピーのある試験から始めます。
+
 ```r
 library(tflspec)
 r <- tfl_ai_prepare("mystudy", "mystudy/TOC_SHELL.xlsx", adam = "adam",
@@ -99,7 +111,10 @@ r                                   # シート・シェルのシート・依頼
 
 この 1 回の呼び出しで次のことを行います。試験のフォルダがなければ作る
 （`study.yml`、`spec/data.yml`、`spec/defaults.yml`。既にある `study.yml` は残すので、
-何度でも実行できます）、ADaM の要約（`ai/adam_summary.md`: 変数、ラベル、短い値の
+何度でも実行できます。ここで作った試験のフォルダには、シリーズのコピーがまだありません。
+エージェントがビルドする前に、次の手順として
+`tflplanner::tfl_copy_templates("mystudy", series = "tflspec_v1")` でシリーズをコピーし、
+試験に必要ならコピーを直してください）、ADaM の要約（`ai/adam_summary.md`: 変数、ラベル、短い値の
 一覧。レコードは無し）、ワークブックの読み取り（`ai/toc_shell.md`）、依頼
 （`ai/requests/<依頼名>.md`。既定では 1 帳票 1 依頼で `T-14-1-1.md` …、
 `size = 3` なら 1 つの種類の帳票を 3 つずつまとめて `demographics-1.md`、
@@ -204,7 +219,7 @@ ADaM の要約で、データではありません。`AGENTS.md` に、開いて
    `page: titles` とシェルの脚注（`shell_footnotes`）。
    `ai:` の下には、`assumptions`（それぞれ `from: D<n>`）と `confirm`（要確認）が
    入ります。見出し行、ページ、罫線、フォントは書きません。それらは試験の
-   既定とビルダーが担当します。そのあとは `run` に従って進みます（下記）。
+   シリーズのコピーとビルダーが担当します。そのあとは `run` に従って進みます（下記）。
 5. `run: one` では、依頼を 1 つ終えるたびにメニューで止まります（下の `run` の節を参照）。
    すべての依頼が終わると止まり、書いたファイル、足した決定、要確認のことを知らせます。
    それを確かめてください（手順 6）。依頼の合間に止めて、あとで **「c」**（または「continue」）と
@@ -466,6 +481,10 @@ for (x in c("adsl", "adae", "adrs", "adlb", "adtte")) {
 ex <- system.file("ai", "example", package = "tflspec")
 r  <- tfl_ai_prepare(d, file.path(ex, "onco_toc_shell.xlsx"), adam = "adam",
                      study_id = "XYZ-ONC-01", size = 3, overwrite = TRUE)
+# the study's copy of its series (tflplanner makes it with a study; here the package's
+# series, copied as tflplanner::tfl_copy_templates(d, series = "tflspec_v1") would)
+dir.create(file.path(d, "spec", "series"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(tfl_series_dir("tflspec_v1"), file.path(d, "spec", "series"), recursive = TRUE))
 # the stored drafts stand in for the agent's: one a report
 invisible(file.copy(list.files(file.path(ex, "drafts"), full.names = TRUE),
                     file.path(d, "ai", "spec", "outputs"), overwrite = TRUE))

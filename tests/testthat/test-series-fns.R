@@ -21,6 +21,12 @@ fns_study <- function(r_dir = TRUE, env = parent.frame(), report = character()) 
   dir.create(sd, recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path(fns_src(), "demo_v1"), sd, recursive = TRUE)
   if (!r_dir) unlink(file.path(sd, "demo_v1", "R"), recursive = TRUE)
+  # (a closed series, one a study (#1083): demo_v1 holds the styles its
+  # template extends, copies of tflspec_v1's, and is the study's one series)
+  for (f in c("standard.yml", "standard_figure.yml")) {
+    file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", f), file.path(sd, "demo_v1", "templates"))
+  }
+  unlink(file.path(sd, "tflspec_v1"), recursive = TRUE)
   writeLines(c("id: F-DEMO", "label: a fictional figure", "kind: figure", "template:",
                "  name: demo_v1/demo_fig", report),
              file.path(d, "spec", "outputs", "F-DEMO.yml"))

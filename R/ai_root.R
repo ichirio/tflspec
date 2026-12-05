@@ -11,6 +11,16 @@
 #  with one double click.
 # ============================================================================
 
+# The series whose style the facts read: the study's one copy; a study that
+# has copied none yet (prepare runs before tflplanner::tfl_copy_templates())
+# reads the package's series the AI kit names, as the check's copy does
+# (.ai_check_table_run()); several stop, as a report's fold does
+.ai_facts_series <- function(st) {
+  root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
+  if (!is.null(root) && !length(Sys.glob(file.path(root, "*", "series.yml")))) return(.style_series_default)
+  .report_fold_series(st)
+}
+
 # The study's facts an agent needs, as markdown: from spec/data.yml and
 # spec/defaults.yml as they are now
 .ai_study_facts <- function(dir) {
@@ -22,7 +32,8 @@
             if (is.null(p$where)) "every subject" else paste0("`", as.character(p$where), "`"))
   }, "")
   ds <- vapply(st$data$datasets %||% list(), function(d) d$dataset %||% "", "")
-  tok <- .page_output_tokens_used(.page_config_flat(list(page = .study_default_page(st))))
+  ser <- .ai_facts_series(st)
+  tok <- .page_output_tokens_used(.page_config_flat(list(page = .style_def_page("standard", ser, st$dir))))
   cls <- names(st$codelists %||% list())
   c("# This study's facts",
     "",
@@ -51,7 +62,8 @@
     "",
     "## The study's cells and column header",
     "",
-    .ai_facts_cells(st$defaults$content),
+    .ai_facts_cells(.series_style_below(st, paste0(ser, "/standard_table"),
+                                        "table")$content),
     "",
     "## The study's code lists",
     "",

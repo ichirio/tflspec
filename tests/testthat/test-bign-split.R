@@ -15,7 +15,7 @@ bs_ard <- function() {
 }
 
 bs_out <- function(header, values = NULL, labels = NULL, source = NULL) {
-  o <- tfl_output("T-1", "table", content = c(
+  o <- spec_output("table", "T-1", content = c(
     list(tfl_item("table_plan", list(cols = "ARM"))),
     if (!is.null(labels)) list(tfl_item("plan_labels", list(ARM = labels))),
     list(tfl_item("plan_col_header", c(list(header = header), if (!is.null(values)) list(values = values))))))

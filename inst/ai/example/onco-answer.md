@@ -7,7 +7,7 @@ outputs:
     kind: table
     label: Demographic and Baseline Characteristics
     common: {population: SAF}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     analysis:
       analyses:
         - {id: N, method: total_n, dataset: ADSL, population: SAF}
@@ -38,7 +38,7 @@ outputs:
     kind: table
     label: Best Overall Response and Objective Response Rate
     common: {population: ITT}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     data:
       - {id: adrs_bor, from: ADRS, population: ITT, where: !r PARAMCD == "BOR", derive: !r 'RESP = AVALC %in% c("CR", "PR")'}
     analysis:
@@ -74,7 +74,7 @@ outputs:
     kind: table
     label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
     common: {population: SAF}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     analysis:
       analyses:
         - {id: AE, method: hierarchical, dataset: ADAE, population: SAF, where: !r TRTEMFL == "Y", by: [TRT01A], variables: [AEBODSYS, AEDECOD], args: !r over_variables = TRUE}
@@ -100,7 +100,7 @@ outputs:
     kind: table
     label: Shift from Baseline in Laboratory Normal Range Indicator at Cycle 2 Day 1
     common: {population: SAF}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     data:
       - {id: adlb_c2, from: ADLB, population: SAF, where: !r 'AVISIT == "CYCLE 2 DAY 1" & PARAMCD %in% c("ALT", "AST")'}
     analysis:

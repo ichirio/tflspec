@@ -15,6 +15,9 @@ cov_airv_base <- function() {
     kit <- suppressMessages(tflspec_ai_manual(file.path(d, "kit")))
     st <- file.path(d, "study")
     tfl_ai_unpack(kit[basename(kit) == "06_example_spec.md"], st)
+    # (the study's copy of its series, tflplanner's work before the answer;
+    # the answer's styles kept)
+    copy_series_templates(st, series = "tflspec_v1")
     b <- suppressMessages(tfl_sheets_from_yaml(st, templates = "expand"))
     tfl_write_specs(f, ard = tfl_ard_spec(b$ard), table = tfl_table_spec(b$table),
                     report = tfl_table_spec(b$table), listing = tfl_listing_spec(b$listing))
@@ -390,8 +393,7 @@ test_that("a report .yml the reader refuses is S01 on the report, with no assump
 })
 
 test_that("what the AI marked `ai: confirm` is K19 for the person", {
-  f <- cov_airv_yml(c("id: T-1", "kind: table", "extends: none",
-                      "ai:", "  confirm:",
+  f <- cov_airv_yml(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "ai:", "  confirm:",
                       "    - {where: content, item: plan_cells, why: the shell shows no denominator}",
                       "    - a bare reason",
                       "content:", "  - table_plan: {cols: ARM, rows: {group: variable}}"))
@@ -404,7 +406,7 @@ test_that("what the AI marked `ai: confirm` is K19 for the person", {
 })
 
 test_that("a report whose content is R code has no items to check: nothing found", {
-  f <- cov_airv_yml(c("id: T-1", "kind: table", "content: !r \"list()\""))
+  f <- cov_airv_yml(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content: !r \"list()\""))
   r <- tfl_ai_review(f, write = FALSE)
   expect_identical(nrow(r), 0L)
   expect_identical(attr(r, "kinds"), "report")
@@ -416,7 +418,7 @@ test_that("a figure of named plots: each plot's items are checked", {
   x <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P", form = "items")
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
-  tfl_write_output(tfl_output("F-1", "figure", data = x$data, content = x$content), f)
+  tfl_write_output(spec_output("figure", "F-1", data = x$data, content = x$content), f)
   r <- tfl_ai_review(f, write = FALSE)
   expect_identical(attr(r, "kinds"), "report")
   expect_true(all(r$output_id == "F-1"))
@@ -485,7 +487,7 @@ test_that("a folder's figure of a design (not items) is checked by the figure de
   # (a design's layers are its content's items; a report's `layers:` is an
   # old form)
   writeLines(c("id: F-9", "kind: figure", "label: A fictional figure",
-               "content:", "  - km_ci: {}"),
+               "template: {name: tflspec_v1/standard_figure}", "content:", "  - km_ci: {}"),
              file.path(d, "outputs", "F-9.yml"))
   r <- tfl_ai_review(d, write = FALSE)
   expect_true("figure" %in% attr(r, "kinds"))

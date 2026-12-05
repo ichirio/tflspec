@@ -278,26 +278,6 @@ footer_standard <- rtf_footer(
     c(l = "{PROGRAM}       Generated on: {DATETIME}")
   )
 )
-header_small_table <- rtf_header(
-  list(
-    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
-    c(
-      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
-      r = "Page {PAGE} of {TOTAL_PAGES}"
-    ),
-    c(c = ""),
-    c(c = "{OUTPUT_LABEL}"),
-    c(c = "{OUTPUT_TITLE}"),
-    c(c = "({OUTPUT_POPULATION})")
-  ),
-  drop_empty_rows = TRUE
-)
-footer_small_table <- rtf_footer(
-  list(
-    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
-    c(l = "{PROGRAM}       Generated on: {DATETIME}")
-  )
-)
 
 # what was made, with which study setup, and -- a figure printing an
 # ARD's numbers -- from which definition of that ARD (tflplanner reads it);

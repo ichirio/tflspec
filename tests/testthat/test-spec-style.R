@@ -3,7 +3,7 @@
 # shared level
 
 st_report <- function(page) {
-  o <- tfl_output("T-1", "table", page = c(list(titles = list(`1` = list(center = "Table 1"))), page))
+  o <- spec_output("table", "T-1", page = c(list(titles = list(`1` = list(center = "Table 1"))), page))
   paste(tfl_report_code(o, content = "content"), collapse = "\n")
 }
 
@@ -46,13 +46,14 @@ test_that("the schema takes rtf_style() as rtfreporter has it", {
 
 test_that("the sheets: the page sheet's text columns are rtf_style's, an old SPEC's too, and back", {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-  o <- tfl_output("T-1", "table", page = list(rtf_default_format = list(font_size_half_points = 16L),
+  o <- spec_output("table", "T-1", page = list(rtf_default_format = list(font_size_half_points = 16L),
                                               rtf_style = list(table = list(cell_valign = "center"))))
   sh <- suppressMessages(tfl_sheets_from_spec(st, list(`T-1` = o)))
   pg <- sh$table$page[sh$table$page$output_id %in% "T-1", ]
   expect_identical(as.character(pg$font_size_half_points), "16")
   expect_match(pg$page_more, "rtf_style", fixed = TRUE)
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
   f <- list.files(out, "^T-1[.]yml$", recursive = TRUE, full.names = TRUE)
   back <- tfl_read_output(f[1L])$page
@@ -64,7 +65,7 @@ test_that("the sheets: the page sheet's text columns are rtf_style's, an old SPE
 test_that("the program runs in rtfreporter with no deprecation", {
   skip_if_not_installed("rtfreporter")
   skip_if_not(exists("rtf_style", envir = asNamespace("rtfreporter")), "rtfreporter before #804")
-  o <- tfl_output("T-1", "table", page = list(
+  o <- spec_output("table", "T-1", page = list(
     titles = list(`1` = list(center = "Table 1")),
     rtf_default_format = list(font_size_half_points = 16L, title_format = "table"),
     rtf_style = list(table = list(cell_valign = "center"))))
@@ -77,11 +78,8 @@ test_that("the program runs in rtfreporter with no deprecation", {
 })
 
 test_that("an old key of a near layer beats a new key of a far layer (each layer read first)", {
-  st <- structure(list(defaults = list(), study = list(settings = list(style = "std")),
-                       styles = list(std = list(page = list(rtf_style = list(font_size_half_points = 18L)))),
-                       patterns = list(), data = list()),
-                  class = "tfl_study_spec")
-  o <- tfl_output("T-1", "table", extends = "defaults",
+  st <- series_study(list(rtf_style = list(font_size_half_points = 18L)))
+  o <- spec_output("table", "T-1",
                   page = list(rtf_default_format = list(font_size_half_points = 16L)))
   ro <- tfl_resolve_output(o, st)
   expect_identical(ro$page$rtf_style$font_size_half_points, 16L)

@@ -15,6 +15,7 @@ oc_study <- function() {
   adsl$SEX <- rep(c("F", "M", "U"), length.out = 30L)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "OWN"))
+  copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
   d
 }
@@ -63,7 +64,7 @@ test_that("a table of its own content code, no data or analysis: the study's ADS
   skip_on_cran()
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  oc_write(d, tfl_output("T-1", "table", content = tfl_r(oc_plan_code)))
+  oc_write(d, spec_output("table", "T-1", content = tfl_r(oc_plan_code)))
   x <- oc_resolved(d, "T-1")
   # the preview: what the code reads, then its run
   data <- tflspec:::.own_content_data(x$ro, x$st, d)
@@ -96,7 +97,7 @@ test_that("a table's own content code: a data frame and rtftable pages still wor
   # in the session, tfl_run_output(), tfl_check_build() and the program
   df_code <- "content <- adsl[adsl$SEX == \"U\", c(\"USUBJID\", \"SEX\")]"
   for (code in c(df_code, paste0(df_code, "\ncontent <- rtfreporter::as_rtftables(content)"))) {
-    oc_write(d, tfl_output("T-2", "table", content = tfl_r(code)))
+    oc_write(d, spec_output("table", "T-2", content = tfl_r(code)))
     x <- oc_resolved(d, "T-2")
     data <- tflspec:::.own_content_data(x$ro, x$st, d)
     got <- suppressMessages(tfl_content_run(x$ro, data))
@@ -109,7 +110,7 @@ test_that("a table's own content code: a data frame and rtftable pages still wor
   }
   # a number: the same classed stop in the session, tfl_run_output(),
   # tfl_check_build() and the program (which says the same words)
-  oc_write(d, tfl_output("T-2", "table", content = tfl_r("content <- 1")))
+  oc_write(d, spec_output("table", "T-2", content = tfl_r("content <- 1")))
   x <- oc_resolved(d, "T-2")
   data <- tflspec:::.own_content_data(x$ro, x$st, d)
   e1 <- expect_error(tfl_content_run(x$ro, data), class = "tfl_content_contract")
@@ -133,7 +134,7 @@ test_that("own content code never reads tflspec's sample data: a classed stop na
   skip_on_cran()
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  oc_write(d, tfl_output("T-3", "table", content = tfl_r(
+  oc_write(d, spec_output("table", "T-3", content = tfl_r(
     "content <- rtfreporter::table_plan(adae, cols = \"TRT01A\")")))
   x <- oc_resolved(d, "T-3")
   # (the study has no ADAE; tflspec's sample adae is on the search path)
@@ -155,7 +156,7 @@ test_that("own content code reads the report's data rows by id (ard.analysis_dat
   skip_on_cran()
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  o <- tfl_output("T-4", "table", content = tfl_r(paste(
+  o <- spec_output("table", "T-4", content = tfl_r(paste(
     "a <- cards::ard_stack(adsl_u, .by = TRT01A, cards::ard_tabulate(variables = SEX))",
     "content <- rtfreporter::table_plan(rtfreporter::normalize_ard(a), cols = \"TRT01A\")",
     sep = "\n")))
@@ -178,7 +179,7 @@ test_that("a figure of its own content code: unchanged, its contract the same in
   skip_on_cran()
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  oc_write(d, tfl_output("F-1", "figure", content = tfl_r(
+  oc_write(d, spec_output("figure", "F-1", content = tfl_r(
     "content <- ggplot2::ggplot(adsl, ggplot2::aes(AGE)) + ggplot2::geom_histogram(bins = 5)")))
   x <- oc_resolved(d, "F-1")
   data <- tflspec:::.own_content_data(x$ro, x$st, d)
@@ -208,7 +209,7 @@ test_that("an analysis of method custom and content code reading the ARD: still 
   skip_on_cran()
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  o <- tfl_output("T-5", "table", content = tfl_r(
+  o <- spec_output("table", "T-5", content = tfl_r(
     "content <- rtfreporter::table_plan(rtfreporter::normalize_ard(ard), cols = \"TRT01A\")"))
   o$data <- list(population = "SAF")
   o$ard <- list(analyses = list(list(
@@ -245,7 +246,7 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
   # (rtfreporter's functions unqualified, as a program has them after the
   # study setup's library(rtfreporter))
-  o <- tfl_output("T-6", "table", content = tfl_r(paste(
+  o <- spec_output("table", "T-6", content = tfl_r(paste(
     "a <- cards::ard_stack(adsl_f, .by = TRT01A, cards::ard_tabulate(variables = SEX))",
     "content <- table_plan(normalize_ard(a), cols = \"TRT01A\")",
     sep = "\n")))

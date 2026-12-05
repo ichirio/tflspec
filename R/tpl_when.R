@@ -36,16 +36,6 @@
   list(card = card[!res], reserved = card[res])
 }
 
-# A report's own card takes no `id:`: its cards come after its template's,
-# in its order (an `id:` names a template definition's modifier card, which a
-# definition extending it replaces or removes, R/tpl_chain.R)
-.card_report_id_stop <- function(sp, where) {
-  if (!"id" %in% names(sp$reserved)) return(invisible())
-  stop(where, ": a report's own card (", names(sp$card)[1L], ") takes no `id:`; its cards come ",
-       "after its template's, in the order written (`id:` names a template definition's card).",
-       call. = FALSE)
-}
-
 # the form as written, for a message
 .when_text <- function(when) {
   if (is.character(when) && length(when) == 1L && !is.na(when)) return(paste0("\"", when, "\""))
@@ -139,12 +129,13 @@
         }
       }
       sp <- .card_split(it, sprintf("%s: card %d", what, i))
-      if (!is.null(sp) && identical(layer, "report")) .card_report_id_stop(sp, what)
       if (!is.null(sp)) {
         has <- "when" %in% names(sp$reserved)
         w <- sp$reserved[["when"]]
         fn <- names(sp$card)
-        it <- sp$card
+        # (the card keeps its `id:`, which .cards_over() places it by; only
+        # its `when:` is taken here)
+        it <- c(sp$reserved[setdiff(names(sp$reserved), "when")], sp$card)
       }
     } else if (is.list(it) && !is.null(names(it)) && "when" %in% names(it)) {
       has <- TRUE

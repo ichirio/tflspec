@@ -14,6 +14,7 @@ clr_study <- function(codelists, env = parent.frame()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CLR-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -122,6 +123,7 @@ test_that("a reference the study has not got: the sheets keep its cell (no codes
   expect_true(is.na(cl$value[cl$variable == "AGEGR1"]))
   expect_identical(nrow(cl[cl$variable == "TRT01A", ]), 2L)
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   o1 <- tfl_read_outputs(to)[["T-14-1-1"]]
   expect_identical(o1$codelists$SEX, list(list = "GENDER"))
@@ -144,12 +146,14 @@ test_that("the sheets keep a reference in the `list` column; YAML -> sheets -> Y
   expect_identical(unique(ag$list), "AGEGR1: >=65 | <65")
   expect_true(all(is.na(cl$list[cl$variable == "TRT01A"])))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   f <- list.files(to, "^T-14-1-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$codelists, tfl_read_outputs(d)[["T-14-1-1"]]$codelists)
   # (a list in place stays in place)
   d2 <- clr_study(clr_inplace)
   to2 <- withr::local_tempdir()
+  copy_series_templates(to2, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(tfl_sheets_from_yaml(d2), to2)))
   f2 <- list.files(to2, "^T-14-1-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f2[1L])$codelists, tfl_read_outputs(d2)[["T-14-1-1"]]$codelists)
@@ -173,6 +177,7 @@ test_that("the study's lists cross the sheets (study_codelists): the study writt
   st0 <- tfl_read_study_spec(d)
   ro0 <- tfl_resolve_output(tfl_read_outputs(d)[["T-14-1-1"]], st0)
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   for (overwrite in c(FALSE, TRUE)) {
     suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = overwrite)))
     st1 <- tfl_read_study_spec(to)
@@ -190,11 +195,11 @@ test_that("the rows of one variable agree on their `list` cell; a cell that cann
   k <- which(sh$table$codelists$variable == "SEX")
   two <- sh
   two$table$codelists$list[k[2L]] <- "SEX: M"
-  expect_error(suppressMessages(tfl_yaml_from_sheets(two, withr::local_tempdir())),
+  expect_error(suppressMessages(tfl_yaml_from_sheets(two, series_tempdir())),
                "report T-14-1-1, variable SEX: its rows' `list` cells differ (\"SEX\", \"SEX: M\")", fixed = TRUE)
   blank <- sh
   blank$table$codelists$list[k[2L]] <- NA
-  expect_error(suppressMessages(tfl_yaml_from_sheets(blank, withr::local_tempdir())),
+  expect_error(suppressMessages(tfl_yaml_from_sheets(blank, series_tempdir())),
                "its rows' `list` cells differ (\"SEX\", \"(blank)\")", fixed = TRUE)
   # a code with "|", a list name with ":": not written as a cell
   expect_error(tflspec:::.cl_ref_cell(list(list = "SEX", codes = list("A|B", "C")), "T-1, SEX"),
@@ -255,9 +260,8 @@ test_that("a template that adds codes to a reference: the code SPEC writes the l
   st <- tfl_read_study_spec(d)
   demog <- function(levels) {
     tfl_output("T-9", "table", common = list(population = "SAF"), codelists = list(SEX = list(list = "SEX")),
-               template = list(name = "demog", args = list(
-                 by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                 categorical_levels = list(SEX = levels))))
+               template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                 categorical_levels = list(SEX = levels)))
   }
   expect_message(cs <- tfl_template_to_spec(demog(c("F", "M", "U")), st),
                  "T-9: the template adds codes to SEX, a reference to the study's list SEX", fixed = TRUE)
@@ -307,12 +311,13 @@ test_that("a reference's rows reach a program from the study's list, never as th
 test_that("sheets -> YAML says when a reference's rows were edited (not read back), and not otherwise", {
   d <- clr_study(clr_refs)
   sh <- tfl_sheets_from_yaml(d)
-  r0 <- suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, withr::local_tempdir())))
+  r0 <- suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, series_tempdir())))
   expect_false(any(grepl("the rows of a reference", r0$not_converted$reason, fixed = TRUE)))
   ed <- sh
   k <- ed$table$codelists$variable == "SEX" & ed$table$codelists$value == "F"
   ed$table$codelists$label[k] <- "Woman"
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   r1 <- suppressWarnings(suppressMessages(tfl_yaml_from_sheets(ed, to)))
   hit <- grepl("the rows of a reference to the study's list SEX are the study's codes", r1$not_converted$reason,
                fixed = TRUE)
@@ -338,12 +343,14 @@ test_that("sheets without study_codelists: the lists of the defaults.yml written
   }
   # (a fresh folder: nothing to take them from -- said, named)
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   w <- warns(tfl_yaml_from_sheets(no, to))
   expect_true(any(grepl("none of the study's lists the reports refer to: SEX, AGEGR1", w, fixed = TRUE)))
   nc <- yaml::read_yaml(file.path(to, "spec", "_not_converted.yml"))$not_converted
   expect_true(any(vapply(nc, function(e) identical(e$sheet, "study_codelists"), NA)))
   # (written over a study that has them: kept, nothing said)
   to2 <- withr::local_tempdir()
+  copy_series_templates(to2, series = "tflspec_v1")
   warns(tfl_yaml_from_sheets(sh, to2))
   w2 <- warns(tfl_yaml_from_sheets(no, to2, overwrite = TRUE))
   expect_false(any(grepl("the reports refer to", w2, fixed = TRUE)))
@@ -357,29 +364,10 @@ test_that("a `list` cell with no list name, or a code picked twice, stops before
   d <- clr_study(clr_refs)
   sh <- tfl_sheets_from_yaml(d)
   sh$table$codelists$list[sh$table$codelists$variable == "SEX"] <- ": F | M"
-  expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, withr::local_tempdir()))),
+  expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, series_tempdir()))),
                "report T-14-1-1, variable SEX: the codelists sheet's `list` cell \": F | M\" names no list", fixed = TRUE)
   clr_put(d, c(clr_trt, "SEX: {list: SEX, codes: [F, F]}"))
   expect_error(tfl_read_outputs(d), "T-14-1-1: codelists: SEX: `codes` has \"F\" twice", fixed = TRUE)
-})
-
-test_that("tfl_write_study_part(, \"defaults\") keeps the blocks that are not layers (code lists, ADaM metadata)", {
-  d <- clr_study(clr_refs)
-  s <- tfl_read_study_spec(d)
-  f0 <- file.path(d, "spec", "defaults.yml")
-  before <- readLines(f0)
-  tfl_write_study_part(s, "defaults")
-  s2 <- tfl_read_study_spec(d)
-  expect_identical(s2$codelists, s$codelists)
-  expect_identical(s2$adam_meta, s$adam_meta)
-  ro <- tfl_resolve_output(tfl_read_outputs(d)[["T-14-1-1"]], s2)
-  expect_identical(ro$codelists$SEX[[1L]]$label, "Female")
-  # (the blocks as the file had them, line for line)
-  expect_true(all(before[grepl("^codelists:|^  (SEX|AGEGR1):", before)] %in% readLines(f0)))
-  # (another file: the layers and the styles, as before -- the caller keeps the rest)
-  f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_study_part(s, "defaults", f)
-  expect_null(yaml::read_yaml(f)$codelists)
 })
 
 test_that("the study_codelists sheet: codes alone, rows out of order, a list no report uses, labels not ASCII", {

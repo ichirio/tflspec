@@ -9,88 +9,6 @@ st_compact <- function() list(
   content = list(tfl_item("plan_style", list(font_size_half_points = 14L), from = "style:compact")),
   page = list(rtf_page = list(margin_left_in = 0.5)))
 
-test_that("a style: the report picks it, its content and page over the defaults, marked; read and written", {
-  s <- st_study()
-  s$styles <- list(compact = st_compact())
-  o <- st_report()
-  o$style <- "compact"
-  ro <- tfl_resolve_output(o, s)
-  ps <- ro$content[[match("plan_style", vapply(ro$content, `[[`, "", "fn"))]]
-  expect_identical(ps$from, "style:compact")
-  expect_identical(ro$page$rtf_page$margin_left_in, 0.5)
-  expect_match(tfl_content_code(ro), "# (study style: compact)", fixed = TRUE, all = FALSE)
-  # no style: standard, none in the study -- the defaults alone
-  r0 <- tfl_resolve_output(st_report(), s)
-  expect_identical(r0$content[[match("plan_style", vapply(r0$content, `[[`, "", "fn"))]]$from, "defaults")
-  o$style <- "tight"
-  expect_error(tfl_resolve_output(o, s), "no set 'tight'")
-  # written into defaults.yml and read back
-  d <- withr::local_tempdir()
-  dir.create(file.path(d, "spec"))
-  s$dir <- d
-  tfl_write_study_part(s, "defaults")
-  back <- tfl_read_study_spec(d)
-  expect_identical(names(back$styles), "compact")
-  expect_identical(back$styles$compact$content[[1L]]$from, "style:compact")
-  expect_identical(back$styles$compact$page$rtf_page$margin_left_in, 0.5)
-})
-
-test_that("a template's look is under the study's layers (they say the look), its shape over them; A = B (summary is layered, hierarchical is not)", {
-  skip_if_not_installed("cards")
-  s <- st_study()
-  k <- length(s$defaults$content) + 1L
-  s$defaults$content[[k]] <- tfl_item("plan_paginate_rows", list(max_rows = 40L), from = "defaults")
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "summary", args = list(
-                    by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX"))))
-  # (extends [defaults], batch 2 (ii)): summary is layered now -- the study's
-  # max_rows reaches it through its own reference, the item is the template's
-  ro <- tfl_resolve_output(o, s)
-  pr <- ro$content[[match("plan_paginate_rows", vapply(ro$content, `[[`, "", "fn"))]]
-  expect_identical(pr$args, list(max_rows = 40L, split = "group_safe"))
-  expect_identical(pr$from, "template:summary")
-  code <- tfl_content_code(ro, pipe = "|>")
-  expect_match(code, "  max_rows = 40,", fixed = TRUE, all = FALSE)
-  saf <- adsl[adsl$SAFFL == "Y", ]
-  ard <- cards::bind_ard(cards::ard_tabulate(saf, variables = TRT01A),
-                         cards::ard_summary(saf, by = TRT01A, variables = AGE),
-                         cards::ard_tabulate(saf, by = TRT01A, variables = c(AGEGR1, SEX)))
-  e <- new.env()
-  e$ard <- ard
-  suppressMessages(eval(parse(text = code), envir = e))
-  tab <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
-  b <- suppressMessages(tfl_content_run(ro, ard))
-  expect_identical(tab(e$plan), tab(b))
-  w <- tfl_template_to_spec(o, s)
-  expect_identical(tab(suppressMessages(tfl_content_run(tfl_resolve_output(w, s), ard))), tab(b))
-  # an unlayered template (hierarchical): the study's look under, the old order
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "hierarchical", args = list(population = "SAF",
-                                                                 hierarchy = c("AEBODSYS", "AEDECOD"))))
-  ro <- tfl_resolve_output(o, s)
-  pr <- ro$content[[match("plan_paginate_rows", vapply(ro$content, `[[`, "", "fn"))]]
-  # (the study's max_rows over the layout's split, argument by argument)
-  expect_identical(pr$args, list(max_rows = 40L, split = "group_force"))
-  expect_identical(pr$from, "defaults")
-  expect_match(tfl_content_code(ro, pipe = "|>"), "plan_paginate_rows(max_rows = 40)", fixed = TRUE, all = FALSE)
-  # B written out: the study's look stays the study's
-  w <- tfl_template_to_spec(o, s)
-  wp <- Filter(function(it) identical(it$fn, "plan_paginate_rows"), w$content)
-  expect_false(any(vapply(wp, function(it) "max_rows" %in% names(it$args), NA)))
-  # a report's own look still wins
-  o$content <- list(tfl_item("plan_paginate_rows", list(max_rows = 24L)))
-  r2 <- tfl_resolve_output(o, s)
-  expect_identical(r2$content[[match("plan_paginate_rows", vapply(r2$content, `[[`, "", "fn"))]]$args,
-                   list(max_rows = 24L, split = "group_force"))
-  # demog is under no study layer but its own references (canon 1.29): its max_rows
-  # refers to the study's plan_paginate_rows.max_rows, so the study's 40 reaches it
-  od <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
-  rd <- tfl_resolve_output(od, s)
-  pd <- rd$content[[match("plan_paginate_rows", vapply(rd$content, `[[`, "", "fn"))]]
-  expect_identical(pd$args$max_rows, 40L)
-})
-
 test_that("titles_at / footnotes_at stop (canon :433); titles and footnotes print where they are written", {
   s <- st_study()
   o <- st_report()
@@ -135,26 +53,19 @@ test_that("a set's content reaches a listing by an allow-list (a listing's own v
   expect_identical(tflspec:::.content_for_kind(items, "table"), items)
 })
 
-test_that("tfl_styles() lists the series' styles and the study's, and marks the default", {
+test_that("tfl_styles() lists the style definitions of the study's series (P9)", {
   s <- st_study()
   ts <- tfl_styles(s)
-  expect_true(all(c("name", "source", "default", "page_keys", "content_verbs") %in% names(ts)))
-  # (plan 21: the styles are definitions of the series, tflspec_v1's by default)
+  expect_identical(names(ts), c("name", "series", "extends", "page_keys"))
+  # (plan 21: the styles are definitions of the series; the study's copy of
+  # tflspec_v1, its standard_table holding the study's cards, P4)
   expect_identical(ts$name, c("small_listing", "small_table", "standard", "standard_figure",
                               "standard_listing", "standard_table"))
-  expect_true(all(ts$source == "series"))
+  expect_true(all(ts$series == "tflspec_v1"))
+  expect_identical(ts$extends[ts$name == "standard"], NA_character_)
+  expect_identical(ts$extends[ts$name == "small_table"], "standard_table")
   expect_true(all(c("rtf_page", "rtf_style", "header", "footer") %in%
                     strsplit(ts$page_keys[ts$name == "small_table"], ", ")[[1L]]))
-  # (a series' style holds the page only)
-  expect_identical(ts$content_verbs[ts$name == "small_table"], "")
-  expect_identical(ts$name[ts$default], "standard")
-  # the study's own set is listed with source "study"; the default pick
-  # (settings.style) is marked; a path is read
-  s$styles <- list(acme = st_compact())
-  s$study$settings <- list(style = "acme")
-  ts2 <- tfl_styles(s)
-  expect_identical(ts2$source[ts2$name == "acme"], "study")
-  expect_identical(ts2$name[ts2$default], "acme")
   expect_identical(tfl_styles(system.file("extdata", "spec-yaml", package = "tflspec")), ts)
   expect_error(tfl_styles(1L), "tfl_study_spec")
 })
@@ -162,7 +73,8 @@ test_that("tfl_styles() lists the series' styles and the study's, and marks the 
 test_that("the series' small_table: a report with style: small_table gets its margins and font, the same header and footer", {
   s <- st_study()
   o <- st_report()
-  o$style <- "small_table"
+  # (the report names the style as its template, canon 12-01 :515)
+  o$template <- list(name = "tflspec_v1/small_table")
   # (plan 21: a style holds the page only -- no content of its own: the
   # report's rows a page are its own, none of the set's)
   o$content <- Filter(function(it) it$fn != "plan_paginate_rows", o$content)
