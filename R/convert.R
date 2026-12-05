@@ -52,7 +52,7 @@
 #'   designer's pieces as the content's items, as the figure designer reads
 #'   them; `"items"` its content of function calls, plot by plot
 #'   ([tfl_fig_content_from_design()]: `ggplot`, `geom_line`, ...,
-#'   `tfl_image`), the form the designer is moving to.
+#'   `rtfplot`), the form the designer is moving to.
 #' @param series The series whose styles a report with a blank `template`
 #'   cell names (`<series>/standard_<kind>`); nothing is written into it.
 #'   `NULL` (the default): the one series `to` has copied.  It is looked

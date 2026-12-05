@@ -279,14 +279,14 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      name with `(N=NA)`;
    - a **zero count** as the SAP or the standard says (`0`, no percent):
      a guarded cell -- a template's `count_cell: [!r 'n == 0 ~ "0"',
-     "{n} ({p:.1f%}%)"]`, a code SPEC's `plan_cells: {categorical: [...]}`
+     "{n} ({p:.1f%}%)"]`, a report SPEC's `plan_cells: {categorical: [...]}`
      with the same list.  When the SAP prints a small percent as `<0.1%`,
      the cell has three lines, the guards first:
      `[!r 'n == 0 ~ "0"', !r 'p > 0 & p < 0.0005 ~ "{n} (<0.1%)"',
      "{n} ({p:.1f%}%)"]`;
    - a **Mean (SD)** cell when the SAP says the SD is not shown for a small
      n (for example n < 3): a guard before the template, in a template's
-     `cells` or a code SPEC's `plan_cells: {continuous: [...]}`:
+     `cells` or a report SPEC's `plan_cells: {continuous: [...]}`:
      `Mean (SD): [!r 'N < 3 ~ "{mean:.1f} (-)"', "{mean:.1f} ({sd:.2f})"]`.
      A template's own default drops the SD only for n = 1; at n = 2 it
      prints one.  Write the guard even when no group in this study can be

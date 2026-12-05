@@ -17,7 +17,7 @@ tfl_template_resolve(report, template = NULL, study = NULL)
 the study folder, it reads that study's copies); \code{NULL} for none.}
 }
 \value{
-A \code{tfl_output} (the report as a code SPEC).  Its attribute
+A \code{tfl_output} (the report as a report SPEC).  Its attribute
 \code{"args"} holds the template's arguments as used, and \code{"origins"} where
 each came from (\code{"report"}, \code{"template"}, \code{"series"} -- a \code{!series}
 value, from the study's copy of \code{series.yml} --, \code{"study"} -- a
@@ -37,7 +37,7 @@ the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
 content and page, and merges the report's own \verb{data:} rows into the
 template's by id, key by key; a report row with \verb{code:} makes the whole
 data, and replaces the template's row of its id.  The result is a plain
-code SPEC, as \code{\link[=tfl_read_output]{tfl_read_output()}} reads one.
+report SPEC, as \code{\link[=tfl_read_output]{tfl_read_output()}} reads one.
 }
 \details{
 The template's \verb{page:} holds the page's defaults; the report's \verb{page:}

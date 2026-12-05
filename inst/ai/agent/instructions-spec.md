@@ -69,7 +69,7 @@ report's skeleton and nothing of its look:
 - **the shell's cell form against the study's**: `study_facts.md` says
   the study's count cell and how it prints.  When the shell's differs
   (`xx (xx.x%)` where the study prints `xx (xx.x)`), write the shell's
-  for this report: a template's `count_cell` argument, or a code SPEC's
+  for this report: a template's `count_cell` argument, or a report SPEC's
   `plan_cells: {categorical: ...}`.  When they agree, write none;
 - **the N under the arm**: when the shell's column headers show
   `(N=xx)` under each arm and `study_facts.md` says the study's header
@@ -99,7 +99,7 @@ for a table a `plan_columns` item in `content:`, `- plan_columns:
 column.  A figure has no column widths: write none.
 A zero count the SAP or the standard prints as `0`: a guarded list (a
 guard sees the cell's statistics), a template's `count_cell: [!r 'n == 0
-~ "0"', "{n} ({p:.1f%}%)"]` or a code SPEC's `plan_cells: {categorical:
+~ "0"', "{n} ({p:.1f%}%)"]` or a report SPEC's `plan_cells: {categorical:
 [!r 'n == 0 ~ "0"', "{n} ({p:.1f%}%)"]}`.
 When the SAP prints a small percent as `<0.1%`, the cell has three lines:
 `[!r 'n == 0 ~ "0"', !r 'p > 0 & p < 0.0005 ~ "{n} (<0.1%)"', "{n} ({p:.1f%}%)"]`.
@@ -125,7 +125,7 @@ open point*).
 
 ## A draft, whole: the forms to copy
 
-A table of statistics, as a code SPEC (an AE table by SOC and PT):
+A table of statistics, as a report SPEC (an AE table by SOC and PT):
 
 ```yaml
 id: T-14-3-1
@@ -308,11 +308,11 @@ needs that variable in `by`.
   {mean: 2, sd: 3, median: 2, min: 1, max: 1}}` -- a parameter it leaves
   out keeps the template's (one decimal, the SD two); its cells are
   written without digits, so leave them as they are.  The same as an
-  item, on a template or a code SPEC: `plan_digits: {PARAMCD: {ALT: {mean:
+  item, on a template or a report SPEC: `plan_digits: {PARAMCD: {ALT: {mean:
   1, sd: 2}, BILI: {mean: 2, sd: 3}}}`, the key a variable of the
   analyses' `by` (`PARAM: {...}` matches nothing when the analyses are by
   `PARAMCD`, as `param_change`'s and `shift`'s are, and stops the build).
-  A code SPEC's own cells: guarded cell templates, one a parameter, the
+  A report SPEC's own cells: guarded cell templates, one a parameter, the
   last one for the rest -- `plan_cells: {continuous: [!r 'PARAMCD ==
   "ALT" ~ "{mean:.1f} ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f}
   ({sd:.4f})"', "{mean:.2f} ({sd:.3f})"]}` (a guard is `<row key> ==
@@ -378,7 +378,7 @@ Group: {RENALGR}"`.
   `content` (the instructions' item list), after the first table's items.
 - **PK concentrations by subject with their summary** (a row a subject
   `ID/Age/Sex`, the time points across, BLQ; N, Mean, SD ... under them, a
-  page an analyte and arm): the template `pk_conc`, not a code SPEC --
+  page an analyte and arm): the template `pk_conc`, not a report SPEC --
   `template: {name: pk_conc, population: PK, blq: 'BLQFL == "Y"'}`,
   with `by` (the page groups), `time` / `time_order`, `subject`, `stats`
   and `split_at` (a second block of columns) as the shell says.

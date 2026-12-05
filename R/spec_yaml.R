@@ -489,7 +489,7 @@ tfl_read_output <- function(path) {
   content <- if (inherits(y[["content"]], "tfl_r")) y[["content"]] else
     lapply(y[["content"]] %||% list(), .item_from_list)
   # (`when:` on a card reads the template's params: a template report's only;
-  # a code SPEC report's template is its kind's style, `<series>/standard_<kind>`)
+  # a report SPEC report's template is its kind's style, `<series>/standard_<kind>`)
   code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
   if (is.list(content) && code_spec) {
     for (i in seq_along(content)) {
@@ -499,8 +499,8 @@ tfl_read_output <- function(path) {
       }
     }
   }
-  # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
-  # cards of a verb that does not stack stop -- a code SPEC report's template
+  # (a table's verb twice: one call, R/plan_repeats.R; a report SPEC file's own
+  # cards of a verb that does not stack stop -- a report SPEC report's template
   # is its kind's style, `<series>/standard_<kind>`)
   if (y$kind %in% c("table", "listing")) {
     own_file <- if (nzchar(path) && code_spec) path
@@ -925,6 +925,11 @@ tfl_read_output <- function(path) {
   if (is.list(el) && length(el) == 1L && !is.null(names(el)) && nzchar(names(el))) {
     args <- el[[1L]]
     if (is.null(args)) args <- list()
+    # a figure's last item by its old name stops (canon 11-29: `rtfplot`, by
+    # rtfplot()'s names; R/spec_old_forms.R)
+    if (identical(.schema_fn_name(names(el)), "tfl_image")) {
+      .fig_tfl_image_stop(.spec_read_file(), args)
+    }
     # a figure's named plot: `- km: [items]`, a sequence of items
     if (is.list(args) && length(args) && is.null(names(args)) &&
         all(vapply(args, function(a) is.list(a) || inherits(a, "tfl_r"), NA))) {
@@ -1060,9 +1065,11 @@ tfl_write_output <- function(x, path) {
   extra <- setdiff(names(x)[!vapply(x, is.null, NA)], .output_fields)
   .output_keys_check(extra, x$kind, paste0("tfl_write_output(): ", x$id))
   for (k in extra) y[[k]] <- .calls_out(x[[k]])
-  # a template SPEC's arguments: a named vector as a map (`labels: {AGE: ...}`),
-  # written directly under `template:`, beside `name:`
-  if (!is.null(.tpl_spec_of(x))) {
+  # a template's arguments: a named vector as a map (`labels: {AGE: ...}`),
+  # written directly under `template:`, beside `name:` -- the one form a
+  # file has, whatever the template turns out to be (a figure design's
+  # preset too: #1085)
+  if (is.list(y$template) && !is.null(y$template$name)) {
     t <- .named_as_map(y$template)
     y$template <- c(list(name = t$name), t[["args"]], t[setdiff(names(t), c("name", "args"))])
   }

@@ -65,7 +65,7 @@
 
 # Is `name` ("<series>/<definition>") a style of its series, read in the
 # study's copy when `study_dir` has one, else in the series folders?  A
-# report that names one is written as its own items (a code SPEC report:
+# report that names one is written as its own items (a report SPEC report:
 # the sheets, the AI kit's answers); one on a layout or a registry template
 # is a template report.
 .tpl_is_style_name <- function(name, study_dir = NULL) {
@@ -212,7 +212,7 @@
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses
-# one template), naming the style a code SPEC report takes: a classed
+# one template), naming the style a report SPEC report takes: a classed
 # condition, `tflspec_no_template` (`cnd$output_id`; of the family
 # `tflspec_spec_form`), which tfl_check_spec() makes the report's row
 .report_no_template_stop <- function(output, who) {
@@ -237,7 +237,7 @@
 }
 
 # A report on a series template folded: tfl_template_resolve()'s fold as a
-# code SPEC, its template marks dropped
+# report SPEC, its template marks dropped
 .report_fold_series_tpl <- function(output, study) {
   out <- .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
   # (a figure whose template names its content, `figure:`: its call takes
