@@ -44,7 +44,8 @@ A listing (code, or the \code{listing} template) whose data can be read gets
 its widths from \code{rtfreporter::fit_listing_widths()} instead: the records
 as its program reads them (its \code{where}, its subjects), the report's page
 and font, written as whole numbers (\code{listing_col(width = )}; for the
-template, the \code{width} of each entry of \verb{template: args: columns:}), and
+template, the \code{width} of each entry of the template's \verb{columns:}
+argument, written beside \verb{name:}), and
 its assumption's value is \verb{fitted widths} (else \verb{default widths}).  A
 column that has a width is never changed; the others are fitted around it.
 Where the data cannot be read (no ADaM yet, a column the data lacks, an
@@ -58,8 +59,8 @@ d <- file.path(tempdir(), "fill-widths")
 dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-o <- tfl_output("T-1", "table", common = list(population = "SAF"))
-o$extends <- list("defaults")
+o <- tfl_output("T-1", "table", common = list(population = "SAF"),
+                template = list(name = "tflspec_v1/standard_table"))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),
                                    variables = list("AGE"))))

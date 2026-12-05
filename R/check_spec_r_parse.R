@@ -56,8 +56,7 @@
 }
 
 # The study's own `!r` values, `output_id` NA and `part` "study": study.yml
-# (its `setup` code block), defaults.yml (its content, page, styles,
-# figure style and options) and data.yml (populations, records and
+# (its `setup` code block), defaults.yml (its figure style) and data.yml (populations, records and
 # datasets, by their fields of R).  `item` the place after the file's name
 # (`data.yml: populations$SAF$where`).
 .r_walk_study <- function(study) {

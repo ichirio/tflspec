@@ -22,8 +22,8 @@
 #'
 #' Reads the report's template (`template: name: <series>/<template>`), puts
 #' the report's arguments (directly under `template:`, next to `name:`;
-#' `template: args:` and the step sections `template: analysis:`,
-#' `content:`, ... are read too) over the template's defaults, resolves the
+#' `template: args:` and step sections holding arguments are old forms and
+#' stop) over the template's defaults, resolves the
 #' series' and the study's values (`!series`, `!study`, `!fixed`), fills in
 #' the `"{name}"` spots of the template's `data:` rows, analysis items,
 #' content and page, and merges the report's own `data:` rows into the
