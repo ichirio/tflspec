@@ -164,6 +164,6 @@ test_that("patchwork's arrangement: an inset, a spacer, a layout; a ggsurvfit th
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "TRTDURD"))),
       tfl_item("geom_point", list()),
       tfl_item("theme_ggsurvfit_default", list()),
-      tfl_item("tfl_image", list())))
+      tfl_item("rtfplot", list())))
   expect_true("ggsurvfit" %in% attr(.content_fig_code_out(o), "libs"))
 })

@@ -53,6 +53,7 @@ of_report <- function(...) {
   caught(tfl_read_output(f))
 }
 on_tpl <- c("kind: table", "template: {name: tflspec_v1/standard_table}")
+on_fig <- c("kind: figure", "template: {name: tflspec_v1/standard_figure}")
 # a definition of the study's copy of tflspec_v1 with these lines, read
 of_def <- function(...) {
   d <- withr::local_tempdir()
@@ -100,6 +101,7 @@ old_form_triggers <- list(
     sh
   }),
   item_fn_map = function() of_report(on_tpl, "content:", "  - fn: plan_cells", "    args: {categorical: '{n}'}"),
+  fig_tfl_image = function() of_report(on_fig, "content:", "  - ggplot: {}", "  - tfl_image: {dpi: 300}"),
   titles_at = function() of_study(c("settings:", "  titles_at: header")),
   footnotes_at = function() of_study(c("settings:", "  footnotes_at: footer")),
   population = function() of_report("kind: table", "population: SAF"),
@@ -227,6 +229,31 @@ test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon 
   writeLines(c("id: T-1", on_tpl, "content:",
                "  - plan_style: {border_header: {fn: rtf_border, args: {top: true}}}"), f)
   expect_s3_class(tfl_read_output(f)$content[[1]]$args$border_header, "tfl_call")
+})
+
+test_that("a figure's content item tfl_image stops: it is rtfplot, by rtfplot()'s names (#1033 P3)", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "F-1.yml")
+  writeLines(c("id: F-1", on_fig, "content:", "  - ggplot: {}",
+               "  - tfl_image: {width_in: fit, height_in: 4, dpi: 150, file: '{output_id}.png'}"), f)
+  e <- tryCatch(tfl_read_output(f), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "fig_tfl_image")
+  expect_match(conditionMessage(e), "F-1.yml: a figure's content item `tfl_image` is no longer read",
+               fixed = TRUE)
+  expect_match(conditionMessage(e),
+               "write it `- rtfplot: {render_width: fit, render_height: 4, render_dpi: 150, file: '{output_id}.png'}`",
+               fixed = TRUE)
+  # (with `when:` beside it, and one made in code: the same stop)
+  writeLines(c("id: F-1", on_fig, "content:", "  - ggplot: {}", "  - tfl_image: {}", "    when: 'TRUE'"), f)
+  expect_error(tfl_read_output(f), class = "tflspec_old_form")
+  e <- tryCatch(tflspec:::.fig_split_content(list(tfl_item("ggplot", list()), tfl_item("tfl_image", list()))),
+                error = function(e) e)
+  expect_identical(e$form, "fig_tfl_image")
+  expect_match(conditionMessage(e), "write it `- rtfplot: {}`", fixed = TRUE)
+  # the new form reads
+  writeLines(c("id: F-1", on_fig, "content:", "  - ggplot: {}", "  - rtfplot: {render_dpi: 300}"), f)
+  expect_equal(tfl_read_output(f)$content[[2]]$args$render_dpi, 300)
 })
 
 test_that("#7 a report's keys are a closed list (canon :380); the kept ones read", {
