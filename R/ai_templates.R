@@ -83,13 +83,13 @@
   own <- intersect(names(Filter(function(p) isTRUE(p$hidden), t$params)),
                    intersect(.tpl_km_look, .fig_plot_fields()$field))
   what <- .tpl_km_look_what[look]
-  c(sprintf("  - settings that are not parameters (they have no place in `template: args`): %s",
+  c(sprintf("  - settings that are not parameters (they have no place among the arguments written under `template:`): %s",
             paste(sprintf("`%s` (a `plot:` key of the report, read by the template)", routed), collapse = ", ")),
     sprintf("    - write `plot: {%s: \"<the shell's text>\"}` in the report, beside the template, not as an argument",
             routed[1L]),
     if (length(own)) sprintf("    - `plot: {%s: <value>}` are the figure's own settings (accepted)",
                              paste(own, collapse = ": <value>, ")),
-    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and `template: args` has no such argument: leave them out",
+    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and the arguments under `template:` have no such argument: leave them out",
             paste(sprintf("km.%s", look), collapse = ", "),
             paste(sprintf("`%s` %s", look, sub("^its ", "", what)), collapse = ", ")))
 }

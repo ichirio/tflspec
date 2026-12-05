@@ -140,6 +140,26 @@ test_that("`default: !series` reads the study's copy of the series", {
   unlink(file.path(to, "templates", "base.yml"))
   expect_error(tfl_template_resolve(ch_report("child", by = "TRT01A"), study = st),
                "child extends base, and there is no .*base[.]yml")
+  expect_error(tfl_template_resolve(ch_report("child", by = "TRT01A"), study = st),
+               "tflspec_chain is older than this tflspec: copy the series again with tflplanner::tfl_copy_templates\\(")
+  # (a package's own series: no copy to say)
+  local_chain_copy(list(orphan = c("name: orphan", "extends: nothere")))
+  e <- tryCatch(tflspec:::.tpl_def("tflspec_chain/orphan"), error = conditionMessage)
+  expect_false(grepl("copy the series again", e, fixed = TRUE))
+})
+
+test_that("a study's copy with the old keys or no `name:` says to copy the series again", {
+  st <- withr::local_tempdir("chainold")
+  write_study_yml(st, c("study_id: CH-2"))
+  td <- file.path(st, "spec", "series", "tflspec_chain", "templates")
+  dir.create(td, recursive = TRUE)
+  file.copy(file.path(ch_dir(), "tflspec_chain", "series.yml"), dirname(td))
+  writeLines(c("template: oldtpl", "params: {}"), file.path(td, "oldtpl.yml"))
+  writeLines(c("label: No name"), file.path(td, "noname.yml"))
+  e <- expect_error(tflspec:::.tpl_def("tflspec_chain/oldtpl", st), class = "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "copy the series again with tflplanner::tfl_recopy_templates\\(.*tflspec_chain/oldtpl")
+  expect_error(tflspec:::.tpl_def("tflspec_chain/noname", st),
+               "this copy does not: the study's copy of series tflspec_chain is older than this tflspec: copy the series again with")
 })
 
 test_that("a cycle stops, printing the loop; a missing parent stops, naming its file", {

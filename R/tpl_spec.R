@@ -235,12 +235,12 @@
   if (length(stage)) {
     .ard_stop(sprintf(paste0("%s: template %s's %s: the data stage, the report's own `data:` ",
                              "steps (read, the analysis set's join, param, filter), not ",
-                             "`template: args:`."),
+                             "arguments under `template:`."),
                       id, t$name, paste(sQuote(stage, FALSE), collapse = ", ")))
   }
   if (length(hidden)) {
     .ard_stop(sprintf(paste0("%s: template %s takes %s from the study standard, not from ",
-                             "`template: args:`; a figure setting (`plot:`: the title, axes, legend, theme, palette, ",
+                             "the arguments written under `template:`; a figure setting (`plot:`: the title, axes, legend, theme, palette, ",
                              "base_size, and the Kaplan-Meier types' risk_title) is set there; ",
                              "the rest is the study's figure style."),
                       id, t$name, paste(sQuote(hidden, FALSE), collapse = ", ")))

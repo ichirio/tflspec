@@ -497,8 +497,11 @@ tfl_page_origins <- function(output, study) {
 # The study's page: the style `standard` of its one series (the study's
 # copy, .report_fold_series()), folded, as the blocks; the page its setup's
 # fonts and every `standard_*` report start from
-.study_default_page <- function(study) {
-  series <- .report_fold_series(study)
+.study_default_page <- function(study, series = NULL) {
+  if (is.null(series)) {
+    series <- .report_fold_series(study, fn = "the study's page (its `standard` style)",
+                                  name_with = "the page is one series' `standard`: copy one series, or name it by a report's template (`<series>/<template>`)")
+  }
   pg <- .style_def_page("standard", series, study$dir)
   if (is.null(pg)) {
     stop(sprintf(paste0("the study's series %s has no style `standard` (its copy: ",
