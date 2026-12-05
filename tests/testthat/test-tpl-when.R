@@ -362,3 +362,23 @@ test_that("a report file's own card with `when:`: read, resolved, written back, 
   expect_error(tfl_read_output(f),
                "X-2: card 1 \\(plan_empty\\): `when:` is for a template report's own cards \\(it reads the template's params\\)\\.")
 })
+
+test_that("a card whose arguments all resolve to nothing is dropped with its id; a template below replaces it by id", {
+  base <- c("name: hide_t", "label: Hide table",
+            "params:", "  hide:", "    type: string", "    input: text",
+            "    step: content", "    tier: other", "    description: A column to hide.",
+            "content:",
+            "  - table_plan: {cols: SEX}",
+            "  - plan_hide: \"{hide}\"", "    id: hide",
+            "  - plan_empty: {text: x}", "    id: empty",
+            "page:", "  titles: ~", "  footnotes: ~")
+  child <- c("name: hide_child", "label: Hide child", "extends: hide_t",
+             "content:",
+             "  - plan_hide: {cols: [AGE]}", "    id: hide")
+  tw_series(list(hide_t = base, hide_child = child))
+  o <- expect_no_error(tfl_template_resolve(tw_rep("hide_t")))
+  expect_identical(tw_fns(o), c("table_plan", "plan_empty"))
+  expect_false(any(vapply(o$content, function(i) "id" %in% names(i) && is.null(i$fn), NA)))
+  r <- tfl_template_resolve(tw_rep("hide_child"))
+  expect_identical(tw_fns(r), c("table_plan", "plan_hide", "plan_empty"))
+})
