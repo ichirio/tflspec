@@ -212,6 +212,9 @@
   r$content <- .content_drop_data_steps(r$content)
   r$data$steps <- NULL
   r$data$code <- NULL
+  # (its data part made `data`: the plan keeps every plan_levels(), as a
+  # report whose data steps make its data does, .levels_prune())
+  attr(r, "data_made") <- TRUE
   r
 }
 

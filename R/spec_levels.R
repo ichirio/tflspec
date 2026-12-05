@@ -38,7 +38,10 @@
 # variables' order stays (a report's own items, written back to its sheets)
 .levels_prune <- function(content, output, keys = NULL, variables = TRUE) {
   ard <- output$ard
-  if (inherits(content, "tfl_r") || !length(ard$analyses) || length(.content_r_steps(output))) {
+  # (a report whose data steps make its data, here or in its program's data
+  # part -- attr "data_made" -- keeps them all)
+  if (inherits(content, "tfl_r") || !length(ard$analyses) || length(.content_r_steps(output)) ||
+      isTRUE(attr(output, "data_made"))) {
     return(content)
   }
   an <- ard$analyses
