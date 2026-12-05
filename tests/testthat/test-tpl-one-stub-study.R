@@ -14,14 +14,16 @@ test_that("ae_pt_freq and ae_overview draw in a study of the default standard", 
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "ST-1")
-  st0 <- tfl_read_study_spec(d)
-  stub <- Filter(function(it) identical(it$fn, "plan_stub"), st0$defaults$content)
+  # (the study's copy of the series: its standard_table's cards, canon 12-01 :515)
+  copy_init_series(d)
+  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_table.yml")
+  y <- yaml::read_yaml(std, handlers = tflspec:::.yaml_handlers())
+  stub <- Filter(function(it) identical(it$fn, "plan_stub"), lapply(y$content, tflspec:::.item_from_list))
   expect_identical(stub[[1L]]$args$name, "row_label")
   ids <- c(ae_pt_freq = "T-9-4", ae_overview = "T-9-5")
   for (nm in names(ids)) {
     tfl_write_output(tfl_output(ids[[nm]], "table", common = list(population = "SAF"), label = nm,
-                                extends = "defaults",
-                                template = list(name = nm, args = list(population = "SAF", by = "TRT01A"))),
+                                template = list(name = nm, population = "SAF", by = "TRT01A")),
                      file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
   }
   st <- tfl_read_study_spec(d)

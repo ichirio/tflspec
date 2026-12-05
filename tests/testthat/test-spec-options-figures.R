@@ -5,7 +5,7 @@ test_that("page.rtf_figures: render_width / render_height / render_dpi / png_dev
   st <- list(render_width = 7, render_height = 5, render_dpi = 200, png_device = "ragg")
   expect_identical(nrow(tfl_schema_check(tfl_item("rtf_figures", st))), 0L)
   expect_false(nrow(tfl_schema_check(tfl_item("rtf_figures", list(png_device = "jpeg")))) == 0L)
-  o <- tfl_output("F-1", "figure", page = list(rtf_figures = st))
+  o <- spec_output("figure", "F-1", page = list(rtf_figures = st))
   code <- paste(tfl_report_code(o, content = "content"), collapse = "\n")
   for (a in c("render_width = 7", "render_height = 5", "render_dpi = 200", "png_device = \"ragg\"")) {
     expect_match(code, a, fixed = TRUE, info = a)
@@ -22,6 +22,7 @@ test_that("the study's options: written by the setup, by rtfreporter's names", {
   writeLines(c("options:", "  rtfreporter.png_device: ragg", "  rtfreporter.figure.default_dpi: 300",
                "  rtfreporter.ard_pipe: '|>'"),
              file.path(d, "spec", "options.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   expect_identical(st$options$options$rtfreporter.png_device, "ragg")
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")

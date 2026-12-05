@@ -1,8 +1,8 @@
 # The flat view of the YAML spec: the parts that are rows (the report list,
 # the data catalog, the analyses, code lists, tokens, the lines of a header
 # or footer, a listing's columns) written to a workbook to be read in Excel,
-# one row a thing, keyed as today's sheets are (output_id blank: the
-# defaults; else the report).  What a sheet cannot
+# one row a thing, keyed as today's sheets are (output_id: the report;
+# the sheets hold reports only, no study-wide look rows).  What a sheet cannot
 # hold -- the layers of `content:`, `!r` values, nested calls, a figure's
 # plot -- is listed on `_not_in_xlsx`.  Design: spec-format-redesign 5.
 
@@ -48,16 +48,10 @@ tfl_write_spec_xlsx <- function(dir, path) {
   if (length(s$data$groups)) {
     note(NA_character_, "groups", "condition-defined groups (data.yml groups:) have no sheet in this workbook")
   }
-  # the defaults: the page parts, the code list templates
-  # (the default rows are the study's default page set with the study's
-  # page over it, when the study has either of its own, and its tokens:
-  # .study_default_rows_page())
-  dpage <- .page_resolve(.study_default_rows_page(s), .study_tokens(s, fields = FALSE), NULL)
-  scopes <- list(list(id = NA_character_, layer = list(page = dpage, content = s$defaults$content)))
-  for (sc in scopes) {
-    .flat_page(sc$layer$page, sc$id, add_rows, note)
-    if (length(sc$layer$content)) note(sc$id, "content", "the layers (content) are not rows")
-  }
+  # (the study's look -- its copied series' `standard` page and
+  # `standard_table` cards -- is a series edit, made in that series' copy: no
+  # rows with a blank output_id, #1078; the study's own tokens are such rows)
+  .flat_tokens(.study_tokens(s, fields = FALSE), NA_character_, add_rows)
   # each report
   for (id in names(outs)) {
     o <- outs[[id]]

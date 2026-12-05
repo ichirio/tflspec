@@ -548,8 +548,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 
 # A table's content -- its items, in order (tfl_item()) -- as the program:
 # `plan <- data |> table_plan(...) |> plan_*() ...`, the code lists of
-# plan_levels() at the head.  An item from the study's defaults or a
-# pattern carries a comment saying so.  What tfl_table_code() writes from
+# plan_levels() at the head.  An item from the study's copy of its series
+# or from another definition on the template's chain carries a comment
+# saying so.  What tfl_table_code() writes from
 # a workbook, and tfl_content_code() from a spec file.
 # A table's content as its pipeline: the steps on the data before the
 # plan (normalize_ard(), the items before table_plan()), the head
@@ -760,8 +761,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()])
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
-#'   workbook's defaults alone (the rows with no output_id): the study's
-#'   `defaults.yml` content, with no table_plan() item.  The study's rounding
+#'   workbook's defaults alone (the rows with no output_id): the cards of
+#'   the study's `standard_table.yml` (its copy of the series), with no
+#'   table_plan() item.  The study's rounding
 #'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
@@ -1728,7 +1730,7 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   ard <- cards::ard_stack(cards::ADSL, .by = ARM,
 #'                           cards::ard_tabulate(variables = SEX))
-#'   out <- tfl_output("T-1", "table", content = list(
+#'   out <- tfl_output("T-1", "table", template = NULL, content = list(
 #'     tfl_item("normalize_ard", list()),
 #'     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
 #'     tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})"))))
@@ -1842,10 +1844,11 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' `table_plan()` pipeline: one line an item, in the items' order, with
 #' their arguments as R takes them (`!r` as code, `{fn:, args:}` as the call
 #' it names, maps and sequences as the vectors and lists each argument
-#' takes; [tfl_schema()]).  An item the report takes from the study's
-#' defaults or a pattern says so in a comment above it.  The output is the
-#' report after its `extends` are applied (`tfl_resolve_output()`), so no
-#' `!unset` is left.
+#' takes; [tfl_schema()]).  An item the report takes from the study's copy
+#' of its series (the `standard_<kind>.yml` cards) or from another
+#' definition on its template's chain says so in a comment above it.  The
+#' output is the report folded on its template's chain
+#' (`tfl_resolve_output()`), so no `!unset` is left.
 #'
 #' A table's `plan_levels()` that says what its ARD already says is left
 #' out, here and in [tfl_content_run()]: a column's order that is the
@@ -1908,7 +1911,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   line saying so: never a figure of every subject.
 #' @return The code, one element a line.
 #' @examples
-#' out <- tfl_output("T-1", "table", content = list(
+#' out <- tfl_output("T-1", "table", template = NULL, content = list(
 #'   tfl_item("table_plan", list(cols = "TRTA", rows = list(group = "variable"))),
 #'   tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")),
 #'   tfl_item("plan_sort", list(keys = c("-n")), from = "defaults")))
@@ -2428,7 +2431,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 
 # the bands the setup code writes (a header and a footer object each) and the
 # name of the configuration the sheets' default rows are (the study sheet's
-# `style` row, study.yml's settings.style, else standard): the objects are
+# `style` row of the sheets, else standard): the objects are
 # header_<name> and footer_<name>, as the YAML spec's setup writes them
 .setup_band_names <- c(header = "header", footer = "footer")
 .sheets_style_name <- function(sp) {
@@ -2455,7 +2458,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' its default page configuration (`spec/defaults.yml` `styles:`) gives the
+#' the page of its copy of the series (`standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
 #' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
@@ -2560,7 +2563,7 @@ tfl_report_setup_code <- function(spec) {
 #'   report, or the path(s) to read it from; or a report of the YAML spec
 #'   ([tfl_output()]), as read or resolved.
 #' @param study For a YAML report as read: the study
-#'   ([tfl_read_study_spec()]), its defaults and patterns.
+#'   ([tfl_read_study_spec()]), its tokens and fields.
 #' @inheritParams tfl_report
 #' @return A named character vector (none: empty).
 #' @examples
@@ -2602,9 +2605,9 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   the file is written) -- unless the report has its own, written here
 #'   as before.
 #'   `FALSE` (default): the program stands alone.  For a YAML report, the
-#'   study's are its defaults (`spec/defaults.yml`), the report's its
-#'   pattern and its own: give the report as read ([tfl_read_output()]) and
-#'   its `study`.
+#'   study's are the page of its copy of the series (`standard.yml`), the
+#'   report's the page of its template's chain and its own: give the report
+#'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.
 #' @examples
 #' spec <- tfl_read_report_spec(

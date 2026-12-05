@@ -254,45 +254,6 @@
   page
 }
 
-# What the study's setup code says for a report (the report as read, before
-# its layers are put together): `page_study`: the study's font and size the
-# report does not say and its configuration does not change (the setup's
-# options() give them); `tokens_study`: the study's tokens the report does
-# not say; `cfg_flat`: the report's configuration as a resolved page;
-# `band_obj`: the setup's objects holding the configuration's header and
-# footer (header_<name>, footer_<name>); `band_style_cfg`: their look.
-.page_split <- function(output, study) {
-  if (isTRUE(attr(output, "resolved")) || is.null(study)) {
-    .ard_stop(paste0("tfl_report_code(setup = TRUE): give the report as read ",
-                     "(tfl_read_output(), not resolved) and its `study`."))
-  }
-  cfg <- .report_style(output, study)
-  cfg_pg <- .page_config_flat(cfg$set)
-  study_pg <- .page_config_flat(list(page = .study_default_page(study)))
-  own <- output$page %||% list()
-  said <- function(key, sub = NULL) {
-    v <- own[[key]]
-    if (!is.null(sub)) v <- if (.is_map(v)) v[[sub]] else NULL
-    !is.null(v) && length(v) > 0L
-  }
-  font_of <- function(p) .page_args(p$rtf_document)$font_table
-  lang_of <- function(p) .page_args(p$rtf_document)$font_lang
-  size_of <- function(p) .page_style(p)$font_size_half_points
-  same <- function(get) identical(get(cfg_pg), get(study_pg))
-  page_study <- c(
-    if (length(font_of(study_pg)) && same(font_of) && !said("rtf_document", "font_table")) "font",
-    if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
-    if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points") &&
-        !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
-  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
-  bands <- c(header = "header", footer = "footer")
-  obj <- if (cfg$name %in% .setup_style_names(study)) {
-    lapply(bands, function(b) .setup_band_object(b, cfg$name))
-  } else list()
-  list(page_study = page_study, tokens_study = tokens_study, cfg_flat = cfg_pg,
-       band_obj = obj, band_style_cfg = lapply(bands, function(b) .band_style(cfg_pg, b)))
-}
-
 # the object the setup code gives a configuration's header or footer
 .setup_band_object <- function(band, name) paste0(band, "_", gsub("[^A-Za-z0-9_.]", "_", name))
 
@@ -336,10 +297,13 @@
   own <- list()
   lab <- output$label
   if (is.character(lab) && length(lab) == 1L && !is.na(lab) && nzchar(lab)) own$OUTPUT_TITLE <- lab
-  # (`common: population_label` is the text when there is no set, and wins when there is one)
+  # (`common: population_label` is the text when there is no set, and wins
+  # when there is one, until `common:` goes)
   # (the report's analysis set as its data says it, .report_set(): a
-  # template report read as written, its set argument)
-  pop <- .report_set(output, study$dir)
+  # template report read as written, its set argument; P8: the one set its
+  # merged data rows carry -- two or more distinct sets give no value, the
+  # report writes `tokens:`, canon 12-01 :533)
+  pop <- if (length(.rows_sets(.data_rows(output))) > 1L) NA_character_ else .report_set(output, study$dir)
   if (is.character(pop) && length(pop) == 1L && !is.na(pop) && nzchar(pop)) {
     def <- Filter(function(p) identical(p$id, pop), study$data$populations %||% list())
     pl <- if (length(def)) def[[1L]]$label

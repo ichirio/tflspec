@@ -30,10 +30,8 @@ A series is a versioned folder of template SPECs (\code{tflspec_v1},
 \code{acme_v1}, ...): \code{series.yml} (\code{name}, \code{label}, \code{released}, \code{needs},
 \code{fixes}, the values its templates read with \verb{!series K} under \verb{values:},
 and, optionally, what each value means under \verb{descriptions:} (a value's
-key and one line of English, for a screen that shows the values), and
-its named page sets under \verb{styles:} (each complete, \verb{<name>: \{page: ...\}}; a study picks one by name, after its own \code{spec/defaults.yml}
-\verb{styles:} and before the built-in ones, and may not take a built-in
-one's name) -- and \verb{templates/<name>.yml}.  A report SPEC
+key and one line of English, for a screen that shows the values) -- and
+\verb{templates/<name>.yml}.  A report SPEC
 names a template as \code{template: name: tflspec_v1/tflspec_summary}.
 }
 \details{

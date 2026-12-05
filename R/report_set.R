@@ -183,6 +183,18 @@
   }, error = function(e) NA_character_)
 }
 
+# Does a template make no data rows (a style, which a report written as its
+# own code names, canon 12-01 :519)?  Its report's own rows then make its
+# subjects, as for a report of no template.  A template that cannot be
+# read: FALSE.  `study_dir`: the study's copy first
+.tpl_makes_no_rows <- function(name, study_dir = NULL) {
+  if (!.tpl_is_file_name(name)) return(FALSE)
+  y <- NULL
+  if (!is.null(study_dir)) y <- tryCatch(.template_read(name, study_dir), error = function(e) NULL)
+  if (is.null(y)) y <- tryCatch(.template_read(name), error = function(e) NULL)
+  !is.null(y) && !length(y$data)
+}
+
 # The set a template report says (NA when it names no template with a set
 # parameter, or says none: the template's default is then its set): its
 # argument (.tpl_set_arg()), else what its data says beside it
@@ -263,7 +275,7 @@
 #' @return The set's id (`"SAF"`), `NA` for none.
 #' @seealso [tfl_set_report_set()] to write it.
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
 #'   analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
 #'                        variables = "TRT01A"))))
@@ -317,7 +329,7 @@ tfl_report_set <- function(output, study = NULL) {
 #' @return The report, its set written.
 #' @seealso [tfl_report_set()]
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"))))
 #' o <- tfl_set_report_set(o, "FAS")
 #' o$ard$analysis_data[[1]]$population
@@ -342,7 +354,8 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   }
   val <- if (is.na(pop)) NULL else pop
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
-  if (!is.null(ts)) {
+  # (a style makes no rows: the report's own rows are its subjects rows, 3.)
+  if (!is.null(ts) && !.tpl_makes_no_rows(ts$name, study$dir)) {
     sp <- .tpl_set_param(ts$name, study$dir)
     if (!is.na(sp)) {
       # (where `template:` gives it -- `args:`, a part, a step section --,

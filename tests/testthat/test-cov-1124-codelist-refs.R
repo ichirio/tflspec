@@ -16,6 +16,7 @@ c24c_study <- function(codelists, env = parent.frame()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CLR-9"))
+  copy_series_templates(d, series = "tflspec_v1")
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -98,6 +99,7 @@ test_that("sheets without study_codelists over a defaults.yml whose lists cannot
   to <- tempfile("cov1124-to")
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
   dir.create(file.path(to, "spec"), recursive = TRUE)
+  copy_series_templates(to, series = "tflspec_v1")
   writeLines(c("codelists:", "  SEX: {list: GENDER}"), file.path(to, "spec", "defaults.yml"))
   r <- suppressWarnings(suppressMessages(tryCatch(tfl_yaml_from_sheets(sh, to, overwrite = TRUE),
                                                   error = function(e) e)))
@@ -153,7 +155,8 @@ test_that("the import's reference check with no changed report file checks nothi
 
 test_that("the import's reference check of a new report file: its new error stops it", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
-  y <- list(id = "T-9", kind = "table", codelists = list(SEX = list(list = "GENDER")))
+  y <- list(id = "T-9", kind = "table", template = list(name = "tflspec_v1/standard_table"),
+            codelists = list(SEX = list(list = "GENDER")))
   files <- list("outputs/T-9.yml" = list(y = y, y0 = NULL, path = "outputs/T-9.yml"))
   expect_error(.imp_refs_check(d, files), "T-9, SEX: the code list of SEX refers to the study's list GENDER",
                fixed = TRUE)
@@ -185,10 +188,10 @@ test_that("tfl_report_codelists(): a report's reference with no rows given must 
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   none <- data.frame(output_id = character())
   # (a report whose content uses its list: one no step uses warns)
-  ok <- tfl_output("T-9", "table", codelists = list(SEX = list(list = "SEX")),
+  ok <- spec_output("table", "T-9", codelists = list(SEX = list(list = "SEX")),
                    content = list(tfl_item("plan_labels", list(SEX = "Sex"))))
   expect_silent(tfl_report_codelists(st, list(ok), rows = none))
-  bad <- tfl_output("T-9", "table", codelists = list(SEX = list(list = "GENDER")),
+  bad <- spec_output("table", "T-9", codelists = list(SEX = list(list = "GENDER")),
                     content = ok$content)
   expect_error(tfl_report_codelists(st, list(bad), rows = none),
                "tfl_report_codelists(): report T-9, the code list of SEX refers to the study's list GENDER",
@@ -196,7 +199,7 @@ test_that("tfl_report_codelists(): a report's reference with no rows given must 
 })
 
 test_that("tfl_study_refs() refuses a report already resolved", {
-  o <- tfl_output("T-9", "table", codelists = list(SEX = list(list = "SEX")))
+  o <- spec_output("table", "T-9", codelists = list(SEX = list(list = "SEX")))
   attr(o, "resolved") <- TRUE
   expect_error(tfl_study_refs(o), "tfl_study_refs(): T-9 is resolved; give the report as read", fixed = TRUE)
 })

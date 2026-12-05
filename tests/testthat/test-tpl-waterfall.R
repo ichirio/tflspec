@@ -42,10 +42,9 @@ test_that("in a study: A (the data steps, the call) = B (the design) = the templ
   data <- tplfig_study(d, c("adsl", "adtr", "adrs"), "WF-1")
   for (resp in c(FALSE, TRUE)) {
     o <- tfl_output(paste0("F-9-", resp), "figure", common = list(population = "SAF"), label = "Waterfall",
-                    extends = "defaults",
                     template = list(name = "waterfall",
-                                    args = list(param = "SUMDIAM", by_response = resp,
-                                                where = "AVISIT == \"WEEK 12\"")),
+                                    param = "SUMDIAM", by_response = resp,
+                                                where = "AVISIT == \"WEEK 12\""),
                     content = list(tfl_item("labs", list(y = "Change in the sum of diameters (%)"))))
     x <- tplfig_check(o, d, data)
     txt <- paste(x$a, collapse = "\n")

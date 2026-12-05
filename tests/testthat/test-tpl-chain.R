@@ -219,22 +219,24 @@ test_that("tfl_check_spec(): a param given only a default and typed nowhere stop
     tfl_read_output(file.path(st, "spec", "outputs", "T-U.yml")), s, "T-U")), 0L)
 })
 
-test_that("a page-only child of a layout is a layout: its page is its own; a style's chain is styles only", {
+test_that("a page-only child of a layout is a layout; a style's chain is styles only; a layout's page is its styles' (P1)", {
   local_chain_copy(list(
     pc = c("name: pc", "extends: base", "page:", "  rtf_page: {margin_left_in: 0.5}"),
     sty = c("name: sty", "page:", "  rtf_page: {margin_left_in: 0.7}"),
     sty2 = c("name: sty2", "label: Sty2", "extends: sty"),
-    lay = c("name: lay", "extends: sty2", "content:", "  - table_plan: {cols: TRT01A}")))
+    lay = c("name: lay", "extends: sty2", "params:", "  population: {type: string, default: SAF}",
+            "content:", "  - table_plan: {cols: TRT01A}")))
   d <- tflspec:::.tpl_def("tflspec_chain/pc")
   expect_identical(attr(d, "style"), NA_character_)
   expect_identical(d$page$rtf_page$margin_left_in, 0.5)
-  # (a style that extends a style with nothing of its own is one; its layout's page is its own)
+  # (a style that extends a style with nothing of its own is one; its
+  # layout's page is the styles' it extends, folded, P1)
   s <- tflspec:::.tpl_def("tflspec_chain/sty2")
   expect_identical(attr(s, "style"), "sty2")
   expect_identical(s$page$rtf_page$margin_left_in, 0.7)
   l <- tflspec:::.tpl_def("tflspec_chain/lay")
   expect_identical(attr(l, "style"), "sty2")
-  expect_null(l$page)
+  expect_identical(l$page$rtf_page$margin_left_in, 0.7)
 })
 
 test_that("`~` is not written: the parent's value stays (label, content, derive, params, a row's key, a card's argument)", {

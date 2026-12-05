@@ -7,7 +7,7 @@ mba_study <- function() {
 }
 mba_resolve <- function(name, args, content) {
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = name, args = args), content = content)
+                  template = c(list(name = name), args), content = content)
   tfl_resolve_output(o, mba_study())
 }
 mba_items <- function(ro, fn) Filter(function(it) identical(it$fn, fn), ro$content)
@@ -162,7 +162,7 @@ test_that("a figure's item is still replaced whole", {
 
 test_that("end to end: a template's plan_cell_style stays and the report's is added after", {
   o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX"))),
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")),
                   content = list(tfl_item("plan_cell_style", list(bold = TRUE, cols = "total")),
                                  tfl_item("plan_titles", list(titles = "My title"))))
   ro <- tfl_resolve_output(o, mba_study(), provenance = TRUE)

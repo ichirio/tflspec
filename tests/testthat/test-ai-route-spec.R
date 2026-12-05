@@ -105,6 +105,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   skip_if_not_installed("cards")
   root <- withr::local_tempdir()
   d <- rs_study(root)
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, rs_book(), adam = "adam", quiet = TRUE, size = 3L)
   ag <- readLines(file.path(d, "ai", "AGENTS.md"), warn = FALSE, encoding = "UTF-8")
   expect_true(any(grepl("<!-- tflspec route: spec -->", ag, fixed = TRUE)))
@@ -134,6 +135,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   expect_true(any(grepl("<!-- tflspec: agent -->", rq, fixed = TRUE)))
   expect_false(any(grepl("ai/answers", rq, fixed = TRUE)))
   tfl_ai_decisions_write(d, data.frame(scope = "all", topic = "treatment_var.SAF", decision = "TRT01A", source = "person"))
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, rs_book(), adam = "adam", quiet = TRUE, size = 3L)
   rq <- readLines(file.path(d, "ai", "requests", paste0(req, ".md")), warn = FALSE, encoding = "UTF-8")
   expect_true(any(grepl("^## Decisions that may apply", rq)))
@@ -189,6 +191,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   # a draft YAML reads but that is no report file (a call's args as a text):
   # refused alone with why; the other drafts are read as before
   writeLines(c("id: T-14-3-5", "kind: figure", "label: Lab",
+               "template: {name: tflspec_v1/standard_figure}",
                "plot: {add: [{fn: theme, args: 'axis.text.x = element_blank()'}]}"),
              file.path(area, "T-14-3-5.yml"))
   r4 <- suppressMessages(tfl_ai_collect_answers(d))
@@ -200,7 +203,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
                    r2$reports$status[r2$reports$output_id == "T-14-3-1"])
   unlink(file.path(area, "T-14-3-5.yml"))
   # a draft no request asks for: stray
-  tfl_write_output(tfl_output("T-99-9-9", kind = "table", label = "x"), file.path(area, "T-99-9-9.yml"))
+  tfl_write_output(spec_output("table", "T-99-9-9", label = "x"), file.path(area, "T-99-9-9.yml"))
   r3 <- suppressMessages(tfl_ai_collect_answers(d))
   expect_identical(r3$stray, "ai/spec/outputs/T-99-9-9.yml")
 })
@@ -217,7 +220,8 @@ test_that("a draft YAML cannot read: the status names the line, and a quote insi
   writeLines(c("id: T-14-3-2", "kind: table", "ai:", "  confirm:", "    - {item: [b, text: x]"),
              file.path(area, "T-14-3-2.yml"))
   # a good file
-  writeLines(c("id: T-14-3-3", "kind: table", "label: Lab"), file.path(area, "T-14-3-3.yml"))
+  writeLines(c("id: T-14-3-3", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: Lab"),
+             file.path(area, "T-14-3-3.yml"))
   r <- tflspec:::.ai_draft_blocks(d)
   m1 <- r$bad[["T-14-3-1"]]
   expect_match(m1, "^the YAML cannot be read: ")

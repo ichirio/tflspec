@@ -17,6 +17,7 @@ ll_study <- function(defaults = NULL, levels = NULL) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "LL-1"))
+  copy_init_series(d)
   if (!is.null(levels)) {
     st <- yaml::read_yaml(file.path(d, "study.yml"))
     st$settings$adam_levels <- levels
@@ -46,9 +47,8 @@ ll_adam_meta <- function(v) {
 
 # a table of ALT's records, its visits across
 ll_report <- function(d, id, codelists = NULL) {
-  writeLines(c(paste("id:", id), "kind: table", "label: ALT by visit",
-               "common: {population: SAF}", "extends: [defaults]",
-               "data:", "  source: dataset", "  dataset: ADLB", "  population: SAF",
+  writeLines(c(paste("id:", id), "kind: table", "template: {name: tflspec_v1/standard_table}", "label: ALT by visit",
+               "common: {population: SAF}", "data:", "  source: dataset", "  dataset: ADLB", "  population: SAF",
                "  where: !r 'PARAMCD == \"ALT\"'",
                if (length(codelists)) c("codelists:", paste0("  ", codelists)),
                "content:",

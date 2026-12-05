@@ -15,14 +15,14 @@ fc_template <- function(t, adam = tfl_example_adam()) {
 }
 
 fc_output <- function(x, id = "F-1") {
-  o <- tfl_output(id, "figure", data = x$data, content = x$content)
+  o <- spec_output("figure", id, data = x$data, content = x$content)
   f <- tempfile(fileext = ".yml")
   tfl_write_output(o, f)
   tfl_read_output(f)
 }
 
 test_that("a figure's plots, its R items and tfl_image read and write as they are", {
-  o <- tfl_output("F-1", "figure", content = list(
+  o <- spec_output("figure", "F-1", content = list(
     tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")),
                         tfl_item("add_censor_mark", list(shape = 4)),
                         tfl_item(".r", list(code = tfl_r("annotate(\"text\", x = 1, y = 1, label = \"A\")"))))),
@@ -203,13 +203,13 @@ test_that("tfl_image: the figure drawn at its size on the page and its dpi, save
   n <- length(x$content)
   x$content[[n]] <- tfl_item("tfl_image", list(width_in = "fit", height_in = 4, dpi = 150,
                                                file = "{output_id}.png"))
-  o <- tfl_output("F-1", "figure", data = x$data, content = x$content,
+  o <- spec_output("figure", "F-1", data = x$data, content = x$content,
                   page = list(rtf_page = list(orientation = "landscape"),
                               titles = list(`1` = list(center = "Figure 1"))))
   st <- structure(list(study = list(study_id = "F-1", tokens = list(COMPANY = "Acme", STATUS = "DRAFT")),
                        data = list(),
                        defaults = list(content = list(), page = list()), codelists = list(),
-                       patterns = list(), toc = list(), dir = tempdir()), class = "tfl_study_spec")
+                       patterns = list(), toc = list(), dir = series_tempdir()), class = "tfl_study_spec")
   code <- paste(tfl_report_code(o, study = st, content = "content"), collapse = "\n")
   # the body of a landscape letter page (11 - 2 x 0.75), at 4 in and 150 dpi
   expect_match(code, "rtfplot(content, render_width = 9.5, render_height = 4, render_dpi = 150)",
@@ -219,7 +219,7 @@ test_that("tfl_image: the figure drawn at its size on the page and its dpi, save
                    'ggsave("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
   # no file: nothing saved; no tfl_image: drawn at the figure's own size, 300 dpi
   x$content[[n]] <- tfl_item("tfl_image", list(dpi = 300))
-  o2 <- tfl_output("F-1", "figure", data = x$data, content = x$content)
+  o2 <- spec_output("figure", "F-1", data = x$data, content = x$content)
   expect_false(any(grepl("ggsave", tfl_content_code(o2))))
   expect_match(paste(tfl_report_code(o2, study = st, content = "content"), collapse = "\n"),
                "render_width = 6.5, render_height = 4.5, render_dpi = 300", fixed = TRUE)
@@ -255,7 +255,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_identical(.fig_deparse(.fig_item_lang(it)), "theme(axis.title.y = ggtext::element_markdown(size = 9))")
   expect_identical(.fig_deparse(.fig_item_lang(tfl_item("new_scale_colour", list()))),
                    "ggnewscale::new_scale_colour()")
-  o <- tfl_output("F-1", "figure", data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
+  o <- spec_output("figure", "F-1", data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
                   content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "WEIGHTBL", label = "USUBJID"))),
                                  tfl_item("geom_point", list()),
                                  tfl_item("geom_text_repel", list(size = 2, max.overlaps = 5)),
@@ -302,7 +302,7 @@ test_that("a figure type of its own converts to its R, the same figure; a compos
     expect_s3_class(x$content, "tfl_r")
     # the report's content saves nothing and prints nothing
     expect_false(grepl("ggsave|fig_path", x$content), info = t)
-    o <- tfl_output("F-1", "figure", data = x$data, content = x$content)
+    o <- spec_output("figure", "F-1", data = x$data, content = x$content)
     set.seed(1)
     new <- suppressWarnings(suppressMessages(tfl_content_run(o, data)))
     expect_equal(built(new), built(run_old(d)), ignore_attr = TRUE, info = t)
@@ -343,7 +343,7 @@ test_that("a figure of items is its report program's part: the study's helpers a
   # (its program runs after the study's setup, which has tte_time(),
   # fmt_num() and days_per_*: no head, .fig_script_head() is a script of
   # its own's)
-  o <- tfl_output("F-1", "figure",
+  o <- spec_output("figure", "F-1",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "time_unit", variable = "AVAL", unit = "months"),
                                            list(step = "time_unit", variable = "ADY", unit = "weeks"))),

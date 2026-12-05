@@ -355,8 +355,9 @@ test_that("a report file's own card with `when:`: read, resolved, written back, 
   expect_error(tfl_item("plan_empty", when = 3), "`when` is one text")
   expect_error(tfl_item("plan_empty", when = c("a", "b")), "`when` is one text")
   expect_null(tfl_item("plan_empty")$when)
-  # a report without a template: stops, naming the card
-  writeLines(c("id: X-2", "kind: table", "content:", "  - plan_empty: {text: x}",
+  # a code SPEC report (its template its kind's style): stops, naming the card
+  writeLines(c("id: X-2", "kind: table", "template: {name: tflspec_v1/standard_table}",
+               "content:", "  - plan_empty: {text: x}",
                "    when: {mode: b}"), f)
   expect_error(tfl_read_output(f),
                "X-2: card 1 \\(plan_empty\\): `when:` is for a template report's own cards \\(it reads the template's params\\)\\.")

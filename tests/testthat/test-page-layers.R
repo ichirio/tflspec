@@ -98,8 +98,8 @@ pl_report <- function(page = NULL) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-               "    continuous: [AGE]", "    categorical: [SEX]", page), f)
+               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]", page), f)
   tflspec:::.series_read_yaml(f)
 }
 
@@ -129,8 +129,8 @@ test_that("tfl_page_origins() says which layer gave each resolved field", {
   s <- tfl_read_study_spec(st)
   rf <- file.path(root, "T-PL-1.yml")
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-               "    continuous: [AGE]", "    categorical: [SEX]",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]",
                "page:", "  rtf_page: {margin_left_in: 0.5}",
                "  footnotes:", "    2: {right: Fictional right}"), rf)
   o <- tfl_read_output(rf)

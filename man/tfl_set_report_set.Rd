@@ -51,7 +51,7 @@ taken away (the set is then written once).  A second call with the same
 set changes nothing.
 }
 \examples{
-o <- tfl_output("T-1", "table", ard = list(
+o <- tfl_output("T-1", "table", template = NULL, ard = list(
   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"))))
 o <- tfl_set_report_set(o, "FAS")
 o$ard$analysis_data[[1]]$population

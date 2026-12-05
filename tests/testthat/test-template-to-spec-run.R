@@ -3,8 +3,9 @@
 # is in it) by a child R that has tflspec loaded but not attached: the two
 # RTFs are the same.  The templates are the catalog's (.tpl_examples: a
 # template added without an example fails test-template-company.R), so a
-# new template is held to this too.  (The study, the report and the child
-# Rs: helper-template-run.R.)
+# new template is held to this too, and two series templates (a table on
+# standard_table, a listing on small_listing).  (The study, the report and
+# the child Rs: helper-template-run.R.)
 
 test_that("every template: its RTF as a template report = as the code SPEC tfl_template_to_spec() writes", {
   skip_on_cran()
@@ -13,10 +14,22 @@ test_that("every template: its RTF as a template report = as the code SPEC tfl_t
   skip_if_not_installed("cards")
   tsr_skip_without_child()
   d <- tsr_study(withr::local_tempdir())
-  names_ <- setdiff(names(tflspec:::.tpl_examples), tsr_without)
-  ids <- vapply(names_, function(nm) tsr_output(nm)$id, "")
+  cat_names <- setdiff(names(tflspec:::.tpl_examples), tsr_without)
+  reports <- lapply(stats::setNames(cat_names, cat_names), tsr_output)
+  # (series templates: the style each folds on is the one its chain has)
+  reports[["tflspec_v1/tflspec_summary"]] <- tfl_output(
+    "X-ser-summary", "table", label = "series summary", template = list(
+      name = "tflspec_v1/tflspec_summary",
+      args = list(population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX")))
+  reports[["tflspec_v1/tflspec_listing"]] <- tfl_output(
+    "X-ser-listing", "listing", label = "series listing", template = list(
+      name = "tflspec_v1/tflspec_listing",
+      args = list(population = "SAF", from = "ADAE", columns = list(
+        list(vars = "USUBJID", label = "Subject"), list(vars = "AEDECOD", label = "Term")))))
+  names_ <- names(reports)
+  ids <- vapply(reports, function(o) o$id, "")
   for (nm in names_) {
-    tfl_write_output(tsr_output(nm), file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
+    tfl_write_output(reports[[nm]], file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
   }
   # the child: each report built as it is (A), then written as its code SPEC
   # and built again (B); a build's error is recorded, never stops the loop
@@ -64,12 +77,22 @@ test_that("every template: its RTF as a template report = as the code SPEC tfl_t
                      rtf(file.path(d, paste0(r$id[i], "-A.rtf"))), info = nm)
   }
   expect_setequal(r$id, unname(ids))
-  # B says what A extends and its style, always (canon: B = A, `extends` and
-  # `style:` explicit): demog's [defaults], stf_t02_demog's fixed {content: none}
-  for (nm in intersect(c("demog", "stf_t02_demog"), names_)) {
+  # B names the style A folds on and writes what differs from it (canon
+  # 11-10 :394, 12-01 :530 (3)): demog's style its kind's standard_table;
+  # stf_t02_demog's own fixed set is no style of the series, so it names
+  # standard_table and takes its header and footer away; a series
+  # template's the style its chain has
+  want <- c(demog = "tflspec_v1/standard_table", stf_t02_demog = "tflspec_v1/standard_table",
+            `tflspec_v1/tflspec_summary` = "tflspec_v1/standard_table",
+            `tflspec_v1/tflspec_listing` = "tflspec_v1/small_listing")
+  for (nm in intersect(names(want), names_)) {
     f <- Filter(file.exists, file.path(got$sds, "spec", "outputs", paste0(ids[[nm]], ".yml")))
-    y <- yaml::read_yaml(f[1L])
-    expect_identical(y$extends, if (nm == "demog") "defaults" else list(content = "none"), info = nm)
-    expect_identical(y$style, if (nm == "demog") "standard" else "stf_t02", info = nm)
+    b <- tfl_read_output(f[1L])
+    expect_identical(b$template$name, want[[nm]], info = nm)
+    expect_null(b$template$args, info = nm)
+    if (nm == "stf_t02_demog") {
+      expect_true(inherits(b$page$header, "tfl_unset"), info = nm)
+      expect_true(inherits(b$page$footer, "tfl_unset"), info = nm)
+    }
   }
 })

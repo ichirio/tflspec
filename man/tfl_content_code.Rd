@@ -70,10 +70,11 @@ Writes the program a report's \verb{content:} stands for -- for a table, the
 \code{table_plan()} pipeline: one line an item, in the items' order, with
 their arguments as R takes them (\code{!r} as code, \verb{\{fn:, args:\}} as the call
 it names, maps and sequences as the vectors and lists each argument
-takes; \code{\link[=tfl_schema]{tfl_schema()}}).  An item the report takes from the study's
-defaults or a pattern says so in a comment above it.  The output is the
-report after its \code{extends} are applied (\code{tfl_resolve_output()}), so no
-\code{!unset} is left.
+takes; \code{\link[=tfl_schema]{tfl_schema()}}).  An item the report takes from the study's copy
+of its series (the \verb{standard_<kind>.yml} cards) or from another
+definition on its template's chain says so in a comment above it.  The
+output is the report folded on its template's chain
+(\code{tfl_resolve_output()}), so no \code{!unset} is left.
 }
 \details{
 A table's \code{plan_levels()} that says what its ARD already says is left
@@ -92,7 +93,7 @@ content is its layers, as the figure designer has them
 in \code{content}, not saved.
 }
 \examples{
-out <- tfl_output("T-1", "table", content = list(
+out <- tfl_output("T-1", "table", template = NULL, content = list(
   tfl_item("table_plan", list(cols = "TRTA", rows = list(group = "variable"))),
   tfl_item("plan_cells", list(categorical = "{n} ({p:.1f\%})")),
   tfl_item("plan_sort", list(keys = c("-n")), from = "defaults")))

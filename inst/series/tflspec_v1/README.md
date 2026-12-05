@@ -9,7 +9,7 @@ A series is one folder of template SPECs, the version in its name
 `!series <key>` in a template reads `values: <key>` of the `series.yml` read.
 
 A study does not read this folder. tflplanner's `tflplanner::tfl_copy_templates()`
-copies `series.yml` and the templates its reports use, whole, into
+copies the whole series (`series.yml` and every template) into
 `<study>/spec/series/tflspec_v1/`, and the study reads only its copy. The study
 changes a template by editing its copy, and a value in its copy's `values:`
 (`tflplanner::tfl_series_values_set()`). When this folder changes (a new tflspec),

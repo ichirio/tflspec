@@ -17,7 +17,7 @@ test_that("edited rows update their items by key; new rows add; the rest is unto
     openxlsx::removeWorksheet(wb, sheet); openxlsx::addWorksheet(wb, sheet)
     openxlsx::writeData(wb, sheet, x, keepNA = FALSE)
   }
-  ed("tokens", function(x) { x$value[x$name == "COMPANY"] <- "Acme Pharma"; x })
+  ed("tokens", function(x) { x$value[x$name == "OUTPUT_POPULATION"] <- "Edited population"; x })
   ed("titles", function(x) { x$center[x$line == "2"] <- "Demographics (edited)"; x })
   ed("analyses", function(x) { x$variables[x$id == "CAT"] <- "AGEGR1 | SEX"; x })
   ed("footnotes", function(x) rbind(x, data.frame(output_id = "T-14-1-1", line = "2", left = "New note.", stringsAsFactors = FALSE)))
@@ -25,16 +25,16 @@ test_that("edited rows update their items by key; new rows add; the rest is unto
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 
   r <- tfl_import_spec_xlsx(d, f)
-  expect_true(any(r$changes$sheet == "tokens" & r$changes$to == "Acme Pharma"))
+  expect_true(any(r$changes$sheet == "tokens" & r$changes$to == "Edited population"))
   expect_true(any(r$changes$sheet == "titles" & r$changes$key == "T-14-1-1 / 2"))
   expect_true(any(r$changes$sheet == "analyses" & r$changes$column == "variables"))
   expect_true(any(grepl("^footnotes: T-14-1-1 / 2", r$added)))
   expect_true(any(r$changes$sheet == "codelists" & r$changes$to == "Ctrl"))
-  # the files: the defaults' token, the report's title, analyses, footnote, code list
+  # the files: the report's token, title, analyses, footnote, code list
   s <- tfl_read_study_spec(d)
-  expect_identical(s$study$tokens$COMPANY, "Acme Pharma")
   expect_identical(s$study$tokens$STATUS, "DRAFT")   # untouched
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  expect_identical(o$tokens$OUTPUT_POPULATION, "Edited population")
   expect_identical(o$page$titles[["2"]]$center, "Demographics (edited)")
   expect_identical(o$page$footnotes[["2"]]$left, "New note.")
   expect_identical(o$ard$analyses[[3L]]$variables, c("AGEGR1", "SEX"))
@@ -59,9 +59,9 @@ xi_edit <- function(f, sheet, fun) {
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 }
 
-test_that("the default page rows of a study with page: defaults: import unchanged; a change to them stops", {
+test_that("the sample study's workbook imports unchanged; a row with no report on a page sheet stops", {
   skip_if_not_installed("openxlsx")
-  # (the sample study: its header in `page: defaults:`, a blank line '3': [])
+  # (the sample study: its page, its copied series' standard)
   src <- test_path("fixtures", "programs-family", "study", "sample")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
@@ -71,37 +71,38 @@ test_that("the default page rows of a study with page: defaults: import unchange
   r <- tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_identical(readLines(file.path(d, "spec", "defaults.yml")), before)
-  # (a default header row edited: the rows are the default set with the
-  # study's page over it, two parts they do not tell apart)
-  xi_edit(f, "header", function(x) {
-    x$left[is.na(x$output_id) & x$line == "1"] <- "Edited Pharma"
-    x
-  })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "change them in spec/defaults.yml", fixed = TRUE)
+  # (a header row with no output_id: the study's page is its copied series'
+  # `standard`, edited there, not in the workbook)
+  wb <- openxlsx::loadWorkbook(f)
+  openxlsx::addWorksheet(wb, "header")
+  openxlsx::writeData(wb, "header", data.frame(output_id = NA_character_, line = "1",
+                                               left = "Edited Pharma"), keepNA = FALSE)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
+               "a series edit: change spec/series/<series>/templates/standard*.yml", fixed = TRUE)
 })
 
-test_that("the default page rows of a series' default set import unchanged; a change stops, naming the series", {
+test_that("a spec folder's series is not written by an import; a row with no report stops, naming the series edit", {
   skip_if_not_installed("openxlsx")
+  # (a spec folder: its series under series/, its page that series' standard)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  writeLines(c(readLines(file.path(d, "defaults.yml")), "styles:", "  small_table: {}"),
-             file.path(d, "defaults.yml"))
-  y <- yaml::read_yaml(file.path(d, "study.yml"))
-  y$settings$style <- "small_table"
-  yaml::write_yaml(y, file.path(d, "study.yml"))
-  s <- tfl_read_study_spec(d)
-  expect_null(s$styles$small_table$page)
+  std <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  before <- readLines(std)
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
   r <- tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
-  xi_edit(f, "header", function(x) {
-    x$left[is.na(x$output_id) & x$line == "1"] <- "Edited"
+  expect_identical(readLines(std), before)
+  xi_edit(f, "titles", function(x) {
+    x[nrow(x) + 1L, ] <- NA
+    x$line[nrow(x)] <- "9"
+    x$center[nrow(x)] <- "Edited"
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
-  expect_match(e, "small_table is not a page set of defaults.yml's styles: (a style of the study's series)", fixed = TRUE)
-  expect_false(grepl("built-in", e, fixed = TRUE))
+  expect_match(e, "a series edit: change spec/series/<series>/templates/standard*.yml", fixed = TRUE)
+  expect_identical(readLines(std), before)
 })
 
