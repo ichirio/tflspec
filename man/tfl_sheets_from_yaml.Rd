@@ -51,10 +51,13 @@ rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps 
 \description{
 \code{tfl_sheets_from_yaml()} reads a study's YAML spec and gives the sheets
 the workbooks held: for the app's grids and for the generators that
-still read sheets.  The study's defaults are the rows with a blank
-\code{output_id} (its copied series' \code{standard} page and \code{standard_table}
-cards), a report's its own rows (the files as written, not layered --
-the sheets' readers layer them as they always did).  \code{tfl_sheets_from_spec()} does the same from a spec
+still read sheets.  The sheets hold reports only: a report's rows are its
+own (the files as written, not layered -- the sheets' readers layer them
+as they always did), and the study's look (its copied series' \code{standard}
+page and \code{standard_table} cards) is no row with a blank \code{output_id}: a
+look is edited per series, in that series' copy.  (The study's own tokens,
+\code{study.yml}'s \verb{tokens:}, are the \code{tokens} sheet's rows with a blank
+\code{output_id}.)  \code{tfl_sheets_from_spec()} does the same from a spec
 already read (or changed in memory, not written yet):
 \code{tfl_sheets_from_yaml(dir)} is
 \code{tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))}.

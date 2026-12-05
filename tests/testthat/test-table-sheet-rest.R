@@ -40,7 +40,7 @@ trc_study <- function(content, env = parent.frame()) {
              file.path(d, "spec", "data.yml"))
   # (the defaults normalize the ARD: the copied series' standard_table cards)
   copy_series_templates(d, series = "tflspec_v1")
-  tflspec:::.conv_style_put(d, "tflspec_v1", "standard_table", "content",
+  series_style_put(d, "tflspec_v1", "standard_table", "content",
                             tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
   o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
                   data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_table"))
@@ -51,19 +51,21 @@ trc_study <- function(content, env = parent.frame()) {
 trc_trip <- function(d, sh = tfl_sheets_from_yaml(d), env = parent.frame()) {
   to <- withr::local_tempdir(.local_envir = env)
   copy_series_templates(to, series = "tflspec_v1")
+  # (a convert writes no series copy: the study keeps the copy it had)
+  if (!is.null(d)) copy_series_from(d, to)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
 
 # the table sheets through a workbook and back to YAML
-trc_book <- function(sh, env = parent.frame()) {
+trc_book <- function(sh, env = parent.frame(), d = NULL) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
   tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
   wb <- unclass(tfl_read_table_spec(f))
   sh2 <- sh
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]
-  trc_trip(NULL, sh2, env)
+  trc_trip(d, sh2, env)
 }
 
 trc_pages <- function(d, ard) {
@@ -105,7 +107,7 @@ trc_rest <- function(sh) {
 
 trc_route <- function(d, route, env = parent.frame()) {
   sh <- tfl_sheets_from_yaml(d)
-  if (identical(route, "memory")) trc_trip(d, sh, env) else trc_book(sh, env)
+  if (identical(route, "memory")) trc_trip(d, sh, env) else trc_book(sh, env, d)
 }
 
 # every case: the items, the cells expected, the rest expected

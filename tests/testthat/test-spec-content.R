@@ -38,7 +38,10 @@ test_that("tfl_content_code(): a resolved spec file's table, its inherited items
   code <- tfl_content_code(out, pipe = "|>")
   # (BIGN's lines first: its rows out of the table's data, its n for the header)
   expect_match(code[1L], "^# BIGN", perl = TRUE)
-  expect_true(any(grepl("^plan <- table_plan\\(data, cols = \"TRT01A\"", code, perl = TRUE)))
+  # (a table's making card first, canon 12-01: the ARD normalized, then the plan)
+  expect_true(any(grepl("^plan <- ard [|]>$", code, perl = TRUE)))
+  expect_true(any(grepl("^  normalize_ard[(][)] [|]>$", code, perl = TRUE)))
+  expect_true(any(grepl("^  table_plan[(]cols = \"TRT01A\"", code, perl = TRUE)))
   expect_true(any(grepl("# (study default)", code, fixed = TRUE)))
   expect_true(any(grepl("plan_cell_style(where = ~ p > 0.5, bold = TRUE)", code, fixed = TRUE)))
   expect_true(any(grepl("border_header = rtf_border(top = TRUE, bottom = TRUE)", code, fixed = TRUE)))
@@ -586,23 +589,24 @@ test_that("a stub heading goes in the layout sheet's stub_heading and comes back
   d <- withr::local_tempdir()
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  # (the study's default cards: its copy of the series, canon 12-01 :515)
-  f <- file.path(d, "series", "tflspec_v1", "templates", "standard_table.yml")
-  y <- sub("plan_stub: {name: row_label, before: true}",
-           "plan_stub: {name: row_label, heading: \"\", before: true}", readLines(f), fixed = TRUE)
-  writeLines(y, f)
+  # (the report's own stub: the sheets hold reports only, so not the series')
+  o <- tfl_read_outputs(d)[[1L]]
+  stub <- tfl_item("plan_stub", list(name = "row_label", heading = "", before = TRUE))
+  stub$id <- "stub"
+  o$content <- c(Filter(function(it) !identical(it$fn, "plan_stub"), o$content), list(stub))
+  tfl_write_output(o, file.path(d, "outputs", paste0(o$id, ".yml")))
   out <- series_tempdir()
   sh <- tfl_sheets_from_yaml(d)
   # the layout sheet's column, quoted (an empty heading), not the item whole
   lay <- sh$table$layout
-  expect_identical(lay$stub_heading[lay$stub_name %in% "row_label"], "\"\"")
+  expect_identical(lay$stub_heading[lay$stub_name %in% "row_label" & lay$output_id %in% o$id], "\"\"")
   expect_false(any(grepl("plan_stub", unlist(sh$table$tables$content_more), fixed = TRUE)))
   suppressMessages(tfl_yaml_from_sheets(sh, out))
-  sf <- file.path(tflspec:::.study_series_root(out), "tflspec_v1", "templates", "standard_table.yml")
-  st <- Filter(function(it) "plan_stub" %in% names(it), yaml::read_yaml(sf)$content)
+  back <- tfl_read_outputs(out)[[o$id]]
+  st <- Filter(function(it) identical(it$fn, "plan_stub"), back$content)
   expect_length(st, 1L)
-  expect_identical(st[[1L]]$plan_stub$heading, "")
-  expect_identical(st[[1L]]$plan_stub$name, "row_label")
+  expect_identical(st[[1L]]$args$heading, "")
+  expect_identical(st[[1L]]$args$name, "row_label")
 })
 
 test_that("a guard's numbers reach the cells sheet as written, not as 5e-04", {

@@ -9,10 +9,13 @@
 #'
 #' `tfl_sheets_from_yaml()` reads a study's YAML spec and gives the sheets
 #' the workbooks held: for the app's grids and for the generators that
-#' still read sheets.  The study's defaults are the rows with a blank
-#' `output_id` (its copied series' `standard` page and `standard_table`
-#' cards), a report's its own rows (the files as written, not layered --
-#' the sheets' readers layer them as they always did).  `tfl_sheets_from_spec()` does the same from a spec
+#' still read sheets.  The sheets hold reports only: a report's rows are its
+#' own (the files as written, not layered -- the sheets' readers layer them
+#' as they always did), and the study's look (its copied series' `standard`
+#' page and `standard_table` cards) is no row with a blank `output_id`: a
+#' look is edited per series, in that series' copy.  (The study's own tokens,
+#' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
+#' `output_id`.)  `tfl_sheets_from_spec()` does the same from a spec
 #' already read (or changed in memory, not written yet):
 #' `tfl_sheets_from_yaml(dir)` is
 #' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
@@ -182,13 +185,9 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   norm_rows <- list()
   more_rows <- list()
-  # (the study's default cards: its copied series' standard_table, P4,
-  # which tfl_yaml_from_sheets() writes back, P10; a study of several
-  # series has no one standard_table -- none, as a study with no defaults had)
-  ser <- tryCatch(.report_fold_series(s), error = function(e) NULL)
-  if (!is.null(ser)) {
-    table_rows(.series_style_below(s, paste0(ser, "/standard_table"), "table")$content, NA_character_)
-  }
+  # (the sheets hold reports only: the study's default cards, its copied
+  # series' standard_table, are a series edit, made in that series' copy, not
+  # rows with no output_id; #1078)
 
   # -- the page parts ----------------------------------------------------------
   # the highest line number of a band among the reports' own (body) lines:
@@ -283,12 +282,12 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     for (k in setdiff(names(page), .page_known)) note(id, paste0("page.", k), "no sheet for it")
   }
   # the study's default page (.study_default_page(): its copied series'
-  # `standard` style) with its tokens are the default rows; a study has no
-  # sets of its own, so no `@name` rows (a study's extra style is a
-  # definition of its copied series, P10)
+  # `standard` style) is not written as rows (the sheets hold reports only,
+  # #1078): it numbers the lines a report's rows are written against
   dpage <- .study_default_page(s)
-  dpage$tokens <- .study_tokens(s, fields = FALSE)
-  page_rows(dpage, NA_character_)
+  # (the study's own tokens are rows with a blank output_id, study.yml's `tokens:`)
+  dtk <- .study_tokens(s, fields = FALSE)
+  for (nm in names(dtk)) add("tokens", list(output_id = NA_character_, name = nm, value = cell(dtk[[nm]])))
   base <- list(lines = stats::setNames(lapply(.page_bands, function(b) band_lines(dpage, b)), .page_bands),
                pr = .page_columns(dpage))
 

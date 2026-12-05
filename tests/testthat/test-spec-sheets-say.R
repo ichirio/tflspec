@@ -324,12 +324,14 @@ test_that("an edit to a line's text keeps the line's height", {
   y <- yaml::read_yaml(file.path(d, "spec", "outputs", "T-2.yml"), handlers = .yaml_handlers())
   expect_identical(y$page$titles[["1"]]$center, "Own (edited)")
   expect_identical(y$page$titles[["1"]]$row_height_twips, 500L)
-  # (a default row is the study's page, its series' standard: changed there, not here)
-  h <- openxlsx::read.xlsx(wb, "header")
-  h$left[is.na(h$output_id) & h$line == "1"] <- "A (edited)"
-  openxlsx::writeData(wb, "header", h)
+  # (a row with no report is the series' look, changed in its copy: an old form)
+  h <- openxlsx::read.xlsx(wb, "titles")
+  h[nrow(h) + 1L, ] <- NA
+  h$line[nrow(h)] <- "9"
+  h$center[nrow(h)] <- "A (edited)"
+  openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "change it there, not in the workbook", fixed = TRUE)
+  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "a series edit", class = "tflspec_old_form")
 })
 
 test_that("an edit to the records or objects sheet is said, per sheet, and not taken in", {

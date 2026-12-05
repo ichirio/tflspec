@@ -19,9 +19,9 @@ study's one series.}
 }
 \value{
 A list: \code{value} (\code{NULL} when the study has none), \code{key} (the
-key read, \code{NA} none) and \code{from} (the layer it came from: \code{"defaults"},
-\code{"pattern:<name>"}, \code{"style:<name>"}, \code{"settings"}, \code{"figure_style"};
-\code{NA} none).
+key read, \code{NA} none) and \code{from} (the layer it came from: \code{"defaults"}
+for the series' \verb{standard_<kind>} cards, \code{"style:<name>"} for another
+definition on the chain, \code{"settings"}, \code{"figure_style"}; \code{NA} none).
 }
 \description{
 A study standard's value, as a template's reference to it reads it

@@ -275,7 +275,7 @@
 #' @return The set's id (`"SAF"`), `NA` for none.
 #' @seealso [tfl_set_report_set()] to write it.
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
 #'   analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
 #'                        variables = "TRT01A"))))
@@ -329,7 +329,7 @@ tfl_report_set <- function(output, study = NULL) {
 #' @return The report, its set written.
 #' @seealso [tfl_report_set()]
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"))))
 #' o <- tfl_set_report_set(o, "FAS")
 #' o$ard$analysis_data[[1]]$population

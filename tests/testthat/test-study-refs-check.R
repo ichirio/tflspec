@@ -343,9 +343,10 @@ test_that("the xlsx import says when the study cannot be read, not skip the chec
   openxlsx::writeData(wb, "codelists", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   cat("  RACE: {WHITE: White}\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  # (the import reads the study for its default page rows, the study's copy
-  # of the series: a study that cannot be read stops it, saying why)
-  expect_error(tfl_import_spec_xlsx(d, f), "RACE: a map of codes to labels", fixed = TRUE)
+  # (a study that cannot be read: the check of the references is not made, and
+  # the import says why)
+  expect_message(suppressWarnings(tfl_import_spec_xlsx(d, f)),
+                 "not checked: the study cannot be read", fixed = TRUE)
 })
 
 test_that("every study code-list block shipped in tflspec and its test fixtures reads with no problem (S5)", {

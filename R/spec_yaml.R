@@ -58,6 +58,8 @@
 #'   key stops.  The old `population` argument stops: write
 #'   `common = list(population = )`.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
+#' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
+#'   the report's own tokens, written as its top-level `tokens:`.
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a

@@ -30,7 +30,7 @@ tsr_study <- function(content, env = parent.frame()) {
              file.path(d, "spec", "data.yml"))
   # (the defaults normalize the ARD: the copied series' standard_table cards)
   copy_series_templates(d, series = "tflspec_v1")
-  tflspec:::.conv_style_put(d, "tflspec_v1", "standard_table", "content",
+  series_style_put(d, "tflspec_v1", "standard_table", "content",
                             tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
   o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
                   data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_table"))
