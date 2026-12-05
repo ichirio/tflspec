@@ -925,6 +925,11 @@ tfl_read_output <- function(path) {
   if (is.list(el) && length(el) == 1L && !is.null(names(el)) && nzchar(names(el))) {
     args <- el[[1L]]
     if (is.null(args)) args <- list()
+    # a figure's last item by its old name stops (canon 11-29: `rtfplot`, by
+    # rtfplot()'s names; R/spec_old_forms.R)
+    if (identical(.schema_fn_name(names(el)), "tfl_image")) {
+      .fig_tfl_image_stop(.spec_read_file(), args)
+    }
     # a figure's named plot: `- km: [items]`, a sequence of items
     if (is.list(args) && length(args) && is.null(names(args)) &&
         all(vapply(args, function(a) is.list(a) || inherits(a, "tfl_r"), NA))) {
