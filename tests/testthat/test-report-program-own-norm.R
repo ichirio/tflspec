@@ -16,7 +16,8 @@ test_that("a table normalized in its data part writes its definition's plan from
   at <- grep("^plan <- table_plan\\(data", code)
   expect_length(at, 1L)
   plan <- code[at:length(code)]
-  plan <- plan[seq_len(match(TRUE, !nzchar(trimws(plan))) - 1L)]
+  # (to its first blank line, or the program's end)
+  plan <- plan[seq_len(match(TRUE, !nzchar(trimws(plan)), nomatch = length(plan) + 1L) - 1L)]
   # the series copy's look cards, as the report's own resolve gives them
   for (fn in c("plan_cells", "plan_col_header", "plan_stub", "plan_blanks", "plan_style")) {
     expect_true(any(grepl(fn, plan, fixed = TRUE)), info = fn)
