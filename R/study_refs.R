@@ -108,7 +108,7 @@
 # as plan_labels() takes them.  A reference for a column none of the
 # template's analyses reads (`cols`) is left out.
 .tr_labels_join <- function(content, cols) {
-  is_lab <- vapply(content, function(it) is.list(it) && identical(names(it), "plan_labels"), NA)
+  is_lab <- vapply(content, function(it) identical(.tr_card_fn(it), "plan_labels"), NA)
   if (!any(is_lab)) return(content)
   at <- which(is_lab)
   joined <- list()
@@ -124,7 +124,7 @@
     }
   }
   first <- at[1L]
-  content[[first]] <- list(plan_labels = joined)
+  content[[first]] <- c(list(plan_labels = joined), content[[first]][names(content[[first]]) %in% .card_reserved])
   drop <- at[-1L]
   if (!length(joined)) drop <- c(first, drop)
   if (length(drop)) content <- content[-drop]
