@@ -298,7 +298,7 @@ tfl_report_set <- function(output, study = NULL) {
 #'     none and its subjects rows carry the set (then those rows, 3);
 #'   \item a template report: its template's set parameter (the one that
 #'     fills the template's subjects row, found from the template, not by a
-#'     name), where `template:` gives it (`args:`, a part, a step section
+#'     name), where `template:` gives it (directly under it, a part, a step section
 #'     such as `data:`), else where a new argument goes -- never a second
 #'     copy; a template with none: a report data row of the template's
 #'     subjects row's id, over the template's (`study` needed);
@@ -358,7 +358,7 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   if (!is.null(ts) && !.tpl_makes_no_rows(ts$name, study$dir)) {
     sp <- .tpl_set_param(ts$name, study$dir)
     if (!is.na(sp)) {
-      # (where `template:` gives it -- `args:`, a part, a step section --,
+      # (where `template:` gives it -- directly under it, a part, a step section --,
       # else where a new argument goes: written once, .tpl_arg_put())
       o$template <- .tpl_arg_put(o$template, sp, val, study$dir)
       # (a report row over the template's subjects row names no set of its

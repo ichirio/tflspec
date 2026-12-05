@@ -92,7 +92,7 @@
                    paste(c(seen, nm), collapse = " -> ")), call. = FALSE)
     }
     y <- .tpl_def_read(f, handlers)
-    .tpl_def_check(y, nm, f)
+    .tpl_def_check(y, nm, f, study_dir, template)
     seen <- c(seen, nm)
     defs <- c(list(y), defs)
     files <- c(f, files)
@@ -101,8 +101,11 @@
     f <- file.path(dir, paste0(p, ".yml"))
     if (!file.exists(f)) {
       stop(sprintf(paste0("template %s: %s extends %s, and there is no %s (a definition extends ",
-                          "one of its own series, in the same folder)."),
-                   template, nm, p, f), call. = FALSE)
+                          "one of its own series, in the same folder)%s."),
+                   template, nm, p, f,
+                   if (!is.null(study_dir)) {
+                     paste0("; ", .study_series_copy_hint(study_dir, sub("/.*$", "", template)))
+                   } else ""), call. = FALSE)
     }
     nm <- p
   }
@@ -182,10 +185,29 @@
 # One definition's own form: its keys a closed list (an old key stops with
 # its new form, R/spec_old_forms.R), `name:` its file's name, `extends:` one
 # name of a definition of its series
-.tpl_def_check <- function(y, stem, file) {
-  .spec_keys_raise(.spec_keys_find(y, "template", file))
+.tpl_def_check <- function(y, stem, file, study_dir = NULL, template = NULL) {
+  if (!is.null(study_dir) && !is.null(template)) {
+    # (a study's copy made before this tflspec holds the old keys: copy again)
+    tryCatch(.spec_keys_raise(.spec_keys_find(y, "template", file)),
+             tflspec_spec_keys = function(e) {
+               if (any(!is.na(e$problems$form))) {
+                 e$message <- paste0(conditionMessage(e), "
+",
+                                     .study_series_copy_hint(study_dir, sub("/.*$", "", template), stem), ".")
+               }
+               stop(e)
+             })
+  } else {
+    .spec_keys_raise(.spec_keys_find(y, "template", file))
+  }
   nm <- y[["name"]]
   if (!is.character(nm) || length(nm) != 1L || is.na(nm) || !identical(nm, stem)) {
+    if (is.null(nm) && !is.null(study_dir) && !is.null(template)) {
+      # (a study's copy made before this tflspec has no `name:`: copy again)
+      stop(sprintf("%s: a template definition names itself (`name: %s`, its file's name), and this copy does not: %s.",
+                   file, stem, .study_series_copy_hint(study_dir, sub("/.*$", "", template), stem)),
+           call. = FALSE)
+    }
     stop(sprintf("%s: a template definition names itself: write `name: %s` (its file's name)%s.",
                  file, stem,
                  if (is.character(nm) && length(nm) == 1L) sprintf(", not `name: %s`", nm) else ""),
