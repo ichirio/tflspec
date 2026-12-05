@@ -24,7 +24,8 @@ tfl_ard_program(
 
 \item{standards}{The company's inputs: a list with any of
 \code{ard_statistics} and \code{ard_methods} (the catalogs, see
-\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}, \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}); one left out is
+\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}, \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}: a data frame, or the path
+of its part file, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}); one left out is
 tflspec's own.}
 
 \item{dir}{The study folder: the fingerprint recorded with the ARD reads
