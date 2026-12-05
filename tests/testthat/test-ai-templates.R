@@ -23,7 +23,9 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   ad <- aitpl_study(root)
   d1 <- file.path(root, "with")
   d0 <- file.path(root, "without")
+  copy_init_series(d1)
   r1 <- tfl_ai_prepare(unit = "toc", d1, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
+  copy_init_series(d0)
   r0 <- tfl_ai_prepare(unit = "toc", d0, aitpl_book(), adam = ad, quiet = TRUE, size = 3L, templates = FALSE)
   expect_true(r1$templates)
   expect_false(r0$templates)
@@ -63,11 +65,13 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   expect_match(tp, "- `km`:", fixed = TRUE)
   # the agent's instructions say it too
   da <- file.path(root, "agent")
+  copy_init_series(da)
   ra <- tfl_ai_prepare(unit = "toc", da, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
   ag <- readLines(file.path(da, "ai", "AGENTS.md"), encoding = "UTF-8")
   expect_true(any(grepl("## Templates first", ag, fixed = TRUE)))
   expect_match(ra$agent_prompt, "template where one fits", fixed = TRUE)
   db <- file.path(root, "agent0")
+  copy_init_series(db)
   rb <- tfl_ai_prepare(unit = "toc", db, aitpl_book(), adam = ad, quiet = TRUE, size = 3L, templates = FALSE)
   expect_false(any(grepl("## Templates first", readLines(file.path(db, "ai", "AGENTS.md")), fixed = TRUE)))
   expect_false(grepl("template", rb$agent_prompt, fixed = TRUE))
@@ -83,6 +87,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
   root <- withr::local_tempdir()
   ad <- aitpl_study(root)
   d <- file.path(root, "study")
+  copy_init_series(d)
   r <- tfl_ai_prepare(unit = "toc", d, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_answer(d, aitpl_answer(
     "tflspec_ai: {task: table, version: 1, outputs: [T-14-1-1]}",
@@ -91,8 +96,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "    kind: table",
     "    label: Demographic and Baseline Characteristics",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    "    template: {name: demog, args: {by: TRT01A, continuous: AGE, categorical: [AGEGR1, SEX, RACE]}}",
+"    template: {name: demog, by: TRT01A, continuous: AGE, categorical: [AGEGR1, SEX, RACE]}",
     "    page: {titles: {\"1\": {center: Table 14.1.1}}}",
     "assumptions: []"), "table")
   ai_drafts_from_answer(d, aitpl_answer(
@@ -102,8 +106,7 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "    kind: table",
     "    label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    "    template: {name: hierarchical, args: {hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == \"Y\", any_row: true, any_row_label: Any TEAE}}",
+"    template: {name: hierarchical, hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == \"Y\", any_row: true, any_row_label: Any TEAE}",
     "    content:",
     "      - plan_paginate_rows: {max_rows: 18}",
     "    page: {titles: {\"1\": {center: Table 14.3.1}}}",
@@ -115,16 +118,15 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "    kind: table",
     "    label: Laboratory values and change from baseline",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    "    template:",
+"    template:",
     "      name: param_change",
-    "      args: {data: ADLB, by: TRT01A, params: [ALT, AST], visits: [CYCLE 2 DAY 1], param_order: ~, colour: red}",
+    "      data: ADLB", "      by: TRT01A", "      params: [ALT, AST]", "      visits: [CYCLE 2 DAY 1]", "      param_order: ~", "      colour: red",
     "    page: {titles: {\"1\": {center: Table 14.3.5}}}",
     "assumptions: []"), "table")
   ai_drafts_from_answer(d, aitpl_answer(
     "tflspec_ai: {task: figure, version: 1, output_id: F-14-2-2}",
     "data: [{step: read, dataset: ADTTE}, {step: param, value: OS}]",
-    "template: {name: km, args: {by: TRT01A, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}}",
+    "template: {name: km, by: TRT01A, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}",
     "plot: {x_label: Months since randomisation, legend: bottom}",
     "layers:",
     "  - {layer: geom_hline, yintercept: 0.5, linetype: dashed}",
@@ -170,10 +172,10 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "outputs:",
     "  - id: T-14-2-1",
     "    kind: table",
+    "    template: {name: tflspec_v1/standard_table}",
     "    label: Sex by arm",
     "    common: {population: ITT}",
-    "    extends: [defaults]",
-    "    analysis:",
+"    analysis:",
     "      analyses:",
     "        - {id: SEX, method: categorical, dataset: ADSL, population: ITT, by: [TRT01A], variables: [SEX]}",
     "    content:",
@@ -201,7 +203,16 @@ test_that("answers with templates: checked, written, built (RTF, PNG); a bad arg
     "tflspec_ai: {task: table, version: 1, outputs: [T-1]}",
     "outputs:", "  - {id: T-1, kind: table, template: {name: demo}}", "assumptions: []"), "table")
   p <- tfl_ai_check(bad, tfl_ai_context("table", outputs = "T-1"))
-  expect_true(any(grepl("'demo' is not a template; the templates are", p$problem, fixed = TRUE)))
+  expect_true(any(grepl("'demo' is not a template; the templates are", p$problem, fixed = TRUE)),
+              info = paste(p$problem, collapse = " | "))
+  # a figure report in a table answer: its kind said, not its template
+  fig <- tfl_ai_parse(aitpl_answer(
+    "tflspec_ai: {task: table, version: 1, outputs: [F-1]}",
+    "outputs:", "  - {id: F-1, kind: figure, template: {name: km, by: TRT01A}}", "assumptions: []"), "table")
+  p <- tfl_ai_check(fig, tfl_ai_context("table", outputs = "F-1"))
+  expect_true(any(grepl("F-1 is figure; this task writes tables and listings", p$problem, fixed = TRUE)),
+              info = paste(p$problem, collapse = " | "))
+  expect_false(any(grepl("is not a template", p$problem, fixed = TRUE)))
 })
 
 test_that("what every request repeats is a file, written once", {
@@ -211,7 +222,9 @@ test_that("what every request repeats is a file, written once", {
   ad <- aitpl_study(root)
   d1 <- file.path(root, "with")
   d0 <- file.path(root, "without")
+  copy_init_series(d1)
   r1 <- tfl_ai_prepare(unit = "toc", d1, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
+  copy_init_series(d0)
   r0 <- tfl_ai_prepare(unit = "toc", d0, aitpl_book(), adam = ad, quiet = TRUE, size = 3L, templates = FALSE)
   for (f in c("ai/instructions-table.md", "ai/instructions-figure.md", "ai/templates.md")) {
     expect_true(f %in% r1$files, info = f)
@@ -258,6 +271,7 @@ test_that("tfl_ai_compare(): a study without templates; no answer; a repair coun
   root <- withr::local_tempdir()
   ad <- aitpl_study(root)
   d <- file.path(root, "study")
+  copy_init_series(d)
   r <- tfl_ai_prepare(unit = "toc", d, aitpl_book(), adam = ad, quiet = TRUE, size = 3L, templates = FALSE)
   cmp <- tfl_ai_compare(d, file = NULL)
   expect_false(file.exists(file.path(d, "ai", "compare.csv")))
@@ -316,11 +330,10 @@ test_that("a listing drafted from the listing template is checked as a template,
     "    label: Listing of adverse events",
     "    template:",
     "      name: listing",
-    "      args:",
-    "        data: ADAE",
-    "        columns:",
-    "          - {vars: [USUBJID], label: Subject}",
-    "          - {vars: [AEDECOD], label: Term}",
+    "      data: ADAE",
+    "      columns:",
+    "        - {vars: [USUBJID], label: Subject}",
+    "        - {vars: [AEDECOD], label: Term}",
     "    page: {titles: {\"1\": {center: Listing 16.2.1}}}",
     "assumptions: []"), "table")
   ctx <- tfl_ai_context("table", outputs = "L-1")
@@ -333,6 +346,7 @@ test_that("a listing drafted from the listing template is checked as a template,
     "outputs:",
     "  - id: L-1",
     "    kind: listing",
+    "    template: {name: tflspec_v1/standard_listing}",
     "    label: Listing of adverse events",
     "    data: {source: dataset, dataset: ADAE}",
     "    content:",
@@ -350,6 +364,7 @@ test_that("a listing drafted from the listing template is built (RTF)", {
   root <- withr::local_tempdir()
   ad <- aitpl_study(root)
   d <- file.path(root, "study")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, aitpl_book(), adam = ad, quiet = TRUE, size = 3L)
   # (the study's TOC has no listing: the row T-14-2-1 is answered as one)
   ai_drafts_from_answer(d, aitpl_answer(
@@ -358,14 +373,12 @@ test_that("a listing drafted from the listing template is built (RTF)", {
     "  - id: T-14-2-1",
     "    kind: listing",
     "    label: Listing of adverse events",
-    "    extends: [defaults]",
-    "    template:",
+"    template:",
     "      name: listing",
-    "      args:",
-    "        data: ADAE",
-    "        columns:",
-    "          - {vars: [USUBJID], label: Subject}",
-    "          - {vars: [AEDECOD], label: Preferred term}",
+    "      data: ADAE",
+    "      columns:",
+    "        - {vars: [USUBJID], label: Subject}",
+    "        - {vars: [AEDECOD], label: Preferred term}",
     "    page: {titles: {\"1\": {center: Listing 16.2.1}}}",
     "assumptions: []"), "table")
   res <- suppressMessages(tfl_ai_run(d))
@@ -376,7 +389,7 @@ test_that("a listing drafted from the listing template is built (RTF)", {
 
 # shift's `levels` and `worst` against the data's values (#636)
 aitpl_shift_answer <- function(template = "shift", args = "levels: [Low, Normal, High]", codelists = FALSE,
-                                cl_vars = c("ANRIND", "BNRIND"), cl_missing = FALSE, extends = "none") {
+                                cl_vars = c("ANRIND", "BNRIND"), cl_missing = FALSE) {
   cl <- c("    codelists:",
           paste0("      ", cl_vars,
                  ": [{value: LOW, label: Low}, {value: NORMAL, label: Normal}, {value: HIGH, label: High}",
@@ -389,11 +402,9 @@ aitpl_shift_answer <- function(template = "shift", args = "levels: [Low, Normal,
     "    label: Shift table",
     "    common: {population: SAF}",
     if (codelists) cl,
-    paste0("    extends: ", extends),
     "    template:",
     sprintf("      name: %s", template),
-    "      args:",
-    paste0("        ", args),
+    paste0("      ", args),
     "assumptions: []"), "table")
 }
 aitpl_shift_check <- function(..., datasets = TRUE, study_dir = NULL) {
@@ -489,8 +500,10 @@ aitpl_layer_study <- function(defaults = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, "study_id: CL-1")
-  writeLines(c("content: {defaults: []}", if (length(defaults)) c("codelists:", paste0("  ", defaults))),
-             file.path(d, "spec", "defaults.yml"))
+  copy_init_series(d)
+  if (length(defaults)) {
+    writeLines(c("codelists:", paste0("  ", defaults)), file.path(d, "spec", "defaults.yml"))
+  }
   d
 }
 aitpl_layer_lists <- paste0(c("ANRIND", "BNRIND"),
@@ -500,14 +513,12 @@ test_that("shift: `levels` are covered by the draft's own code lists, not the st
   skip_on_cran()
   # the study's own lists (defaults.yml codelists:) are no layer's: not the draft's
   d <- aitpl_layer_study(defaults = aitpl_layer_lists)
-  for (ext in c("defaults", "none")) {
-    p <- aitpl_shift_check(extends = ext, study_dir = d)
-    expect_identical(p$severity, "error", info = ext)
-  }
-  # the draft's own lists: covered, whatever it extends
-  expect_identical(nrow(aitpl_shift_check(codelists = TRUE, extends = "defaults", study_dir = d)), 0L)
+  p <- aitpl_shift_check(study_dir = d)
+  expect_identical(p$severity, "error")
+  # the draft's own lists: covered
+  expect_identical(nrow(aitpl_shift_check(codelists = TRUE, study_dir = d)), 0L)
   # one column's own list only: the error of the other column
-  p <- aitpl_shift_check(codelists = TRUE, cl_vars = "ANRIND", extends = "defaults", study_dir = d)
+  p <- aitpl_shift_check(codelists = TRUE, cl_vars = "ANRIND", study_dir = d)
   expect_identical(p$severity, "error")
   expect_match(p$problem, "both ANRIND and BNRIND", fixed = TRUE)
 })
@@ -520,13 +531,12 @@ test_that("shift: a study that cannot be read does not stop the check of the dra
   # (read when the context was made; not readable when the answer is checked)
   writeLines("codelists: [", file.path(d, "spec", "defaults.yml"))
   expect_error(tfl_read_study_spec(d))
-  chk <- function(extends, codelists = FALSE) {
-    p <- tfl_ai_check(aitpl_shift_answer(extends = extends, codelists = codelists), ctx)
+  chk <- function(codelists = FALSE) {
+    p <- tfl_ai_check(aitpl_shift_answer(codelists = codelists), ctx)
     p[grepl("template args (levels|worst)", p$where), , drop = FALSE]
   }
-  expect_identical(chk("defaults")$severity, "error")
-  expect_identical(chk("none")$severity, "error")
-  expect_identical(nrow(chk("defaults", codelists = TRUE)), 0L)
+  expect_identical(chk()$severity, "error")
+  expect_identical(nrow(chk(codelists = TRUE)), 0L)
 })
 
 test_that("templates.md never cuts a default, and lists km's look as its parameters", {
@@ -564,10 +574,10 @@ test_that("templates.md never cuts a default, and lists km's look as its paramet
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   tplfig_study(d, c("adsl", "adtte"), "AIT-1")
-  o <- tfl_output("F-9-ait", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
+  o <- tfl_output("F-9-ait", "figure", common = list(population = "SAF"), label = "KM",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")))
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")))
   o$plot <- list(risk_title = "Number at risk")
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-9-ait.yml"))
   p <- suppressMessages(suppressWarnings(tfl_check_spec(d)))

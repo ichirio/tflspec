@@ -12,9 +12,9 @@ ed_study <- function(d) {
 
 ed_shift <- function(d, where) {
   f <- file.path(d, "spec", "outputs", "T-ED.yml")
-  tfl_write_output(tfl_output("T-ED", "table", common = list(population = "SAF"), extends = "defaults",
+  tfl_write_output(tfl_output("T-ED", "table", common = list(population = "SAF"),
                               template = list(name = "shift",
-                                              args = list(population = "SAF", where = where))), f)
+                                              population = "SAF", where = where)), f)
   st <- tfl_read_study_spec(d)
   tryCatch(suppressMessages(tfl_build_ard(st, output_id = "T-ED", dir = d, save = FALSE)),
            error = function(e) e)
@@ -70,7 +70,7 @@ test_that("an analysis of an analysis: analyses report on no records: named too"
   skip_if_not_installed("dplyr")
   d <- withr_tempdir()
   ed_study(d)
-  o <- tfl_output("T-AN", "table", ard = list(analyses = list(
+  o <- spec_output("table", "T-AN", ard = list(analyses = list(
     list(id = "LB", method = "cards::ard_tabulate", dataset = "ADLB",
          population = "SAF", by = "TRT01A", variables = "ANRIND",
          where = 'PARAMCD == "NOSUCH"'))))

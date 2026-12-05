@@ -1,10 +1,9 @@
 id: T-14-3-1
 kind: table
+template: {name: tflspec_v1/small_table}
 label: TEAEs by SOC / PT
 common:
   population: SAF
-extends:
-  - defaults
 data:
   - id: adsl_saf
     from: ADSL
@@ -86,6 +85,5 @@ page:
     '1':
       left: Subjects are counted once per system organ class and once per preferred
         term.
-style: small_table
 note: TEAE by SOC / PT, frequency descending
 

@@ -3,21 +3,19 @@ kind: table
 label: Demographic characteristics
 common:
   population: SAF
-extends: defaults
 template:
   name: demog
-  args:
-    by: TRT01A
-    continuous: AGE
-    labels:
-      AGE: Age (years)
-      AGEGR1: Age group, n (%)
-      SEX: Sex, n (%)
-      RACE: Race, n (%)
-      ETHNIC: Ethnicity, n (%)
-    categorical:
-      - AGEGR1
-      - SEX
-      - RACE
-      - ETHNIC
+  by: TRT01A
+  continuous: AGE
+  labels:
+    AGE: Age (years)
+    AGEGR1: Age group, n (%)
+    SEX: Sex, n (%)
+    RACE: Race, n (%)
+    ETHNIC: Ethnicity, n (%)
+  categorical:
+    - AGEGR1
+    - SEX
+    - RACE
+    - ETHNIC
 

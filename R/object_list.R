@@ -574,7 +574,7 @@
 #'   that names it; `r`: R code that reads it, found by
 #'   [tfl_code_refs()]).
 #' @examples
-#' out <- tfl_output("F-1", "figure", content = list(
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
 #'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
 #'   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk"), ncol = 1))))
@@ -609,7 +609,7 @@ tfl_output_objects <- function(output, study = NULL) {
 #' @return A data frame, one row a use: `name` (as written there),
 #'   `stage`, `where`, `item`, `arg`, `how` (`ref` or `r`).
 #' @examples
-#' out <- tfl_output("F-1", "figure", content = list(
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
 #'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
 #'   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
@@ -685,7 +685,7 @@ tfl_output_object_uses <- function(output, name, study = NULL) {
 #'   still says the old name (the rows of [tfl_output_object_uses()] whose
 #'   `how` is `r`).
 #' @examples
-#' out <- tfl_output("F-1", "figure", content = list(
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
 #'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
 #'   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
@@ -884,7 +884,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
 #' @param id An ARD item's: its id (the ARS analysis id).
 #' @return The name, a string.
 #' @examples
-#' out <- tfl_output("T-1", "table")
+#' out <- tfl_output("T-1", "table", template = NULL)
 #' tfl_default_name(out, "data", from = "ADSL")
 #' tfl_default_name(out, "plot")
 #' tfl_default_name(out, "model")
@@ -936,7 +936,7 @@ tfl_default_name <- function(output, kind, from = NULL, id = NULL) {
 #' @return A data frame, the columns of [tfl_check_spec()]'s: `output_id`,
 #'   `part`, `item`, `level`, `message`.  No row: the names keep the rules.
 #' @examples
-#' out <- tfl_output("F-1", "figure", content = list(
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
 #'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
 #' tfl_output_name_check(out)

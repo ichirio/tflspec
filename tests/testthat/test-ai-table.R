@@ -18,6 +18,8 @@ ai_table_study <- function(env = parent.frame()) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "XYZ-ONC-01")
+  # (its copy of the series, until the AI's study init copies one: plan 22.5)
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d
 }
 
@@ -228,7 +230,9 @@ test_that("tfl_ai_study_init(): the datasets, ADSL's analysis sets, the defaults
   expect_s3_class(saf$where, "tfl_r")
   expect_identical(as.character(saf$where), "SAFFL == \"Y\"")
   expect_identical(st$data$datasets[[4L]]$path, "adam/adsl.xpt")
-  expect_identical(vapply(st$defaults$content, `[[`, "", "fn")[1L], "normalize_ard")
+  # (the study's default cards: its copied series' standard_table, plan 23 P4)
+  dc <- tflspec:::.series_style_below(st, "tflspec_v1/standard_table", "table")$content
+  expect_identical(vapply(dc, `[[`, "", "fn")[1L], "normalize_ard")
   expect_error(tfl_ai_study_init(d, adam = "adam"), "already there")
 })
 
@@ -251,7 +255,8 @@ test_that("the table context and prompt: the reports, the study's files, the dat
   expect_match(p$system, "- `hierarchical`: Nested counts", fixed = TRUE)
   expect_match(p$system, "### data: the definitions", fixed = TRUE)
   expect_match(p$system, "## Example", fixed = TRUE)
-  expect_match(p$user, "`spec/defaults.yml`: what every report starts from", fixed = TRUE)
+  expect_match(p$user, "`spec/defaults.yml`: the study's code lists", fixed = TRUE)
+  expect_match(p$user, "`template: {name: tflspec_v1/standard_table}`", fixed = TRUE)
   expect_match(p$user, "SEX (char) Sex: F | M", fixed = TRUE)
   expect_match(p$user, "## The TOC and the shells", fixed = TRUE)
   expect_identical(p$attach, character())
@@ -323,7 +328,8 @@ test_that("a flawed answer: each problem names the report, the item and the key"
   x <- sub("- plan_total: {label: Total}", "- plan_magic: {label: Total}", x, fixed = TRUE)
   x <- sub("population: ITT, where", "population: FULL, where", x, fixed = TRUE)
   x <- sub("method: proportion_ci", "method: proportion", x, fixed = TRUE)
-  x <- sub("    extends: [defaults]", "    extends: [defaults]\n    colour: red", x, fixed = TRUE)
+  x <- sub("    template: {name: tflspec_v1/standard_table}",
+           "    template: {name: tflspec_v1/standard_table}\n    colour: red", x, fixed = TRUE)
   a <- tfl_ai_parse(x, "table")
   p <- tfl_ai_check(a, ctx)
   has <- function(where, what) {
@@ -400,6 +406,8 @@ test_that("an ADaM folder: one file a dataset, .sas7bdat > .xpt > .rds > .parque
   dir.create(st_dir)
   on.exit(unlink(st_dir, recursive = TRUE), add = TRUE)
   tfl_ai_study_init(st_dir, adam = d, study_id = "X-1")
+  # (its copy of the series, until the AI's study init copies one: plan 22.5)
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(st_dir, "spec"), recursive = TRUE)
   y <- yaml::read_yaml(file.path(st_dir, "spec", "data.yml"))
   ds <- vapply(y$datasets, `[[`, "", "dataset")
   expect_identical(ds, c("ADAE", "ADSL", "ADVS"))

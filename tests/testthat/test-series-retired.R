@@ -10,7 +10,7 @@ sr_study <- function(root) {
 }
 
 sr_report <- function(name) {
-  list(id = "T-1", kind = "table", template = list(name = name, analysis = list(by = "TRT01A")))
+  list(id = "T-1", kind = "table", template = list(name = name, by = "TRT01A"))
 }
 
 test_that("the retired templates are not shipped; their replacements are", {

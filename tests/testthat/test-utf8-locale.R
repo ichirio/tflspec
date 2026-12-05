@@ -29,7 +29,7 @@ test_that("in the C locale: the package's YAML and CSV, and a study's, read and 
   tflspec:::.yaml_write(list(label = jp), f)
   expect_identical(readBin(f, "raw", file.size(f))[seq_len(7L)], charToRaw("label: "))
   expect_identical(tflspec:::.yaml_read(f)$label, jp)
-  o <- tfl_output("T-1", "table", label = jp)
+  o <- spec_output("table", "T-1", label = jp)
   tfl_write_output(o, file.path(d, "T-1.yml"))
   expect_identical(tfl_read_output(file.path(d, "T-1.yml"))$label, jp)
   # a CSV with a byte-order mark (as Excel writes one): its first column's
@@ -67,6 +67,7 @@ test_that("in the C locale: tfl_ai_run() builds the reports (#1054)", {
   d <- file.path(root, "study")
   u8_c_locale()
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   res <- suppressMessages(tfl_ai_run(d))

@@ -25,10 +25,15 @@
     tfl_item(l$layer %||% "layer", l[setdiff(names(l), "layer")])
   })
   ttl <- ctx$titles %||% character()
+  # (its template: the design's when it names one of the series, else its
+  # kind's style of the study's series; a design's preset name is not a
+  # report's template -- as tfl_convert_book() writes it, plan 23 P10, P11)
+  tpl <- if (.conv_is_tpl_spec(y$template)) y$template else
+    list(name = paste0(ctx$series %||% .style_series_default, "/standard_figure"))
   o <- tfl_output(id, kind = "figure", label = if (length(ttl)) ttl[1L] else NA_character_,
-                  data = data, content = content,
+                  data = data, content = content, template = tpl,
                   page = if (length(ttl)) list(titles = as.list(ttl)) else list())
-  for (k in c("template", "ggplot2_version", "plot", "plots", "compose")) {
+  for (k in c("ggplot2_version", "plot", "plots", "compose")) {
     if (length(y[[k]])) o[[k]] <- y[[k]]
   }
   o

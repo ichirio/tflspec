@@ -9,7 +9,7 @@ to_calls <- function() list(
   tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")))
 
 to_out <- function(..., kind = "table", data = NULL) {
-  tfl_output("T-1", kind, data = data, content = list(...))
+  spec_output(kind, "T-1", data = data, content = list(...))
 }
 
 to_roundtrip <- function(o) {
@@ -44,7 +44,7 @@ to_run <- function(code, objects) {
 }
 
 test_that("a table's object in the map form is read, and written back as it was", {
-  txt <- c("id: T-1", "kind: table", "content:",
+  txt <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
            "  - name: ard2", "    from: ard", "    calls:", "      - normalize_ard: {}",
            "  - name: plan", "    from: ard2", "    calls:",
            "      - table_plan: {cols: ARM, rows: {group: variable}}",
@@ -63,7 +63,7 @@ test_that("a table's object in the map form is read, and written back as it was"
   # read -> write -> read: the same text again
   expect_identical(to_roundtrip(r$back)$lines, r$lines)
   # a listing's content too
-  lo <- to_read_text(c("id: L-1", "kind: listing", "content:", "  - name: plan", "    from: adae",
+  lo <- to_read_text(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_listing}", "content:", "  - name: plan", "    from: adae",
                        "    calls:", "      - plan_paginate_rows: {max_rows: 22}"))
   expect_identical(lo$content[[1L]]$input, "adae")
   expect_identical(to_roundtrip(lo)$back$content, lo$content)
@@ -79,7 +79,7 @@ test_that("a content with no object is read and written as the flat list it is",
 })
 
 test_that("the read stops of a table's object are the figure's", {
-  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "content:", ...))
+  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:", ...))
   expect_error(bad("  - {name: plan, calls: [], from_x: a}"), "from_x")
   expect_error(bad("  - {name: plan, from: ard}"), "calls")
   expect_error(bad("  - {name: plan, calls: []}"), "calls")
@@ -138,10 +138,10 @@ test_that("code: the table's own rules apply to the plan object, and from + data
 
 test_that("code: a listing's object", {
   calls <- list(tfl_item("plan_paginate_rows", list(max_rows = 22)))
-  flat <- tfl_output("L-1", "listing", content = calls)
-  m <- tfl_output("L-1", "listing", content = list(tfl_plot("plan", calls, form = "map")))
+  flat <- spec_output("listing", "L-1", content = calls)
+  m <- spec_output("listing", "L-1", content = list(tfl_plot("plan", calls, form = "map")))
   expect_identical(to_code(m), to_code(flat))
-  f <- tfl_output("L-1", "listing", content = list(tfl_plot("plan", calls, input = "adae", form = "map")))
+  f <- spec_output("listing", "L-1", content = list(tfl_plot("plan", calls, input = "adae", form = "map")))
   expect_identical(to_code(f), c("plan <- adae |>", "  table_plan() |>", "  plan_paginate_rows(max_rows = 22)"))
 })
 
@@ -162,8 +162,8 @@ test_that("the program runs: the objects make the plan the flat content makes", 
   # a listing, on a small data frame
   d <- data.frame(USUBJID = sprintf("S%02d", 1:8), ARM = rep(c("A", "B"), 4), stringsAsFactors = FALSE)
   calls <- list(tfl_item("plan_paginate_rows", list(max_rows = 5)))
-  lf <- tfl_output("L-1", "listing", content = calls)
-  lo <- tfl_output("L-1", "listing", content = list(tfl_plot("plan", calls, input = "adsl", form = "map")))
+  lf <- spec_output("listing", "L-1", content = calls)
+  lo <- spec_output("listing", "L-1", content = list(tfl_plot("plan", calls, input = "adsl", form = "map")))
   expect_identical(to_pages(to_run(to_code(lo), list(adsl = d))$plan),
                    to_pages(to_run(to_code(lf), list(data = d))$plan))
 })
@@ -240,6 +240,6 @@ test_that("checks: `from:`, the last object, two inputs, mixed content, B-7", {
   un <- to_out(tfl_plot("h", to_calls(), form = "map"), tfl_plot("plan", to_calls(), form = "map"))
   expect_identical(chk(un)$level, "note")
   # a listing's last object is the plan too
-  lst <- tfl_output("L-1", "listing", content = list(tfl_plot("x", to_calls()[2L], form = "map")))
+  lst <- spec_output("listing", "L-1", content = list(tfl_plot("x", to_calls()[2L], form = "map")))
   expect_match(errs(.check_object_rows(lst, "L-1")), "the last object of a listing's content", all = FALSE)
 })

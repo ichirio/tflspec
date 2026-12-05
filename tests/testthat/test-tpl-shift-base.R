@@ -18,15 +18,15 @@ shb_adlb <- function() {
   lb
 }
 
-# A study of the sample data: ADSL and ADLB, the sample-01 defaults
+# A study of the sample data: ADSL and ADLB, the sample-01 copy of the
+# series (its page and cards, fixtures/twin/series/)
 shb_study <- function(d) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in list(list("adsl", tflspec::adsl), list("adlb", shb_adlb()))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SHB-1")
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
 
@@ -46,17 +46,16 @@ shb_report <- function(id, tpl, data = shb_rec, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: Shift from baseline",
     "common:", "  population: SAF",
     "template:", "  name: tflspec_v1/tflspec_shift", tpl,
-    if (length(data)) c("data:", data), more,
-    "style: small_table")
+    if (length(data)) c("data:", data), more)
 }
 
-shb_tpl <- c("  analysis:", "    by: [TRT01A]")
+shb_tpl <- "  by: [TRT01A]"
 
 # The report written to the study, as its code SPEC; its ARD and RTF
 shb_run <- function(d, id, lines, rtf = TRUE) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(lines, f)
-  invisible(copy_series_templates(d))
+  invisible(copy_series_templates(d, series = "tflspec_v1"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -149,7 +148,7 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-total"))
   on.exit(unlink(d, recursive = TRUE))
-  both <- shb_run(d, "S-2", shb_report("S-2", c(shb_tpl, "    post_total: true")))
+  both <- shb_run(d, "S-2", shb_report("S-2", c(shb_tpl, "  post_total: true")))
   # the Total column: the categories at baseline by the parameter (two
   # groups), as the cells summed over the categories after baseline
   tc <- both$ard[both$ard$analysis_id == "ALT" & both$ard$variable == "BNRIND" &
@@ -186,7 +185,7 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   last <- vapply(split(cols, sub("____.*$", "", cols)), function(v) v[length(v)], "")
   last <- last[grepl("____", last)]
   expect_true(length(last) > 0L && all(grepl("____Total$", last)), info = paste(cols, collapse = " | "))
-  none <- shb_run(d, "S-3", shb_report("S-3", c(shb_tpl, "    baseline_total: false")), rtf = FALSE)
+  none <- shb_run(d, "S-3", shb_report("S-3", c(shb_tpl, "  baseline_total: false")), rtf = FALSE)
   expect_false(any(none$ard$variable == "ANRIND"))
 })
 
@@ -194,8 +193,8 @@ test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code li
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-opts"))
   on.exit(unlink(d, recursive = TRUE))
-  r <- shb_run(d, "S-4", shb_report("S-4", c(shb_tpl, "    missing_row: false",
-                                              "    analysis_ids: {ALT: ALT_SHIFT}")), rtf = FALSE)
+  r <- shb_run(d, "S-4", shb_report("S-4", c(shb_tpl, "  missing_row: false",
+                                              "  analysis_ids: {ALT: ALT_SHIFT}")), rtf = FALSE)
   expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT_SHIFT", "HGB"))
   expect_false(any(grepl("Missing$", names(shb_cells(r$ard)))))
   # the categories' order and the rows with no subject: the code lists

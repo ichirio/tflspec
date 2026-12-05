@@ -4,11 +4,16 @@ An example: Kaplan-Meier curves of progression-free survival by arm, with a dash
 id: F-14-2-1
 kind: figure
 label: "Kaplan-Meier Plot of Progression-Free Survival"
-extends: [defaults]
 template:
   name: km
-  args: {by: TRT01A, time_unit: months, y_type: survival, median_line: false,
-         risk_table: true, ci: none, pvalue: false, censor_marks: true}
+  by: TRT01A
+  time_unit: months
+  y_type: survival
+  median_line: false
+  risk_table: true
+  ci: none
+  pvalue: false
+  censor_marks: true
 data:
   source: code
   population: SAF

@@ -17,7 +17,6 @@ kind: figure
 label: Kaplan-Meier Plot of Time to Permanent Discontinuation of Treatment, Safety Population
 common:
   population: SAF
-extends: defaults
 data:
   steps:
     - {step: read, dataset: ADTTE}
@@ -25,16 +24,15 @@ data:
     - {step: param, value: TTDISC}
 template:
   name: km
-  args:
-    by: TRT01A
-    time_unit: weeks
-    x_label: Time (Weeks)
-    y_label: Cumulative Percentage of Subjects Discontinued
-    y_type: risk
-    y_percent: true
-    ci: bars
-    risk_table: true
-    median_line: false
-    pvalue: true
-    censor_marks: false
-    legend: bottom
+  by: TRT01A
+  time_unit: weeks
+  x_label: Time (Weeks)
+  y_label: Cumulative Percentage of Subjects Discontinued
+  y_type: risk
+  y_percent: true
+  ci: bars
+  risk_table: true
+  median_line: false
+  pvalue: true
+  censor_marks: false
+  legend: bottom

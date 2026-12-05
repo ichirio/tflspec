@@ -89,7 +89,7 @@ test_that("tfl_ai_write_requests(workbook = \"file\"): a sheet's request names t
 test_that("tfl_ai_write_requests(examples = ): a sheet's request takes an example of the study's by its path", {
   s <- cov_req_study()
   dir.create(file.path(s$dir, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("T-99-1", "table", label = "An example report"),
+  tfl_write_output(spec_output("table", "T-99-1", label = "An example report"),
                    file.path(s$dir, "spec", "outputs", "T-99-1.yml"))
   r0 <- suppressMessages(tfl_ai_write_requests(s$dir, s$shell, s$adam))
   r1 <- suppressMessages(tfl_ai_write_requests(s$dir, s$shell, s$adam, overwrite = TRUE,

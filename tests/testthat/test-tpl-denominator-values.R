@@ -259,14 +259,15 @@ dv_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001")
+  copy_init_series(d)
   list(dir = d, adsl = sl, adae = a0)
 }
 
 # a report of a template: its ARD (as a data frame) and the header's text
 dv_report <- function(s, name, args, own = NULL) {
   f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
-  tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = name, args = c(list(population = "SAF"), args)),
+  tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"),
+                              template = c(list(name = name), c(list(population = "SAF"), args)),
                               ard = own), f)
   st <- tfl_read_study_spec(s$dir)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-DV", dir = s$dir, save = FALSE))
@@ -303,9 +304,9 @@ dv_skip <- function() {
 test_that("an analysis data the report does not have stops, naming what it has", {
   dv_skip()
   s <- dv_study(withr::local_tempdir())
-  o <- tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
-                  template = list(name = "hierarchical", args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
-                                                                  denominator = "adsl_zzz")))
+  o <- tfl_output("T-DV", "table", common = list(population = "SAF"),
+                  template = list(name = "hierarchical", population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
+                                                                  denominator = "adsl_zzz"))
   st <- tfl_read_study_spec(s$dir)
   expect_error(tfl_resolve_output(o, st),
                  paste0("T-DV: template hierarchical: denominator \"adsl_zzz\" is not an analysis data ",
@@ -456,10 +457,10 @@ test_that("a named vector is a small data frame in the program; a number is a nu
   s <- dv_study(withr::local_tempdir())
   f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
   code <- function(den) {
-    tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
+    tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"),
                                 template = list(name = "hierarchical",
-                                                args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
-                                                            denominator = den))), f)
+                                                population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
+                                                            denominator = den)), f)
     st <- tfl_read_study_spec(s$dir)
     paste(suppressMessages(tfl_ard_code(st, output_id = "T-DV")), collapse = "\n")
   }

@@ -19,16 +19,13 @@ data:
     where: !r TRTEMFL == "Y"
 template:
   name: tflspec_v1/tflspec_hierarchy
-  data:
-    from: ADAE
-  analysis:
-    by: [TRT01A]
-    hierarchy: [AEBODSYS, AEDECOD]
-    analysis_ids: {ANY: AE_ANY, L1: AE_L1, L2: AE_L2}
-  content:
-    any_row_label: Any TEAE
-    heading: [System Organ Class, "   Preferred Term"]
-    max_rows: 22
+  from: ADAE
+  by: [TRT01A]
+  hierarchy: [AEBODSYS, AEDECOD]
+  analysis_ids: {ANY: AE_ANY, L1: AE_L1, L2: AE_L2}
+  any_row_label: Any TEAE
+  heading: [System Organ Class, "   Preferred Term"]
+  max_rows: 22
 content:
   - plan_sort: {keys: [.overall, group1, .depth, -n, label]}
 tokens:
@@ -36,9 +33,10 @@ tokens:
     Term
   OUTPUT_POPULATION: Safety Analysis Set
 page:
+  rtf_page: {margin_top_in: 0.5, margin_bottom_in: 0.5, margin_left_in: 0.5, margin_right_in: 0.5}
+  rtf_style: {font_size_half_points: 16}
   footer:
     '1':
       left: Subjects are counted once per system organ class and once per preferred
         term.
-style: small_table
 note: TEAE by SOC / PT, frequency descending

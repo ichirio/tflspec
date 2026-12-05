@@ -47,7 +47,7 @@
 #'   ...), the index listing all of them, each request's `book` the
 #'   workbook its reports' shells are in.
 #' @param templates `TRUE` (default): each request asks the AI to write a
-#'   report with a template (`template: {name, args}`) where one fits --
+#'   report with a template (`template: {name, <argument>: <value>}`) where one fits --
 #'   the templates registered when the requests are written listed in
 #'   `ai/templates.md`, each request naming the ones likely for its reports,
 #'   a line near its top, `<!-- templates: TRUE -->` -- else as a code SPEC.
@@ -462,7 +462,9 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     sprintf("| %s | %d | %d | %s |", idx$request, idx$n, idx$chars, idx$outputs)),
     collapse = "\n"), file.path(out_dir, "index.md"))
   message(sprintf(paste0("%d requests (%d reports) in %s; the longest %d characters.\n",
-                         "Next: give the agent %s (ai/agent_prompt.md); when its drafts are ",
+                         "Next: the study's copy of a series (made with the study in tflplanner; for ",
+                         "a study made here, tflplanner::tfl_copy_templates()), edited if the study ",
+                         "needs it; then give the agent %s (ai/agent_prompt.md); when its drafts are ",
                          "written, run tfl_ai_collect_answers()."),
                   nrow(idx), sum(idx$n), dir, max(idx$chars), idx$file[1L]))
   idx

@@ -58,15 +58,8 @@
 #'   key stops.  The old `population` argument stops: write
 #'   `common = list(population = )`.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
-#' @param tokens The report's own tokens (its `tokens:`): a named list,
-#'   `NAME = text`, empty for none.
-#' @param extends The files layered under this one, nearest first
-#'   (`"defaults"`, `"patterns/<name>"`); `"none"` for none; or a list by
-#'   step (`data`, `analysis`, `content`, `page`), each such a value
-#'   (`list(content = "none")`), a step it does not name taking the
-#'   template's, else `"defaults"`.  `NULL`: not written (a template report
-#'   takes its template's); the default for a report with `template`, else
-#'   `"defaults"`.
+#' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
+#'   the report's own tokens, written as its top-level `tokens:`.
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a
@@ -83,22 +76,23 @@
 #' @param content The layers, a list of `tfl_item`.
 #' @param page The document: `titles`, `footnotes`, `header`, `footer`
 #'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
-#' @param template A template SPEC, `list(name = , args = )`: the report
-#'   is the template's items ([tfl_templates()]) with `ard`, `data` and
-#'   `content` adding to them or changing them ([tfl_resolve_output()],
-#'   [tfl_template_to_spec()]); `NULL` none.
-#' @param style The study's named set the report picks (`"small_table"`: a
-#'   page set of `defaults.yml`'s `styles:` or a style of the report's
-#'   series, with the content step's set of that name; [tfl_styles()] lists
-#'   them); `NULL`: the template's set value, else the study's
-#'   `settings.style`, else `standard` (a series template's report: the
-#'   style its template extends).
+#' @param template The report's template, required:
+#'   `list(name = , <argument> = ...)`, its name a series' definition
+#'   (`"tflspec_v1/standard_table"`, `<series>/<name>`: a layout or a
+#'   style) or a registered template's, its arguments beside the name (or
+#'   as `args = list(...)`).  The report is the
+#'   template's chain folded with the report's own `data`, `analysis`,
+#'   `content` and `page` over it ([tfl_resolve_output()],
+#'   [tfl_template_to_spec()]).  `NULL`: none, a report built in R that is
+#'   not resolved against a study.  A report's old `extends =` and
+#'   `style =` stop: its template names its style.
 #' @return `tfl_r()`: a string of class `tfl_r`; `tfl_unset()`: an object
 #'   of class `tfl_unset`; the rest: lists of class `tfl_call`, `tfl_item`,
 #'   `tfl_output`.
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
-#' out <- tfl_output("T-1", "table", content = list(it))
+#' out <- tfl_output("T-1", "table", content = list(it),
+#'                   template = list(name = "tflspec_v1/standard_table"))
 #' out$content[[1]]$fn
 #' @export
 tfl_r <- function(code) {
@@ -148,12 +142,20 @@ tfl_item <- function(fn, args = list(), from = "own", when = NULL) {
 #' @export
 tfl_output <- function(id, kind = c("table", "figure", "listing"),
                        label = NA_character_, common = list(),
-                       extends = if (is.null(template)) "defaults", data = NULL, codelists = list(),
-                       content = list(), page = list(), ard = NULL, template = NULL,
-                       style = NULL, population = NULL, tokens = list()) {
+                       data = NULL, codelists = list(),
+                       content = list(), page = list(), ard = NULL, template,
+                       population = NULL, tokens = list()) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
+         call. = FALSE)
+  }
+  # (every report names its template, canon 12-01 :520; NULL only for a
+  # content run that is no report: a template's own call, tfl_content_run())
+  if (missing(template)) {
+    stop(sprintf(paste0("tfl_output(): %s: `template` names the report's template, ",
+                        "list(name = \"<series>/<template>\") (a report written as its own code: ",
+                        "its kind's style, \"tflspec_v1/standard_<kind>\"); NULL for none."), id),
          call. = FALSE)
   }
   kind <- match.arg(kind)
@@ -164,17 +166,68 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
     stop("tfl_output(): `content` is a list of tfl_item(), or one tfl_r() (the content as code).",
          call. = FALSE)
   }
-  extends <- .extends_value(extends, "tfl_output()")
+  if (!is.null(template)) template <- .tpl_spec_in(template, paste0("tfl_output(): ", id))
   out <- structure(list(id = id, kind = kind,
                         label = .na_scalar(label), common = common,
-                        extends = extends, ard = ard, data = data, codelists = codelists,
+                        ard = ard, data = data, codelists = codelists,
                         content = content, page = page),
                    class = "tfl_output")
   if (!is.null(template)) out$template <- template
-  if (!is.null(style)) out$style <- style
   tokens <- .tokens_in(tokens, paste0("tfl_output(): ", id))
   if (length(tokens)) out$tokens <- tokens
   out
+}
+
+# A report's `template:` as a tfl_output holds it: `list(name, args)`, the
+# template's arguments one list (plan 23.1 item 4).  A file writes them
+# directly under `template:`, beside `name:` (`yaml = TRUE`: as read from a
+# file); its old forms stop -- a bare name (a figure design's preset, P11),
+# `args:`, and step sections or parts that hold arguments
+# (.tpl_yaml_old_args()).  In R, `list(name, args = list(...))` and the
+# arguments directly beside `name` are the same.
+.tpl_spec_in <- function(t, who, yaml = FALSE) {
+  if (is.null(t)) return(NULL)
+  if (is.character(t) && length(t) == 1L && !is.na(t)) {
+    .old_form_stop("template_preset", who, was = sprintf("`template: %s`", t))
+  }
+  if (!is.list(t) || is.null(names(t)) || !"name" %in% names(t)) return(t)
+  if (isTRUE(yaml)) .tpl_yaml_old_args(t, who)
+  direct <- t[setdiff(names(t), c("name", "args"))]
+  args <- c(as.list(t[["args"]] %||% list()), direct)
+  out <- list(name = t$name)
+  if (length(args)) out$args <- args
+  out
+}
+
+# A file's `template:` written in an old form of its arguments: `args:` (a
+# map), or a section -- a template file's step (`data:`, `analysis:`,
+# `content:`, `page:`), a registry template's part (`analysis:`,
+# `content:`) -- that is a map and not one of the template's parameters
+.tpl_yaml_old_args <- function(t, who) {
+  nm <- as.character(t$name %||% "")[1L]
+  if (is.list(t[["args"]]) && !is.null(names(t[["args"]]))) .old_form_stop("template_args", who)
+  secs <- if (.tpl_is_file_name(nm)) .arg_steps else unname(.tpl_part_keys)
+  maps <- Filter(function(k) is.list(t[[k]]) && !is.null(names(t[[k]])) && !inherits(t[[k]], "tfl_r"),
+                 intersect(secs, names(t)))
+  if (!length(maps)) return(invisible())
+  params <- if (.tpl_is_file_name(nm)) .tpl_file_params(nm) else
+    names(tryCatch(.tpl_get(nm, "template:"), error = function(e) NULL)$params)
+  bad <- setdiff(maps, params)
+  if (length(bad)) {
+    .old_form_stop("template_steps", who,
+                   was = sprintf("`template: %s:` holding arguments", bad[1L]))
+  }
+  invisible()
+}
+
+# A card's `id:` as one text (NA: none); any other value stops
+.tpl_card_id <- function(id, where) {
+  if (is.null(id)) return(NA_character_)
+  v <- as.character(unlist(id))
+  if (length(v) != 1L || is.na(v) || !nzchar(v)) {
+    stop(where, ": a card's `id:` is one name.", call. = FALSE)
+  }
+  v
 }
 
 # A report's `tokens:` (and `tokens =`): a map NAME -> text, or none
@@ -205,7 +258,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
 print.tfl_output <- function(x, ...) {
   cat("<tfl_output> ", x$id, " (", x$kind, ")",
       if (!is.na(x$label)) paste0(": ", x$label), "\n", sep = "")
-  cat("  extends: ", .extends_text(x$extends), "\n", sep = "")
+
   if (length(x$ard$analyses)) {
     cat("  analysis: ", paste(vapply(x$ard$analyses, function(a) a$id %||% "?", ""), collapse = ", "),
         "\n", sep = "")
@@ -404,7 +457,7 @@ tfl_read_output <- function(path) {
 }
 
 # the plain list of a report file as a tfl_output
-.output_from_list <- function(y, path = "") {
+.output_from_list <- function(y, path = "", template = TRUE) {
   # (the keys a report takes: R/spec_keys.R; every one it does not take, an
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
@@ -416,6 +469,9 @@ tfl_read_output <- function(path) {
          call. = FALSE)
   }
   who <- paste0("tfl_read_output(): ", y$id)
+  # (every report file names its template; a resolved report, the fold's
+  # result, names none: `template = FALSE`)
+  if (template && is.null(y[["template"]])) .report_no_template_stop(list(id = y$id, kind = y$kind), "tfl_read_output()")
   # (the report named in a value's message: .r_tag_stop())
   old_id <- .spec_read$id
   .spec_read$id <- y$id
@@ -432,8 +488,10 @@ tfl_read_output <- function(path) {
   # ([[ ]]: `$content` would take a key that starts with it)
   content <- if (inherits(y[["content"]], "tfl_r")) y[["content"]] else
     lapply(y[["content"]] %||% list(), .item_from_list)
-  # (`when:` on a card reads the template's params: a template report's only)
-  if (is.list(content) && !.is_tpl_spec(y$template)) {
+  # (`when:` on a card reads the template's params: a template report's only;
+  # a code SPEC report's template is its kind's style, `<series>/standard_<kind>`)
+  code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
+  if (is.list(content) && code_spec) {
     for (i in seq_along(content)) {
       if (inherits(content[[i]], "tfl_item") && !is.null(content[[i]][["when"]])) {
         stop(y$id, ": card ", i, " (", content[[i]]$fn, "): `when:` is for a template report's own ",
@@ -442,24 +500,21 @@ tfl_read_output <- function(path) {
     }
   }
   # (a table's verb twice: one call, R/plan_repeats.R; a code SPEC file's own
-  # cards of a verb that does not stack stop)
+  # cards of a verb that does not stack stop -- a code SPEC report's template
+  # is its kind's style, `<series>/standard_<kind>`)
   if (y$kind %in% c("table", "listing")) {
-    own_file <- if (nzchar(path) && !.is_tpl_spec(y$template)) path
-    content <- .plan_merge_repeats(content, y$id, own_file)
+    own_file <- if (nzchar(path) && code_spec) path
+    # (a resolved report, the fold's: its repeats are the layers' override)
+    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template)
   }
-  # (a template report that writes no `extends` takes its template's: left
-  # NULL; any other report's is `defaults`)
-  extends <- y$extends
-  if (.is_tpl_spec(y$template) && .extends_old_constant(extends)) extends <- NULL
-  if (is.null(extends) && !.is_tpl_spec(y$template)) extends <- "defaults"
   out <- tfl_output(
     id = y$id, kind = y$kind, label = y$label, common = common,
-    extends = extends,
+    template = .tpl_spec_in(.calls_in(y$template), who, yaml = TRUE),
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),
     data = .data_steps_in(.calls_in(y$data)), codelists = .codelists_norm(y$codelists, y$id),
     content = content, page = .calls_in(y$page %||% list()),
     tokens = .calls_in(y[["tokens"]] %||% list()))
-  for (k in setdiff(names(y), .output_yaml_keys)) out[[k]] <- .calls_in(y[[k]])
+  for (k in setdiff(names(y), c(.output_yaml_keys, "template"))) out[[k]] <- .calls_in(y[[k]])
   out
 }
 
@@ -845,13 +900,26 @@ tfl_read_output <- function(path) {
       any(.card_reserved %in% names(el))) {
     sp <- .card_split(el, sprintf("%s: a content item", .spec_read_file()))
     if (!is.null(sp)) {
-      .card_report_id_stop(sp, .spec_read_file())
+      # (`- fn: !unset` with `id: x`: the report takes away its template
+      # chain's card of id x, canon 11-10 :390, R/tpl_chain.R .cards_over())
+      if (.tpl_is_unset(sp$card[[1L]])) {
+        out <- tfl_item(names(sp$card), list())
+        out$unset <- TRUE
+        id <- .tpl_card_id(sp$reserved[["id"]], .spec_read_file())
+        if (!is.na(id)) out$id <- id
+        return(out)
+      }
       it <- .item_from_list(sp$card)
       if (!inherits(it, "tfl_item")) {
-        stop(.spec_read_file(), ": `when:` is for a card that is one function (`- fn: {args}`).",
-             call. = FALSE)
+        stop(.spec_read_file(), ": `when:` and `id:` are for a card that is one function ",
+             "(`- fn: {args}`).", call. = FALSE)
       }
-      return(tfl_item(it$fn, it$args, it$from, when = sp$reserved[["when"]]))
+      out <- tfl_item(it$fn, it$args, it$from, when = sp$reserved[["when"]])
+      # (a report's card with `id:` replaces its template's card of that id,
+      # P6, R/tpl_chain.R .cards_over())
+      id <- .tpl_card_id(sp$reserved[["id"]], .spec_read_file())
+      if (!is.na(id)) out$id <- id
+      return(out)
     }
   }
   if (is.list(el) && length(el) == 1L && !is.null(names(el)) && nzchar(names(el))) {
@@ -963,12 +1031,6 @@ tfl_write_output <- function(x, path) {
   y <- list(id = x$id, kind = x$kind)
   if (!is.na(x$label)) y$label <- x$label
   if (length(x$common)) y$common <- as.list(x$common)
-  # (NULL: not written, the template's; a map by step as a map)
-  if (is.list(x$extends)) {
-    y$extends <- lapply(x$extends, function(v) if (identical(v, "none")) v else as.list(v))
-  } else if (!is.null(x$extends)) {
-    y$extends <- as.list(x$extends)
-  }
   # a table's or listing's definitions are its `data:` list (a listing's map
   # then says only that it prints the last of them); the ARD keeps the analyses
   defs <- if (x$kind %in% c("table", "listing")) x$ard$analysis_data
@@ -998,8 +1060,12 @@ tfl_write_output <- function(x, path) {
   extra <- setdiff(names(x)[!vapply(x, is.null, NA)], .output_fields)
   .output_keys_check(extra, x$kind, paste0("tfl_write_output(): ", x$id))
   for (k in extra) y[[k]] <- .calls_out(x[[k]])
-  # a template SPEC's arguments: a named vector as a map (`labels: {AGE: ...}`)
-  if (!is.null(.tpl_spec_of(x))) y$template <- .named_as_map(y$template)
+  # a template SPEC's arguments: a named vector as a map (`labels: {AGE: ...}`),
+  # written directly under `template:`, beside `name:`
+  if (!is.null(.tpl_spec_of(x))) {
+    t <- .named_as_map(y$template)
+    y$template <- c(list(name = t$name), t[["args"]], t[setdiff(names(t), c("name", "args"))])
+  }
   # (in the list's order, canon 11-28 CANON-3: who it is, the layers it
   # picks, the named things several steps use -- codelists before data --,
   # the steps, the rest, the run control last)
@@ -1134,12 +1200,18 @@ tfl_write_output <- function(x, path) {
     }
     if (identical(it$fn, ".r")) return(it$args$code)
     if (.is_part(it)) return(stats::setNames(list(.part_out(it$args)), it$fn))
+    # (a card the report takes away: `- fn: !unset` with its `id:`)
+    if (isTRUE(it[["unset"]])) {
+      out <- stats::setNames(list(tfl_unset()), it$fn)
+      return(if (!is.null(it[["id"]])) c(list(id = it[["id"]]), out) else out)
+    }
     a <- .calls_out(it$args)
     # no arguments: an empty map ({}), not an empty sequence
     if (!length(a)) a <- stats::setNames(list(), character())
     out <- stats::setNames(list(a), it$fn)
-    # a template report's card: `when:` beside the function
+    # a template report's card: `when:` and `id:` beside the function
     if (!is.null(it[["when"]])) out$when <- it[["when"]]
+    if (!is.null(it[["id"]])) out <- c(list(id = it[["id"]]), out)
     out
   })
 }
