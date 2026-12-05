@@ -15,7 +15,7 @@
 # A single TRUE / FALSE, or a stop
 .ai_templates_flag <- function(templates, fn) {
   if (!is.logical(templates) || length(templates) != 1L || is.na(templates)) {
-    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (code SPEC only).",
+    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (report SPEC only).",
                       fn))
   }
   templates
