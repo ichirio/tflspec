@@ -199,7 +199,17 @@
 #' @seealso [tfl_schema_check()]
 #' @export
 tfl_schema <- function(fn = NULL) {
-  if (is.null(fn)) return(.schema_all())
+  if (is.null(fn)) {
+    # with the report's series' functions in scope (tflspec#1096), theirs
+    # too, by name (no series function has a name of the dictionary's)
+    all <- .schema_all()
+    fns <- getOption(.code_context_options[["series_fns"]])
+    for (k in names(fns)) {
+      nm <- sub("^.*::", "", k)
+      if (is.null(all[[nm]])) all[[nm]] <- tfl_schema(k)
+    }
+    return(all)
+  }
   nm <- .schema_fn_name(fn)
   # the file's entries first; a figure's layer, made from the designer's
   # catalog, only for a name the file does not have

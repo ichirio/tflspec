@@ -294,6 +294,7 @@ reference:
     contents:
       - tfl_series_dir
       - tfl_series_list
+      - tfl_with_series_fns
   - title: Template SPEC, a template's help
     desc: >
       A template's parameters by tier (required, usual, other): the value

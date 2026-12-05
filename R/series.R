@@ -103,7 +103,8 @@
 #'   `descriptions` (a named character vector, a value's key to its meaning;
 #'   empty if the series has none), `package` (its R package's name, or
 #'   `NULL`), `functions` (its R functions' dictionary entries, by
-#'   `package::function`; empty if it has none), `styles` (its page sets by name, each
+#'   `package::function`; empty if it has none), `r_dir` (the `R/` folder
+#'   they were read from, or `NA`: none, or the installed package's), `styles` (its page sets by name, each
 #'   the set's page; empty if it has none), `path`
 #'   (the series's folder) and `file` (its `series.yml`).
 #' @seealso [tfl_series_list()], `tflplanner::tfl_copy_templates()`
@@ -185,11 +186,20 @@ tfl_series_read <- function(series, dir = NULL) {
   fns <- .series_fns_clash(.series_fns_read(path, pkg, series, fn), series)
   structure(list(name = series, label = y$label, released = y$released, needs = y$needs,
                  package = pkg, functions = fns,
+                 r_dir = .series_r_dir(path, pkg),
                  fixes = y$fixes %||% list(), values = if (length(values)) values else list(),
                  descriptions = docs, styles = styles,
                  path = normalizePath(path, winslash = "/", mustWork = TRUE),
                  file = normalizePath(file, winslash = "/", mustWork = TRUE)),
             class = "tfl_series")
+}
+
+# the R/ folder its functions are read from (normalized), NA for none (no
+# package, or no folder: the installed package's)
+.series_r_dir <- function(path, pkg) {
+  d <- if (!is.null(pkg)) .series_fns_dir(path)
+  if (is.null(d) || !length(.series_fns_files(d))) return(NA_character_)
+  normalizePath(d, winslash = "/", mustWork = TRUE)
 }
 
 # A series.yml's `styles:` (`st`) is an old form (plan 21, item 3): a

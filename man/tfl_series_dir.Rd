@@ -23,7 +23,8 @@ it).  \code{tfl_series_read()}: a list of class \code{tfl_series} -- \code{name}
 \code{descriptions} (a named character vector, a value's key to its meaning;
 empty if the series has none), \code{package} (its R package's name, or
 \code{NULL}), \code{functions} (its R functions' dictionary entries, by
-\verb{package::function}; empty if it has none), \code{styles} (its page sets by name, each
+\verb{package::function}; empty if it has none), \code{r_dir} (the \verb{R/} folder
+they were read from, or \code{NA}: none, or the installed package's), \code{styles} (its page sets by name, each
 the set's page; empty if it has none), \code{path}
 (the series's folder) and \code{file} (its \code{series.yml}).
 }

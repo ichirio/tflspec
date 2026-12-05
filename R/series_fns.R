@@ -362,6 +362,60 @@
   if (is.character(tp) && length(tp) == 1L && grepl("/", tp, fixed = TRUE)) sub("/.*$", "", tp)
 }
 
+#' Evaluate code with a report's series functions in scope
+#'
+#' A series may bring R functions of its own (its `R/` folder, or the
+#' installed package its `series.yml` names), each with a definition in its
+#' roxygen `@section tflspec:` (tflspec#1096).  They are in the function
+#' dictionary only for the reports of a template of that series:
+#' `tfl_schema()`, `tfl_arg_defs()`, `tfl_schema_check()` and the code
+#' writers see them inside this scope.  A tool that shows or checks a
+#' report's cards (an app's card editor) evaluates its calls in it.
+#'
+#' @param output A report (`tfl_output()`, or as `tfl_resolve_output()`
+#'   gives it, which keeps the functions it was resolved with).  Its
+#'   template's series (`template: name: <series>/<name>`) gives the
+#'   functions; a report with no template, or of a series with none, has
+#'   none.
+#' @param code The code to evaluate, as it is written (evaluated lazily,
+#'   once, in the caller's frame).
+#' @param study The study (as `tfl_read_study_spec()` gives it, or its
+#'   folder): its copy of the series is read.  `NULL`: the series'
+#'   search folders (`tfl_series_dir()`).
+#' @return The value of `code`.
+#' @examples
+#' # a fictional series with one function in its R/ folder
+#' d <- tempfile("series")
+#' dir.create(file.path(d, "demo_v1", "R"), recursive = TRUE)
+#' writeLines(c("name: demo_v1", "package: demoseries"),
+#'            file.path(d, "demo_v1", "series.yml"))
+#' writeLines(c(
+#'   "#' Curves of a fictional series",
+#'   "#' @param data The rows drawn.",
+#'   "#' @param strata The grouping variable.",
+#'   "#' @param linewidth The curves' line width.",
+#'   "#' @section tflspec:",
+#'   "#' ```yaml",
+#'   "#' description: \"Curves of the rows by a group.\"",
+#'   "#' figure: plot",
+#'   "#' stage: mapping",
+#'   "#' args:",
+#'   "#'   strata: {type: column}",
+#'   "#' ```",
+#'   "demo_curves <- function(data, strata, linewidth = 0.5) NULL"),
+#'   file.path(d, "demo_v1", "R", "demo_curves.R"))
+#' old <- options(tflspec.series_dir = d)
+#' o <- tfl_output("F-1", "figure", template = list(name = "demo_v1/demo_fig"))
+#' tfl_schema("demo_curves")                       # NULL: out of scope
+#' tfl_with_series_fns(o, tfl_schema("demo_curves")$package)
+#' tfl_with_series_fns(o, tfl_arg_defs(fn = "demo_curves"))[, c("name", "type")]
+#' options(old)
+#' @seealso [tfl_series_read()], [tfl_schema()]
+#' @export
+tfl_with_series_fns <- function(output, code, study = NULL) {
+  .with_series_fns(output, code, study_dir = .series_study_dir(study))
+}
+
 # `expr` with the code-context entry `series_fns` set to the functions of
 # `output`'s template's series (none for a report with no template, or of a
 # series with none), and back afterwards.  `study_dir`: where the study's
