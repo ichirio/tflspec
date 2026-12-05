@@ -111,6 +111,7 @@ old_form_triggers <- list(
   defaults_ai = function() of_study(defaults = "ai: {}"),
   defaults_analysis = function() of_study(defaults = "analysis: {}"),
   defaults_options = function() of_study(defaults = "options: {}"),
+  defaults_ard_statistics = function() of_study(defaults = c("ard_statistics:", "  n: N")),
   options_name = function() of_study(options = c("options:", "  foo.bar: 1")),
   defaults_force = function() of_study(defaults = "force: {}"),
   options_rounding = function() of_study(options = c("options:", "  rtfreporter.rounding: sas")),

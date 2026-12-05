@@ -29,8 +29,13 @@
 .rp_standard_keys <- c("code_templates", "ard_statistics", "ard_methods", "settings")
 
 # a table of the company's inputs; one left out: tflspec's own (NULL for the
-# ARD catalogs: tfl_ard_code() takes its own then)
+# ARD catalogs: tfl_ard_code() takes its own then).  The code templates are
+# the data frame or the path of their part file (.spec_part_file()), the whole
+# part: a template it does not give is none
 .rp_standard <- function(standards, key) {
+  if (identical(key, "code_templates") && key %in% names(standards)) {
+    return(.spec_part_file(standards[[key]], "code_templates"))
+  }
   if (key %in% names(standards)) return(standards[[key]])
   if (identical(key, "code_templates")) tfl_builtin_standards()$code_templates
 }
@@ -1182,7 +1187,9 @@
 #' @param shared The study's values shared by its reports (above).
 #' @param standards The company's inputs: a list with any of
 #'   `code_templates` (`name`, `code`: `table_data`, `table_process`,
-#'   `figure_plot`), `ard_statistics`, `ard_methods` and `settings` (`key`,
+#'   `figure_plot`; a template it does not give is none), `ard_statistics`,
+#'   `ard_methods` (each a data frame or the path of its part file,
+#'   [tfl_read_code_templates()], [tfl_read_ard_methods()]) and `settings` (`key`,
 #'   `value`: `listing_type`).  One left out is tflspec's own
 #'   ([tfl_builtin_standards()], [tfl_ard_statistics()],
 #'   [tfl_ard_methods()], `"multiline"`).
@@ -1282,7 +1289,8 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
-#'   [tfl_ard_statistics()], [tfl_ard_methods()]); one left out is
+#'   [tfl_ard_statistics()], [tfl_ard_methods()]: a data frame, or the path
+#'   of its part file, [tfl_read_ard_methods()]); one left out is
 #'   tflspec's own.
 #' @param dir The study folder: the fingerprint recorded with the ARD reads
 #'   the study's own analysis functions from it.

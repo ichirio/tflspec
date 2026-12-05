@@ -46,8 +46,9 @@
     part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
     # spec/defaults.yml: the whole study's things; its page and content
-    # defaults are the study's copy of the series (plan 23, P4)
-    part("defaults", c("codelists", "adam_meta", "figure_style", "ard_statistics")),
+    # defaults are the study's copy of the series (plan 23, P4), its ARD
+    # statistics the part file ard_statistics.yml (T1 2a)
+    part("defaults", c("codelists", "adam_meta", "figure_style")),
     # spec/options.yml (review doc section 3): the study's rounding, the
     # company's tokens and the options that are not a look (plan 21.12)
     part("options", c("rounding", "tokens", "options")),
@@ -73,13 +74,14 @@
            "ai", "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
            "report", "report", "report",
            "defaults", "defaults", "defaults", "defaults", "defaults", "defaults", "defaults",
-           "defaults", "defaults",
+           "defaults", "defaults", "defaults",
            "report_page", "template", "template", "template", "template"),
   key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code", "style",
           "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
           "population", "settings", "ard", "layers", "outputs", "base", "contents",
           "extends", "style", "last_step",
           "ai", "ard", "analysis", "force", "options", "styles", "data", "content", "page",
+          "ard_statistics",
           "tokens", "defaults", "template", "kind", "style"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
            "settings_shell_code", "settings_style", "ai_ask_when", "ai_footnotes_at",
@@ -88,7 +90,7 @@
            "contents", "report_extends", "report_style", "report_last_step",
            "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
            "defaults_options", "defaults_styles", "defaults_data", "defaults_content",
-           "defaults_page", "report_page_tokens", "template_defaults",
+           "defaults_page", "defaults_ard_statistics", "report_page_tokens", "template_defaults",
            "template_template", "template_kind", "template_style"),
   stringsAsFactors = FALSE)
 

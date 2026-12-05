@@ -44,9 +44,9 @@ built into the engine), its \code{kind} -- how its \code{statistics} are passed:
 \code{args} gives them (\verb{<id>} stands for the subject key), its default
 statistics and formats.
 
-The catalog is the built-in one unless \code{options(tflspec.ard_methods = )}
-holds another, or a function that uses it is given \verb{methods =} (as
-tflplanner does with its company standards).
+The catalog is the built-in one unless a function that uses it is given
+\verb{methods =}: a data frame, or the path of its part file
+(\code{ard_methods.yml}, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}).
 
 A catalog without a \code{label} column (one written before it was added)
 gets the method's own name as its label.
