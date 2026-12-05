@@ -384,14 +384,9 @@
     .ard_stop(sprintf("%s: template %s makes a %s; the report is a %s.",
                       output$id, ts$name, t$kind, output$kind))
   }
-  # a table's ARD normalized first, as tpl_*() does: the template's own
-  # step when neither it nor the study's layers have one
-  nz <- function(items) any(vapply(if (inherits(items, "tfl_r")) list() else items,
-                                   function(it) identical(it$fn, "normalize_ard"), NA))
-  if (identical(t$kind, "table") && !nz(x$content) && !nz(base)) {
-    x$content <- c(list(tfl_item("normalize_ard", list(), from = paste0("template:", ts$name))),
-                   x$content)
-  }
+  # a table's making card first (canon 12-01), when neither the template nor
+  # the study's layers write one
+  x$content <- .making_cards_first(x$content, below = base)
   x$content <- .tpl_stub_first(x$content, base)
   list(name = ts$name, args = sa$args, study = sa$study, study_keys = sa$keys, x = x,
        layered = layered, route = sa$route, t = t,
