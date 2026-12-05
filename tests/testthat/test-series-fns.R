@@ -1,0 +1,185 @@
+# A series' own R functions, called by a template's cards (tflspec#1096):
+# read from R/ (parsed, never run) or an installed package's Rd, keyed by
+# package and function, in scope for their own series' reports only,
+# loaded by study_setup.R.  Fictional series and data only.
+
+fns_src <- function() test_path("fixtures", "series-fns")
+
+# a copy of a fixture series (and more) in a folder of series of its own
+fns_series_dir <- function(series = "demo_v1", env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
+  for (s in series) file.copy(file.path(fns_src(), s), d, recursive = TRUE)
+  d
+}
+
+# a fictional study whose copy of demo_v1 has R/ (or not), with one report
+# of demo_v1/demo_fig
+fns_study <- function(r_dir = TRUE, env = parent.frame(), report = character()) {
+  root <- withr::local_tempdir(.local_envir = env)
+  d <- as_study(root)
+  sd <- file.path(d, "spec", "series")
+  dir.create(sd, recursive = TRUE, showWarnings = FALSE)
+  file.copy(file.path(fns_src(), "demo_v1"), sd, recursive = TRUE)
+  if (!r_dir) unlink(file.path(sd, "demo_v1", "R"), recursive = TRUE)
+  writeLines(c("id: F-DEMO", "label: a fictional figure", "kind: figure", "template:",
+               "  name: demo_v1/demo_fig", report),
+             file.path(d, "spec", "outputs", "F-DEMO.yml"))
+  d
+}
+
+fns_write <- function(d, rel, lines) {
+  f <- file.path(d, rel)
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  writeLines(lines, f)
+  f
+}
+
+test_that("tfl_series_read() gives the package and the entry: types from the section, the rest from the formals and @param", {
+  s <- tfl_series_read("demo_v1", dir = fns_series_dir())
+  expect_identical(s$package, "demoseries")
+  expect_identical(names(s$functions), "demoseries::demo_curves")
+  e <- s$functions[["demoseries::demo_curves"]]
+  expect_identical(e$package, "demoseries")
+  expect_identical(e$stage, "mapping")
+  expect_identical(e$args$strata$type, "column")
+  expect_identical(e$args$risktable$type, "logical")
+  # (names and defaults: the formals; descriptions: @param)
+  expect_identical(e$formals, c("strata", "risktable", "linewidth"))
+  expect_identical(e$required, "strata")
+  expect_identical(e$formal_defaults, list(risktable = TRUE, linewidth = 0.5))
+  expect_identical(e$args$risktable$description, "Whether the risk table is shown under the curves.")
+  expect_identical(e$args$linewidth$description, "The curves' line width.")
+  expect_identical(e$data_args, "data")
+  # (a series with no R/ and no package: none, as before)
+  expect_null(tfl_series_read("tflspec_v1")$package)
+  expect_length(tfl_series_read("tflspec_v1")$functions, 0L)
+})
+
+test_that("the file is parsed, never run", {
+  d <- fns_series_dir()
+  fns_write(d, "demo_v1/R/demo_curves.R",
+            c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
+              "demo_curves <- function(data, n = stop(\"never run\")) stop(\"never run\")"))
+  e <- tfl_series_read("demo_v1", dir = d)$functions[["demoseries::demo_curves"]]
+  expect_identical(e$formals, "n")
+})
+
+test_that("each read stop names what to write", {
+  d <- fns_series_dir()
+  # R/ with no package:
+  writeLines(c("name: demo_v1"), file.path(d, "demo_v1", "series.yml"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "gives no `package:`")
+  # a DESCRIPTION that says another package
+  d <- fns_series_dir()
+  writeLines(c("Package: elsewhere", "Version: 0.0.1"), file.path(d, "demo_v1", "DESCRIPTION"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "says Package: elsewhere")
+  # two functions in one file; other code at the top level
+  d <- fns_series_dir()
+  fns_write(d, "demo_v1/R/demo_curves.R", c("demo_curves <- function(data) data",
+                                            "other <- function(data) data"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "defines 2 functions")
+  fns_write(d, "demo_v1/R/demo_curves.R", c("library(ggplot2)", "demo_curves <- function(data) data"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "other code at its top level")
+  # a file named otherwise than its function
+  fns_write(d, "demo_v1/R/demo_curves.R", "curves <- function(data) data")
+  expect_error(tfl_series_read("demo_v1", dir = d), "named after its function")
+  # a name of tflspec's dictionary or exports
+  d <- fns_series_dir()
+  fns_write(d, "demo_v1/R/plan_cells.R", "plan_cells <- function(x) x")
+  expect_error(tfl_series_read("demo_v1", dir = d), "`plan_cells\\(\\)` has the name of one of tflspec's functions; rename it")
+  # an argument the formals do not have; a type that is no type
+  d <- fns_series_dir()
+  fns_write(d, "demo_v1/R/demo_curves.R",
+            c("#' @section tflspec:", "#' ```yaml", "#' args:", "#'   strat: {type: column}", "#' ```",
+              "demo_curves <- function(data, strata) data"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "`strat` is not an argument of demo_curves\\(\\)")
+  fns_write(d, "demo_v1/R/demo_curves.R",
+            c("#' @section tflspec:", "#' ```yaml", "#' lable: x", "#' ```",
+              "demo_curves <- function(data, strata) data"))
+  expect_error(tfl_series_read("demo_v1", dir = d), "a key a function's entry does not take: `lable`")
+})
+
+test_that("a function with no tflspec section is no entry, and a card that calls it stops", {
+  d <- fns_series_dir()
+  fns_write(d, "demo_v1/R/demo_curves.R", c("#' Curves", "demo_curves <- function(data) data"))
+  fns <- tfl_series_read("demo_v1", dir = d)$functions
+  expect_length(fns, 0L)
+  expect_identical(attr(fns, "undefined"), "demo_curves")
+  expect_error(tflspec:::.with_series_fns_value(fns, tfl_schema("demo_curves")),
+               "has no function definition")
+})
+
+test_that("its own series' reports see the function; others do not", {
+  d <- fns_study()
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
+  r <- tfl_resolve_output(o, st)
+  expect_true(inherits(r, "tfl_output"))
+  # (out of a report's scope, and in another series' report's, no such function)
+  expect_null(tfl_schema("demo_curves"))
+  tl <- tfl_output("T-1", "table", template = list(name = "tflspec_v1/tflspec_summary"))
+  expect_null(tflspec:::.with_series_fns(tl, tfl_schema("demo_curves"), study_dir = d))
+  expect_identical(tflspec:::.with_series_fns(r, tfl_schema("demo_curves"))$package, "demoseries")
+  # a card's argument of the wrong type: the normal check
+  bad <- tflspec:::.with_series_fns(r, tfl_schema_check(
+    tfl_item("demo_curves", list(strata = "TRT01A", risktable = "maybe"))))
+  expect_true(any(bad$arg == "risktable" & bad$level == "error"))
+})
+
+test_that("the program calls it bare; study_setup.R sources the copy's R/, or attaches the package", {
+  d <- fns_study()
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
+  code <- paste(tfl_content_code(tfl_resolve_output(o, st), study = st), collapse = "\n")
+  expect_match(code, "content <- demo_curves(", fixed = TRUE)
+  expect_false(grepl("demoseries::", code, fixed = TRUE))
+  setup <- tfl_setup_program("study_setup", study = st)
+  loop <- "for (.tfl_f in sort(list.files(file.path(path_spec, \"series\", \"demo_v1\", \"R\"), \"[.][Rr]$\", full.names = TRUE))) {"
+  expect_true(loop %in% setup)
+  # (the fingerprint has the R files)
+  rr <- paste(setup, collapse = "\n")
+  expect_match(rr, "\"programs/study_user.R\",\n      sort(list.files(file.path(path_spec, \"series\", \"demo_v1\", \"R\")",
+               fixed = TRUE)
+  # a copy with no R/: the installed package
+  d2 <- fns_study(r_dir = FALSE)
+  setup2 <- tfl_setup_program("study_setup", study = tfl_read_study_spec(d2))
+  expect_true("library(demoseries)" %in% setup2)
+  expect_false(any(grepl("series\", \"demo_v1\", \"R\"", setup2, fixed = TRUE)))
+  # (none asked for: as before)
+  none <- tfl_setup_program("study_setup", study = st, series_fns = character())
+  expect_false(any(grepl("the series' own functions|path_spec, \"series\"", none)))
+})
+
+test_that("two series a study loads with one function name stop, naming both packages", {
+  d <- fns_study()
+  file.copy(file.path(fns_src(), "other_v1"), file.path(d, "spec", "series"), recursive = TRUE)
+  expect_error(tfl_setup_program("study_setup", study = tfl_read_study_spec(d)),
+               "Two series define `demo_curves\\(\\)`: package demoseries and package otherseries")
+})
+
+test_that("the installed route: an Rd's tflspec section and arguments", {
+  rd_txt <- c(
+    "\\name{demo_curves}", "\\alias{demo_curves}", "\\title{Curves}",
+    "\\usage{demo_curves(data, strata, risktable = TRUE)}",
+    "\\arguments{", "\\item{data}{The rows.}", "\\item{strata}{The grouping variable.}",
+    "\\item{risktable}{Whether the risk table\nis shown.}", "}",
+    "\\description{Curves.}",
+    "\\section{tflspec}{",
+    "\\if{html}{\\out{<div class=\"sourceCode yaml\">}}\\preformatted{stage: mapping",
+    "figure: plot",
+    "args:",
+    "  strata: {type: column}",
+    "}\\if{html}{\\out{</div>}}",
+    "}")
+  f <- withr::local_tempfile(fileext = ".Rd")
+  writeLines(rd_txt, f)
+  rd <- tools::parse_Rd(f)
+  ns <- new.env()
+  assign("demo_curves", function(data, strata, risktable = TRUE) NULL, envir = ns)
+  one <- tflspec:::.series_fn_from_rd(rd, "demoseries", ns, "test")
+  expect_identical(one$name, "demo_curves")
+  expect_identical(one$entry$args$strata$type, "column")
+  expect_identical(one$entry$args$risktable$description, "Whether the risk table is shown.")
+  expect_identical(one$entry$formals, c("strata", "risktable"))
+  expect_identical(one$entry$package, "demoseries")
+})

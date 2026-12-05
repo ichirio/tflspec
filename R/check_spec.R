@@ -248,8 +248,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # a report's own code list with a code the define's list of its column
   # does not have (the column adam_meta maps; codes, not labels)
   rows[[length(rows) + 1L]] <- .check_define_code_rows(study, outs[setdiff(ids, bad)])
+  # (each report's checks with its own template's series' functions,
+  # tflspec#1096: set for each report's step, the study's back after)
+  sf_was <- .series_fns_scope()
+  on.exit(.series_fns_scope(sf_was), add = TRUE)
   for (id in setdiff(ids, bad)) {
     o <- outs[[id]]
+    .series_fns_scope(.series_fns_for(o, .series_study_dir(study)))
     for (m in c(.blank_entry_notes(o$ard$analysis_data, c("where", "derive", "code", "then")),
                 .blank_entry_notes(o$ard$analyses, c("where", "post", "code")))) {
       blank_note(id, m)
@@ -438,6 +443,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       }
     }
   }
+  .series_fns_scope(sf_was)
   # (with the study's data: a `!=` that drops the rows where the variable is NA)
   rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id))
   # (and a table's header N and its counts: a column variable of two data that
@@ -516,7 +522,11 @@ tfl_check_build <- function(study, output_id = NULL) {
   old_r <- .study_rounding_option(study)
   on.exit(options(old_r), add = TRUE)
   rows <- list(.check_rows())
+  # (each report made with its own template's series' functions)
+  sf_was <- .series_fns_scope()
+  on.exit(.series_fns_scope(sf_was), add = TRUE)
   for (id in names(outs)) {
+    .series_fns_scope(.series_fns_for(outs[[id]], .series_study_dir(study)))
     built <- NULL
     # the content made and its RTF written, as tfl_run_output() does (a
     # table's plan items run only when it is laid out), in a folder of its

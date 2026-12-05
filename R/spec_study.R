@@ -392,6 +392,16 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL) {
   if (!inherits(output, "tfl_output")) stop("tfl_resolve_output(): `output` is a tfl_output.", call. = FALSE)
   if (!inherits(study, "tfl_study_spec")) stop("tfl_resolve_output(): `study` is a tfl_study_spec.", call. = FALSE)
+  # its template's series' functions (tflspec#1096): in scope while it is
+  # resolved, and kept on the result for its code and checks
+  # (.with_series_fns())
+  fns <- .series_fns_for(output, .series_study_dir(study))
+  out <- .with_series_fns_value(fns, .resolve_output(output, study, provenance, tokens))
+  if (!is.null(fns)) attr(out, "series_fns") <- fns
+  out
+}
+
+.resolve_output <- function(output, study, provenance, tokens) {
   # (`tokens =`: the report's layer with its own `tokens:`, one name in one only)
   output <- .tokens_report_layer(output, tokens, "tfl_resolve_output()")
   # a series template (`<series>/<template>`): its code SPEC, resolved as

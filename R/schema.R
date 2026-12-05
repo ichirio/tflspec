@@ -230,6 +230,13 @@ tfl_schema <- function(fn = NULL) {
       ent$aes <- unique(c(names(cat_aes), gg$aes))
     }
   }
+  # a function of the report's template's series (tflspec#1096): its own
+  # entry, formals included; before the fallbacks (no series function has
+  # a name of tflspec's dictionary: .series_fns_clash())
+  if (is.null(ent)) {
+    sf <- .series_fn_entry_in_context(fn)
+    if (!is.null(sf)) return(if (!is.null(sf$figure)) .schema_fig_common(sf, nm) else sf)
+  }
   ent <- ent %||% .schema_fig_entries()[[nm]] %||%
     # a ggplot2 layer function (geom_area, ggrepel::geom_text_repel): from
     # the installed package itself
@@ -260,6 +267,12 @@ tfl_schema <- function(fn = NULL) {
     tryCatch(formals(getExportedValue(pkg, nm)), error = function(e) NULL)
   }
   if (is.null(f)) return(ent)
+  .schema_formals_fields(ent, f)
+}
+
+# an entry's formals' fields from the formals `f` (a series function's are
+# its parsed file's, R/series_fns.R)
+.schema_formals_fields <- function(ent, f) {
   ent$data_args <- intersect(names(f), .schema_data_args)
   f <- f[setdiff(names(f), .schema_data_args)]
   ent$formals <- names(f)

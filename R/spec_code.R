@@ -1920,8 +1920,10 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_code(): `output` is a report, tfl_output().")
   }
-  .content_code(output, data = data, plan = plan, pipe = pipe,
-                template = match.arg(template), study = study)
+  # (its template's series' functions for its cards, tflspec#1096)
+  .with_series_fns(output, .content_code(output, data = data, plan = plan, pipe = pipe,
+                                         template = match.arg(template), study = study),
+                   study_dir = .series_study_dir(study))
 }
 
 # What tfl_content_code() writes.  `piped`: the plan starts from `data` as
@@ -2616,7 +2618,9 @@ tfl_report_code <- function(spec, output_id = NULL, content = "content",
                             doc = "doc", setup = FALSE, study = NULL, tokens = NULL) {
   spec <- .tokens_for_spec(spec, tokens, "tfl_report_code()")
   if (inherits(spec, "tfl_output")) {
-    return(.report_steps_code(.page_report_steps(spec, study, content, isTRUE(setup)), doc))
+    return(.with_series_fns(spec, .report_steps_code(
+      .page_report_steps(spec, study, content, isTRUE(setup)), doc),
+      study_dir = .series_study_dir(study)))
   }
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code",
                                  output_id = output_id), output_id)

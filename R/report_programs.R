@@ -1243,9 +1243,10 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   shared$report_setup <- shared$report_setup %||% FALSE
   ctx <- list(report = report, study = study, shared = shared, standards = standards,
               layout = layout)
-  .with_code_context(switch(part,
+  # (its template's series' functions for its cards: this report's own)
+  .with_code_context(.with_series_fns(report$output, switch(part,
     program = .rp_program(ctx, date, generator),
-    data = .rp_data_lines(ctx, todo = todo)),
+    data = .rp_data_lines(ctx, todo = todo)), study_dir = .series_study_dir(study)),
     .rp_context(attached, study_code, series_dir, layout))
 }
 

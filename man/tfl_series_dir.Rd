@@ -21,7 +21,9 @@ the default search only.}
 it).  \code{tfl_series_read()}: a list of class \code{tfl_series} -- \code{name},
 \code{label}, \code{released}, \code{needs}, \code{fixes}, \code{values} (a named list),
 \code{descriptions} (a named character vector, a value's key to its meaning;
-empty if the series has none), \code{styles} (its page sets by name, each
+empty if the series has none), \code{package} (its R package's name, or
+\code{NULL}), \code{functions} (its R functions' dictionary entries, by
+\verb{package::function}; empty if it has none), \code{styles} (its page sets by name, each
 the set's page; empty if it has none), \code{path}
 (the series's folder) and \code{file} (its \code{series.yml}).
 }
@@ -55,6 +57,23 @@ the series it extends (\code{extends: standard_table}; \code{standard},
 (not while a study's program is made: its series are a value then),
 then the series that come with tflspec (\code{system.file("series", package = "tflspec")}); the first folder that holds \verb{<series>/series.yml} wins.
 \code{tfl_series_read()} reads its \code{series.yml}.
+
+A series folder is an R package's source: its own R functions, which
+its templates' cards call, are in \verb{R/} beside \code{series.yml} (\code{../R} when
+\code{series.yml} is in a package's \verb{inst/}; a study's copy keeps \verb{R/} in
+\verb{spec/series/<series>/R/}), one function a file, the file named after
+it.  A function is defined in its roxygen comments: a
+\verb{@section tflspec:} holding a \verb{```yaml} block, an entry of the
+function dictionary (\code{\link[=tfl_schema]{tfl_schema()}}'s keys: \code{label}, \code{stage}, \code{args}
+with each argument's \code{type} ...); its arguments' names and defaults are
+its formals, an argument's description its \verb{@param}.  The file is
+parsed, never run.  A series with R functions says its package in
+\code{series.yml}, \verb{package: <name>} (a package source's \code{DESCRIPTION} says
+the same); without \verb{R/}, the definitions come from that package
+installed (its help's \code{tflspec} section).  A template sees its own
+series' functions only; a function named as one of tflspec's stops
+("rename it").  A program calls them by their names; the study's
+\code{study_setup.R} loads them (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).
 }
 \examples{
 d <- tempfile("series")
