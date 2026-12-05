@@ -567,7 +567,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
     content <- c(list(tfl_item("table_plan", list())), content)
     fns <- c("table_plan", fns)
   }
-  is_head <- fns == "table_plan"
+  # (or a series function that makes the plan, tflspec#1097 evaluation:
+  # an entry at the mapping stage that is no figure's)
+  is_head <- fns == "table_plan" | vapply(fns, .content_series_head, NA)
   if (sum(is_head) != 1L) {
     .ard_stop(paste0("A table's content has one table_plan() item (its roles); ",
                      "this one has ", sum(is_head), "."))
@@ -583,6 +585,13 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   list(pre = calls[seq_len(n_pre)], head = calls[[n_pre + 1L]],
        steps = calls[-seq_len(n_pre + 1L)],
        from = vapply(content[-seq_len(n_pre + 1L)], function(it) it$from %||% "own", ""))
+}
+
+# A series function (tflspec#1096) that makes a table's plan: its entry at
+# the mapping stage, no figure's (tflspec#1097 evaluation only)
+.content_series_head <- function(fn) {
+  e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
+  !is.null(e) && identical(e$stage, "mapping") && is.null(e$figure)
 }
 
 # the functions a table's content may apply to the data before its plan
@@ -1741,6 +1750,13 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
+  # (its template's series' own functions in scope, as tfl_content_code()'s:
+  # tflspec#1097 evaluation)
+  .with_series_fns(output, .content_run(output, data, study),
+                   study_dir = .series_study_dir(study))
+}
+
+.content_run <- function(output, data, study = NULL) {
   if (inherits(output$content, "tfl_r")) return(.content_own_run(output, data))
   if (identical(output$kind, "figure")) return(.content_fig_run(output, data, study))
   if (!output$kind %in% c("table", "listing")) {

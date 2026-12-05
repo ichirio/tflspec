@@ -1,0 +1,10 @@
+source("dev/eval-1097/setup.R")
+d <- path.expand("~/scratch/e1097/st2/study")
+file.copy(list.files("inst/series/tflspec_v1/R", full.names = TRUE), file.path(d, "spec/series/tflspec_v1/R"), overwrite = TRUE)
+p <- tfl_check_spec(d)
+print(table(p$level)); print(p[p$level %in% c("error", "warning"), c("output_id", "level", "message")], right = FALSE)
+cat("\n---- without the rtfreporter version lines ----\n")
+q <- p[!grepl("the installed rtfreporter", p$message), ]
+print(table(q$output_id, q$level))
+print(unique(q[q$level %in% c("error", "warning", "note"), c("output_id", "level", "message")]), right = FALSE)
+cat("\nrtfreporter-version lines per report:\n"); print(table(p$output_id[grepl("the installed rtfreporter", p$message)]))

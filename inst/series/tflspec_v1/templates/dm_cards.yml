@@ -1,0 +1,10 @@
+# tflspec_v1/templates/dm_cards.yml -- tflspec#1097 evaluation only (not
+# for merge): a demographics table written as template cards (form 1).
+# Its analysis and content are tflspec_summary's; it fixes DM's defaults.
+name: dm_cards
+label: Demographics (cards)
+extends: tflspec_summary
+params:
+  by: {default: [TRT01A]}
+  continuous: {default: [AGE]}
+  categorical: {default: [AGEGR1, SEX, RACE]}
