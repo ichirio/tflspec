@@ -23,7 +23,7 @@ test_that("the catalog lists a series template with its required argument", {
   expect_length(at, 1L)
   expect_match(txt[at], "series tflspec_v1", fixed = TRUE)
   expect_match(txt[at], "Listing of records", fixed = TRUE)
-  expect_true(any(grepl("^  - `from`\*", txt)))
+  expect_true(any(grepl("^  - `from`\\*", txt)))
   # (the series' templates come before the registry's)
   expect_lt(at, grep("^- `listing`", txt)[1L])
   short <- tflspec:::.ai_templates_list("listing", short = TRUE)

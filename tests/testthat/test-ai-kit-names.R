@@ -19,10 +19,10 @@ series_names <- function() {
 # are not names
 names_written <- function(txt, series) {
   out <- character()
-  re <- sprintf("(?:name:\s*|`)(%s)/([A-Za-z0-9_]++)(?![/A-Za-z0-9_])", paste(series, collapse = "|"))
+  re <- sprintf("(?:name:\\s*|`)(%s)/([A-Za-z0-9_]++)(?![/A-Za-z0-9_])", paste(series, collapse = "|"))
   for (f in names(txt)) {
     m <- regmatches(txt[[f]], gregexpr(re, txt[[f]], perl = TRUE))
-    for (x in unlist(m)) out <- c(out, paste0(f, ": ", sub("^(?:name:\s*|`)", "", x, perl = TRUE)))
+    for (x in unlist(m)) out <- c(out, paste0(f, ": ", sub("^(?:name:\\s*|`)", "", x, perl = TRUE)))
   }
   unique(out)
 }
@@ -31,24 +31,24 @@ names_written <- function(txt, series) {
 # (`template: {name: x, data: ...}`) or a block (`template:` and its keys)
 old_template_keys <- function(txt, keys = c("data", "analysis", "content", "page", "args")) {
   out <- character()
-  key_re <- sprintf("[{,]\s*(%s):", paste(keys, collapse = "|"))
+  key_re <- sprintf("[{,]\\s*(%s):", paste(keys, collapse = "|"))
   for (f in names(txt)) {
     x <- txt[[f]]
-    for (i in grep("template:\s*\{", x)) {
-      body <- sub("^.*?template:\s*\{", "", x[i], perl = TRUE)
-      body <- paste0("{", sub("\}.*$", "", body))
+    for (i in grep("template:\\s*\\{", x)) {
+      body <- sub("^.*?template:\\s*\\{", "", x[i], perl = TRUE)
+      body <- paste0("{", sub("\\}.*$", "", body))
       if (grepl(key_re, body, perl = TRUE)) out <- c(out, sprintf("%s:%d: %s", f, i, trimws(x[i])))
     }
-    for (i in grep("^\s*(- )?template:\s*$", x)) {
-      ind <- nchar(sub("^(\s*).*$", "\1", x[i])) + if (grepl("^\s*- ", x[i])) 2L else 0L
+    for (i in grep("^\\s*(- )?template:\\s*$", x)) {
+      ind <- nchar(sub("^(\\s*).*$", "\\1", x[i])) + if (grepl("^\\s*- ", x[i])) 2L else 0L
       j <- i + 1L
       kid <- NA_integer_
       while (j <= length(x)) {
         if (nzchar(trimws(x[j]))) {
-          k <- nchar(sub("^(\s*).*$", "\1", x[j]))
+          k <- nchar(sub("^(\\s*).*$", "\\1", x[j]))
           if (k <= ind) break
           if (is.na(kid)) kid <- k
-          if (k == kid && grepl(sprintf("^\s*(%s):", paste(keys, collapse = "|")), x[j])) {
+          if (k == kid && grepl(sprintf("^\\s*(%s):", paste(keys, collapse = "|")), x[j])) {
             out <- c(out, sprintf("%s:%d: %s", f, j, trimws(x[j])))
           }
         }
