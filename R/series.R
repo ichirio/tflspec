@@ -320,6 +320,12 @@ print.tfl_series <- function(x, ...) {
   origins <- character()
   note <- function(path, o) origins[[if (length(path)) paste(path, collapse = ".") else "."]] <<- o
   lookup <- function(key) {
+    # (a key is one text: `!series [x, y]` is no key; review 2026-12-06 C, L6)
+    if (!is.character(key) || length(key) != 1L || is.na(key) || !nzchar(key)) {
+      stop(where, ": !series takes one key (a name of series ", sname, "'s values:), not ",
+           if (length(key) == 1L) sQuote(as.character(key), FALSE) else
+             paste0(length(key), " values (", paste(key, collapse = ", "), ")"), ".", call. = FALSE)
+    }
     if (key %in% names(series$values)) return(series$values[[key]])
     stop(where, ": !series ", key, ": no value ", key, " in series ", sname,
          " (", series$file, " values:).", call. = FALSE)
@@ -352,6 +358,11 @@ print.tfl_series <- function(x, ...) {
     }
     if (inherits(v, "tfl_fixed_ref")) {
       inner <- walk(v$value, path, "fixed")
+      # (`!fixed ~`: no value to keep -- R cannot mark a NULL; it was an R error)
+      if (is.null(inner)) {
+        stop(where, ": !fixed ~ at ", paste(path, collapse = "."), ": !fixed keeps a value; ",
+             "write the value, or `!unset` to take it away.", call. = FALSE)
+      }
       note(path, "fixed")
       attr(inner, "fixed") <- TRUE
       attr(inner, "origin") <- "fixed"
