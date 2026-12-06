@@ -29,6 +29,7 @@
   sample_dm_ard_rows(
     by = TRT01A,
     denominator = adsl_sub,
+    overall = FALSE,
     defs = list(list(analysis_id = "AGE", variable = "AGE", type = "continuous", statistics = "N|mean|sd|median|min|max"), list(analysis_id = "AGEGR1", variable = "AGEGR1", type = "categorical"), list(analysis_id = "SEX", variable = "SEX", type = "categorical"), list(analysis_id = "RACE", variable = "RACE", type = "categorical")),
     missing = TRUE,
     missing_text = "Missing"
@@ -56,6 +57,7 @@ ard <- bind_items(.ard_bign, .ard_dm)
 
 # ==== the content (the table's plan) ====
 # BIGN: the column headings' N, apart from the table's rows
+bign <- bign_values(ard)
 ard <- bign_drop(ard)
 
 plan <- ard |>
@@ -73,6 +75,25 @@ plan <- ard |>
   # (study default)
   plan_cells(categorical = list(n == 0 ~ "0", "{n} ({p:.1f%})"), na = "-") |>
   # (study default)
+  plan_col_header(
+    data.frame(
+      line = c("1", "1", "2", "2"),
+      cols = c("row_label", ".values", "row_label", ".values"),
+      span = c(NA, "each", NA, "each"),
+      text = c(NA, "{col}", "Characteristic", "(N={n})")
+    ),
+    values = bign
+  ) |>
+  # (study default)
   plan_stub(name = "row_label", heading = "", before = TRUE) |>
   # (study default)
-  plan_blanks(where = "between_groups")
+  plan_blanks(
+    where = "between_groups",
+    first = TRUE,
+    last = TRUE,
+    counted = TRUE
+  ) |>
+  # (study default)
+  plan_columns(widths = c(row_label = 40, .values = 18)) |>
+  # (study default)
+  plan_style(align_count_pct = TRUE)

@@ -3,18 +3,18 @@
     Code
       cat(line, sep = "\n")
     Output
-      demog                      shipped  e4eaf63603efc5cb38e2787079fde9f6
-      demog                      plain    3d77b56315ce83aec63d1285b2f7d6dd
-      demog                      company  fea9fb2db578dfbb9b4c758b57f24788
+      demog                      shipped  996e91880b4da3eb78b44ff1d2684382
+      demog                      plain    01462e4342e5cc61a1cf40b39ad699dc
+      demog                      company  229350eb49679f07974a76317ed052a6
       stf_t02_demog              shipped  c194f474c6f8a7349778b564ddf7e27a
       stf_t02_demog              plain    c194f474c6f8a7349778b564ddf7e27a
       stf_t02_demog              company  c194f474c6f8a7349778b564ddf7e27a
-      summary                    shipped  d3e92a97ee74d0f5d98bdcc9ee3aa3be
-      summary                    plain    7e9fa37241545677cb0a8763cc825a37
-      summary                    company  f1f767d842faf38b705951c09991e379
-      disposition                shipped  e3372ac14f14d31f4ca95238254411ac
-      disposition                plain    e6770a2a80fd580251d855df98d1f394
-      disposition                company  967da4d5b4bd13802fbb8502a9e6698a
+      summary                    shipped  4b3a6f92da547d0929d9272857d687ee
+      summary                    plain    4b3a6f92da547d0929d9272857d687ee
+      summary                    company  bea99e46ce496c48a6590b65bd01303b
+      disposition                shipped  fcc87b733b1ab24fcd42a8b0aa106303
+      disposition                plain    fcc87b733b1ab24fcd42a8b0aa106303
+      disposition                company  3bcf15e1613a919f948ceab69d0d9c18
       hierarchical               shipped  89971b68a929a2e5115ed40c7c8c7be8
       hierarchical               plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
       hierarchical               company  913ace08e6a44a9b3dfb99495743703d

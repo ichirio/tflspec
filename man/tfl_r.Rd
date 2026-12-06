@@ -28,7 +28,8 @@ tfl_output(
   ard = NULL,
   template,
   population = NULL,
-  tokens = list()
+  tokens = list(),
+  ...
 )
 }
 \arguments{
@@ -100,6 +101,10 @@ not resolved against a study.  A report's old \verb{extends =} and
 
 \item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
 the report's own tokens, written as its top-level \verb{tokens:}.}
+
+\item{...}{Nothing is read here: an old report key (\code{extends}, \code{style},
+\code{settings}, \code{layers}, \code{last_step} ...) stops with its old-form line, any
+other name stops "no argument".}
 }
 \value{
 \code{tfl_r()}: a string of class \code{tfl_r}; \code{tfl_unset()}: an object

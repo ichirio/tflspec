@@ -60,6 +60,9 @@
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
 #' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
 #'   the report's own tokens, written as its top-level `tokens:`.
+#' @param ... Nothing is read here: an old report key (`extends`, `style`,
+#'   `settings`, `layers`, `last_step` ...) stops with its old-form line, any
+#'   other name stops "no argument".
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a
@@ -144,7 +147,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
                        label = NA_character_, common = list(),
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
-                       population = NULL, tokens = list()) {
+                       population = NULL, tokens = list(), ...) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
@@ -159,6 +162,17 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
          call. = FALSE)
   }
   kind <- match.arg(kind)
+  # (an argument that is no more: an old key of a report stops with its new
+  # form, any other name says it is no argument)
+  extra <- names(list(...))
+  if (length(list(...)) && (is.null(extra) || !all(nzchar(extra)))) {
+    stop("tfl_output(): the arguments after `tokens` are named.", call. = FALSE)
+  }
+  for (k in extra) {
+    old <- .spec_keys_old[.spec_keys_old$part == "report" & .spec_keys_old$key == k, , drop = FALSE]
+    if (nrow(old)) .old_form_stop(old$form[1L], paste0("tfl_output(): ", id))
+    stop(sprintf("tfl_output(): no argument `%s`.", k), call. = FALSE)
+  }
   if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
   common <- .common_in(common, paste0("tfl_output(): ", id))
   if (!inherits(content, "tfl_r") &&
@@ -194,9 +208,26 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
   if (isTRUE(yaml)) .tpl_yaml_old_args(t, who)
   direct <- t[setdiff(names(t), c("name", "args"))]
   args <- c(as.list(t[["args"]] %||% list()), direct)
+  .tpl_old_style_stop(args$style, who)
   out <- list(name = t$name)
   if (length(args)) out$args <- args
   out
+}
+
+# A template's `style` that names one of the built-in looks tflspec shipped
+# before the series (`tfl_standard`, `tfl_small`): an old form; the look is
+# a style of the study's copy of the series now (spec 1-10-4, no alias)
+.tpl_old_style_names <- c(
+  tfl_standard = paste0("the series' standard look is the template's default style ",
+                        "(standard: the copy's standard_<kind>); remove `style`"),
+  tfl_small = paste0("the small look is the series style small_table (small_listing for a ",
+                     "listing) of the study's copy, spec/series/<series>/templates/small_table.yml; ",
+                     "write `style: small_table`"))
+.tpl_old_style_stop <- function(style, who) {
+  if (!is.character(style) || length(style) != 1L || is.na(style) ||
+      !style %in% names(.tpl_old_style_names)) return(invisible())
+  .old_form_stop("template_style_name", who, was = sprintf("`style: %s`", style),
+                 instead = .tpl_old_style_names[[style]])
 }
 
 # A file's `template:` written in an old form of its arguments: `args:` (a
@@ -473,6 +504,7 @@ tfl_read_output <- function(path) {
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
     sprintf("report %s", y$id %||% "?")))
+  .rows_id_check(y, if (nzchar(path)) basename(path) else sprintf("report %s", y$id %||% "?"))
   need <- c("id", "kind")
   miss <- need[!need %in% names(y)]
   if (length(miss)) {

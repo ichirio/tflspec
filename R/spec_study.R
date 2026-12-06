@@ -809,14 +809,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 #' f <- tempfile(fileext = ".yml")
 #' tfl_write_study_part(s, "toc", f)
 #' @export
-tfl_write_study_part <- function(study, part = c("defaults", "data", "toc", "options"),
-                                 path = NULL, name = NULL) {
+tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
   fn <- "tfl_write_study_part()"
+  if (missing(part)) {
+    stop(fn, ": `part` is required: \"data\", \"toc\" or \"options\".", call. = FALSE)
+  }
   if (!inherits(study, "tfl_study_spec")) .ard_stop(sprintf("%s: `study` is a tfl_study_spec.", fn))
   if (identical(part, "patterns") || !is.null(name)) {
     .old_form_stop("patterns_dir", fn, was = "a pattern file (`part = \"patterns\"`, `name`)")
   }
-  part <- match.arg(part)
+  part <- match.arg(part, c("defaults", "data", "toc", "options"))
   if (identical(part, "defaults")) {
     .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
                              "and figure_style, which no builder writes here; the ",

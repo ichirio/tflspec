@@ -289,27 +289,41 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     oid[!is.na(oid) & startsWith(oid, "@")]
   })))
   if (length(pats)) {
+    # (named without the series lookup, which would stop first on a folder
+    # with no copy: review 2026-12-06 C, L3)
+    sn <- series %||% "<series>"
     .old_form_stop("sheet_style_rows", "tfl_yaml_from_sheets()",
                    was = sprintf("the page sheets' rows of %s (a page configuration of the sheets)",
                                  paste(sQuote(pats, FALSE), collapse = ", ")),
                    instead = sprintf(paste0("a study's other style is a definition of its copy of the ",
                                             "series (spec/series/%s/templates/<name>.yml, `extends: ",
                                             "standard`), which a report's `template` cell names ",
-                                            "(`%s/<name>`); remove the rows"), ser, ser))
+                                            "(`%s/<name>`); remove the rows"), sn, sn))
   }
   page_of <- function(id) .conv_page(sp, id, scope, note)
   # the tokens sheet's rows with no report are the study's own values: study.yml's
   # `tokens:` (the study's own file, not a series copy; not a look row)
-  if (!is.null(sp) && is.data.frame(sp$tokens) && nrow(sp$tokens) && !is.null(sp$tokens$output_id)) {
+  if (!is.null(sp) && is.data.frame(sp$tokens) && !is.null(sp$tokens$output_id) &&
+      (nrow(sp$tokens) || !is.null(sheets$study_options))) {
     d <- sp$tokens[is.na(sp$tokens$output_id) | !nzchar(sp$tokens$output_id), , drop = FALSE]
     tk <- list()
     for (i in seq_len(nrow(d))) {
       v <- .conv_text(.conv_cell(d$value[i], "value", character(), character(), note, NA_character_, "tokens", i),
                       unquote = FALSE)
+      # (a named row with a blank value is the value ''; deleting the row drops it)
+      if (is.null(v) && !is.na(d$name[i]) && nzchar(trimws(d$name[i]))) v <- ""
       if (!is.null(v)) tk[[d$name[i]]] <- v
     }
     tk <- .tokens_not_company(tk, file.path(to, "spec"), sheets$study_options$tokens)
-    if (length(tk)) study$tokens <- tk
+    # (sheets from tfl_sheets_from_spec() -- they carry `study_options` --
+    # hold all of the study's own tokens: their rows are the study's tokens,
+    # none left is none, a value set back to the company's is the
+    # company's; review 2026-12-06 C, L5.  Other sheets add to study.yml's.)
+    if (!is.null(sheets$study_options)) {
+      study$tokens <- if (length(tk)) tk
+    } else if (length(tk)) {
+      study$tokens <- tk
+    }
   }
   put("study.yml", study)
   defaults <- list()
@@ -405,6 +419,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       maps <- if (is.data.frame(tm) && nrow(tm)) tm$param[tm$output_id %in% id] else character()
       out$template <- .tpl_maps_back(out$template, file.path(to, "spec", "outputs", paste0(id, ".yml")),
                                      maps, id, note)
+      # (its own cards, analysis rows and data, which the sheets do not hold
+      # either: the report's file being written over gives them back, as
+      # tfl_sheets_from_spec() says they stay in YAML)
+      out <- .tpl_own_back(out, file.path(to, "spec", "outputs", paste0(id, ".yml")))
       # (the planner's set and the template report's set -- its argument,
       # else the template's default: .report_set() -- one, A2-T)
       ta <- .report_set(out)
@@ -415,6 +433,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
           if (is.na(ta)) "none" else ta))
       }
     }
+    # (a row with a fixed line's number changes that line of the report's
+    # style: under `first:` / `last:` again, as the sheets wrote it)
+    out$page <- .conv_page_blocks(out, to, note)
     f <- file.path(to, "spec", "outputs", paste0(id, ".yml"))
     tfl_write_output(out, f)
     files <- c(files, f)
@@ -565,6 +586,70 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   gsub("\\n", "\n", v, fixed = TRUE)
 }
 
+# A report's band rows read back (review 2026-12-06 C, M1): a row whose
+# number is one the sheets give a fixed line of the report's style
+# (.cfg_numbers(): `first` 1, 2, ...; `last` ending at 99) changes that line,
+# under `first:` / `last:` by the line's own key; any other row is a body
+# line.  The style is read from the study's copy of its series in `to`; a
+# report whose style cannot be read keeps its rows as body lines.
+.conv_page_blocks <- function(out, to, note = function(...) NULL) {
+  page <- out$page
+  if (!is.list(page) || !length(page) || is.null(.tpl_spec_of(out))) return(page)
+  # (the bands with numbered rows: the ones the numbers are read for)
+  rows <- Filter(function(b) {
+    m <- page[[b]]
+    is.list(m) && length(m) && !is.null(names(m)) && !any(names(m) %in% .page_blocks)
+  }, intersect(names(page), .page_bands))
+  if (!length(rows)) return(page)
+  st <- structure(list(dir = to), class = "tfl_study_spec")
+  cfg <- tryCatch(.report_fold_style(out, st)$set$page, error = function(e) e)
+  if (inherits(cfg, "error") || !length(cfg)) {
+    why <- if (inherits(cfg, "error")) conditionMessage(cfg) else "it has no page"
+    for (b in rows) {
+      note(out$id, b, NA, "line", paste0(
+        "the report's style could not be read in the folder written to (", why, "): every ",
+        "numbered row is kept as a body line, none as a change of the style's fixed lines"))
+    }
+    return(page)
+  }
+  # (the folder has no copy of the series: the fixed lines are numbered by
+  # the installed series, which a study's copy may not match)
+  if (!dir.exists(file.path(to, "spec", "series"))) {
+    note(out$id, rows[[1L]], NA, "line", paste0(
+      "the folder written to has no copy of the series: the rows on the fixed lines' numbers ",
+      "are read against the installed series' style (copy the series first to read them ",
+      "against the study's own)"))
+  }
+  for (b in intersect(names(page), .page_bands)) {
+    m <- page[[b]]
+    if (!is.list(m) || !length(m) || is.null(names(m)) || any(names(m) %in% .page_blocks)) next
+    cb <- tryCatch(.page_config_band(cfg[[b]], b, "the page configuration"), error = function(e) NULL)
+    if (!length(cb)) next
+    nums <- .cfg_numbers(cb)
+    res <- list()
+    for (ln in names(m)) {
+      blk <- NULL
+      for (bk in .page_blocks) {
+        k <- match(ln, as.character(unlist(nums[[bk]])))
+        if (!is.na(k)) {
+          blk <- bk
+          key <- names(nums[[bk]])[[k]]
+          break
+        }
+      }
+      if (is.null(blk)) {
+        res[ln] <- list(m[[ln]])
+      } else {
+        cur <- res[[blk]] %||% list()
+        cur[key] <- list(m[[ln]])
+        res[[blk]] <- cur
+      }
+    }
+    page[[b]] <- res
+  }
+  page
+}
+
 # the report half of one scope as `page:`: lines by number, tokens by name,
 # the page and report rows as maps
 .conv_page <- function(sp, id, scope, note) {
@@ -596,6 +681,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     for (i in seq_len(nrow(d))) {
       v <- .conv_text(.conv_cell(d$value[i], "value", character(), character(), note, id, "tokens", i),
                       unquote = FALSE)
+      # (a named row with no value is the token given as empty, `''`: the
+      # sheets write a report's `''` as a blank cell, and taking it away is
+      # taking its row away)
+      if (is.null(v) && !is.na(d$name[i]) && nzchar(trimws(d$name[i]))) v <- ""
       if (!is.null(v)) m[[d$name[i]]] <- v
     }
     page$tokens <- m
@@ -839,7 +928,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # series.  The `pattern` cell (a page configuration of the sheets, a
   # pattern file) is an old form (canon 11-12 :380, Q-C)
   if (!is.null(cell1("pattern"))) .conv_bare_pattern_stop(cell1("pattern"), sprintf("report %s", sQuote(id)))
-  tname <- cell1("template") %||% paste0(series, "/standard_", kind)
+  # (a template report's name is the templates sheet's: no series is looked
+  # for, review 2026-12-06 C, L2)
+  tname <- cell1("template") %||% if (!isTRUE(template)) paste0(series, "/standard_", kind)
   # (the `extends` cell is an old form: a report names its template)
   if (nrow(rrow) && !is.null(rrow$extends) && !is.na(rrow$extends[1L]) && nzchar(trimws(rrow$extends[1L]))) {
     .old_form_stop("report_extends", sprintf("report %s", sQuote(id)))
@@ -1124,7 +1215,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   out <- tfl_output(id, kind, label = entry$label %||% NA, common = common,
                     data = data, codelists = codelists, content = content,
                     page = pg, ard = ard_part, tokens = tokens %||% list(),
-                    template = list(name = tname))
+                    template = if (!is.null(tname)) list(name = tname))
   for (k in names(extra)) out[[k]] <- extra[[k]]
   if (!is.null(tnote)) out$note <- tnote
   out
