@@ -34,7 +34,7 @@ adtte_sub <- adtte |>
   tte_time("days") |>
   set_levels(TRT01A = cl_trt01a)
 
-fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub)
+fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub, conf.type = "log-log")
 
 # the numbers it prints, from the ARD
 ard_label_1 <- paste0(
