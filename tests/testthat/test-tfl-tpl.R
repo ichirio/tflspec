@@ -83,13 +83,15 @@ test_that("the layouts' parameters: what a report changes, the look too (summary
                                            stub_name = "row_label"))
   expect_identical(Filter(function(i) i$fn == "plan_stub", s$content)[[1L]]$args, list(name = "row_label"))
   x <- tfl_template_expand("summary", list(population = "SAF", by = "TRT01A", continuous = "AGE", order = "AGE"))
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
   fns <- vapply(x$content, `[[`, "", "fn")
-  expect_identical(fns, c("table_plan", "plan_cells", "plan_levels", "plan_paginate_rows"))
+  expect_identical(fns, c("table_plan", "plan_cells", "plan_levels", "plan_col_header", "plan_stub",
+                          "plan_paginate_rows"))
   # an item when its parameter is given (order -> plan_levels), else none
   y <- tfl_template_expand("summary", list(population = "SAF", by = "TRT01A", continuous = "AGE"))
   expect_false("plan_levels" %in% vapply(y$content, `[[`, "", "fn"))
   # the layout's page: its own value, which the study standard's replaces
-  expect_identical(x$content[[4L]]$args, list(max_rows = 30L, split = "group_safe"))
+  expect_identical(x$content[[6L]]$args, list(max_rows = 30L, split = "group_safe"))
   # no stack (Q-N6): the plain unknown-parameter error
   expect_error(tfl_template_expand("summary", list(population = "SAF", by = "TRT01A", continuous = "AGE",
                                                    categorical = "SEX", stack = TRUE)),

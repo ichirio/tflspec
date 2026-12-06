@@ -598,6 +598,9 @@
 # the first series folder that has it (the option tflspec.series_dir,
 # tflplanner's home standards/series/, the package's own series).
 .template_file <- function(template, study_dir = NULL) {
+  # (an old built-in style name, bare or after a series: it is never read)
+  old <- sub("^.*/", "", as.character(template)[1L])
+  if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
     stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)

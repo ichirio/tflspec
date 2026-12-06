@@ -190,21 +190,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # rows with no output_id; #1078)
 
   # -- the page parts ----------------------------------------------------------
-  # the highest line number of a band among the reports' own (body) lines:
-  # a configuration's `last` lines are numbered above it
-  rep_max <- stats::setNames(vector("list", length(.page_bands)), .page_bands)
-  for (band in .page_bands) {
-    mx <- 0
-    for (o in outs) {
-      x <- o$page[[band]]
-      if (is.list(x) && !inherits(x, "tfl_unset")) {
-        n <- suppressWarnings(as.numeric(names(.page_own_band(x)$body)))
-        n <- n[!is.na(n)]
-        if (length(n)) mx <- max(mx, n)
-      }
-    }
-    rep_max[[band]] <- mx
-  }
   add_band_line <- function(band, id, line, cells) {
     r <- list(output_id = id, line = line)
     if (inherits(cells, "tfl_unset")) { r$left <- "(none)"; add(band, r); return(invisible()) }
@@ -216,15 +201,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # a configuration band's lines by their sheet number
   band_lines <- function(page, band) {
     cb <- .page_config_band(page[[band]], band, "the page configuration") %||% list()
-    nums <- .cfg_numbers(cb, rep_max[[band]])
+    nums <- .cfg_numbers(cb)
     out <- list()
     for (blk in .page_blocks) for (k in names(cb[[blk]])) out[[nums[[blk]][[k]] %||% k]] <- cb[[blk]][[k]]
     out
   }
   # a band's rows: `m` the lines as written (a configuration's blocks, or a
   # report's body lines and `first` / `last` overrides); `nums` the sheets'
-  # numbers of the configuration's lines (its own numbers, a `last` line
-  # renumbered above the reports' only when they would not follow them)
+  # numbers of the configuration's lines (.cfg_numbers(): `first` from 1,
+  # `last` ending at 99; the import reads such a number as an override)
   band_rows <- function(band, m, id, nums, config) {
     add_line <- function(line, cells) add_band_line(band, id, line, cells)
     if (config) {
@@ -236,7 +221,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     ob <- .page_own_band(m)
     # (an override says the configuration line's number)
     for (blk in .page_blocks) {
-      if (inherits(ob[[blk]], "tfl_unset")) next
+      if (inherits(ob[[blk]], "tfl_unset")) {
+        note(id, paste0("page.", band), paste0("`", blk, ": !unset` (the whole block taken away) ",
+                                               "has no row on the sheets: not kept"))
+        next
+      }
       for (k in names(ob[[blk]])) add_line(nums[[blk]][[k]] %||% k, ob[[blk]][[k]])
     }
     # (a body line takes a number the configuration does not use, else it would
@@ -247,8 +236,16 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     body <- names(ob$body)
     lines <- body
     if (any(body %in% taken)) {
-      top <- max(suppressWarnings(as.numeric(taken)), 0, na.rm = TRUE)
-      lines <- as.character(as.integer(top + seq_along(body)))
+      # (the free numbers after the first lines, below the last lines' range
+      # that ends at 99; past 99 only when those run out -- review of #1116, L3)
+      num <- function(x) suppressWarnings(as.numeric(unlist(x)))
+      after <- max(num(nums$first), 0, na.rm = TRUE)
+      free <- setdiff(if (after < 99) seq.int(after + 1, 99) else numeric(), num(taken))
+      lines <- if (length(free) >= length(body)) {
+        as.character(as.integer(free[seq_along(body)]))
+      } else {
+        as.character(as.integer(max(num(taken), 0, na.rm = TRUE) + seq_along(body)))
+      }
       note(id, paste0("page.", band), paste0(
         "lines ", paste(body, collapse = ", "), " take numbers of the page configuration's lines ",
         "on the sheets; written as lines ", paste(lines, collapse = ", ")))
@@ -272,7 +269,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       }
       if (inherits(m, "tfl_unset") || is.null(m)) next
       cb <- .page_config_band(if (config) m else cfg[[band]], band, "the page configuration")
-      nums <- .cfg_numbers(cb, rep_max[[band]])
+      nums <- .cfg_numbers(cb)
       band_rows(band, m, id, nums, config)
     }
     for (nm in names(page$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(page$tokens[[nm]])))

@@ -208,7 +208,7 @@ hs_output <- function(header = NULL, template = "ae_soc_pt") {
              content = if (!is.null(header)) list(tfl_item("plan_col_header", list(header = header))) else
                list(tfl_item("plan_paginate_rows", list(max_rows = 24L))),
              template = list(name = if (template %in% names(hs_form)) "hierarchical" else template,
-                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE") else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
+                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE", col_header = tfl_unset()) else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
 }
 hs_header <- function(o, s = ts_study()) {
   ro <- tfl_resolve_output(o, s)
@@ -251,13 +251,13 @@ test_that("a header-less report is not changed, and a template with no header of
   h <- hs_header(hs_output(NULL))
   expect_length(h, 4L)
   expect_match(hs_cell(h, "2", "row_label")[[1L]]$text, "System Organ Class", fixed = TRUE)
-  # demog's own header has no stub cell: only the report's cell
+  # demog with its header unset (none of its own): only the report's cell
   expect_no_condition(h <- hs_header(hs_output(hs_n, "demog")))
   expect_identical(h, hs_n)
 })
 
 test_that("a study layer's header below (the template has none) is not brought back as a stub", {
-  # the study's defaults head the stub "Characteristic"; demog makes no header, so the
+  # the study's defaults head the stub "Characteristic"; demog (header unset) makes none, so the
   # item below the report's is the study's, not the template's: only the report's cell
   o <- hs_output(hs_n, "demog")
   o$extends <- "defaults"

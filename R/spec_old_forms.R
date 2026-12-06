@@ -10,6 +10,37 @@
 #  file's one stop of its keys (R/spec_keys.R).
 # ============================================================================
 
+# The old built-in style names (next's `tfl_small`, `tfl_standard`) and the
+# styles of the series that replaced them, by kind.  A name in this map is
+# never read: a style lookup that is given one stops (.old_style_stop()).
+.old_style_names <- list(
+  tfl_small = c(table = "small_table", listing = "small_listing"),
+  tfl_standard = c(table = "standard_table", listing = "standard_listing",
+                   figure = "standard_figure"))
+
+# What the new styles do not hold: next's `tfl_small` also set plan_style's
+# font size and plan_paginate_rows 42; `small_table` / `small_listing` are
+# page-only, so the study adds those cards if it wants them
+.old_style_more <- paste0("(`tfl_small` also set `plan_style` font size and `plan_paginate_rows` 42, ",
+                          "which `small_table` / `small_listing` do not: add those cards if wanted)")
+
+# Stop on the old style name `name` (a name of .old_style_names) given at
+# `where`; `kind` ("table", "listing", "figure"; NULL: not known) names
+# the one new style of that kind
+.old_style_stop <- function(name, where, kind = NULL) {
+  new <- .old_style_names[[name]]
+  one <- if (!is.null(kind) && kind %in% names(new)) new[[kind]]
+  instead <- if (!is.null(one)) sprintf("use `%s`", one) else
+    sprintf("use %s, by the report's kind", paste0("`", new, "`", collapse = " / "))
+  if (identical(name, "tfl_small")) instead <- paste(instead, .old_style_more)
+  .old_form_stop("old_style_name", where, was = sprintf("the style name `%s`", name), instead = instead)
+}
+
+# Is `x` one text that is an old built-in style name?
+.is_old_style_name <- function(x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && x %in% names(.old_style_names)
+}
+
 # The old forms: `id`; the form as it was written (`was`); what to write
 # instead (`instead`); the canon's line (PRINCIPLES.md) that ended it.
 # (A function: some lines are made by functions of other files,
@@ -186,6 +217,11 @@
              "standard.yml `page:`); a report names another style as its template ",
              "(`template: {name: <series>/small_table}`); remove the setting"),
       "12-01 :516"),
+    c("old_style_name", "an old built-in style name (`tfl_small`, `tfl_standard`)",
+      paste0("a style is a definition of the series: `small_table` / `small_listing` (for ",
+             "`tfl_small`), `standard_table` / `standard_listing` / `standard_figure` (for ",
+             "`tfl_standard`), by the report's kind; ", .old_style_more),
+      "12-01 :516, per-kind styles"),
     c("report_extends", "a report's `extends:`",
       paste0("a report names one template, `template: {name: <series>/<template>}`; what `extends:` ",
              "laid under it (spec/defaults.yml) is the study's copy of the series (",

@@ -247,6 +247,7 @@
 # An old SPEC's page.rtf_default_format moved into page.rtf_style, as its
 # shared level (rtf_style's own keys win): what the sheets write
 .page_style_norm <- function(page) {
+  if (!is.list(page)) return(page)
   old <- page$rtf_default_format
   if (!is.list(old) || inherits(old, "tfl_unset") || !length(old)) return(page)
   page$rtf_style <- utils::modifyList(as.list(old), as.list(page$rtf_style %||% list()))
