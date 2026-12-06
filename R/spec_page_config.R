@@ -216,20 +216,22 @@
   sort(sub("[.]yml$", "", basename(files[keep])))
 }
 
-# The line numbers the sheets give a configuration's band lines (the inverse
-# of how the converter splits the default rows): the `first` lines keep their
-# own numbers; the `last` lines keep theirs when all are above the first lines'
-# and above `rep_max` (the highest of the reports' own lines), else they are
-# numbered above those, in order.  list(first = , last = ): the number by the
-# line's key.
-.cfg_numbers <- function(blocks, rep_max = 0) {
-  num <- function(x) suppressWarnings(as.numeric(x))
+# The line numbers the sheets give a configuration's band lines, by the
+# configuration alone (review 2026-12-06 C, M1): the `first` lines 1, 2, ...
+# in order; the `last` lines at the top, ending at 99 (one last line: 99).
+# A report's row with one of these numbers changes that fixed line (an
+# override, `(none)` its `!unset`); any other number is a body line, so the
+# import reads the rows back without the old file.  list(first = , last = ):
+# the number by the line's key.
+.cfg_numbers <- function(blocks) {
   first <- as.character(names(.page_sorted(blocks$first %||% list())))
   last <- as.character(names(.page_sorted(blocks$last %||% list())))
-  top <- max(c(num(first), rep_max, 0), na.rm = TRUE)
-  keep <- length(last) && !anyNA(num(last)) && min(num(last)) > top
-  last_n <- if (keep || !length(last)) last else as.character(as.integer(top + seq_along(last)))
-  list(first = stats::setNames(as.list(first), first), last = stats::setNames(as.list(last_n), last))
+  if (length(first) + length(last) > 99L) {
+    stop("a page configuration's band has more than 99 fixed lines; the sheets number them 1 to 99.",
+         call. = FALSE)
+  }
+  list(first = stats::setNames(as.list(as.character(seq_along(first))), first),
+       last = stats::setNames(as.list(as.character(99L - rev(seq_along(last)) + 1L)), last))
 }
 
 # A band's lines in order: a map by line number, sorted by the number
@@ -317,7 +319,9 @@
 # value that is not a map replaces
 .page_keep_over <- function(base, over) {
   if (is.null(over)) return(base)
-  if (!.is_map(over) || !.is_map(base)) return(over)
+  # (a `!series` / `!study` / `!fixed` marker is one value, not a map of
+  # arguments, on either side: review 2026-12-06 C, L1)
+  if (!.is_map(over) || !.is_map(base) || .page_is_ref(over) || .page_is_ref(base)) return(over)
   for (k in names(over)) {
     v <- over[[k]]
     if (is.null(v)) next
@@ -326,12 +330,16 @@
   base
 }
 
+# Is `x` a series tag's marker (`!series`, `!study`, `!fixed`), which
+# .series_resolve() replaces by its value?
+.page_is_ref <- function(x) inherits(x, c("tfl_series_ref", "tfl_study_ref", "tfl_fixed_ref"))
+
 # A band (or one block of a band) over the one below: its blocks `first`
 # and `last` one by one, its lines by number, a line by its cells; an
 # unnamed sequence replaces the numbered lines (the blocks stay)
 .page_band_over <- function(base, over, blocks = TRUE) {
-  if (inherits(over, "tfl_unset") || !is.list(over)) return(over)
-  if (is.null(base) || inherits(base, "tfl_unset") || !is.list(base)) return(over)
+  if (inherits(over, "tfl_unset") || !is.list(over) || .page_is_ref(over)) return(over)
+  if (is.null(base) || inherits(base, "tfl_unset") || !is.list(base) || .page_is_ref(base)) return(over)
   base <- .page_lines_norm(base)
   if (is.null(names(over))) {
     keep <- if (blocks) base[intersect(names(base), .page_blocks)] else list()

@@ -125,11 +125,13 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   # the content through the package's bridge from the sheets
   expect_true(length(t1$content) > 0L)
   expect_identical(t1$content[[1L]]$fn, "table_plan")
-  # the report's own lines and tokens
-  expect_identical(t1$page$header[["1"]]$left, "Acme")
-  expect_identical(t1$page$header[["2"]]$left, "Protocol: {STUDY_ID}")
+  # the report's own lines and tokens: a row on a fixed line's number changes
+  # that line of its style (header first from 1, footer last ending at 99;
+  # review 2026-12-06 C, M1), any other number is a body line
+  expect_identical(t1$page$header$first[["1"]]$left, "Acme")
+  expect_identical(t1$page$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
   expect_identical(t1$page$footer[["1"]]$left, "SD = Standard Deviation.")
-  expect_identical(t1$page$footer[["99"]]$left, "{PROGRAM}")
+  expect_identical(t1$page$footer$last[["1"]]$left, "{PROGRAM}")
   expect_identical(t1$tokens$OUTPUT_TITLE, "Demographics")
   expect_identical(tfl_resolve_output(t1, s)$tokens$OUTPUT_TITLE, "Demographics")
   # the listing: its data, its columns as items, its spec and pages
