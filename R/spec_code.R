@@ -561,6 +561,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
     .ard_stop(paste0("A content that holds objects (`name:`, `from:`, `calls:`) is written by ",
                      "tfl_content_code(); it is not run or measured from the items yet."))
   }
+  # what rtfreporter cannot do yet stops here, for the run and the program
+  # alike (R/limits.R)
+  if (!identical(kind, "listing")) .content_limits(content)
   fns <- vapply(content, function(it) .schema_fn_name(it$fn), "")
   # a listing has no roles: its plan is table_plan(data) with none
   if (identical(kind, "listing") && !"table_plan" %in% fns) {
