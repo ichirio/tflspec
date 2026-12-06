@@ -104,7 +104,7 @@
     # rtf_tables; the figure's own win)
     ft <- args_of("rtf_tables")
     fa <- c(fa, ft[setdiff(intersect(c("page_break", "space_before"), names(ft)), names(fa))])
-    # a figure of items: its image is its tfl_image item (R/fig_content.R)
+    # a figure of items: its image is its rtfplot item (R/fig_content.R)
     img <- if (.fig_new_content(output$content)) .fig_split_content(output$content)$image
     # its size on the page: inches as twips, or the page's body (fit)
     # worked out from the page; blank, the figure's own size
@@ -115,7 +115,7 @@
       # shows is the plot as drawn, never stretched into the box
       fig <- .spec_call("rtfplot", .spec_sym(content),
                         render_width = sz$width_in, render_height = sz$height_in,
-                        render_dpi = as.numeric(img$dpi %||% 300), png_device = fa$png_device)
+                        render_dpi = as.numeric(img$render_dpi %||% 300), png_device = fa$png_device)
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, fig, align = fa$align), flow(fa)))
     } else {
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, .spec_sym(content),
@@ -336,15 +336,15 @@
   if (is.na(n)) v else n / 1440
 }
 
-# A figure's size on the page (inches): its tfl_image's width_in /
-# height_in (a number, or fit: the page's body), else the page's
+# A figure's size on the page (inches): its rtfplot item's render_width /
+# render_height (a number, or fit: the page's body), else the page's
 # rtf_figures (twips), else the figure's own; `page` the report's page:
 # (resolved), `lines` its titles' and footnotes' lines
 .fig_image_size <- function(img, page, lines = 0L) {
   fa <- .page_args(page$rtf_figures)
   pg <- c(.page_args(page$rtf_page), .page_style(page))
-  r <- list(figure_width_in = img$width_in %||% .page_twips_in(fa$width_twips),
-            figure_height_in = img$height_in %||% .page_twips_in(fa$height_twips))
+  r <- list(figure_width_in = img$render_width %||% .page_twips_in(fa$width_twips),
+            figure_height_in = img$render_height %||% .page_twips_in(fa$height_twips))
   .fig_page_size(r, pg, lines)
 }
 

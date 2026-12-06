@@ -17,7 +17,8 @@
 #   data, analysis, groups         rows by `id:`: the same id is rewritten key
 #                                  by key (a row with `code:` replaces the row
 #                                  whole), a new id is appended, `!unset {id: x}`
-#                                  removes the row (.rows_over())
+#                                  removes the row, `<key>: !unset` in a same-id
+#                                  row removes that key of the row (.rows_over())
 #   content                        the cards (.cards_over()): the creators first
 #                                  (inst/spec/kinds.yml), one each, merged by
 #                                  argument; the modifiers in chain order, one
@@ -91,7 +92,7 @@
                    paste(c(seen, nm), collapse = " -> ")), call. = FALSE)
     }
     y <- .tpl_def_read(f, handlers)
-    .tpl_def_check(y, nm, f)
+    .tpl_def_check(y, nm, f, study_dir, template)
     seen <- c(seen, nm)
     defs <- c(list(y), defs)
     files <- c(f, files)
@@ -100,8 +101,11 @@
     f <- file.path(dir, paste0(p, ".yml"))
     if (!file.exists(f)) {
       stop(sprintf(paste0("template %s: %s extends %s, and there is no %s (a definition extends ",
-                          "one of its own series, in the same folder)."),
-                   template, nm, p, f), call. = FALSE)
+                          "one of its own series, in the same folder)%s."),
+                   template, nm, p, f,
+                   if (!is.null(study_dir)) {
+                     paste0("; ", .study_series_copy_hint(study_dir, sub("/.*$", "", template)))
+                   } else ""), call. = FALSE)
     }
     nm <- p
   }
@@ -203,10 +207,29 @@
 # One definition's own form: its keys a closed list (an old key stops with
 # its new form, R/spec_old_forms.R), `name:` its file's name, `extends:` one
 # name of a definition of its series
-.tpl_def_check <- function(y, stem, file) {
-  .spec_keys_raise(.spec_keys_find(y, "template", file))
+.tpl_def_check <- function(y, stem, file, study_dir = NULL, template = NULL) {
+  if (!is.null(study_dir) && !is.null(template)) {
+    # (a study's copy made before this tflspec holds the old keys: copy again)
+    tryCatch(.spec_keys_raise(.spec_keys_find(y, "template", file)),
+             tflspec_spec_keys = function(e) {
+               if (any(!is.na(e$problems$form))) {
+                 e$message <- paste0(conditionMessage(e), "
+",
+                                     .study_series_copy_hint(study_dir, sub("/.*$", "", template), stem), ".")
+               }
+               stop(e)
+             })
+  } else {
+    .spec_keys_raise(.spec_keys_find(y, "template", file))
+  }
   nm <- y[["name"]]
   if (!is.character(nm) || length(nm) != 1L || is.na(nm) || !identical(nm, stem)) {
+    if (is.null(nm) && !is.null(study_dir) && !is.null(template)) {
+      # (a study's copy made before this tflspec has no `name:`: copy again)
+      stop(sprintf("%s: a template definition names itself (`name: %s`, its file's name), and this copy does not: %s.",
+                   file, stem, .study_series_copy_hint(study_dir, sub("/.*$", "", template), stem)),
+           call. = FALSE)
+    }
     stop(sprintf("%s: a template definition names itself: write `name: %s` (its file's name)%s.",
                  file, stem,
                  if (is.character(nm) && length(nm) == 1L) sprintf(", not `name: %s`", nm) else ""),
@@ -331,7 +354,8 @@
 # report's data rows over its template's): a row of an id already there is
 # rewritten key by key -- a row with `code:` (not `!unset`) replaces it
 # whole --, a key written `~` keeps the one above, a new id is appended,
-# `!unset {id: x}` removes the row of id x (one there must be).  A list that
+# `!unset {id: x}` removes the row of id x (one there must be), a key written
+# `!unset` in a same-id row removes that key (in a new row it is dropped).  A list that
 # is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
 # the definition (or "report") the rows come from, recorded in `from` by
 # id.  list(rows, from)
@@ -360,11 +384,15 @@
     id <- if (is.list(r) && !is.object(r)) as.character(unlist(r[["id"]]) %||% NA_character_)[1L] else NA_character_
     k <- if (is.na(id)) NA_integer_ else match(id, ids())
     if (is.na(k)) {
+      if (is.list(r) && !is.object(r)) r <- r[!vapply(r, .tpl_is_unset, logical(1))]
       rows <- c(rows, list(r))
     } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
       rows[[k]] <- r
     } else {
-      for (key in names(r)) if (!is.null(r[[key]])) rows[[k]][key] <- list(r[[key]])
+      for (key in names(r)) {
+        if (is.null(r[[key]])) next
+        if (.tpl_is_unset(r[[key]])) rows[[k]][key] <- NULL else rows[[k]][key] <- list(r[[key]])
+      }
     }
     if (!is.na(id)) from[[id]] <- nm
   }

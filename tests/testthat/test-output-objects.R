@@ -29,7 +29,7 @@ oo_figure <- function(plots = "[km, risk]") oo_read(c(
   "content:",
   "  - km:", "      - ggsurvfit: {x: fit, linewidth: 0.3}", "      - labs: {x: Time}",
   "  - risk:", "      - tfl_risk_panel: {fit: fit, title: At risk}",
-  paste0("  - wrap_plots: {plots: ", plots, ", ncol: 1}"), "  - tfl_image: {dpi: 300}"))
+  paste0("  - wrap_plots: {plots: ", plots, ", ncol: 1}"), "  - rtfplot: {render_dpi: 300}"))
 
 test_that("a table: its data, items and stage results, in order, with the program's R names", {
   x <- tfl_output_objects(oo_table())

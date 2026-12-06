@@ -8,32 +8,11 @@
 #  count with study.yml's, canon 12-01).  There is no catalog of them: a
 #  function is given the file it needs (canon 12-04), as `methods =` /
 #  `statistics =` or `standards$ard_methods` / `standards$ard_statistics`,
-#  a path or the data frame (.ard_part()).  A file given is the whole part:
+#  a path or the data frame (.spec_part_file(), R/part_files.R).  A file given is the whole part:
 #  it is never merged row by row with the built-in.  The format, the read
 #  and the check are tflspec's; the copy into a study is tflplanner's
 #  (canon 1.43).
 # ============================================================================
-
-# What each part is: the file's key holding the rows, the key column (with
-# the columns a row is known by), the columns a row must give, the values
-# `kind` takes, and how a blank cell reads (as the built-in has it: the
-# methods "", the statistics NA)
-.ard_parts <- list(
-  methods = list(
-    file = "ard_methods.yml", rows = "methods", key = "method", unique = "method",
-    required = c("method", "call", "kind"),
-    kinds = c("continuous", "categorical", "missing", "none"),
-    blank = "", builtin = function() .ard_methods_builtin(),
-    read = "tfl_read_ard_methods", write = "tfl_write_ard_methods"),
-  statistics = list(
-    file = "ard_statistics.yml", rows = "statistics", key = "statistic",
-    unique = c("statistic", "kind"), required = c("statistic", "kind"),
-    kinds = c("continuous", "categorical", "missing", "result"),
-    blank = NA_character_, builtin = function() .ard_statistics_builtin(),
-    read = "tfl_read_ard_statistics", write = "tfl_write_ard_statistics"))
-
-# the part's columns, in order: the built-in's
-.ard_part_cols <- function(part) names(.ard_parts[[part]]$builtin())
 
 #' Read and write the ARD methods and statistics part files
 #'
@@ -87,157 +66,39 @@
 #'   system.file("extdata", "standard", "ard_statistics.yml", package = "tflspec"))
 #' head(s[, c("statistic", "kind", "fmt")])
 #' @export
-tfl_read_ard_methods <- function(file) .ard_part_read(file, "methods")
+tfl_read_ard_methods <- function(file) .spec_part_read(file, "methods")
 
 #' @rdname tfl_read_ard_methods
 #' @export
-tfl_read_ard_statistics <- function(file) .ard_part_read(file, "statistics")
+tfl_read_ard_statistics <- function(file) .spec_part_read(file, "statistics")
 
 #' @rdname tfl_read_ard_methods
 #' @param x The rows: a data frame of the part's columns (as
 #'   [tfl_ard_methods()] / [tfl_ard_statistics()] give them).
 #' @export
-tfl_write_ard_methods <- function(x, file) .ard_part_write(x, file, "methods")
+tfl_write_ard_methods <- function(x, file) .spec_part_write(x, file, "methods")
 
 #' @rdname tfl_read_ard_methods
 #' @export
-tfl_write_ard_statistics <- function(x, file) .ard_part_write(x, file, "statistics")
-
-# A part given where a catalog is taken: NULL (not given: the current one),
-# a data frame (taken as it is), or the path of its file (read and checked)
-.ard_part <- function(x, part) {
-  if (is.null(x) || is.data.frame(x)) return(x)
-  if (is.character(x) && length(x) == 1L && !is.na(x)) return(.ard_part_read(x, part))
-  p <- .ard_parts[[part]]
-  .ard_stop(sprintf("`%s`: the ARD %s, a data frame or the path of its file (%s); got %s.",
-                    part, part, p$file, .what(x)))
-}
-
-# ---- read ----------------------------------------------------------------------
-
-.ard_part_read <- function(file, part) {
-  p <- .ard_parts[[part]]
-  fn <- paste0(p$read, "()")
-  if (!is.character(file) || length(file) != 1L || is.na(file)) {
-    .ard_stop(sprintf("%s: `file` must be the path of %s; got %s.", fn, p$file, .what(file)))
-  }
-  if (!file.exists(file)) .stop_no_file(file, p$read)
-  # (YAML 1.1's implicit booleans kept as text: a statistic is called N)
-  y <- .yaml_read(file, handlers = .yaml_handlers()[c("bool#yes", "bool#no")])
-  where <- sprintf("%s: %s", fn, file)
-  if (!is.list(y) || is.null(names(y))) {
-    .ard_stop(sprintf("%s is not a map of `spec_version` and `%s`.", where, p$rows))
-  }
-  .ard_part_version(y[["spec_version"]], where)
-  bad <- setdiff(names(y), c("spec_version", p$rows))
-  if (length(bad)) {
-    .ard_stop(sprintf("%s: a key it does not take: %s; it takes `spec_version`, `%s`.",
-                      where, paste0("`", bad, "`", collapse = ", "), p$rows))
-  }
-  rows <- y[[p$rows]]
-  if (is.null(rows)) rows <- list()
-  if (!is.list(rows) || (length(rows) && !is.null(names(rows)))) {
-    .ard_stop(sprintf("%s: `%s:` is the rows, a sequence of records (`- %s: ...`).",
-                      where, p$rows, p$key))
-  }
-  d <- .ard_part_frame(rows, part, where)
-  .ard_part_check(d, part, where)
-  d
-}
-
-# the file's spec_version: none or an older one stops with what to write
-# (one count with study.yml's, .spec_version), a newer one asks for a newer
-# tflspec
-.ard_part_version <- function(v, where) {
-  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
-  if ((!is.null(v) && length(v) != 1L) || is.na(n)) {
-    .ard_stop(sprintf("%s has a spec_version that is not a number.", where))
-  }
-  if (n < .spec_version) {
-    .ard_stop(sprintf("%s: %s: write `spec_version: %d` at its top (the SPEC's form this tflspec reads).",
-                      where, if (is.null(v)) "no `spec_version`" else sprintf("spec_version %d", n),
-                      .spec_version))
-  }
-  if (n > .spec_version) {
-    .ard_stop(sprintf("%s is of spec_version %d; this tflspec reads up to %d. Update tflspec.",
-                      where, n, .spec_version))
-  }
-  invisible()
-}
-
-# the records as the part's data frame: every column, in the built-in's
-# order, a blank cell the part's blank
-.ard_part_frame <- function(rows, part, where) {
-  p <- .ard_parts[[part]]
-  cols <- .ard_part_cols(part)
-  out <- lapply(seq_along(rows), function(i) {
-    r <- rows[[i]]
-    at <- sprintf("%s: `%s:` row %d", where, p$rows, i)
-    if (!is.list(r) || is.null(names(r)) || !length(r)) {
-      .ard_stop(sprintf("%s is not a record (`%s: ...`, a key a column).", at, p$key))
-    }
-    bad <- setdiff(names(r), cols)
-    if (length(bad)) {
-      near <- vapply(bad, .near_name, "", known = cols)
-      hint <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
-      .ard_stop(sprintf("%s: a key it does not take: %s; a row takes %s.", at,
-                        paste0("`", bad, "`", hint, collapse = ", "),
-                        paste0("`", cols, "`", collapse = ", ")))
-    }
-    vals <- lapply(cols, function(k) {
-      v <- r[[k]]
-      if (is.null(v)) return(p$blank)
-      if (is.list(v) || length(v) != 1L) {
-        .ard_stop(sprintf("%s: `%s` is one value, not %s.", at, k, .what(v)))
-      }
-      v <- if (is.na(v)) NA_character_ else as.character(v)
-      if (is.na(v) || !nzchar(trimws(v))) p$blank else v
-    })
-    stats::setNames(vals, cols)
-  })
-  if (!length(out)) {
-    d <- as.data.frame(stats::setNames(replicate(length(cols), character(), simplify = FALSE), cols),
-                       stringsAsFactors = FALSE)
-    return(d)
-  }
-  d <- as.data.frame(do.call(rbind, lapply(out, function(v) as.data.frame(v, stringsAsFactors = FALSE))),
-                     stringsAsFactors = FALSE)
-  rownames(d) <- NULL
-  d[cols]
-}
+tfl_write_ard_statistics <- function(x, file) .spec_part_write(x, file, "statistics")
 
 # ---- check -------------------------------------------------------------------
 
-# The rows' checks (the reader's and the writer's; one checker, tflplanner's
-# read of the company workbook calls it too): the columns a row must give,
-# each key once, each `kind` the part's, each `fun` the text of a function
+# The ARD parts' own checks (R/part_files.R's checker runs them after the
+# required columns and the keys): each `kind` the part's, each `fun` the
+# text of a function
+.ard_kinds <- list(methods = c("continuous", "categorical", "missing", "none"),
+                   statistics = c("continuous", "categorical", "missing", "result"))
+
 .ard_part_check <- function(d, part, where) {
-  p <- .ard_parts[[part]]
+  p <- .spec_part_files[[part]]
+  kinds <- .ard_kinds[[part]]
   blank <- function(v) is.na(v) | !nzchar(trimws(v))
-  for (k in p$required) {
-    i <- which(blank(d[[k]]))
-    if (length(i)) {
-      .ard_stop(sprintf("%s: row(s) %s give no `%s` (a row must give %s).", where,
-                        paste(i, collapse = ", "), k,
-                        paste0("`", p$required, "`", collapse = ", ")))
-    }
-  }
-  dup <- duplicated(d[p$unique])
-  if (any(dup)) {
-    i <- which(dup)[1L]
-    first <- d[i, p$unique, drop = FALSE]
-    what <- if (length(p$unique) == 1L) {
-      sprintf("%s %s appears twice", p$key, first[[1L]])
-    } else {
-      sprintf("%s %s appears twice for kind %s", p$key, first[[p$key]], first$kind)
-    }
-    .ard_stop(sprintf("%s: row %d: %s: each is one row.", where, i, what))
-  }
-  i <- which(!d$kind %in% p$kinds)
+  i <- which(!d$kind %in% kinds)
   if (length(i)) {
     i <- i[1L]
     .ard_stop(sprintf("%s: row %d, `%s` %s: `kind` %s is not a kind of the ARD %s: %s.", where, i,
-                      p$key, d[[p$key]][[i]], d$kind[[i]], part, paste(p$kinds, collapse = ", ")))
+                      p$key, d[[p$key]][[i]], d$kind[[i]], part, paste(kinds, collapse = ", ")))
   }
   if ("fun" %in% names(d)) {
     for (i in which(!blank(d$fun))) {
@@ -284,37 +145,4 @@ tfl_write_ard_statistics <- function(x, file) .ard_part_write(x, file, "statisti
     return(sprintf("names %s, not a base R function: write it as pkg::name.", as.character(x)))
   }
   "is not a function: write `function(x) ...` or a function's name (pkg::name)."
-}
-
-# ---- write ---------------------------------------------------------------------
-
-.ard_part_write <- function(x, file, part) {
-  p <- .ard_parts[[part]]
-  fn <- paste0(p$write, "()")
-  if (!is.data.frame(x)) {
-    .ard_stop(sprintf("%s: `x` is the ARD %s, a data frame; got %s.", fn, part, .what(x)))
-  }
-  if (!is.character(file) || length(file) != 1L || is.na(file)) {
-    .ard_stop(sprintf("%s: `file` must be a path; got %s.", fn, .what(file)))
-  }
-  cols <- .ard_part_cols(part)
-  bad <- setdiff(names(x), cols)
-  if (length(bad)) {
-    .ard_stop(sprintf("%s: `x` has columns the part does not take: %s; it takes %s.", fn,
-                      paste0("`", bad, "`", collapse = ", "), paste0("`", cols, "`", collapse = ", ")))
-  }
-  d <- as.data.frame(lapply(stats::setNames(cols, cols), function(k) {
-    v <- if (k %in% names(x)) as.character(x[[k]]) else rep(NA_character_, nrow(x))
-    v[!is.na(v) & !nzchar(trimws(v))] <- NA
-    v
-  }), stringsAsFactors = FALSE)
-  .ard_part_check(d, part, fn)
-  rows <- lapply(seq_len(nrow(d)), function(i) {
-    r <- as.list(d[i, , drop = FALSE])
-    r[!vapply(r, is.na, NA)]
-  })
-  y <- stats::setNames(list(.spec_version, rows), c("spec_version", p$rows))
-  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  .yaml_write(y, file, indent.mapping.sequence = TRUE)
-  invisible(file)
 }

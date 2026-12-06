@@ -244,8 +244,14 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   # summary, whose value_labels has no default)
   sm$template$value_labels <- attr(a, "args")$value_labels
   b <- tfl_template_resolve(sm, study = tr_study())
+  # (card ids are chain metadata; demog's code SPEC has none)
+  no_id <- function(items) lapply(items, function(i) { i$id <- NULL; i })
   for (k in c("id", "kind", "label", "extends", "data", "ard", "content", "page")) {
-    expect_identical(b[[k]], a[[k]], info = k)
+    if (k == "content") {
+      expect_identical(no_id(b[[k]]), no_id(a[[k]]), info = k)
+    } else {
+      expect_identical(b[[k]], a[[k]], info = k)
+    }
   }
   # (the style each extends: its chain's, read in its own series)
   expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "standard_table")

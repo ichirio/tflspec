@@ -235,12 +235,12 @@
   if (length(stage)) {
     .ard_stop(sprintf(paste0("%s: template %s's %s: the data stage, the report's own `data:` ",
                              "steps (read, the analysis set's join, param, filter), not ",
-                             "`template: args:`."),
+                             "arguments under `template:`."),
                       id, t$name, paste(sQuote(stage, FALSE), collapse = ", ")))
   }
   if (length(hidden)) {
     .ard_stop(sprintf(paste0("%s: template %s takes %s from the study standard, not from ",
-                             "`template: args:`; a figure setting (`plot:`: the title, axes, legend, theme, palette, ",
+                             "the arguments written under `template:`; a figure setting (`plot:`: the title, axes, legend, theme, palette, ",
                              "base_size, and the Kaplan-Meier types' risk_title) is set there; ",
                              "the rest is the study's figure style."),
                       id, t$name, paste(sQuote(hidden, FALSE), collapse = ", ")))
@@ -344,7 +344,7 @@
 # A registry template's own set `name` as a layer, its page complete; NULL
 # when no registry template holds one of that name.  The template's own
 # first (`template`); else the set of that name a registry template holds,
-# for any report -- a code SPEC tfl_template_to_spec() wrote from
+# for any report -- a report SPEC tfl_template_to_spec() wrote from
 # stf_t02_demog names it, and a report written as the template report
 # resolves the same (the name is the registry template's, never a study's).
 .tpl_own_style <- function(template, name) {
@@ -565,7 +565,7 @@
 #' A template report written out as its items
 #'
 #' The B use of a report's template SPEC (`template: {name, args}` in its
-#' YAML file): the report as a code SPEC that prints the same as the
+#' YAML file): the report as a report SPEC that prints the same as the
 #' template report (A = B).  Its `template:` names the style the template
 #' report folds on -- the style in its template's chain
 #' (`<series>/standard_table`, `<series>/small_listing` ...), or the style
@@ -581,7 +581,7 @@
 #' `- <fn>: !unset`; each page key and band line that differs, one the
 #' style sets and the template report has not as `!unset`; its data and
 #' analysis rows.  Each item the template made keeps the mark
-#' `from = "template:<name>"`.  The report is then a code SPEC: later
+#' `from = "template:<name>"`.  The report is then a report SPEC of its own cards: later
 #' changes of the template do not reach it.  The style is read in the
 #' study's copy of the series (`tflplanner::tfl_copy_templates()`).
 #'
@@ -603,7 +603,7 @@ tfl_template_to_spec <- function(output, study) {
   if (!inherits(study, "tfl_study_spec")) .ard_stop("tfl_template_to_spec(): `study` is a tfl_study_spec.")
   ts <- .tpl_spec_of(output)
   if (is.null(ts)) return(output)
-  # A, the template report: its rows as a code SPEC, its fold's cards and
+  # A, the template report: its rows as a report SPEC, its fold's cards and
   # page, and the style it folds on (a series template and a registry
   # template fold by their own machinery, R/tpl_report_fold.R)
   a <- if (.tpl_is_file_name(ts$name)) .to_spec_series_tpl(output, study) else
@@ -613,7 +613,7 @@ tfl_template_to_spec <- function(output, study) {
   .to_spec_over_style(a$out, a$style, study)
 }
 
-# A report on a series template as a code SPEC: what tfl_template_resolve()
+# A report on a series template as a report SPEC: what tfl_template_resolve()
 # makes of it, with the study's settings (its cards and page A's fold), and
 # the style its template's chain folds on (`attr(, "style")` of the chain;
 # a chain with no style: its kind's standard_<kind>)
@@ -627,14 +627,14 @@ tfl_template_to_spec <- function(output, study) {
   list(out = out, style = paste0(series, "/", style))
 }
 
-# A report on a registry template as a code SPEC: the template's rows merged
+# A report on a registry template as a report SPEC: the template's rows merged
 # with the report's own, A's fold's cards (before what every report's fold
 # does after it, .report_fold()) and page, and the style it folds on (its
 # own fixed set: its kind's standard_<kind>)
 .to_spec_registry_tpl <- function(output, study) {
   lb <- .registry_below(output, study)
   # (a code list that refers to the study's, {list: SEX}: its rows for the
-  # template; the code SPEC keeps the reference)
+  # template; the report SPEC keeps the reference)
   rcl <- .codelists_refs(output$codelists, study$codelists, output$id, "tfl_template_to_spec()")
   e <- .tpl_expand_for(output, study, lb, .merge_map(lb$acc$codelists, rcl), warn = FALSE)
   fo <- output
@@ -651,7 +651,7 @@ tfl_template_to_spec <- function(output, study) {
   output$content <- af$content
   if (isTRUE(e$layered) && !inherits(output$content, "tfl_r")) {
     # (`widths = "auto"` with no code list for the arms: the template report
-    # takes them from its ARD as it runs; the code SPEC gets the widths
+    # takes them from its ARD as it runs; the report SPEC gets the widths
     # written, from the report's ARD built here -- none when it cannot be)
     # (the build reads the study's reports, this one through tfl_template_to_spec()
     # again: that inner call writes no widths)
@@ -675,7 +675,7 @@ tfl_template_to_spec <- function(output, study) {
     for (v in setdiff(ref, keep)) {
       message("tfl_template_to_spec(): ", output$id, ": the template adds codes to ", v,
               ", a reference to the study's list ", output$codelists[[v]]$list,
-              "; the code SPEC writes the list in place (the study's codes and the template's).")
+              "; the report SPEC writes the list in place (the study's codes and the template's).")
     }
     add[keep] <- output$codelists[keep]
     output$codelists <- add

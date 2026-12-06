@@ -528,7 +528,7 @@
       next
     }
     # a template: its name and arguments; then what it stands for (its
-    # items, the report's own after them) checked as a code SPEC
+    # items, the report's own after them) checked as a report SPEC
     tp <- .ai_answer_template(o)
     if (!is.null(tp)) {
       tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"))

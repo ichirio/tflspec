@@ -10,7 +10,7 @@
 # footnotes of other pages) are left as they are.  A figure's content is
 # not touched: there a function called many times is the rule.
 #
-# A code SPEC file's own cards are not put together: a verb that does not
+# A report SPEC file's own cards are not put together: a verb that does not
 # stack (not one of .stack_verbs, R/spec_study.R, nor kept or added up
 # here) written in two cards of one file stops, naming the verb and the
 # file (PRINCIPLES 11-10, 1.13 / 1.32).  What is put together is a template
@@ -24,7 +24,7 @@
 # the verbs whose arguments add up (their values put together)
 .plan_repeat_add <- c("plan_hide")
 
-# `file`: the code SPEC file the items are the own cards of (NULL: a
+# `file`: the report SPEC file the items are the own cards of (NULL: a
 # template report's items, put together).  `quiet`: the folded report's
 # items (tfl_resolve_output()), where a report's card over its style's or
 # template's card of the same verb is the override itself (canon 1.4: an
@@ -41,7 +41,7 @@
   if (!length(rep)) return(items)
   bad <- setdiff(rep, c(.plan_repeat_add, .stack_verbs))
   if (!is.null(file) && length(bad)) {
-    stop(sprintf(paste0("tfl_read_output(): %s (%s): %s in more than one card; a code SPEC ",
+    stop(sprintf(paste0("tfl_read_output(): %s (%s): %s in more than one card; a report SPEC ",
                         "writes a verb that does not stack once -- put its arguments in one card."),
                  if (is.na(id)) "content" else id, file, paste0(bad, "()", collapse = ", ")),
          call. = FALSE)

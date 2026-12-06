@@ -7,7 +7,7 @@
 #  SPEC.  The templates are listed from the registry as it is when the
 #  requests are written (tflspec's and a company's), never
 #  by hand.  An answer's template is checked (its name, its arguments' names
-#  and, cheaply, their types) and then expanded, so the code SPEC's checks
+#  and, cheaply, their types) and then expanded, so the report SPEC's checks
 #  run on what it stands for.  `templates = FALSE` writes the requests as
 #  before, byte for byte.
 # ============================================================================
@@ -15,7 +15,7 @@
 # A single TRUE / FALSE, or a stop
 .ai_templates_flag <- function(templates, fn) {
   if (!is.logical(templates) || length(templates) != 1L || is.na(templates)) {
-    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (code SPEC only).",
+    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (report SPEC only).",
                       fn))
   }
   templates
@@ -83,13 +83,13 @@
   own <- intersect(names(Filter(function(p) isTRUE(p$hidden), t$params)),
                    intersect(.tpl_km_look, .fig_plot_fields()$field))
   what <- .tpl_km_look_what[look]
-  c(sprintf("  - settings that are not parameters (they have no place in `template: args`): %s",
+  c(sprintf("  - settings that are not parameters (they have no place among the arguments written under `template:`): %s",
             paste(sprintf("`%s` (a `plot:` key of the report, read by the template)", routed), collapse = ", ")),
     sprintf("    - write `plot: {%s: \"<the shell's text>\"}` in the report, beside the template, not as an argument",
             routed[1L]),
     if (length(own)) sprintf("    - `plot: {%s: <value>}` are the figure's own settings (accepted)",
                              paste(own, collapse = ": <value>, ")),
-    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and `template: args` has no such argument: leave them out",
+    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and the arguments under `template:` have no such argument: leave them out",
             paste(sprintf("km.%s", look), collapse = ", "),
             paste(sprintf("`%s` %s", look, sub("^its ", "", what)), collapse = ", ")))
 }
@@ -649,7 +649,7 @@
         collapse = "; ")
 }
 
-# ---- the comparison: with templates or the code SPEC only -------------------
+# ---- the comparison: with templates or the report SPEC only -------------------
 
 # An answer that needed a repair, logged once by its content: request, md5
 .ai_repair_log <- function(dir, request, file) {
@@ -668,11 +668,11 @@
   length(x)
 }
 
-#' Compare a study's AI answers: with templates or the code SPEC only
+#' Compare a study's AI answers: with templates or the report SPEC only
 #'
 #' One row a report of the study's requests, for setting the two forms
 #' side by side ([tfl_ai_prepare()]'s `templates`): the setting its request
-#' was written with, what the answer used (a template, or a code SPEC), how
+#' was written with, what the answer used (a template, or a report SPEC), how
 #' many values its report file holds (the leaves of its YAML: what a person
 #' reviews), its checks' result and how many answers needed a repair.  Run
 #' after [tfl_ai_run()] (or [tfl_ai_collect_answers()]): the answers are
@@ -700,7 +700,7 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
-    # (a report on its kind's style, `<series>/standard_<kind>`, is code SPEC)
+    # (a report on its kind's style, `<series>/standard_<kind>`, is report SPEC)
     tp <- if (is.list(y$template)) y$template$name
     if (is.character(tp) && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
   }, "")

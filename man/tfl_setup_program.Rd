@@ -16,7 +16,8 @@ tfl_setup_program(
   fig_libs = character(),
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec"))
+  generator = paste("tflspec", utils::packageVersion("tflspec")),
+  series_fns = NULL
 )
 }
 \arguments{
@@ -40,8 +41,9 @@ of \code{study_setup.R}.  \code{NULL}: none (the section says so).}
 \code{NA} or \code{NULL}: none.}
 
 \item{standards}{The company's inputs: a list with any of \code{about},
-\code{setup_code}, \code{figure_settings}, \code{figure_colors} and \code{figure_markers},
-the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
+\code{setup_code} (a data frame or the path of its part file,
+\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colors} and
+\code{figure_markers}, the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
 the ARD catalogs (as \code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them, a data frame or
 the path of its part file: \code{study_setup.R}'s \code{tfl_stats} and
 \code{fmt_default}).  One left out is tflspec's own
@@ -67,6 +69,16 @@ its rounding is set once, in its common section.)}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
 says it.}
+
+\item{series_fns}{The series whose own R functions the study's programs
+call (\code{\link[=tfl_series_read]{tfl_series_read()}}): the names of the study's copies
+(\verb{spec/series/<series>/}).  \code{NULL} (the default): every copy in
+\code{study}'s folder whose \code{series.yml} names a \verb{package:}.
+\code{study_setup.R} loads them in its common section, after the company's
+and the study's setup code: a copy with \verb{R/} by \code{source()} of its files
+(sorted), one without by \verb{library(<package>)}; two series with a
+function of one name stop.  \code{record_report()}'s fingerprint then has
+the md5s of the \verb{R/} files too.}
 }
 \value{
 The program, one element per line (an element may hold more

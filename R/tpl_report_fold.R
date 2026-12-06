@@ -42,30 +42,33 @@
 # The study's copied series when it has one (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
 # folder reads the package's own (tflspec_v1, as tfl_template_resolve()
 # reads the series folders); none copied, or several, stop.
-.report_fold_series <- function(study, id = NULL) {
+.report_fold_series <- function(study, id = NULL, fn = NULL,
+                                name_with = "name the series (`<series>/<template>`)") {
   dir <- study$dir
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(.style_series_default)
   root <- .study_series_root(dir)
   s <- if (dir.exists(root)) basename(list.dirs(root, full.names = TRUE, recursive = FALSE)) else character()
   s <- s[file.exists(file.path(root, s, "series.yml"))]
-  who <- if (!is.null(id)) paste0(id, ": ") else ""
+  who <- if (!is.null(id)) paste0(id, ": ") else if (!is.null(fn)) paste0(fn, ": ") else ""
   if (!length(s)) {
     stop(sprintf(paste0("%sthe study copies no series (spec/series/<series>/): a report's template ",
                         "and its style are the study's copy of a series; copy one with ",
                         "tflplanner::tfl_copy_templates()."), who), call. = FALSE)
   }
   if (length(s) > 1L) {
-    stop(sprintf(paste0("%sthe study copies %d series (%s): what names no series (a registry template's report, ",
-                        "a blank template, the study's setup) takes its style only from a study with one series; name ",
-                        "the series, `<series>/<template>`."), who, length(s), paste(s, collapse = ", ")),
-         call. = FALSE)
+    # (several series are on hold, canon 12-05: a report that names its series reads it; what
+    # names none -- a registry template's report, a blank template, the study's setup -- stops)
+    stop(sprintf(paste0("%sthe study copies several series (%s); %s: what names no series (a ",
+                        "registry template's report, a blank template, the study's setup) takes its ",
+                        "style only from a study with one series."),
+                 who, paste(s, collapse = ", "), name_with), call. = FALSE)
   }
   s
 }
 
 # Is `name` ("<series>/<definition>") a style of its series, read in the
 # study's copy when `study_dir` has one, else in the series folders?  A
-# report that names one is written as its own items (a code SPEC report:
+# report that names one is written as its own items (a report SPEC report:
 # the sheets, the AI kit's answers); one on a layout or a registry template
 # is a template report.
 .tpl_is_style_name <- function(name, study_dir = NULL) {
@@ -73,6 +76,13 @@
   sd <- .report_fold_dir(list(dir = study_dir), sub("/.*$", "", name))
   def <- tryCatch(.tpl_def(name, sd), error = function(e) NULL)
   !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))
+}
+
+# The series a report's template names (`<series>/<name>`): its name; NULL when
+# the report names none (a registry template, a blank template)
+.report_named_series <- function(output) {
+  ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
+  if (!is.null(ts) && .tpl_is_file_name(ts$name)) sub("/.*$", "", ts$name)
 }
 
 # The study folder a series template is read in: the study's, when it has
@@ -212,7 +222,7 @@
 }
 
 # A report that names no template stops (canon 12-01 :520: a report uses
-# one template), naming the style a code SPEC report takes: a classed
+# one template), naming the style a report SPEC report takes: a classed
 # condition, `tflspec_no_template` (`cnd$output_id`; of the family
 # `tflspec_spec_form`), which tfl_check_spec() makes the report's row
 .report_no_template_stop <- function(output, who) {
@@ -242,7 +252,7 @@
 }
 
 # A report on a series template folded: tfl_template_resolve()'s fold as a
-# code SPEC, its template marks dropped
+# report SPEC, its template marks dropped
 .report_fold_series_tpl <- function(output, study) {
   out <- .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
   # (a figure whose template names its content, `figure:`: its call takes
@@ -320,10 +330,13 @@
   sdir <- .report_fold_dir(study, series)
   f <- tryCatch(.template_file(name, sdir), error = function(e) NULL)
   if (is.null(f)) {
-    stop(sprintf("%s%s is not a definition of series %s (the study's copy: spec/series/%s/templates/%s.yml).",
+    stop(sprintf("%s%s is not a definition of series %s (the study's copy: spec/series/%s/templates/%s.yml)%s.",
                  paste0(c(id, if (!is.null(tpl)) paste0("template ", tpl, "'s style")), collapse = ": "),
                  if (is.null(id) && is.null(tpl)) name else paste0(" ", sub("^[^/]*/", "", name)),
-                 series, series, sub("^[^/]*/", "", name)), call. = FALSE)
+                 series, series, sub("^[^/]*/", "", name),
+                 # (a study's copy made before this tflspec lacks the definition: copy again)
+                 if (!is.null(sdir)) paste0("; ", .study_series_copy_hint(sdir, series)) else ""),
+         call. = FALSE)
   }
   def <- .tpl_def(name, sdir)
   sr <- .tr_series(name, attr(def, "file"), sdir, paste(c(id, name), collapse = ": "))
@@ -537,8 +550,12 @@
 # the definitions of the study's series (.report_fold_series()) whose
 # own page writes a header's or footer's fixed lines (`first:` / `last:`) --
 # header_standard for every report whose fixed lines `standard` writes last
-.setup_style_names <- function(study) {
-  series <- .report_fold_series(study)
+.setup_style_names <- function(study, series = NULL) {
+  if (is.null(series)) {
+    series <- .report_fold_series(study, fn = "the study's setup (.setup_style_names())",
+                                  name_with = paste0("the setup is written for one series: copy one, or write ",
+                                                     "the report's setup with its template (`<series>/<template>`)"))
+  }
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) file.path(.study_series_root(sdir), series, "templates") else
     file.path(tfl_series_dir(series), "templates")
@@ -570,7 +587,9 @@
   }
   cfg <- .report_fold_style(output, study)
   cfg_pg <- .page_config_flat(cfg$set)
-  study_pg <- .page_config_flat(list(page = .study_default_page(study)))
+  # (a report that names its series reads that series: its setup, with two copies too)
+  series <- .report_named_series(output)
+  study_pg <- .page_config_flat(list(page = .study_default_page(study, series)))
   own <- output$page %||% list()
   said <- function(key, sub = NULL) {
     v <- own[[key]]
@@ -588,7 +607,7 @@
         !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
   tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
-  made <- .setup_style_names(study)
+  made <- .setup_style_names(study, series)
   obj <- list()
   for (b in bands) {
     nm <- cfg$bands[[b]]

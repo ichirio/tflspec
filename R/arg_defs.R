@@ -1,9 +1,9 @@
 # ============================================================================
-#  Argument definitions: one source for every card (code SPEC and template)
+#  Argument definitions: one source for every card (function dictionary and template)
 # ----------------------------------------------------------------------------
 #  canon 11-14 (line 461) and the user's principle of 2026-11-16: a template
-#  SPEC and a code SPEC share one mechanism.  A template is one large card
-#  made from its `params:`, a code SPEC many small cards made from the schema
+#  SPEC and the function dictionary share one mechanism.  A template is one large card
+#  made from its `params:`, a function card one small card made from a function definition
 #  (inst/spec/schema.yml).  tfl_arg_defs() reads either and returns the same
 #  table, so the screen (tflplanner) and the AI kit read one definition.
 #
@@ -464,7 +464,7 @@
 }
 
 # ---- the keys of a data: row and of an analysis item ------------------------
-# (the code SPEC's own cards; the same keys in a template)
+# (the cards of a report SPEC; the same keys in a template)
 
 .data_row_arg_defs <- function() {
   list(
@@ -648,9 +648,10 @@
 
 #' The definitions of the arguments a card takes
 #'
-#' One definition of every argument, for the code SPEC's cards and the
+#' One definition of every argument, for the function cards and the
 #' templates' cards alike: the screen (tflplanner) and the AI kit read this
-#' table only.  A code SPEC's card is a schema function (`inst/spec/schema.yml`)
+#' table only.  A function card calls a function of the function dictionary
+#' (`inst/spec/schema.yml`)
 #' or one of its two row cards (`"data"`, `"analysis"`); a template is one
 #' large card made from its `params:`.
 #'
