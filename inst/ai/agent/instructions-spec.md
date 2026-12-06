@@ -1,7 +1,13 @@
 ## The skeleton (what a draft holds)
 
 A draft is a report file, `ai/spec/outputs/<id>.yml`, in the form above
-(one report; no `tflspec_ai` header, no `reports` list).  It holds the
+(one report; no `tflspec_ai` header, no `reports` list).  Its keys are
+these only: `id`, `kind`, `label`, `common`, `template`, `style`,
+`extends`, `codelists` (before `data`), `data`, `analysis`, `content`
+(several objects: its named items, placed by `page: layout:`), `page`,
+`note`, and `ai` last; a figure also `plot`,
+`figure`, `plots`, `compose`, `ggplot2_version`.  Any other key stops the
+read: one message a file, each key and how to fix it.  It holds the
 report's skeleton and nothing of its look:
 
 - `id`, `kind` (`table`, `listing`, `figure`), `label` (the TOC's title;
@@ -14,12 +20,15 @@ report's skeleton and nothing of its look:
   each (the analysis set's subjects with a condition; a table of statistics
   writes no `data: {source: ard}`; a listing's records as the listing
   section says);
-- `ard`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
-  never `ard: analysis_data`, which is `data:`;
+- `analysis`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
+  never `analysis: analysis_data`, which is `data:`;
 - the content: `template: {name: <template>, args: {...}}` when one fits
   (only the arguments that differ from the default; the content then holds
   only what the template does not do), else `content:` with `table_plan`
   (`cols`, `rows`, `label`) and `plan_cells` -- and nothing else;
+- a figure's layers (a design's `layers`): `content:` items, one a layer,
+  the layer's name the key -- `{layer: hline, yintercept: 40, linetype:
+  dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;
 - the digits, only when the shell shows them (`xx.x`): in the cell
   templates (`{mean:.1f} ({sd:.2f})`) or a `plan_digits` item; a shell
   without them takes the study's default -- do not ask, and do not invent
@@ -39,8 +48,11 @@ report's skeleton and nothing of its look:
   row for one shell that covers several reports often has only the common
   part of the title, without Part 1 or Part 2.)  `label` stays the TOC's
   title.  When the two differ, say so in an assumption; it is not a
-  question.  And the shell's footnotes:
-  {{footnotes_at}}
+  question.  A line the study's general conventions ask of every output
+  (a third line with the analysis set) is written when this shell leaves
+  it out, as the other shells write it: an assumption, `item: titles`,
+  `from:` the conventions' section.  And the shell's footnotes:
+  {{shell_footnotes}}
   A footnote is the shell's text as it is: never reworded, none added.  A
   footnote of a statistic the table does not show (`SD = Standard
   deviation.` under an AE table) is dropped, with an assumption that says
@@ -64,7 +76,11 @@ report's skeleton and nothing of its look:
   and `shift` have it -- and each arm heads one value column, not a Value
   and a Change column under it), write this
   one item, nothing more of the header: `plan_col_header: {header: [{line:
-  "1", cols: .values, span: each, text: "{col}\n(N={n})"}]}`;
+  "1", cols: .values, span: each, text: "{col}\n(N={n})"}]}`.  The N is
+  the report's `BIGN` analysis: when the report has none, add it (`id:
+  BIGN`, `method: categorical`, `data:` the report's subjects data,
+  `variables: [<the column variable>]`); without it the header prints
+  `N=NA` and `tfl_check_spec()` warns;
 - a `data:` definition that `code` makes may name its `population`: the
   set's subjects are made first and are in reach as `<dataset>_sub`
   (`adsl_sub`); its other fields (`where`, `add`, `derive` ...) stay blank.
@@ -75,9 +91,11 @@ report's skeleton and nothing of its look:
 Not in a draft, ever: header rows (`plan_col_header`, but the N under the
 arm above), pages (`plan_paginate_*`), blank rows, borders, fonts,
 `plan_style`.  The study's defaults and the person's builder do those.
-The column widths are in every table and listing draft: `plan_columns:
-{widths: {...}}` for a table, `width:` for a listing column (ai/AGENTS.md,
-step 5).  A figure has no column widths: write none.
+The column widths are in every table and listing draft, each from a
+basis (the shell's proportions, else the content; ai/AGENTS.md, step 5):
+for a table a `plan_columns` item in `content:`, `- plan_columns:
+{widths: {...}}` -- never a template argument; `width:` for a listing
+column.  A figure has no column widths: write none.
 A zero count the SAP or the standard prints as `0`: a guarded list (a
 guard sees the cell's statistics), a template's `count_cell: [!r 'n == 0
 ~ "0"', "{n} ({p:.1f%}%)"]` or a code SPEC's `plan_cells: {categorical:
@@ -115,7 +133,7 @@ label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Ter
 common:
   population: SAF
 extends: [defaults]
-ard:
+analysis:
   analyses:
     - id: AE
       method: hierarchical
@@ -139,9 +157,9 @@ page:
     "1": {left: "MedDRA version 27.0, fictional dictionary."}
 ai:
   assumptions:
-    - {where: ard.analyses, item: where, assumption: "treatment-emergent is TRTEMFL == 'Y'", value: "TRTEMFL == \"Y\"", from: D3}
+    - {where: analysis.analyses, item: where, assumption: "treatment-emergent is TRTEMFL == 'Y'", value: "TRTEMFL == \"Y\"", from: D3}
   confirm:
-    - {where: ard.analyses, item: denominator, why: "the shell shows n (%) but not whether the % is of the arm or of all"}
+    - {where: analysis.analyses, item: denominator, why: "the shell shows n (%) but not whether the % is of the arm or of all"}
 ```
 
 The same table with a template (only the arguments that differ from the
@@ -155,8 +173,14 @@ common:
   population: SAF
 extends: [defaults]
 template:
-  name: ae_soc_pt
-  args: {population: SAF, by: TRT01A}
+  name: hierarchical
+  args:
+    population: SAF
+    by: TRT01A
+    hierarchy: [AEBODSYS, AEDECOD]
+    where: TRTEMFL == "Y"
+    any_row: true
+    any_row_label: Any TEAE
 page:
   titles:
     "1": {center: Table 14.3.1}
@@ -173,34 +197,36 @@ data:
     from: ADLB
     population: SAF
     code: !r 'post <- dplyr::filter(adlb, USUBJID %in% adsl_sub$USUBJID, ONTRTFL == "Y"); dplyr::summarise(dplyr::group_by(post, USUBJID, TRT01A, PARAMCD), WORST = max(ANRIND), .groups = "drop")'
-ard:
+analysis:
   analyses:
     - {id: SHIFT, method: categorical, data: lb_worst, by: [TRT01A, PARAMCD], variables: [WORST], denominator: column}
 ```
 
-A figure from a template with its own data (`km_survival`,
-`km_cumulative`): the template by `name` and `args`, and its data as
+A figure from a template with its own data (`km`): the template by `name` and `args`, and its data as
 `steps` under `data` (never a bare list) -- the data stage only: `read`,
-the analysis set (`flag`, or a semi `join` on ADSL), `param`.  **Not the
-template's own steps**: no `survfit`, no `time_unit` -- the template
-makes them, and the check refuses a draft that writes them.  Never drop
-`data.steps` either: without them the figure would be of every record.
+`param` (and a record condition the shell names).  **Not the template's
+own steps**: no `survfit`, no `time_unit` -- the template makes them, and
+the check refuses a draft that writes them.  Never drop `data.steps`
+either: without them the figure would be of every parameter.  The
+analysis set is the report's, on its data (`data: {population: ITT}`),
+never a step: the program joins the records to its subjects (the check
+names a `flag` step on the set's flag, `ITTFL`; `flag` is for a record
+flag, `ANL01FL`).
 
 ```yaml
 id: F-14-2-2
 kind: figure
 label: "Kaplan-Meier Plot of Overall Survival"
-common:
-  population: ITT
 extends: [defaults]
 template:
-  name: km_survival
-  args: {by: TRT01P, time_unit: months}
+  name: km
+  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true,
+         risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}
 data:
   source: code
+  population: ITT
   steps:
     - {step: read, dataset: ADTTE}
-    - {step: flag, variable: ITTFL}
     - {step: param, value: OS}
 plot: {x_label: "Time (Months)", y_label: "Survival Probability"}
 page:
@@ -227,12 +253,15 @@ it to these rules (every agent of tflspec#512 tripped on them):
 
 `data` (a table's or listing's flat list of definitions), one item each: `id`, `from` (a dataset of
 `spec/data.yml`, or an analysis data above it), `population`, `subjects_in`,
-`where`, `add`, `derive`, `keep`, `distinct`, `code` -- no other key (a data has no
+`where`, `add`, `derive`, `arrange`, `keep`, `distinct`, `code` -- no other key (a data has no
 `label`: its `id` names it; a note is a YAML comment).
 `population` and `subjects_in` are one or the other; with `code`, only `id`,
 `from` and `population`.
+`arrange` is the rows' order, a list of columns (of the data so far, after `derive`),
+`-COL` for descending (`arrange: [USUBJID, -ASTDT]`): write a listing's sort here, in
+the data, not in `code`; `distinct` then keeps the first row in that order.
 
-`ard.analyses`, one item each: `id`, `method`, then **either** `data`
+`analysis.analyses`, one item each: `id`, `method`, then **either** `data`
 (an analysis data's id of this report) **or** `dataset` with
 `population` -- never both --, `where`, `by`, `variables`, `strata`,
 `overall`, `denominator`, `args`, `statistics`, `label`, `parent`,
@@ -264,30 +293,32 @@ needs that variable in `by`.
   the PTs by theirs; `-n` alone is the count over every column.  `group1`
   alone in place of the `@` key keeps the SOCs alphabetical, whatever the
   PTs are sorted by.
-  With the template `ae_soc_pt` / `ae_ser_soc_pt`, the same list as its
-  `sort` argument.
+  With the template `hierarchical`, the same list as its `sort` argument.
 - **Digits that differ by parameter** (a lab table: ALT one decimal, BILI
-  three): on the `param_change` template, `plan_digits` by the parameter
-  as the table holds it -- `PARAM`, the label `ai/adam_summary.md` lists:
-  `plan_digits: {PARAM: {"Alanine Aminotransferase (U/L)": {mean: 1, sd:
-  2, median: 1, min: 0, max: 0}, "Bilirubin (umol/L)": {mean: 2, sd: 3,
-  median: 2, min: 1, max: 1}}}` -- a parameter it leaves out keeps the
-  template's (one decimal, the SD two); its cells are written without
-  digits, so leave them as they are.  A code SPEC's own cells: guarded
-  cell templates, one a parameter, the last one for the
-  rest -- `plan_cells: {continuous: [!r 'PARAMCD == "ALT" ~ "{mean:.1f}
-  ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f} ({sd:.4f})"', "{mean:.2f}
-  ({sd:.3f})"]}` (a guard is `<row key> == "<value>" ~ "<template>"`, as
-  `!r`).  The same list under one row's label when only that row differs:
-  `continuous: {"Mean (SD)": [!r '...', "..."], Median: "{median:.1f}"}`
-  (not the label as an entry of its own: `plan_cells: {"Mean (SD)":
-  [...]}` is refused).  A guard compares the value as the table has it: a
-  key with a code list holds the label (`PARAMCD == "Bilirubin (umol/L)"`,
-  not `"BILI"`), and a table by parameter (`param_change`, a shift) holds
-  `PARAM`, the label `ai/adam_summary.md` lists -- `PARAM == "Alanine
-  Aminotransferase (U/L)"`; a guard on the code (`PARAMCD == "ALT"`)
-  matches nothing and every row takes the last template.  `plan_digits`
-  by a value gives digits only to a cell written without them (`{mean}
+  three): by the parameter as the ARD holds it -- the variable the
+  analyses' `by` names, each value its code as the data has it, not the
+  label a code list or `param_labels` prints.  On the `param_change`
+  template, its `formats` argument by the parameter's code (`PARAMCD`):
+  `formats: {ALT: {mean: 1, sd: 2, median: 1, min: 0, max: 0}, BILI:
+  {mean: 2, sd: 3, median: 2, min: 1, max: 1}}` -- a parameter it leaves
+  out keeps the template's (one decimal, the SD two); its cells are
+  written without digits, so leave them as they are.  The same as an
+  item, on a template or a code SPEC: `plan_digits: {PARAMCD: {ALT: {mean:
+  1, sd: 2}, BILI: {mean: 2, sd: 3}}}`, the key a variable of the
+  analyses' `by` (`PARAM: {...}` matches nothing when the analyses are by
+  `PARAMCD`, as `param_change`'s and `shift`'s are, and stops the build).
+  A code SPEC's own cells: guarded cell templates, one a parameter, the
+  last one for the rest -- `plan_cells: {continuous: [!r 'PARAMCD ==
+  "ALT" ~ "{mean:.1f} ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f}
+  ({sd:.4f})"', "{mean:.2f} ({sd:.3f})"]}` (a guard is `<row key> ==
+  "<value>" ~ "<template>"`, as `!r`).  The same list under one row's
+  label when only that row differs: `continuous: {"Mean (SD)": [!r '...',
+  "..."], Median: "{median:.1f}"}` (not the label as an entry of its own:
+  `plan_cells: {"Mean (SD)": [...]}` is refused).  A guard compares the
+  value as the ARD holds it: the code, with a code list too (`PARAMCD ==
+  "BILI"`, not `"Bilirubin (umol/L)"`); a guard on the label matches
+  nothing and every row takes the last template.  `plan_digits` by a
+  value gives digits only to a cell written without them (`{mean}
   ({sd})`), as `param_change`'s are; a cell with its own (`{mean:.1f}`)
   keeps them.
 - **Every row the shell shows** (Race's Multiple, ECOG 0 to 3): each
@@ -322,12 +353,18 @@ Group: {RENALGR}"`.
   `analyses: [..., {id: P_SEX, method: fisher, dataset: ADSL, population:
   SAF, by: [TRT01A], variables: [SEX]}, {id: P_AGE, method: kruskal,
   dataset: ADSL, population: SAF, by: [TRT01A], variables: [AGE]}]` and
-  `plan_compare: {p: "{p.value:.3f}"}` (the column's name is yours: `p`,
-  `pvalue`; `"<0.001"` for small values: `p: [!r 'p.value < 0.001 ~
-  "<0.001"', "{p.value:.3f}"]`).  The methods: `fisher`, `chisq`
+  `plan_compare: {p: [!r 'p.value < 0.001 ~ "<0.001"', "{p.value:.3f}"]}`
+  (the column's name is yours: `p`, `pvalue`; the p-value `<0.001` below
+  0.001, else 3 decimals -- write it so, never `"{p.value:.3f}"` alone,
+  which prints `0.000`).  The methods: `fisher`, `chisq`
   (categorical), `ttest` (two arms), `wilcox`, `kruskal`, `oneway`
-  (continuous, any number of arms).  The p-value goes on the variable's
-  first row; a p-value the shell puts on a row of its own is a question.
+  (continuous, any number of arms).  A method whose note says "by and
+  variables blank" (`oneway`, `aov`, `anova`, `lsmeans_diff`,
+  `regression` ...) takes a formula or a model in `args` instead, and no
+  `by` or `variables`: `{id: P_AGE, method: oneway, dataset: ADSL,
+  population: SAF, args: !r 'formula = AGE ~ TRT01A'}`.  The p-value goes
+  on the variable's first row; a p-value the shell puts on a row of its
+  own is a question.
 - **The arms in their order**: the data's order (TRT01AN beside TRT01A)
   is the program's default; write a code list (`codelists: {TRT01A:
   [...]}`) only when the shell's order or labels differ from the data's.
@@ -377,11 +414,12 @@ Group: {RENALGR}"`.
   `y_max`, `y_by`), `legend` and `legend_title`, and the colours of some
   values (`colours: {CR: darkgreen, PD: "#D62728"}`, the `colour_by`
   variable's values).  Prefer `plot:` for them.  `x_by`, `y_by` and
-  `colours` work only in `plot:`; `km_survival` and `km_cumulative` also
-  take `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
+  `colours` work only in `plot:`; `km` also
+  takes `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
   `y_step`, `legend` and `legend_title` as `template: args:` items;
-  set one thing in one place only.  A `layers:` item is for what no argument or
-  setting does -- never both for one thing.
+  set one thing in one place only.  A `content:` item (a layer of the
+  figure's own, `- geom_hline: {yintercept: 0.5, linetype: dashed}`) is for
+  what no argument or setting does -- never both for one thing.
 - **A listing**: a listing column's `width:` in the shell's proportions,
   wide enough for its longest value (a subject id on one line) and its
   heading's longest word -- a short column too (`Age/Sex`, `64/M`: about
@@ -392,13 +430,40 @@ Group: {RENALGR}"`.
   Day)"`; a mark after a term with its space, `paste0(AEDECOD, " #")`; a
   missing date blank, `ifelse(is.na(ASTDT), "", format(ASTDT, ...))`.
 
+## SAS and R: missing values first
+
+Shells and SAPs are often written in SAS.  R treats a missing value
+otherwise, and a condition copied as it is can keep no record.
+
+- **A blank is `NA`.**  The setup reads every blank text value of the
+  ADaM (SAS's `''`) as `NA` (`dplyr::na_if(x, "")`): a flag is `"Y"` or
+  `NA`.  `x == ""` finds nothing; SAS `missing(x)` and `x = ''` are
+  `is.na(x)`.
+- **A comparison with `NA` is `NA`, and a `where` drops the row.**
+  SAS `ABLFL ne 'Y'` keeps the blanks; R `ABLFL != "Y"` drops them, and
+  keeps no record when ABLFL is blank on every other row.  Write
+  `!ABLFL %in% "Y"`.  SAS `x not in ('A', 'B')` is `!x %in% c("A",
+  "B")`; `in` is `%in%` (`%in%` is never `NA`: a missing value is simply
+  not in the list).
+- **A missing number.**  SAS takes it as smaller than every number
+  (`AVAL < 5` keeps it); R's `AVAL < 5` is `NA` and drops it.  Keep the
+  SAS meaning only when the shell means it: `is.na(AVAL) | AVAL < 5`.
+- **Sorting.**  SAS sorts missing values first; `dplyr::arrange()` puts
+  `NA` last and `sort()` drops it.  A shell's order is written as an
+  order (a code list, a `sort`), not left to the data.
+- **Counting.**  `sum(x == "Y")`, `mean(AVAL)` and `max(AVAL)` are `NA`
+  when one value is; `table()` leaves `NA` out.  In your own code write
+  `sum(x %in% "Y")`, `mean(AVAL, na.rm = TRUE)`.  A template counts its
+  missing values itself (the Missing row, `missing_row`).
+
 ## Easy mistakes (the check refuses these)
 
 | wrong | right |
 |---|---|
 | `{left: MedDRA version 27.0, fictional dictionary.}` | `{left: "MedDRA version 27.0, fictional dictionary."}` -- a comma, a colon or `#` in a text: quote it |
 | `label: Shift Table of Laboratory Values: Baseline versus Worst` | `label: "Shift Table of Laboratory Values: Baseline versus Worst"` -- `: ` inside a value is a YAML error; quote every free text |
-| `template: {name: km_survival, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, the analysis set, `param` -- the template makes `time_unit` and `survfit` |
+| `template: {name: km, ...}` with `data.steps` holding `survfit`, or with no `data.steps` | the data stage only: `read`, `param` -- the template makes `time_unit` and `survfit` |
+| a figure's `{step: flag, variable: SAFFL}` (or a condition on the set's flag) | `data: {source: code, population: SAF, steps: [...]}` -- the analysis set is the report's, on its data; the program joins the records to its subjects |
 | `where: !r TRTEMFL == "Y"` (works, but needs no tag) | `where: TRTEMFL == "Y"` -- a condition is written bare (names, numbers, strings, `== != < <= > >=`, `& \| !`, `%in% c(...)`, `is.na()`, parentheses); R beyond that (`between()`) carries `!r` |
 | `data: [{step: read, dataset: ADTTE}, ...]` | `data: {source: code, steps: [{step: read, dataset: ADTTE}, ...]}` |
 | an analysis with `data: lb_worst` **and** `population: SAF` | one of the two: `data` alone, or `dataset` with `population` |
@@ -409,9 +474,11 @@ Group: {RENALGR}"`.
 | a key of your own (`notes:`, `comment:`, `denominator_note:`) | none: a key the schema does not have is refused; a note is an `ai: assumptions` or `ai: confirm` item |
 | `extends: defaults` | `extends: [defaults]` |
 | `population: Safety Analysis Set` | `common: {population: SAF}` -- the id from `spec/data.yml`; never a top-level `population:` |
-| `ard: {analysis_data: [...], analyses: [...]}` | `data: [...]` (the definitions) and `ard: {analyses: [...]}` |
+| `ard: {analysis_data: [...], analyses: [...]}` | `data: [...]` (the definitions) and `analysis: {analyses: [...]}` |
+| `ard: {analyses: [...]}` (and `template: {ard: ...}`, `extends: {ard: ...}`) | `analysis: {analyses: [...]}`: the same map under `analysis:`; `ard:` is not read |
 | `data: {source: ard}` in a table | nothing: a table always reads its ARD |
 | a table's rework steps under `data:` or `ard: data:` | the first item of `content:`: `- rework: {steps: [...]}` |
+| a figure's `layers: [{layer: hline, yintercept: 40}]` | `content: [{hline: {yintercept: 40}}]`: one `content:` item a layer; `layers:` is not read |
 | `kind: Table` | `kind: table` |
 
 ## Before you save a draft: read it once more
@@ -430,6 +497,7 @@ Group: {RENALGR}"`.
 7. Nothing of the look; the digits only where the shell shows them.
 8. `ai:` is the last top-level key: `assumptions` (each with `from` when
    from a decision) and `confirm`.
-9. A template with its own data (`km_survival`, `km_cumulative`) has
-   `data.steps` of `read`, the analysis set and `param` -- and none of the
-   template's own steps (`survfit`, `time_unit`).
+9. A template with its own data (`km`) has
+   `data.steps` of `read` and `param` -- and none of the template's own
+   steps (`survfit`, `time_unit`).  A figure's analysis set is its
+   data's `population:`, never a `flag` step on the set's flag.

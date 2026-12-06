@@ -149,14 +149,19 @@ mention them in the assumptions only when they change what you write
   assumption when they differ from `label`) then the population, each `{center: ...}` (`left` when the
   shell shows them left-aligned); `footnotes:` by line number, each
   `{left: ...}`.  Line numbers are quoted keys: `'1':`, `'2':`.
-- **a page configuration in `spec/defaults.yml`'s `styles:`** (named by
-  `study.yml`'s `settings: {style: ...}`) for what every output shares:
-  under its `page:`, the running `header:` and `footer:` lines the shells
-  show at the top and bottom of the page (`{PAGE}`, `{TOTAL_PAGES}`,
-  `{PROGRAM}`, `{DATETIME}` where the shell shows "Page x of y", a program
-  name, a run date; lines at the top of the band under `first:`, at the
-  bottom under `last:`), and the page itself when the shells say it
-  (`rtf_page: {orientation: landscape}`).  A `page:` in `defaults.yml` stops.
+- **a page set in `spec/defaults.yml`'s `styles:`** (named by
+  `study.yml`'s `settings: {style: ...}`; complete: the whole page) for
+  what every output shares: under its `page:`, the running `header:` and
+  `footer:` lines the shells show at the top and bottom of the page
+  (`{PAGE}`, `{TOTAL_PAGES}`, `{PROGRAM}`, `{DATETIME}` where the shell
+  shows "Page x of y", a program name, a run date; lines at the top of the
+  band under `first:`, at the bottom under `last:`), and the page itself
+  when the shells say it (`rtf_page: {orientation: landscape}`).  A look
+  only some reports have (smaller, landscape) is another complete set,
+  which a report picks with `style: <name>`; what the study changes over
+  every set (a footer line) may go in `page: defaults:`.  A `page:` that
+  holds the page's own keys (no `defaults:`), `page: styles:`, or a
+  `content:` part in a page set stops.
 - `study.yml`'s `settings:` `program` / `file` only when the TOC names the
   programs or the files by a rule (`{output_id}.R`); else leave them out.
 
@@ -169,7 +174,8 @@ mention them in the assumptions only when they change what you write
 A table shell has, top to bottom:
 
 1. The **running header** (study, "Page x of y", "Confidential") --
-   `defaults.yml`'s `page.header`.
+   the page configuration's `page: header` (`spec/defaults.yml`'s
+   `styles: <name>: page:`).
 2. The **titles** -- the TOC has them; the shell's title lines for the
    report are the ones printed.
 3. The **column header**: the arms ("Placebo", "Drug X 10 mg"), often a
@@ -190,7 +196,7 @@ shell is a sketch: axes, groups, a legend, sometimes a number-at-risk
 table below.
 
 A table's report file is then: its `common:` (`population`, `treatment`), its
-`ard:` (§4; a table always reads the study ARD, so it writes no `data:` map; its
+`analysis:` (§4; a table always reads the study ARD, so it writes no `data:` map; its
 datasets, when it needs more than a dataset and a condition, are the flat
 `data:` list), its `content:` -- the items below,
 in this order -- and its `page:`.
@@ -320,9 +326,15 @@ named by the shell's label:
   `plan_paginate_rows: {cont_label: (Cont.)}`.
 - Columns that do not fit one page (many visits): `plan_paginate_cols`.
 
-What every table of the study shares (the stub, the blank rows, the
-rounding, `normalize_ard`) can go once in `spec/defaults.yml`'s
-`content:`; a report's own item of the same function replaces it.
+What every table of the study shares (the stub, the blank rows,
+`normalize_ard`) can go once in `spec/defaults.yml`'s `content: defaults:`; a
+report's own item of the same function replaces it.  The rounding is not
+a card there: it is the study's `spec/options.yml` `rounding:`
+(`sas` or `r`), and a report does not write it:
+
+```yaml
+rounding: sas
+```
 
 ### 3.6 Footnotes
 
@@ -354,7 +366,7 @@ prints a 0 row by default; `plan_levels: {.drop_empty: [RACE]}` drops it.
 
 ---
 
-## 4. Shells → the ARD: `spec/data.yml` and each report's `ard:`
+## 4. Shells → the ARD: `spec/data.yml` and each report's `analysis:`
 
 The content says how to print; the ARD says what to compute.  Every
 number a shell shows must have an analysis that computes it.
@@ -384,7 +396,7 @@ number a shell shows must have an analysis that computes it.
 
 ### 4.2 One analysis per block of rows
 
-A report's analyses are its file's `ard: {analyses: [...]}`.  Each
+A report's analyses are its file's `analysis: {analyses: [...]}`.  Each
 variable of `plan_labels` needs an analysis that produces its statistics
 for the right `by`.  Group the shell's blocks by method:
 
@@ -410,7 +422,7 @@ analysis may cover several variables of the same method (`[AGE,
 WEIGHTBL]`); it may not mix methods.
 
 ```yaml
-ard:
+analysis:
   analyses:
     - id: AGE
       label: Age (years)
@@ -446,7 +458,7 @@ The standard AE table -- each SOC with its PTs, subjects counted once
 per SOC and once per PT, `n (%)` of the analysis set:
 
 ```yaml
-ard:
+analysis:
   analyses:
     - id: AE
       method: hierarchical
@@ -557,10 +569,13 @@ shells:
 | forest plot of subgroups | `forest_hr` / `forest_or` | `ggplot`, `geom_vline`, `geom_errorbar`, `geom_point`, `scale_x_log10`; the text at its right a plot of its own, `tfl_text_column` (`wrap_plots`) | the subgroups listed; the comparison arm |
 
 - A request that answers with templates (`tfl_templates()`, not the
-  designer's presets above) has two for a Kaplan-Meier shell:
-  `km_survival` (the survival, a median line) and `km_cumulative` (the
-  cumulative percentage, CI bars -- FDA STF Figures 1, 4 and 13, whose
-  report definitions are in `extdata/report-definitions/`).
+  designer's presets above) has one for a Kaplan-Meier shell, `km`, with
+  the form written as arguments: the survival (`y_type: survival,
+  median_line: true, risk_table: true, ci: none, pvalue: true,
+  censor_marks: true, legend: inside`) or the cumulative percentage (`y_type:
+  risk, y_percent: true, ci: bars, risk_table: true, median_line: false,
+  pvalue: true, censor_marks: false, legend: bottom` -- FDA STF Figures 1,
+  4 and 13, whose report definitions are in `extdata/report-definitions/`).
 - The data steps: `read` the dataset, `param` the `PARAMCD`, `flag` the
   population flag, `filter`, `levels`, `summary` / `survfit` (an object
   of its own by `name`: `sm`, `fit`).  The time unit: a KM shell in
@@ -577,7 +592,7 @@ shells:
   that table's ARD: `tfl_ard_number` (`analysis_id`, `variable`, `level`,
   `stat`, `group`, `label: "Median: {value}"`); name the table in the
   assumptions.  A figure's own analyses (a forest plot's models) are its
-  `ard:`, as a table's.
+  `analysis:`, as a table's.
 - Write `y` as `'y'` (quoted): YAML reads a bare y as true.
 
 The figure's titles and footnotes are its `page:`, as a table's.
@@ -587,8 +602,9 @@ The figure's titles and footnotes are its `page:`, as a table's.
 ## 7. The page
 
 From the shell (else the TOC, §2.4): each report's `page.titles` and `page.footnotes`.
-From the shells' page, once in a page configuration (`spec/defaults.yml`'s
-`styles:`, named by `study.yml`'s `settings: {style: ...}`): the
+From the shells' page, once in a page set (`spec/defaults.yml`'s
+`styles:`, named by `study.yml`'s `settings: {style: ...}`; the study's
+changes over every set in `page: defaults:`): the
 `header` and `footer` lines, the page (`rtf_page: {orientation:
 landscape, paper_size: letter}` -- ask when not shown), the font when the
 shell names it.  `tokens:` (in `study.yml`) only for a text the shells repeat as a
@@ -610,7 +626,7 @@ Run through it; the review will.
    the shell is an entry of `plan_labels`, in the shell's order; every
    statistic row of the shell has a template that an analysis can fill.
 4. Every variable the content prints has an analysis in the same report's
-   `ard:` that analyses it (or groups by it); every analysis is printed by
+   `analysis:` that analyses it (or groups by it); every analysis is printed by
    its report.
 5. Every `n (%)` has a denominator you can name.
 6. Every `population` an analysis names is a population `id` of
@@ -621,7 +637,9 @@ Run through it; the review will.
    of its rows (in its `levels`), or an item of `_assumptions.yml`.
 9. Every content item is a function of `03_spec_schema.yml`, its keys
    that function's arguments; lists and maps written as YAML, `!r` only
-   for R; nothing outside `study.yml` and `spec/`.
+   for R; nothing outside `study.yml` and `spec/`.  Every key of a file
+   is one the manual's §5 names: a key of your own stops the read (a note
+   goes in `_assumptions.yml`).
 10. Everything you decided without being told is in the assumptions.
 
 ---
@@ -684,13 +702,13 @@ Run through it; the review will.
     value: SAFFL == "Y"
     question: Is the safety set flagged by SAFFL?
   - output_id: T-1
-    where: ard.analyses
+    where: analysis.analyses
     item: arm
     assumption: "Treatment variable for the columns: TRT01A (actual), because the analysis set is the safety set (SAF)"
     value: TRT01A
     question: Actual (TRT01A) or planned (TRT01P) treatment?
   - output_id: T-2
-    where: ard.analyses
+    where: analysis.analyses
     item: AE denominator
     assumption: "AE denominator: the analysis set of each column (SAF), because the shell does not say"
     value: SAF
@@ -740,7 +758,8 @@ assumption).
 `label` (Title2), `section` (`'14.1'` ...), `population: SAF` (a TOC entry's; the report file writes it as `common: {population: SAF}`).
 → each report's `page.titles`: `'1'` Title1, `'2'` Title2, `'3'` the
 population, all `center`; T-2's `page.footnotes` its two lines, `left`.
-→ `spec/defaults.yml`'s `page`: `header` line 1 (`left` "XYZ-001",
+→ the page configuration in `spec/defaults.yml`'s `styles:` (`styles: <name>: page:`, the name
+`study.yml`'s `settings: {style: ...}`): `header` line 1 (`left` "XYZ-001",
 `right` "Page {PAGE} of {TOTAL_PAGES}") and `footer` line 1 (`left`
 "{PROGRAM}", `right` "Generated on: {DATETIME}"), as the shells' page
 shows.
@@ -777,7 +796,7 @@ data codes (the table shows the labels); the codes are an assumption.
 → `plan_stub: {name: row_label, before: true}`, `plan_blanks: {where:
 between_groups}`.
 → `plan_col_header`: the four cells of §3.4, `Parameter` on line 2.
-→ `ard.analyses`: `N` `total_n` ADSL SAF (the Total column's N); `AGE`
+→ `analysis.analyses`: `N` `total_n` ADSL SAF (the Total column's N); `AGE`
 `continuous` ADSL SAF `by: [TRT01A]` `overall: true` `variables: [AGE]`;
 `CAT` `categorical` ADSL SAF `by: [TRT01A]` `overall: true` `variables:
 [SEX, AGEGR1]`.
@@ -810,7 +829,7 @@ with at least one TEAE}`.
 → `plan_col_header`: line 1 `row_label` "System Organ Class", `.values`
 `each` `{col}`; line 2 `row_label` "Preferred Term", `.values` `each`
 `(N={n})`.
-→ `ard.analyses`: `AE` `hierarchical` ADAE SAF `where: !r TRTEMFL == "Y"`
+→ `analysis.analyses`: `AE` `hierarchical` ADAE SAF `where: !r TRTEMFL == "Y"`
 `by: [TRT01A]` `variables: [AEBODSYS, AEDECOD]` `args: !r over_variables
 = TRUE`.
 Assumptions: the denominator is the analysis set per column; TEAE is
@@ -826,15 +845,16 @@ xxxx-xx-xxxx  xxxxxxxx    XXXXXXXX /             xx      xxxxxx     xxxxxxxx
 ```
 
 "Sorted by subject and start day; the subject printed once."
-→ `data: {source: dataset, dataset: ADAE, where: !r SAFFL == "Y" & AESER
-== "Y", sort: [USUBJID, ASTDY]}`.
+→ `data: {source: dataset, dataset: ADAE, population: SAF, where: !r AESER
+== "Y", sort: [USUBJID, ASTDY]}`: the safety set is the report's, on its
+data (its subjects from ADSL, the records joined to them), never a
+condition on the records' own `SAFFL`.
 → `plan_listing`, `type: multiline`, its columns in order: `USUBJID`
 "Subject" `collapse_repeats: true`; `TRT01A` "Treatment"; `[AEBODSYS,
 AEDECOD]` "System Organ Class /" + backslash-n + "Preferred Term", `sep`
 `'" / "'`; `ASTDY` "Start" + backslash-n + "Day"; `AESEV` "Severity";
 `AEOUT` "Outcome".
-Assumptions: the variables behind each column; serious is `AESER`;
-`SAFFL` is on ADAE.
+Assumptions: the variables behind each column; serious is `AESER`.
 
 ### Shell F-1
 
@@ -842,12 +862,15 @@ A description, not a picture: a line per arm through the mean at each
 visit, an error bar of one standard error, the arms side by side; x:
 Visit in visit order, baseline to cycle 9; y: "Mean (SE) Systolic Blood Pressure (mmHg)";
 the legend below.
-→ `template: mean_se`; `data: {source: code, steps: [...]}`: `read`
-ADVS, `param` `SYSBP` (assumed: a question), `flag` `SAFFL`, `filter`
-the non-missing values of the shell's visits (`AVISITN <= 8`), `levels`
-`AVISIT` by `AVISITN`, `summary` `sm` (`AVAL` by `TRT01A, AVISITN,
-AVISIT`, interval `se`).  The template's `join` step is gone: ADVS has
-`TRT01A` and `SAFFL` itself.
+→ `template: mean_se`; `data: {source: code, population: SAF, steps:
+[...]}`: the safety set is the report's, on its data -- the program makes
+its subjects and joins the records to them; no step keeps it (no `flag`
+on `SAFFL`, no `join` to ADSL's safe subjects).  The steps: `read` ADVS,
+`param` `SYSBP` (assumed: a question), `filter` the non-missing values of
+the shell's visits (`AVISITN <= 8`), `levels` `AVISIT` by `AVISITN`,
+`summary` `sm` (`AVAL` by `TRT01A, AVISITN, AVISIT`, interval `se`).
+The arms, `TRT01A`, are written (a figure's group has no default).  The
+template's `join` step is gone: ADVS has `TRT01A` itself.
 → `content`: `ggplot: {}`, then `geom_line`, `geom_point` and
 `geom_errorbar` on `sm` (`data: sm`, their `mapping`, dodged by
 `position_dodge(width = 0.3)`), `scale_colour_tfl` (the treatment

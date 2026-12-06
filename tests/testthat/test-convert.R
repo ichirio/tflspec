@@ -6,8 +6,8 @@
 conv_study <- function(dir) {
   spec <- file.path(dir, "spec")
   dir.create(file.path(spec, "figures"), recursive = TRUE)
-  writeLines(c("study_id: CV-1", "title: A study", "phase: '2'", "created: '2026-10-14'",
-               "tflplanner: 0.0.2.9222"), file.path(dir, "study.yml"))
+  write_study_yml(dir, c("study_id: CV-1", "title: A study", "phase: '2'", "created: '2026-10-14'",
+               "tflplanner: 0.0.2.9222"))
   tb <- list(
     tables = data.frame(output_id = c(NA, "T-1"), cols = c(NA, "ARM"), rows = c(NA, "group = variable"),
                         stringsAsFactors = FALSE),
@@ -40,7 +40,7 @@ conv_study <- function(dir) {
     datasets = c(NA, NA, NA), batches = c(NA, "Topline | Final", NA), stringsAsFactors = FALSE), keepNA = FALSE)
   openxlsx::saveWorkbook(wb, file.path(spec, "report_spec.xlsx"))
   writeLines(c(
-    '{"study": {"key": ["id", "output"], "value": ["USUBJID", "output/ard/ard.rds"]},',
+    '{"study": {"key": ["id"], "value": ["USUBJID"]},',
     ' "datasets": {"dataset": ["ADSL"], "level": ["ADaM"], "path": ["data/adam/adsl.rds"], "derive": [null]},',
     ' "populations": {"population_id": ["SAF"], "dataset": ["ADSL"], "where": ["SAFFL == \\"Y\\""], "derive": [null], "label": ["Safety Analysis Set"]},',
     ' "analysis_data": {"output_id": ["T-1"], "data_id": ["adsl_sub"], "from": ["ADSL"], "population_id": ["SAF"], "subjects_in": [null], "where": [null], "add": [null], "derive": [null], "keep": [null], "distinct": [null], "code": [null]},',
@@ -79,8 +79,8 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   st <- yaml::read_yaml(file.path(to, "study.yml"), handlers = tflspec:::.yaml_handlers())
   expect_identical(st$study_id, "CV-1")
   expect_null(st$tflplanner)
-  expect_identical(st$keys$output, "output/ard/ard.rds")
-  expect_identical(st$spec_version, 1L)
+  expect_identical(st$keys$id, "USUBJID")
+  expect_identical(st$spec_version, tflspec:::.spec_version)
   # every report's file: the report sheet's study row
   expect_identical(st$settings$file, "{output_id}.rtf")
   expect_true("tflspec" %in% names(st$packages))
@@ -112,7 +112,9 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(t1$kind, "table")
   expect_identical(t1$extends, "defaults")
   expect_identical(t1$style, "Compact")
-  expect_identical(t1$common$population, "SAF")
+  # (its set on its subjects row, A2-T: never `common:`)
+  expect_null(t1$common$population)
+  expect_identical(t1$ard$analysis_data[[1L]]$population, "SAF")
   expect_identical(t1$data$source, "ard")
   expect_identical(t1$ard$analysis_data[[1L]]$id, "adsl_sub")
   expect_identical(t1$ard$analyses[[2L]]$id, "AGE")
@@ -289,7 +291,7 @@ test_that("an AE table with no ARD definition: its hierarchy from its rows and l
   tb <- list(
     tables = data.frame(output_id = "AE-1", cols = "TRTA", rows = "group1 = AEBODSYS",
                         label = "label = AEDECOD", overall_label = "Any TEAE",
-                        sort = ".overall | group1 | .depth | -n | label", header_n = "table",
+                        sort = ".overall | group1 | .depth | -n | label", col_header_values = "table",
                         stringsAsFactors = FALSE),
     cells = data.frame(output_id = "AE-1", variable = NA, row = NA, template = "{n:d} ({p:.1f%})",
                        stringsAsFactors = FALSE),
@@ -354,7 +356,11 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   to <- withr::local_tempdir()
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   st <- tfl_read_study_spec(to)
-  o <- tfl_resolve_output(tfl_read_outputs(to)[["T-8"]], st)
+  # (the sheets say no header or footer: the report names a configuration with none)
+  st$styles$plain <- list(data = list(), codelists = list(), content = list(), page = list())
+  o8 <- tfl_read_outputs(to)[["T-8"]]
+  o8$style <- "plain"
+  o <- tfl_resolve_output(o8, st)
   expect_identical(Filter(function(it) identical(it$fn, "plan_style"), o$content)[[1L]]$args$font_size_half_points, 16L)
   expect_null(o$page$rtf_tables$font_size_half_points)
   expect_false(any(grepl("font_size_half_points", tfl_report_code(o, content = "plan", study = st), fixed = TRUE)))
@@ -398,6 +404,8 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   # and its program is the sheets'
   rs <- tfl_report_code(sp, "T-7", content = "plan")
   ry <- tfl_report_code(tfl_resolve_output(o, st), content = "plan", study = st)
+  # (the YAML study has a study_id, so STUDY_ID is a token of its code; the sheets' study rows are never STUDY_*)
+  ry <- sub("STUDY_ID = \"U-1\", ", "", ry, fixed = TRUE)
   expect_true(any(grepl("  Indented", rs, fixed = TRUE)))
   expect_identical(ry, rs)
 })

@@ -53,10 +53,9 @@
   if (!is.null(output$data$steps)) fd$data <- output$data$steps
   if (!is.null(output$data$stats)) fd$stats <- output$data$stats
   if (!is.null(output$plot)) fd$plot <- output$plot
-  # (a draft that says its layers as a figure answer does, `layers:` beside
-  # its content -- the agent's file, as instructions-figure.md shows them --
-  # has them first)
-  fd$layers <- Filter(function(l) is.list(l) && !is.null(l$layer), output$layers %||% list())
+  # (a report's layers are its content's items: a report's `layers:` is an
+  # old form, R/spec_keys.R)
+  fd$layers <- list()
   for (it in output$content) {
     x <- .fig_item_as_piece(it)
     if (identical(x$to, "add")) {
@@ -121,13 +120,28 @@
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   if (.fig_new_content(output$content)) return(.fig_content_code(output))
-  # (the design as its list: tfl_fig_design_code() reads it as a design)
-  design <- .fig_design_of_output(output)
-  # (the report's program runs after the study's helpers: the arms in their
-  # numeric order, as the figure of items has them)
-  tfl_fig_design_code(design, plot_id = output$id, save = FALSE, name = "content",
-                      codelists = .codelists_rows(output$codelists, output$id),
-                      order_arms = TRUE)
+  # (the design as its list: tfl_fig_design_code() reads it as a design;
+  # the report's subjects, when made (.fig_session_subjects()): its reads
+  # joined to them)
+  design <- .fig_design_from_list(.fig_design_of_output(output))
+  attr(design, "subjects") <- attr(output, "fig_subjects")
+  .fig_design_content_code(design, output$id,
+                           .codelists_rows(output$codelists, output$id))
+}
+
+# A report's figure written from a designer's design: the code that makes
+# `content` (the report's program writes it into its RTF).  It is a part of
+# the report's program, run after the study's helpers: the arms in their
+# numeric order, as the figure of items has them, and no head -- the setup
+# defines the helpers and the units (.fig_script_head()).  The one writer of
+# it: a report's content and a designer's design of that report give the
+# same text.  (tfl_fig_design_code() called by itself, `setup = FALSE`, is a
+# script of its own and carries them.)
+.fig_design_content_code <- function(design, plot_id, codelists = NULL) {
+  old <- options(tflspec.fig_in_program = TRUE)
+  on.exit(options(old), add = TRUE)
+  tfl_fig_design_code(design, plot_id = plot_id, save = FALSE, name = "content",
+                      codelists = codelists, order_arms = TRUE)
 }
 
 # the figure made: its code run on the objects it reads (`data`: a named
@@ -149,23 +163,31 @@
   invisible(TRUE)
 }
 
-.content_fig_run <- function(output, data) {
+.content_fig_run <- function(output, data, study = NULL) {
   if (is.data.frame(data)) data <- list(df = data)
   .fig_reads_given(output, data)
-  new <- .fig_new_content(output$content)
+  if (is.character(study)) study <- tfl_read_study_spec(study)
+  # the report's subjects (its analysis set): made as its program's data
+  # part makes them, the part's own reads of the study's files; the
+  # datasets it reads joined to them (canon 11-15)
+  sj <- local({
+    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
+    on.exit(options(old))
+    .fig_session_subjects(output, study, "tfl_content_run()")
+  })
+  attr(output, "fig_subjects") <- sj$subjects
   code <- .content_fig_code_out(output)
   # the packages it calls: their exports around it, none attached
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
+  if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)
   for (n in names(data)) assign(n, data[[n]], envir = env)
-  # a figure of items runs after the study's figure setup (theme_tfl(),
-  # scale_colour_tfl(), tfl_colours()), as its program does
-  if (new) .fig_setup_eval(env)
-  # (the study's helpers: the ARD's readers, and set_levels() of the code
-  # lists and order_levels() of the arms)
-  if (!is.null(data$ard) || any(grepl("set_levels(", code, fixed = TRUE)) ||
-      any(grepl("order_levels(", code, fixed = TRUE))) {
-    eval(parse(text = tfl_helpers_code()), env)
-  }
+  # the content is a part of the report's program, run after the study's
+  # setup, and carries nothing of it (.fig_script_head()): the setup's
+  # helpers (the ARD's readers, order_levels(), tte_time(), fmt_num() ...)
+  # and figure setup (theme_tfl() ..., the days_per_* constants) first,
+  # as its program has them -- a figure of items, a template's design, a
+  # designer's design alike
+  .study_setup_eval(env)
   eval(parse(text = .fig_strip_library(code)), env)
   get("content", envir = env, inherits = FALSE)
 }
@@ -378,12 +400,24 @@
 .schema_gg_generic <- paste0("r|call|string|number|logical|list<string|number|logical>|",
                              "map<string, string|number|logical>")
 
+# The names a layer's `position` takes (the same as the yaml geoms' own `values:`):
+# a bare call is a pick of these, the function's arguments the detail
+.fig_position_values <- list(
+  list(value = "dodge", label = list(en = "Side by side", ja = "\u6a2a\u306b\u4e26\u3079\u308b")),
+  list(value = "dodge2", label = list(en = "Side by side (with padding)", ja = "\u6a2a\u306b\u4e26\u3079\u308b\uff08\u9593\u9694\u4ed8\u304d\uff09")),
+  list(value = "stack", label = list(en = "Stacked", ja = "\u7a4d\u307f\u4e0a\u3052")),
+  list(value = "fill", label = list(en = "Stacked to 100%", ja = "100% \u7a4d\u307f\u4e0a\u3052")),
+  list(value = "identity", label = list(en = "As they are", ja = "\u305d\u306e\u307e\u307e")),
+  list(value = "jitter", label = list(en = "Jittered", ja = "\u3070\u3089\u3059")),
+  list(value = "jitterdodge", label = list(en = "Jittered side by side", ja = "\u6a2a\u306b\u4e26\u3079\u3066\u3070\u3089\u3059")),
+  list(value = "nudge", label = list(en = "Nudged", ja = "\u305a\u3089\u3059"))
+)
+
 .fig_gg_args <- function() {
   if (is.null(.fig_registry$gg_args)) {
-    .fig_registry$gg_args <- utils::read.csv(
+    .fig_registry$gg_args <- .csv_read(
       system.file("fig", "gg_args.csv", package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", colClasses = "character",
-      encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "", colClasses = "character")
   }
   .fig_registry$gg_args
 }
@@ -395,7 +429,7 @@
 .schema_gg_helpers <- c("expansion", "sec_axis", "dup_axis", "margin", "margin_auto",
                         "margin_part", "arrow", "unit", "rel", "vars", "labeller", "as_labeller",
                         "label_value", "label_both", "label_wrap_gen", "label_parsed",
-                        "label_context", "label_bquote")
+                        "label_context", "label_bquote", "derive")
 .schema_gg_kind <- function(nm) {
   if (identical(nm, "theme")) return("theme")
   if (nm %in% c("labs", "xlab", "ylab", "ggtitle")) return("labs")
@@ -439,18 +473,48 @@
   if (identical(kind, "layer") && grepl("^(geom|stat)_", nm)) {
     return(.schema_ggplot_entry(if (identical(pkg, "ggplot2")) nm else paste0(pkg, "::", nm)))
   }
-  list(package = pkg, figure = kind,
-       description = sprintf("%s's %s(), by its own arguments.", pkg, nm), args = list())
+  ent <- list(package = pkg, figure = kind,
+              description = sprintf("%s's %s(), by its own arguments.", pkg, nm), args = list())
+  # a scales function's `...` passed on: label_percent()'s to
+  # label_number() (taken by name, .schema_gg_takes()); any other's to a
+  # function of another package (breaks_pretty()'s to pretty()), any name
+  if (identical(kind, "scales") && "..." %in% names(formals(getExportedValue(pkg, nm))) &&
+      !.schema_scales_number(nm)) {
+    ent$dots <- list(style = "named", type = .schema_gg_generic)
+  }
+  ent
 }
+
+# a scales function of numbers whose `...` are label_number()'s
+# (label_percent, label_comma, percent_format ...)
+.schema_scales_number_fns <- c("label_comma", "label_percent", "label_dollar", "label_currency",
+                               "label_bytes", "label_number_si", "label_ordinal", "comma_format",
+                               "percent_format", "dollar_format", "unit_format",
+                               "number_bytes_format", "ordinal_format")
+.schema_scales_number <- function(nm) nm %in% .schema_scales_number_fns
 
 # the extension packages a figure may call a function of by pkg::fn
 .schema_ext_pkgs <- c("ggsurvfit", "ggrepel", "ggh4x", "ggtext", "ggnewscale", "patchwork")
+
+# scales' functions a scale's value is made by (its breaks, labels,
+# transformation, palette, out-of-bounds handling, a colour's places):
+# kind `scales`, their arguments typed by inst/fig/gg_args.csv
+# (scales::label_percent(accuracy = 1), scales::breaks_width(4),
+# scales::trans_breaks("log10", function(x) 10^x))
+.schema_scales_re <- paste0("^(label_|breaks_|minor_breaks_|transform_|pal_|oob_|cut_|ordinal_)",
+                            "|_format$|_breaks$|_trans$|^(trans_new|new_transform|rescale|",
+                            "rescale_mid|rescale_max)$")
+.schema_scales_kind <- function(nm) {
+  if (grepl(.schema_scales_re, nm)) "scales" else NA_character_
+}
 
 # the kind of an extension's function: ggplot2's by its prefix, and the
 # package's own (ggsurvfit's add_*() on a ggsurvfit plot, patchwork's
 # arrangement, ggnewscale's new scale between layers, ggh4x's strips and
 # element lists as elements, its panel sizes as a facet's)
 .schema_ext_kind <- function(nm, pkg) {
+  if (identical(pkg, "scales")) return(.schema_scales_kind(nm))
+  if (identical(pkg, "grid")) return(if (nm %in% .schema_grid_fns) "grob" else NA_character_)
   if (!pkg %in% .schema_ext_pkgs) return(NA_character_)
   if (identical(pkg, "ggsurvfit") && startsWith(nm, "add_")) return("ggsurvfit_layer")
   if (identical(pkg, "patchwork") &&
@@ -467,6 +531,22 @@
   if (nm %in% .schema_gg_helpers) return(NA_character_)
   .schema_gg_kind(nm)
 }
+
+# grid's grobs a figure draws as a value (annotation_custom()'s and
+# guide_custom()'s `grob`, patchwork's wrap_elements()): kind `grob`, their
+# arguments typed by inst/fig/gg_args.csv, written grid::textGrob(...) --
+# a forest plot's "Favours drug" under the axis, a swimmer plot's legend
+# drawn by hand; gpar() their graphical parameters
+.schema_grid_fns <- c("textGrob", "rectGrob", "roundrectGrob", "circleGrob", "linesGrob",
+                      "polylineGrob", "segmentsGrob", "pointsGrob", "polygonGrob", "nullGrob",
+                      "gpar")
+
+# gpar()'s parameters (it takes them by `...`)
+.schema_gpar_args <- c("col", "fill", "alpha", "lty", "lwd", "lex", "lineend", "linejoin",
+                       "linemitre", "fontsize", "cex", "fontfamily", "fontface", "font",
+                       "lineheight")
+# the arguments a function takes by its `...`, by pkg::fn
+.schema_dots_args <- list("grid::gpar" = .schema_gpar_args)
 
 # The arguments a function takes by name: its formals, and a scale's
 # `...` -- the arguments of the constructor it passes them on to
@@ -485,6 +565,10 @@
     if (length(to) == 1L) return(.schema_gg_takes(to, pkg))
   }
   if ("..." %in% fa && startsWith(nm, "scale_")) fa <- c(fa, .schema_scale_dots(nm, f))
+  fa <- c(fa, .schema_dots_args[[paste0(pkg, "::", nm)]])
+  if ("..." %in% fa && identical(pkg, "scales") && .schema_scales_number(nm)) {
+    fa <- c(fa, names(formals(scales::label_number)))
+  }
   # coord_fixed(ratio, ...): coord_cartesian()'s; labs(...): the labels by
   # aesthetic
   if ("..." %in% fa && startsWith(nm, "coord_")) fa <- c(fa, names(formals(ggplot2::coord_cartesian)))
@@ -509,7 +593,39 @@
   } else {
     "discrete_scale"
   }
-  setdiff(names(formals(getExportedValue("ggplot2", ctor))), c("scale_name", "super", "call"))
+  out <- setdiff(names(formals(getExportedValue("ggplot2", ctor))), c("scale_name", "super", "call"))
+  # scale_y_log10(...), _sqrt(), _reverse(): scale_y_continuous()'s (its
+  # sec.axis, position)
+  if (grepl("^scale_[xy]_(log10|sqrt|reverse)$", nm)) {
+    out <- c(out, names(formals(getExportedValue("ggplot2", sub("_[a-z0-9]+$", "_continuous", nm)))))
+  }
+  unique(out)
+}
+
+# ggplot2's guide arguments before 3.5.0, taken still (deprecated) and
+# passed into the guide's `theme`: the theme() setting each is now
+.schema_guide_old_args <- c(
+  title.position = "legend.title.position", title.theme = "legend.title",
+  title.hjust = "legend.title", title.vjust = "legend.title", label = "legend.text",
+  label.position = "legend.text.position", label.theme = "legend.text", label.hjust = "legend.text",
+  label.vjust = "legend.text", keywidth = "legend.key.width", keyheight = "legend.key.height",
+  barwidth = "legend.key.width", barheight = "legend.key.height", byrow = "legend.byrow",
+  frame.colour = "legend.frame", frame.linewidth = "legend.frame", frame.linetype = "legend.frame",
+  ticks = "legend.ticks", ticks.colour = "legend.ticks", ticks.linewidth = "legend.ticks",
+  axis = "legend.axis.line", axis.colour = "legend.axis.line", axis.linewidth = "legend.axis.line",
+  axis.arrow = "legend.axis.line", default.unit = "")
+
+# the warning for a guide's argument of before ggplot2 3.5.0
+# (guide_legend(title.position = "top")), or NULL for any other
+.schema_guide_old_text <- function(fn, ent, a) {
+  if (!identical(ent$figure, "guide") || !a %in% names(.schema_guide_old_args) ||
+      !grepl("^guide_(legend|colou?rbar|bins|colou?rsteps)$", .schema_fn_name(fn))) {
+    return(NULL)
+  }
+  to <- .schema_guide_old_args[[a]]
+  sprintf("%s(%s = ) is deprecated since ggplot2 3.5.0%s", .schema_fn_name(fn), a,
+          if (nzchar(to)) sprintf(": give it as the guide's theme, theme = {fn: theme, args: {%s: ...}}",
+                                  to) else "")
 }
 
 # The theme() setting a theme_sub_*() argument stands for (ggplot2 4.0):
@@ -570,6 +686,10 @@
     if (!is.null(old$type) && !identical(old$type, .schema_gg_generic)) next
     new <- list(type = g$type[i], label = list(en = g$en[i], ja = g$ja[i]))
     if (!is.na(g$help[i])) new$description <- g$help[i]
+    if (identical(kind, "layer") && identical(a, "position") &&
+        g$type[i] %in% c("call|string|r", "call|call<position_*>|string|r")) {
+      new$values <- .fig_position_values
+    }
     ent$args[[a]] <- c(new, old[setdiff(names(old), names(new))])
   }
   # a theme setting of one side or axis (axis.text.x.top, legend.key.spacing.y)

@@ -6,7 +6,7 @@
 \usage{
 tfl_write_study_part(
   study,
-  part = c("defaults", "patterns", "data", "toc"),
+  part = c("defaults", "data", "toc", "options"),
   path = NULL,
   name = NULL
 )
@@ -14,21 +14,30 @@ tfl_write_study_part(
 \arguments{
 \item{study}{A \code{tfl_study_spec}.}
 
-\item{part}{\code{"defaults"}, \code{"patterns"} (one, by \code{name}),
-\code{"data"} or \code{"toc"}.}
+\item{part}{\code{"defaults"}, \code{"data"}, \code{"toc"} or \code{"options"} (\code{spec/options.yml}:
+the rounding and the company's tokens).  (\code{"patterns"} stops: a
+pattern file is an old form, its page a page set in \code{"defaults"}'
+\verb{styles:}.)}
 
-\item{path}{The file; \code{NULL}: the study's own (\code{spec/defaults.yml},
-\verb{spec/patterns/<name>.yml} ...).}
+\item{path}{The file; \code{NULL}: the study's own (\code{spec/defaults.yml} ...).}
 
-\item{name}{For \code{part = "patterns"}: the pattern.}
+\item{name}{Removed with \code{part = "patterns"}; a value stops.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
 Writes the study-level file of one part of a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}
-result -- what a builder changes for the whole study (the rounding of
-every table, a pattern) -- in the form the reader reads.
+result -- what a builder changes for the whole study (the rounding every
+report uses, \code{study$options}; a page configuration) -- in the form
+the reader reads.  For
+\code{"defaults"} the file is written by step (the page sets
+\verb{styles:}, each complete, then \verb{data:} and \verb{content:}, each the step's
+\verb{defaults:} and its sets' parts, \verb{styles:}, and \verb{page:}, the study's
+page, \verb{defaults:}); written over the study's own \code{spec/defaults.yml},
+the whole study's blocks it does not write (\verb{codelists:}, \verb{adam_meta:},
+\verb{figure_style:}, \verb{options:}, \verb{ard_statistics:}) are kept as the file has
+them, before the page sets and the steps.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -36,5 +45,5 @@ s <- tfl_read_study_spec(d)
 f <- tempfile(fileext = ".yml")
 tfl_write_study_part(s, "defaults", f)
 identical(tfl_read_study_spec(d)$defaults$content[[1]]$fn,
-          yaml::read_yaml(f)$content[[1]] |> names())
+          yaml::read_yaml(f)$content$defaults[[1]] |> names())
 }

@@ -55,8 +55,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   ts <- series_templates()
   expect_length(ts, 7L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # does km_cards, its figure drawn from the data's steps)
-  no_analysis <- c("tflspec_listing.yml", "km_cards.yml")
+  # does km_1, its figure drawn from the data's steps)
+  no_analysis <- c("tflspec_listing.yml", "km_1.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("template", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -75,18 +75,26 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   }
 })
 
-test_that("the percentages' denominator is BIGN and the items say how analysis ids are made", {
+test_that("the percentages' denominator is BIGN's or its own row and the items say how analysis ids are made", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
   expect_length(ts, 12L)
-  for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift")) {
+  for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
+               "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
     ids <- vapply(a, function(x) x$id, character(1))
     den <- unlist(lapply(a, function(x) x$denominator))
-    expect_identical(unique(den), "BIGN", info = nm)
     expect_identical(sum(ids == "BIGN"), 1L, info = nm)
+    # (the shipped three: the header's N and the percentages' denominator
+    # two params, canon 11-28 CANON-6; the test series': the BIGN item)
+    if (startsWith(nm, "tflspec_")) {
+      expect_identical(unique(den), "{denominator_row}", info = nm)
+      expect_identical(a[[match("BIGN", ids)]]$data, "{col_header_n_data}", info = nm)
+    } else {
+      expect_identical(unique(den), "BIGN", info = nm)
+    }
   }
   lab <- ts[["lab_tox_shift.yml"]]
   expect_identical(lab$params$conditions$type,
@@ -126,9 +134,12 @@ test_that("the percentages' denominator is BIGN and the items say how analysis i
   expect_identical(cmp$step, "analysis")
   expect_identical(cmp$tier, "usual")
   expect_identical(cmp$description, "The arm compared against the reference")
-  expect_match(ts[["km_simple.yml"]]$data[[2]]$derive,
-               "[[\"{time_unit}\"]]", fixed = TRUE)
-  expect_match(ts[["km_simple.yml"]]$data[[2]]$derive, "months = {days_per_month}", fixed = TRUE)
+  # the time's unit is the study helper's, not a division written in the template
+  expect_identical(as.character(ts[["km_simple.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
+  expect_null(ts[["km_simple.yml"]]$data[[2]]$derive)
+  expect_null(ts[["km_simple.yml"]]$params$days_per_month)
+  expect_null(ts[["km_1.yml"]]$params$days_per_month)
+  expect_match(ts[["forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
   expect_equal(ts[["ae_soc_pt.yml"]]$params$min_pct$default, 0)
   expect_identical(ts[["orr_subgroup.yml"]]$data[[1]]$population,
                    "population_efficacy")
@@ -143,9 +154,7 @@ test_that("every param is an argument definition with closed words", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   inputs <- c("pick", "text", "condition", "table")
   steps <- c("data", "analysis", "content", "page")
-  sources <- c("vars", "levels", "codelist", "populations", "report_data",
-               "study_data", "ard", "columns", "study_info", "tokens",
-               "stats", "fixed", "styles", "from_args")
+  sources <- tfl_choice_sources()$word
   for (nm in names(series_templates())) {
     ps <- series_templates()[[nm]]$params
     expect_true(length(ps) > 0L && !is.null(names(ps)), info = nm)
@@ -203,4 +212,19 @@ test_that("every \"{x}\" in data and analysis names a param or a condition colum
                   info = paste(nm, a$id, paste(bad, collapse = " ")))
     }
   }
+})
+
+test_that("every series template's time_unit enum is the quick figures' pp_time_units", {
+  # one list of time units: quick.R's pp_time_units, the KM template's
+  # choices and the series templates' enums (a fourth place to drift)
+  want <- names(tflspec:::pp_time_units)
+  seen <- 0L
+  for (nm in names(series_templates())) {
+    ty <- series_templates()[[nm]]$params$time_unit$type
+    if (is.null(ty)) next
+    seen <- seen + 1L
+    got <- strsplit(sub("^enum\\[(.*)\\]$", "\\1", ty), "|", fixed = TRUE)[[1L]]
+    expect_identical(got, want, info = nm)
+  }
+  expect_gte(seen, 2L)
 })

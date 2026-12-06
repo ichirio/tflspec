@@ -54,8 +54,7 @@
 .tpl_demog_params <- function(defaults = list(), fixed = character(), fixed_value = character(),
                               drop = character(), add = list()) {
   p <- list(
-    tfl_param("population", required = TRUE, unset = "stop",
-              doc = "the analysis set's id: the report's `common: population`, not a template parameter"),
+    .tpl_demog_set_param("SAF"),
     tfl_param("continuous", NULL, tier = "required", unset = "stop",
               doc = "the continuous variables, in order (required: this or `categorical`)"),
     tfl_param("categorical", NULL, tier = "required", unset = "stop",
@@ -163,8 +162,17 @@
     p[[k]]$hidden <- TRUE
     p[[k]]$fixed_value <- TRUE
   }
-  p[[1L]]$hidden <- TRUE
   unname(p)
+}
+
+# The family's set parameter (A2-T Q2, canon 11-15 (1): the template holds
+# the set's default, DM's SAF): shown, in the data step -- the set adsl_sub
+# keeps, one of the study's; the report's set is this argument.  `default`
+# NULL where no set fits the template's purpose: required
+.tpl_demog_set_param <- function(default) {
+  tfl_param("population", default, required = is.null(default), tier = if (!is.null(default)) "key",
+            unset = "stop", step = "data", choices = "populations",
+            doc = "the analysis set's id (SAF): the subjects the report is of")
 }
 
 # The continuous statistics the cells name: their tokens ({mean:.1f} -> mean),
@@ -417,12 +425,19 @@
   # (the statistics computed: those `formats` names, and any the cells name)
   # (NULL: the active catalog's; `!unset`: none, the ARD's own)
   # (a fixed `formats`, stf_t02_demog's, is the whole set: no catalog under it)
+  # (a set the report names, `"*": continuous_1`, takes the place of the
+  # catalog's statistics: R/format_sets.R)
   fm <- if ("formats" %in% ctx$unset) list() else if ("formats" %in% names(fx)) a$formats else
-    .tpl_merge_named(.tpl_demog_formats_active(), a$formats)
+    .tpl_merge_named(.fmtset_over(.tpl_demog_formats_active(), a$formats), a$formats)
   nested <- fm[vapply(fm, is.list, NA)]
   flat <- fm[!vapply(fm, is.list, NA)]
   cont_flat <- flat[!names(flat) %in% c("n", "p")]
-  stats <- unique(c(names(cont_flat), .tpl_cell_stats(a$cells)))
+  # (the statistics: those formats names -- a set's name is no statistic, the
+  # catalog's under it -- and any the cells name)
+  set_k <- names(cont_flat)[vapply(cont_flat, .fmtset_is_ref, NA)]
+  stats <- unique(c(if (length(set_k)) names(.tpl_demog_formats_active())[
+    !names(.tpl_demog_formats_active()) %in% c("n", "p")],
+    setdiff(names(cont_flat), set_k), .tpl_cell_stats(a$cells)))
   fmt_text <- function(vars, keep) {
     one <- function(v) as.character(v)[1L]
     k <- flat[names(flat) %in% keep]
@@ -552,7 +567,7 @@
                           "blanks_last", "blanks_counted", "border_header", "style", "cells",
                           "count_cell", "sd_missing", "widths", "max_rows"),
                 fixed_value = c("formats", "missing_row", "style")),
-              body = .tpl_demog_body, ai = FALSE, parts = .tpl_demog_parts,
+              body = .tpl_demog_body, ai = TRUE, parts = .tpl_demog_parts,
               # (canon 1.27, 1.30: the study's content is not laid, fixed)
               extends = list(content = "none"), extends_fixed = "content",
               example = list(population = "SAF", by = "TRT01A", continuous = "AGE",
@@ -595,7 +610,8 @@
 
 # (`extends`: its family's `[defaults]`, canon 1.27: the study's defaults are
 # laid under the template's items, and its references read them)
-.tfl_template("summary", kind = "table", layout = "summary",
+.tfl_template("summary", ai = TRUE, kind = "table", layout = "summary",
+              label = "Continuous variables by a column key",
               params = .tpl_summary_params, body = .tpl_demog_body, extends = "defaults",
               parts = .tpl_demog_parts_of(.tpl_summary_params))
 
@@ -607,14 +623,18 @@
 .tpl_disposition_params <- .tpl_demog_params(
   defaults = list(labels = c(EOSSTT = "Status at end of study, n (%)"), max_rows = 24L),
   drop = c("continuous", "style"),
-  add = list(tfl_param("categorical", required = TRUE, unset = "stop",
+  # (the subjects' status at the end: of the set the study's disposition is
+  # of -- enrolled, randomized --, which has no one id: no default)
+  add = list(.tpl_demog_set_param(NULL),
+             tfl_param("categorical", required = TRUE, unset = "stop",
                        doc = "the status variables, in order (EOSSTT)"),
              tfl_param("denominator", NULL, doc = .tpl_den_sum_doc),
              .tpl_missing_row_sum))
 
 # (`extends`: its family's `[defaults]`, canon 1.27: the study's defaults are
 # laid under the template's items, and its references read them)
-.tfl_template("disposition", kind = "table", layout = "summary", extends = "defaults",
+.tfl_template("disposition", ai = TRUE, kind = "table", layout = "summary", extends = "defaults",
+              label = "Disposition",
               params = .tpl_disposition_params,
               body = function(a, ctx) {
                 .tpl_demog_body(a, ctx, ids = list(cat = "DISP", cat_label = "Status at end of study"))

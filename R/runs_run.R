@@ -106,7 +106,7 @@ tfl_run_command <- function(study_dir, name) {
   }
   # (no profile and no .Renviron of the user or the site: what a run does
   # does not depend on the machine's start-up files -- B2, the user
-  # 2026-11-24, 「読まない」)
+  # 2026-11-24: "do not read them")
   structure(c(file.path(R.home("bin"), "Rscript"),
               "--no-init-file", "--no-environ", "-e",
               "source('programs/batch.R'); run_batch(c('ard', 'tfl'), commandArgs(TRUE))",

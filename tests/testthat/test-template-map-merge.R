@@ -47,9 +47,9 @@ test_that("a name whose value is !unset is removed from the series' map", {
 mm_study <- function(root, v1_formats = NULL, v2_formats = NULL) {
   st <- file.path(root, "STUDY-MM")
   dir.create(st)
-  writeLines(c("study_id: STUDY-MM", "settings:", "  rounding: sas"), file.path(st, "study.yml"))
-  tfl_copy_templates(st, "tflspec_v1/tflspec_summary")
-  if (!is.null(v1_formats)) tfl_series_values_set(st, "tflspec_v1", list(formats = v1_formats))
+  write_study_yml(st, c("study_id: STUDY-MM"))
+  copy_series_templates(st, "tflspec_v1/tflspec_summary")
+  if (!is.null(v1_formats)) set_series_values(st, "tflspec_v1", list(formats = v1_formats))
   if (!is.null(v2_formats)) {
     src <- file.path(root, "src")
     dir.create(src)
@@ -57,8 +57,8 @@ mm_study <- function(root, v1_formats = NULL, v2_formats = NULL) {
     file.rename(file.path(src, "tflspec_v1"), file.path(src, "tflspec_v2"))
     f <- file.path(src, "tflspec_v2", "series.yml")
     writeLines(sub("^name: tflspec_v1$", "name: tflspec_v2", readLines(f)), f)
-    tfl_copy_templates(st, "tflspec_v2/tflspec_summary", dir = src)
-    tfl_series_values_set(st, "tflspec_v2", list(formats = v2_formats))
+    copy_series_templates(st, "tflspec_v2/tflspec_summary", dir = src)
+    set_series_values(st, "tflspec_v2", list(formats = v2_formats))
   }
   st
 }

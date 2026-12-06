@@ -59,7 +59,7 @@ A study has no entry file of its own: an official run starts only from
 \code{tfl_run_command()}).  A batch folder holds \code{autoexec_all.R},
 \code{autoexec_ard.R} and \code{autoexec_report.R}, which run it again without
 tflspec, after the folder is handed over (copied outside the study's
-\code{runs/}).
+\verb{runs/}).
 }
 \examples{
 tfl_run_command(tempdir(), "Topline")

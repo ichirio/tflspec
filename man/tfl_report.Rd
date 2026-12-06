@@ -19,15 +19,17 @@ and the \code{tokens}.}
 several.}
 
 \item{content}{The report's content: an \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} or \code{rtftable}
-pages for a table or listing, figures for a \code{type = figure} report.}
+pages for a table or listing, figures for a \code{type = figure} report.  A
+YAML report that places several objects (\verb{page: layout:}): its objects
+by name (\code{\link[=tfl_content_run]{tfl_content_run()}}), each the layout places checked before
+anything is rendered (class \code{tfl_page_layout}).}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its program (the TOC's \code{program}, else \code{settings: program}, in
-\code{settings: program_dir}), and where the report's titles and footnotes
-print: \code{settings: titles_at} \code{header} (the running header, after the
-study's lines) or \code{titles} (above the table), \code{footnotes_at} \code{footer}
-(the running footer, before the study's lines) or \code{footnotes} (below
-the table); not set, above and below the table.}
+\code{settings: program_dir}).  A report's titles and footnotes print where
+they are written: \code{page: titles} above the table, \code{page: footnotes}
+below it, \code{page: header} / \code{page: footer} in the running header and
+footer (canon 11-12: no setting moves them).}
 }
 \value{
 An \code{\link[rtfreporter:rtf_document]{rtfreporter::rtf_document()}}.

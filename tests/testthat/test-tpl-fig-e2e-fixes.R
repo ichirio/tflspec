@@ -36,22 +36,24 @@ e2e_study <- function(d, data, id, template, args) {
   invisible(d)
 }
 
+# the forms of km the removed km_survival and km_cumulative were
+km_forms <- list(km = list(), survival = km_survival_args(), cumulative = km_cumulative_args())
+
 test_that("km: several parameters in the data and no `param` is stopped, naming them", {
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("dplyr")
   all_p <- tflspec::adtte
   expect_gt(length(unique(all_p$PARAMCD)), 1L)
-  for (tpl in c("km", "km_survival", "km_cumulative")) {
-    e <- tryCatch(tfl_tpl(all_p, tpl, by = "TRT01A"), error = function(e) conditionMessage(e))
+  for (tpl in names(km_forms)) {
+    e <- tryCatch(do.call(tfl_tpl, c(list(all_p, "km", by = "TRT01A"), km_forms[[tpl]])),
+                  error = function(e) conditionMessage(e))
     expect_match(e, "more than one PARAMCD", info = tpl)
     for (pc in unique(all_p$PARAMCD)) expect_match(e, pc, fixed = TRUE, info = tpl)
   }
   expect_match(tryCatch(tfl_tpl(all_p, "km", by = "TRT01A"), error = conditionMessage), "give `param`",
                fixed = TRUE)
-  expect_match(tryCatch(tfl_tpl(all_p, "km_survival", by = "TRT01A"), error = conditionMessage),
-               "a param step", fixed = TRUE)
   # one parameter (or a dataset with no PARAMCD): drawn
-  expect_s3_class(tfl_tpl(e2e_pfs(), "km_survival", by = "TRT01A"), "ggsurvfit")
+  expect_s3_class(do.call(tfl_tpl, c(list(e2e_pfs(), "km", by = "TRT01A"), km_survival_args())), "ggsurvfit")
   one <- e2e_pfs()
   one$PARAMCD <- NULL
   expect_s3_class(tfl_tpl(one, "km", by = "TRT01A"), "ggsurvfit")
@@ -103,7 +105,7 @@ test_that("a report with several objects lets a figure's warnings through too", 
   # the figure object, as the report's `contents:` runs it
   data <- tflspec:::.contents_fig_data(one, st, d)
   w <- character()
-  withCallingHandlers(tfl_content_run(one, data),
+  withCallingHandlers(tfl_content_run(one, data, study = st),
                       warning = function(x) {
                         w <<- c(w, conditionMessage(x))
                         invokeRestart("muffleWarning")
@@ -118,18 +120,18 @@ test_that("km family: subjects with no AVAL or no CNSR are left out, with a warn
   df$AVAL[3L] <- NA
   df$AVAL[4L] <- NA
   df$CNSR[4L] <- NA
-  for (tpl in c("km", "km_survival", "km_cumulative")) {
-    expect_warning(p <- tfl_tpl(df, tpl, by = "TRT01A"),
-                   sprintf("%s: 3 subjects with a missing AVAL or CNSR were left out", tpl), fixed = TRUE)
+  for (tpl in names(km_forms)) {
+    expect_warning(p <- do.call(tfl_tpl, c(list(df, "km", by = "TRT01A"), km_forms[[tpl]])),
+                   "km: 3 subjects with a missing AVAL or CNSR were left out", fixed = TRUE)
     expect_s3_class(p, "ggsurvfit")
   }
   # the same curves as the data without them
   ok <- df[!is.na(df$AVAL) & !is.na(df$CNSR), ]
-  p1 <- suppressWarnings(tfl_tpl(df, "km_survival", by = "TRT01A"))
-  p2 <- tfl_tpl(ok, "km_survival", by = "TRT01A")
+  p1 <- suppressWarnings(tfl_tpl(df, "km", by = "TRT01A", y_type = "survival", median_line = TRUE, ci = "none", pvalue = TRUE, censor_marks = TRUE, legend = "inside"))
+  p2 <- tfl_tpl(ok, "km", by = "TRT01A", y_type = "survival", median_line = TRUE, ci = "none", pvalue = TRUE, censor_marks = TRUE, legend = "inside")
   expect_identical(tplfig_png(p1), tplfig_png(p2))
   # clean data: no word
-  expect_no_warning(tfl_tpl(ok, "km_survival", by = "TRT01A"))
+  expect_no_warning(tfl_tpl(ok, "km", by = "TRT01A", y_type = "survival", median_line = TRUE, ci = "none", pvalue = TRUE, censor_marks = TRUE, legend = "inside"))
   # the time and censor variables the report names
   df2 <- ok
   df2$MYT <- df2$AVAL
@@ -166,9 +168,9 @@ test_that("km family: the x axis reaches the last time (the next break), whateve
   df <- e2e_pfs()
   # (the last time in months; a time in days is converted at 365.25 / 12)
   last <- max(df$AVAL / ifelse(df$AVALU == "DAYS", 365.25 / 12, 1))
-  for (tpl in c("km", "km_survival", "km_cumulative")) {
+  for (tpl in names(km_forms)) {
     for (step in c(1, 3, 7)) {
-      p <- tfl_tpl(df, tpl, by = "TRT01A", x_step = step)
+      p <- do.call(tfl_tpl, c(list(df, "km", by = "TRT01A", x_step = step), km_forms[[tpl]]))
       lim <- p$scales$get_scales("x")$limits
       expect_gte(max(lim), last - 1e-6, label = sprintf("%s, step %s", tpl, step))
       expect_lt(max(lim), last + step + 1e-6, label = sprintf("%s, step %s", tpl, step))
@@ -176,11 +178,11 @@ test_that("km family: the x axis reaches the last time (the next break), whateve
     }
   }
   # an x_max the report names stays
-  p <- tfl_tpl(df, "km_survival", by = "TRT01A", x_step = 3, x_max = 12)
+  p <- tfl_tpl(df, "km", by = "TRT01A", x_step = 3, x_max = 12, y_type = "survival", median_line = TRUE, ci = "none", pvalue = TRUE, censor_marks = TRUE, legend = "inside")
   expect_identical(max(p$scales$get_scales("x")$limits), 12)
   # the code
   km <- function(...) {
-    k <- tfl_template_expand("km_survival", list(by = "TRT01A", ...))
+    k <- tfl_template_expand("km", km_survival_args(by = "TRT01A", ...))
     unlist(lapply(k$data$steps, function(s) if (identical(s$step, "code")) s$code))
   }
   expect_true("x_breaks <- seq(0, ceiling(max(fit$time) / 3 - 1e-8) * 3, by = 3)" %in% km(x_step = 3))
@@ -228,7 +230,7 @@ test_that("mean_ci: a group with one record at a visit has no bar and no warning
   g <- d[d$TRT01A == d$TRT01A[1L], "AVAL"]
   expect_equal(max(eb$ymax, na.rm = TRUE) >= mean(g), TRUE)
   # the code
-  k <- tfl_template_expand("mean_ci", list(param = "SYSBP", data = "ADVS"))
+  k <- tfl_template_expand("mean_ci", list(param = "SYSBP", data = "ADVS", group = "TRT01A"))
   code <- paste(tflspec:::.fig_stats_code(k$data$steps[length(k$data$steps)], "df")$code, collapse = "\n")
   expect_match(code, "ifelse(n > 1, mean - qt(0.975, pmax(n - 1, 1)) * se, NA_real_)", fixed = TRUE)
 })
@@ -276,7 +278,7 @@ test_that("mean_se in a study: records with no value reach the summary, which sa
   e2e_study(d, list(adsl = tflspec::adsl, advs = vs), "F-1", "mean_se",
             list(param = "SYSBP", population = "SAF", data = "ADVS", group = "TRT01A"))
   # the data step no longer drops them unseen
-  x <- tfl_template_expand("mean_se", list(param = "SYSBP", data = "ADVS"))
+  x <- tfl_template_expand("mean_se", list(param = "SYSBP", data = "ADVS", group = "TRT01A"))
   exprs <- unlist(lapply(x$data$steps, function(s) if (identical(s$step, "filter")) s$expr))
   expect_true("!is.na(AVISITN)" %in% exprs)
   expect_false(any(grepl("!is.na(AVAL) & !is.na(AVISITN)", exprs, fixed = TRUE)))
@@ -327,7 +329,7 @@ test_that("waterfall in a study: `where` is the report's own reduction; several 
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "F-1.yml")), st)
   w <- character()
-  p <- withCallingHandlers(tfl_content_run(ro, tflspec:::.contents_fig_data(ro, st, d)),
+  p <- withCallingHandlers(tfl_content_run(ro, tflspec:::.contents_fig_data(ro, st, d), study = st),
                            warning = function(x) {
                              w <<- c(w, conditionMessage(x))
                              invokeRestart("muffleWarning")

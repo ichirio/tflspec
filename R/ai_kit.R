@@ -41,8 +41,7 @@
 
 .ai_example_ard <- function() {
   list(
-    study = .ai_df(key = c("id", "output"),
-                   value = c("USUBJID", "output/ard/ard.rds")),
+    study = .ai_df(key = "id", value = "USUBJID"),
     datasets = .ai_df(dataset = c("ADSL", "ADAE", "ADVS"), level = "ADaM",
                       path = c("data/adam/adsl.rds", "data/adam/adae.rds",
                                "data/adam/advs.rds")),
@@ -130,7 +129,7 @@
 .ai_example_listing <- function() {
   list(
     listings = .ai_df(output_id = "L-1", type = "multiline", dataset = "ADAE",
-                      where = "SAFFL == \"Y\" & AESER == \"Y\"",
+                      where = "AESER == \"Y\"",
                       sort = "USUBJID | ASTDY"),
     listing_cols = .ai_df(
       output_id = "L-1",
@@ -173,7 +172,7 @@
                    "Treatment-emergent: TRTEMFL == \"Y\", because the shell says TEAE and no flag",
                    "Treatment variable on ADAE: TRT01A (actual), because the AE table is on the safety set",
                    "Listing columns: USUBJID, TRT01A, AEBODSYS / AEDECOD, ASTDY, AESEV, AEOUT, matched to the shell's headers by name",
-                   "Serious: AESER == \"Y\"; the safety flag SAFFL taken from ADAE",
+                   "Serious: AESER == \"Y\"; the subjects are the report's safety set (SAF), from ADSL",
                    "Parameter: systolic blood pressure is PARAMCD SYSBP, because the shell names the test and no code",
                    "Statistics: the mean and its standard error of AVAL at each AVISIT, because the shell shows mean +/- SE"),
     value = c("SAFFL == \"Y\"",
@@ -197,7 +196,7 @@
                  "Is TRTEMFL the treatment-emergent flag?",
                  "Actual or planned treatment for the AE table?",
                  "Are these the variables behind the shell's columns?",
-                 "Is SAFFL on ADAE, or should the listing keep ADSL's safety subjects?",
+                 "Is serious AESER == \"Y\"?",
                  "Is the parameter code SYSBP?",
                  "Observed values (AVAL) or change from baseline (CHG)?"))
 }
@@ -345,7 +344,7 @@
   a <- .ai_example_assumptions()
   where <- c(populations = "spec/data.yml populations", datasets = "spec/data.yml datasets",
              variables = "content", codelists = "codelists", tables = "content",
-             analyses = "ard.analyses", listing_cols = "content", listings = "data",
+             analyses = "analysis.analyses", listing_cols = "content", listings = "data",
              data = "data")
   rows <- lapply(seq_len(nrow(a)), function(i) {
     r <- list(output_id = if (nzchar(a$output_id[i])) a$output_id[i],
@@ -367,7 +366,7 @@
     "",
     "The specs written from `05_example_toc_shell.xlsx`, in the form of the answer:",
     "each file of the study a heading with its path and a `yaml` block.  The",
-    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`,",
+    "study's files first (`study.yml`, `spec/data.yml`, `spec/defaults.yml`, `spec/options.yml`,",
     "`spec/toc.yml`), then one file a report (`spec/outputs/<id>.yml`), then the",
     "assumptions (`spec/_assumptions.yml`).  `tfl_ai_unpack()` writes an answer",
     "of this form into a study folder.",
@@ -389,10 +388,10 @@
     "What each function's arguments take is `03_spec_schema.yml`.",
     "",
     blk("study.yml",
+        sprintf("spec_version: %d                # the SPEC's form (kept as written)", .spec_version),
         "study_id: XYZ-001              # the study's id, as the TOC writes it",
         "title: A study title",
         "settings:",
-        "  rounding: sas                # sas: half away from zero; r: half to even",
         "  program_dir: programs/tfl    # where the report programs are",
         "  program: \"{output_id}.R\"     # each report's program",
         "  file: \"{output_id}.rtf\"      # each report's RTF file",
@@ -414,24 +413,33 @@
         "    kind: table                # table | listing | figure",
         "    label: Demographic Characteristics",
         "    population: SAF"),
+    blk("spec/options.yml",
+        "rounding: sas                  # sas: half away from zero; r: half to even"),
     blk("spec/defaults.yml",
-        "content:                       # what every table starts from",
-        "  - normalize_ard: {}",
-        "styles:                        # the page configurations a report picks (style:)",
-        "  standard:",
+        "styles:                        # the page sets (study.yml settings: style picks one)",
+        "  standard:                    # complete: the whole page",
         "    page:",
-        "      header:                  # the running header: the configuration's first lines",
-        "        '1': {left: XYZ-001, right: 'Page {PAGE} of {TOTAL_PAGES}'}",
+        "      header:                  # the running header: the set's first lines",
+        "        '1': {left: '{STUDY_ID}', right: 'Page {PAGE} of {TOTAL_PAGES}'}",
         "      footer:",
         "        last:                  # its last lines, under the report's own",
-        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}"),
+        "          '1': {left: '{PROGRAM}', right: 'Generated on: {DATETIME}'}",
+        "content:                       # the content step",
+        "  defaults:                    # what every table starts from",
+        "    - normalize_ard: {}",
+        "page:                          # the study's changes over every page set",
+        "  defaults: {}"),
     blk("spec/outputs/T-1.yml",
         "id: T-1",
         "kind: table",
+        "extends: [defaults]            # the study's defaults under this report",
+        "codelists:                     # a variable's values, in the order printed",
+        "  SEX:",
+        "    - {value: M, label: Male}",
+        "    - {value: F, label: Female}",
         "common:                        # what several steps of the report read",
         "  population: SAF",
-        "extends: [defaults]            # the study's defaults under this report",
-        "ard:                           # the report's part of the study ARD",
+        "analysis:                      # the report's analyses: its part of the study ARD",
         "  analyses:",
         "    - id: AGE",
         "      method: continuous       # continuous | categorical | hierarchical | ...",
@@ -439,10 +447,6 @@
         "      population: SAF",
         "      by: [TRT01A]",
         "      variables: [AGE]",
-        "codelists:                     # a variable's values, in the order printed",
-        "  SEX:",
-        "    - {value: M, label: Male}",
-        "    - {value: F, label: Female}",
         "content:                       # the table: one item a plan verb",
         "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
         "  - plan_cells:",
@@ -502,7 +506,7 @@
     blk("spec/_assumptions.yml",
         "# one item for everything decided without being told",
         "- output_id: T-1",
-        "  where: ard.analyses",
+        "  where: analysis.analyses",
         "  item: arm",
         "  assumption: \"Treatment variable for the columns: TRT01A (actual), because the analysis set is the safety set (SAF)\"",
         "  value: TRT01A",
@@ -668,8 +672,7 @@
   .ai_write_text(.ai_example_spec_md(), f("example"))
   out <- c(f("start"), f("manual"), f("guide"), f("schema"), f("blank"), f("toc"), f("example"))
   if (!is.null(meta)) {
-    utils::write.csv(meta, f("metadata"), row.names = FALSE, na = "",
-                     fileEncoding = "UTF-8")
+    .csv_write(meta, f("metadata"), na = "")
     out <- c(out, f("metadata"))
   }
   out <- normalizePath(out, winslash = "/")

@@ -24,9 +24,10 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
-\item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard()} (its rows into the
-study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\item{save}{\code{FALSE} leaves out the final \code{save_ard()} and \code{collect_ard()}.
+For one report's \code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)}
+(\code{ard} into the report's own file, with the definition's fingerprint),
+\code{FALSE} in \code{ard}.}
 
 \item{part}{\code{"all"} (the whole program), \code{"setup"}, \code{"body"} or
 \code{"data"} (one report's data part).}
@@ -43,7 +44,9 @@ study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
 names its report (a blank \code{output_id} stops).  A report's rows of the
 variables its analyses read (\code{by}, \code{strata}, \code{variables}, and the
 names in \code{args}, \code{code} and \code{post}) count: the program writes them at
-its head (\code{cl_sex <- c(F = "Female", M = "Male")}) and puts them on
+its head, codes only (\code{cl_sex <- c("F", "M")}: no label is the ARD's,
+so a label-only change leaves the program and its fingerprint as they
+were), and puts them on
 the data the analyses read (\code{set_levels(SEX = cl_sex)}): each column a
 factor of the codes in the list's order -- the ARD holds \code{"F"}, not
 \code{"Female"}, and counts a level no record has (\code{n = 0}).  The factor is
@@ -66,14 +69,22 @@ The code, one element per line.
 \description{
 One cards / cardx call per analysis row, each result under a name of its
 own (\verb{.ard_<analysis_id>}) and tagged with its \code{output_id}, \code{analysis_id}
-and \code{population_id} (\code{tag_ard()}), bound into one ARD and saved to the
-study key \code{output} (default \code{output/ard/ard.rds}).  The code runs from
+and \code{population_id} (\code{tag_ard()}), bound into one ARD named \code{ard}, each
+report's rows saved to its own file (\code{save_ard()}:
+\verb{output/ard/report/<id>.rds}) and the study ARD collected from them
+(\code{collect_ard()}: \code{output/ard/ard.rds}).  Only the
+object named \code{ard} joins the study ARD: a report of several ARDs binds
+them into it (\code{ard <- bind_items(.ard_a, .ard_b)}), and a report with
+analyses that make no ARD (models only) stops (class
+\code{tflspec_no_report_ard}).  The code runs from
 the study folder, and reads as a person writes it: the tidyverse layout
 (a call on one line when it fits in 80 characters, else an argument a
 line), dplyr verbs for the data (\code{filter()}, \code{mutate()}, \code{select()}), and
-a \code{custom} analysis's code with the program's names in place of \code{data}
-and \code{population} (in \code{local()} only when it needs a scope of its own: it
-defines a function, or assigns a name the program has).
+a \code{custom} analysis's code: one expression as it is, with the program's
+names in place of \code{data} and \code{population}; code of several expressions
+(or one that assigns a name) as written, in a scope of its own,
+\verb{.ard_<id> <- local(\{ data <- <analysis data>; ... \})}, so what it
+assigns (\verb{data$TRT01A <- }, a model) changes nothing of the program's.
 }
 \details{
 The data comes in three stages: the denominator (ADSL filtered to the
@@ -96,7 +107,8 @@ default in \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}) are in the c
 variable's own (\code{BMIBL:sd=3}) with its own list.  An integer is
 that many decimals, \verb{xx.x\%} is \code{label_round(1, scale = 100)},
 \code{xx.x*1000} is \code{label_round(1, scale = 1000)} and
-\code{pvalue} the program's \code{fmt_pvalue()} (\verb{<0.001} or 3 decimals);
+\code{pvalue} the program's \code{fmt_pvalue()} (\verb{<0.001}, or 3 decimals by the
+study's rounding);
 \code{cards::apply_fmt_fun()} then fills \code{stat_fmt}.  What takes no \code{fmt_fun}
 gets the same formats after the call, from \code{fmt_ard()}: cardx's tests, CIs
 and models, \code{cards::ard_stack_hierarchical()}, a study's own function,
@@ -106,7 +118,7 @@ changes the ARD, a variable's own format for \code{ard_hierarchical()} or
 \code{ard_tabulate_rows()}.  \code{stat_fmt} is the same either way.
 
 The functions the program calls -- \code{set_levels()}, \code{tag_ard()},
-\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()} -- are
+\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()}, \code{collect_ard()} -- are
 \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries them,
 and a study keeps them in a file of its own, so its programs run without
 tflspec.
@@ -117,7 +129,8 @@ tflspec.
 \code{library(dplyr)}, the computed statistics the analyses use
 (\code{tfl_stats}) and each statistic's format (\code{fmt_default}); \code{"body"} is the analyses of
 \code{output_id}, starting with \code{report_id <- "..."} and its code lists
-(\verb{cl_<variable>}), and ending in \code{save_ard()} (one report, \code{save = TRUE}) or \code{ard}.  \code{"data"} is one report's data alone: the datasets,
+(\verb{cl_<variable>}), and ending in \code{ard <- ...} and, for one report with
+\code{save = TRUE}, \code{save_ard(ard, report_id, ...)}.  \code{"data"} is one report's data alone: the datasets,
 the analysis sets and the analysis data it reads (\code{ard.analysis_data},
 each made once under its \code{data_id}), what a figure's or a listing's
 program starts with before its own steps read them by name.

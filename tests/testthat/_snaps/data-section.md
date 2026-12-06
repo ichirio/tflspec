@@ -1,4 +1,4 @@
-# the data section of demog, ae_soc_pt, lab_shift and a listing
+# the data section of demog, hierarchical, lab_shift and a listing
 
     Code
       cat(ds_section(ds_code(d, st, "X-demog")), sep = "\n")
@@ -24,8 +24,7 @@
       # ---- data ----
       # adsl_sub: the subjects. population SAF (Safety Population)
       adsl_sub <- filter(adsl, SAFFL == "Y")
-      # adae_sub: the records. ADAE of the subjects of adsl_sub, TRT01A from ADSL;
-      # where
+      # adae_sub: the records. ADAE of the subjects of adsl_sub, TRT01A from ADSL
       adae_sub <- adae |>
         select(-any_of("TRT01A")) |>
         inner_join(

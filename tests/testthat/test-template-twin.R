@@ -26,8 +26,10 @@ twin_study <- function(d, defaults, style = TRUE) {
   tfl_ai_study_init(d, adam = "adam", study_id = "TWIN-1")
   dl <- readLines(defaults)
   if (!any(grepl("normalize_ard", dl, fixed = TRUE))) {
-    dl <- append(dl, "  - normalize_ard: {}", after = match("content:", dl))
+    # (first of the content step's default cards)
+    dl <- append(dl, "    - normalize_ard: {}", after = match("content:", dl) + 1L)
   }
+  # (the study's rounding is options.yml's, as tfl_ai_study_init() writes it)
   writeLines(dl, file.path(d, "spec", "defaults.yml"))
   # (the sample defaults.yml's adam_meta levels apply as in the sample
   # study.yml: settings: {adam_levels: define_xml}; none, the default, applies none)
@@ -35,10 +37,10 @@ twin_study <- function(d, defaults, style = TRUE) {
   at <- grep("^settings:", sy)
   sy <- if (length(at)) append(sy, "  adam_levels: define_xml", after = at[1L]) else
     c(sy, "settings: {adam_levels: define_xml}")
-  writeLines(sy, file.path(d, "study.yml"))
+  write_study_yml(d, sy)
   if (!style) {
     sy <- readLines(file.path(d, "study.yml"))
-    writeLines(sy[!grepl("^  style:", sy)], file.path(d, "study.yml"))
+    write_study_yml(d, sy[!grepl("^  style:", sy)])
   }
   d
 }
@@ -56,7 +58,7 @@ twin_build <- function(name, d, rtf = TRUE, drop = NULL) {
     }
     writeLines(x, file.path(out, paste0(name, s, ".yml")))
   }
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   ft <- file.path(out, paste0(name, "T.yml"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(ft), st), ft)
@@ -151,7 +153,7 @@ test_that("tflspec_summary: DM's arguments give demog's ARD (demog from the test
   ids <- c(demog = "T-14-1-1D", summary = "T-14-1-1T")
   writeLines(x, file.path(out, "T-14-1-1T.yml"))
   writeLines(y, file.path(out, "T-14-1-1D.yml"))
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   for (id in ids) {
     f <- file.path(out, paste0(id, ".yml"))
@@ -177,7 +179,7 @@ test_that("tflspec_summary: a report's filter on adsl_sub reaches BIGN (header N
               after = match("codelists:", x) - 1L)
   f <- file.path(d, "spec", "outputs", "T-14-1-1F.yml")
   writeLines(x, f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -215,7 +217,7 @@ test_that("tflspec_summary: nest moves rows, the header has the arms and N, labe
                  "template:", "  name: tflspec_v1/tflspec_summary",
                  "  analysis:", "    by: [TRT01A]", "    categorical: [SEX, RACE, ETHNIC]",
                  "    missing_row: false", "  content:", content), f)
-    invisible(tfl_copy_templates(d))
+    invisible(copy_series_templates(d))
     st <- tfl_read_study_spec(d)
     tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
     st <- tfl_read_study_spec(d)

@@ -124,33 +124,35 @@
     "(`percent_of`: `total` by default) are set separately; a group text over the ",
     "categories (`Worst post-baseline [a]: Low`) is `post_header` (`{col}`: the ",
     "category), not the code list's label."),
-  km_survival = paste0(
-    "the log-rank p-value is shown by default: set `pvalue: false` when the shell shows ",
-    "none."),
   forest_hr = paste0(
     "the subgroup headings read the common ADaM variables' labels (SEX Sex, AGEGR1 Age ",
     "group, REGION1 Region ...); `subgroup_labels: {ECOGBL: ECOG}` gives the shell's own."))
 
+# The templates the AI sees: the registry's, those whose `ai` flag is TRUE,
+# of these kinds -- the one place the flag is read (the list and the likely ones)
+.ai_templates_shown <- function(kinds = c("table", "listing", "figure")) {
+  tt <- tfl_templates()
+  tt[tt$ai & tt$kind %in% kinds, , drop = FALSE]
+}
+
 # The templates a request may answer with: one block each -- name, what it
-# is, its kind and layout (a variant: of which), then a line a parameter
+# is, its kind and layout, then a line a parameter
 # (the target ones marked: population, subset, where).  `kinds`: the kinds
 # listed (a table request lists tables, a figure request figures).
 # (`short`: each template's arguments on one line, their names only -- a
 # chat's request over `max_chars` with the whole list)
 .ai_templates_list <- function(kinds = c("table", "listing", "figure"), short = FALSE) {
-  tt <- tfl_templates()
-  tt <- tt[tt$kind %in% kinds, , drop = FALSE]
+  tt <- .ai_templates_shown(kinds)
   target <- c("population", "subset", "where")
   out <- character()
   for (i in seq_len(nrow(tt))) {
     t <- .tpl_get(tt$name[i], "tfl_ai_prepare()")
     p <- .tpl_shown(tfl_template_params(tt$name[i]))
-    from <- if (!is.na(tt$from[i])) sprintf("; variant of %s", tt$from[i]) else ""
     pkg <- if (!identical(tt$package[i], "tflspec")) sprintf("; %s's", tt$package[i]) else ""
     # (a template whose data stage is the report's: the rule beside it)
     own <- any(vapply(t$params %||% list(), function(p) isTRUE(p$hidden) && identical(p$step, "data"), NA))
-    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s%s)%s", tt$name[i], .ai_tpl_description(t),
-                          tt$kind[i], tt$layout[i], from, pkg,
+    out <- c(out, sprintf("- `%s`: %s (%s, layout %s%s)%s", tt$name[i], .ai_tpl_description(t),
+                          tt$kind[i], tt$layout[i], pkg,
                           if (own) paste0(" -- own data: the report writes `data` steps `read`, the analysis ",
                                           "set, `param`; not the template's own steps (`survfit`, `time_unit`)",
                                           if (startsWith(tt$name[i], "km_")) paste0(
@@ -291,10 +293,9 @@
 # The templates likely for reports of these titles (at most `n`, the best
 # first): a template's name's words count twice its description's
 .ai_templates_likely <- function(titles, task, n = 3L) {
-  tt <- tfl_templates()
   w <- .ai_tpl_words(titles)
   kinds <- if (identical(task, "figure")) "figure" else if ("listing" %in% w) "listing" else "table"
-  tt <- tt[tt$kind %in% kinds, , drop = FALSE]
+  tt <- .ai_templates_shown(kinds)
   if (!nrow(tt) || !length(w)) return(character())
   score <- vapply(seq_len(nrow(tt)), function(i) {
     nm <- strsplit(tt$name[i], "_", fixed = TRUE)[[1L]]
@@ -490,11 +491,8 @@
 .ai_template_items <- function(o, study = NULL) {
   if (!is.null(study)) return(tfl_template_to_spec(o, study))
   tp <- o$template
-  args <- tp$args %||% list()
-  if (is.null(args$population) && "population" %in% names(tfl_template_params(tp$name)) &&
-      !is.na(.out_population(o))) {
-    args$population <- .out_population(o)
-  }
+  # (its set parameter: the report's set when it does not give it, A2-T)
+  args <- .tpl_set_fill(tp$args %||% list(), .tpl_set_param(tp$name), o, o$id %||% "the report")
   x <- tfl_template_expand(tp$name, args)
   o$ard <- x$ard
   if (!is.null(x$data)) o$data <- x$data
@@ -546,11 +544,19 @@
     tfl_item(l$layer, l[setdiff(names(l), "layer")])
   })
   o <- tfl_output(id, kind = "figure", label = if (length(ttl)) ttl[1L] else NA_character_,
-                  common = list(population = if (length(pop)) pop else NA_character_),
                   template = list(name = tp$name, args = tp$args %||% list()), content = content,
                   data = if (length(design$data)) list(steps = design$data) else NULL,
                   page = if (length(ttl)) list(titles = as.list(ttl)) else list())
   if (length(design$plot)) o$plot <- design$plot
+  # (the request's set where the template reads it, A2-T: its set argument
+  # unless the answer gives one)
+  # (a template the kit does not know: on its data, where the checks find it)
+  if (length(pop) && is.na(.tpl_set_arg(o))) {
+    o <- tryCatch(tfl_set_report_set(o, pop), error = function(e) {
+      o$data[["population"]] <- pop
+      o
+    })
+  }
   o
 }
 
@@ -585,8 +591,8 @@
   }, tfl_plot_key_unused = function(w) invokeRestart("muffleWarning")),
   error = function(e) .ai_one_line(conditionMessage(e)))
   if (!is.null(r)) p <- .ai_problem(p, "template", paste("could not be written:", r))
-  # (its data steps, when the report says them: the analysis set kept --
-  # the parameter the template's own check says)
+  # (its data steps, when the report says them: no step keeping the
+  # analysis set, the report's -- the parameter the template's own check says)
   if (length(answer$design$data)) {
     fr <- .ai_fig_required(answer$design$data, answer$design["layers"], context)
     p <- rbind(p, fr[!grepl("keeps no parameter", fr$problem), , drop = FALSE])
@@ -612,7 +618,8 @@
   if (length(o$ard$analyses %||% list())) {
     data$ard <- suppressMessages(tfl_build_ard(st, dir = ".", output_id = o$id, save = FALSE))
   }
-  fig <- suppressMessages(suppressWarnings(tfl_content_run(o, data)))
+  # (its subjects: the report's analysis set, made from the study, A2)
+  fig <- suppressMessages(suppressWarnings(tfl_content_run(o, data, study = st)))
   .ai_fig_nothing_drawn(fig, o$id)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   png <- file.path(out_dir, paste0(o$id, ".png"))
@@ -637,11 +644,10 @@
 .ai_repair_log <- function(dir, request, file) {
   f <- file.path(dir, "_log.csv")
   md5 <- unname(tools::md5sum(file))
-  old <- if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE) else
+  old <- if (file.exists(f)) .csv_read(f, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character(), stringsAsFactors = FALSE)
   if (any(old$request == request & old$md5 == md5)) return(invisible())
-  utils::write.csv(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)),
-                   f, row.names = FALSE)
+  .csv_write(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)), f)
   invisible()
 }
 
@@ -673,13 +679,13 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   res <- suppressMessages(tfl_ai_collect_answers(study_dir))
   r <- res$reports
   log <- file.path(study_dir, "ai", "repairs", "_log.csv")
-  log <- if (file.exists(log)) utils::read.csv(log, stringsAsFactors = FALSE) else
+  log <- if (file.exists(log)) .csv_read(log, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character())
   # (the drafts' folder in a study with the AI's drafts apart)
   yml <- file.path(study_dir, .ai_area(study_dir) %||% file.path("spec", "outputs"),
                    paste0(r$output_id, ".yml"))
   read <- lapply(yml, function(f) if (file.exists(f)) {
-    tryCatch(yaml::read_yaml(f, handlers = list(r = function(x) x)), error = function(e) NULL)
+    tryCatch(.yaml_read(f, handlers = list(r = function(x) x)), error = function(e) NULL)
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
@@ -695,7 +701,7 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
     stringsAsFactors = FALSE)
   if (!is.null(file)) {
     dir.create(dirname(file.path(study_dir, file)), recursive = TRUE, showWarnings = FALSE)
-    utils::write.csv(out, file.path(study_dir, file), row.names = FALSE)
+    .csv_write(out, file.path(study_dir, file))
   }
   out
 }

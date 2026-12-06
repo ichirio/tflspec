@@ -41,7 +41,7 @@ lstb_report <- function(id, more = character(), where = "TRTEMFL == \"Y\" & AESE
 lstb_run <- function(d, id, lines) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(lines, f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   rtf <- tfl_run_output(id, dir = d)
@@ -88,7 +88,7 @@ test_that("tflspec_listing resolves: no analysis, the rows' add and arrange, one
   expect_length(r0$ard$analysis_data[[2L]]$add, 0L)
   # empty_text "" or unset: no plan_empty
   expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = "")))
-  expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = NULL)))
+  expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = tfl_unset())))
 })
 
 test_that("tflspec_listing: by divides the listing, by page or by block", {
@@ -207,8 +207,8 @@ lstb_style <- function(study, name = "tflspec_v1/tflspec_listing", report_style 
 lstb_folder <- function(root, name, settings) {
   st <- file.path(root, name)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c(paste0("study_id: ", name), "settings:", settings), file.path(st, "study.yml"))
-  invisible(tfl_copy_templates(st, "tflspec_v1/tflspec_listing"))
+  write_study_yml(st, c(paste0("study_id: ", name), "settings:", settings))
+  invisible(copy_series_templates(st, "tflspec_v1/tflspec_listing"))
   st
 }
 
@@ -222,14 +222,14 @@ test_that("the listing template writes the style as the study's, else the series
 
 test_that("a listing's style: the study's settings.style (origin study)", {
   for (t in "tflspec_v1/tflspec_listing") {
-    s <- lstb_style(list(settings = list(rounding = "sas", style = "standard")), t)
+    s <- lstb_style(list(settings = list(style = "standard")), t)
     expect_identical(s, list(style = "standard", origin = "study"), info = t)
   }
 })
 
 test_that("a listing's style: no settings.style, or no study, is tfl_small (origin series)", {
   for (t in "tflspec_v1/tflspec_listing") {
-    expect_identical(lstb_style(list(settings = list(rounding = "sas")), t),
+    expect_identical(lstb_style(list(settings = list()), t),
                      list(style = "tfl_small", origin = "series"), info = t)
     expect_identical(lstb_style(list(), t), list(style = "tfl_small", origin = "series"), info = t)
     expect_identical(lstb_style(NULL, t), list(style = "tfl_small", origin = "series"), info = t)
@@ -253,7 +253,7 @@ test_that("a listing's style: settings.style !unset is no style (a report's defa
   expect_identical(tflspec:::.style_default_name(list(study = un)), "tfl_standard")
 })
 
-test_that("a listing in a study whose settings.style is !unset runs on tfl_standard's page", {
+test_that("a listing in a study whose settings.style is !unset runs on tfl_standard's page, the study's page over it", {
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-unset"))
   on.exit(unlink(d, recursive = TRUE))
@@ -263,17 +263,36 @@ test_that("a listing in a study whose settings.style is !unset runs on tfl_stand
   writeLines(sub("^  style: standard$", "  style: !unset", y), sy)
   x <- lstb_run(d, "L-5", lstb_report("L-5"))
   expect_null(x$spec$style)
-  # not the study's standard (its company line), but tfl_standard's tokens
-  expect_false(grepl("Sample Pharma", x$txt, fixed = TRUE))
-  expect_match(x$txt, "COMPANY", fixed = TRUE)
+  # tfl_standard's page, and over it the study's (spec/defaults.yml `page:
+  # defaults:`, canon 11-29, the page sets row): its company line in place of {COMPANY}
+  expect_match(x$txt, "Sample Pharma", fixed = TRUE)
+  expect_false(grepl("{COMPANY}", x$txt, fixed = TRUE))
+})
+
+test_that("a listing in a study with no settings.style: tfl_small's look, the study's header over it", {
+  lstb_skip()
+  d <- lstb_study(file.path(tempdir(), "lstb-small"))
+  on.exit(unlink(d, recursive = TRUE))
+  sy <- file.path(d, "study.yml")
+  y <- readLines(sy, warn = FALSE)
+  writeLines(y[y != "  style: standard"], sy)
+  x <- lstb_run(d, "L-6", lstb_report("L-6"))
+  # (the series's style_listing, tfl_small: its smaller font and margins)
+  expect_identical(x$spec$style, "tfl_small")
+  expect_match(x$txt, "\\fs14", fixed = TRUE)
+  # (the study's running header, which lies over every set; tfl_small's own
+  # footer, once -- the sample's footer is its own sets')
+  expect_match(x$txt, "Sample Pharma", fixed = TRUE)
+  expect_false(grepl("simulated", x$txt, fixed = TRUE))
+  expect_false(grepl("Generated on:", x$txt, fixed = TRUE))
 })
 
 test_that("a listing's style: the study's copy keeps the line and resolves the same way", {
   root <- tempfile("lsty")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   dir.create(root)
-  a <- lstb_folder(root, "STUDY-A", c("  rounding: sas", "  style: standard"))
-  b <- lstb_folder(root, "STUDY-B", "  rounding: sas")
+  a <- lstb_folder(root, "STUDY-A", "  style: standard")
+  b <- lstb_folder(root, "STUDY-B", character())
   for (t in "tflspec_listing") {
     copy <- file.path(a, "spec", "series", "tflspec_v1", "templates", paste0(t, ".yml"))
     expect_true("style: !study {key: settings.style, fallback: !series style_listing}" %in%
@@ -290,9 +309,9 @@ test_that("a listing's style: style_listing set in the study's copy is used with
   root <- tempfile("lsty")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   dir.create(root)
-  a <- lstb_folder(root, "STUDY-A", c("  rounding: sas", "  style: standard"))
-  b <- lstb_folder(root, "STUDY-B", "  rounding: sas")
-  for (st in c(a, b)) tfl_series_values_set(st, "tflspec_v1", list(style_listing = "compact"))
+  a <- lstb_folder(root, "STUDY-A", "  style: standard")
+  b <- lstb_folder(root, "STUDY-B", character())
+  for (st in c(a, b)) set_series_values(st, "tflspec_v1", list(style_listing = "compact"))
   # no settings.style: the copy's series value
   expect_identical(lstb_style(b), list(style = "compact", origin = "series"))
   # settings.style is first: the series value is only the fallback
@@ -303,8 +322,8 @@ test_that("a listing's style: the report's own style: wins over the study's and 
   root <- tempfile("lsty")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   dir.create(root)
-  b <- lstb_folder(root, "STUDY-B", "  rounding: sas")
-  tfl_series_values_set(b, "tflspec_v1", list(style_listing = "compact"))
+  b <- lstb_folder(root, "STUDY-B", character())
+  set_series_values(b, "tflspec_v1", list(style_listing = "compact"))
   own <- "landscape"
   expect_identical(lstb_style(list(settings = list(style = "standard")), report_style = own)$style, own)
   expect_identical(lstb_style(NULL, report_style = own)$style, own)

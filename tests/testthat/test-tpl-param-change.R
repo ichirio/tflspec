@@ -156,6 +156,35 @@ test_that("the digits: plan_digits(), the same as fixed cells; a parameter's own
                "whole numbers of decimals")
 })
 
+test_that("a report's plan_digits() by parameter: keyed by PARAMCD and its codes, as `formats`", {
+  # (the AI kit's instructions said PARAM and its label: the build stopped,
+  # plan_digits() names PARAM, which matched nothing)
+  pc_skip()
+  x <- tfl_template_expand("param_change", pc_args)
+  ard <- rtfreporter::normalize_ard(pc_ard(x))
+  db <- list(ALT = list(mean = 2, sd = 3, min = 0, max = 0))
+  run <- function(...) {
+    pc_tab(suppressMessages(tfl_content_run(
+      tfl_output("T-1", "table", content = c(x$content, list(tfl_item("plan_digits", list(...))))),
+      ard)))
+  }
+  t <- pc_tab(do.call(tpl_param_change, c(list(pc_ard(x)), pc_args, list(formats = db))))
+  if (identical(t, pc_tab(do.call(tpl_param_change, c(list(pc_ard(x)), pc_args))))) {
+    skip("rtfreporter without digits by a row key's value (#794)")
+  }
+  expect_identical(run(PARAMCD = db), t)
+  alt <- "Alanine Aminotransferase (U/L)"
+  expect_error(run(PARAM = stats::setNames(db, alt)), "names .PARAM., which matched nothing")
+  # tfl_check_spec()'s look at the report: the same key, an error before the build
+  ro <- list(kind = "table", ard = x$ard,
+             content = c(x$content, list(tfl_item("plan_digits", list(PARAM = stats::setNames(db, alt))))))
+  p <- .check_digit_key_rows(ro, "T-1")
+  expect_identical(p$level, "error")
+  expect_match(p$message, "(TRT01A, PARAMCD, AVISIT)", fixed = TRUE)
+  ro$content[[length(ro$content)]]$args <- list(PARAMCD = db)
+  expect_null(.check_digit_key_rows(ro, "T-1"))
+})
+
 pc_n1_args <- list(population = "SAF", by = "TRT01A", data = "ADLB", params = "ALT", param_order = NULL,
                    visits = c("CYCLE 17 DAY 1", "CYCLE 18 DAY 1", "CYCLE 20 DAY 1"))
 # the Mean (SD) row of the Control columns, a visit a cell: n = 2, n = 1, n = 0
@@ -238,6 +267,45 @@ test_that("the fallback cell takes the template's digits and a parameter's own, 
   both <- list(n = "{N:.0f}", `Mean (SD)` = c("{mean:.1f} ({sd:.2f})", "{mean:.1f} (-)"),
                Median = "{median}", `Min, Max` = "{min}, {max}")
   expect_identical(t, pc_tab(do.call(tpl_param_change, c(list(ard), a1, list(cells = both)))))
+})
+
+test_that("param_change: a cell with n < 3 prints its mean with the parameter's digits (#968)", {
+  skip_if_not_installed("rtfreporter")
+  # the Mean (SD) cell as a report writes it: a guard for n < 3, then the full cell
+  cells <- tfl_item("plan_cells", list(continuous = list(
+    `Mean (SD)` = list(tfl_r("N < 3 ~ \"{mean} (-)\""), "{mean} ({sd})"))))
+  # the template's digits (1 and 2) and ALT's own by its PARAMCD (2 and 3)
+  digits <- tfl_item("plan_digits", list(
+    continuous = list(mean = 1L, sd = 2L),
+    PARAMCD = list(ALT = list(mean = 2L, sd = 3L))))
+  o <- tfl_output("T", "table", data = list(source = "ard"),
+                  content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
+                                 cells, digits))
+  # fictional ARD: arm A has n = 2 for both parameters, arm B has n = 10
+  g <- expand.grid(ARM = c("A", "B"), PARAMCD = c("ALT", "BILI"), stringsAsFactors = FALSE)
+  ard <- do.call(rbind, lapply(seq_len(nrow(g)), function(i) {
+    small <- g$ARM[i] == "A"
+    data.frame(g[i, ], variable = "AVAL", stat_name = c("N", "mean", "sd"),
+               stat = if (small) c(2, 8, 1.5) else c(10, 1.23456, 2.34567),
+               .kind = "continuous", .label = "AVAL", stringsAsFactors = FALSE, row.names = NULL)
+  }))
+  tb <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o, ard)), "table"))
+  ms <- tb[tb$label == "Mean (SD)", ]
+  # n < 3: the mean to the parameter's digits (ALT two, BILI the template's one), not the default
+  expect_identical(ms$A[ms$param == "ALT"], "8.00 (-)")
+  expect_identical(ms$A[ms$param == "BILI"], "8.0 (-)")
+  # n >= 3: the same parameter's digits, as before
+  expect_identical(ms$B[ms$param == "ALT"], "1.23 (2.346)")
+  expect_identical(ms$B[ms$param == "BILI"], "1.2 (2.35)")
+  # no digits by PARAMCD: the row's own chain still takes the plan's digits
+  digits1 <- tfl_item("plan_digits", list(continuous = list(mean = 1L, sd = 2L)))
+  o1 <- tfl_output("T", "table", data = list(source = "ard"),
+                   content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
+                                  cells, digits1))
+  tb1 <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o1, ard)), "table"))
+  ms1 <- tb1[tb1$label == "Mean (SD)", ]
+  expect_identical(ms1$A[ms1$param == "ALT"], "8.0 (-)")
+  expect_identical(ms1$B[ms1$param == "ALT"], "1.2 (2.35)")
 })
 
 test_that("the arm and its N over its two columns", {

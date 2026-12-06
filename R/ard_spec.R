@@ -8,8 +8,9 @@
 # A study's analyses are rows: which data, which population, which subset,
 # grouped by what, which variables, which method and statistics.  Each row
 # becomes one cards / cardx call; every result is tagged with the ids that
-# trace it -- output_id, analysis_id, population_id -- and all of them are
-# bound into ONE ARD for the study (output/ard/ard.rds).
+# trace it -- output_id, analysis_id, population_id.  Each report's ARD is
+# saved to its own file (output/ard/report/<id>.rds); the study ARD is
+# those files collected (collect_ard(): output/ard/ard.rds).
 #
 # The workbook is turned into R code (tfl_ard_code()) and the ARD is made by
 # running that code (tfl_build_ard()), so the code a programmer can read, keep
@@ -58,7 +59,10 @@
                # a template's item: its type, the params its condition rows
                # give, its own columns and how its analyses are named
                "type", "params", "derive", "levels", "missing_row", "missing_label",
-               "analysis_per"),
+               "analysis_per",
+               # the item's R name (blank: .ard_<id>) and its input object
+               # (the pipe: `name <- from |> method(...)`; blank: its data)
+               "name", "from"),
   # an item's condition rows (an item with params): a row a run, in `row`
   # order; then a column a param, the items' params together (a cell blank
   # where an item has no such param), and row_analysis_id, a row's own id
@@ -461,6 +465,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
                 if (is.na(a$analysis_id[i])) "" else a$analysis_id[i], field)
 }
 
+# what the retired study key `output` stops with
+.ard_output_retired <- paste(
+  "the study key `output` is retired: the place of the ARD is fixed (each report's",
+  "output/ard/report/<id>.rds; a run collects them into output/ard/ard.rds).",
+  "Remove the key")
+
 # Every problem of an ARD definition (.spec_problems_keyed()'s rows), in
 # the order of the lines tfl_ard_spec() stops with
 .ard_spec_problems <- function(x) {
@@ -473,6 +483,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     i <- which(is.na(a[[k]]))
     if (length(i)) add(i[1L], k, sprintf("`analyses$%s` is blank in row(s) %s",
                                          k, paste(i, collapse = ", ")))
+  }
+  # the study key `output` (where the study ARD went) is retired: the place
+  # is fixed (canon 11-29, tflspec#1027)
+  if (!is.na(.study_value(x, "output", NA))) {
+    pr[[length(pr) + 1L]] <- .spec_problem(.ard_output_retired, "study", row = "output",
+                                           field = "value")
   }
   dup <- duplicated(paste(a$output_id, a$analysis_id))
   if (any(dup)) add(which(dup)[1L], "analysis_id", sprintf(
@@ -633,11 +649,21 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
         a$output_id[i], a$analysis_id[i], paste(bad, collapse = ", ")))
     }
     f <- .parse_formats(a$formats[i])
-    bad <- names(f)[is.na(f) | !.fmt_ok(f)]
+    # (a set's name: under "*" or a variable, R/format_sets.R)
+    ref <- !is.na(f) & .fmtset_name_ok(f) & !grepl(":", names(f), fixed = TRUE)
+    bad <- names(f)[(is.na(f) | !.fmt_ok(f)) & !ref]
     if (length(bad)) add(i, "formats", sprintf(
       "%s / %s: formats are statistic=format, the format xx.x, xx.x%%, xx.x*1000, a number of decimals or pvalue (%s)",
       a$output_id[i], a$analysis_id[i], paste(bad, collapse = ", ")))
+    if (any(ref)) {
+      m <- tryCatch({
+        .analysis_fmt(a[i, , drop = FALSE], keys, x, k)
+        NULL
+      }, error = conditionMessage)
+      if (!is.null(m)) add(i, "formats", m)
+    }
   }
+  pr <- c(pr, list(.fmtset_var_problems(a, x, keys)))
   cust <- which(a$method %in% "custom" & is.na(a$code))
   if (length(cust)) add(cust[1L], "code", "a `custom` analysis needs its `code`")
   pr <- c(pr, list(.objects_problems(x), .old_pop_names_problems(x), .records_problems(x)))
@@ -813,7 +839,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # when any value has a label (one without stays itself), else the values
 # alone.  A code list is a report's: a row without `output_id` stops.
 # `vars`: only these variables (the ones the report's program reads); NULL,
-# all the report's.
+# all the report's.  Rows with a `list` cell are a reference to the study's
+# list: with no code (one the study has not got, as the sheets keep it)
+# they stop, naming the list (.cl_rows_from_study()), never dropped; a
+# writer that knows the study makes them again from its lists first.
 .codelist_levels <- function(codelists, output_id = NULL, vars = NULL) {
   if (is.null(codelists)) return(NULL)
   if (inherits(codelists, "tfl_table_spec") || (is.list(codelists) &&
@@ -829,9 +858,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     .codelist_memo$checked <- d
   }
   if (length(output_id) != 1L || is.na(output_id)) return(NULL)
-  d <- d[d$output_id == output_id & !is.na(d$variable) & !is.na(d$value), ,
-         drop = FALSE]
+  d <- d[d$output_id %in% output_id & !is.na(d$variable), , drop = FALSE]
   if (!is.null(vars)) d <- d[d$variable %in% vars, , drop = FALSE]
+  d <- .cl_rows_from_study(d, NULL, "the program's code lists", "stop")
+  d <- d[!is.na(d$value), , drop = FALSE]
   if (!nrow(d)) return(NULL)
   ord <- suppressWarnings(as.numeric(d$order %||% NA))
   d <- d[order(match(d$variable, unique(d$variable)), is.na(ord), ord), , drop = FALSE]
@@ -906,6 +936,17 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
                                                   error = function(e) NULL)))
   unique(c(cols, syms))
+}
+
+# The code lists as the ARD program and its fingerprint take them: each
+# variable's codes in their order, no labels (canon 11-28, CANON-3: a
+# label reaches a table only through the report program's plan_labels(),
+# so a label-only change leaves the ARD as it was).  An unnamed vector, the
+# shape of a list without labels: set_levels() and relevel_ard() read its
+# values, and a narrowed list is `intersect(cl_x, c(...))` (.narrow_expr()).
+.codelist_codes_only <- function(levels) {
+  if (!length(levels)) return(levels)
+  lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
 }
 
 # Each report's code lists for its ARD (NULL when none has any)
@@ -1045,14 +1086,22 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'
 #' One cards / cardx call per analysis row, each result under a name of its
 #' own (`.ard_<analysis_id>`) and tagged with its `output_id`, `analysis_id`
-#' and `population_id` (`tag_ard()`), bound into one ARD and saved to the
-#' study key `output` (default `output/ard/ard.rds`).  The code runs from
+#' and `population_id` (`tag_ard()`), bound into one ARD named `ard`, each
+#' report's rows saved to its own file (`save_ard()`:
+#' `output/ard/report/<id>.rds`) and the study ARD collected from them
+#' (`collect_ard()`: `output/ard/ard.rds`).  Only the
+#' object named `ard` joins the study ARD: a report of several ARDs binds
+#' them into it (`ard <- bind_items(.ard_a, .ard_b)`), and a report with
+#' analyses that make no ARD (models only) stops (class
+#' `tflspec_no_report_ard`).  The code runs from
 #' the study folder, and reads as a person writes it: the tidyverse layout
 #' (a call on one line when it fits in 80 characters, else an argument a
 #' line), dplyr verbs for the data (`filter()`, `mutate()`, `select()`), and
-#' a `custom` analysis's code with the program's names in place of `data`
-#' and `population` (in `local()` only when it needs a scope of its own: it
-#' defines a function, or assigns a name the program has).
+#' a `custom` analysis's code: one expression as it is, with the program's
+#' names in place of `data` and `population`; code of several expressions
+#' (or one that assigns a name) as written, in a scope of its own,
+#' `.ard_<id> <- local({ data <- <analysis data>; ... })`, so what it
+#' assigns (`data$TRT01A <- `, a model) changes nothing of the program's.
 #'
 #' The data comes in three stages: the denominator (ADSL filtered to the
 #' analysis set), the target subjects (the records joined to it), the target
@@ -1074,7 +1123,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' variable's own (`BMIBL:sd=3`) with its own list.  An integer is
 #' that many decimals, `xx.x%` is `label_round(1, scale = 100)`,
 #' `xx.x*1000` is `label_round(1, scale = 1000)` and
-#' `pvalue` the program's `fmt_pvalue()` (`<0.001` or 3 decimals);
+#' `pvalue` the program's `fmt_pvalue()` (`<0.001`, or 3 decimals by the
+#' study's rounding);
 #' `cards::apply_fmt_fun()` then fills `stat_fmt`.  What takes no `fmt_fun`
 #' gets the same formats after the call, from `fmt_ard()`: cardx's tests, CIs
 #' and models, `cards::ard_stack_hierarchical()`, a study's own function,
@@ -1084,7 +1134,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' `ard_tabulate_rows()`.  `stat_fmt` is the same either way.
 #'
 #' The functions the program calls -- `set_levels()`, `tag_ard()`,
-#' `fmt_ard()`, `keep_stats()`, `fmt_pvalue()`, `save_ard()` -- are
+#' `fmt_ard()`, `keep_stats()`, `fmt_pvalue()`, `save_ard()`, `collect_ard()` -- are
 #' [tfl_helpers_code()]'s: the whole program (`part = "all"`) carries them,
 #' and a study keeps them in a file of its own, so its programs run without
 #' tflspec.
@@ -1095,8 +1145,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' `library(dplyr)`, the computed statistics the analyses use
 #' (`tfl_stats`) and each statistic's format (`fmt_default`); `"body"` is the analyses of
 #' `output_id`, starting with `report_id <- "..."` and its code lists
-#' (`cl_<variable>`), and ending in `save_ard()` (one report, `save =
-#' TRUE`) or `ard`.  `"data"` is one report's data alone: the datasets,
+#' (`cl_<variable>`), and ending in `ard <- ...` and, for one report with
+#' `save = TRUE`, `save_ard(ard, report_id, ...)`.  `"data"` is one report's data alone: the datasets,
 #' the analysis sets and the analysis data it reads (`ard.analysis_data`,
 #' each made once under its `data_id`), what a figure's or a listing's
 #' program starts with before its own steps read them by name.
@@ -1106,9 +1156,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   `ard.analysis_data` / `ard.analyses`, the reports in the TOC's order,
 #'   its code lists the reports' own (when `codelists` is `NULL`).
 #' @param output_id Only these outputs' analyses; `NULL` for all.
-#' @param save `FALSE` leaves out the final `saveRDS()`.  For one report's
-#'   `"body"`, `TRUE` ends it in `save_ard()` (its rows into the
-#'   study ARD, with the definition's fingerprint), `FALSE` in `ard`.
+#' @param save `FALSE` leaves out the final `save_ard()` and `collect_ard()`.
+#'   For one report's `"body"`, `TRUE` ends it in `save_ard(ard, ...)`
+#'   (`ard` into the report's own file, with the definition's fingerprint),
+#'   `FALSE` in `ard`.
 #' @param part `"all"` (the whole program), `"setup"`, `"body"` or
 #'   `"data"` (one report's data part).
 #' @param data For `part = "data"`: the analysis data to make (their
@@ -1122,7 +1173,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   names its report (a blank `output_id` stops).  A report's rows of the
 #'   variables its analyses read (`by`, `strata`, `variables`, and the
 #'   names in `args`, `code` and `post`) count: the program writes them at
-#'   its head (`cl_sex <- c(F = "Female", M = "Male")`) and puts them on
+#'   its head, codes only (`cl_sex <- c("F", "M")`: no label is the ARD's,
+#'   so a label-only change leaves the program and its fingerprint as they
+#'   were), and puts them on
 #'   the data the analyses read (`set_levels(SEX = cl_sex)`): each column a
 #'   factor of the codes in the list's order -- the ARD holds `"F"`, not
 #'   `"Female"`, and counts a level no record has (`n = 0`).  The factor is
@@ -1146,6 +1199,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # files (R/spec_ard.R)
   if (inherits(spec, "tfl_study_spec")) {
     st <- .ard_spec_of_study(spec, output_id = output_id)
+    # (rows given with a `list` cell: made again from the study's lists, not
+    # taken as given; one the study has not got stops)
+    if (is.data.frame(codelists)) {
+      codelists <- .cl_rows_from_study(codelists, spec$codelists %||% list(), "tfl_ard_code()", "stop")
+    }
     spec <- st$spec
     codelists <- codelists %||% st$codelists
   }
@@ -1170,6 +1228,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
+  # (the ARD program takes the codes only: the labels are the report
+  # program's, plan_labels())
+  lv <- if (!is.null(lv)) lapply(lv, .codelist_codes_only)
   # (what complete_hierarchy() in `post` is written with: the lists and
   # their `under`)
   attr(x, "levels") <- lv
@@ -1185,19 +1246,16 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     # one report's: its ARD into the study's, with its definition's
     # fingerprint
     sv <- if (save && length(unique(a$output_id)) == 1L) {
-      out <- .study_value(x, "output", "output/ard/ard.rds")
-      list(comment = c("# the report's rows of the study ARD, with the fingerprint of its",
+      list(comment = c("# the report's ARD into its own file, with the fingerprint of its",
                        "# definition (tfl_ard_spec_hash())"),
-           args = c(list(definition = .q(.ard_output_hash(x, a$output_id[1L], dir,
-                                                           codelists))),
-                    if (out != "output/ard/ard.rds") list(path = .path_code(out))))
+           args = list(definition = .q(.ard_output_hash(x, a$output_id[1L], dir,
+                                                         codelists))))
     }
     body <- .ard_body_lines(x, a, lv, save = sv)
     out <- .drop_attached_ns(body)
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
-  out <- .study_value(x, "output", "output/ard/ard.rds")
   code <- c(
     "# The study's ARD, made from its ARD definition.  Run from the study folder.",
     paste0("# Generated by tflspec ", utils::packageVersion("tflspec"),
@@ -1211,20 +1269,18 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
-    q <- function(v) paste(encodeString(v, quote = "\""), collapse = ", ")
+    defs <- paste0("  ", encodeString(ids, quote = "`"), " = ",
+                   encodeString(unname(hashes), quote = "\""),
+                   c(rep(",", length(ids) - 1L), ""))
     code <- c(code,
-              sprintf("dir.create(dirname(%s), recursive = TRUE, showWarnings = FALSE)",
-                      .path_code(out)),
-              sprintf("saveRDS(ard, %s)", .path_code(out)),
-              "# what was built, and from which definition (tfl_ard_spec_hash())",
-              "status <- data.frame(",
-              sprintf("  output_id = c(%s),", q(ids)),
-              sprintf("  definition = c(%s),", q(hashes)),
-              "  built = format(Sys.time(), \"%Y-%m-%d %H:%M:%S\"),",
-              "  stringsAsFactors = FALSE)",
-              "status$rows <- as.integer(table(factor(ard$output_id, levels = status$output_id)))",
-              sprintf("utils::write.csv(status, file.path(dirname(%s), \"ard_status.csv\"), row.names = FALSE)",
-                      .path_code(out)))
+              "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+              "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
+              "# ARD collected from those files (output/ard/ard.rds)",
+              "definitions <- c(", defs, ")",
+              "for (id in names(definitions)) {",
+              "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
+              "}",
+              "collect_ard(names(definitions))")
   }
   .drop_attached_ns(c(code, ""))
 }
@@ -1250,11 +1306,19 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' output reads: each variable it maps and the codes it puts on it, in
 #' order.  A study whose adam_meta maps none of them keeps its fingerprints.
 #'
+#' The fingerprint is the same on every platform, in every locale and at
+#' every console width: its text is a fixed serialisation of the values (not
+#' their printed form), hashed as UTF-8 bytes with `\n` line ends; the
+#' analyses are in the C locale's order of `analysis_id`; a function file
+#' is read with its line ends as `\n` (checked out as CRLF or LF, the same
+#' file) and its path with `/` (`R\fns.R` and `R/fns.R` the same file).
+#'
 #' @param spec An [tfl_ard_spec()].
 #' @param output_id The output.
 #' @param dir The study folder, which `source` files are relative to.
 #' @param codelists As [tfl_ard_code()]: they change the ARD, so they are
-#'   part of the fingerprint (only when there are some).
+#'   part of the fingerprint (only when there are some): their codes, order
+#'   and `under`, not their labels.
 #' @return A single string.
 #' @export
 tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
@@ -1264,10 +1328,11 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
 .ard_output_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   a <- spec$analyses[spec$analyses$output_id %in% output_id, , drop = FALSE]
   a <- a[vapply(a, function(v) !all(is.na(v)), NA)]
-  src <- .split_bar(.study_value(spec, "source", NA))
+  # (a path with `/` for `\`, a file with its line ends as \n: R/fingerprint.R)
+  src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))
   src_md5 <- vapply(src, function(f) {
     p <- file.path(dir, f)
-    if (file.exists(p)) unname(tools::md5sum(p)) else "missing"
+    if (file.exists(p)) .fp_file_md5(p) else "missing"
   }, "")
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
@@ -1282,42 +1347,44 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   # define_spec, whose levels both come from adam_meta; none, the default,
   # none: a study that does not say it keeps its fingerprints)
   st <- spec$study
-  if (is.data.frame(st) && "key" %in% names(st)) st <- st[!st$key %in% "adam_levels", , drop = FALSE]
+  if (is.data.frame(st) && "key" %in% names(st)) {
+    st <- st[!st$key %in% "adam_levels", , drop = FALSE]
+    if ("value" %in% names(st)) {
+      st$value[st$key %in% "source"] <- .fp_path(st$value[st$key %in% "source"])
+    }
+  }
   al <- .adam_levels_check(.study_value(spec, "adam_levels", NA), "study key adam_levels")
-  txt <- paste(c(utils::capture.output(print(as.list(a[order(a$analysis_id), ]))),
-                 if (nrow(ad)) utils::capture.output(print(as.list(ad))),
-                 utils::capture.output(print(as.list(pops))),
-                 utils::capture.output(print(as.list(dss[setdiff(names(dss), "level")]))),
-                 utils::capture.output(print(as.list(st))),
-                 if (!identical(al, "none")) "adam_levels: applied",
-                 # (adam_meta: the levels study$adam puts on the datasets read)
-                 if (!identical(al, "none")) .adam_meta_hash_lines(spec$adam_meta, dss$dataset),
-                 if (length(src)) paste(src, src_md5),
-                 # the code lists, only when there are some: a study without
-                 # keeps the fingerprints it had
-                 if (length(lv <- .codelist_levels(codelists, output_id,
-                                                   .ard_read_vars(a))))
-                   utils::capture.output(print(lv)),
-                 # (and their `under`, only when some value has one)
-                 if (length(un <- .codelist_under(codelists, output_id,
-                                                  .ard_read_vars(a))))
-                   utils::capture.output(print(un)),
-                 # an analysis whose ARD relevel_ard() puts in the lists'
-                 # order (an ARD made before it is made again)
-                 if (length(lv) && any(vapply(seq_len(nrow(a)), function(i)
-                   !.ard_keeps_order(a[i, , drop = FALSE]) &&
-                     any(names(lv) %in% .ard_read_vars(a[i, , drop = FALSE])), NA)))
-                   "relevel_ard"),
-               collapse = "\n")
-  # (md5sum() reads a file: one file of the session's, written over each
-  # time -- a file made and deleted for every report made a study's open
-  # slow; the same bytes, the same fingerprint)
-  f <- .hash_memo$path
-  if (is.null(f)) f <- .hash_memo$path <- tempfile("tflspec-hash-")
-  writeLines(enc2utf8(txt), f, useBytes = TRUE)
-  unname(tools::md5sum(f))
+  .fp_md5(c(
+    .fp_lines(as.list(a[order(a$analysis_id %||% character(), method = "radix"), , drop = FALSE]), "analyses"),
+    if (nrow(ad)) .fp_lines(as.list(ad), "data"),
+    .fp_lines(as.list(pops), "populations"),
+    .fp_lines(as.list(dss[setdiff(names(dss), "level")]), "datasets"),
+    .fp_lines(as.list(st), "study"),
+    if (!identical(al, "none")) "adam_levels: applied",
+    # (the format sets the analyses name, their values: a set changed
+    # makes the ARD out of date; none, none)
+    .fmtset_hash_lines(spec, a),
+    # (adam_meta: the levels study$adam puts on the datasets read)
+    if (!identical(al, "none")) .adam_meta_hash_lines(spec$adam_meta, dss$dataset),
+    if (length(src)) paste(src, src_md5),
+    # the code lists, only when there are some: a study without
+    # keeps the fingerprints it had (their codes and order only:
+    # a label-only change leaves the ARD up to date)
+    if (length(lv <- .codelist_codes_only(
+      .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
+      .fp_lines(lv, "codelists"),
+    # (and their `under`, only when some value has one)
+    if (length(un <- .codelist_under(codelists, output_id,
+                                     .ard_read_vars(a))))
+      .fp_lines(un, "under"),
+    # an analysis whose ARD relevel_ard() puts in the lists'
+    # order (an ARD made before it is made again; ": codes"
+    # since it matches a named list's codes, not its labels)
+    if (length(lv) && any(vapply(seq_len(nrow(a)), function(i)
+      !.ard_keeps_order(a[i, , drop = FALSE]) &&
+        any(names(lv) %in% .ard_read_vars(a[i, , drop = FALSE])), NA)))
+      "relevel_ard: codes"))
 }
-.hash_memo <- new.env(parent = emptyenv())
 
 #' Make the study's ARD from its definition
 #'
@@ -1359,6 +1426,10 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   if (inherits(spec, "tfl_study_spec")) {
     st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets)
     ard <- st$spec
+    # (rows given with a `list` cell: the study's lists', as tfl_ard_code())
+    if (is.data.frame(codelists)) {
+      codelists <- .cl_rows_from_study(codelists, spec$codelists %||% list(), "tfl_build_ard()", "stop")
+    }
     codelists <- codelists %||% st$codelists
   }
   code <- tfl_ard_code(ard, output_id = output_id, save = save,
@@ -1462,8 +1533,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by)
   body <- .analysis_body(r, keys, subj, has, den)
   k <- .method_key(r$method, keys)
-  fmt <- c(if (!is.na(k)) .parse_formats(keys$formats[k]), .parse_formats(r$formats))
-  fmt <- fmt[!duplicated(names(fmt), fromLast = TRUE)]
+  fmt <- .analysis_fmt(r, keys, x, k)
   fmt <- if (!length(fmt)) NA_character_ else
     paste(ifelse(is.na(fmt), names(fmt), paste0(names(fmt), "=", fmt)), collapse = " | ")
   list(code = body, formats = fmt, method = "custom")

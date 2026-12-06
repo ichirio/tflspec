@@ -52,14 +52,14 @@ A run definition is one saved thing: a name, the reports it selects and
 its options.  The file \code{spec/runs.yml} holds them, a list (the name is a
 value, not a key):
 
-\preformatted{runs:
+\if{html}{\out{<div class="sourceCode">}}\preformatted{runs:
   - name: "Topline"
     reports: ["T-14-1-1", "T-14-3-1", "F-14-2-1"]
     mode: all          # all (the ARD, then the reports) | ard
     copy_data: false
   - name: "All"
     reports: all
-}
+}\if{html}{\out{</div>}}
 
 \code{reports} is a list of output ids, or the word \code{all} (every report of the
 study; the runner's manifest holds it expanded).  The two options of a

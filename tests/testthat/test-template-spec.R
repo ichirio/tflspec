@@ -41,7 +41,7 @@ test_that("a template SPEC is read and written back: the template's name and arg
   expect_s3_class(tfl_item("plan_cells", list(), from = "template:demog"), "tfl_item")
 })
 
-test_that("resolved: the template's items between the study's layers and the report's own; its ard: under the report's", {
+test_that("resolved: the template's items between the study's layers and the report's own; its analysis: under the report's", {
   s <- ts_study()
   ro <- tfl_resolve_output(ts_output(), s)
   from <- vapply(ro$content, `[[`, "", "from")
@@ -56,7 +56,7 @@ test_that("resolved: the template's items between the study's layers and the rep
   expect_true(all(c("continuous", "categorical") %in% names(pc$args)))
   expect_identical(vapply(ro$ard$analyses, `[[`, "", "id"), c("BIGN", "CONT", "CAT"))
   expect_identical(ro$data$source, "ard")
-  # the report's own ard: entry replaces the template's of the same id
+  # the report's own analysis: entry replaces the template's of the same id
   own_ard <- list(analyses = list(list(id = "CAT", method = "categorical", data = "adsl_sub",
                                        by = "TRT01A", variables = "SEX")))
   o2 <- ts_output(); o2$ard <- own_ard
@@ -177,11 +177,13 @@ test_that("shift: the study's plan_stub(name, before) keeps the template's stub 
 })
 
 # a report's own column header over a template's keeps the template's stub heading (#635)
+hs_form <- list(ae_soc_pt = ae_soc_args, ae_ser_soc_pt = ae_ser_args, ae_disc_soc_pt = ae_disc_args)
 hs_output <- function(header = NULL, template = "ae_soc_pt") {
   tfl_output("T-9", "table", common = list(population = "SAF"),
              content = if (!is.null(header)) list(tfl_item("plan_col_header", list(header = header))) else
                list(tfl_item("plan_paginate_rows", list(max_rows = 24L))),
-             template = list(name = template, args = if (template == "demog") list(by = "TRT01A", continuous = "AGE") else list(population = "SAF")))
+             template = list(name = if (template %in% names(hs_form)) "hierarchical" else template,
+                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE") else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
 }
 hs_header <- function(o, s = ts_study()) {
   ro <- tfl_resolve_output(o, s)

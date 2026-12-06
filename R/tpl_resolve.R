@@ -21,14 +21,24 @@
 #' A report's template with its values filled in
 #'
 #' Reads the report's template (`template: name: <series>/<template>`), puts
-#' the report's arguments (`template: args:`, the step sections
-#' `template: analysis:`, `content:`, ... or directly under `template:`) over the template's defaults, resolves the
+#' the report's arguments (directly under `template:`, next to `name:`;
+#' `template: args:` and the step sections `template: analysis:`,
+#' `content:`, ... are read too) over the template's defaults, resolves the
 #' series' and the study's values (`!series`, `!study`, `!fixed`), fills in
 #' the `"{name}"` spots of the template's `data:` rows, analysis items,
 #' content and page, and merges the report's own `data:` rows into the
 #' template's by id, key by key; a report row with `code:` makes the whole
 #' data, and replaces the template's row of its id.  The result is a plain
 #' code SPEC, as [tfl_read_output()] reads one.
+#'
+#' The template's `page:` holds the page's defaults; the report's `page:`
+#' changes only what it writes: a call's arguments (`rtf_page`, ...) and
+#' `tokens` name by name, a band's lines by number (and the blocks `first`
+#' and `last`), a line's cells one by one.  An unnamed sequence of lines
+#' replaces the band's numbered lines.  `!unset` stays in the page, to drop
+#' that cell, line, block or band when the page is resolved over the page
+#' settings ([tfl_resolve_output()]); [tfl_page_origins()] says which layer
+#' gave each field.
 #'
 #' A report's value replaces the default, but for an argument of a map type
 #' whose default is the series' (`!series K`, such as `formats`): the
@@ -37,6 +47,13 @@
 #' the series' map of that name, in the same way), a name whose value is
 #' `!unset` is removed, and the names the report does not write keep the
 #' series' values.
+#'
+#' An argument the report writes `~` (YAML null) is not given: the
+#' default applies, as when it is left out.  None (the argument not
+#' passed) is `!unset`; `NULL` itself is `!r NULL`.  A list argument
+#' (`list<...>`) the report gives is never empty, has no `""` or `NA`
+#' entry, and is not a map where a sequence is declared: such a value
+#' stops, naming the argument.
 #'
 #' An analysis item's `analyses:` (`per`, `ids`) says its analyses: `per:
 #' variable` one a variable (its id the variable's entry in `ids`, else the
@@ -94,12 +111,12 @@
 #' and write `"{name}"`.
 #'
 #' A study reads its own copy of the series and the template
-#' (`<study>/spec/series/<series>/`, [tfl_copy_templates()]) and nothing
+#' (`<study>/spec/series/<series>/`, `tflplanner::tfl_copy_templates()`) and nothing
 #' else: a template it has not copied stops, with the call that copies it.
 #' Only a study given without its folder (`study.yml` read as a list, or
 #' `NULL`) reads the source folders ([tfl_series_dir()]).  A `study.yml`
 #' with `series_settings:` stops: a study's series values are in its copy
-#' of `series.yml` ([tfl_series_values_set()]).
+#' of `series.yml` (`tflplanner::tfl_series_values_set()`).
 #'
 #' @param report A report SPEC (a list, as read) or its file.
 #' @param template A template, `"<series>/<template>"`; default the report's
@@ -112,7 +129,7 @@
 #'   each came from (`"report"`, `"template"`, `"series"` -- a `!series`
 #'   value, from the study's copy of `series.yml` --, `"study"` -- a
 #'   `!study` value, from `study.yml`, or its fallback's origin --, `"fixed"`).
-#' @seealso [tfl_arg_defs()], [tfl_copy_templates()], [tfl_series_dir()]
+#' @seealso [tfl_arg_defs()], `tflplanner::tfl_copy_templates()`, [tfl_series_dir()]
 #' @export
 tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   who <- "tfl_template_resolve()"
@@ -129,10 +146,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(.series_read_yaml(tf), series, study, template)
   torig <- attr(tpl, "origins")
+  # (the report's template: as written, its tags not yet resolved: a value
+  # that is none says whether the report wrote `!unset` or a `!study K`)
+  raw_t <- report$template
   report <- .series_resolve(report, series, study, template, origin = "report")
+  .tr_own_analyses_stop(report, template, who)
   defs <- tfl_arg_defs(template = template, study_dir = study_dir)
 
   given <- .tr_given(report$template, defs$name, template, who)
+  # the set parameter (the one its subjects row's `population: "{...}"`
+  # names, a figure's data map's, A2-T): the report's set when it does not
+  # give it (.tr_report_set(), .tpl_set_fill()); its data map is no rows
+  sp <- .tpl_set_param(template, study_dir)
+  if (is.na(sp)) sp <- .tr_map_set_param(tpl, defs$name)
+  rs <- .tr_report_set(report, given, sp, template, who)
+  report$data <- rs$data
+  given <- rs$given
   env <- list()
   origins <- character()
   missing <- character()
@@ -145,11 +174,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
              call. = FALSE)
       }
       val <- given[[p]]
+      # none for an optional argument whose `unset: stop` says the template
+      # needs a value (canon 1.20): it stops here, naming it, for every
+      # template -- not later in a step or a call that lacks it.  A
+      # required argument keeps the required message below.
+      if (inherits(val, "tfl_unset") && identical(defs$unset[[i]], "stop") &&
+          !isTRUE(defs$required[[i]])) {
+        .tr_unset_stop(p, .tr_raw_given(raw_t, p), def, template, who)
+      }
       # a map whose default is the series' (!series K) or the study's
       # (!study K, with or without a fallback): the report's names
       # over that map, the rest as the series has them (canon e023312)
       if (defs$default_kind[[i]] %in% c("series", "study") && startsWith(defs$type[[i]], "map<") &&
           .tr_is_map(val)) {
+        # (formats: a set the report names takes the place of the
+        # standard's keys it covers, R/format_sets.R)
+        if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
       }
       o <- "report"
@@ -160,6 +200,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    .tr_list_value(val, defs$type[[i]], p, o, template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
     origins[[p]] <- o
@@ -168,7 +209,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
+  # a figure's content function: its rules on its params' values, the same
+  # the function reads (.fig_content_table() `check`), here before a program
+  .tr_fig_check(tpl$figure, env, template, who)
 
+  # (a standard's variable set for a variable the report does not use: not read)
+  if (!is.null(env[["formats"]])) {
+    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], names(given$formats),
+                                             env[setdiff(names(env), "formats")]))
+  }
+  # (a header's cells the report gives, col_header: their {name}s of the
+  # template's arguments filled, as the written-out default's span: "{by}")
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+    env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
+  }
+  .tr_header_cells(env, defs, given, template, who)
   args_env <- env
   env <- .tr_derive(tpl$derive, env, defs$name, template, origins)
   .tr_check(tpl$check, env, defs$name, origins, template, who)
@@ -194,11 +249,16 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       for (key in names(r)) rows[[k]][key] <- list(r[[key]])
     }
   }
-  rows <- lapply(rows, function(r) {
+  # (each row filled as a map: a key filled with no value -- nothing, or
+  # `!unset` -- is no key.  A figure's data map is one such map, filled
+  # whole: its `population: "{population}"` with no set is no set)
+  fill_row <- function(r) {
     r <- .tr_fill(r, env)
-    r[!vapply(r, function(v) inherits(v, "tfl_unset"), NA)]
-  })
-  rows <- lapply(rows, .derive_map_in)
+    if (is.list(r)) r <- r[!vapply(r, function(v) is.null(v) || inherits(v, "tfl_unset"), NA)]
+    .derive_map_in(r)
+  }
+  rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
+  rows <- .tr_den_keep(rows, env, defs$name)
 
   items <- list()
   for (it in tpl$analysis %||% list()) {
@@ -232,8 +292,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a variable's heading under `variable`, as every path writes it)
   content <- .tr_labels_args(content)
   if (is.list(report$content)) content <- c(content, report$content)
-  page <- .tr_fill(tpl$page %||% list(), env)
-  for (k in names(report$page)) page[k] <- list(report$page[[k]])
+  # the page: the template's `page:` (the defaults) under the report's,
+  # which changes only what it writes (.page_over(): a call's arguments by
+  # name, a band's lines by number, a line's cells); `!unset` stays a marker
+  # for the final resolve over the page settings (.page_resolve())
+  tpl_page <- .tr_fill(tpl$page %||% list(), env)
+  page <- .page_over(tpl_page %||% list(), report$page)
   # the style: the report's, else the template's; `!unset` (a study's
   # `settings.style: !unset` read by the template's `!study`) is no style,
   # so the report gets the study's default as a report without one does
@@ -241,18 +305,41 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (inherits(style, "tfl_unset")) style <- NULL
 
   y <- list(id = report$id, kind = report$kind %||% tpl$kind %||% "table",
-            label = report$label %||% tpl$label, common = report$common,
+            label = report$label %||% tpl$label,
+            # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
+            common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
             extends = report$extends %||% tpl$extends, style = style,
             figure = tpl$figure, data = rows,
-            ard = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
-                                       list(analyses = items)),
+            analysis = if (length(items)) c(if (identical(kind, "figure")) list(analysis_data = rows),
+                                            list(analyses = items)),
             codelists = report$codelists, content = content, page = page)
   y <- y[!vapply(y, is.null, NA)]
   out <- .output_from_list(y)
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   attr(out, "origins") <- origins
+  # (the template's page layer, for tfl_page_origins())
+  attr(out, "page_template") <- tpl_page
   out
+}
+
+# The percentages' denominator a report's data row of one row a subject and
+# parameter (`distinct: [USUBJID, PARAMCD]`, the subjects tested, CANON-6):
+# cards counts a denominator by every column of the call's by it has, so
+# the row keeps its distinct columns and the groups (`by`) only -- not the
+# category the row's record has (ANRIND), which would make each cell's N its
+# own category's.  Written as the row's `keep:`, when the row gives none.
+.tr_den_keep <- function(rows, env, params) {
+  if (!all(c("col_header_n_data", "denominator", "by") %in% params)) return(rows)
+  den <- env$denominator
+  if (!is.character(den) || length(den) != 1L || !is.null(names(rows))) return(rows)
+  k <- match(den, vapply(rows, function(e) as.character(e$id %||% NA_character_), ""))
+  if (is.na(k)) return(rows)
+  r <- rows[[k]]
+  dis <- as.character(unlist(r$distinct))
+  if (!length(dis) || !is.null(r$keep) || !is.null(r$code)) return(rows)
+  rows[[k]]$keep <- unique(c(dis, as.character(unlist(env$by))))
+  rows
 }
 
 # The template's derive: names, in order, each one operation of
@@ -404,12 +491,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # The study as a list: a list as given, study.yml, or a folder that holds
 # it.  Read from a file or a folder, it has attribute "study_dir" (the
-# study folder: the series are read from its copies).  A study.yml with
-# series_settings: stops (.series_settings_gone()).
+# study folder: the series are read from its copies).  Its old forms stop
+# (.study_yml_form_check()).
 .tr_study <- function(study, who) {
   if (is.null(study)) return(study)
   if (is.list(study)) {
-    .series_settings_gone(study, attr(study, "study_dir"))
+    .study_yml_form_check(study, attr(study, "study_dir"))
     return(study)
   }
   if (!is.character(study) || length(study) != 1L) {
@@ -420,7 +507,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   sd <- normalizePath(if (is_dir) study else dirname(study), winslash = "/", mustWork = FALSE)
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
-  .series_settings_gone(out, sd)
+  .study_yml_form_check(out, sd, f)
   structure(out, study_dir = sd)
 }
 
@@ -472,6 +559,71 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   invisible()
 }
 
+# An argument of a list type (list<...>, alone or beside other members) the
+# report gives: an empty field is "not given" (the argument left out, the
+# template's default) and "(none)" is !unset, so a given list is never empty,
+# has no "" or NA entry, and is not a map where only sequences are declared
+# (a map of "" is what a field read as "name | text" rows gives).  A value
+# from the template, the series or the study is not checked here; R code
+# (!r) and other tagged values are not either.
+.tr_list_value <- function(val, type, p, origin, template, who) {
+  if (is.null(val) || is.na(type) || !identical(origin, "report") || is.object(val)) {
+    return(invisible())
+  }
+  m <- .type_members(type)
+  if (!any(startsWith(m, "list<"))) return(invisible())
+  seq_only <- !any(grepl("^(map|vec|rows|call|step)<", m))
+  blank <- function(e) {
+    is.null(e) || (is.atomic(e) && !is.object(e) &&
+                     (!length(e) || (length(e) == 1L && (is.na(e) || identical(as.character(e), "")))))
+  }
+  entries <- if (is.list(val)) val else as.list(val)
+  why <- if (!length(val)) {
+    "an empty list"
+  } else if (seq_only && any(nzchar(names(val) %||% ""))) {
+    "a map (name: value)"
+  } else if (any(vapply(entries, function(e) is.atomic(e) && length(e) == 1L && !is.object(e) &&
+                          is.na(e), NA))) {
+    "an NA entry"
+  } else if (any(vapply(entries, blank, NA))) {
+    "an empty entry (\"\")"
+  }
+  if (is.null(why)) return(invisible())
+  stop(who, ": ", template, "'s ", p, " is a list (", type, "); the report gives ", why,
+       ". Leave ", p, " out for the template's default, or write !unset for none.",
+       call. = FALSE)
+}
+
+# The type of a header's cells (col_header): the tables sheet's col_header
+# columns, plan_col_header(header = )
+.tr_header_cells_type <- "rows<line, cols, span, text>"
+
+# A header's cells the report gives: each a map of line, cols, span and
+# text, with a line and cols.  The old row form of tflspec_summary's
+# col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
+# saying how a cell is written (canon 11-28: no alias for the old shape)
+.tr_header_cells <- function(env, defs, given, template, who) {
+  ok <- c("line", "cols", "span", "text")
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+    v <- env[[p]]
+    if (is.null(v) || is.object(v)) next
+    rows <- if (is.list(v) && is.null(names(v))) v else list(v)
+    keys <- unique(unlist(lapply(rows, function(r) if (is.list(r)) names(r) else NA_character_)))
+    bad <- setdiff(keys, ok)
+    miss <- !all(vapply(rows, function(r) is.list(r) && all(c("line", "cols") %in% names(r)), NA))
+    if (!length(bad) && !miss) next
+    stop(who, ": ", template, "'s ", p, " is the header's cells, one row a cell (",
+         paste(ok, collapse = ", "), "; a line and cols in each), as the tables sheet's col_header",
+         if (length(bad)) paste0("; not a cell's key: ", paste(bad[!is.na(bad)], collapse = ", ")),
+         if (any(c("row_label", ".values") %in% bad))
+           paste0(". The old row form ({row_label: , .values: }) is gone: write each cell as a row,",
+                  " {line: \"1\", cols: row_label, text: \"\"} and",
+                  " {line: \"1\", cols: .values, text: \"{col}\"}"),
+         ".", call. = FALSE)
+  }
+  invisible()
+}
+
 # A map as read (a named list, not a tagged value); an empty list is one too
 .tr_is_map <- function(x) {
   is.list(x) && !is.object(x) && (!length(x) || .series_is_map(x))
@@ -498,26 +650,145 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (length(out)) out
 }
 
-# The report's arguments: `template:` without `name`, its step sections
-# (data, analysis, content, page) and a flat `args:` read as one map
-.tr_given <- function(t, names_ok, template, who) {
-  t$name <- NULL
-  out <- list()
-  for (k in names(t)) {
-    v <- t[[k]]
-    if (k %in% c("args", "data", "analysis", "content", "page") && !k %in% names_ok &&
-        is.list(v) && !is.null(names(v))) {
-      for (p in names(v)) out[p] <- list(v[[p]])
-    } else {
-      out[k] <- list(v)
+# The report's analysis set and the template's set parameter (A2, A2-T,
+# canon 11-15: the set lives on the report's data; the template's set
+# parameter `sp` -- the one that fills its subjects row, or its data map's
+# `population: "{...}"`, found from the template, not by a name; NA none --
+# is that value, its default the template's).  One rule for every template:
+# - the set the report says beside its arguments (.tpl_set_beside(): its
+#   data map's `population`, `data: {population: SAF}`, else `common:
+#   population` until `common` goes) is the parameter's value when the
+#   report does not give it; given both, they are one value, or it stops
+#   (.tpl_set_fill(): the set is written twice);
+# - a template with no set parameter takes no set on the data map (it
+#   stops: no claim the program does not keep; `common:` is left as it was);
+# - the data map says the set only: it is no data rows (those are a list,
+#   merged by id), and another key stops, naming it.
+# list(data = the report's data rows, given = its arguments)
+.tr_report_set <- function(report, given, sp, template, who) {
+  d <- report[["data"]]
+  map <- is.list(d) && length(d) && !is.null(names(d))
+  if (map) {
+    other <- setdiff(names(d), "population")
+    if (length(other)) {
+      stop(who, ": ", template, ": the report's data is a map (", paste(other, collapse = ", "),
+           "); a template report's data map says its analysis set only (data: {population: SAF}), ",
+           "its own data are rows by id (data: [{id: ..., ...}]).", call. = FALSE)
     }
   }
+  set <- .tpl_set_beside(report)
+  rows <- if (!map) d
+  if (is.na(set)) return(list(data = rows, given = given))
+  if (is.na(sp)) {
+    if (map) {
+      stop(who, ": ", template, " takes no analysis set (it fills none from an argument); ",
+           "the report's data says ", set, ".", call. = FALSE)
+    }
+    return(list(data = rows, given = given))
+  }
+  # (the parameter given `!unset`, no set, beside a set: two sets too)
+  if (inherits(given[[sp]], "tfl_unset")) {
+    stop(who, ": ", template, ": ", .set_twice_text(
+      sprintf("the template argument `%s` (none)", sp), sprintf("the report's data (%s)", set)),
+      ", on the report's data.", call. = FALSE)
+  }
+  list(data = rows, given = .tpl_set_fill(given, sp, report, who))
+}
+
+# The parameter a template's data map fills its set from (a figure's
+# `data: {population: "{population}"}`; `names_ok` its parameters): NA none
+.tr_map_set_param <- function(tpl, names_ok) {
+  d <- tpl[["data"]]
+  p <- if (is.list(d) && !is.null(names(d))) d[["population"]]
+  if (!is.character(p) || length(p) != 1L || !grepl("^[{][A-Za-z_][A-Za-z0-9_]*[}]$", p)) {
+    return(NA_character_)
+  }
+  p <- substr(p, 2L, nchar(p) - 1L)
+  if (p %in% names_ok) p else NA_character_
+}
+
+# A series figure template's content function (`figure:`, a name of
+# .fig_content_table()): its `check` on the arguments it takes, the
+# template's name in the message
+.tr_fig_check <- function(fig, env, template, who) {
+  if (!is.character(fig) || length(fig) != 1L) return(invisible())
+  e <- .fig_content_table()[[fig]]
+  if (is.null(e) || !is.function(e$check)) return(invisible())
+  m <- e$check(env[intersect(e$params, names(env))])
+  if (!is.null(m)) stop(who, ": ", template, "'s ", m, call. = FALSE)
+  invisible()
+}
+
+# The value a report's template: writes for the argument `p`, as written
+# (its tags not resolved): flat, or under args / data / analysis / content /
+# page as .tr_given() reads them; NULL when it does not write it
+.tr_raw_given <- function(t, p) {
+  if (!is.list(t)) return(NULL)
+  if (p %in% names(t)) return(t[[p]])
+  for (k in c("args", "data", "analysis", "content", "page")) {
+    v <- t[[k]]
+    if (is.list(v) && !is.null(names(v)) && p %in% names(v)) return(v[[p]])
+  }
+  NULL
+}
+
+# A report's none for an optional argument whose `unset: stop` (canon 1.20)
+# says the template needs a value; `raw` is what the report wrote.  Its
+# `!unset`, or a `!study K` that finds no value in the study and has no
+# fallback (the report wrote no `!unset`): each says what it was.
+.tr_unset_stop <- function(p, raw, def, template, who) {
+  has_def <- !is.null(def) && !inherits(def, "tfl_unset")
+  if (inherits(raw, "tfl_study_ref")) {
+    k <- raw$key
+    fb <- if ("fallback" %in% names(raw)) " and its fallback is none" else " and gives no fallback"
+    stop(who, ": ", template, "'s ", p, " needs a value (unset: stop); the report's !study ", k,
+         " finds none in the study (missing, ~ or !unset there)", fb, ". ",
+         "Give the study a value at ", k, ", a fallback (!study {key: ", k, ", fallback: ...})",
+         if (has_def) paste0(", or leave ", p, " out for the template's default"), ".",
+         call. = FALSE)
+  }
+  stop(who, ": ", template, "'s ", p, " cannot be none (!unset): the template needs a value ",
+       "(unset: stop). ",
+       if (has_def) paste0("Leave ", p, " out for the template's default, or give a value.") else "Give a value.",
+       call. = FALSE)
+}
+
+# A series template's report has the template's analyses, made from its
+# arguments (its `analyses:` items): a report has `template` or
+# `analysis: analyses:`, not both (#1052).  Its own would not be read, so
+# they stop -- here, where the report is resolved, so the check
+# (tfl_check_spec()), the build (tfl_run_output(), tfl_check_build()) and
+# the AI's drafts (tfl_ai_run()) say the same.  Its `data:` rows (the
+# records' `where:`) are the report's to give, as before.
+.tr_own_analyses_stop <- function(report, template, who) {
+  an <- report[["analysis"]]
+  an <- if (is.list(an)) an[["analyses"]]
+  # (a sheet's rows, a data frame: one a row)
+  n <- if (is.data.frame(an)) nrow(an) else length(an)
+  if (!n) return(invisible())
+  ids <- if (is.data.frame(an)) as.character(an$id %||% rep("?", n)) else
+    vapply(an, function(a) if (is.list(a)) as.character(a$id %||% "?")[1L] else "?", "")
+  stop(who, ": ", report$id %||% "the report", ": a report has `template` or ",
+       "`analysis: analyses:`, not both: the report's analyses are the template's (",
+       template, "'s, from its arguments), and its own (", paste(ids, collapse = ", "),
+       ") would not be read. Remove them; what they change is given as the template's ",
+       "arguments (`template: args:`).", call. = FALSE)
+}
+
+# The report's arguments: `template:` without `name`, its step sections
+# (data, analysis, content, page) and a flat `args:` read as one map
+# (.tpl_args_placed(), the one rule of where an argument sits)
+.tr_given <- function(t, names_ok, template, who) {
+  out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   if (length(bad)) {
     stop(who, ": ", template, " has no argument ", paste(bad, collapse = ", "),
          " (its arguments: ", paste(names_ok, collapse = ", "), ").", call. = FALSE)
   }
-  out
+  # (an argument written `~`, YAML null, is not given: the template's default,
+  # as when it is left out.  None -- not passed -- is `!unset`; NULL itself
+  # is `!r NULL`.  Canon 2026-11-24, the 318 distinction kept)
+  out[!vapply(out, is.null, NA)]
 }
 
 # One analysis item as its analyses (canon fc7bd00).  `analyses: {per, ids}`:
@@ -678,8 +949,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     return(list(f))
   }
-  ids <- an$ids
-  lapply(as.character(f$variables), function(v) {
+  .item_per_variable(f, an$ids)
+}
+
+# An item as an item a variable: each its variable's id in `ids`, else the
+# variable's name (a template's `per: variable`, an analysis's analysis_ids)
+.item_per_variable <- function(f, ids) {
+  lapply(as.character(unlist(f$variables)), function(v) {
     g <- f
     g$id <- if (!is.null(ids[[v]])) as.character(ids[[v]]) else v
     g$variables <- v

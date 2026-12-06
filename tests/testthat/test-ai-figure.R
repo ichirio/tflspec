@@ -58,7 +58,9 @@ test_that("the figure's answer: its report file in the design's form, the same d
   o <- tfl_read_output(file.path(d, fr$file))
   expect_identical(o$kind, "figure")
   expect_identical(o$label, "Kaplan-Meier Plot of Overall Survival")
-  expect_identical(o$common$population, "ITT")
+  # (its set on its data, A2-T: never `common:`)
+  expect_identical(o$data$population, "ITT")
+  expect_null(o$common$population)
   expect_identical(o$data$source, "code")
   # the design as the figure designer gets it back: the answer's design
   a <- tfl_ai_parse(readLines(ex, encoding = "UTF-8"), "figure")
@@ -110,7 +112,7 @@ test_that("tfl_ai_run(): the figure drawn, its PNG and RTF; agent_prompt", {
   expect_true(all(!is.na(res$reports$rtf)))
 })
 
-test_that("an agent's figure draft with its layers as `layers:` (the instructions' form) is drawn", {
+test_that("an agent's figure draft with its layers as content items (the instructions' form) is drawn", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("rtfreporter")
@@ -121,14 +123,13 @@ test_that("an agent's figure draft with its layers as `layers:` (the instruction
   # the agent's file: no template, the layers beside an empty content
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm", "common: {population: ITT}",
+    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
     "extends: [defaults]",
-    "data:", "  source: code", "  steps:",
-    "    - {step: read, dataset: ADRS}", "    - {step: flag, variable: ITTFL}",
+    "data:", "  source: code", "  population: ITT", "  steps:",
+    "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
-    "content: []",
+    "content:", "  - point: {x: AVISITN, y: AVAL}",
     "plot: {x_label: Arm, y_label: Subjects}",
-    "layers:", "  - {layer: point, x: AVISITN, y: AVAL}",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   o <- tfl_read_output(f)
   fd <- tflspec:::.fig_design_of_output(o)
@@ -141,7 +142,7 @@ test_that("an agent's figure draft with its layers as `layers:` (the instruction
 
 test_that("a design's preset written as a template is the design's preset, not a template SPEC", {
   expect_true(tflspec:::.fig_preset_named(list(name = "box_by_visit")))
-  expect_false(tflspec:::.fig_preset_named(list(name = "km_survival")))
+  expect_false(tflspec:::.fig_preset_named(list(name = "km")))
   expect_false(tflspec:::.fig_preset_named(list(name = "no_such")))
   expect_false(tflspec:::.fig_preset_named("box_by_visit"))
   # a name of both (forest_hr): without the template SPEC's required
@@ -153,8 +154,8 @@ test_that("a design's preset written as a template is the design's preset, not a
   expect_null(tflspec:::.tpl_spec_of(o))
   expect_identical(tflspec:::.fig_design_of_output(o)$template, "box_by_visit")
   expect_identical(tflspec:::.tpl_spec_of(tfl_output("F-2", "figure",
-                                                      template = list(name = "km_survival")))$name,
-                   "km_survival")
+                                                      template = list(name = "km")))$name,
+                   "km")
 })
 
 test_that("a built figure's facts beside its PNG; a figure of the agent's own code is drawn (#512)", {
@@ -168,14 +169,13 @@ test_that("a built figure's facts beside its PNG; a figure of the agent's own co
   # the fallback after two fixes: the data steps, and one layer_code that draws the whole plot
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm", "common: {population: ITT}",
+    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
     "extends: [defaults]",
-    "data:", "  source: code", "  steps:",
-    "    - {step: read, dataset: ADRS}", "    - {step: flag, variable: ITTFL}",
+    "data:", "  source: code", "  population: ITT", "  steps:",
+    "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
-    "content: []",
-    "layers:",
-    "  - {layer: layer_code, code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}",
+    "content:",
+    "  - layer_code: {code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   res <- suppressMessages(tfl_ai_run(d, requests = "figure-1"))
   fr <- res$reports[res$reports$output_id == "F-14-2-2", ]
@@ -189,7 +189,7 @@ test_that("a built figure's facts beside its PNG; a figure of the agent's own co
   expect_true(any(grepl("^- colour: ", x)))
 })
 
-test_that("a km_survival draft with `codelists` for its arms is drawn (set_levels is around it)", {
+test_that("a km draft with `codelists` for its arms is drawn (set_levels is around it)", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("rtfreporter")
@@ -200,15 +200,16 @@ test_that("a km_survival draft with `codelists` for its arms is drawn (set_level
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Kaplan-Meier Plot of Overall Survival", "common: {population: ITT}",
+    "id: F-14-2-2", "kind: figure", "label: Kaplan-Meier Plot of Overall Survival",
     "extends: [defaults]",
-    "data:", "  source: code", "  steps:",
-    "    - {step: read, dataset: ADTTE}", "    - {step: flag, variable: ITTFL}",
+    "data:", "  source: code", "  population: ITT", "  steps:",
+    "    - {step: read, dataset: ADTTE}",
     "    - {step: param, value: OS}",
     "content: []",
     "codelists:", "  TRT01P:",
     "    - {value: Control, label: Control}", "    - {value: Drug X, label: Drug X}",
-    "template:", "  name: km_survival", "  args: {by: TRT01P, time_unit: months}",
+    "template:", "  name: km",
+    "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   res <- suppressMessages(tfl_ai_run(d, requests = "figure-1"))
   fr <- res$reports[res$reports$output_id == "F-14-2-2", ]
@@ -326,18 +327,18 @@ fig_codelists_study <- function(own = FALSE) {
   ai_drafts_from_fixtures(d)
   f <- file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml")
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm", "common: {population: ITT}",
+    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
     "extends: [defaults]",
-    "data:", "  source: code", "  steps:",
-    if (own) c("    - {step: read, dataset: ADTTE}", "    - {step: flag, variable: ITTFL}",
+    "data:", "  source: code", "  population: ITT", "  steps:",
+    if (own) c("    - {step: read, dataset: ADTTE}",
                "    - {step: param, value: OS}") else
-      c("    - {step: read, dataset: ADRS}", "    - {step: flag, variable: ITTFL}",
+      c("    - {step: read, dataset: ADRS}",
         "    - {step: param, value: OVR}"),
-    "content: []",
     if (own) c("codelists:", "  TRT01P:",
                "    - {value: Control, label: Own Control}", "    - {value: Drug X, label: Own Drug X}"),
-    if (own) c("template:", "  name: km_survival", "  args: {by: TRT01P, time_unit: months}") else c("layers:",
-    "  - {layer: layer_code, code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}"),
+    if (own) c("content: []", "template:", "  name: km",
+               "  args: {by: TRT01P, time_unit: months, y_type: survival, median_line: true, risk_table: true, ci: none, pvalue: true, censor_marks: true, legend: inside}") else c("content:",
+    "  - layer_code: {code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point() + labs(x = \"Visit\", y = \"Value\")'}"),
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"), f)
   d
 }
@@ -384,15 +385,14 @@ fig_cl_study <- function(own = NULL, layer = NULL) {
     writeLines(c(readLines(f), "codelists:", layer), f)
   }
   writeLines(c(
-    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm", "common: {population: ITT}",
+    "id: F-14-2-2", "kind: figure", "label: Best overall response by arm",
     "extends: [defaults]",
-    "data:", "  source: code", "  steps:",
-    "    - {step: read, dataset: ADRS}", "    - {step: flag, variable: ITTFL}",
+    "data:", "  source: code", "  population: ITT", "  steps:",
+    "    - {step: read, dataset: ADRS}",
     "    - {step: param, value: OVR}",
-    "content: []",
     if (length(own)) c("codelists:", own),
-    "layers:",
-    "  - {layer: layer_code, code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point()'}",
+    "content:",
+    "  - layer_code: {code: 'p <- ggplot(df, aes(AVISITN, AVAL, colour = TRT01P)) + geom_point()'}",
     "page:", "  titles:", "    '1': {center: Figure 14.2.2}"),
     file.path(d, "ai", "spec", "outputs", "F-14-2-2.yml"))
   d

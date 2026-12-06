@@ -182,8 +182,8 @@
 #' code that makes each of them, as the report's program has it before the
 #' content's code ([tfl_content_code()]): a dataset's records as a listing's
 #' data part ([tfl_listing_code()] `part = "data"`: read, the analysis
-#' set's subjects, the condition), the ARD as the study ARD's rows of the
-#' report.  A statement two objects share (a dataset read once) is written
+#' set's subjects, the condition), the ARD as the report's own file
+#' (`read_ard()`).  A statement two objects share (a dataset read once) is written
 #' once, with the first.
 #'
 #' @param output A report ([tfl_output()]) or its id.
@@ -217,8 +217,8 @@ tfl_data_code <- function(output, study, ard = TRUE) {
     d <- objs[[nm]]
     lines <- if (identical(d$source %||% "ard", "ard")) {
       if (!isTRUE(ard)) next
-      c("# the study ARD's rows of this report",
-        sprintf("%s <- readRDS(\"output/ard/ard.rds\") |>\n  subset(output_id == \"%s\")", nm, ro$id))
+      c("# this report's ARD, its own file",
+        sprintf("%s <- read_ard(%s)", nm, encodeString(ro$id, quote = "\"")))
     } else {
       if (is.null(spec)) spec <- .ard_spec_of_study(study, output_id = ro$id)
       .records_code(ro, d, nm, spec$spec, spec$codelists)
@@ -246,7 +246,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
     if (!length(v)) NA_character_ else paste(v, collapse = " | ")
   }
   # (a resolved report with no analysis set has NA)
-  pop <- Filter(Negate(is.na), as.list(data[["population"]] %||% .out_population(o)))
+  pop <- Filter(Negate(is.na), as.list(.data_population(data, o)))
   l <- data.frame(output_id = o$id, dataset = txt(data[["dataset"]]), data = txt(data[["data"]]),
                   population_id = txt(pop),
                   where = txt(data[["where"]]), sort = txt(data[["sort"]]), stringsAsFactors = FALSE)

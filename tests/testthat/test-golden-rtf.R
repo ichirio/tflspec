@@ -9,10 +9,12 @@
 # The studies:
 #   shipped  the study as tfl_ai_study_init() writes it (its defaults.yml)
 #   plain    no defaults content: no digits, header or stub settings (only
-#            the shipped page and style sets, which study.yml's style names)
-#   company  the company standard that tfl_use_company_templates() writes
-#            (inst/standards/defaults.yml) as the study's defaults.yml, with
-#            the shipped page header and footer
+#            the shipped page and style sets, which study.yml's style names,
+#            and the shipped study's rounding, its options.yml `rounding:`)
+#   company  a company standard (the digits, the header, the label column,
+#            the blank rows: `std` below) as the study's defaults.yml, with
+#            the shipped page header and footer; the rounding is the
+#            study's options.yml, as in the others
 # A template that cannot build in a study is a line saying why, never left
 # out.  What is hashed is the RTF's text, line endings as "\n", with the
 # run's dates and times, any file path and a figure's image bytes (they
@@ -20,8 +22,6 @@
 # it builds and its RTF around the picture; what the picture draws is
 # tested on the plot's layers (layer_data()) in the figure tests.
 #
-# Also: a company's copy of a template (tfl_use_company_templates()) gives
-# the same RTF as the template, in the company study.
 # (The study, the report and the child Rs: helper-template-run.R.)
 
 golden_rtf_hash <- function(p) {
@@ -84,7 +84,7 @@ golden_study <- function(d, lines, root) {
   e
 }
 
-test_that("golden RTFs: every template in three studies, a company's copy the same RTF", {
+test_that("golden RTFs: every template in three studies", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("rtfreporter")
@@ -98,16 +98,21 @@ test_that("golden RTFs: every template in three studies, a company's copy the sa
   for (nm in built) {
     tfl_write_output(tsr_output(nm), file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
   }
-  # the company's standard, as the package that tfl_use_company_templates()
-  # writes has it
-  co <- file.path(root, "acmetpl")
-  tfl_use_company_templates(co, templates = c("demog", "ae_soc_pt"))
-  std <- readLines(file.path(co, "inst", "standards", "defaults.yml"))
+  # a company's standard: what a new study's defaults.yml is copied from
+  std <- c(
+    "content:",
+    "  defaults:",
+    "    - normalize_ard: {}",
+    "    - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
+    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
+    "    - plan_blanks: {where: between_groups, first: true, last: true}")
   shipped <- readLines(file.path(d, "spec", "defaults.yml"))
   sets <- shipped[seq(grep("^(page|styles):", shipped)[1L], length(shipped))]
+  # (the shipped study's rounding: its options.yml, which a copy keeps)
+  expect_true("rounding: sas" %in% readLines(file.path(d, "spec", "options.yml")))
   company <- c(std, sets)
   studies <- c(shipped = d,
-               plain = golden_study(d, c("content: []", sets), file.path(root, "plain")),
+               plain = golden_study(d, c("content:", "  defaults: []", sets), file.path(root, "plain")),
                company = golden_study(d, company, file.path(root, "company")))
   expect_true(all(dir.exists(studies)))
 
@@ -123,7 +128,7 @@ test_that("golden RTFs: every template in three studies, a company's copy the sa
   tab$md5 <- ifelse(nzchar(tab$md5), tab$md5, strrep("-", 32L))
   skipped <- expand.grid(template = tsr_without, study = names(studies), stringsAsFactors = FALSE)
   skipped$md5 <- strrep("-", 32L)
-  skipped$note <- paste("not built: the example has no ARD analyses of its own (ard:) for the",
+  skipped$note <- paste("not built: the example has no ARD analyses of its own (analysis:) for the",
                         "study to run")
   tab <- rbind(tab[c("template", "study", "md5", "note")], skipped[c("template", "study", "md5", "note")])
   tab <- tab[order(match(tab$template, all_), match(tab$study, names(studies))), ]
@@ -133,23 +138,4 @@ test_that("golden RTFs: every template in three studies, a company's copy the sa
                    rep("", length(built)))
   line <- trimws(sprintf("%-26s %-8s %s %s", tab$template, tab$study, tab$md5, tab$note), "right")
   expect_snapshot(cat(line, sep = "\n"))
-
-  # a company's copy of a template: the same RTF as the template, in the company study
-  withr::defer({
-    reg <- get(".tpl_registry", envir = asNamespace("tflspec"))
-    rm(list = intersect(c("acmetpl_demog", "acmetpl_ae_soc_pt"), ls(reg)), envir = reg)
-  })
-  e <- new.env()
-  sys.source(file.path(co, "R", "templates.R"), envir = e)
-  e$register_templates()
-  copies <- c("demog", "ae_soc_pt")
-  for (nm in copies) {
-    tfl_write_output(tsr_output(nm, use = paste0("acmetpl_", nm)),
-                     file.path(studies[["company"]], "spec", "outputs", paste0(ids[[nm]], ".yml")))
-  }
-  withr::local_envvar(TSR_REG = file.path(co, "R", "templates.R"))
-  cp <- golden_build(studies[["company"]], unname(ids[copies]))
-  expect_identical(cp$err, c("", ""))
-  want <- vapply(copies, function(nm) tab$md5[tab$template == nm & tab$study == "company"], "")
-  expect_identical(cp$md5, unname(want))
 })

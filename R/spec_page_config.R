@@ -1,18 +1,29 @@
 # ---- the study's page configurations ------------------------------------------
 #
-# A page configuration is a style set (defaults.yml `styles:`, a report's
-# `style:`).  Its `page:` half is the report's whole page for the page step:
-# every setting function (rtf_page, rtf_style, rtf_document, rtf_tables,
-# rtf_figures, rtf_titles, rtf_footnotes, rtf_header, rtf_footer) and the
-# fixed lines of the four bands (header, footer, titles, footnotes) in two
-# blocks, `first` and `last` (plain lines are `first`).  Its `content:` half
-# is optional: the table look that goes with it, a layer of the content
-# step over defaults.yml's `content:`.
+# spec/defaults.yml is written by step (canon 11-28 CANON-1;
+# 11-29, the page sets row).  The data and content steps' blocks (`data:`, `content:`) hold
+# the study's default for that step (`defaults:`) and its named sets
+# (`styles:`), a set only what differs from the step's default; their
+# layers are the step's default < the set < template < report < force.
 #
-# The page step reads its configuration and nothing else from the study:
-# configuration < template < report < force.  A band prints three blocks:
-# the configuration's `first` lines, the body (the template's and the
-# report's lines), the configuration's `last` lines.
+# The page step is the other way round.  A page set is complete (a
+# company's named set, or tflspec's): every setting function -- rtf_page,
+# rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
+# rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
+# bands, header, footer, titles, footnotes, in two blocks, `first` and
+# `last` (plain lines are `first`).  The sets are the study's own
+# (spec/defaults.yml's top-level `styles: <name>: page:`), its copied
+# series' (spec/series/<series>/series.yml `styles:`) and the built-in
+# ones, a name found in that order; a study's or a series' set may not
+# take a built-in one's name.  The study's page (`page: defaults:`) is only
+# what the study changes (a footer, a header line ...), over whichever set
+# a report picks: key by key, a band by its blocks, a line by its cells
+# (`!unset` takes one away).  A report's page is the chosen set < the
+# study's page < template < report < force.  A report's (or a template's)
+# top-level `style:` picks a name: the page set of that name and, in the
+# data and content steps, the study's sets of that name.  A band prints
+# three blocks: the configuration's `first` lines, the body (the
+# template's and the report's lines), the configuration's `last` lines.
 
 .page_bands <- c("header", "footer", "titles", "footnotes")
 .page_blocks <- c("first", "last")
@@ -43,8 +54,10 @@
   }
   nm <- names(x)
   if (length(nm) && all(nm %in% .page_blocks)) {
-    out <- lapply(x, .page_lines_norm)
-    return(out[vapply(out, length, 1L) > 0L])
+    # (a block's `!unset` kept: the study's page takes that block away from
+    # the set below, .page_band_over(); .drop_unset() removes it then)
+    out <- lapply(x, function(b) if (inherits(b, "tfl_unset")) b else .page_lines_norm(b))
+    return(out[vapply(out, function(b) inherits(b, "tfl_unset") || length(b) > 0L, NA)])
   }
   if (length(nm) && any(nm %in% .page_blocks)) {
     stop(sprintf("%s: page: %s mixes numbered lines and the blocks first / last; a configuration's lines are its blocks.",
@@ -54,22 +67,80 @@
   if (length(lines)) list(first = lines) else NULL
 }
 
-# A style set as read: only `page:` and `content:`; its page keys a closed
-# list; its bands in blocks.
-.style_set_from_list <- function(y, name) {
-  who <- sprintf("defaults.yml styles: %s", name)
-  if (is.null(y)) y <- list()
-  if (!is.list(y)) stop(who, ": a page configuration is a map (page:, content:).", call. = FALSE)
-  bad <- setdiff(names(y), c("page", "content"))
-  if (length(bad)) {
-    stop(sprintf("%s: unknown key %s; a page configuration holds page: and content: only.",
-                 who, paste(sQuote(bad, FALSE), collapse = ", ")), call. = FALSE)
+# spec/defaults.yml's steps read (`y`, the file as a list, its keys
+# checked: .defaults_yml_key_problems()): `defaults`, the layer of each
+# step's study default (`data`, `content`, and `page`: the study's page,
+# only what it changes over a set, an `!unset` kept; empty when it has
+# none); `styles`, the study's sets by name -- the names of its page sets
+# (the top-level `styles:`, complete pages) and of the data and content
+# steps' sets, in the order the file has them -- each a layer
+# (.style_set_from_steps()).  A set may not take a built-in one's name.
+.defaults_steps_read <- function(y) {
+  b <- stats::setNames(lapply(.defaults_steps, function(s) if (.is_map(y[[s]])) y[[s]] else list()),
+                       .defaults_steps)
+  defaults <- .layer_from_list(list(data = b$data$defaults, content = b$content$defaults), "defaults")
+  defaults$page <- .page_config_check(.calls_in(b$page$defaults %||% list()),
+                                      "spec/defaults.yml page: defaults")
+  sets <- if (.is_map(y$styles)) y$styles else list()
+  steps <- c("data", "content")
+  nm <- unique(c(names(sets), unlist(lapply(steps, function(s) names(b[[s]]$styles)))))
+  nm <- nm[!is.na(nm) & nzchar(nm)]
+  reserved <- intersect(nm, .tpl_style_builtin_names)
+  if (length(reserved)) {
+    at <- if (reserved[1L] %in% names(sets)) "" else
+      paste0(Filter(function(s) reserved[1L] %in% names(b[[s]]$styles), steps)[[1L]], ": ")
+    stop(sprintf("tfl_read_study_spec(): spec/defaults.yml %sstyles: ", at),
+         .page_builtin_note(reserved[1L]), call. = FALSE)
   }
-  l <- .layer_from_list(y, paste0("style:", name))
-  l$page <- .page_config_check(l$page, who)
+  # (`<name>: {}`, a name with nothing under it, is no page set: the page
+  # step chooses nothing for it, as for a name it does not have -- the set
+  # holds the name; `<name>: {page: {}}` is a page set with nothing in it)
+  styles <- stats::setNames(lapply(nm, function(n) {
+    .style_set_from_steps(list(data = b$data$styles[[n]], content = b$content$styles[[n]],
+                               page = sets[[n]]), n, page = length(sets[[n]]) > 0L)
+  }), nm)
+  list(defaults = defaults, styles = styles)
+}
+
+# A study's set as read (`parts`: the data and content steps' sets of that
+# name, NULL where a step has none, and `page`, the page set of that name,
+# `styles: <name>:`): a layer -- `data` (a map) and `content` (cards, from
+# "style:<name>"), what differs from the step's default; `page`, the set's
+# complete page (its keys a closed list, its bands in blocks), none when
+# the study has no page set of that name (`page` FALSE: a series' is the
+# page then, else the page step chooses nothing -- the study's default
+# set's page: .tpl_style_set()).
+.style_set_from_steps <- function(parts, name, page = TRUE) {
+  v <- parts$data
+  if (!is.null(v) && length(v) && !.is_map(v)) {
+    stop(sprintf("spec/defaults.yml data: styles: %s: a set of the data step is a map of its keys.",
+                 name), call. = FALSE)
+  }
+  l <- .layer_from_list(list(data = parts$data, content = parts$content), paste0("style:", name))
+  l$page <- if (isTRUE(page)) .page_set_read(parts$page, sprintf("spec/defaults.yml styles: %s", name))
   l
 }
 
+# A page set (`y`: `{page: {...}}`, as spec/defaults.yml's `styles:` and a
+# series' `styles:` have one; `who` names it) as its page: complete, its
+# keys a closed list, its bands in blocks (an `!unset` takes nothing
+# away from a complete page: none is kept)
+.page_set_read <- function(y, who) {
+  if (is.null(y)) y <- list()
+  if (!is.list(y) || (length(y) && !.is_map(y))) {
+    stop(who, ": a page set is a map, `page:` its page.", call. = FALSE)
+  }
+  bad <- setdiff(names(y), "page")
+  if (length(bad)) {
+    stop(sprintf("%s: a page set holds `page:` only, not %s.", who,
+                 paste(sQuote(bad, FALSE), collapse = ", ")), call. = FALSE)
+  }
+  .drop_unset(.page_config_check(.calls_in(y$page %||% list()), who))
+}
+
+# A page configuration's keys checked (`who` names it): a closed list, its
+# bands in blocks; an `!unset` (the study's page's: a key, a band, a block,
+# a line it takes away from the set) kept as it is
 .page_config_check <- function(pg, who) {
   if (is.null(pg)) return(list())
   if (!is.list(pg)) stop(who, ": page: is a map of the page's keys.", call. = FALSE)
@@ -84,25 +155,103 @@
                  paste(sQuote(bad, FALSE), collapse = ", "),
                  paste(.page_config_keys, collapse = ", ")), call. = FALSE)
   }
-  for (b in intersect(.page_bands, names(pg))) pg[[b]] <- .page_config_band(pg[[b]], b, who)
+  for (b in intersect(.page_bands, names(pg))) {
+    if (!inherits(pg[[b]], "tfl_unset")) pg[[b]] <- .page_config_band(pg[[b]], b, who)
+  }
   pg
 }
 
-# The study's tokens (study.yml `tokens:`), a map NAME -> text
-.study_tokens <- function(study) {
+# The page sets of a study's copied series (spec/series/<series>/series.yml
+# `styles:`), by name: each the complete pages of that name, named by the
+# series that has one.  Read once, with the study (tfl_read_study_spec():
+# study$series_styles, .study_series_styles()), so a study in memory -- or
+# one saved and read back from a file -- resolves as it did when read; none
+# for a study with none.  A name two series have is the report's
+# template's series' (.style_page_of()), else it stops when picked.
+.series_style_sets <- function(study) {
+  ss <- study$series_styles
+  if (is.list(ss)) ss else list()
+}
+# (`dir`, the study folder: its copied series' page sets, as
+# .series_style_sets() gives them)
+.study_series_styles <- function(dir) {
+  if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !dir.exists(dir)) return(list())
+  root <- .study_series_root(dir)
+  ss <- sort(list.dirs(root, full.names = FALSE, recursive = FALSE))
+  ss <- ss[file.exists(file.path(root, ss, "series.yml"))]
+  out <- list()
+  for (s in ss) {
+    st <- .series_read_at(file.path(root, s), s, "tfl_read_study_spec()")$styles
+    for (n in names(st)) {
+      out[[n]] <- c(out[[n]], stats::setNames(list(st[[n]]), s))
+    }
+  }
+  out
+}
+
+# The study's page (spec/defaults.yml `page: defaults:`) over a set's
+# complete page `page`: the page a report of that set takes, before its
+# template's and its own (no `!unset` left)
+.page_study_over <- function(page, study) {
+  .drop_unset(.page_over(page %||% list(), study$defaults$page %||% list()))
+}
+
+# A set's content as a report of `kind` takes it (canon 11-28 CANON-1: a
+# set's content reaches every kind its verbs fit), by an allow-list: a
+# table all of it; a listing the verbs a listing's content calls (the
+# listing's own list, .ai_listing_functions: no table column's header,
+# width or cell style); a figure none for now; any other kind, and R code
+# (`!r`) for any kind but a table, none
+.content_for_kind <- function(items, kind) {
+  if (identical(kind, "table")) return(items)
+  if (inherits(items, "tfl_r") || !length(items) || !identical(kind, "listing")) return(list())
+  fn <- vapply(items, function(it) .schema_fn_name(as.character(it$fn %||% "")), "")
+  items[fn %in% .ai_listing_functions]
+}
+
+# The study's tokens, a map NAME -> text, lowest layer first: the company's,
+# spec/options.yml `tokens:`; the study's fields, STUDY_* (.study_field_tokens());
+# study.yml `tokens:` (a report's own `page: tokens:` goes over all three,
+# .page_resolve()).  `fields = FALSE`: without the STUDY_* tokens -- the
+# sheets' study rows, which carry study.yml over options.yml and never the
+# fields (the importer drops a STUDY_* row)
+.study_tokens <- function(study, fields = TRUE) {
   tk <- study$study$tokens
-  if (is.null(tk) || !length(tk)) return(list())
-  if (!.is_map(tk)) stop("study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
-  .page_args(tk)
+  if (!is.null(tk) && length(tk) && !.is_map(tk)) {
+    stop("study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
+  }
+  base <- study$options$tokens
+  fld <- if (fields) .study_field_tokens(study$study) else list()
+  if (!length(tk) && !length(base) && !length(fld)) return(list())
+  .merge_map(.merge_map(.page_args(base %||% list()), fld), .page_args(tk %||% list()))
+}
+
+# The tokens of the study's fields (`study`, study.yml as a list): the fields
+# marked `token: true` in inst/spec/study_fields.yml (tfl_study_fields()), each
+# as STUDY_<FIELD upper-cased> (`study_id` -> STUDY_ID, `title` ->
+# STUDY_TITLE).  Only the mark decides: no field name is here, and a field
+# without it -- a scalar one too -- makes no token.  A field with no value in
+# the study makes none.  The value is text.
+.study_field_tokens <- function(study) {
+  out <- list()
+  if (!is.list(study)) return(out)
+  f <- .study_fields_table()
+  f <- f[f$token, , drop = FALSE]
+  for (i in seq_len(nrow(f))) {
+    v <- study[[f$key[i]]]
+    if (is.object(v) || !is.atomic(v) || length(v) != 1L || is.na(v)) next
+    out[[f$token_name[i]]] <- as.character(v)
+  }
+  out
 }
 
 # The configurations the setup code writes a header and footer for: the
 # study's own sets, and the default one (a built-in one too)
 .setup_style_names <- function(study) unique(c(names(study$styles), .style_default_name(study)))
 
-# The names of the style sets: the study's, then the built-in ones
+# The names of the sets: the study's, its copied series', the built-in ones
 .style_names <- function(study) {
-  unique(c(names(study$styles), .tpl_style_builtin_names))
+  unique(c(names(study$styles), names(.series_style_sets(study)), .tpl_style_builtin_names))
 }
 
 # The name of the study's default configuration: study.yml settings.style,
@@ -167,35 +316,242 @@
     o <- own[[b]]
     if (inherits(o, "tfl_unset")) next
     blocks <- .page_config_band(cfg[[b]], b, "the page configuration") %||% list()
+    blocks <- lapply(blocks, function(v) if (inherits(v, "tfl_unset")) list() else v)
     first <- blocks$first %||% list()
     last <- blocks$last %||% list()
     ob <- .page_own_band(o)
     first <- if (inherits(ob$first, "tfl_unset")) list() else .merge_map(first, ob$first)
     last <- if (inherits(ob$last, "tfl_unset")) list() else .merge_map(last, ob$last)
-    lines <- c(unname(.page_sorted(first)), unname(.page_sorted(ob$body)), unname(.page_sorted(last)))
+    body <- Filter(Negate(is.null), lapply(.page_sorted(ob$body), .page_line_drop))
+    lines <- c(unname(.page_sorted(first)), unname(body), unname(.page_sorted(last)))
     if (length(lines)) out[[b]] <- stats::setNames(lines, seq_along(lines))
   }
   out
+}
+
+# ---- the layers of a report's page ---------------------------------------------
+#
+# The page step layers as the other steps do (PRINCIPLES 2, 11-28): the
+# study's page settings (the set `style:` chooses) < the template's `page:`
+# (the defaults, the report's shape) < the report's `page:` < force.  One
+# layer over another changes only what it writes: a call's arguments
+# (rtf_page, rtf_style ...) and `tokens` by name, a band by its blocks and
+# its lines by number, a line by its cells.  An unnamed sequence of lines
+# replaces the body of that band (or that block) on purpose.  `~` says
+# nothing; `!unset` stays a marker over the layers, so it can still drop a
+# cell, a line, a block or a band of a layer below: .page_resolve(), the
+# final step over the page settings, takes the markers out.
+
+# A page layer over the page below it (template < report, report < force)
+.page_over <- function(base, over) {
+  if (inherits(over, "tfl_unset")) return(over)
+  if (is.null(over) || !is.list(over) || !length(over)) return(base)
+  if (is.null(base) || inherits(base, "tfl_unset") || !is.list(base) || !length(base)) return(over)
+  base <- .page_style_norm(base)
+  over <- .page_style_norm(over)
+  for (k in names(over)) {
+    v <- over[[k]]
+    if (is.null(v)) next
+    base[k] <- list(if (k %in% .page_bands) .page_band_over(base[[k]], v) else .page_keep_over(base[[k]], v))
+  }
+  base
+}
+
+# A map over a map by name, recursively, its `!unset` kept as a marker (not
+# a removed key: the layer below the base may still have the key); a
+# value that is not a map replaces
+.page_keep_over <- function(base, over) {
+  if (is.null(over)) return(base)
+  if (!.is_map(over) || !.is_map(base)) return(over)
+  for (k in names(over)) {
+    v <- over[[k]]
+    if (is.null(v)) next
+    base[k] <- list(.page_keep_over(base[[k]], v))
+  }
+  base
+}
+
+# A band (or one block of a band) over the one below: its blocks `first`
+# and `last` one by one, its lines by number, a line by its cells; an
+# unnamed sequence replaces the numbered lines (the blocks stay)
+.page_band_over <- function(base, over, blocks = TRUE) {
+  if (inherits(over, "tfl_unset") || !is.list(over)) return(over)
+  if (is.null(base) || inherits(base, "tfl_unset") || !is.list(base)) return(over)
+  base <- .page_lines_norm(base)
+  if (is.null(names(over))) {
+    keep <- if (blocks) base[intersect(names(base), .page_blocks)] else list()
+    return(c(keep, .page_lines_norm(over)))
+  }
+  for (k in names(over)) {
+    v <- over[[k]]
+    if (is.null(v)) next
+    base[k] <- list(if (blocks && k %in% .page_blocks) {
+      .page_band_over(base[[k]], v, blocks = FALSE)
+    } else .page_keep_over(base[[k]], v))
+  }
+  base
+}
+
+# A body line with its `!unset` cells taken out; a line left with no cell
+# is no line
+.page_line_drop <- function(line) {
+  if (!.is_map(line)) return(line)
+  line <- .drop_unset(line)
+  if (length(line)) line
+}
+
+# The page layers of a report as read: `style` (the page settings of its
+# set), `template` (the template's `page:`, its "{name}" filled; NULL for a
+# report on no template, or on a registry template, which writes no page)
+# and `report` (its own `page:`)
+.page_layers_of <- function(output, study) {
+  ts <- .tpl_spec_of(output)
+  tpl <- if (!is.null(ts) && grepl("/", ts$name, fixed = TRUE)) {
+    # (its code lists' references to the study's read first, as
+    # tfl_resolve_output() reads them before the template)
+    output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id,
+                                        "tfl_page_origins()")
+    attr(tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study)), "page_template")
+  }
+  list(style = .report_style(output, study)$set$page %||% list(), template = tpl,
+       report = output$page)
+}
+
+#' Where each field of a report's page comes from
+#'
+#' `tfl_page_origins()` resolves a report's page as [tfl_resolve_output()]
+#' does -- the study's page settings (the set `style:` chooses) < the
+#' template's `page:` < the report's `page:` -- and says, for each resolved
+#' field, which layer gave it: a call's argument (`rtf_page`
+#' `margin_left_in`), a token, or a cell of a band's line.  A band's lines
+#' are numbered as the resolved page numbers them: the page settings'
+#' `first` lines, the body (the template's and the report's lines), the
+#' page settings' `last` lines.
+#'
+#' @param output A `tfl_output` as read from its file (not resolved).
+#' @param study A `tfl_study_spec`.
+#' @return A data frame, one row a resolved field: `key` (a band, a
+#'   setting function or `tokens`), `block` (`"first"`, `"body"` or
+#'   `"last"` for a band's line, else `NA`), `line` (the line's number in
+#'   the resolved band, else `NA`), `name` (the cell, `left` / `center` /
+#'   `right`, or the argument or token name), `value` (as text) and
+#'   `origin` (`"style"`, `"template"`, `"report"`, or `"study"` for a token
+#'   of study.yml).
+#' @examples
+#' d <- system.file("extdata", "spec-yaml", package = "tflspec")
+#' s <- tfl_read_study_spec(d)
+#' tfl_page_origins(tfl_read_outputs(d)[["T-14-1-1"]], s)
+#' @export
+tfl_page_origins <- function(output, study) {
+  if (!inherits(output, "tfl_output")) stop("tfl_page_origins(): `output` is a tfl_output.", call. = FALSE)
+  if (!inherits(study, "tfl_study_spec")) stop("tfl_page_origins(): `study` is a tfl_study_spec.", call. = FALSE)
+  if (isTRUE(attr(output, "resolved"))) {
+    stop("tfl_page_origins(): give the report as read (tfl_read_output(), not resolved).", call. = FALSE)
+  }
+  lay <- .page_layers_of(output, study)
+  tokens <- .study_tokens(study)
+  run <- function(f) {
+    .page_resolve(f(lay$style, "style"), f(tokens, "study", map = TRUE),
+                  .page_over(f(lay$template, "template"), f(lay$report, "report")))
+  }
+  val <- run(function(x, lab, map = FALSE) x)
+  org <- run(function(x, lab, map = FALSE) .page_tag(x, lab, map = map))
+  blk <- run(function(x, lab, map = FALSE) .page_tag(x, NA_character_, blocks = TRUE, map = map))
+  rows <- list()
+  walk <- function(v, o, b, path) {
+    if (.is_map(v)) {
+      for (k in names(v)) walk(v[[k]], o[[k]], b[[k]], c(path, k))
+      return(invisible())
+    }
+    band <- path[1L] %in% .page_bands
+    rows[[length(rows) + 1L]] <<- data.frame(
+      key = path[1L], block = if (band) as.character(b) else NA_character_,
+      line = if (band) as.integer(path[2L]) else NA_integer_,
+      name = if (band) path[3L] %||% NA_character_ else paste(path[-1L], collapse = "."),
+      value = .page_value_text(v), origin = as.character(o), stringsAsFactors = FALSE)
+  }
+  for (k in names(val)) walk(val[[k]], org[[k]], blk[[k]], k)
+  if (!length(rows)) {
+    return(data.frame(key = character(), block = character(), line = integer(), name = character(),
+                      value = character(), origin = character(), stringsAsFactors = FALSE))
+  }
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+  out
+}
+
+# A page layer with each value replaced by `lab` (its maps, blocks and lines
+# kept, its `~` and `!unset` as they are), so the same resolve that puts
+# the values in place puts the labels there.  `blocks = TRUE`: a band's
+# value is labelled by its block (`first`, `last`, the lines by number
+# `body`).  `map = TRUE`: the layer is one map (the tokens).
+.page_tag <- function(page, lab, blocks = FALSE, map = FALSE) {
+  leaf <- function(v, l = lab) if (is.null(v) || inherits(v, "tfl_unset")) v else l
+  tag_map <- function(x, l = lab) {
+    if (!.is_map(x)) return(leaf(x, l))
+    x[] <- lapply(x, tag_map, l = l)
+    x
+  }
+  tag_lines <- function(x, l) {
+    if (!is.list(x) || inherits(x, "tfl_unset")) return(leaf(x, l))
+    x[] <- lapply(x, tag_map, l = l)
+    x
+  }
+  tag_band <- function(x) {
+    if (!is.list(x) || inherits(x, "tfl_unset")) return(leaf(x))
+    nm <- names(x) %||% rep("", length(x))
+    x[] <- lapply(seq_along(x), function(i) {
+      is_blk <- nm[i] %in% .page_blocks
+      l <- if (blocks) if (is_blk) nm[i] else "body" else lab
+      if (is_blk) tag_lines(x[[i]], l) else tag_map(x[[i]], l)
+    })
+    x
+  }
+  if (is.null(page) || inherits(page, "tfl_unset") || !is.list(page)) return(page)
+  if (map) return(tag_map(page))
+  for (k in names(page)) {
+    page[k] <- list(if (k %in% .page_bands) tag_band(page[[k]]) else tag_map(page[[k]]))
+  }
+  page
+}
+
+# A page value as text (a number, a word, a call)
+.page_value_text <- function(v) {
+  if (is.atomic(v) && !is.object(v)) return(paste(as.character(v), collapse = ", "))
+  paste(deparse(v), collapse = " ")
 }
 
 # A style set's page as a resolved page: its blocks in order, with no
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)
 
-# The style set a report names (its `style:`, else the study's default,
-# else tfl_standard): the study's own, else a built-in one
+# The set a report names (its `style:`, else the study's default, else
+# tfl_standard), as the report takes it (.tpl_style_set(): its page the
+# set's with the study's page over it; its content by its kind:
+# .content_for_kind()): the study's own, a series', a built-in one
 .style_of <- function(output, study) {
   nm <- output$style %||% .style_default_name(study)
   if (!is.character(nm) || length(nm) != 1L || is.na(nm)) {
     .ard_stop(sprintf("%s: `style` is one of the study's styles' names.", output$id))
   }
-  st <- study$styles[[nm]] %||% if (nm %in% .tpl_style_builtin_names) .tpl_style_builtin_set(nm)
-  if (is.null(st)) {
-    .ard_stop(sprintf("%s: no style %s in defaults.yml's styles: or among the built-in sets (%s).",
-                      output$id, sQuote(nm, FALSE), paste(.style_names(study), collapse = ", ")))
+  if (!nm %in% .style_names(study)) {
+    near <- .near_name(nm, .style_names(study))
+    .ard_stop(sprintf(paste0("%s: no set %s in spec/defaults.yml (its styles: or a step's styles:), ",
+                             "the study's series' styles: or the built-in ones (%s)%s."),
+                      output$id, sQuote(nm, FALSE), paste(.style_names(study), collapse = ", "),
+                      if (is.na(near)) "" else sprintf("; did you mean %s?", sQuote(near, FALSE))))
   }
-  if (!identical(output$kind, "table")) st$content <- list()
+  st <- .tpl_style_set(nm, study, .output_series(output))
+  st$content <- .content_for_kind(st$content, output$kind)
   st
+}
+
+# The series of a report's template (`series/template`), NULL for a report
+# on no series template: the series whose page sets it looks in first
+.output_series <- function(output) {
+  ts <- .tpl_spec_of(output)
+  if (is.null(ts) || !is.character(ts$name) || !grepl("/", ts$name, fixed = TRUE)) return(NULL)
+  sub("/.*$", "", ts$name)
 }
 
 # The style set and its name a report's page comes from
@@ -205,8 +561,18 @@
        set = lb$style %||% .style_of(output, study))
 }
 
+# The page the sheets' default rows hold: the study's default set's page
+# with the study's page over it (.study_default_page()) when the study
+# says one of its own -- a page (`page: defaults:`) or a default set of
+# its own; empty when every report's is the built-in one
+.study_default_rows_page <- function(s) {
+  if (!length(s$defaults$page) && !.style_default_name(s) %in% names(s$styles)) return(list())
+  .study_default_page(s)
+}
+
 # The study's default configuration's page (the one a report with no
-# `style:` gets), as the blocks
+# `style:` gets: the default set's with the study's page over it), as the
+# blocks
 .study_default_page <- function(study) {
   nm <- .style_default_name(study)
   st <- tryCatch(.tpl_style_set(nm, study), error = function(e) NULL)

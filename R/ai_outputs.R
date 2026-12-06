@@ -9,8 +9,7 @@
 
 .ai_csv_read <- function(f) {
   if (!file.exists(f)) return(NULL)
-  x <- tryCatch(utils::read.csv(f, stringsAsFactors = FALSE, colClasses = "character",
-                                encoding = "UTF-8", na.strings = character(),
+  x <- tryCatch(.csv_read(f, stringsAsFactors = FALSE, colClasses = "character", na.strings = character(),
                                 check.names = FALSE),
                 error = function(e) NULL)
   if (is.null(x)) return(NULL)
@@ -32,7 +31,7 @@
     o <- tryCatch(tfl_read_output(f), error = function(e) NULL)
     if (is.null(o) || is.null(o$id)) return(NULL)
     data.frame(output_id = o$id, draft_title = .na_scalar(o$label),
-               population = .out_population(o),
+               population = .report_set(o),
                file = gsub("\\\\", "/", file.path(area, basename(f))),
                stringsAsFactors = FALSE)
   })
@@ -98,7 +97,7 @@ tfl_ai_outputs <- function(study_dir = ".") {
   sheet <- rq$sheets[match(req, rq$request)]
   # the shell's code: the TOC entry's (toc.yml), a part's its number's
   tf <- file.path(study_dir, "spec", "toc.yml")
-  toc <- if (file.exists(tf)) tryCatch(yaml::read_yaml(tf)$outputs, error = function(e) NULL)
+  toc <- if (file.exists(tf)) tryCatch(.yaml_read(tf)$outputs, error = function(e) NULL)
   toc <- toc %||% list()
   tk <- vapply(toc, function(e) {
     tryCatch(.ai_id_key(e$id %||% ""), error = function(err) NA_character_)

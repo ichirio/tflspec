@@ -23,8 +23,8 @@ A single path.
 \description{
 \code{file.path(study$output_path, report$file)}, with \code{{output_id}} filled:
 the path \code{\link[rtfreporter:generate_rtfreport]{rtfreporter::generate_rtfreport()}} writes to.  For a report of
-the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its \code{settings: file},
-else its TOC entry's), else \code{study.yml}'s \code{settings: file}
+the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its TOC entry's), else
+\code{study.yml}'s \code{settings: file}
 (\code{"{output_id}.rtf"} when none says it), in \code{settings: output_path} as
 it is written (a relative one from the working directory).
 }
@@ -35,7 +35,7 @@ number fill it: \code{{type}} (\code{t}, \code{f}, \code{l}), \code{{num}} (\ver
 \code{{part_no}} (\code{1}); and \code{{shell_code}}, the id written at the top of the
 report's shell (its TOC entry's \code{shell_code}, which \code{\link[=tfl_ai_prepare]{tfl_ai_prepare()}}
 reads: a cell of the shell's first rows in the form \code{t_dem_01} or
-\verb{151_t_dem_01}, or \code{study.yml}'s \code{settings: shell_code}, a regular
+\verb{151_t_dem_01}, or \code{study.yml}'s \code{ai: shell_code}, a regular
 expression).  A part's entry is its number's.  \verb{[ ... ]} is left out
 when a field in it is empty: \verb{[m\{part_no\}_]\{shell_code\}.rtf} is
 \code{m1_151_t_dem_01.rtf} for part a, \verb{151_t_dem_01.rtf} for a report with

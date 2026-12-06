@@ -1,9 +1,19 @@
 # The functions a study's generated programs call: the code lists on a
-# data, the ids in front of an analysis's ARD, the formats after a call,
-# the statistics asked for, one report's rows into the study ARD and back
-# out of it, and a figure's reading of an ARD (one statistic, statistics as
-# a data frame, the fingerprint of what was built).
-# Base R, cards and dplyr only: the programs run without tflspec.
+# data, a time to event in one unit, the ids in front of an analysis's
+# ARD, the formats after a call, the statistics asked for, one report's
+# ARD into its own file and back out of it, the study ARD collected from
+# those files, a table's BIGN (the headings' N) apart from its rows, and a
+# figure's reading of an ARD (one statistic,
+# statistics as a data frame, the fingerprint of what was built).
+# Base R, cards, dplyr and rtfreporter's round_num(): the programs run
+# without tflspec.
+
+# A code list's codes, in its order: its names when it has names (code ->
+# label), else its values (a list of the values themselves).  What the data
+# and the ARD hold; the labels reach a table only through plan_labels().
+# (No helper is named cl_*: that is the code lists' own names, cl_<var>.)
+#   codelist_codes(c(F = "Female", M = "Male"))  # c("F", "M")
+codelist_codes <- function(cl) if (is.null(names(cl))) unname(cl) else names(cl)
 
 # The code lists on a data: each listed column a factor whose levels are
 # the CODES, in its list's order (a list with names: the names, the codes
@@ -21,8 +31,7 @@
 set_levels <- function(data, ...) {
   lists <- list(...)
   for (v in intersect(names(lists), names(data))) {
-    cl <- lists[[v]]
-    values <- if (is.null(names(cl))) unname(cl) else names(cl)
+    values <- codelist_codes(lists[[v]])
     x <- as.character(data[[v]])
     x[!is.na(x) & !nzchar(trimws(x))] <- NA
     unknown <- setdiff(unique(x[!is.na(x)]), values)
@@ -177,6 +186,50 @@ order_levels <- function(data, vars = NULL, from = NULL, ...) {
 #   adsl |> order_arms()
 order_arms <- function(data) order_levels(data)
 
+# A time to event in `unit` (days, weeks, months, years): AVAL from its
+# unit, AVALU (any case; DAYS when the data has no AVALU).  One unit in the
+# data: a unit not DAYS, WEEKS, MONTHS or YEARS, a missing one, or two
+# units stop the program.  AVALU says the new unit after it.  The days in a
+# week, month, year: the study's days_per_week / days_per_month /
+# days_per_year when its setup sets them, else 7, 30.4375, 365.25.  The
+# step after the parameter filter; the event is Surv(AVAL, CNSR == 0).
+#   adtte |> filter(PARAMCD == "OS") |> tte_time("months")
+tte_time <- function(data, unit = "days") {
+  days <- c(DAYS = 1,
+            WEEKS = get0("days_per_week", mode = "numeric", ifnotfound = 7),
+            MONTHS = get0("days_per_month", mode = "numeric", ifnotfound = 30.4375),
+            YEARS = get0("days_per_year", mode = "numeric", ifnotfound = 365.25))
+  to <- toupper(as.character(unit))
+  if (length(to) != 1L || is.na(to) || !to %in% names(days)) {
+    stop("tte_time(): the unit must be one of days, weeks, months, years, not ",
+         paste(unit, collapse = " "), call. = FALSE)
+  }
+  if (!nrow(data)) return(data)
+  if (!"AVAL" %in% names(data)) stop("tte_time(): the data has no AVAL", call. = FALSE)
+  from <- "DAYS"
+  if ("AVALU" %in% names(data)) {
+    u <- toupper(trimws(as.character(data$AVALU)))
+    if (anyNA(u) || any(u == "")) {
+      stop("tte_time(): AVALU is missing on ", sum(is.na(u) | u == ""),
+           " record(s); the time's unit must be given", call. = FALSE)
+    }
+    from <- unique(u)
+    bad <- setdiff(from, names(days))
+    if (length(bad)) {
+      stop("tte_time(): AVALU ", paste(bad, collapse = ", "),
+           " is not DAYS, WEEKS, MONTHS or YEARS", call. = FALSE)
+    }
+    if (length(from) > 1L) {
+      stop("tte_time(): the data has two or more units (AVALU ",
+           paste(sort(from), collapse = ", "),
+           "); filter it to one parameter first", call. = FALSE)
+    }
+  }
+  if (from != to) data$AVAL <- data$AVAL * days[[from]] / days[[to]]
+  data$AVALU <- to
+  data
+}
+
 # The ids in front: the report, the analysis and its analysis set.  A cards
 # ARD stays one (class card), so the study ARD is one too and cards' own
 # tools (as_nested_list(), compare_ard()) take it.  Analyses run together
@@ -304,8 +357,23 @@ bind_items <- function(...) {
   ard
 }
 
-# A p-value as text: <0.001, else 3 decimals
-fmt_pvalue <- function(x) ifelse(x < 0.001, "<0.001", sprintf("%.3f", x))
+# A number as text with `digits` decimals, rounded by the study's rule
+# (options(rtfreporter.rounding), set once in study_setup.R): the rule a
+# table's "{x:.2f}" rounds by, so a figure prints what the table prints.
+# A missing value is `na`.
+#   fmt_num(0.125, 2)  # "0.13" with rounding: sas; "0.12" with r
+fmt_num <- function(x, digits, na = "NE") {
+  x <- as.numeric(x)
+  out <- sprintf(paste0("%.", digits, "f"), rtfreporter::round_num(x, digits))
+  out[is.na(x)] <- na
+  out
+}
+
+# A p-value as text: <0.001, else 3 decimals by the study's rounding
+fmt_pvalue <- function(x, na = NA_character_) {
+  x <- as.numeric(x)
+  ifelse(!is.na(x) & x < 0.001, "<0.001", fmt_num(x, 3L, na = na))
+}
 
 # The formats after the call, for what takes no fmt_fun (cardx's tests and
 # models, a study's own functions, code, ard_stack()'s own rows): by
@@ -423,8 +491,9 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
 
 # An ARD's columns in their code lists' order: the rows of a listed
 # variable (as `variable` or a group) get its list's levels (as the ARD has
-# them, the labels).  For what does not keep its data's factor order --
-# cardx's survfit makes the arms' factor again, in alphabetical order.
+# them, the codes: codelist_codes(), what set_levels() gives the data).  For
+# what does not keep its data's factor order -- cardx's survfit makes the
+# arms' factor again, in alphabetical order.
 # Values and rows are as they were; a value the list does not have stays.
 #   relevel_ard(ard, TRT01A = cl_trt01a)
 relevel_ard <- function(ard, ...) {
@@ -435,7 +504,7 @@ relevel_ard <- function(ard, ...) {
     kl <- if (k == "variable") "variable_level" else paste0(k, "_level")
     if (!kl %in% names(ard)) next
     for (v in intersect(names(lists), unique(ard[[k]]))) {
-      levs <- unname(lists[[v]])
+      levs <- codelist_codes(lists[[v]])
       on <- which(ard[[k]] %in% v)
       ard[[kl]][on] <- lapply(ard[[kl]][on], function(x) {
         if (length(x) != 1L || is.na(x) || !as.character(x) %in% levs) return(x)
@@ -591,11 +660,61 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
   out
 }
 
+# BIGN: the column headings' N, apart from the table's rows.  The ARD
+# program tags them with analysis_id "BIGN" (tag_ard()).  bign_values()
+# gives their n for plan_col_header(values = ): each group's, named by its
+# value -- or by its label, `labels` being code = label as the table's
+# plan_labels() entry -- with `total` (a Total column's heading) as their
+# sum; one unnamed number when BIGN has no group; NULL when the ARD has no
+# BIGN row (or no analysis_id).  bign_drop() leaves the table's rows and
+# keeps BIGN's aside (attribute tfl_bign), where bign_values() reads them
+# when the ARD has none: a report of several tables from one ARD, its
+# program dropping them once, has the headings' N for each.  So a report
+# program runs without tflspec (tflspec's tfl_bign_values() and
+# tfl_bign_drop() are these two).
+#   bign <- bign_values(ard, labels = c(A = "Drug A"), total = "Total")
+#   ard <- bign_drop(ard)
+bign_values <- function(ard, labels = NULL, total = NULL) {
+  kept <- attr(ard, "tfl_bign", exact = TRUE)
+  has <- "analysis_id" %in% names(ard) && any(as.character(ard[["analysis_id"]]) %in% "BIGN")
+  if (!has && is.data.frame(kept)) ard <- kept
+  if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
+  b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
+             as.character(ard$stat_name) %in% "n", , drop = FALSE]
+  if (!nrow(b)) return(NULL)
+  lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
+  nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
+  n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
+  if (all(!nzchar(nm))) return(list(n = unname(n[1L])))
+  n <- n[nzchar(nm)]
+  labels <- unlist(labels)
+  if (is.character(labels) && !is.null(names(labels))) {
+    hit <- names(n) %in% names(labels)
+    names(n)[hit] <- unname(labels[names(n)[hit]])
+  }
+  if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
+        !total %in% names(n)) {
+    n <- c(n, stats::setNames(sum(n), total))
+  }
+  list(n = n)
+}
+bign_drop <- function(ard) {
+  if (!"analysis_id" %in% names(ard)) return(ard)
+  is_b <- as.character(ard$analysis_id) %in% "BIGN"
+  if (!any(is_b)) return(ard)
+  out <- ard[!is_b, , drop = FALSE]
+  attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
+  out
+}
+
 # One statistic of an ARD, as text: the row of the analysis, the variable
 # (and its level), the statistic and the groups named (`TRT01A =
 # "Placebo"`); exactly one row, or the program stops and says how many.
-# The text is the ARD's own (stat_fmt), or the value with `digits`
-# decimals; a missing value is `na`.
+# With `digits` the value is rounded by the study's rule (fmt_num()), as a
+# table cell is; a figure's label gives `digits`.  Without it the text is
+# the ARD's own (stat_fmt: the formats of study_setup.R, rounded by cards),
+# which need not be a table's decimals: for reading the ARD's own text.
+# A missing value is `na`.
 #   ard_value(ard, "KM", "prob", "estimate", TRT01A = "Placebo", level = 0.5)
 ard_value <- function(ard, analysis_id, variable, stat, ..., level = NULL,
                       digits = NULL, na = "NE") {
@@ -625,7 +744,7 @@ ard_value <- function(ard, analysis_id, variable, stat, ..., level = NULL,
   i <- which(k)
   v <- if (is.list(ard$stat)) ard$stat[[i]] else ard$stat[i]
   if (!length(v) || is.na(v[[1L]])) return(na)
-  if (!is.null(digits)) return(formatC(as.numeric(v[[1L]]), format = "f", digits = digits))
+  if (!is.null(digits)) return(fmt_num(v[[1L]], digits, na = na))
   f <- if ("stat_fmt" %in% names(ard)) {
     if (is.list(ard$stat_fmt)) ard$stat_fmt[[i]] else ard$stat_fmt[i]
   }
@@ -685,68 +804,132 @@ ard_stats <- function(ard, analysis_id, variable = NULL, stats, by = NULL) {
   out
 }
 
-# The fingerprint of a report's ARD definition as ard_status.csv recorded it
-# when its rows were built ("" when none were)
-ard_fingerprint <- function(report_id, path = "output/ard/ard_status.csv") {
-  if (!file.exists(path)) return("")
-  st <- utils::read.csv(path, colClasses = "character")
+# A report's own ARD file (ext "rds") or its record (ext "csv"), in the
+# fixed place of the reports' ARDs, output/ard/report/: the id with any
+# character but a letter, a digit, `.`, `_` or `-` as `_`, as its ARD
+# program's name
+report_ard_file <- function(report_id, ext = "rds") {
+  file.path("output", "ard", "report",
+            paste0(gsub("[^A-Za-z0-9._-]", "_", report_id), ".", ext))
+}
+
+# The fingerprint of a report's ARD definition as its record
+# (output/ard/report/<id>.csv) holds it from when its ARD was built (""
+# when none was)
+ard_fingerprint <- function(report_id) {
+  f <- report_ard_file(report_id, "csv")
+  if (!file.exists(f)) return("")
+  st <- utils::read.csv(f, colClasses = "character")
   d <- st$definition[st$output_id == report_id]
   if (!length(d) || is.na(d[1L])) "" else d[1L]
 }
 
-# One report's rows of the study ARD (what save_ard() put there), or the
-# program stops and says which ARD program to run first: no study ARD, or
-# no rows for the report.  What a program reading another report's ARD
-# calls, in place of readRDS() and a filter that gives no rows without a
-# word.
+# One report's ARD, from its own file (what save_ard() wrote), or the
+# program stops and says which ARD program to run first: no file, or no
+# rows.  What a program reading a report's ARD calls, its own or another
+# report's.
 #   ard <- read_ard("T-14-2-1")
-read_ard <- function(report_id, path = "output/ard/ard.rds") {
+read_ard <- function(report_id) {
   if (!is.character(report_id) || length(report_id) != 1L || is.na(report_id)) {
     stop("read_ard(): `report_id` is one output id.", call. = FALSE)
   }
   prog <- file.path("programs", "ard",
                     paste0(gsub("[^A-Za-z0-9._-]", "_", report_id), ".R"))
-  if (!file.exists(path)) {
-    stop(sprintf("There is no study ARD (%s): run %s first.", path, prog),
+  f <- report_ard_file(report_id)
+  if (!file.exists(f)) {
+    stop(sprintf("There is no ARD of %s (%s): run %s first.", report_id, f, prog),
          call. = FALSE)
   }
-  ard <- readRDS(path)
-  ard <- ard[ard$output_id %in% report_id, , drop = FALSE]
+  ard <- readRDS(f)
   if (!nrow(ard)) {
-    stop(sprintf("The study ARD has no rows for %s: run %s first.", report_id, prog),
+    stop(sprintf("The ARD of %s has no rows: run %s first.", report_id, prog),
          call. = FALSE)
   }
   ard
 }
 
-# One report's rows into the study ARD (the other reports' left as they
-# are), and what was built in ard_status.csv next to it: the report, its
-# definition's fingerprint, when, how many rows, and the md5 of the files
-# `sources` names (the study's setup: option tflspec.ard_sources)
+# The md5 of a setup file as an ARD depends on it ("" when the file is not
+# there): of study_setup.R its common and ARD sections only -- from its
+# line "# ==== common:" to its line "# ==== page:" -- so a change of the
+# reports' page (the font, a header) does not mark the ARDs outdated; of a
+# file without those lines, the whole file
+setup_md5 <- function(file) {
+  if (!file.exists(file)) return("")
+  b <- readBin(file, "raw", file.size(file))
+  from <- grepRaw("\n# ==== common:", b, fixed = TRUE)
+  to <- grepRaw("\n# ==== page:", b, fixed = TRUE)
+  if (length(from) && length(to) && to > from) {
+    tmp <- tempfile(fileext = ".R")
+    on.exit(unlink(tmp), add = TRUE)
+    writeBin(b[(from + 1L):to], tmp)
+    file <- tmp
+  }
+  unname(tools::md5sum(file))
+}
+
+# One report's ARD (the object named `ard`) into its own file,
+# output/ard/report/<id>.rds, and what was built into its record next to
+# it, <id>.csv: the report, its definition's fingerprint, when, how many
+# rows, and the md5 of the files `sources` names (the study's setup:
+# option tflspec.ard_sources; of study_setup.R its common and ARD
+# sections, setup_md5()).  No other report's file is read or written: the
+# study ARD is collect_ard() of these files.
 save_ard <- function(ard, report_id, definition = NA_character_,
-                     path = "output/ard/ard.rds",
                      sources = getOption("tflspec.ard_sources")) {
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  old <- if (file.exists(path)) readRDS(path)
-  new <- if (is.null(old)) ard else
-    dplyr::bind_rows(old[old$output_id != report_id, , drop = FALSE], ard)
-  tmp <- paste0(path, ".tmp")
-  saveRDS(new, tmp)
-  file.rename(tmp, path)
-  sf <- file.path(dirname(path), "ard_status.csv")
+  f <- report_ard_file(report_id)
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(f, ".tmp")
+  saveRDS(ard, tmp)
+  if (!file.rename(tmp, f)) {
+    stop(sprintf("save_ard(): %s could not be written (is it open elsewhere?).", f),
+         call. = FALSE)
+  }
   row <- data.frame(output_id = report_id, definition = definition,
                     built = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                     rows = as.character(nrow(ard)), error = "",
                     stringsAsFactors = FALSE)
   for (k in names(sources)) {
-    row[[k]] <- if (file.exists(sources[[k]])) unname(tools::md5sum(sources[[k]])) else ""
+    row[[k]] <- setup_md5(sources[[k]])
   }
-  st <- if (file.exists(sf)) utils::read.csv(sf, colClasses = "character")
-  if (!is.null(st) && nrow(st)) {
-    for (k in setdiff(names(row), names(st))) st[[k]] <- ""
-    row <- rbind(st[st$output_id != report_id, names(row), drop = FALSE], row)
+  utils::write.csv(row, report_ard_file(report_id, "csv"), row.names = FALSE)
+  cat(sprintf("%s: %d rows into %s\n", report_id, nrow(ard), f))
+  invisible(ard)
+}
+
+# The study ARD: every report's ARD file (output/ard/report/<id>.rds)
+# bound into output/ard/ard.rds -- those of `ids` first, in that order
+# (the order the run made them), then any other in the files' order -- and
+# the reports' records (<id>.csv) bound into output/ard/ard_status.csv.
+# Nothing is computed: the study ARD is the reports' files as they are.  A
+# run calls it once, at its end; the files of the reports are left as they
+# are.
+#   collect_ard()
+collect_ard <- function(ids = NULL) {
+  dir <- file.path("output", "ard", "report")
+  files <- list.files(dir, "[.]rds$", full.names = TRUE)
+  if (length(ids)) {
+    want <- report_ard_file(unique(ids))
+    files <- c(want[want %in% files], sort(setdiff(files, want)))
   }
-  utils::write.csv(row, sf, row.names = FALSE)
-  cat(sprintf("%s: %d rows into %s\n", report_id, nrow(ard), path))
+  ard <- do.call(dplyr::bind_rows, lapply(files, readRDS))
+  if (is.null(ard)) ard <- data.frame()
+  saveRDS(ard, file.path("output", "ard", "ard.rds"))
+  recs <- list.files(dir, "[.]csv$", full.names = TRUE)
+  if (length(ids)) {
+    want <- report_ard_file(unique(ids), "csv")
+    recs <- c(want[want %in% recs], sort(setdiff(recs, want)))
+  }
+  st <- lapply(recs, utils::read.csv, colClasses = "character")
+  cols <- unique(unlist(lapply(st, names)))
+  st <- lapply(st, function(s) {
+    for (k in setdiff(cols, names(s))) s[[k]] <- rep("", nrow(s))
+    s[cols]
+  })
+  st <- if (length(st)) do.call(rbind, st) else
+    data.frame(output_id = character(), definition = character(), built = character(),
+               rows = character(), error = character(), stringsAsFactors = FALSE)
+  utils::write.csv(st, file.path("output", "ard", "ard_status.csv"), row.names = FALSE)
+  cat(sprintf("the study ARD: %d report(s), %d rows into output/ard/ard.rds\n",
+              length(files), nrow(ard)))
   invisible(ard)
 }

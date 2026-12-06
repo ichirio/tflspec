@@ -28,7 +28,11 @@ the study's.  The data are read through the data root (\code{run_paths.R}).  The
 folder holds three entry files (\code{autoexec_all.R}, \code{autoexec_ard.R},
 \code{autoexec_report.R}) that run it again elsewhere (never in place in a
 study's \verb{runs/}) and, at the end, \code{issues.csv} and a \code{batch.txt} ending
-in \verb{Verified : yes}.  A study with no \code{renv.lock} gets one in the folder
+in \code{Verified : yes}.  Each ARD program saves its report's ARD to its own
+file (\verb{output/ard/report/<id>.rds}, a fixed place); at the end of a run
+that made ARDs the runner calls the study's \code{collect_ard()}
+(\code{programs/study_helpers.R}) once, which writes the study ARD
+(\code{output/ard/ard.rds}) and \code{ard_status.csv}.  A study with no \code{renv.lock} gets one in the folder
 at the first run's end: the packages the programs name and what they
 need, at the versions installed, with where each came from (a GitHub
 package's commit), so \code{renv::restore()} installs them where the folder
@@ -39,7 +43,7 @@ stops it before any folder is made.  \code{tfl_runner_file()} is the path of the
 tflspec.  \code{tfl_runner_code()} returns the code of a study's \code{batch.R}
 without its banner and without the call that starts a run (whoever
 starts the run adds it: \code{tfl_run_command()} in the study, the batch folder's
-\verb{autoexec_*.R} files):
+\code{autoexec_*.R} files):
 the lists of the study's programs, written as R, then the runner's lines.
 }
 \details{
@@ -47,7 +51,6 @@ The manifest is a named list; every element is required.  Character
 vectors are never \code{NA}.
 \itemize{
 \item \code{root} -- the folder of the runs (a string).
-\item \code{ard} -- the study ARD file the ARD programs make (a string).
 \item \code{study} -- the study's id (study.yml's \code{study_id}), written into each
 run's batch.txt: \code{\link[=tfl_run_index]{tfl_run_index()}} counts only the runs of its study.
 \item \code{spec} -- the study's spec folder (a string).
@@ -71,8 +74,8 @@ the output ids it selects (resolved: \code{all} expanded), \code{mode} (\code{"a
 or \code{"ard"}), \code{copy_data} (\code{TRUE} or \code{FALSE}) and \code{problem} (\code{""}, or why
 the definition cannot run: the text of \code{\link[=tfl_check_runs]{tfl_check_runs()}}).  The runner
 starts an official run with \verb{--run=<name>} (or, when the study has one
-definition, with no argument), refuses a definition whose \code{problem} is not
-\code{""}, a name that breaks the name rule, and a listed id with no
+definition, with no argument), refuses a definition whose \code{problem} is
+not \code{""}, a name that breaks the name rule, and a listed id with no
 program.  \code{list()} for none.
 \item \code{outputs} -- a named list: a report program -> the files it makes.
 \item \code{support} -- a list \code{list(ard = , tfl = , all = )} of character vectors:
@@ -102,7 +105,7 @@ alone) pass.  A line that is not a path is marked by ending it with the
 comment \verb{# tfl: not a path}; that line is not scanned.  The scan cannot
 prove there is no such path (\code{paste()} and \code{getOption()} escape it).
 \item \code{kind} -- \code{"run"} (an official run) or \code{"preview"}.  batch.txt records it;
-only a \code{"run"} ends in \verb{Verified : yes}.
+only a \code{"run"} ends in \code{Verified : yes}.
 \item \code{paths} -- a named list with optional elements \code{data} (a named character
 vector, dataset -> file; a preview reads these outside the study),
 \code{company_setup}, \code{study_user} and \code{output} (strings); \code{list()} when not
@@ -115,14 +118,14 @@ The end record.  A program's \code{status} is \code{ERROR} when its exit status 
 not 0, or when it has an error-level issue from any source (a log line, an
 error stored in the ARD, a condition of class error, a declared output
 not made).  An \code{ERROR} program with no error issue gets one, from the log,
-"the program ended with status N; see <log>".  The log patterns match R's
+"the program ended with status N; see \if{html}{\out{<log>}}".  The log patterns match R's
 own prefixes in English and Japanese.  \code{errors} in run.csv, \verb{Errors :} and
 \verb{N of M program(s) without error} in batch.txt follow the same rule, and
 the runner ends with status 1 when any program is \code{ERROR}.
 }
 \examples{
 m <- list(
-  root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+  root = "runs", study = "S-1", spec = "spec",
   spec_md5 = "0123456789abcdef0123456789abcdef",
   programs = list(ard = "programs/ard/ard_t1.R", tfl = "programs/tfl/t1.R"),
   ard_outputs = c(ard_t1.R = "T-1"), report_ids = c(`programs/tfl/t1.R` = "T-1"),

@@ -4,7 +4,7 @@
 
 rr_manifest <- function() {
   list(
-    root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+    root = "runs", study = "S-1", spec = "spec",
     spec_md5 = "x",
     programs = list(ard = "programs/ard/A.R",
                     tfl = c("programs/tfl/T.R", "programs/tfl/U.R")),
@@ -35,15 +35,19 @@ rr_study <- function(m = rr_manifest()) {
   for (d in c("programs/ard", "programs/tfl", "spec", "data/adam")) {
     dir.create(file.path(s, d), recursive = TRUE)
   }
-  writeLines("study_id: S-1", file.path(s, "study.yml"))
+  write_study_yml(s, "study_id: S-1")
   writeLines("a: 1", file.path(s, "spec", "s.yml"))
   writeLines(c("a,b", "1,2", "3,4"), file.path(s, "data", "adam", "x.csv"))
   writeLines(c("# nothing here reaches outside the study",
                "x <- paste(\"a\", \"b\", sep = \"/\")", "y <- \"output/y\""),
              file.path(s, "programs", "company_setup.R"))
-  writeLines(c("dir.create('output/ard', recursive = TRUE, showWarnings = FALSE)",
-               "saveRDS(data.frame(output_id = 'T-1'), 'output/ard/ard.rds')"),
+  # (the ARD program saves its report's own file; the run collects the study
+  # ARD with the study's helpers at its end)
+  writeLines(c("dir.create('output/ard/report', recursive = TRUE, showWarnings = FALSE)",
+               "saveRDS(data.frame(output_id = 'T-1'), 'output/ard/report/T-1.rds')"),
              file.path(s, "programs", "ard", "A.R"))
+  file.copy(system.file("helpers", "study_helpers.R", package = "tflspec"),
+            file.path(s, "programs", "study_helpers.R"))
   writeLines(c("if (file.exists('run_paths.R')) source('run_paths.R')",
                "if (!exists('.tfl_data_root')) .tfl_data_root <- '.'",
                "x <- read.csv(file.path(.tfl_data_root, 'data/adam/x.csv'))",

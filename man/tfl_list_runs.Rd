@@ -24,14 +24,20 @@ older table read), \code{started} and \code{finished} (text, \code{NA} when unkn
 (\code{"done"}, \code{"failed"} or \code{"running or stopped"}), \code{data} (the data were
 kept), \code{excluded}, \code{path}.
 \code{tfl_compare_runs()}: a data frame \code{kind} (\code{"data"}, \code{"code"}, \code{"output"}),
-\code{file}, \code{result}; with \verb{attr(, "batches")} (\code{against}, \code{batch}) and
-\verb{attr(, "changed")} (a list: the \code{inputs} and the \code{outputs} that changed).
+\code{file}, \code{result}; with \code{attr(, "batches")} (\code{against}, \code{batch}) and
+\code{attr(, "changed")} (a list: the \code{inputs} and the \code{outputs} that changed).
 }
 \description{
 \code{tfl_list_runs()} lists every folder of the study's \verb{runs/}: the finished
 ones, the ones that failed, the previews, the ones with no end record, and
 the folders of older runners.  It reads each through the same reader as
 \code{\link[=tfl_run_index]{tfl_run_index()}}.
+}
+\details{
+A folder with no \code{Finished} line is \code{"running or stopped"}.  A folder made
+by an older runner has its definition in \verb{Batch set :} and its mode in the
+word of its name (\verb{20261124_093000_all}); a newer one has \verb{Run :} and
+\verb{Mode :} in \code{batch.txt}, written when the run starts.
 
 \code{tfl_compare_runs()} says what changed between two run folders: their
 inputs -- the data, by the md5 \code{data_manifest.csv} records, and the
@@ -41,12 +47,6 @@ or records), \code{"same object"} (an \code{.rds} read the same), \code{"differe
 \code{"not made"} (the earlier run made it, this one did not) or \code{"new"}.  An
 input is \code{"added"}, \code{"removed"} or \code{"changed"} (one the same is not listed);
 \code{"not kept"} when either run did not keep that input.
-}
-\details{
-A folder with no \code{Finished} line is \code{"running or stopped"}.  A folder made
-by an older runner has its definition in \verb{Batch set :} and its mode in the
-word of its name (\code{20261124_093000_all}); a newer one has \verb{Run :} and
-\verb{Mode :} in \code{batch.txt}, written when the run starts.
 }
 \examples{
 d <- tempfile()

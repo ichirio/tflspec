@@ -10,7 +10,8 @@ test_that("a run keeps everything in its batch folder", {
   b <- x$batch
   # the study's output/ stays absent; the results are in the folder
   expect_false(dir.exists(file.path(x$s, "output")))
-  for (f in c("output/ard/ard.rds", "output/tfl/T.rtf", "output/tfl/U.rtf",
+  for (f in c("output/ard/report/T-1.rds", "output/ard/ard.rds", "output/ard/ard_status.csv",
+              "output/tfl/T.rtf", "output/tfl/U.rtf",
               "snapshot.csv", "run_paths.R", "run_args.txt", "run.csv",
               "issues.csv", "inputs.csv", "data_read.csv",
               "autoexec_all.R", "autoexec_ard.R", "autoexec_report.R",
@@ -70,10 +71,6 @@ test_that("a path outside the batch folder is refused before any folder is made"
   rr_refused(m, paste0("data/adam/x\\.csv.*not mapped.*add its folder as a data key of the layout ",
                        "\\(adam, sdtm or other in study\\.yml\\).*move the file under one of: ",
                        "data/adam, data/sdtm, data/other"))
-  # an ARD file that is not the default
-  m <- rr_manifest()
-  m$ard <- "output/other.rds"
-  rr_refused(m, "output/other\\.rds.*tflspec#914")
   # a literal path into a data folder, in the study's own code
   rr_refused(rr_manifest(), "company_setup\\.R:2",
              setup = function(s) {
@@ -344,6 +341,14 @@ test_that("a failed ARD program: its reports are 'not run'", {
   expect_identical(run$status[grepl("U[.]R$", run$program)], "OK")
   iss <- rr_read(b, "issues.csv")
   expect_true(any(grepl("T[.]R$", iss$program) & iss$level == "error"))
+  # its error is in the report's record, and the run's ard_status.csv
+  # (collect_ard() at the run's end) has it
+  rec <- rr_read(b, "output", "ard", "report", "T-1.csv")
+  expect_identical(rec$output_id, "T-1")
+  expect_true(nzchar(rec$error))
+  st <- rr_read(b, "output", "ard", "ard_status.csv")
+  expect_identical(st$error[st$output_id == "T-1"], rec$error)
+  expect_false(file.exists(file.path(b, "output", "ard", "report", "T-1.rds")))
 })
 
 test_that("an exit with a status and no Error line is an ERROR with the fallback issue", {
@@ -556,8 +561,8 @@ test_that("a reports-only run again needs the folder's ARD and drops stale condi
   expect_identical(r$status, 0L, info = r$text)
   expect_false(file.exists(file.path(b2, "logs", "conditions", "T-2.csv")))
   expect_false("condition" %in% rr_read(b2, "issues.csv")$source)
-  # without its ARD it stops, before clearing anything
-  unlink(file.path(b2, "output", "ard", "ard.rds"))
+  # without its ARD files it stops, before clearing anything
+  unlink(file.path(b2, "output", "ard", "report"), recursive = TRUE)
   tree <- rr_tree(file.path(b2, "output"))
   r <- rr_rscript(b2, "autoexec_report.R", paste0("--data-root=", x$s))
   expect_true(r$status != 0L)

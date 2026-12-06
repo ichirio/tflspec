@@ -6,7 +6,7 @@
 # (a study given as a list, without its folder: the package's series read;
 # a study's own copies: test-study-template-copy.R)
 tr_study <- function() {
-  list(settings = list(rounding = "sas", output_path = "output/tfl"))
+  list(settings = list(output_path = "output/tfl"))
 }
 
 tr_report <- function(text) {
@@ -137,7 +137,8 @@ test_that("lab: a condition row a test and a direction, its id by PARAMCD and to
   expect_identical(sh$conditions$analysis_id, c(NA, NA, "NA_HIGH2"))
   expect_identical(sh$analysis_per, "PARAMCD|tox_dir")
   expect_identical(sh$levels$PARAM, "{param}")
-  expect_length(sh$ards, 4L)})
+  expect_length(sh$ards, 4L)
+})
 
 test_that("a conditions row may name its own analysis_id", {
   rows <- list(list(tox_dir = "High", analysis_id = "ALT_HIGH"), list(tox_dir = "Low"))
@@ -171,6 +172,20 @@ test_that("a required argument with no value stops, naming it", {
   rep <- tr_reports()$demog
   rep$template$analysis$colour <- "red"
   expect_error(tfl_template_resolve(rep, study = tr_study()), "no argument colour")
+})
+
+test_that("a report has `template` or `analysis: analyses:`, not both: its own analyses stop (#1052)", {
+  rep <- tr_reports()$demog
+  # (what the header-N advice once had a template report add)
+  rep$analysis <- list(analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_sub",
+                                            variables = "TRT01A")))
+  e <- expect_error(tfl_template_resolve(rep, study = tr_study()), "not both")
+  expect_match(conditionMessage(e), "T-14-1-1", fixed = TRUE)
+  expect_match(conditionMessage(e), "(BIGN) would not be read", fixed = TRUE)
+  expect_match(conditionMessage(e), "`template: args:`", fixed = TRUE)
+  # (no analyses, an empty `analysis:`: the template's, as before)
+  rep$analysis <- list(analyses = list())
+  expect_identical(tfl_template_resolve(rep, study = tr_study())$id, "T-14-1-1")
 })
 
 test_that("the fill: braces, splicing, NULL drops a key", {
@@ -250,7 +265,12 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
     expect_identical(b[[k]], a[[k]], info = k)
   }
   expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
-  expect_identical(attr(b, "args")[names(attr(a, "args"))], attr(a, "args"))
+  # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
+  # header's N on that row, the percentages' empty for the same row)
+  same <- setdiff(names(attr(a, "args")), "denominator")
+  expect_identical(attr(b, "args")[same], attr(a, "args")[same])
+  expect_identical(attr(b, "args")$col_header_n_data, attr(a, "args")$denominator)
+  expect_null(attr(b, "args")$denominator)
   # the analysis set: a param, its default the series' population_safety
   expect_identical(attr(b, "args")$population, "SAF")
   expect_identical(attr(b, "origins")[["population"]], "series")
@@ -287,11 +307,12 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
   expect_identical(fns(n), c("table_plan", "plan_nest", "plan_cells", "plan_paginate_rows"))
-  # col_header: the lines
-  ln <- list(list(row_label = "", .values = "{col}"), list(row_label = "Item", .values = "(N={n})"))
+  # col_header: the header's cells (canon 11-28)
+  ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
+             list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
   sm$template$content <- list(col_header = ln)
   h <- tfl_template_resolve(sm, study = tr_study())
-  expect_identical(item(h, "plan_col_header"), list(lines = ln))
+  expect_identical(item(h, "plan_col_header"), list(header = ln))
   expect_identical(fns(h), c("table_plan", "plan_cells", "plan_col_header", "plan_paginate_rows"))
 })
 
@@ -327,4 +348,41 @@ test_that("tflspec_summary: labels and value_labels are one plan_labels, every h
   # a value_labels entry is a map of codes
   sm$template$content <- list(value_labels = list(SEX = "Female"))
   expect_error(tfl_template_resolve(sm, study = tr_study()), "value_labels: SEX is a map")
+})
+
+test_that("a figure's data map: a key filled with no value (nothing, `!unset`) is no key (A2-2, finding 9)", {
+  root <- local_test_series()
+  # a test-only figure template whose data is a map: `population` from an
+  # argument with no default, `note` written `!unset`
+  writeLines(c(
+    "template: fig_map", "label: A figure of its steps", "kind: figure",
+    "params:",
+    "  population:", "    type: string", "    input: pick", "    choices: populations",
+    "    step: data", "    tier: usual", "    description: The analysis set.",
+    "  param:", "    type: string", "    input: text", "    default: OS",
+    "    step: data", "    tier: usual", "    description: The parameter.",
+    "data:", "  source: code", "  population: \"{population}\"", "  note: !unset",
+    "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: \"{param}\"}"),
+    file.path(root, "tflspec_test", "templates", "fig_map.yml"))
+  rep <- tr_report(c("id: F-1", "kind: figure", "label: Steps",
+                     "template:", "  name: tflspec_test/fig_map"))
+  o <- tfl_template_resolve(rep, study = tr_study())
+  # no set, no `note`; the other keys kept
+  expect_false("population" %in% names(o$data))
+  expect_false("note" %in% names(o$data))
+  expect_identical(o$data$source, "code")
+  expect_identical(vapply(o$data$steps, `[[`, "", "step"), c("read", "param"))
+  expect_identical(o$data$steps[[2L]]$value, "OS")
+  expect_true(is.na(.report_set(o)))
+  # the argument given `!unset`: no set either
+  rep$template$data <- list(population = tfl_unset())
+  o <- tfl_template_resolve(rep, study = tr_study())
+  expect_false("population" %in% names(o$data))
+  expect_false("note" %in% names(o$data))
+  # a value: the key, and `note` still none
+  rep$template$data <- list(population = "SAF")
+  o <- tfl_template_resolve(rep, study = tr_study())
+  expect_identical(o$data$population, "SAF")
+  expect_false("note" %in% names(o$data))
+  expect_identical(.report_set(o), "SAF")
 })

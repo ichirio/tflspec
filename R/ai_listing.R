@@ -20,22 +20,19 @@
   }
   # (every file it names, a map's steps' too)
   for (e in unique(as.character(unlist(o[["extends"]])))) {
-    ok <- e %in% c("defaults", "none") ||
-      (startsWith(e, "patterns/") && (is.null(context$patterns) ||
-                                        substring(e, 10L) %in% context$patterns))
-    if (!ok) add("extends", sprintf("%s is not defaults or a pattern of the study", sQuote(e, FALSE)))
+    # (a pattern is an old form: R/spec_old_forms.R)
+    if (!e %in% c("defaults", "none")) add("extends", sprintf("%s is not defaults or none", sQuote(e, FALSE)))
   }
   pops <- context$populations
   chk_pop <- function(where, x) {
-    if (length(pops) && !is.null(x) && !x %in% pops) {
-      add(where, sprintf("%s is not an analysis set of spec/data.yml (%s)", sQuote(x, FALSE),
-                         paste(pops, collapse = ", ")))
-    }
+    m <- .pop_unknown_text(x, pops)
+    if (!is.null(m)) add(where, m)
   }
-  if (!is.na(.out_population(o))) chk_pop("common population", .out_population(o))
+  # (the report's set as its data says it, A2-T: .report_set())
+  if (!is.na(.report_set(o))) chk_pop("population", .report_set(o))
   if (is.na(o[["label"]])) add("label", "the report has no label (its title)", "warning")
   if (length(o[["ard"]]$analyses %||% list())) {
-    add("ard analyses", "a listing has no analyses: its records are its `data`")
+    add("analysis analyses", "a listing has no analyses: its records are its `data`")
   }
   known_ds <- if (!is.null(vars)) unique(vars$dataset)
   bds <- if (!is.null(vars)) unique(vars$dataset[vars$variable %in% "PARAMCD"]) else character()
@@ -59,10 +56,8 @@
   ad <- o[["ard"]]$analysis_data %||% list()
   ad_ids <- vapply(ad, function(a) .ai_scalar_text(a[["id"]]) %||% NA_character_, "")
   if (!is.null(data_id)) {
-    if (nzchar(ds) || has_pop) {
-      add("data", paste("reads its `data` (an analysis data) or a `dataset` and `population`; not both",
-                        "(the analysis data has them)"))
-    }
+    both <- .data_both(data_id, d[["dataset"]], pop)
+    if (length(both)) add("data", .data_both_text(both))
     if (!data_id %in% ad_ids) {
       add("data data", sprintf("%s is not an analysis_data id of this report%s", sQuote(data_id, FALSE),
                                if (length(ad_ids)) sprintf(" (%s)", paste(ad_ids, collapse = ", ")) else ""))
@@ -77,7 +72,7 @@
         seen <- c(seen, id)
         a <- ad[[match(id, ad_ids)]]
         coded <- coded || !is.null(a[["code"]])
-        chk_pop(sprintf("ard.analysis_data %s population", id), .ai_scalar_text(a[["population"]]))
+        chk_pop(sprintf("analysis.analysis_data %s population", id), .ai_scalar_text(a[["population"]]))
         has_pop <- has_pop || !is.null(a[["population"]]) || !is.null(a[["subjects_in"]])
         kept <- kept || says_par(a[["where"]]) || says_par(a[["code"]])
         have <- c(have, .ai_derived_names(a[["derive"]]), unlist(a[["add"]]))
@@ -91,7 +86,7 @@
     add("data dataset", "is missing: the dataset the listing's records are read from")
   }
   if (!is.null(known_ds) && nzchar(ds) && !ds %in% known_ds) {
-    add(if (is.null(data_id)) "data dataset" else "ard.analysis_data from",
+    add(if (is.null(data_id)) "data dataset" else "analysis.analysis_data from",
         sprintf("%s is not among the datasets given (%s)", ds, paste(known_ds, collapse = ", ")))
     ds <- ""
   }

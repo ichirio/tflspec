@@ -125,7 +125,7 @@ frequency order (\code{\link[rtfreporter:plan_sort]{rtfreporter::plan_sort()}}'s
 \item{\code{sep}}{What joins several column keys into one column's name
 (\code{Placebo____n} by default; \verb{_} gives \code{Placebo_n}), the name the
 \code{columns} sheet refers to (\code{\link[rtfreporter:plan_columns]{rtfreporter::plan_columns()}}'s \code{sep}).}
-\item{\code{header_n}}{Which population a \code{col_header} text's \code{{n}} is,
+\item{\code{col_header_values}}{Which population a \code{col_header} text's \code{{n}} is,
 on pages split by a group value: \code{page} (each page's own --- the
 subjects with that lab test) or \code{table} (the analysis set, the
 ARD rows without the page key).  Several at once name their
@@ -355,7 +355,7 @@ whose column key \code{KEY} has that value (\code{variable = n}).}
 \item{\code{span}}{Blank: one cell over all of \code{cols}.  \code{each}: one cell
 per column.  A column key (\code{TRTA}): one cell per value of that
 key, over its columns --- an arm's spanner, however many arms.}
-\item{\code{text}}{The label.  A line break is Alt+Enter or \verb{\\\\n}.  The
+\item{\code{text}}{The label.  A line break is Alt+Enter or \verb{\\n}.  The
 tokens of \code{\link[rtfreporter:plan_col_header]{rtfreporter::plan_col_header()}} work: \code{{col}} (the column's own
 value), \code{{col1}}, \code{{col2}} (its keys, outermost first), \code{{n}} (the
 population of what the cell stands for: its column, or over an

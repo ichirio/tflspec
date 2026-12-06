@@ -206,14 +206,15 @@
 .ard_spec_schema <- function() {
   list(
     tables    = c("output_id", "cols", "rows", "label", "stats", "value",
-                  "sep", "sort", "sort_stat", "na", "header_n", "total",
+                  "sep", "sort", "sort_stat", "na", "col_header_values", "total",
                   "total_position", "overall_label", "stat_groups", "stack",
                   "stack_sep", "stack_nest", "compare", "compare_by", "compare_position",
                   "show_keys", "keep_where", "keep_any", "keep_parents", "content_more"),
     variables = c("output_id", "variable", "label", "order", "levels",
                   "empty_levels", "under"),
-    # the study's code list: a value's text and place
-    codelists = c("output_id", "variable", "value", "label", "order", "under"),
+    # the study's code list: a value's text and place (`list`: the study's
+    # list a report's refers to, R/codelist_ref.R)
+    codelists = c("output_id", "variable", "value", "label", "order", "under", "list"),
     cells     = c("output_id", "variable", "context", "row", "when",
                   "template", "digits", "signif"),
     # the statistics' decimals: every analysis variable's (variable blank),
@@ -318,7 +319,11 @@
   extra <- setdiff(names(d), c(allowed, "note"))
   if (length(extra)) {
     home <- vapply(extra, function(cn) {
-      why <- .ard_spec_retired[[sheet]][cn]
+      # (an old form of the sheets: R/spec_old_forms.R)
+      why <- if (identical(sheet, "tables") && identical(cn, "header_n")) {
+        sub("^the tables sheet's column `header_n` is no longer read: ", "",
+            .old_form_text("header_n_column"))
+      } else .ard_spec_retired[[sheet]][cn]
       if (!is.null(why) && !is.na(why)) return(paste0(" (", why, ")"))
       if (cn %in% names(.ard_spec_study_keys)) {
         return(" (one per study: a key of the `study` sheet)")
@@ -479,8 +484,9 @@
   out$value[k] <- tolower(out$value[k])
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   out <- out[!is.na(out$key) & nzchar(out$key), , drop = FALSE]
-  # the keys of an ARD spec sharing the workbook are the ARD spec's
-  out <- out[!out$key %in% .spec_kind_keys$ard, , drop = FALSE]
+  # the keys of an ARD spec sharing the workbook are the ARD spec's (and its
+  # retired `output`, which the ARD spec stops on)
+  out <- out[!out$key %in% c(.spec_kind_keys$ard, "output"), , drop = FALSE]
   bad <- setdiff(out$key, names(.ard_spec_study_keys))
   if (length(bad)) {
     .ard_stop(sprintf("The `study` sheet has %s %s; it reads: %s.",
@@ -615,7 +621,7 @@
 #'   \item{`sep`}{What joins several column keys into one column's name
 #'     (`Placebo____n` by default; `_` gives `Placebo_n`), the name the
 #'     `columns` sheet refers to ([rtfreporter::plan_columns()]'s `sep`).}
-#'   \item{`header_n`}{Which population a `col_header` text's `{n}` is,
+#'   \item{`col_header_values`}{Which population a `col_header` text's `{n}` is,
 #'     on pages split by a group value: `page` (each page's own --- the
 #'     subjects with that lab test) or `table` (the analysis set, the
 #'     ARD rows without the page key).  Several at once name their
@@ -834,7 +840,7 @@
 #'   \item{`span`}{Blank: one cell over all of `cols`.  `each`: one cell
 #'     per column.  A column key (`TRTA`): one cell per value of that
 #'     key, over its columns --- an arm's spanner, however many arms.}
-#'   \item{`text`}{The label.  A line break is Alt+Enter or `\\n`.  The
+#'   \item{`text`}{The label.  A line break is Alt+Enter or `\n`.  The
 #'     tokens of [rtfreporter::plan_col_header()] work: `{col}` (the column's own
 #'     value), `{col1}`, `{col2}` (its keys, outermost first), `{n}` (the
 #'     population of what the cell stands for: its column, or over an
@@ -1323,8 +1329,8 @@ print.tfl_table_spec <- function(x, ...) {
 # keeps widen_ard()'s own default.
 .ard_spec_table_args <- function(sp) {
   out <- list()
-  r <- .ard_spec_study_value(sp, "rounding")
-  if (!is.na(r)) out$rounding <- r
+  # (the study's rounding, its force: an in-process build applies it here)
+  out$rounding <- .study_rounding(sp)
   t <- sp$tables
   if (!nrow(t)) return(out)
   t <- t[1L, , drop = FALSE]
@@ -1345,8 +1351,8 @@ print.tfl_table_spec <- function(x, ...) {
     out$sort <- switch(toupper(t$sort), "TRUE" = TRUE, "FALSE" = FALSE,
                        .ard_spec_split(t$sort))
   }
-  if ("header_n" %in% names(t) && !is.na(t$header_n)) {
-    out$header_n <- .ard_spec_header_n(t$header_n)
+  if ("col_header_values" %in% names(t) && !is.na(t$col_header_values)) {
+    out$col_header_values <- .ard_spec_col_header_values(t$col_header_values)
   }
   # a record's statistics in groups (plan_stat_groups())
   if ("stat_groups" %in% names(t) && !is.na(t$stat_groups) && nzchar(trimws(t$stat_groups))) {
@@ -1385,13 +1391,14 @@ print.tfl_table_spec <- function(x, ...) {
   stats::setNames(st, nm)
 }
 
-# `header_n`: which population a header's {n} is -- `page` or `table` --
-# or several tokens at once, `n = page | N = table`.
-.ard_spec_header_n <- function(x) {
+# `col_header_values`: which population a header's {n} is -- `page` or
+# `table` -- or several tokens at once, `n = page | N = table`: as it is,
+# plan_col_header(values = ) (canon 11-28 CG-3)
+.ard_spec_col_header_values <- function(x) {
   items <- .ard_spec_split(x)
   ok <- c("page", "table")
   bad <- function(v) .ard_stop(sprintf(paste0(
-    "`tables$header_n`: %s is not a population.  Write `page` (each ",
+    "`tables$col_header_values`: %s is not a population.  Write `page` (each ",
     "page's own, e.g. the\n  subjects with that lab test), `table` (the ",
     "population), or several:\n  `n = page | N = table`."), sQuote(v)))
   named <- grepl("=", items, fixed = TRUE)
@@ -1727,7 +1734,8 @@ print.tfl_table_spec <- function(x, ...) {
       .ard_stop(sprintf(paste0(
         "`tables$compare` names %s, and no `cells` row has `variable` = %s:
 ",
-        "  write its template there (`{p.value:.3f}`)."), sQuote(v), v))
+        "  write its templates there (a p-value: `<0.001` when `p.value < 0.001`, else `{p.value:.3f}`)."),
+        sQuote(v), v))
     }
     ctx <- s$context[idx]
     if (all(is.na(ctx))) return(chain(idx))
@@ -2100,10 +2108,12 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 # The names follow rtfreporter's rule: upper case, a letter then letters,
 # digits or _, never one of rtfreporter's own tokens.
 .ard_spec_own_rx <- "^[A-Z][A-Z0-9_]*$"
-.ard_spec_rtf_tokens <- c("PAGE", "TOTAL_PAGES", "BOOK_PAGE", "AUTO_PAGE",
-                          "AUTO_TOTAL_PAGES", "SECTION_PAGES", "PROGRAM",
-                          "PROGRAM_FULL", "PROGRAM_NAME", "PROGRAM_DIR",
-                          "DATETIME", "PAGE_HEADING")
+# (rtfreporter's own tokens, as the installed rtfreporter lists them: rtf_text_tokens(),
+# its own ones, not a session's `own` ones; no list of ours)
+.rtf_own_tokens <- function() {
+  d <- rtfreporter::rtf_text_tokens()
+  gsub("[{}]", "", d$token[d$kind != "own"])
+}
 
 .ard_spec_check_tokens <- function(d) {
   .pb_stop_first(.ard_spec_token_problems(d))
@@ -2120,7 +2130,7 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
     "`tokens$name` is upper case -- a letter, then letters, digits or _ ",
     "(STUDY, DATA_CUTOFF): not %s."), sQuote(nm[bad])), bad,
     rep("name", length(bad))))
-  own <- which(nm %in% .ard_spec_rtf_tokens)
+  own <- which(nm %in% .rtf_own_tokens())
   rbind(out, .pb(sprintf(paste0(
     "`tokens`: {%s} is rtfreporter's own token; give yours ",
     "another name."), nm[own]), own, rep("name", length(own))))
@@ -2128,11 +2138,11 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 
 # The report's own tokens, there for any report: its ID, its label as
 # printed ("Table 14.1.1"), and what a TOC says of it (title, analysis set,
-# section) and the study's ID -- the last four written by whoever keeps
-# the report list (tflplanner) in the tokens sheet, "" when not.  A row of
-# the sheet with the same name wins.
+# section) -- the last three written by whoever keeps the report list
+# (tflplanner) in the tokens sheet, "" when not.  A row of the sheet with
+# the same name wins.  (STUDY_ID is the study's: .study_field_tokens().)
 .ard_spec_output_tokens <- c("OUTPUT_ID", "OUTPUT_LABEL", "OUTPUT_TITLE",
-                             "OUTPUT_POPULATION", "OUTPUT_SECTION", "STUDY_ID")
+                             "OUTPUT_POPULATION", "OUTPUT_SECTION")
 # the kinds' words in OUTPUT_LABEL; the tokens sheet's rows of these names
 # (a study's or the company's: Table -> a Japanese word) say others
 .ard_spec_kind_words <- c(table = "Table", listing = "Listing", figure = "Figure")
@@ -2375,14 +2385,16 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #' @param output_id The report, when `spec` is a path or still defines
 #'   several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
-#'   pages for a table or listing, figures for a `type = figure` report.
+#'   pages for a table or listing, figures for a `type = figure` report.  A
+#'   YAML report that places several objects (`page: layout:`): its objects
+#'   by name ([tfl_content_run()]), each the layout places checked before
+#'   anything is rendered (class `tfl_page_layout`).
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its program (the TOC's `program`, else `settings: program`, in
-#'   `settings: program_dir`), and where the report's titles and footnotes
-#'   print: `settings: titles_at` `header` (the running header, after the
-#'   study's lines) or `titles` (above the table), `footnotes_at` `footer`
-#'   (the running footer, before the study's lines) or `footnotes` (below
-#'   the table); not set, above and below the table.
+#'   `settings: program_dir`).  A report's titles and footnotes print where
+#'   they are written: `page: titles` above the table, `page: footnotes`
+#'   below it, `page: header` / `page: footer` in the running header and
+#'   footer (canon 11-12: no setting moves them).
 #'
 #' @return An [rtfreporter::rtf_document()].
 #'
@@ -2405,13 +2417,15 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
   }
   # the rtfreporter calls the definition stands for (R/spec_code.R): run
   # here, written out by tfl_report_code() -- one list, so the two agree
-  # (a report of several objects: each object its own name, tfl_output_contents())
+  # (a report that places several objects, `page: layout:`: its content the
+  # objects by name, tfl_content_run(); each placed one checked before
+  # anything is rendered, R/page_objects.R)
   cname <- "content"
-  if (inherits(spec, "tfl_output") && !is.null(spec$contents)) {
-    if (!is.list(content) || inherits(content, c("table_plan", "rtftable")) || is.null(names(content))) {
-      .ard_stop(sprintf("tfl_report(): %s has several objects: its `content` is their list by name (tfl_output_contents()).",
-                        spec$id))
-    }
+  if (inherits(spec, "tfl_output") && !isTRUE(attr(spec, "resolved")) && !is.null(study)) {
+    spec <- tfl_resolve_output(spec, study)
+  }
+  if (inherits(spec, "tfl_output") && .has_layout(spec)) {
+    content <- .layout_objects_check(spec, content)
     cname <- stats::setNames(paste0(".object_", names(content)), names(content))
   }
   steps <- if (inherits(spec, "tfl_output")) {
@@ -2434,8 +2448,8 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
 #'
 #' `file.path(study$output_path, report$file)`, with `{output_id}` filled:
 #' the path [rtfreporter::generate_rtfreport()] writes to.  For a report of
-#' the YAML spec ([tfl_output()]): its own `file` (its `settings: file`,
-#' else its TOC entry's), else `study.yml`'s `settings: file`
+#' the YAML spec ([tfl_output()]): its own `file` (its TOC entry's), else
+#' `study.yml`'s `settings: file`
 #' (`"{output_id}.rtf"` when none says it), in `settings: output_path` as
 #' it is written (a relative one from the working directory).
 #'
@@ -2445,7 +2459,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
 #' `{part_no}` (`1`); and `{shell_code}`, the id written at the top of the
 #' report's shell (its TOC entry's `shell_code`, which [tfl_ai_prepare()]
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
-#' `151_t_dem_01`, or `study.yml`'s `settings: shell_code`, a regular
+#' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
 #' expression).  A part's entry is its number's.  `[ ... ]` is left out
 #' when a field in it is empty: `[m{part_no}_]{shell_code}.rtf` is
 #' `m1_151_t_dem_01.rtf` for part a, `151_t_dem_01.rtf` for a report with
@@ -2586,7 +2600,7 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
     }
     parts <- lapply(ids, function(id) tfl_as_table_spec(x[[id]], id, compare))
     rnd <- unique(stats::na.omit(vapply(parts, function(s)
-      .ard_spec_study_value(s, "rounding"), "")))
+      .study_rounding(s) %||% NA_character_, "")))
     if (length(rnd) > 1L) {
       .ard_stop(paste0("The plans round differently (",
                        paste(rnd, collapse = " / "), "); a study has one ",
@@ -2998,7 +3012,7 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
   if (identical(H$source, "resolved") && isTRUE(H$literal_n)) {
     miss("plan_col_header(values = ): a literal N stays in code (use {n})")
   }
-  tables$header_n <- H$n_text %||% NA_character_
+  tables$col_header_values <- H$n_text %||% NA_character_
   # plan_stat_groups(): the statistics in groups
   sg <- ly$stat_groups$stat_groups
   tables$stat_groups <- if (length(sg)) paste(sprintf("%s = %s", names(sg),
@@ -3077,16 +3091,17 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
 }
 
 # A YAML report's RTF path (tfl_report_path(); the document's file too):
-# the report's own file (its settings: file, else its TOC entry's -- where
-# the converter puts a report row's file), else the study's settings: file,
-# else "{output_id}.rtf"; in the study's output_path (as it is: a relative
-# one from the working directory), or bare when it has none
+# the report's own file (its TOC entry's -- where the converter puts a
+# report row's file; a report file has no `settings:`, canon 11-12 :380),
+# else the study's settings: file, else "{output_id}.rtf"; in the study's
+# output_path (as it is: a relative one from the working directory), or
+# bare when it has none
 .output_rtf_path <- function(output, study) {
   id <- output$id
   set <- study$study$settings
   # (a part's entry is its number's: its shell_code)
   entry <- .file_toc_entry(study, id)
-  file <- .file_name_fill(output$settings$file %||% .page_toc_entry(study, id)[["file"]] %||%
+  file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
   out <- set$output_path %||% NA_character_
   if (is.na(out)) file else file.path(out, file)
