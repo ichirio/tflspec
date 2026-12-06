@@ -1,0 +1,60 @@
+# The representative tests a pull request into next or spec-v3 runs (quick-check.yaml,
+# the user 2026-12-06): one or two files per feature.  The full suite runs nightly on next.
+# A file named here that is gone fails the job; a new feature adds its line here.
+file,feature
+test-spec-yaml.R,YAML spec reading
+test-spec-report.R,report spec
+test-spec-parts.R,spec parts
+test-spec-study.R,study spec
+test-spec-setup.R,setup values
+test-spec-xlsx-import.R,workbook import
+test-spec-sheets.R,spec sheets
+test-content-objects.R,content objects
+test-table-objects.R,table objects
+test-table-roundtrip.R,table spec round trip through rtfreporter
+test-listing-spec.R,listing spec
+test-fig-call.R,figure calls
+test-fig-program.R,figure programs
+test-fig-compose.R,figure composition
+test-quick.R,quick figure API
+test-ard-spec.R,ARD spec
+test-ard-functions.R,ARD functions
+test-check-spec.R,check_spec
+test-check-spec-static.R,static spec checks
+test-codelist-ref.R,codelist references
+test-define.R,define.xml reading
+test-ars-read.R,ARS reading
+test-ars-xlsx.R,ARS workbook writing
+test-template-resolve.R,template resolution
+test-template-spec.R,template spec
+test-template-company.R,company templates
+test-template-e2e.R,templates run through rtfreporter
+test-tpl-catalog.R,template catalog
+test-tpl-ae-max-grade.R,AE template
+test-tpl-lab-abnormal.R,lab template
+test-tpl-pk.R,PK template
+test-tpl-km-risk.R,KM template
+test-tpl-help.R,template help
+test-header-n-sources.R,header N
+test-bign-split.R,BIGN split
+test-data-read.R,data reading
+test-runner-code.R,runner code
+test-run-index.R,run index
+test-e2e-programs.R,generated programs run
+test-program-writer.R,program writer
+test-toc.R,table of contents
+test-page-layers.R,page layers
+test-page-patterns.R,page patterns
+test-review.R,review
+test-series.R,series
+test-sankey.R,sankey
+test-ai-check.R,AI check
+test-ai-kit.R,AI kit
+test-ai-parse.R,AI parse
+test-contract.R,schema contract with rtfreporter
+test-fingerprint.R,fingerprint
+test-format-sets.R,format sets
+test-fill-widths.R,fill widths
+test-study-layout.R,study layout
+test-neutral-expr.R,neutral expressions
+test-utf8-locale.R,UTF-8 files
