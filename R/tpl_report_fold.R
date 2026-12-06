@@ -537,6 +537,8 @@
 # `first:` / `last:` blocks the configuration, the bands' numbered lines
 # the body between them (.page_resolve())
 .report_fold_page <- function(page) {
+  # (`page: !unset`, the whole page taken away: no page of its own left)
+  if (inherits(page, "tfl_unset")) return(list())
   pg <- .drop_unset(.page_unset_lines_drop(.page_style_norm(page %||% list())))
   if (!is.list(pg) || !length(pg)) return(list())
   sp <- .report_fold_page_split(pg)
