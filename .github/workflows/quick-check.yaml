@@ -9,7 +9,7 @@
 # runs on pull requests into main (next going into main).
 on:
   pull_request:
-    branches: [next]
+    branches: [next, spec-v3]
     types: [opened, synchronize, reopened, labeled]
 
 name: quick-check

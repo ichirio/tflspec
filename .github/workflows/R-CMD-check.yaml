@@ -13,9 +13,11 @@ on:
   # goes into main; a release from a frozen next is run by hand first)
   push:
     branches: [main, master]
-  # (a pull request into next runs quick-check.yaml instead)
+  # (only a pull request into main: one into next or spec-v3 runs
+  # quick-check.yaml, and a stacked one is checked when it is retargeted;
+  # the user, 2026-12-06)
   pull_request:
-    branches-ignore: [next]
+    branches: [main]
   workflow_dispatch:
 
 
@@ -24,10 +26,10 @@ name: R-CMD-check
 permissions:
   contents: read
 
-# On next, a newer push cancels the run still going (nobody waits for it);
-# main and pull requests keep every run (each run is its own group).
+# On next, and on a pull request, a newer push cancels the run still going
+# (nobody waits for it); main keeps every run (each run is its own group).
 concurrency:
-  group: ${{ github.ref == 'refs/heads/next' && format('{0}-next', github.workflow) || github.run_id }}
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || github.ref == 'refs/heads/next' && format('{0}-next', github.workflow) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
