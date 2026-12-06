@@ -136,7 +136,7 @@ test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colo
       tfl_item("theme_bw", list(base_size = 9)),
       tfl_item("theme", list(legend.position = "bottom",
                              panel.grid.minor = tfl_call("element_blank", list()))),
-      tfl_item("tfl_image", list())))
+      tfl_item("rtfplot", list())))
   for (it in o$content) {
     p <- tfl_schema_check(it)
     expect_identical(nrow(p), 0L, info = paste(it$fn, paste(p$message, collapse = "; ")))

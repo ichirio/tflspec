@@ -1182,7 +1182,8 @@
 #' @param shared The study's values shared by its reports (above).
 #' @param standards The company's inputs: a list with any of
 #'   `code_templates` (`name`, `code`: `table_data`, `table_process`,
-#'   `figure_plot`), `ard_statistics`, `ard_methods` and `settings` (`key`,
+#'   `figure_plot`), `ard_statistics`, `ard_methods` (each a data frame or
+#'   the path of its part file, [tfl_read_ard_methods()]) and `settings` (`key`,
 #'   `value`: `listing_type`).  One left out is tflspec's own
 #'   ([tfl_builtin_standards()], [tfl_ard_statistics()],
 #'   [tfl_ard_methods()], `"multiline"`).
@@ -1282,7 +1283,8 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
-#'   [tfl_ard_statistics()], [tfl_ard_methods()]); one left out is
+#'   [tfl_ard_statistics()], [tfl_ard_methods()]: a data frame, or the path
+#'   of its part file, [tfl_read_ard_methods()]); one left out is
 #'   tflspec's own.
 #' @param dir The study folder: the fingerprint recorded with the ARD reads
 #'   the study's own analysis functions from it.

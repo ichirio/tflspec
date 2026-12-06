@@ -1,5 +1,5 @@
 ---
-title: "Drafting tables' code spec with an AI chat"
+title: "Drafting tables' report SPEC with an AI chat"
 ---
 
 <!-- The text is inst/ai/tflspec-ai-table-guide.md, installed with the

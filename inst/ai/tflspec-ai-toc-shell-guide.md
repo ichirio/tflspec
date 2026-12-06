@@ -557,7 +557,7 @@ flag in `where` and ask.
 A figure's file holds its data steps and its plot as function calls (the
 manual §10.1): `template` (the one it started from), `data: {source:
 code, steps: [...]}`, and `content:` -- the function that makes the plot
-first, then its layers, then its settings, `tfl_image` last.  Start from
+first, then its layers, then its settings, `rtfplot` last.  Start from
 the template (`tfl_fig_templates()`) that matches the shell; the usual
 shells:
 
@@ -876,7 +876,7 @@ template's `join` step is gone: ADVS has `TRT01A` itself.
 `position_dodge(width = 0.3)`), `scale_colour_tfl` (the treatment
 palette), `labs: {x: Visit, 'y': Mean (SE) Systolic Blood Pressure
 (mmHg)}`, `theme_tfl`, `theme: {legend.position: bottom}`, and
-`tfl_image: {dpi: 300}`.
+`rtfplot: {render_dpi: 300}`.
 
 ### `spec/_assumptions.yml` of `06`
 
