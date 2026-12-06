@@ -215,10 +215,11 @@
 # A series template's report folded: each item's `from` -- a verb the
 # report writes is its own; else the chain's nearest card of that verb,
 # "defaults" for its kind's standard_<kind>, "style:<name>" for another
-# definition (.series_style_below()) -- and, with `provenance`, each
-# argument's (`arg_from`) and the item below, as a registry template's
-# report has them (.content_provenance()).  A chain that cannot be read
-# without the report's arguments says none.
+# style definition, "template:<name>" for a definition of the template that
+# is no style (.series_style_below(), which reads the chain before its
+# params are filled) -- and, with `provenance`, each argument's
+# (`arg_from`) and the item below, as a registry template's report has
+# them (.content_provenance()).  A chain that cannot be read says none.
 .series_provenance <- function(items, output, study, name, provenance = FALSE) {
   if (inherits(items, "tfl_r") || !length(items)) return(items)
   sb <- tryCatch(.series_style_below(study, name, output$kind %||% "table", output$id),
@@ -333,10 +334,12 @@
 }
 
 # The chain of a series definition (`<series>/<name>`) in the study's copy:
-# its cards as items (a card its kind's `standard_<kind>` sets is the
-# study's default, `from` "defaults"; another definition's "style:<name>",
-# as the program's notes say them), its page and where each page value
-# came from.  A definition the series has not got stops, naming it.
+# its cards as items, read before the params are filled (.chain_card_item())
+# -- a card its kind's `standard_<kind>` sets is the study's default, `from`
+# "defaults"; another style definition's "style:<name>"; a definition that
+# is no style (a layout) "template:<name>", as the program's notes say them
+# -- its page and where each page value came from.  A definition the
+# series has not got stops, naming it.
 .series_style_below <- function(study, name, kind = "table", id = NULL, tpl = NULL) {
   series <- sub("/.*$", "", name)
   sdir <- .report_fold_dir(study, series)
@@ -354,14 +357,35 @@
   sr <- .tr_series(name, attr(def, "file"), sdir, paste(c(id, name), collapse = ": "))
   d <- .series_resolve(def, sr, .tr_study_of(study), name)
   fc <- attr(def, "from")$content %||% character()
+  styles <- .chain_styles(def)
   cards <- d$content %||% list()
   content <- lapply(seq_along(cards), function(i) {
-    it <- .item_from_list(cards[[i]])
+    it <- .chain_card_item(cards[[i]])
     w <- if (i <= length(fc)) fc[[i]] else NA_character_
-    it$from <- if (is.na(w) || identical(w, paste0("standard_", kind))) "defaults" else paste0("style:", w)
+    it$from <- if (is.na(w) || identical(w, paste0("standard_", kind))) "defaults" else
+      if (w %in% styles) paste0("style:", w) else paste0("template:", w)
     it
   })
   list(content = content, page = d$page %||% list(), from_page = attr(def, "from")$page)
+}
+
+# A chain's card as an item before the params are filled
+# (.series_style_below()): a card whose whole value is a param's "{name}"
+# spot (`- plan_labels: "{labels}"`) has its arguments only once a report
+# fills it, so here it is its function's card with none, its `id:` and
+# `when:` kept; any other card is read as a report's card is
+# (.item_from_list()).  The rule for every chain: a style's, a layout's.
+.chain_card_item <- function(card) {
+  fn <- .tpl_card_fn(card)
+  v <- if (!is.na(fn)) card[[fn]]
+  if (!(is.character(v) && length(v) == 1L && !is.na(v) &&
+        grepl(paste0("^", .tr_ref_re, "$"), v, perl = TRUE))) {
+    return(.item_from_list(card))
+  }
+  it <- tfl_item(fn, list(), when = card[["when"]])
+  id <- .tpl_card_id(card[["id"]], .spec_read_file())
+  if (!is.na(id)) it$id <- id
+  it
 }
 
 # A report on a registry template (`template: {name: demog}`) folded (Q-A):
@@ -502,11 +526,12 @@
 }
 
 # A folded page as a resolved page (what tfl_resolve_output()'s page is):
-# its `!unset` markers taken out, its settings and the bands' `first:` /
-# `last:` blocks the configuration, the bands' numbered lines the body
-# between them (.page_resolve())
+# its `!unset` markers taken out -- a body line whose cells they all take
+# is no line (.page_unset_lines_drop()) --, its settings and the bands'
+# `first:` / `last:` blocks the configuration, the bands' numbered lines
+# the body between them (.page_resolve())
 .report_fold_page <- function(page) {
-  pg <- .drop_unset(.page_style_norm(page %||% list()))
+  pg <- .drop_unset(.page_unset_lines_drop(.page_style_norm(page %||% list())))
   if (!is.list(pg) || !length(pg)) return(list())
   sp <- .report_fold_page_split(pg)
   .page_resolve(sp$cfg, NULL, sp$own)
@@ -532,8 +557,9 @@
 # A report's configuration as the fold gives it, for its program's split
 # (the setup's objects, P3): `page`, the chain's settings and fixed lines
 # (no report over them); `bands`, for header and footer, the definition
-# that last changes its fixed lines (NA: none), the chain's order deciding;
-# `name`, the header's
+# that last changes its fixed lines or its look, `rtf_<band>`
+# (.band_object_re(); NA: none), the chain's order deciding; `name`, the
+# header's
 .report_fold_style <- function(output, study) {
   ts <- .tpl_spec_of(output)
   if (is.null(ts)) .report_no_template_stop(output, ".report_fold_style()")
@@ -551,18 +577,31 @@
   pg <- .drop_unset(.page_style_norm(page %||% list()))
   cfg <- if (is.list(pg) && length(pg)) .report_fold_page_split(pg)$cfg else list()
   bands <- vapply(c(header = "header", footer = "footer"), function(b) {
-    hit <- from[grepl(paste0("^", b, "[.](first|last)([.]|$)"), names(from))]
+    hit <- from[grepl(.band_object_re(b), names(from))]
     if (!length(hit)) return(NA_character_)
     hit[[which.max(match(hit, chain))]]
   }, "")
   list(name = bands[["header"]], set = list(page = cfg), bands = bands)
 }
 
-# The configurations the setup code writes a header and footer for (P3):
-# the definitions of the study's series (.report_fold_series()) whose
-# own page writes a header's or footer's fixed lines (`first:` / `last:`) --
-# header_standard for every report whose fixed lines `standard` writes last
-.setup_style_names <- function(study, series = NULL) {
+# The page keys (`from`'s names, P13: .page_from_over()) that make a band's
+# setup object what it is: the band's fixed lines (`<band>.first`,
+# `<band>.last` and their lines) and its look (`rtf_<band>` and its
+# arguments).  The one rule of both sides: the last definition of a report's
+# chain to set one of them is the object its program names
+# (.report_fold_style()); the setup writes that object from that
+# definition's chain (.setup_band_styles(), .study_setup_code()).
+.band_object_re <- function(band) {
+  sprintf("^(%s[.](first|last)|rtf_%s)([.]|$)", band, band)
+}
+
+# The styles the setup code writes each band's object for (P3), by band
+# (`header`, `footer`): the style definitions of the study's series
+# (.report_fold_series()) whose own page changes that band's fixed lines or
+# its look (.band_object_re()) -- header_standard for every report whose
+# header `standard` changes last.  A layout is none: a report whose band a
+# layout changes last writes its band itself (.page_split()).
+.setup_band_styles <- function(study, series = NULL) {
   if (is.null(series)) {
     series <- .report_fold_series(study, fn = "the study's setup (.setup_style_names())",
                                   name_with = paste0("the setup is written for one series: copy one, or write ",
@@ -571,16 +610,27 @@
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) file.path(.study_series_root(sdir), series, "templates") else
     file.path(tfl_series_dir(series), "templates")
-  files <- list.files(dir, "[.]yml$", full.names = TRUE)
-  keep <- vapply(files, function(f) {
+  out <- list(header = character(), footer = character())
+  for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
+    nm <- sub("[.]yml$", "", basename(f))
     y <- tryCatch(.tpl_def_read(f, .series_handlers()), error = function(e) NULL)
     pg <- if (is.list(y)) y[["page"]]
-    is.list(pg) && any(vapply(c("header", "footer"), function(b) {
-      v <- pg[[b]]
-      is.list(v) && any(names(v) %in% .page_blocks)
-    }, NA))
-  }, NA)
-  sort(sub("[.]yml$", "", basename(files[keep])))
+    if (!is.list(pg)) next
+    keys <- names(tryCatch(.page_from_over(character(), pg, nm), error = function(e) character()))
+    bands <- Filter(function(b) any(grepl(.band_object_re(b), keys)), names(out))
+    if (!length(bands)) next
+    # (a style only: its object is built from its chain, .style_def_page())
+    def <- tryCatch(.tpl_def(paste0(series, "/", nm), sdir), error = function(e) NULL)
+    if (is.null(def) || !identical(attr(def, "style"), nm)) next
+    for (b in bands) out[[b]] <- c(out[[b]], nm)
+  }
+  lapply(out, sort)
+}
+
+# The configurations the setup code writes a header or a footer for (P3):
+# the styles of .setup_band_styles(), either band
+.setup_style_names <- function(study, series = NULL) {
+  sort(unique(unlist(.setup_band_styles(study, series), use.names = FALSE)))
 }
 
 # What the study's setup code says for a report (the report as read, before
@@ -590,8 +640,9 @@
 # `cfg_flat`: the report's configuration (its chain's page, .report_fold_style())
 # as a resolved page; `band_obj`: the setup's objects holding the
 # configuration's header and footer, each named after the definition that
-# last changes that band's fixed lines (P3), when the setup writes one for
-# it (.setup_style_names()); `band_style_cfg`: their look.
+# last changes that band's fixed lines or its look (P3, .band_object_re()),
+# when the setup writes one for it (.setup_band_styles()); `band_style_cfg`:
+# their look.
 .page_split <- function(output, study) {
   if (isTRUE(attr(output, "resolved")) || is.null(study)) {
     .ard_stop(paste0("tfl_report_code(setup = TRUE): give the report as read ",
@@ -619,11 +670,11 @@
         !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
   tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
-  made <- .setup_style_names(study, series)
+  made <- .setup_band_styles(study, series)
   obj <- list()
   for (b in bands) {
     nm <- cfg$bands[[b]]
-    if (!is.na(nm) && nm %in% made) obj[[b]] <- .setup_band_object(b, nm)
+    if (!is.na(nm) && nm %in% made[[b]]) obj[[b]] <- .setup_band_object(b, nm)
   }
   list(page_study = page_study, tokens_study = tokens_study, cfg_flat = cfg_pg,
        band_obj = obj, band_style_cfg = lapply(bands, function(b) .band_style(cfg_pg, b)))

@@ -338,8 +338,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   # a figure's analyses read the report's data rows as their analysis data;
   # the kind: the report's, else its template's one kind (R/tpl_chain.R,
-  # inst/spec/kinds.yml), else a table
-  kind <- report$kind %||% .tpl_kind_of(def)
+  # inst/spec/kinds.yml), else a table -- the chain's definition (`def` is
+  # the params' loop's by now)
+  kind <- report$kind %||% .tpl_kind_of(chain_def)
 
   # (labels and value_labels are one plan_labels: a later plan_labels
   # replaces an entry of the same name whole, a heading would be lost;
