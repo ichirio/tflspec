@@ -23,6 +23,20 @@ ep_reports <- list(
                "  by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
                 "  by: TRT01A"),
+  # (the samples of series functions, tflspec_v1/R: their reports as
+  # test-sample-fns.R and inst/examples/dm-three-forms write them)
+  sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",
+                   "  by: [TRT01A]"),
+  sample_dm_rows = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_rows",
+                     "  by: [TRT01A]"),
+  sample_km_fn = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_fn",
+                   "  by: [TRT01A]", "  population: ITT"),
+  sample_km_hybrid = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_hybrid",
+                       "  by: [TRT01A]", "  population: ITT"),
+  sample_shift_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_shift_fn",
+                      "  by: [TRT01A]", "  conditions:",
+                      "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
+                      "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
@@ -52,7 +66,16 @@ ep_allow <- c(
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
-ep_issues <- character()
+ep_issues <- c(
+  # (the series sample templates: a param that does nothing, or whose type
+  # rejects its own value)
+  sample_dm_fn.value_labels = "#1130",
+  sample_dm_rows.total = "#1130",
+  sample_km_fn.conf_type = "#1130",
+  sample_km_hybrid.conf_type = "#1130",
+  sample_shift_fn.from = "#1130",
+  sample_shift_fn.by = "#1130"
+)
 
 # the issue a walk's row is held by, or NA
 ep_issue_of <- function(r) {
