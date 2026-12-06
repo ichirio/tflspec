@@ -118,9 +118,9 @@ A Mean (SD) cell whose SD is not shown for a small n (the SAP: n < 3) has
 the guard before the template: `Mean (SD): [!r 'N < 3 ~ "{mean:.1f} (-)"',
 "{mean:.1f} ({sd:.2f})"]`.  A template's default drops the SD only at
 n = 1.
-What the study's copy of its series already gives (`spec/series/<series>/
-templates/standard_table.yml` and the templates it extends: the cell rules,
-the digits; `study_facts.md` states them) is not written again; a
+What the study's copy of its series already gives -- the cell rules, the
+digits, in `spec/series/<series>/templates/standard_table.yml` and the
+templates it extends; `study_facts.md` states them -- is not written again; a
 cell form or an N the shell shows otherwise is (above).
 Nor what a template does by default: a template argument is written only
 when its value differs (no list of every visit, no `plan_levels` of a
