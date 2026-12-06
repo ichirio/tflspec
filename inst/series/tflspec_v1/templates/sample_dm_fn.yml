@@ -229,7 +229,8 @@ analysis:
     by: ["{by}"]
     defs: "{dm_rows}"
     denominator: "{denominator_row}"
-    overall: "{total}"
+    # (`overall` is a key tflspec reads itself: given to the function under args:, #1103)
+    args: !r overall = {total}
     missing: "{missing_row}"
     missing_text: "{missing_label}"
     formats: "{formats}"
