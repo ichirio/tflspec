@@ -46,3 +46,5 @@ analysis:
     missing: "{missing_row}"
     missing_text: "{missing_label}"
     formats: "{formats}"
+    # (`total` as tflspec_summary's overall: given to the function under args:, #1103)
+    args: !r overall = {total}

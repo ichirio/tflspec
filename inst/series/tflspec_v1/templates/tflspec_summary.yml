@@ -51,6 +51,13 @@ params:
     step: analysis
     tier: usual
     description: A Total column from the overall rows.
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: usual
+    description: The heading of the Total column.
   missing_row:
     type: logical
     input: pick
@@ -262,6 +269,10 @@ content:
       continuous: "{cells}"
       categorical: "{count_cell}"
     id: count_cells
+  # (the Total column: the overall rows, as the built-in demographics wrote it)
+  - plan_total: {label: "{total_label}", position: last}
+    id: total
+    when: "{total}"
   - plan_col_header: {header: "{col_header}", values: "{col_header_values}"}
     id: header
   - plan_paginate_rows: {max_rows: "{max_rows}", split: group_safe}

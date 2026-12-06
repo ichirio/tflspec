@@ -55,7 +55,11 @@ ep_reports <- list(
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
   tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
-  km_1.legend_inside = list(list("content", "legend_position", "inside"))
+  km_1.legend_inside = list(list("content", "legend_position", "inside")),
+  # (the Total column's heading: only with the column)
+  tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_fn.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -66,16 +70,7 @@ ep_allow <- c(
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
-ep_issues <- c(
-  # (the series sample templates: a param that does nothing, or whose type
-  # rejects its own value)
-  sample_dm_fn.value_labels = "#1130",
-  sample_dm_rows.total = "#1130",
-  sample_km_fn.conf_type = "#1130",
-  sample_km_hybrid.conf_type = "#1130",
-  sample_shift_fn.from = "#1130",
-  sample_shift_fn.by = "#1130"
-)
+ep_issues <- character()
 
 # the issue a walk's row is held by, or NA
 ep_issue_of <- function(r) {

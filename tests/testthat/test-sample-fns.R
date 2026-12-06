@@ -33,6 +33,7 @@ sf_build <- function(d, ids) {
   st <- tfl_read_study_spec(".")
   res <- list()
   for (id in ids) {
+    msgs <- character()
     o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
     f <- file.path(out, paste0(id, ".rtf"))
     if (identical(o$kind, "figure")) {
@@ -45,13 +46,17 @@ sf_build <- function(d, ids) {
     } else {
       a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = ".", output_id = id, save = FALSE)))
       a <- a[a$output_id %in% id, , drop = FALSE]
-      p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
+      # (the content's messages kept: widen_ard()'s rows not used among them)
+      p <- suppressWarnings(withCallingHandlers(tfl_content_run(o, a, study = st), message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }))
       doc <- tfl_report(o, content = p, study = st)
       png <- NULL
       built <- NULL
     }
     suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
-    res[[id]] <- list(rtf = f, ard = a, png = png, built = built)
+    res[[id]] <- list(rtf = f, ard = a, png = png, built = built, messages = msgs)
   }
   res
 }
@@ -162,4 +167,36 @@ test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R m
     expect_identical(sf_body(file.path(to, "output", f)), sf_body(file.path("output", f)), info = f)
   }
   expect_setequal(list.files(file.path(to, "output")), list.files("output"))
+})
+
+# ---- the params of the sample templates act on the output (#1130) ----
+
+test_that("sample_dm_fn: value_labels, a map of code to text, labels the values (#1130)", {
+  d <- sf_study()
+  sf_report(d, "T-DM-VL", "sample_dm_fn",
+            lines = c("by: [TRT01A]", "value_labels: {SEX: {F: Women, M: Men}}"))
+  r <- sf_build(d, "T-DM-VL")
+  b <- paste(readLines(r[["T-DM-VL"]]$rtf, warn = FALSE), collapse = "\n")
+  expect_match(b, "Women", fixed = TRUE)
+  expect_match(b, "Men", fixed = TRUE)
+})
+
+test_that("total: a Total column headed by total_label, as the built-in demographics (#1130)", {
+  d <- sf_study()
+  tpls <- c("tflspec_summary", "sample_dm_rows", "sample_dm_fn")
+  for (t in tpls) {
+    more <- if (identical(t, "tflspec_summary")) c("continuous: [AGE]", "categorical: [SEX]")
+    sf_report(d, paste0(t, "-no"), t, lines = c("by: [TRT01A]", "total: false", more))
+    sf_report(d, paste0(t, "-yes"), t, lines = c("by: [TRT01A]", "total: true", more))
+    sf_report(d, paste0(t, "-lab"), t, lines = c("by: [TRT01A]", "total: true", "total_label: All Subjects", more))
+  }
+  r <- sf_build(d, c(outer(tpls, c("no", "yes", "lab"), paste, sep = "-")))
+  txt <- function(id) paste(readLines(r[[id]]$rtf, warn = FALSE), collapse = "\n")
+  for (t in tpls) {
+    expect_false(grepl("Total", txt(paste0(t, "-no")), fixed = TRUE), info = t)
+    expect_match(txt(paste0(t, "-yes")), "Total", fixed = TRUE, info = t)
+    expect_match(txt(paste0(t, "-lab")), "All Subjects", fixed = TRUE, info = t)
+    # (the overall rows are read: none left over)
+    expect_false(any(grepl("rows were not used", r[[paste0(t, "-yes")]]$messages, fixed = TRUE)), info = t)
+  }
 })

@@ -56,6 +56,13 @@ params:
     step: analysis
     tier: usual
     description: A Total column from the overall rows.
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: usual
+    description: The heading of the Total column.
   missing_row:
     type: logical
     input: pick
@@ -240,14 +247,19 @@ content:
   - normalize_ard: {}
   - sample_dm_table:
       by: "{by}"
+      # (value_labels is in labels: the resolve joins them into one map, as
+      # tflspec_summary's plan_labels)
       labels: "{labels}"
-      value_labels: "{value_labels}"
       nest: "{nest}"
       cells: "{cells}"
       count_cell: "{count_cell}"
       col_header: "{col_header}"
       col_header_values: "{col_header_values}"
       max_rows: "{max_rows}"
+  # (the Total column: the overall rows, as tflspec_summary)
+  - plan_total: {label: "{total_label}", position: last}
+    id: total
+    when: "{total}"
 page:
   titles: ~
   footnotes: ~
