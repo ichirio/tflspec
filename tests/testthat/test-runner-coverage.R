@@ -5,13 +5,15 @@
 rcv_manifest <- function() {
   list(
     root = "runs", study = "S-1", spec = "spec",
+    spec_md5 = "0123456789abcdef0123456789abcdef",
     programs = list(ard = c("programs/ard/ard_a.R", "programs/ard/ard_b.R"),
                     tfl = c("programs/tfl/t_a.R", "programs/tfl/t_b.R")),
     ard_outputs = c(ard_a.R = "T-A", ard_b.R = "T-B"),
     report_ids = c(`programs/tfl/t_a.R` = "T-A", `programs/tfl/t_b.R` = "T-B"),
     needs = list(`programs/tfl/t_b.R` = c("T-A", "T-C")),
     unresolved = c(`programs/tfl/t_a.R` = "no source"),
-    sets = list(main = c("T-A", "T-B")),
+    runs = list(list(name = "main", reports = c("T-A", "T-B"), mode = "all",
+                     copy_data = FALSE, problem = "")),
     outputs = list(`programs/tfl/t_a.R` = "output/tfl/t_a.rtf",
                    `programs/tfl/t_b.R` = c("output/tfl/t_b.rtf", "output/tfl/t_b.pdf")),
     support = list(ard = "programs/ard/setup.R",
@@ -35,7 +37,7 @@ rcv_head <- function(m) {
 
 test_that("the manifest's field list is the fields of a valid manifest, nothing more", {
   expect_setequal(.runner_fields, names(rcv_manifest()))
-  expect_length(.runner_fields, 18L)
+  expect_length(.runner_fields, 19L)
   expect_false(anyDuplicated(.runner_fields) > 0L)
 })
 
@@ -63,7 +65,9 @@ test_that("every field of the manifest is written to the head and reads back as 
   expect_identical(env$.batch_report_ids, m$report_ids)
   expect_identical(env$.batch_needs, m$needs)
   expect_identical(env$.batch_unresolved, m$unresolved)
-  expect_identical(env$.batch_sets, m$sets)
+  expect_identical(env$.batch_stamp, m$spec_md5)
+  expect_identical(env$.batch_runs[[1L]]$name, "main")
+  expect_identical(env$.batch_runs[[1L]]$reports, c("T-A", "T-B"))
   expect_identical(env$.batch_outputs, m$outputs)
   expect_identical(env$.batch_support, m$support)
   expect_identical(env$.batch_data, m$data)

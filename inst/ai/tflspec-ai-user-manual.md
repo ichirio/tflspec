@@ -1076,7 +1076,7 @@ back): rename the value or choose another separator.
 
 **The functions the generated programs call (their code):** `tfl_helpers_code`
 
-**Official runs (the base-R runner a study's batch.R is made of; its run folders):** `tfl_runner_file` `tfl_runner_code` `tfl_run_index` `tfl_latest_run`
+**Official runs (the base-R runner a study's batch.R is made of; its run folders):** `tfl_runner_file` `tfl_runner_code` `tfl_run_index` `tfl_latest_run` `tfl_runs_file` `tfl_read_runs` `tfl_runs_migrate` `tfl_check_runs` `tfl_runs_text` `tfl_write_runs` `tfl_resolve_run` `tfl_run_command` `tfl_run_study` `tfl_programs_problem` `tfl_spec_stamp` `tfl_list_runs` `tfl_compare_runs`
 
 **A study's folders and its programs' files (what the study's program generator reads as values):** `tfl_study_layout` `tfl_study_program_files` `tfl_setup_values` `tfl_setup_program` `tfl_report_program` `tfl_ard_program` `tfl_builtin_standards`
 

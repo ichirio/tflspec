@@ -5,10 +5,11 @@
 cr_manifest <- function() {
   list(
     root = "runs", study = "S-1", spec = "spec",
+    spec_md5 = "0123456789abcdef0123456789abcdef",
     programs = list(ard = "programs/ard/ard_t1.R", tfl = "programs/tfl/t1.R"),
     ard_outputs = c(ard_t1.R = "T-1"),
     report_ids = c(`programs/tfl/t1.R` = "T-1"),
-    needs = list(), unresolved = character(), sets = list(),
+    needs = list(), unresolved = character(), runs = list(),
     outputs = list(`programs/tfl/t1.R` = "output/tfl/t1.rtf"),
     support = list(ard = character(), tfl = character(), all = character()),
     data = list(), data_vars = character(), data_dirs = c(adam = "data/adam"),
@@ -74,8 +75,9 @@ test_that("named character vectors: no names, two names alike, an NA name stop",
 
 test_that("named lists: an element with NA, or two names alike, stop", {
   m <- cr_manifest()
-  m$sets <- list(main = c("T-1", NA))
-  expect_error(tfl_runner_code(m), "manifest[$]sets` must be a named list of character vectors")
+  m$runs <- list(list(name = "main", reports = c("T-1", NA), mode = "all",
+                      copy_data = FALSE, problem = ""))
+  expect_error(tfl_runner_code(m), "manifest[$]runs`")
   m <- cr_manifest()
   m$data <- list(`programs/tfl/t1.R` = "a.csv", `programs/tfl/t1.R` = "b.csv")
   expect_error(tfl_runner_code(m), "manifest[$]data`")
@@ -163,7 +165,8 @@ test_that("the head reads back as the manifest: names with quotes and backticks 
   m$outputs <- stats::setNames(list(c("output/tfl/a.rtf", "output/tfl/a.pdf")), p)
   m$needs <- stats::setNames(list(c("T-2", "T-3")), p)
   m$unresolved <- stats::setNames("ref analysis: T-9", p)
-  m$sets <- list(`first set` = c("T-1", "T-2"), empty = character())
+  m$runs <- list(list(name = "first set", reports = c("T-1", "T-2"), mode = "all",
+                      copy_data = FALSE, problem = ""))
   m$sources <- c("programs/ard/functions/f.R", "input/x.csv")
   env <- cr_head(m)
   expect_identical(env$.batch_programs$tfl, p)
@@ -171,7 +174,8 @@ test_that("the head reads back as the manifest: names with quotes and backticks 
   expect_identical(env$.batch_outputs, m$outputs)
   expect_identical(env$.batch_needs, m$needs)
   expect_identical(env$.batch_unresolved, m$unresolved)
-  expect_identical(env$.batch_sets, m$sets)
+  expect_identical(env$.batch_runs[[1L]]$name, "first set")
+  expect_identical(env$.batch_runs[[1L]]$reports, c("T-1", "T-2"))
   expect_identical(env$.batch_sources, m$sources)
   expect_identical(env$.batch_check_code, character())
   expect_identical(env$.batch_paths, list())
