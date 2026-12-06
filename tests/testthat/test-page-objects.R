@@ -70,6 +70,9 @@ test_that("a layout is read and written back; its rows are checked before anythi
   expect_error(lay(list(page_break = FALSE)), "row 1 names no object", class = "tfl_page_layout")
   expect_error(lay(list(object = "demog", pagebreak = FALSE)), "`pagebreak` is not a layout key",
                class = "tfl_page_layout")
+  # no size in a row: a figure's size is its content's (canon 11-29)
+  expect_error(lay(list(object = "demog", width_in = 6)), "`width_in` is not a layout key",
+               class = "tfl_page_layout")
   # first_rows on a row that goes on under the one before: fine
   expect_identical(names(lay(list(object = "demog"),
                              list(object = "again", page_break = FALSE, first_rows = 5L))),
