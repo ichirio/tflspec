@@ -240,3 +240,78 @@ test_that("a table's making card: one rule for every path (canon 12-01, #1084)",
   # a template's items over a layer that makes the table: one
   expect_identical(fns(mk(tp[2L], below = tp[1L])), c("normalize_ard", "plan_cells"))
 })
+
+test_that("the setup's band objects are the ones a report's program names: a style's, by its lines or its look (P3)", {
+  d <- fold_study("tflspec_v1/big_header")
+  tdir <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates")
+  # a style that changes only the header's look, and a layout that writes a
+  # header line
+  writeLines(c("name: big_header", "label: A bigger header", "extends: standard_table",
+               "page:", "  rtf_header: {font_size_half_points: 16}"),
+             file.path(tdir, "big_header.yml"))
+  writeLines(c("name: my_ae", "label: An AE layout", "extends: standard_table",
+               "params:", "  total:", "    type: logical", "    input: pick", "    choices: fixed",
+               "    default: false", "    step: analysis", "    tier: usual",
+               "    description: A Total column.",
+               "page:", "  header:", "    first:", "      '3': {center: AE}"),
+             file.path(tdir, "my_ae.yml"))
+  s <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  # the header's look last changes in big_header: its object, built from its
+  # chain (standard's lines, its own look); the footer stays standard's
+  expect_identical(tflspec:::.report_fold_style(o, s)$bands, c(header = "big_header", footer = "standard"))
+  expect_identical(tflspec:::.setup_style_names(s), c("big_header", "standard"))
+  expect_identical(tflspec:::.setup_band_styles(s),
+                   list(header = c("big_header", "standard"), footer = "standard"))
+  sp <- tflspec:::.page_split(o, s)
+  expect_identical(sp$band_obj, list(header = "header_big_header", footer = "footer_standard"))
+  set <- paste(tfl_report_setup_code(s), collapse = "\n")
+  expect_match(set, "header_big_header <- rtf_header\\((?:(?!\\nheader_standard)[\\s\\S])*font_size_half_points = 16",
+               perl = TRUE)
+  expect_false(grepl("footer_big_header", set, fixed = TRUE))
+  # a layout is no setup configuration: a report on one that writes its
+  # header names no object for it (its program writes the header itself)
+  o$template <- list(name = "tflspec_v1/my_ae")
+  expect_identical(tflspec:::.report_fold_style(o, s)$bands[["header"]], "my_ae")
+  sp <- tflspec:::.page_split(o, s)
+  expect_null(sp$band_obj$header)
+  expect_identical(sp$band_obj$footer, "footer_standard")
+  expect_false(grepl("header_my_ae", set, fixed = TRUE))
+})
+
+test_that("a layout's chain is read before its params are filled: a card all one `{name}` is its function's, no arguments", {
+  d <- fold_study()
+  s <- tfl_read_study_spec(d)
+  for (nm in c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec_listing", "km_1")) {
+    sb <- tflspec:::.series_style_below(s, paste0("tflspec_v1/", nm))
+    expect_true(length(sb$content) > 0L, label = nm)
+  }
+  sb <- tflspec:::.series_style_below(s, "tflspec_v1/tflspec_summary")
+  fns <- vapply(sb$content, `[[`, "", "fn")
+  lab <- sb$content[[match("plan_labels", fns)]]
+  expect_identical(lab$args, list())
+  expect_identical(lab$id, "labels")
+  # (the template's own card: the template's; its style's card: the study default)
+  expect_identical(lab$from, "template:tflspec_summary")
+  expect_identical(sb$content[[match("plan_stub", fns)]]$from, "defaults")
+  # a report on the layout: its items say where they come from
+  o <- tfl_output("T-9", "table", template = list(name = "tflspec_v1/tflspec_summary"))
+  its <- tflspec:::.series_provenance(list(tfl_item("plan_labels", list(AGE = "Age")),
+                                           tfl_item("plan_stub", list(name = "row_label"))),
+                                      o, s, "tflspec_v1/tflspec_summary")
+  expect_identical(vapply(its, `[[`, "", "from"), c("template:tflspec_summary", "defaults"))
+  # its references read the study standard, its style's cards (not the
+  # template's own "{name}" spots)
+  v <- tfl_study_value(s, "plan_cells.categorical", o)
+  expect_identical(v$from, "defaults")
+  expect_identical(v$value, tfl_study_value(s, "plan_cells.categorical")$value)
+  expect_false(identical(v$value, "{count_cell}"))
+})
+
+test_that("a body line whose cells `!unset` all takes is no line; a line written blank stays", {
+  pg <- tflspec:::.page_over(list(titles = list(`1` = list(center = "Table X"), `2` = list(center = "Sub"))),
+                             list(titles = list(`1` = list(center = tfl_unset()))))
+  expect_identical(tflspec:::.report_fold_page(pg)$titles, list(`1` = list(center = "Sub")))
+  blank <- list(titles = list(`1` = list(center = tfl_unset()), `2` = list(), `3` = list(center = "B")))
+  expect_identical(tflspec:::.report_fold_page(blank)$titles, list(`1` = list(), `2` = list(center = "B")))
+})

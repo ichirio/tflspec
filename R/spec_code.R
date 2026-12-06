@@ -567,7 +567,10 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
     content <- c(list(tfl_item("table_plan", list())), content)
     fns <- c("table_plan", fns)
   }
-  is_head <- fns == "table_plan"
+  # (or a series function that makes the whole plan, a content function
+  # such as tflspec_v1's sample_dm_table(), tflspec#1097: an entry at the
+  # mapping stage that is no figure's)
+  is_head <- fns == "table_plan" | vapply(fns, .content_series_head, NA)
   if (sum(is_head) != 1L) {
     .ard_stop(paste0("A table's content has one table_plan() item (its roles); ",
                      "this one has ", sum(is_head), "."))
@@ -583,6 +586,13 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   list(pre = calls[seq_len(n_pre)], head = calls[[n_pre + 1L]],
        steps = calls[-seq_len(n_pre + 1L)],
        from = vapply(content[-seq_len(n_pre + 1L)], function(it) it$from %||% "own", ""))
+}
+
+# A series function (tflspec#1096) that makes a table's plan: its entry at
+# the mapping stage, no figure's (tflspec#1097)
+.content_series_head <- function(fn) {
+  e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
+  !is.null(e) && identical(e$stage, "mapping") && is.null(e$figure)
 }
 
 # the functions a table's content may apply to the data before its plan
@@ -1979,7 +1989,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                              "a layer of the template it replaces; its design is written."),
                       output$id))
     }
-    return(.fig_code_with_subjects(.content_fig_code(output), sj))
+    return(.fig_code_with_subjects(.content_fig_code(output, .series_study_dir(study)), sj))
   }
   if (!output$kind %in% c("table", "listing")) {
     .ard_stop(sprintf(paste0("tfl_content_code(): a %s's content is not written ",

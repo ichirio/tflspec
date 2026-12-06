@@ -32,18 +32,24 @@ report's skeleton and nothing of its look:
   dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;
 - the digits, only when the shell shows them (`xx.x`): in the cell
   templates (`{mean:.1f} ({sd:.2f})`) or a `plan_digits` item; a shell
-  without them takes the study's default -- do not ask, and do not invent
+  without them takes the study's default -- do not ask (except a summary
+  by parameter, below), and do not invent
   a rule of your own (one decimal for Min and Max, ...): a rule the shell
   does not show is the study's, not yours.  Digits that differ by
   parameter (a lab table's rows) are a question when the shell does not
   show them per row -- unless `ai/adam_summary.md` lists them from the
-  define (`[define.xml: digits 1]` on a variable, or its "Value level"
-  section by parameter): those are the study's digits, use them and say
-  so in an assumption (`from: define`).  When the value level gives
-  digits for some parameters of a variable and not for this one, the
-  variable-level digits are not known to be the collected precision.
-  This defines the report's numbers: ask, with the variable-level
-  digits as the default offered;
+  define (its "Value level" section by parameter; `[define.xml: digits
+  1]` on a variable, for a table not by parameter): those are the
+  study's digits, use them and say
+  so in an assumption (`from: define`).  In a summary by parameter (a
+  lab, vital-signs or ECG table) only a parameter's own digits (the
+  define's value level) are the study's: the variable-level digits are
+  not known to be the collected precision of each parameter.  So when
+  the shell shows no digits, ask one question that lists the parameters
+  without digits of their own, the variable-level digits (if any) as the
+  default offered; do not apply one rule to all.  Write the answers and
+  the define's digits by parameter (*Digits that differ by parameter*,
+  below);
 - `page: titles`: the title lines of the shell for this report; the TOC's
   only when no title for this report can be read from the shell.  (A TOC
   row for one shell that covers several reports often has only the common

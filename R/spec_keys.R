@@ -489,8 +489,22 @@
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
       if (!named(a)) next
+      # (a template report's row by `id:` with no `method:` is the template's row
+      # over: the fold merges it by id, .rows_over(), so the method -- and what
+      # it takes -- is the template's, not known here.  No later key check of the
+      # merged row exists: a key its method does not take reaches the method's
+      # own call)
       ak <- .analysis_item_keys(a[["method"]])
       path <- c("analysis", "analyses", a[["id"]] %||% "?")
+      if (is.null(a[["method"]]) && !is.null(a[["id"]]) && .is_tpl_spec(tpl)) {
+        # (only a key a typo away from one of the row's own keys stops here)
+        typo <- Filter(function(k) !is.na(.near_name(k, ak$keys)), setdiff(names(a), ak$keys))
+        if (length(typo)) {
+          p <- rbind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
+                                        ok = ak$keys, label = "an analysis"))
+        }
+        next
+      }
       if (ak$any) {
         .analysis_keys_near_warn(a, ak, file, path)
       } else {

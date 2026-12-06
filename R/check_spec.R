@@ -386,7 +386,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       bad_design <- function(e) {
         data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
       }
-      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro)), error = bad_design)
+      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro, study$dir)), error = bad_design)
       # the design tflplanner opens (the sheets' one: a template expanded,
       # its plot settings joined) is checked as it checks it, so a draft it
       # would refuse is an error here

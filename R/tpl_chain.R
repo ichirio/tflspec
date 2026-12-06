@@ -99,10 +99,15 @@
     p <- y[["extends"]]
     if (is.null(p)) break
     f <- file.path(dir, paste0(p, ".yml"))
-    if (!file.exists(f)) {
-      stop(sprintf(paste0("template %s: %s extends %s, and there is no %s (a definition extends ",
+    # (the file by its exact name: on a file system that does not tell the
+    # letter case, `Standard_table` would find standard_table.yml)
+    if (!file.exists(f) || !paste0(p, ".yml") %in% list.files(dir)) {
+      miscased <- list.files(dir)[tolower(list.files(dir)) == tolower(paste0(p, ".yml"))]
+      stop(sprintf(paste0("template %s: %s extends %s, and there is no %s%s (a definition extends ",
                           "one of its own series, in the same folder)%s."),
                    template, nm, p, f,
+                   if (length(miscased)) sprintf(" (there is %s: write `extends: %s`)", miscased[[1L]],
+                                                 sub("[.]yml$", "", miscased[[1L]])) else "",
                    if (!is.null(study_dir)) {
                      paste0("; ", .study_series_copy_hint(study_dir, sub("/.*$", "", template)))
                    } else ""), call. = FALSE)

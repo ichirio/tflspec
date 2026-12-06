@@ -48,6 +48,10 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
     dir.create(file.path(to, "templates"), recursive = TRUE, showWarnings = FALSE)
     if (!file.exists(file.path(to, "series.yml"))) {
       stopifnot(file.copy(file.path(from, "series.yml"), file.path(to, "series.yml")))
+      # (the series' own R functions, R/ beside series.yml (tflspec#1096),
+      # with the series.yml that names their package: else study_setup.R
+      # attaches the package)
+      if (dir.exists(file.path(from, "R"))) stopifnot(file.copy(file.path(from, "R"), to, recursive = TRUE))
     }
   }
   # (each template with the definitions it extends: its chain is read in
@@ -258,4 +262,19 @@ copy_series_from <- function(from, to) {
     file.copy(file.path(rf, f), file.path(rt, f), overwrite = TRUE)
   }
   invisible(rt)
+}
+
+# A study whose copy of tflspec_v1 adds a style only there (`compact`, a page
+# that extends standard_table): the package's series has none of that name, so
+# only a reader that looks in the study's copy sees it as a style (spec-v3
+# pre-merge review item 11).  Gives the study folder.
+local_study_with_style <- function(env = parent.frame()) {
+  st <- withr::local_tempdir("sty", .local_envir = env)
+  dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
+  writeLines(c("spec_version: 2", "study_id: STY-1"), file.path(st, "study.yml"))
+  copy_series_templates(st, series = "tflspec_v1")
+  writeLines(c("name: compact", "label: Compact", "extends: standard_table",
+               "page:", "  rtf_style: {font_size_half_points: 14}"),
+             file.path(tflspec:::.study_series_root(st), "tflspec_v1", "templates", "compact.yml"))
+  st
 }
