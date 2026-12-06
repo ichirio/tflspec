@@ -194,9 +194,26 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
   if (isTRUE(yaml)) .tpl_yaml_old_args(t, who)
   direct <- t[setdiff(names(t), c("name", "args"))]
   args <- c(as.list(t[["args"]] %||% list()), direct)
+  .tpl_old_style_stop(args$style, who)
   out <- list(name = t$name)
   if (length(args)) out$args <- args
   out
+}
+
+# A template's `style` that names one of the built-in looks tflspec shipped
+# before the series (`tfl_standard`, `tfl_small`): an old form; the look is
+# a style of the study's copy of the series now (spec 1-10-4, no alias)
+.tpl_old_style_names <- c(
+  tfl_standard = paste0("the series' standard look is the template's default style ",
+                        "(standard: the copy's standard_<kind>); remove `style`"),
+  tfl_small = paste0("the small look is the series style small_table (small_listing for a ",
+                     "listing) of the study's copy, spec/series/<series>/templates/small_table.yml; ",
+                     "write `style: small_table`"))
+.tpl_old_style_stop <- function(style, who) {
+  if (!is.character(style) || length(style) != 1L || is.na(style) ||
+      !style %in% names(.tpl_old_style_names)) return(invisible())
+  .old_form_stop("template_style_name", who, was = sprintf("`style: %s`", style),
+                 instead = .tpl_old_style_names[[style]])
 }
 
 # A file's `template:` written in an old form of its arguments: `args:` (a

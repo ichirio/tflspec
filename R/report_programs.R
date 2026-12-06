@@ -214,6 +214,9 @@
 # the Rework), which its program's data part has written
 .rp_own_norm_content <- function(y) {
   r <- .rp_code_content(y)
+  # (the report's own R, `content: !r`: its code as it is, after the data
+  # part -- no cards to take the data's steps from)
+  if (inherits(r$content, "tfl_r")) return(r)
   r$content <- .content_drop_data_steps(r$content)
   r$data$steps <- NULL
   r$data$code <- NULL

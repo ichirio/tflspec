@@ -596,6 +596,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     for (i in seq_len(nrow(d))) {
       v <- .conv_text(.conv_cell(d$value[i], "value", character(), character(), note, id, "tokens", i),
                       unquote = FALSE)
+      # (a named row with no value is the token given as empty, `''`: the
+      # sheets write a report's `''` as a blank cell, and taking it away is
+      # taking its row away)
+      if (is.null(v) && !is.na(d$name[i]) && nzchar(trimws(d$name[i]))) v <- ""
       if (!is.null(v)) m[[d$name[i]]] <- v
     }
     page$tokens <- m
