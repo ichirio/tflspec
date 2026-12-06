@@ -87,6 +87,13 @@
 #' The figure style's are [tfl_fig_style()], the ARD catalogs'
 #' [tfl_ard_statistics()] and [tfl_ard_methods()].
 #'
+#' Each part but `about` is a part SPEC file of a company's standard, read
+#' and written by its own functions: `setup_code` is `setup_code.yml`
+#' ([tfl_read_setup_code()]), `code_templates` `code_templates.yml`
+#' ([tfl_read_code_templates()]), the ARD catalogs `ard_statistics.yml` and
+#' `ard_methods.yml` ([tfl_read_ard_methods()]).  The package's sample
+#' standard has them, written from these: `inst/extdata/standard/`.
+#'
 #' @return A list of three data frames: `about` (`key`, `value`),
 #'   `setup_code` (`code`, `note`) and `code_templates` (`name`, `code`,
 #'   `note`).
@@ -208,8 +215,9 @@ tfl_builtin_standards <- function() {
 #'   `"\n"`), written once in `study_setup.R` after the company's code.
 #'   `NA` or `NULL`: none.
 #' @param standards The company's inputs: a list with any of `about`,
-#'   `setup_code`, `figure_settings`, `figure_colors` and `figure_markers`,
-#'   the company standards' tables, and `ard_statistics` and `ard_methods`,
+#'   `setup_code` (a data frame or the path of its part file,
+#'   [tfl_read_setup_code()]), `figure_settings`, `figure_colors` and
+#'   `figure_markers`, the company standards' tables, and `ard_statistics` and `ard_methods`,
 #'   the ARD catalogs (as [tfl_ard_program()] takes them, a data frame or
 #'   the path of its part file: `study_setup.R`'s `tfl_stats` and
 #'   `fmt_default`).  One left out is tflspec's own
@@ -321,9 +329,12 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   sprintf("source(%s)", encodeString(.setup_paths(layout)[["study_setup"]], quote = "\""))
 }
 
-# a value of the company's inputs, else tflspec's own
+# a value of the company's inputs, else tflspec's own; the setup code the
+# data frame or the path of its part file (.spec_part_file())
 .setup_standard <- function(standards, key) {
-  if (key %in% names(standards)) standards[[key]] else tfl_builtin_standards()[[key]]
+  if (!key %in% names(standards)) return(tfl_builtin_standards()[[key]])
+  if (identical(key, "setup_code")) return(.spec_part_file(standards[[key]], "setup_code"))
+  standards[[key]]
 }
 
 # ---- programs/study_setup.R
