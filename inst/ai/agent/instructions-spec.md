@@ -22,11 +22,16 @@ report's skeleton and nothing of its look:
   section says);
 - `analysis`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
   never `analysis: analysis_data`, which is `data:`;
-- the content: `template: {name: <template>, <argument>: <value>}` when one fits
-  (the arguments are written beside `name`, only the ones that differ from
-  the default; the content then holds
-  only what the template does not do), else `content:` with `table_plan`
-  (`cols`, `rows`, `label`) and `plan_cells` -- and nothing else;
+- the content: `template: {name: <template>, <argument>: <value>}` (the
+  arguments are written beside `name`, only the ones that differ from the
+  default; the content then holds only what the template does not do).  The
+  template is the one the TOC or the request names (a SAS template name: a
+  template of that name, else the nearest; say which under `ai: confirm`),
+  else the series' template that fits the report's purpose, else the series'
+  most basic template (`<series>/standard_<kind>`) with the report written as
+  its own items -- `content:` with `table_plan` (`cols`, `rows`, `label`) and
+  `plan_cells`, and nothing else -- or the nearest template, the page
+  differences as override cards after the report's own items;
 - a figure's layers (a design's `layers`): `content:` items, one a layer,
   the layer's name the key -- `{layer: hline, yintercept: 40, linetype:
   dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;
@@ -113,8 +118,9 @@ A Mean (SD) cell whose SD is not shown for a small n (the SAP: n < 3) has
 the guard before the template: `Mean (SD): [!r 'N < 3 ~ "{mean:.1f} (-)"',
 "{mean:.1f} ({sd:.2f})"]`.  A template's default drops the SD only at
 n = 1.
-What the study's defaults (`spec/defaults.yml`, the company standard)
-already give -- the cell rules, the digits -- is not written again; a
+What the study's copy of its series already gives -- the cell rules, the
+digits, in `spec/series/<series>/templates/standard_table.yml` and the
+templates it extends; `study_facts.md` states them -- is not written again; a
 cell form or an N the shell shows otherwise is (above).
 Nor what a template does by default: a template argument is written only
 when its value differs (no list of every visit, no `plan_levels` of a

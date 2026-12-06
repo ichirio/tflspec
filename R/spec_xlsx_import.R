@@ -10,7 +10,9 @@
 #' `populations`: `id`; `analysis_data` and `analyses`: `output_id` + `id`;
 #' `codelists`: `output_id` + `variable` + `value` (every row names its report); `tokens`: `output_id` +
 #' `name`; `header` / `footer` / `titles` / `footnotes`: `output_id` +
-#' `line`; `page` / `report`: `output_id`; `listing_cols`: `output_id` +
+#' `line` (a line number, or `first 4` / `last 1` for an entry of the
+#' `first:` / `last:` block, `first` with `(none)` for the block's own
+#' `!unset`; any other line stops); `page` / `report`: `output_id`; `listing_cols`: `output_id` +
 #' `vars`) and the item it names is updated with the row's cells; a row
 #' with a new key is added; an item the workbook no longer has is reported
 #' (`missing`), not removed.  Cells read as the converter reads sheets: `a
@@ -297,6 +299,26 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       m <- pg[[band]] %||% list()
       for (i in seq_len(nrow(part))) {
         line <- as.character(part$line[i])
+        # (a block's entry, `first 4`, goes under its block; the block's name
+        # alone with (none) is the block's own !unset)
+        at <- .flat_line_place(line, sprintf("%s row %d", band, i))
+        blk <- at$block
+        bm <- if (!is.na(blk) && is.list(m[[blk]]) && !inherits(m[[blk]], "tfl_unset")) m[[blk]] else list()
+        if (!is.na(blk) && is.na(at$key)) {
+          if (!identical(.flat_text(part$left[i] %||% NA), "(none)")) {
+            stop(sprintf("%s row %d: line `%s` alone is the block's (none); its lines are `%s <number>`.",
+                         band, i, line, line), call. = FALSE)
+          }
+          was <- m[[blk]]
+          m[[blk]] <- tfl_unset()
+          if (!inherits(was, "tfl_unset")) {
+            st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = band,
+              key = paste(if (is.na(id)) "" else id, line, sep = " / "), column = "line",
+              from = .flat_text(was), to = "(none)", stringsAsFactors = FALSE)
+          }
+          next
+        }
+        old <- if (is.na(blk)) m[[at$key]] else bm[[at$key]]
         cells <- list()
         for (cn in intersect(c("left", "center", "right"), names(part))) {
           v <- .conv_cell(part[[cn]][i], cn, character(), character(), function(...) NULL, NA, band, i)
@@ -308,17 +330,22 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
         if (length(cells) && all(vapply(cells, inherits, NA, "tfl_unset"))) cells <- tfl_unset()
         # (the flat workbook writes left, center and right only: a line's height,
         # which it has no column for, stays as the YAML has it, #689)
-        old_h <- if (is.list(m[[line]]) && !inherits(m[[line]], "tfl_unset")) m[[line]]$row_height_twips
+        old_h <- if (is.list(old) && !inherits(old, "tfl_unset")) old$row_height_twips
         if (!"row_height_twips" %in% names(part) && !is.null(old_h) && is.list(cells)) {
           cells$row_height_twips <- old_h
         }
         key <- paste(if (is.na(id)) "" else id, line, sep = " / ")
-        if (is.null(m[[line]])) st$added <- c(st$added, paste0(band, ": ", key))
-        else if (!identical(.flat_text(m[[line]]), .flat_text(cells))) {
+        if (is.null(old)) st$added <- c(st$added, paste0(band, ": ", key))
+        else if (!identical(.flat_text(old), .flat_text(cells))) {
           st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = band, key = key, column = "line",
-                                                            from = .flat_text(m[[line]]), to = .flat_text(cells), stringsAsFactors = FALSE)
+                                                            from = .flat_text(old), to = .flat_text(cells), stringsAsFactors = FALSE)
         }
-        m[[line]] <- cells
+        if (is.na(blk)) {
+          m[[at$key]] <- cells
+        } else {
+          bm[[at$key]] <- cells
+          m[[blk]] <- bm
+        }
       }
       pg[[band]] <- m
       page_set(rel, pg)
@@ -333,6 +360,9 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     m <- y$tokens %||% list()
     for (i in seq_len(nrow(part))) {
       v <- .conv_cell(part$value[i], "value", character(), character(), function(...) NULL, NA, "tokens", i)
+      # (a named row with no value: the token given as empty, `''`, as the
+      # workbook writes it -- a token is taken away by taking its row away)
+      if (is.null(v)) v <- ""
       key <- paste(if (is.na(id)) "" else id, part$name[i], sep = " / ")
       if (is.null(m[[part$name[i]]])) st$added <- c(st$added, paste0("tokens: ", key))
       else if (!identical(.flat_text(m[[part$name[i]]]), .flat_text(v))) {
@@ -351,7 +381,18 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       # (the page as the writer read it, calls resolved: a watermark is a call;
       # unedited, its cell is what the page says)
       before <- .page_columns(.calls_in(page))[[sh]]
-      for (cn in setdiff(names(part), "output_id")) {
+      # (as the converter reads the row, .conv_page(): a report's `pattern`
+      # and `extends` cells are old forms that stop; its `type`, `template`,
+      # `file`, `program` and `note` cells are no page setting)
+      who <- sprintf("report %s", sQuote(id))
+      cell <- function(cn) {
+        v <- if (cn %in% names(part)) as.character(part[[cn]][1L])
+        if (length(v) && !is.na(v) && nzchar(trimws(v))) trimws(v)
+      }
+      if (!is.null(cell("pattern"))) .conv_bare_pattern_stop(cell("pattern"), who)
+      if (!is.null(cell("extends"))) .old_form_stop("report_extends", who)
+      for (cn in setdiff(names(part), c("output_id", "note", "type", "template", "pattern", "extends",
+                                        "file", "program"))) {
         v <- .conv_cell(part[[cn]][1L], cn, character(), character(), function(...) NULL, NA, sh, 1L)
         if (is.null(v)) next
         if (!identical(.flat_text(before[[cn]]), .flat_text(v))) {

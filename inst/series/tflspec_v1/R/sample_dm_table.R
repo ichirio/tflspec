@@ -36,8 +36,8 @@
 #' # @param: write only what they cannot say.
 #' args:
 #'   by: {type: "list<column>"}
-#'   labels: {type: "map<column,string>"}
-#'   value_labels: {type: "map<column,r>"}
+#'   labels: {type: "map<column,string|map<string,string>>"}
+#'   value_labels: {type: "map<column,map<string,string>>"}
 #'   nest: {type: "map<column,map<column,string>>"}
 #'   cells: {type: "map<string,string>"}
 #'   count_cell: {type: string}
@@ -50,7 +50,9 @@ sample_dm_table <- function(ard, by, labels = NULL, value_labels = NULL, nest = 
                      max_rows = NULL) {
   plan <- table_plan(ard, cols = by, rows = c(group = "variable"))
   if (length(labels) || length(value_labels)) {
-    plan <- plan_labels(plan, c(as.list(labels), value_labels))
+    # (a code-to-text map as plan_labels() takes it, a named vector)
+    lab <- c(as.list(labels), value_labels)
+    plan <- plan_labels(plan, lapply(lab, function(v) if (is.list(v)) unlist(v) else v))
   }
   if (length(nest)) plan <- plan_nest(plan, nest)
   # (an empty count_cell: the study's, its defaults.yml's plan_cells after)

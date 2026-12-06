@@ -260,8 +260,13 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    (UTF-8), the forms of the instructions exactly (only the keys they
    name: any other key stops the read):
    - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
-     and, when no template fits, `template: {name: <series>/standard_<kind>}`
-     (its kind's style of the study's copy of its series);
+     and `template`, in this order: the template the TOC or the request
+     names (a SAS template name: the template of that name, else the nearest
+     one; say which under `ai: confirm`); else the series' template that fits
+     the report's purpose; else the series' most basic template (its kind's
+     `<series>/standard_<kind>`, the report written as its own items) or the
+     nearest one, the page differences as override cards after the report's
+     own items.  Never change the series;
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits

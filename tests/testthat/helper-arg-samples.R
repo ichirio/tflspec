@@ -196,6 +196,7 @@ as_special <- list(
   `tflspec_test/lab_tox_shift.by` = function() list("TRT01A"),
   `tflspec_test/orr_subgroup.by` = function() list("TRT01A"),
   `tflspec_v1/tflspec_shift.by` = function() list("TRT01P"),
+  `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
   `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
   `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
   `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
@@ -207,6 +208,8 @@ as_special <- list(
   `tflspec_v1/km_1.conf_level` = function() list(0.9),
   # (log is survfit's own: the step writes no conf.type for it)
   `tflspec_v1/km_1.conf_type` = function() list("log-log", "arcsin"),
+  `tflspec_v1/sample_km_fn.conf_type` = function() list("log-log", "arcsin"),
+  `tflspec_v1/sample_km_hybrid.conf_type` = function() list("log-log", "arcsin"),
   `tflspec_v1/km_1.colours` = function() list(c(`Drug A` = "#1F77B4", `Drug B` = "#D62728")),
   `tflspec_v1/km_1.linetypes` = function() list(c(`Drug A` = "solid", `Drug B` = "dashed")),
   `tflspec_test/lab_tox_shift.conditions` = function() list(list(
@@ -225,6 +228,7 @@ as_special <- list(
     list(vars = "USUBJID", label = "Subject"), list(vars = "AESEV", label = "Severity"))),
   `tflspec_v1/tflspec_listing.by` = function() list("AESEV", tfl_unset()),
   `tflspec_v1/tflspec_shift.from` = function() list("ADAE"),
+  `tflspec_v1/sample_shift_fn.from` = function() list("ADAE"),
   `tflspec_v1/tflspec_shift.baseline` = function() list("BTOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.param_var` = function() list("PARAM", tfl_unset()),
