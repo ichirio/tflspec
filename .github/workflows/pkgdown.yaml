@@ -3,9 +3,9 @@
 on:
   push:
     branches: [main, master]
-  # (a pull request into next runs quick-check.yaml instead)
+  # (only a pull request into main; the user, 2026-12-06)
   pull_request:
-    branches-ignore: [next]
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:

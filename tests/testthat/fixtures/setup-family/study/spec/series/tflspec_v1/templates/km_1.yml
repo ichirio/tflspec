@@ -1,5 +1,5 @@
 # tflspec_v1/templates/km_1.yml
-# KM curves as a code SPEC figure (canon: KM is a template of code-SPEC
+# KM curves as a figure of template cards (canon: KM is a template of
 # cards; plan 17.1).  The data are the figure's steps (the fit a named
 # step, survfit2()) and the content is ggsurvfit's cards, one `+` chain --
 # no figure content function (no `figure:` key).  The look is the study's
