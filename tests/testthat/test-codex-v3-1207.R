@@ -86,3 +86,18 @@ test_that("a report token given as '' stays '' through the sheets, so its code i
   expect_identical(o2$tokens, list(CUTOFF = ""))
   expect_no_error(tfl_report_code(o2, study = tfl_read_study_spec(to)))
 })
+
+test_that("a study token given as '' stays '' in study.yml through the sheets", {
+  s <- tfl_read_study_spec(cx_dir())
+  s$study$tokens <- list(STUDY_NOTE = "")
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = tfl_read_outputs(cx_dir())[["T-14-1-1"]]))))
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$STUDY_NOTE, "")
+  # (deleting the row drops it)
+  tk <- sh$table$tokens
+  sh$table$tokens <- tk[!(is.na(tk$output_id) & tk$name %in% "STUDY_NOTE"), , drop = FALSE]
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_null(yaml::read_yaml(file.path(to, "study.yml"))$tokens$STUDY_NOTE)
+})
