@@ -44,7 +44,7 @@
   if (!length(rep)) return(items)
   bad <- setdiff(rep, c(.plan_repeat_add, .stack_verbs))
   if (!is.null(file) && length(bad)) {
-    stop(sprintf(paste0("tfl_read_output(): %s (%s): %s in more than one card; a code SPEC ",
+    stop(sprintf(paste0("tfl_read_output(): %s (%s): %s in more than one card; a report SPEC ",
                         "writes a verb that does not stack once -- put its arguments in one card."),
                  if (is.na(id)) "content" else id, file, paste0(bad, "()", collapse = ", ")),
          call. = FALSE)

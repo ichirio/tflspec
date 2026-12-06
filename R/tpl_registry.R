@@ -1,5 +1,5 @@
 # Template SPEC: a report kind's items from a few parameters.  One
-# definition (an R function of declared parameters that builds code-spec
+# definition (an R function of declared parameters that builds report-SPEC
 # items) gives both uses: (A) the object, tpl_<name>(), and (B) the items,
 # tfl_template_expand(), saved into a report's YAML.  Prototype (10/18):
 # the registry and `demog`; see _archive/template-preset-spec-design.
