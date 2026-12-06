@@ -1095,14 +1095,14 @@ back): rename the value or choose another separator.
 
 **Official runs (the base-R runner a study's batch.R is made of; its run folders):** `tfl_runner_file` `tfl_runner_code` `tfl_run_index` `tfl_latest_run`
 
-**A study's folders and its programs' files (what the study's program generator reads as values):** `tfl_study_layout` `tfl_study_program_files` `tfl_setup_values` `tfl_setup_program` `tfl_report_program` `tfl_ard_program` `tfl_builtin_standards`
+**A study's folders and its programs' files (what the study's program generator reads as values):** `tfl_study_layout` `tfl_study_program_files` `tfl_setup_values` `tfl_setup_program` `tfl_report_program` `tfl_ard_program` `tfl_builtin_standards` `tfl_read_code_templates` `tfl_write_code_templates` `tfl_read_setup_code` `tfl_write_setup_code`
 
 **Template SPEC (prototype):** `tfl_tpl` `tfl_tpl_args` `tfl_tpl_help` `tfl_templates` `tfl_template_expand` `tfl_template_to_spec` `tfl_template_routes` `tfl_template` `tfl_param` `tfl_template_params` `tfl_template_run` `tfl_test_templates` `tfl_template_resolve` `tfl_arg_defs` `tfl_choice_sources` `tfl_fn_defs` `tfl_object_defs` `tfl_series_list`
 `tpl_demog` `tpl_summary` `tpl_disposition` `tpl_ae_pt_freq` `tpl_ae_max_grade` `tpl_hierarchical`
 `tpl_shift` `tpl_lab_shift` `tpl_listing` `tpl_km_table` `tpl_param_change` `tpl_pk_conc` `tpl_lab_abnormal` `tpl_ae_eair` `tpl_ancova` `tpl_mean_se` `tpl_mean_ci` `tpl_waterfall` `tpl_forest_hr` `tpl_forest_layout` `tpl_orr` `tpl_stat_block` `tpl_ae_overview`
 `tfl_read_template_sheets` `tfl_write_template_yaml`
 
-**Template SPEC, series (versioned folders of templates; a study copies a whole series, `tflplanner::tfl_copy_templates(study, series = "tflspec_v1")`, or the templates its reports use into `spec/series/<series>/` and reads only its copy; the copy functions are tflplanner's):** `tfl_series_dir` `tfl_series_read` `tfl_series_look_from_sheets`
+**Template SPEC, series (versioned folders of templates; a study copies a whole series, `tflplanner::tfl_copy_templates(study, series = "tflspec_v1")`, or the templates its reports use into `spec/series/<series>/` and reads only its copy; the copy functions are tflplanner's):** `tfl_series_dir` `tfl_series_read` `tfl_series_look_from_sheets` `tfl_with_series_fns`
 
 **AI-assisted drafting:** `tfl_ai_tasks` `tfl_ai_context` `tfl_ai_schema`
 `tfl_ai_prompt` `tfl_ai_parse` `tfl_ai_check` `tfl_ai_repair_prompt`

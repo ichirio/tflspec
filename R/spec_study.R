@@ -306,7 +306,14 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' vapply(out$content, function(it) it$fn, "")
 #' @export
 tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL) {
-  .report_fold(output, study, provenance, tokens, who = "tfl_resolve_output()")
+  # its template's series' functions (tflspec#1096): in scope while it is
+  # resolved, and kept on the result for its code and checks
+  # (.with_series_fns())
+  fns <- .series_fns_for(output, .series_study_dir(study))
+  out <- .with_series_fns_value(fns, .report_fold(output, study, provenance, tokens,
+                                                  who = "tfl_resolve_output()"))
+  if (!is.null(fns)) attr(out, "series_fns") <- fns
+  out
 }
 
 # Is a content a table's or a listing's content objects (`{name, from,
@@ -907,7 +914,9 @@ tfl_styles <- function(study, series = NULL) {
   if (!inherits(study, "tfl_study_spec")) {
     .ard_stop(sprintf("%s: `study` is a tfl_study_spec, or the path of a study's folder.", fn))
   }
-  if (is.null(series)) series <- .report_fold_series(study)
+  if (is.null(series)) {
+    series <- .report_fold_series(study, fn = fn, name_with = "pass `series = ` (the series' name)")
+  }
   if (!is.character(series) || length(series) != 1L || is.na(series) || !nzchar(series)) {
     .ard_stop(sprintf("%s: `series` is one series name.", fn))
   }

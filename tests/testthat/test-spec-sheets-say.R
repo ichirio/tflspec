@@ -331,7 +331,7 @@ test_that("an edit to a line's text keeps the line's height", {
   h$center[nrow(h)] <- "A (edited)"
   openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "a series edit", class = "tflspec_old_form")
+  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("an edit to the records or objects sheet is said, per sheet, and not taken in", {
