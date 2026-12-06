@@ -108,3 +108,78 @@ test_that("a spec folder's series is not written by an import; a row with no rep
   expect_identical(readLines(std), before)
 })
 
+
+# ---- a band's first: / last: blocks: the line is the YAML key ----
+
+# the sample spec with T-14-1-1's page given block lines (`extra`: YAML text
+# under page:)
+xi_blocks <- function(extra) {
+  src <- system.file("extdata", "spec-yaml", package = "tflspec")
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  f <- file.path(d, "outputs", "T-14-1-1.yml")
+  x <- readLines(f)
+  i <- match("page:", x)
+  writeLines(append(x, extra, after = i), f)
+  d
+}
+
+test_that("a report's first: / last: entries and !unset go to the workbook as `first 4` and come back", {
+  skip_if_not_installed("openxlsx")
+  d <- xi_blocks(c("  header:",
+                   "    first:",
+                   "      4: {center: Table 14.1.1}",
+                   "      5: !unset",
+                   "    1: {left: A body line}",
+                   "  footer:",
+                   "    last: !unset"))
+  want <- tfl_read_outputs(d)[["T-14-1-1"]]$page
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  hd <- openxlsx::read.xlsx(f, "header")
+  hd <- hd[hd$output_id %in% "T-14-1-1", ]
+  expect_identical(hd$line, c("first 4", "first 5", "1"))
+  expect_identical(hd$center[[1L]], "Table 14.1.1")
+  expect_identical(hd$left[[2L]], "(none)")
+  ft <- openxlsx::read.xlsx(f, "footer")
+  expect_identical(ft$line[ft$output_id %in% "T-14-1-1"], "last")
+  # (the same workbook back: nothing changes)
+  r <- tfl_import_spec_xlsx(d, f)
+  expect_identical(nrow(r$changes), 0L)
+  expect_length(r$added, 0L)
+  # (into the spec without them: the blocks come back as the YAML had them)
+  e <- xi_blocks(character())
+  r <- tfl_import_spec_xlsx(e, f)
+  got <- tfl_read_outputs(e)[["T-14-1-1"]]$page
+  expect_identical(got$header$first$`4`, list(center = "Table 14.1.1"))
+  expect_s3_class(got$header$first$`5`, "tfl_unset")
+  expect_identical(got$header$`1`, want$header$`1`)
+  expect_s3_class(got$footer$last, "tfl_unset")
+  expect_true(any(grepl("^header: T-14-1-1 / first 4$", r$added)))
+})
+
+# a sheet with one more row for T-14-1-1 (its other cells empty)
+xi_row <- function(x, ...) {
+  v <- list(output_id = "T-14-1-1", ...)
+  x[nrow(x) + 1L, ] <- NA
+  for (k in names(v)) x[[k]][nrow(x)] <- v[[k]]
+  x
+}
+
+test_that("a band line the flat workbook does not know stops, both ways: no hollow row", {
+  skip_if_not_installed("openxlsx")
+  d <- xi_blocks(c("  header:", "    top: {left: Lost}"))
+  expect_error(tfl_write_spec_xlsx(d, file.path(d, "view.xlsx")),
+               "report T-14-1-1 page.header: line `top`")
+  d <- xi_blocks(c("  header:", "    first: {left: Not a block}"))
+  expect_error(tfl_write_spec_xlsx(d, file.path(d, "view.xlsx")),
+               "line `first left` is not a line number")
+  d <- xi_blocks(character())
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  xi_edit(f, "titles", function(x) xi_row(x, line = "top 1", center = "X"))
+  expect_error(tfl_import_spec_xlsx(d, f), "line `top 1` is not a line number")
+  tfl_write_spec_xlsx(d, f)
+  xi_edit(f, "titles", function(x) xi_row(x, line = "first", center = "X"))
+  expect_error(tfl_import_spec_xlsx(d, f), "alone is the block's \\(none\\)")
+})
