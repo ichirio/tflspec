@@ -212,7 +212,7 @@ test_that("tfl_list_runs() and tfl_run_index() read one folder the same way", {
   d <- tempfile("same")
   dir.create(d)
   on.exit(unlink(d, recursive = TRUE))
-  writeLines("study_id: S-1", file.path(d, "study.yml"))
+  write_study_yml(d, "study_id: S-1")
   ok <- data.frame(part = "tfl", program = "p.R", output_id = "T-1", status = "OK", md5 = "abc",
                    errors = 0L, warnings = 0L, stringsAsFactors = FALSE)
   make_run(file.path(d, "runs"), "batch_20261124-101010_Topline", c(

@@ -6,7 +6,7 @@
 runs_study <- function(toc_sets = NULL) {
   d <- normalizePath(tempfile("runsstudy"), winslash = "/", mustWork = FALSE)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines("study_id: S-1", file.path(d, "study.yml"))
+  write_study_yml(d, "study_id: S-1")
   an <- list(list(id = "N", method = "cards::ard_tabulate", data = "adsl_sub"))
   out <- function(id, ...) {
     tfl_write_output(tfl_output(id, ...), file.path(d, "spec", "outputs", paste0(id, ".yml")))
