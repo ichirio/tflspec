@@ -146,11 +146,13 @@ ard <- bind_items(.ard_bign, .ard_age, .ard_agegr1, .ard_sex, .ard_race)
 
 # ==== the content (the table's plan) ====
 # BIGN: the column headings' N, apart from the table's rows
+bign <- bign_values(ard)
 ard <- bign_drop(ard)
 
 plan <- ard |>
   normalize_ard() |>
   table_plan(cols = "TRT01A", rows = c(group = "variable")) |>
+  # (template tflspec_summary)
   plan_cells(
     categorical = list(n == 0 ~ "0", "{n} ({p:.1f%})"),
     continuous = list(
@@ -161,6 +163,28 @@ plan <- ard |>
     ),
     na = "-"
   ) |>
+  # (template tflspec_summary)
+  plan_col_header(
+    data.frame(
+      line = c("1", "1", "2", "2"),
+      cols = c("row_label", ".values", "row_label", ".values"),
+      span = c(NA, "each", NA, "each"),
+      text = c(NA, "{col}", "Characteristic", "(N={n})")
+    ),
+    values = bign
+  ) |>
+  # (study default)
   plan_stub(name = "row_label", heading = "", before = TRUE) |>
-  plan_blanks(where = "between_groups") |>
-  plan_paginate_rows(max_rows = 30, split = "group_safe")
+  # (study default)
+  plan_blanks(
+    where = "between_groups",
+    first = TRUE,
+    last = TRUE,
+    counted = TRUE
+  ) |>
+  # (template tflspec_summary)
+  plan_paginate_rows(max_rows = 30, split = "group_safe") |>
+  # (study default)
+  plan_columns(widths = c(row_label = 40, .values = 18)) |>
+  # (study default)
+  plan_style(align_count_pct = TRUE)
