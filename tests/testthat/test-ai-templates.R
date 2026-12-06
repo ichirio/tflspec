@@ -54,7 +54,7 @@ test_that("templates = TRUE / FALSE: the setting at each request's head; FALSE a
   f1 <- paste(readLines(file.path(d1, "ai", "requests", "figure-1.md"), encoding = "UTF-8"), collapse = "
 ")
   expect_match(f1, "- F-14-2-2: [^
-]*`km`")
+]*`tflspec_v1/km")
   expect_false(grepl("`demog`", f1, fixed = TRUE))
   # all of them, with their arguments, in the file every request names
   tp <- paste(readLines(file.path(d1, "ai", "templates.md"), encoding = "UTF-8"), collapse = "
@@ -249,7 +249,7 @@ test_that("what every request repeats is a file, written once", {
   expect_false(grepl("### ADSL", ae, fixed = TRUE))
   fg <- paste(readLines(file.path(d1, "ai", "requests", "figure-1.md"), encoding = "UTF-8"), collapse = "\n")
   expect_match(fg, "Follow `instructions-figure.md`", fixed = TRUE)
-  expect_match(fg, "- F-14-2-2: `km", fixed = TRUE)
+  expect_match(fg, "- F-14-2-2: `tflspec_v1/km", fixed = TRUE)
   ae0 <- paste(readLines(file.path(d0, "ai", "requests", "ae-1.md"), encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("templates", ae0, fixed = TRUE))
   # AGENTS.md says to read them
