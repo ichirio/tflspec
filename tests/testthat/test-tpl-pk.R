@@ -152,16 +152,19 @@ test_that("an AI draft with pk_conc builds in tfl_ai_run(): the parts' objects, 
   expect_true(file.exists(file.path(d, rp$rtf)))
   rtf <- paste(readLines(file.path(d, rp$rtf), warn = FALSE), collapse = "\n")
   expect_match(rtf, "Summary Statistics", fixed = TRUE)
-  # its widths are the style's: standard_table's plan_columns (40 / 18,
-  # canon 12-06) is in the resolved report, so the AI writes none of its
-  # own into its file (the style's fixed widths win over "auto")
+  # its widths written into its file: the subjects' column by name, the
+  # value columns (two blocks of them) as .values.  standard_table's fixed
+  # widths (40 / 18) are only the fallback: the template's "auto" goes over
+  # them (canon 11-10, 1.29)
   f <- file.path(d, "ai", "spec", "outputs", "T-14-3-5.yml")
   y <- yaml::read_yaml(f)
-  expect_length(Filter(function(it) "plan_columns" %in% names(it), y$content), 0L)
+  pc <- Filter(function(it) identical(names(it), "plan_columns"), y$content)
+  w <- pc[[1L]]$plan_columns$widths
+  expect_identical(names(w), c("row_label", ".values"))
+  # (the resolved report: one plan_columns, the file's widths)
   ro <- tfl_resolve_output(tfl_read_output(f), tfl_read_study_spec(d))
-  pc <- Filter(function(it) identical(it$fn, "plan_columns"), ro$content)
-  expect_length(pc, 1L)
-  expect_equal(pc[[1L]]$args$widths, list(row_label = 40, .values = 18))
+  rc <- Filter(function(it) identical(it$fn, "plan_columns"), ro$content)
+  expect_equal(rc[[length(rc)]]$args$widths, w)
 })
 
 test_that("pk_conc: a where with | keeps its brackets in the summary's records", {
