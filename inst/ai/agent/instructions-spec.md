@@ -22,11 +22,16 @@ report's skeleton and nothing of its look:
   section says);
 - `analysis`: `analyses` (`method`, `by`, `variables`, `denominator`, `where`) --
   never `analysis: analysis_data`, which is `data:`;
-- the content: `template: {name: <template>, <argument>: <value>}` when one fits
-  (the arguments are written beside `name`, only the ones that differ from
-  the default; the content then holds
-  only what the template does not do), else `content:` with `table_plan`
-  (`cols`, `rows`, `label`) and `plan_cells` -- and nothing else;
+- the content: `template: {name: <template>, <argument>: <value>}` (the
+  arguments are written beside `name`, only the ones that differ from the
+  default; the content then holds only what the template does not do).  The
+  template is the one the TOC or the request names (a SAS template name: a
+  template of that name, else the nearest; say which under `ai: confirm`),
+  else the series' template that fits the report's purpose, else the series'
+  most basic template (`<series>/standard_<kind>`) with the report written as
+  its own items -- `content:` with `table_plan` (`cols`, `rows`, `label`) and
+  `plan_cells`, and nothing else -- or the nearest template, the page
+  differences as override cards after the report's own items;
 - a figure's layers (a design's `layers`): `content:` items, one a layer,
   the layer's name the key -- `{layer: hline, yintercept: 40, linetype:
   dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;

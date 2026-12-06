@@ -172,7 +172,11 @@
   # study's one series: Q-A)
   s <- ctx$series %||% .style_series_default
   out <- c(out, paste0("A report written as its own items names its kind's style of the study's ",
-                       "series as its template: `template: {name: ", s, "/standard_table}` (a listing `",
+                       "series as its template when no template fits the report (the order: the template ",
+                       "the TOC or the request names, else the series' template that fits its ",
+                       "purpose, else this basic one, or the nearest template with the page ",
+                       "differences as override cards after the report's own items): ",
+                       "`template: {name: ", s, "/standard_table}` (a listing `",
                        s, "/standard_listing`). The style gives every table's first cards and the ",
                        "page: do not repeat them; a card of the same function with the style's `id:` ",
                        "replaces the style's."), "")
@@ -230,7 +234,7 @@
       "- `kind`*: `table`; `listing` for a listing (its own section below).",
       "- `label`: the report's title, without its number and analysis set.",
       "- `common`: what several steps read: `population`, the analysis set's `id` (spec/data.yml); `treatment`, the arm variable (`TRT01A`); `population_label`, the text `{OUTPUT_POPULATION}` prints when the report has no set. Never a top-level `population:`.",
-      "- `template`*: the template the report uses: one that fits, with its arguments (`{name: <template>, <argument>: <value>}`), else its kind's style of the study's series (`{name: <series>/standard_table}`, a listing `<series>/standard_listing`), on which its own `data`, `analysis` and `content` fold. Never `extends:`.",
+      "- `template`*: the template the report uses, in this order: the one the TOC or the request names, else the series' template that fits the report's purpose, with its arguments (`{name: <template>, <argument>: <value>}`); else the series' most basic template, its kind's style of the study's series (`{name: <series>/standard_table}`, a listing `<series>/standard_listing`), or the nearest template, the page differences as override cards after the report's own items; on the basic one its own `data`, `analysis` and `content` fold. Never `extends:`.",
       "- `data`: the report's datasets, a flat list of definitions made before any table (one dataset each; named data the analyses read). Below. A table writes no `data: {source: ard}`: it always reads its ARD.",
       "- `analysis`: the report's analyses, made before any table: `analyses` (one cards / cardx call each). Below. Never `analysis: analysis_data` (that is `data:`).",
       "- `codelists`: by variable, its values in the order printed, each `{value: <as in the data>, label: <as printed>}`; the ARD holds the values (the codes) in that order, and the table prints the labels.",
