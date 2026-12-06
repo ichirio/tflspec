@@ -105,17 +105,18 @@ the code lists it maps to each dataset's variables, and of those only
 }
 
 \code{spec/defaults.yml} holds only what the whole study has: \verb{codelists:},
-\verb{adam_meta:}, \verb{figure_style:} and \verb{ard_statistics:}.  The study's page and
-content defaults are its copy of the series
+\verb{adam_meta:} and \verb{figure_style:} (the study's ARD statistics are its copy
+of the part file \code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  The
+study's page and content defaults are its copy of the series
 (\verb{spec/series/<series>/templates/standard*.yml}: the page in
 \code{standard.yml}, the table's cards, each with an \verb{id:}, in
 \code{standard_table.yml}), which every report reaches through the template it
 names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
 places stop with the classed error below, each saying where it moved:
 \code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:} and \verb{page:} (the study's
-page sets and its step defaults), study.yml's \code{settings: style}, and a
-\verb{spec/patterns/} file.  The keys a file takes are a closed list: a key
-the list has not stops too.
+page sets and its step defaults) and \verb{ard_statistics:}, study.yml's
+\code{settings: style}, and a \verb{spec/patterns/} file.  The keys a file takes are
+a closed list: a key the list has not stops too.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

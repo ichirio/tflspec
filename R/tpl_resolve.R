@@ -1,11 +1,11 @@
-# A report SPEC that names a series template, as a code SPEC (package C).
+# A report SPEC that names a series template, as a report SPEC of its own cards (package C).
 #
 # The loader is thin: the template's params (tfl_arg_defs(template =), the
 # one definition) take the report's values over their defaults, the series'
 # and the study's values fill the tags (.series_resolve()), and the
 # template's `data:` rows, analysis items, content and page get their
 # "{name}" spots filled.  The result is what tfl_read_output() gives for a
-# code SPEC file; the generator reads it as it reads any report.
+# report SPEC file; the generator reads it as it reads any report.
 #
 #   "{name}"        a whole value: the param's value as it is (a vector is
 #                   spliced into a list; NULL drops the key)
@@ -29,7 +29,7 @@
 #' content and page, and merges the report's own `data:` rows into the
 #' template's by id, key by key; a report row with `code:` makes the whole
 #' data, and replaces the template's row of its id.  The result is a plain
-#' code SPEC, as [tfl_read_output()] reads one.
+#' report SPEC, as [tfl_read_output()] reads one.
 #'
 #' The template's `page:` holds the page's defaults; the report's `page:`
 #' changes only what it writes: a call's arguments (`rtf_page`, ...) and
@@ -152,7 +152,7 @@
 #' @param study The study: the study folder, its `study.yml` file, or
 #'   `study.yml` read as a list (`settings:`; with attribute `"study_dir"`,
 #'   the study folder, it reads that study's copies); `NULL` for none.
-#' @return A `tfl_output` (the report as a code SPEC).  Its attribute
+#' @return A `tfl_output` (the report as a report SPEC).  Its attribute
 #'   `"args"` holds the template's arguments as used, and `"origins"` where
 #'   each came from (`"report"`, `"template"`, `"series"` -- a `!series`
 #'   value, from the study's copy of `series.yml` --, `"study"` -- a
@@ -296,7 +296,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # template's row of its id; `!unset {id: x}` removes the row x: the one
   # row merge of R/tpl_chain.R, .rows_over()), then filled in
   # (a figure's data written as its steps, `data: {source, steps}` as a
-  # code SPEC writes it, is filled in as it is; a report's rows have no
+  # report SPEC writes it, is filled in as it is; a report's rows have no
   # place in it)
   if (is.list(tpl$data) && !is.null(names(tpl$data)) && length(report$data)) {
     stop(who, ": ", template, "'s data are its steps (data: steps:); a report adds no data rows to them.",
@@ -347,10 +347,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # !r study$codelists$X, as demog's default)
   cenv <- env
   if ("value_labels" %in% names(env)) {
-    keys <- .tr_plan_keys(.tr_fill(tpl$content %||% list(), env))
+    keys <- .tr_plan_keys(.tr_cards_drop(.tr_fill(tpl$content %||% list(), env)))
     cenv["labels"] <- list(.tr_merge_labels(env$labels, env$value_labels, template, keys))
   }
-  content <- .tr_fill(tpl$content %||% list(), cenv)
+  content <- .tr_cards_drop(.tr_fill(tpl$content %||% list(), cenv))
   # (the plan_labels items as one; a reference to a study list for a column
   # no analysis reads left out)
   cols <- unique(as.character(unlist(lapply(items, function(a) c(a$variables, a$by)))))
@@ -960,10 +960,18 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   c(list(variable = var), rest)
 }
 
+# A card's function name: its one key besides the reserved ones (`id`,
+# `when`, .card_reserved); "" for anything else
+.tr_card_fn <- function(it) {
+  if (!is.list(it) || is.null(names(it))) return("")
+  fn <- setdiff(names(it), .card_reserved)
+  if (length(fn) == 1L) fn else ""
+}
+
 # The table's keys (its table_plan item's cols and rows) in a template's
 # content as its file writes it (`- table_plan: {cols, rows}`)
 .tr_plan_keys <- function(content) {
-  first <- function(it) if (is.list(it) && length(it) == 1L && !is.null(names(it))) names(it) else ""
+  first <- .tr_card_fn
   tp <- match("table_plan", vapply(content, first, ""))
   if (is.na(tp) || !is.list(content[[tp]]$table_plan)) return(character())
   as.character(unlist(content[[tp]]$table_plan[c("cols", "rows")], use.names = FALSE))
@@ -976,9 +984,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (!"variable" %in% keys) return(content)
   for (k in seq_along(content)) {
     it <- content[[k]]
-    if (!is.list(it) || !identical(names(it), "plan_labels")) next
+    if (!identical(.tr_card_fn(it), "plan_labels")) next
     a <- it$plan_labels
-    if (is.list(a) && !is.null(names(a))) content[[k]] <- list(plan_labels = .plan_labels_args(a, keys))
+    if (is.list(a) && !is.null(names(a))) it$plan_labels <- .plan_labels_args(a, keys)
+    content[[k]] <- it
   }
   content
 }
@@ -1001,7 +1010,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   cond <- it$conditions
   it$conditions <- NULL
   # (`analyses:` is the item's map of its analyses, {per, ids, id_prefix};
-  # any other value -- a code SPEC row's ard_stack() calls, `!r`, `!unset`
+  # any other value -- a report SPEC row's ard_stack() calls, `!r`, `!unset`
   # -- is the row's own argument, filled as the others)
   an <- it$analyses
   per_map <- is.null(an) || is.list(an) && !is.object(an) &&
@@ -1161,6 +1170,19 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.null(v)) out <- c(out, list(v))
   }
   out
+}
+
+# The cards left once the params are filled, a card whose arguments all
+# resolved to nothing dropped, its id and when with it (the chain's
+# replacement by id has already happened, R/tpl_chain.R .cards_over()); the
+# reserved keys are .card_reserved, the ones .card_split() sets aside.
+.tr_cards_drop <- function(cards) {
+  if (!is.list(cards) || !is.null(names(cards))) return(cards)
+  keep <- vapply(cards, function(card) {
+    !(is.list(card) && !is.object(card) && !is.null(names(card)) && length(card) &&
+        all(names(card) %in% .card_reserved))
+  }, NA)
+  cards[keep]
 }
 
 # The definitions of a chain that are its style (root first, up to the

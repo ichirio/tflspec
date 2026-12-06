@@ -30,7 +30,8 @@ tfl_report_program(
 
 \item{standards}{The company's inputs: a list with any of
 \code{code_templates} (\code{name}, \code{code}: \code{table_data}, \code{table_process},
-\code{figure_plot}), \code{ard_statistics}, \code{ard_methods} and \code{settings} (\code{key},
+\code{figure_plot}), \code{ard_statistics}, \code{ard_methods} (each a data frame or
+the path of its part file, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}) and \code{settings} (\code{key},
 \code{value}: \code{listing_type}).  One left out is tflspec's own
 (\code{\link[=tfl_builtin_standards]{tfl_builtin_standards()}}, \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
 \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}, \code{"multiline"}).}

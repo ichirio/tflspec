@@ -46,7 +46,7 @@ navbar:
           href: articles/ars.html
         - text: -------
         - text: "Drafting with an AI chat"
-        - text: "Drafting tables' code spec with an AI chat"
+        - text: "Drafting tables' report SPEC with an AI chat"
           href: articles/ai-table-drafting.html
 
 # The articles follow the one workflow: the ARD spec, the table spec, the
@@ -112,6 +112,7 @@ reference:
     contents:
       - tfl_ard_methods
       - tfl_ard_statistics
+      - tfl_read_ard_methods
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args

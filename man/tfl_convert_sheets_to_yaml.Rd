@@ -39,7 +39,7 @@ the package's own bridge from the sheets to the layers
 designer's pieces as the content's items, as the figure designer reads
 them; \code{"items"} its content of function calls, plot by plot
 (\code{\link[=tfl_fig_content_from_design]{tfl_fig_content_from_design()}}: \code{ggplot}, \code{geom_line}, ...,
-\code{tfl_image}), the form the designer is moving to.}
+\code{rtfplot}), the form the designer is moving to.}
 
 \item{series}{The series whose styles a report with a blank \code{template}
 cell names (\verb{<series>/standard_<kind>}); nothing is written into it.

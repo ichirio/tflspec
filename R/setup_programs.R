@@ -210,8 +210,9 @@ tfl_builtin_standards <- function() {
 #' @param standards The company's inputs: a list with any of `about`,
 #'   `setup_code`, `figure_settings`, `figure_colors` and `figure_markers`,
 #'   the company standards' tables, and `ard_statistics` and `ard_methods`,
-#'   the ARD catalogs (as [tfl_ard_program()] takes them: `study_setup.R`'s
-#'   `tfl_stats` and `fmt_default`).  One left out is tflspec's own
+#'   the ARD catalogs (as [tfl_ard_program()] takes them, a data frame or
+#'   the path of its part file: `study_setup.R`'s `tfl_stats` and
+#'   `fmt_default`).  One left out is tflspec's own
 #'   ([tfl_builtin_standards()], [tfl_fig_style()], [tfl_ard_statistics()],
 #'   [tfl_ard_methods()]).
 #' @param attached The packages the study's setup files attach

@@ -313,3 +313,23 @@ test_that("`!unset` of a param that only has a default, and `params: !unset`: no
   expect_identical(b$level, "error")
   expect_identical(b$output_id, "T-G")
 })
+
+test_that("`<key>: !unset` in a row removes the key: a same-id row, a new row, and `!unset {id: x}` the row", {
+  local_chain_copy(list(
+    mid = c("name: mid", "extends: base", "analysis:", "  - id: CAT", "    missing_row: true"),
+    leaf = c("name: leaf", "extends: mid", "analysis:", "  - id: CAT", "    missing_row: !unset",
+             "  - id: NEW", "    method: continuous", "    x: !unset",
+             "  - !unset {id: BIGN}")))
+  mid <- tflspec:::.tpl_def("tflspec_chain/mid")
+  expect_identical(mid$analysis[[2L]]$missing_row, TRUE)
+  d <- tflspec:::.tpl_def("tflspec_chain/leaf")
+  expect_identical(ch_ids(d$analysis), c("CAT", "NEW"))
+  expect_false("missing_row" %in% names(d$analysis[[1L]]))
+  expect_identical(d$analysis[[1L]]$method, "categorical")
+  expect_identical(as.character(unlist(d$analysis[[1L]]$variables)), "SEX")
+  expect_identical(names(d$analysis[[2L]]), c("id", "method"))
+  # the function, on its own
+  r <- tflspec:::.rows_over(list(list(id = "a", from = "X", where = "w")),
+                            list(list(id = "a", where = tfl_unset())))$rows
+  expect_identical(r, list(list(id = "a", from = "X")))
+})

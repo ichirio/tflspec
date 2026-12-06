@@ -44,6 +44,10 @@
 
     c("item_fn_map", "a content item written as a map `{fn: <fn>, args: {...}}`",
       "write it `- <fn>: {<args>}`", "378"),
+    c("fig_tfl_image", "a figure's content item `tfl_image`",
+      paste0("write it `- rtfplot: {<args>}` (what rtf_figures() takes), by rtfplot()'s names: ",
+             .fig_tfl_image_names_text),
+      "11-29 content makes what rtfreporter places, #1033 P3"),
     c("titles_at", "study.yml `settings: titles_at`",
       paste0("a title prints where it is written: a line of a report's `page: titles` above the ",
              "table, a line of its `page: header` in the running header; remove the setting"),
@@ -82,6 +86,10 @@
       paste0("a report's data are its own rows and its template's (spec/series/<series>/templates/",
              "standard_<kind>.yml `data:`); remove the key"),
       "12-01 :516, plan 23"),
+    c("defaults_ard_statistics", "spec/defaults.yml `ard_statistics:`",
+      paste0("the study's ARD statistics are its copy of the part file `ard_statistics.yml` ",
+             "(tflplanner copies it; tfl_read_ard_statistics() reads it); remove the key"),
+      "12-04, 12-05"),
     c("defaults_ai", "spec/defaults.yml `ai:`",
       paste0("the AI kit's settings have one place, study.yml `ai:` (the same keys): move them ",
              "there"),
@@ -237,6 +245,32 @@
 ")
   stop(structure(class = c("tflspec_old_form", "tflspec_spec_form", "error", "condition"),
                  list(message = msg, call = NULL, form = id, where = where)))
+}
+
+# A figure's content item `tfl_image` (its old name) -> rtfplot (canon 11-29,
+# #1033 P3): its arguments by rtfplot()'s names; `format` and `file` (the
+# file it is saved as, which rtfplot() does not take) as they are
+.fig_tfl_image_names <- c(width_in = "render_width", height_in = "render_height",
+                          dpi = "render_dpi")
+.fig_tfl_image_names_text <- paste0(
+  "`width_in` is `render_width`, `height_in` `render_height`, `dpi` `render_dpi` ",
+  "(`format` and `file` as they are)")
+
+# Stop on a figure's content item `tfl_image` (`args` its arguments) at
+# `where`: the line says the item to write, its arguments renamed
+.fig_tfl_image_stop <- function(where, args = list()) {
+  args <- if (is.list(args)) args else list()
+  nm <- names(args) %||% character()
+  hit <- nm %in% names(.fig_tfl_image_names)
+  nm[hit] <- .fig_tfl_image_names[nm[hit]]
+  val <- vapply(args, function(v) {
+    v <- if (is.atomic(v) && length(v) == 1L && !is.na(v)) as.character(v) else "..."
+    if (grepl("^[A-Za-z0-9_.]+$", v)) v else paste0("'", gsub("'", "''", v, fixed = TRUE), "'")
+  }, "")
+  new <- sprintf("- rtfplot: {%s}", if (length(nm)) paste(paste0(nm, ": ", val), collapse = ", ") else "")
+  .old_form_stop("fig_tfl_image", where,
+                 instead = sprintf("write it `%s` (what rtf_figures() takes), by rtfplot()'s names: %s",
+                                   new, .fig_tfl_image_names_text))
 }
 
 # Every old form and what to write instead, one line each ("- was -> instead"):

@@ -869,11 +869,8 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   x <- tfl_template_expand(name, args, codelists = codelists, population = population)
   t <- .tpl_get(name, "tpl")
   # (the ARD is normalized first, as a report's content with no step of its
-  # own: normalize_ard() with its defaults)
-  content <- .tpl_study_under(study, x$content)
-  if (!any(vapply(content, function(it) identical(it$fn, "normalize_ard"), NA))) {
-    content <- c(list(tfl_item("normalize_ard", list())), content)
-  }
+  # own: the table's making card, canon 12-01)
+  content <- .making_cards_first(.tpl_study_under(study, x$content))
   o <- tfl_output(paste0("tpl-", name), kind = t$kind, template = NULL,
                   data = x$data, content = content)
   tfl_content_run(o, ard)
