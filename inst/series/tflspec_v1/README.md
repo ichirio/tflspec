@@ -17,7 +17,7 @@ changes a template by editing its copy, and a value in its copy's `values:`
 tflplanner's `tfl_template_status()`, `tfl_template_diff()` and
 `tfl_recopy_templates()` list, show and copy the changes again.
 
-A template is a code SPEC (`data:` rows, `analysis:` items with `method:`, `content:`, `page:`)
+A template is written like a report SPEC (`data:` rows, `analysis:` items with `method:`, `content:`, `page:`)
 plus a `params:` block: argument definitions in the schema's shape (`type`, `input`,
 `choices`, `default`, `step`, `tier`, `description`). Each `"{name}"` is filled from a param.
 

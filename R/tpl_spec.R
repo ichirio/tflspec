@@ -675,7 +675,7 @@ tfl_template_to_spec <- function(output, study) {
     for (v in setdiff(ref, keep)) {
       message("tfl_template_to_spec(): ", output$id, ": the template adds codes to ", v,
               ", a reference to the study's list ", output$codelists[[v]]$list,
-              "; the code SPEC writes the list in place (the study's codes and the template's).")
+              "; the report SPEC writes the list in place (the study's codes and the template's).")
     }
     add[keep] <- output$codelists[keep]
     output$codelists <- add
