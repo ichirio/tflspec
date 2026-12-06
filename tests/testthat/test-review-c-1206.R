@@ -4,6 +4,13 @@
 
 rc_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 rc_report <- function() tfl_read_outputs(system.file("extdata", "spec-yaml", package = "tflspec"))[["T-14-1-1"]]
+# the number after the study's standard page's header first: lines (where a
+# report's body line on a fixed number goes on the sheets)
+rc_after_first <- function() {
+  f <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", "templates", "standard.yml",
+                   package = "tflspec")
+  as.character(max(as.integer(names(yaml::read_yaml(f)$page$header$first))) + 1L)
+}
 rc_summary <- function(...) {
   tfl_output("T-9", "table", label = "Summary", common = list(population = "SAF"),
              template = list(name = "tflspec_v1/tflspec_summary",
@@ -21,8 +28,10 @@ test_that("a report's first: / last: line overrides and their !unset come back f
   hd <- sh$table$header[sh$table$header$output_id %in% "T-14-1-1", ]
   ft <- sh$table$footer[sh$table$footer$output_id %in% "T-14-1-1", ]
   # (the fixed lines by the configuration alone: first from 1, last ending at 99;
-  # a body line on a fixed number moved)
-  expect_identical(hd$line, c("2", "3", "6"))
+  # a body line on a fixed number moved, to the first number after the
+  # header's first lines -- counted from the study's standard page)
+  body_no <- rc_after_first()
+  expect_identical(hd$line, c("2", "3", body_no))
   expect_identical(hd$left[[2L]], "(none)")
   expect_identical(ft$line, c("99", "1"))
   to <- withr::local_tempdir()
@@ -31,13 +40,13 @@ test_that("a report's first: / last: line overrides and their !unset come back f
   b <- tfl_read_outputs(to)[["T-14-1-1"]]$page
   expect_identical(b$header$first$`2`, list(right = "Draft"))
   expect_s3_class(b$header$first$`3`, "tfl_unset")
-  expect_identical(b$header$`6`, list(left = "A body line"))
+  expect_identical(b$header[[body_no]], list(left = "A body line"))
   expect_identical(b$footer$last$`1`, list(right = "Run {DATETIME}"))
   expect_identical(b$footer$`1`, list(left = "A footnote line"))
   # (and the same report through the sheets once more: as it came)
   o2 <- tfl_read_outputs(to)[["T-14-1-1"]]
   sh2 <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(tfl_read_study_spec(to), list(`T-14-1-1` = o2))))
-  expect_identical(sh2$table$header$line[sh2$table$header$output_id %in% "T-14-1-1"], c("2", "3", "6"))
+  expect_identical(sh2$table$header$line[sh2$table$header$output_id %in% "T-14-1-1"], c("2", "3", body_no))
   # the numbers
   expect_identical(tflspec:::.cfg_numbers(list(first = list(`1` = list(left = "a"), `2` = list(left = "b")),
                                                last = list(`1` = list(left = "c"), `2` = list(left = "d")))),
