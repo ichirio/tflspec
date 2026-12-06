@@ -106,7 +106,7 @@ test_that("tfl_sheets_from_spec(): a report changed in memory gives the changed 
 })
 
 test_that("a report's own lines on the configuration's numbers keep their order on the sheets", {
-  # (tflspec_v1's standard header takes lines 1 to 5 first: own lines 3 to 6
+  # (tflspec_v1's standard header takes lines 1 to 6 first: own lines 3 to 6
   # are all numbered after them, in their order, not one by one)
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
@@ -117,7 +117,7 @@ test_that("a report's own lines on the configuration's numbers keep their order 
   he <- tfl_sheets_from_spec(s, outs)$table$header
   he <- he[he$output_id %in% "T-14-1-1" & he$left %in% own, , drop = FALSE]
   expect_identical(he$left[order(as.numeric(he$line))], own)
-  expect_identical(sort(as.numeric(he$line)), 6:9 + 0)
+  expect_identical(sort(as.numeric(he$line)), 7:10 + 0)
 })
 
 test_that("tfl_sheets_from_spec() refuses what is not a read spec", {
