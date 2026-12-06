@@ -297,11 +297,15 @@ tfl_study_setup_code <- function(study) {
       out <- c(out, .spec_call_code(.spec_call("options", rtfreporter.tokens = tok), 0L))
     }
   }
-  # the running header and footer of each configuration: the lines and the band
+  # the running header and footer of each configuration: the lines and the
+  # band, each band's object for a style that changes it (.setup_band_styles():
+  # the object a report's program names, .report_fold_style())
   series <- .report_fold_series(study)
-  for (nm in .setup_style_names(study)) {
+  made <- .setup_band_styles(study, series)
+  for (nm in sort(unique(unlist(made, use.names = FALSE)))) {
     cpg <- .page_config_flat(list(page = .style_def_page(nm, series, study$dir)))
     for (band in names(.setup_band_names)) {
+      if (!nm %in% made[[band]]) next
       b <- .page_band(cpg, band, NULL)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty

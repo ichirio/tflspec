@@ -556,7 +556,7 @@
     for (id in names(b$figures)) {
       # a figure of items is checked item by item against the schema (K16-K18)
       if (!is.null(b$figures[[id]]$content)) next
-      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]]), adam = adam),
+      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]], dir), adam = adam),
                      error = function(e) NULL)
       for (i in seq_len(NROW(pr))) {
         add(.ai_rv("S01", output_id = id, sheet = file.path("spec", "outputs", paste0(id, ".yml")),

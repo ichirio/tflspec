@@ -251,9 +251,9 @@ params:
     default: ~
     step: content
     tier: usual
-    description: The cell template of a count; empty for the study's, the
-      plan_cells of its defaults.yml (an n (%) template has no default of its
-      own, canon 2026-11-16).
+    description: The cell template of a count; empty for the series'
+      standard_table cells card (n (%), 0 for no count; an n (%) template has
+      no default of its own, canon 2026-11-16).
   page_heading:
     type: string
     input: text

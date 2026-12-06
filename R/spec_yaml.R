@@ -471,7 +471,7 @@ tfl_read_output <- function(path) {
 }
 
 # the plain list of a report file as a tfl_output
-.output_from_list <- function(y, path = "", template = TRUE) {
+.output_from_list <- function(y, path = "", template = TRUE, study_dir = .study_dir_of_file(path)) {
   # (the keys a report takes: R/spec_keys.R; every one it does not take, an
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
@@ -505,7 +505,7 @@ tfl_read_output <- function(path) {
     lapply(y[["content"]] %||% list(), .item_from_list)
   # (`when:` on a card reads the template's params: a template report's only;
   # a report SPEC report's template is its kind's style, `<series>/standard_<kind>`)
-  code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
+  code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name, study_dir)
   if (is.list(content) && code_spec) {
     for (i in seq_along(content)) {
       if (inherits(content[[i]], "tfl_item") && !is.null(content[[i]][["when"]])) {
@@ -1000,6 +1000,9 @@ tfl_read_output <- function(path) {
 
 .logical_check <- function(v, ty, a) {
   if (inherits(v, c("tfl_r", "tfl_call", "tfl_unset"))) return(v)
+  # (a template's `{param}` placeholder, the whole value: its param's, filled
+  # later -- a chain read before the params are filled keeps it)
+  if (is.character(v) && length(v) == 1L && grepl("^\\{[A-Za-z_.][A-Za-z0-9_.]*\\}$", v)) return(v)
   if (ty$kind == "logical") {
     if (is.character(v) && length(v) == 1L) {
       if (v %in% c("yes", "no")) return(identical(v, "yes"))
