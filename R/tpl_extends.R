@@ -166,7 +166,7 @@ tfl_template_routes <- function(output, study) {
   if (!inherits(output, "tfl_output")) .ard_stop(sprintf("%s: `output` is a tfl_output.", fn))
   if (!inherits(study, "tfl_study_spec")) .ard_stop(sprintf("%s: `study` is a tfl_study_spec.", fn))
   if (is.null(.tpl_spec_of(output))) {
-    .ard_stop(sprintf("%s: %s is not a template report (no `template: {name, args}`).", fn, output$id))
+    .ard_stop(sprintf("%s: %s is not a template report (no `template: {name: <series>/<template>, ...}`).", fn, output$id))
   }
   attr(tfl_resolve_output(output, study), "template")$routes
 }
@@ -214,7 +214,7 @@ tfl_study_value <- function(study, key, output = NULL) {
 # No report: `standard_table` of the study's series.
 .tpl_ref_range <- function(output, study) {
   if (is.null(output)) {
-    sb <- .series_style_below(study, paste0(.report_fold_series(study), "/standard_table"), "table")
+    sb <- .series_style_below(study, paste0(.report_fold_series(study, fn = "a reference with no report"), "/standard_table"), "table")
     layers <- list(sb$content)
   } else {
     ts <- .tpl_spec_of(output)

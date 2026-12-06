@@ -79,7 +79,8 @@ test_that("the sample study's workbook imports unchanged; a row with no report o
                                                left = "Edited Pharma"), keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
-               "a series edit: change spec/series/<series>/templates/standard*.yml", fixed = TRUE)
+               "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard*.yml)",
+               fixed = TRUE)
 })
 
 test_that("a spec folder's series is not written by an import; a row with no report stops, naming the series edit", {
@@ -102,7 +103,8 @@ test_that("a spec folder's series is not written by an import; a row with no rep
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
-  expect_match(e, "a series edit: change spec/series/<series>/templates/standard*.yml", fixed = TRUE)
+  expect_match(e, "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard*.yml)",
+               fixed = TRUE)
   expect_identical(readLines(std), before)
 })
 

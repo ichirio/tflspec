@@ -474,7 +474,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   before <- conv_series_files(to)
-  msg <- "a series edit: change spec/series/<series>/templates/standard\\*[.]yml"
+  msg <- "tfl_series_look_from_sheets\\(.*spec/series/<series>/templates/standard\\*[.]yml"
   for (sh in c("header", "footer", "cells", "tables")) {
     s <- conv_sheets(from)
     d <- s$table[[sh]]
@@ -503,7 +503,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   hd[nrow(hd), "output_id"] <- NA
   openxlsx::writeData(wb, "header", hd, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, x, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, x), "series edit", class = "tflspec_old_form")
+  expect_error(tfl_import_spec_xlsx(d, x), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("the sheets from the YAML and the workbook carry no study-wide rows", {

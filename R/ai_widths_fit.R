@@ -6,7 +6,7 @@
 #  fit_listing_widths().  So where the study's data can be read, the columns of
 #  a listing that have no width get the fitted one, written as an ordinary
 #  number to change (listing_col(width = ); for the `listing` template, the
-#  `width` of its entry in `template: args: columns:`).  Where it cannot (no
+#  `width` of its entry in `columns:` under `template:`).  Where it cannot (no
 #  data yet, a column the data lacks, an old rtfreporter, a page too narrow
 #  for the columns), the listing gets the first guess, .ai_listing_widths(),
 #  as before.  Reading the data never stops the writer.
