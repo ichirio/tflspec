@@ -245,6 +245,11 @@
 # condition, `tflspec_no_template` (`cnd$output_id`; of the family
 # `tflspec_spec_form`), which tfl_check_spec() makes the report's row
 .report_no_template_stop <- function(output, who) {
+  # (a figure design's preset in the map form is the old bare name, P11)
+  if (.fig_preset_named(output$template)) {
+    .old_form_stop("template_preset", who,
+                   was = sprintf("`template: {name: %s}` (a figure design's preset)", output$template$name))
+  }
   msg <- sprintf(paste0("%s: report %s names no template: every report names one, `template: ",
                         "{name: <series>/<template>}`; a report written as its own code names its ",
                         "kind's style, `<series>/standard_%s`."),
@@ -298,6 +303,7 @@
   }
   route <- .tpl_param_route(p, if (!is.null(given)) list(given))
   nm <- if (is.null(given) || inherits(given, "tfl_unset")) p$default else given
+  if (.is_old_style_name(nm)) .old_style_stop(nm, output$id, kind)
   own <- .tpl_own_style(t$name, nm)
   if (!is.null(own)) {
     own$content <- .content_for_kind(own$content, kind)

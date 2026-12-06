@@ -122,5 +122,6 @@ test_that("tfl_write_study_part() has no codelists part", {
   s <- suppressMessages(tfl_read_study_spec(nf_study()))
   expect_error(tfl_write_study_part(s, "codelists", withr::local_tempfile(fileext = ".yml")),
                "should be one of")
-  expect_false("codelists" %in% eval(formals(tfl_write_study_part)$part))
+  # (`part` has no default: a call with none stops)
+  expect_error(tfl_write_study_part(s), "`part` is required")
 })

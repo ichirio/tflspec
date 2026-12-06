@@ -60,6 +60,9 @@
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
 #' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
 #'   the report's own tokens, written as its top-level `tokens:`.
+#' @param ... Nothing is read here: an old report key (`extends`, `style`,
+#'   `settings`, `layers`, `last_step` ...) stops with its old-form line, any
+#'   other name stops "no argument".
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a
@@ -144,7 +147,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
                        label = NA_character_, common = list(),
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
-                       population = NULL, tokens = list()) {
+                       population = NULL, tokens = list(), ...) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
@@ -159,6 +162,17 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
          call. = FALSE)
   }
   kind <- match.arg(kind)
+  # (an argument that is no more: an old key of a report stops with its new
+  # form, any other name says it is no argument)
+  extra <- names(list(...))
+  if (length(list(...)) && (is.null(extra) || !all(nzchar(extra)))) {
+    stop("tfl_output(): the arguments after `tokens` are named.", call. = FALSE)
+  }
+  for (k in extra) {
+    old <- .spec_keys_old[.spec_keys_old$part == "report" & .spec_keys_old$key == k, , drop = FALSE]
+    if (nrow(old)) .old_form_stop(old$form[1L], paste0("tfl_output(): ", id))
+    stop(sprintf("tfl_output(): no argument `%s`.", k), call. = FALSE)
+  }
   if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
   common <- .common_in(common, paste0("tfl_output(): ", id))
   if (!inherits(content, "tfl_r") &&
@@ -473,6 +487,7 @@ tfl_read_output <- function(path) {
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
     sprintf("report %s", y$id %||% "?")))
+  .rows_id_check(y, if (nzchar(path)) basename(path) else sprintf("report %s", y$id %||% "?"))
   need <- c("id", "kind")
   miss <- need[!need %in% names(y)]
   if (length(miss)) {
