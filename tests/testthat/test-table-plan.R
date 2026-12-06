@@ -357,6 +357,20 @@ test_that("group_collapse alone does not become the grouping column", {
   expect_identical(g$collapse_repeats, 1L)
 })
 
+test_that("group_collapse TRUE: the outer row key by its column name (rtfreporter takes names)", {
+  expect_identical(tflspec:::.spec_outer_row_key(list(rows = c(Analyte = "ANALYTE"))), "Analyte")
+  expect_identical(tflspec:::.spec_outer_row_key(list(rows = "variable")), "variable")
+  expect_null(tflspec:::.spec_outer_row_key(list(cols = "TRT")))
+  skip_if_no_cards2()
+  sp <- tfl_table_spec(tables = data.frame(cols = "TRT", rows = "group = variable"),
+                       layout = data.frame(group_collapse = "TRUE"))
+  p <- tfl_table_plan(spec_pages_ard(), sp) |>
+         plan_cells(notes = FALSE)
+  g <- rtfreporter:::.plan_merge(rtfreporter:::.plan_of(p, "group"))
+  expect_identical(g$collapse_repeats, "group")
+  expect_true(any(grepl("collapse = \"group\"", tfl_table_code(sp), fixed = TRUE)))
+})
+
 test_that("stats = rows formats come from `cells` rows with no template", {
   skip_if_no_cards2()
   d <- spec_pages_ard()
@@ -679,7 +693,7 @@ test_that("both populations in one header, from code and from a workbook", {
   sp <- tfl_table_spec(
     tables = data.frame(cols = "BGRADE", rows = "PARAM = PARAM",
                         label = "label = .label",
-                        header_n = "n = page | N = table"),
+                        col_header_values = "n = page | N = table"),
     cells = data.frame(template = "{n}"),
     layout = data.frame(group_page = "TRUE", group_keep = "FALSE"),
     col_header = data.frame(
@@ -695,19 +709,19 @@ test_that("both populations in one header, from code and from a workbook", {
   }, "")
   expect_identical(unname(lab), want)
   expect_error(tfl_table_spec(tables = data.frame(
-    cols = "BGRADE", header_n = "tested")) |>
+    cols = "BGRADE", col_header_values = "tested")) |>
       tflspec:::.ard_spec_table_args(), "not a population")
   expect_error(rtfreporter:::.plan_n_values(two_pop_plan(x$d, "x"), "x"),
                "a population is")
 })
 
-test_that("tfl_as_table_spec() writes the population to tables$header_n", {
+test_that("tfl_as_table_spec() writes the population to tables$col_header_values", {
   expect_identical(rtfreporter:::.plan_scope_text("table"), "table")
   expect_identical(rtfreporter:::.plan_scope_text(
     list(n = "page", N = "table")), "n = page | N = table")
   expect_null(rtfreporter:::.plan_scope_text(TRUE))
   expect_null(rtfreporter:::.plan_scope_text(c(A = 86)))
-  expect_identical(tflspec:::.ard_spec_header_n("n = page | N = table"),
+  expect_identical(tflspec:::.ard_spec_col_header_values("n = page | N = table"),
                    list(n = "page", N = "table"))
 })
 
@@ -867,7 +881,7 @@ test_that("the codelists sheet: the values' place (plan_levels) and text (plan_l
   expect_match(pl, 'SEX = c(M = "Male", F = "Female")', fixed = TRUE)
   expect_match(pl, 'AGEGR1 = c("<65" = "Under 65")', fixed = TRUE)
   expect_identical(lengths(regmatches(pl, gregexpr("plan_labels(", pl, fixed = TRUE))), 1L)
-  e <- new.env()
+  e <- study_env()
   e$data <- d
   suppressMessages(eval(parse(text = code), envir = e))
   expect_identical(page(e$plan), x)

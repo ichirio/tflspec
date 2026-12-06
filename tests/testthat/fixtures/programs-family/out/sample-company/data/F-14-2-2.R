@@ -1,12 +1,3 @@
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
 
@@ -23,10 +14,8 @@ adsl <- readRDS("data/adam/adsl.rds") |>
 # adsl_sub: the subjects. population SAF (Safety Analysis Set)
 adsl_sub <- filter(adsl, SAFFL == "Y")
 
-# the ARD of T-14-2-2 (its rows of the study ARD)
-ard <- readRDS("output/ard/ard.rds") |>
-  filter(output_id == "T-14-2-2")
-if (!nrow(ard)) stop("The study ARD has no rows for T-14-2-2: run programs/ard/T-14-2-2.R first.")
+# the ARD of T-14-2-2 (its own file, made by programs/ard/T-14-2-2.R)
+ard <- read_ard("T-14-2-2")
 # (the definition it was made from: the report records it, #293)
 ard_built <- ard_fingerprint("T-14-2-2")
 

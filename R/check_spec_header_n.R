@@ -15,6 +15,15 @@
 #    table: its numbers name no column; a warning naming both.
 #  A BIGN with no variable (the analysis set's one N, every column's) and a
 #  header with its own `values` are the author's: no row.
+#  A template report's header N is its template's (#1052), never an
+#  analysis of the report's to add (a series template does not read the
+#  report's own `analysis:`, tfl_template_resolve()):
+#  - a catalog template's: from its own ARD (`header_n`, `denominator`),
+#    no row;
+#  - a series template's: its BIGN item, counted on `col_header_n_data`'s
+#    data row; none when the template has one; a template with no BIGN item
+#    (a company's) whose header says {n}: a warning naming the template.
+# ============================================================================
 # ============================================================================
 
 # The variables a content's table_plan() spreads into columns, every depth
@@ -46,7 +55,11 @@
     isTRUE(attr(.bign_header_items(output$content, TRUE), "used"))
 }
 
-.check_header_n_rows <- function(o, id) {
+# `template`: the template the report as written names (.tpl_spec_of()), or
+# NULL for a code SPEC
+.check_header_n_rows <- function(o, id, template = NULL) {
+  # (a catalog template's N: its own ARD's)
+  if (!is.null(template) && !grepl("/", template, fixed = TRUE)) return(NULL)
   if (!.bign_shown(o)) return(NULL)
   rows <- list(.check_rows())
   add <- function(...) {
@@ -56,6 +69,17 @@
   an <- o$ard$analyses
   an <- if (is.list(an) && !is.data.frame(an)) an else list()
   bign <- Filter(function(a) is.list(a) && identical(as.character(a$id %||% "")[1L], .bign_id), an)
+  if (!is.null(template)) {
+    # a series template's: its BIGN item, or the template has none
+    if (length(bign)) return(NULL)
+    add(level = "warning", message = sprintf(paste0(
+      "the column header's N (`{n}`) is the template's BIGN, and %s makes none: the program ",
+      "then prints N=NA where the ARD does not state it. The template's own analyses give it ",
+      "(a BIGN item counted on its `col_header_n_data` data row), not the report's: give the ",
+      "template one, or the header its numbers (`col_header_values`), or a header without {n}"),
+      template))
+    return(do.call(rbind, rows))
+  }
   var <- .bign_var(o$content)
   total <- .bign_total(o$content)
   if (!length(bign)) {

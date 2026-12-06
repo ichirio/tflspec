@@ -225,7 +225,7 @@
       "- `extends`: `[defaults]`: the study's defaults under this report.",
       "- `data`: the report's datasets, a flat list of definitions made before any table (one dataset each; named data the analyses read). Below. A table writes no `data: {source: ard}`: it always reads its ARD.",
       "- `analysis`: the report's analyses, made before any table: `analyses` (one cards / cardx call each). Below. Never `analysis: analysis_data` (that is `data:`).",
-      "- `codelists`: by variable, its values in the order printed, each `{value: <as in the data>, label: <as printed>}`; the ARD then holds the labels, in that order.",
+      "- `codelists`: by variable, its values in the order printed, each `{value: <as in the data>, label: <as printed>}`; the ARD holds the values (the codes) in that order, and the table prints the labels.",
       "- `content`: the table: a list of items, one a function call written `- <function>: {<argument>: <value>, ...}` (the functions below). `table_plan` first.",
       "- `page`: `titles` and `footnotes`, each a mapping by line number (`\"1\": {center: Table 14.1.1}`, `\"1\": {left: <footnote>}`); the line keys are quoted.",
       "")
@@ -237,7 +237,7 @@
              "Each a mapping with these fields (all optional but `id` and `from`); named `<dataset>_sub` (the report's part of a dataset: `adsl_sub` its subjects, `adae_sub` its records), `<dataset>_den` (a denominator) or `<dataset>_<noun>`:", "",
              sprintf("- `%s`: %s", f$analysis_data$field, f$analysis_data$description), "",
              "### analysis: analyses", "",
-             "Each a mapping with these fields (`id`, `method` and, but for `total_n`, `variables` required):", "",
+             "Each a mapping with these fields (`id`, `method` and `variables` required; `variables` blank for a method whose note says so: its formula, model or columns in `args` say what it analyses):", "",
              sprintf("- `%s`: %s", f$analyses$field, f$analyses$description), "",
              "The methods (`method`):", "",
              sprintf("- `%s`: %s (%s)%s", m$method, m$label, m$call,
@@ -357,7 +357,7 @@
     if (!is.null(id)) at <- paste(at, id)
     for (k in setdiff(names(o), .ai_table_keys)) {
       p <- .ai_problem(p, paste(at, k), if (identical(k, "population")) {
-        .common_old_line
+        .old_form_text("population")
       } else if (identical(k, "ard")) {
         .old_form_text("ard_key")
       } else {
@@ -524,7 +524,7 @@
       # (shift: `levels` / `worst` against the data's values, when the kit has
       # them; the code lists are the report's own)
       if (is.null(st) && !is.null(context$study_dir)) {
-        st <- tryCatch(tfl_read_study_spec(context$study_dir), error = function(e) NULL)
+        st <- .study_spec_or_null(context$study_dir)
       }
       cl <- .ai_draft_codelists(o, st)
       if (!is.null(cl)) p <- rbind(p, .ai_check_shift_levels(tp, cl, vars, at))
@@ -637,7 +637,8 @@
     }
   }
   if (!length(an)) add("analysis", "has no analyses: the table has nothing to show")
-  methods <- tfl_ard_methods()$method
+  keys <- tfl_ard_methods()
+  methods <- keys$method
   for (j in seq_along(an)) {
     a <- an[[j]]
     w <- sprintf("analysis.analyses[%d]", j)
@@ -658,9 +659,18 @@
       add(paste(w, "method"), sprintf("%s is not a method (%s) nor a pkg::function",
                                       sQuote(m, FALSE), paste(methods, collapse = ", ")))
     }
-    if (!identical(m, "total_n") && !identical(m, "custom") && is.null(a[["parent"]]) &&
-        !length(unlist(a[["variables"]]))) {
+    # `variables` as the method's function takes them (.method_variables()):
+    # the columns analysed, or none when a formula, a model or the method's
+    # own columns in `args` say what it analyses (the note says "variables blank")
+    takes <- .method_variables(m, keys)
+    given <- length(unlist(a[["variables"]])) > 0L
+    if (identical(takes, "required") && is.null(a[["parent"]]) && !given) {
       add(paste(w, "variables"), "is missing: the variables analysed")
+    }
+    if (identical(takes, "none") && given) {
+      add(paste(w, "variables"), sprintf(paste0(
+        "is not taken by %s: what it analyses is written in `args` (its formula, model or ",
+        "columns); leave `variables` out"), m))
     }
     chk_pop(paste(w, "population"), .ai_scalar_text(a[["population"]]))
     has_pop <- has_pop || !is.null(a[["population"]])
@@ -950,7 +960,7 @@
   if (length(known)) {
     old <- setwd(dir)
     tryCatch({
-      st <- tryCatch(tfl_read_study_spec("."), error = function(e) NULL)
+      st <- .study_spec_or_null(".")
       answer$outputs <- lapply(answer$outputs, .ai_widths_again, known = known, st = st)
     }, finally = setwd(old))
   }

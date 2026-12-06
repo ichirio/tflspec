@@ -16,8 +16,7 @@
 
 .ai_rules <- function() {
   p <- system.file("review", "ai_rules.csv", package = "tflspec")
-  r <- utils::read.csv(p, stringsAsFactors = FALSE, na.strings = character(),
-                       encoding = "UTF-8")
+  r <- .csv_read(p, stringsAsFactors = FALSE, na.strings = character())
   r$hint[is.na(r$hint)] <- ""
   r
 }
@@ -48,7 +47,7 @@
 .ai_review_md <- function(x) {
   if (is.null(x)) return(NULL)
   if (is.character(x) && length(x) == 1L && file.exists(x)) {
-    x <- utils::read.csv(x, colClasses = "character", na.strings = "")
+    x <- .csv_read(x, colClasses = "character", na.strings = "")
   }
   if (!is.data.frame(x) || !all(c("dataset", "variable") %in% names(x))) {
     .ard_stop(paste0("tfl_ai_review(): `metadata` is tfl_adam_metadata()'s ",
@@ -408,7 +407,7 @@
 .ai_review_yml <- function(path, adam, cat) {
   rows <- list()
   add <- function(r) rows[[length(rows) + 1L]] <<- r
-  yml <- tryCatch(yaml::read_yaml(path), error = function(e) {
+  yml <- tryCatch(.yaml_read(path), error = function(e) {
     add(.ai_rv("S01", sheet = "design", args = conditionMessage(e), cat = cat))
     NULL
   })
@@ -610,7 +609,7 @@
   if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
   f <- file.path(dir, "spec", "_assumptions.yml")
   if (!file.exists(f)) return(empty)
-  y <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   if (!is.list(y) || !length(y)) return(empty)
   if (!is.null(y$assumptions)) y <- y$assumptions
   cell <- function(e, k) {

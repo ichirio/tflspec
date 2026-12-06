@@ -138,21 +138,45 @@
   r
 }
 
-# an ARD program that failed: the study ARD keeps that output's rows, and
-# its error is recorded
+# the fixed place of the reports' own ARD files (output/ard/report/<id>.rds)
+# and their records (<id>.csv): the study helpers' save_ard()
+.batch_report_ard_dir <- file.path("output", "ard", "report")
+
+# whether this folder holds a report's ARD file
+.batch_have_ard <- function() {
+  length(list.files(.batch_report_ard_dir, "[.]rds$")) > 0L
+}
+
+# an ARD program that failed: its report's ARD file is left as it is, and
+# its error is recorded in the report's record (<id>.csv)
 .batch_ard_error <- function(output_id, note) {
-  sf <- file.path(dirname(.batch_ard), "ard_status.csv")
+  sf <- file.path(.batch_report_ard_dir,
+                  paste0(gsub("[^A-Za-z0-9._-]", "_", output_id), ".csv"))
   row <- data.frame(output_id = output_id, definition = "",
                     built = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                     rows = "", error = if (nzchar(note)) note else "failed",
                     stringsAsFactors = FALSE)
-  st <- if (file.exists(sf)) utils::read.csv(sf, colClasses = "character")
-  if (!is.null(st) && nrow(st)) {
-    for (k in setdiff(names(row), names(st))) st[[k]] <- ""
-    row <- rbind(st[st$output_id != output_id, names(row), drop = FALSE], row)
-  }
   dir.create(dirname(sf), recursive = TRUE, showWarnings = FALSE)
   utils::write.csv(row, sf, row.names = FALSE)
+}
+
+# The study ARD, once, at the end of a run that made ARDs: the study's own
+# collect_ard() (programs/study_helpers.R) binds the reports' files into
+# output/ard/ard.rds and their records into ard_status.csv.  "" when it was
+# made, else why not.
+.batch_collect_ard <- function() {
+  f <- file.path("programs", "study_helpers.R")
+  if (!file.exists(f)) {
+    return(paste("the study ARD was not collected:", f, "is not there"))
+  }
+  e <- new.env(parent = globalenv())
+  tryCatch({
+    sys.source(f, envir = e)
+    e$collect_ard(unname(.batch_ard_outputs))
+    ""
+  }, error = function(err) {
+    paste("the study ARD was not collected:", conditionMessage(err))
+  })
 }
 
 .batch_env <- function() environment(.batch_env)
@@ -204,10 +228,6 @@
   allowed <- if (identical(.batch_kind, "preview")) {
     as.character(unlist(.batch_paths$data, use.names = FALSE))
   } else character()
-  if (!identical(.batch_ard, "output/ard/ard.rds")) {
-    out <- c(out, sprintf(paste0("The study ARD is '%s': it must be output/ard/ard.rds, ",
-                                 "which the reports read (ichirio/tflspec#914)."), .batch_ard))
-  }
   for (p in unique(unlist(selected, use.names = FALSE))) {
     for (f in .batch_data[[p]]) {
       if (f %in% allowed) next
@@ -825,13 +845,13 @@
     args <- readLines("run_args.txt", warn = FALSE)
   }
   root <- if (length(root_arg)) root_arg[[length(root_arg)]] else paths$data
-  # a reports-only run again reads this folder's own ARD
+  # a reports-only run again reads this folder's own ARD files
   if (rerun && identical(intersect(c("ard", "tfl"), parts), "tfl") &&
-      !file.exists(.batch_ard)) {
+      !.batch_have_ard()) {
     stop("No ARD in this batch folder: run autoexec_ard.R or autoexec_all.R first.",
          call. = FALSE)
   }
-  if (is.null(plan)) plan <- .batch_plan(parts, args, have_ard = file.exists(.batch_ard))
+  if (is.null(plan)) plan <- .batch_plan(parts, args, have_ard = .batch_have_ard())
   parts <- plan$parts
   # (checked before anything is cleared)
   if (!length(unlist(plan$selected[parts]))) stop("Nothing to run.")
@@ -924,6 +944,13 @@
   }
   result <- do.call(rbind, rows)
   if (is.null(result)) stop("Nothing to run.")
+  # the study ARD: collected once, at the end of a run that made ARDs
+  # (a report's ARD file or record there: the run's ARD programs made them)
+  if ("ard" %in% parts && length(selected[["ard"]]) &&
+      length(list.files(.batch_report_ard_dir, "[.](rds|csv)$"))) {
+    why <- .batch_collect_ard()
+    if (nzchar(why)) add_issues("", "", "error", "ard", why)
+  }
   if (length(excluded)) {
     cat("\nLeft out:", paste(basename(excluded), collapse = ", "), "\n")
   }
@@ -960,7 +987,7 @@
     }
   }
   # the conditions kept in the ARD
-  ac <- .batch_ard_conditions(.batch_ard)
+  ac <- .batch_ard_conditions(file.path("output", "ard", "ard.rds"))
   if (nrow(ac)) {
     ap <- result$program[result$part == "ard"]
     ai <- oid[result$part == "ard"]

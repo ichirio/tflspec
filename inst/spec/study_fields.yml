@@ -1,0 +1,26 @@
+# The fields of study.yml, as data: the one list the readers, the writers, the
+# setup programs and tflplanner's screens share (tfl_study_fields()).
+#
+#   key    the field's name in study.yml, in the order a file writes them
+#   type   text | integer | map | code | timestamp
+#   label  what a screen calls it
+#   token  true: the field is a token, STUDY_<KEY upper-cased> (study_id gives
+#          {STUDY_ID}; a key study_x gives STUDY_X).  Only a marked field is a
+#          token; a field without the mark is not, whatever its value is.
+fields:
+  - {key: spec_version, type: integer, label: {en: "SPEC version", ja: "SPEC の版"}}
+  - {key: study_id, type: text, label: {en: "Study ID", ja: "試験番号"}, token: true}
+  - {key: title, type: text, label: {en: "Title", ja: "試験の名前"}, token: true}
+  - {key: short_title, type: text, label: {en: "Short title", ja: "短い名前"}, token: true}
+  - {key: compound, type: text, label: {en: "Compound", ja: "薬剤"}, token: true}
+  - {key: phase, type: text, label: {en: "Phase", ja: "相"}, token: true}
+  - {key: description, type: text, label: {en: "Description", ja: "説明"}, token: true}
+  - {key: settings, type: map, label: {en: "Settings", ja: "設定"}}
+  - {key: setup, type: code, label: {en: "Setup code", ja: "準備のコード"}}
+  - {key: tokens, type: map, label: {en: "Tokens", ja: "トークン"}}
+  - {key: ai, type: map, label: {en: "AI", ja: "AI"}}
+  - {key: packages, type: map, label: {en: "Packages", ja: "パッケージ"}}
+  - {key: keys, type: map, label: {en: "Keys", ja: "キー"}}
+  - {key: created, type: timestamp, label: {en: "Created", ja: "作成"}}
+  - {key: updated, type: timestamp, label: {en: "Updated", ja: "更新"}}
+  - {key: tflplanner, type: map, label: {en: "tflplanner", ja: "tflplanner"}}

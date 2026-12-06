@@ -9,10 +9,12 @@
 # The studies:
 #   shipped  the study as tfl_ai_study_init() writes it (its defaults.yml)
 #   plain    no defaults content: no digits, header or stub settings (only
-#            the shipped page and style sets, which study.yml's style names)
+#            the shipped page and style sets, which study.yml's style names,
+#            and the shipped study's rounding, its options.yml `rounding:`)
 #   company  a company standard (the digits, the header, the label column,
 #            the blank rows: `std` below) as the study's defaults.yml, with
-#            the shipped page header and footer
+#            the shipped page header and footer; the rounding is the
+#            study's options.yml, as in the others
 # A template that cannot build in a study is a line saying why, never left
 # out.  What is hashed is the RTF's text, line endings as "\n", with the
 # run's dates and times, any file path and a figure's image bytes (they
@@ -99,16 +101,18 @@ test_that("golden RTFs: every template in three studies", {
   # a company's standard: what a new study's defaults.yml is copied from
   std <- c(
     "content:",
-    "  - normalize_ard: {}",
-    "  - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
-    "  - plan_digits: {rounding: sas}",
-    "  - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "  - plan_blanks: {where: between_groups, first: true, last: true}")
+    "  defaults:",
+    "    - normalize_ard: {}",
+    "    - plan_cells: {default: [!r \"n == 0 ~ '0'\", \"{n:.0f} ({p:.1f%})\"], na: \"-\"}",
+    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
+    "    - plan_blanks: {where: between_groups, first: true, last: true}")
   shipped <- readLines(file.path(d, "spec", "defaults.yml"))
   sets <- shipped[seq(grep("^(page|styles):", shipped)[1L], length(shipped))]
+  # (the shipped study's rounding: its options.yml, which a copy keeps)
+  expect_true("rounding: sas" %in% readLines(file.path(d, "spec", "options.yml")))
   company <- c(std, sets)
   studies <- c(shipped = d,
-               plain = golden_study(d, c("content: []", sets), file.path(root, "plain")),
+               plain = golden_study(d, c("content:", "  defaults: []", sets), file.path(root, "plain")),
                company = golden_study(d, company, file.path(root, "company")))
   expect_true(all(dir.exists(studies)))
 

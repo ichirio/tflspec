@@ -15,7 +15,9 @@ not there.  One character vector is one file.}
 A list.  \code{attached}: the packages the files attach with
 \code{library()} or \code{require()} (wherever the call is: inside
 \code{suppressPackageStartupMessages()} too), in the order they run, each
-once; none when the files' code does not parse.  \code{time_units}:
+once; none when the files' code does not parse.  Those of the ARD
+section of \code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}) are not counted:
+they attach what the rest does not.  \code{time_units}:
 \code{\link[=tfl_time_unit_days]{tfl_time_unit_days()}}, with the values the files set on a line of
 their own (\code{days_per_month <- 30}), the last one winning as when they
 run.

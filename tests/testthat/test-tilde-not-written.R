@@ -8,7 +8,8 @@
 tn_resolve <- function(defaults = character(), report = character(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "outputs"))
-  writeLines(c("content:", "  - plan_stub: {name: row_label}", defaults), file.path(d, "defaults.yml"))
+  writeLines(c("content:", "  defaults:", "    - plan_stub: {name: row_label}",
+               if (length(defaults)) paste0("  ", defaults)), file.path(d, "defaults.yml"))
   writeLines(c("id: T-1", "kind: table", "content:", "  - table_plan: {cols: ARM}", report),
              file.path(d, "outputs", "T-1.yml"))
   s <- tfl_read_study_spec(d)

@@ -1,12 +1,3 @@
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # ---- input data ----
 adae <- readRDS("data/adam/adae.rds")
 adae <- blank_as_na(adae)

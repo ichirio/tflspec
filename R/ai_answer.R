@@ -81,6 +81,7 @@
     if (identical(f, "study.yml")) return(1L)
     if (identical(f, "spec/data.yml")) return(2L)
     if (identical(f, "spec/defaults.yml")) return(3L)
+    if (identical(f, "spec/options.yml")) return(3L)
     if (identical(f, "spec/toc.yml")) return(4L)
     if (startsWith(f, "spec/outputs/")) return(6L)
     7L

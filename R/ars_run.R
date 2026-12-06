@@ -90,8 +90,7 @@ tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   dir.create(prog_dir, recursive = TRUE, showWarnings = FALSE)
   if (!keep) on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   for (d in used$datasets) {
-    utils::write.csv(adam[[d]], file.path(adam_dir, paste0(d, ".csv")),
-                     row.names = FALSE, na = "")
+    .csv_write(adam[[d]], file.path(adam_dir, paste0(d, ".csv")), na = "")
   }
   json <- file.path(dir, "ars.json")
   tfl_write_ars_json(ars, json)
