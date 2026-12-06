@@ -558,7 +558,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # (the report's design: an item of a function call its piece)
       oc <- o
       if (code_content) oc$content <- list()
-      fd <- .fig_design_of_output(oc)
+      fd <- .fig_design_of_output(oc, study$dir)
       fd$template <- if (!is.null(o$template) && is.null(style_of(o))) o$template
       if (!is.null(o$figure)) fd$figure <- o$figure
       # a figure that is its own code and nothing of the designer's has no

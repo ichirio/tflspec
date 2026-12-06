@@ -439,7 +439,7 @@ tfl_ai_decisions_write <- function(study_dir, x) {
       y <- blocks[[have[1L]]]$y
       y$ai <- NULL
       o <- tfl_read_output(blocks[[have[1L]]]$file)
-      fd <- .fig_design_of_output(o)
+      fd <- .fig_design_of_output(o, study_dir)
       if (is.list(y$template)) fd$template <- y$template
       body <- c(list(tflspec_ai = list(task = "figure", version = 1L, output_id = have[1L])),
                 fd, list(assumptions = asm %||% list()))

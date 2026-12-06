@@ -337,7 +337,7 @@
 # outputs: a list of report files, each read as tfl_read_output() reads
 # one; the assumptions as rows (output_id, where, item, assumption,
 # question) when they are mappings.
-.ai_read_table <- function(x) {
+.ai_read_table <- function(x, study_dir = NULL) {
   p <- .ai_problems()
   outs <- list()
   v <- x$outputs
@@ -372,7 +372,7 @@
         sprintf("is not a key of a report file; its keys are %s", paste(.ai_table_keys, collapse = ", "))
       })
     }
-    r <- tryCatch(.output_from_list(o[intersect(names(o), .ai_table_keys)]),
+    r <- tryCatch(.output_from_list(o[intersect(names(o), .ai_table_keys)], study_dir = study_dir),
                   error = function(e) e)
     if (inherits(r, "error")) {
       p <- .ai_problem(p, at, paste("could not be read:", .ai_one_line(conditionMessage(r))))
@@ -529,7 +529,7 @@
     }
     # a template: its name and arguments; then what it stands for (its
     # items, the report's own after them) checked as a report SPEC
-    tp <- .ai_answer_template(o)
+    tp <- .ai_answer_template(o, context$study_dir)
     if (!is.null(tp)) {
       tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"))
       p <- rbind(p, tpp)

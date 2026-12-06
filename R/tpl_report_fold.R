@@ -78,6 +78,24 @@
   !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))
 }
 
+# The study a report file belongs to, read from where the file is: the
+# nearest folder above it that holds the study's series (`<study>/spec/series`;
+# a draft in `<study>/ai/spec/outputs` is in the study too).  NULL when no
+# folder above it has one (a file out of any study).
+.study_dir_of_file <- function(path) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) return(NULL)
+  d <- normalizePath(dirname(path), winslash = "/", mustWork = FALSE)
+  for (i in 1:8) {
+    if (dir.exists(.study_series_root(d))) {
+      return(if (identical(basename(d), "spec") && dir.exists(file.path(dirname(d), "spec"))) dirname(d) else d)
+    }
+    up <- dirname(d)
+    if (identical(up, d)) break
+    d <- up
+  }
+  NULL
+}
+
 # The series a report's template names (`<series>/<name>`): its name; NULL when
 # the report names none (a registry template, a blank template)
 .report_named_series <- function(output) {
