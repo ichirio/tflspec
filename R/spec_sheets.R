@@ -236,8 +236,16 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     body <- names(ob$body)
     lines <- body
     if (any(body %in% taken)) {
-      top <- max(suppressWarnings(as.numeric(taken)), 0, na.rm = TRUE)
-      lines <- as.character(as.integer(top + seq_along(body)))
+      # (the free numbers after the first lines, below the last lines' range
+      # that ends at 99; past 99 only when those run out -- review of #1116, L3)
+      num <- function(x) suppressWarnings(as.numeric(unlist(x)))
+      after <- max(num(nums$first), 0, na.rm = TRUE)
+      free <- setdiff(if (after < 99) seq.int(after + 1, 99) else numeric(), num(taken))
+      lines <- if (length(free) >= length(body)) {
+        as.character(as.integer(free[seq_along(body)]))
+      } else {
+        as.character(as.integer(max(num(taken), 0, na.rm = TRUE) + seq_along(body)))
+      }
       note(id, paste0("page.", band), paste0(
         "lines ", paste(body, collapse = ", "), " take numbers of the page configuration's lines ",
         "on the sheets; written as lines ", paste(lines, collapse = ", ")))

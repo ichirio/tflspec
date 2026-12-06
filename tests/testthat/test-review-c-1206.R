@@ -146,3 +146,50 @@ test_that("a report's page: !unset resolves to no page of its own (missing test 
   expect_no_error(tflspec:::.report_fold_page(tfl_unset()))
   expect_identical(tflspec:::.report_fold_page(tfl_unset()), list())
 })
+
+# ---- the review of #1116 (dev-rep docs/review/fix-prs-980-1116-2026-12-06.md) ----
+
+test_that("a study token set back to the company's value on the sheet leaves study.yml (L1)", {
+  s <- rc_study()
+  s$study$tokens <- list(STUDY_NOTE = "x")
+  s$options$tokens <- list(STUDY_NOTE = "y")
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = rc_report()))))
+  tk <- sh$table$tokens
+  tk$value[is.na(tk$output_id) & tk$name %in% "STUDY_NOTE"] <- "y"
+  sh$table$tokens <- tk
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_null(yaml::read_yaml(file.path(to, "study.yml"))$tokens$STUDY_NOTE)
+})
+
+test_that("sheets with no tokens sheet keep study.yml's tokens (L2)", {
+  s <- rc_study()
+  s$study$tokens <- list(STUDY_NOTE = "x")
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = rc_report()))))
+  sh$table$tokens <- NULL
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$STUDY_NOTE, "x")
+})
+
+test_that("a body line moved off a fixed number takes a free number below 99 (L3)", {
+  s <- rc_study()
+  o <- rc_report()
+  o$page <- list(footer = list(`99` = list(left = "A footnote line")))
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = o))))
+  ft <- sh$table$footer[sh$table$footer$output_id %in% "T-14-1-1", ]
+  expect_identical(ft$line, "1")
+})
+
+test_that("rows on a style that cannot be read in the folder are said in _not_converted (M1 of the review)", {
+  s <- rc_study()
+  o <- tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE"))
+  o$page <- list(header = list(`7` = list(left = "A body line")))
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-9` = o))))
+  to <- withr::local_tempdir()
+  r <- suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_true(any(grepl("style could not be read|no copy of the series", r$not_converted$reason)))
+})

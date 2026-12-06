@@ -303,7 +303,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   page_of <- function(id) .conv_page(sp, id, scope, note)
   # the tokens sheet's rows with no report are the study's own values: study.yml's
   # `tokens:` (the study's own file, not a series copy; not a look row)
-  if (!is.null(sp) && is.data.frame(sp$tokens) && nrow(sp$tokens) && !is.null(sp$tokens$output_id)) {
+  if (!is.null(sp) && is.data.frame(sp$tokens) && !is.null(sp$tokens$output_id) &&
+      (nrow(sp$tokens) || !is.null(sheets$study_options))) {
     d <- sp$tokens[is.na(sp$tokens$output_id) | !nzchar(sp$tokens$output_id), , drop = FALSE]
     tk <- list()
     for (i in seq_len(nrow(d))) {
@@ -312,18 +313,15 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       if (!is.null(v)) tk[[d$name[i]]] <- v
     }
     tk <- .tokens_not_company(tk, file.path(to, "spec"), sheets$study_options$tokens)
-    # (sheets from tfl_sheets_from_spec() hold all of the study's tokens:
-    # none left is none, not the old file's; review 2026-12-06 C, L5)
-    if (length(tk)) study$tokens <- tk
-  }
-  # (sheets from tfl_sheets_from_spec() -- they carry `study_options` -- hold
-  # all of the study's own tokens: a token deleted on the sheet, the last
-  # one too, is gone, not the study.yml's again; review 2026-12-06 C, L5)
-  if (!is.null(sheets$study_options) && !is.null(study$tokens)) {
-    d <- if (!is.null(sp) && is.data.frame(sp$tokens) && !is.null(sp$tokens$output_id)) sp$tokens
-    own <- if (!is.null(d)) d$name[is.na(d$output_id) | !nzchar(d$output_id)] else character()
-    study$tokens <- study$tokens[intersect(names(study$tokens), own)]
-    if (!length(study$tokens)) study$tokens <- NULL
+    # (sheets from tfl_sheets_from_spec() -- they carry `study_options` --
+    # hold all of the study's own tokens: their rows are the study's tokens,
+    # none left is none, a value set back to the company's is the
+    # company's; review 2026-12-06 C, L5.  Other sheets add to study.yml's.)
+    if (!is.null(sheets$study_options)) {
+      study$tokens <- if (length(tk)) tk
+    } else if (length(tk)) {
+      study$tokens <- tk
+    }
   }
   put("study.yml", study)
   defaults <- list()
@@ -435,7 +433,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     }
     # (a row with a fixed line's number changes that line of the report's
     # style: under `first:` / `last:` again, as the sheets wrote it)
-    out$page <- .conv_page_blocks(out, to)
+    out$page <- .conv_page_blocks(out, to, note)
     f <- file.path(to, "spec", "outputs", paste0(id, ".yml"))
     tfl_write_output(out, f)
     files <- c(files, f)
@@ -592,12 +590,34 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # under `first:` / `last:` by the line's own key; any other row is a body
 # line.  The style is read from the study's copy of its series in `to`; a
 # report whose style cannot be read keeps its rows as body lines.
-.conv_page_blocks <- function(out, to) {
+.conv_page_blocks <- function(out, to, note = function(...) NULL) {
   page <- out$page
   if (!is.list(page) || !length(page) || is.null(.tpl_spec_of(out))) return(page)
+  # (the bands with numbered rows: the ones the numbers are read for)
+  rows <- Filter(function(b) {
+    m <- page[[b]]
+    is.list(m) && length(m) && !is.null(names(m)) && !any(names(m) %in% .page_blocks)
+  }, intersect(names(page), .page_bands))
+  if (!length(rows)) return(page)
   st <- structure(list(dir = to), class = "tfl_study_spec")
-  cfg <- tryCatch(.report_fold_style(out, st)$set$page, error = function(e) NULL)
-  if (!length(cfg)) return(page)
+  cfg <- tryCatch(.report_fold_style(out, st)$set$page, error = function(e) e)
+  if (inherits(cfg, "error") || !length(cfg)) {
+    why <- if (inherits(cfg, "error")) conditionMessage(cfg) else "it has no page"
+    for (b in rows) {
+      note(out$id, b, NA, "line", paste0(
+        "the report's style could not be read in the folder written to (", why, "): every ",
+        "numbered row is kept as a body line, none as a change of the style's fixed lines"))
+    }
+    return(page)
+  }
+  # (the folder has no copy of the series: the fixed lines are numbered by
+  # the installed series, which a study's copy may not match)
+  if (!dir.exists(file.path(to, "spec", "series"))) {
+    note(out$id, rows[[1L]], NA, "line", paste0(
+      "the folder written to has no copy of the series: the rows on the fixed lines' numbers ",
+      "are read against the installed series' style (copy the series first to read them ",
+      "against the study's own)"))
+  }
   for (b in intersect(names(page), .page_bands)) {
     m <- page[[b]]
     if (!is.list(m) || !length(m) || is.null(names(m)) || any(names(m) %in% .page_blocks)) next
