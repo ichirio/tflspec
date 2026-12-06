@@ -29,6 +29,7 @@
   sample_dm_ard_rows(
     by = TRT01A,
     denominator = adsl_sub,
+    overall = FALSE,
     defs = list(list(analysis_id = "AGE", variable = "AGE", type = "continuous", statistics = "N|mean|sd|median|min|max"), list(analysis_id = "AGEGR1", variable = "AGEGR1", type = "categorical"), list(analysis_id = "SEX", variable = "SEX", type = "categorical"), list(analysis_id = "RACE", variable = "RACE", type = "categorical")),
     missing = TRUE,
     missing_text = "Missing"

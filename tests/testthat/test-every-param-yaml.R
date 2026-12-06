@@ -55,7 +55,11 @@ ep_reports <- list(
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
   tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
-  km_1.legend_inside = list(list("content", "legend_position", "inside"))
+  km_1.legend_inside = list(list("content", "legend_position", "inside")),
+  # (the Total column's heading: only with the column)
+  tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_fn.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
