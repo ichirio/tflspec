@@ -80,7 +80,9 @@ test_that("study.yml settings: the keys a study's templates declare they read ar
              file.path(d, "spec", "series", "acme_v1", "templates", "t.yml"))
   expect_s3_class(tfl_read_study_spec(d), "tfl_study_spec")
   expect_true("house_rule" %in% tflspec:::.settings_declared(d))
-  expect_true(all(c("sd_missing", "style") %in% tflspec:::.settings_declared()))
+  # (demog's `style` is no study setting: settings.style is an old form, 12-06)
+  expect_true("sd_missing" %in% tflspec:::.settings_declared())
+  expect_false("style" %in% tflspec:::.settings_declared())
   # (`!study {...}` with its keys in any order; a series of the option
   # tflspec.series_dir)
   writeLines(c("name: t", "args:", "  rule: !study {fallback: 1, key: settings.house_rule}"),

@@ -128,7 +128,8 @@
   }
   nm <- sub("[.][Rr]$", "", basename(f))
   is_def <- function(e) {
-    is.call(e) && as.character(e[[1L]]) %in% c("<-", "=") && is.name(e[[2L]]) &&
+    is.call(e) && (identical(e[[1L]], as.name("<-")) || identical(e[[1L]], as.name("="))) &&
+      length(e) == 3L && is.name(e[[2L]]) &&
       is.call(e[[3L]]) && identical(e[[3L]][[1L]], as.name("function"))
   }
   if (length(ex) != 1L || !is_def(ex[[1L]])) {

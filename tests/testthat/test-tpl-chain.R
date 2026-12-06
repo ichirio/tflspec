@@ -353,3 +353,15 @@ test_that("`<key>: !unset` in a row removes the key: a same-id row, a new row, a
                             list(list(id = "a", where = tfl_unset())))$rows
   expect_identical(r, list(list(id = "a", from = "X")))
 })
+
+test_that("`extends:` names its file by its exact letter case: a file that differs in case is named, not read", {
+  local_chain_copy(list(kid = c("name: kid", "extends: Base")))
+  expect_true("base.yml" %in% list.files(file.path(getOption("tflspec.series_dir"), "tflspec_chain", "templates")))
+  e <- tryCatch(tflspec:::.tpl_def("tflspec_chain/kid"), error = identity)
+  expect_s3_class(e, "error")
+  expect_match(conditionMessage(e), "kid extends Base, and there is no .*Base[.]yml")
+  expect_match(conditionMessage(e), "(there is base.yml: write `extends: base`)", fixed = TRUE)
+  # (the exact name reads)
+  local_chain_copy(list(kid = c("name: kid", "extends: base")))
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/kid"), "chain"), c("base", "kid"))
+})
