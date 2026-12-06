@@ -191,7 +191,7 @@ tfl_runs_file <- function(study_dir) {
 # a YAML file as text-valued lists; the error, when it cannot be read
 .runs_read_yaml <- function(f) {
   if (!file.exists(f)) return(NULL)
-  tryCatch(.runs_plain(yaml::read_yaml(f, handlers = .runs_handlers())),
+  tryCatch(.runs_plain(.yaml_read(f, handlers = .runs_handlers())),
            error = function(e) e)
 }
 
@@ -201,7 +201,7 @@ tfl_read_runs <- function(study_dir) {
   f <- tfl_runs_file(study_dir)
   if (!file.exists(f)) return(tfl_runs_migrate(study_dir))
   order <- .runs_toc_order(study_dir)
-  y <- tryCatch(yaml::read_yaml(f, handlers = .runs_handlers()),
+  y <- tryCatch(.yaml_read(f, handlers = .runs_handlers()),
                 error = function(e) e)
   if (inherits(y, "error")) {
     return(.runs_new(list(), f, order, read_problems = .runs_prob(

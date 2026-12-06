@@ -326,7 +326,7 @@ tfl_compare_runs <- function(a, b) {
   data_md5 <- function(dir) {
     f <- file.path(dir, "data_manifest.csv")
     if (!file.exists(f)) return(NULL)
-    m <- utils::read.csv(f, colClasses = "character")
+    m <- .csv_read(f, colClasses = "character")
     stats::setNames(m$md5, m$path)
   }
   code_md5 <- function(dir) {
