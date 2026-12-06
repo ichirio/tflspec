@@ -25,8 +25,10 @@ The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).
 \description{
 \code{tfl_resolve_output()} puts a report's own file over the layers its
 \code{extends} names (\code{defaults}), nearest last.  The
-page has no file layer: it is the report's page configuration (its style
-set, \verb{style:}) under the template's and the report's own \verb{page:}, with
+page has no file layer: it is the report's page configuration (the page
+set its \verb{style:} picks, complete, with the study's \code{spec/defaults.yml}
+\verb{page: defaults:} over it) under the template's and the report's own
+\verb{page:}, with
 the study's \verb{tokens:} (\code{study.yml}) under the report's tokens; a band
 prints the configuration's \code{first} lines, then the body lines (the
 report's, by number), then the configuration's \code{last} lines, and the
@@ -38,11 +40,14 @@ the layers below, in the place the first of them had; a function the
 report does not have keeps the layers' items; a function only the
 report has goes after them.  The \code{content} of \code{defaults} is a table's
 (normalize_ard, the digits ...): a figure or a listing takes its other
-parts (\code{page}, \code{codelists}), not its content.
-\code{extends: none} uses no layer.  The report's style (\code{style: compact}, a
-set of \code{defaults.yml}'s \verb{styles:}, or a built-in one; the study's
+parts (\code{data}, \code{codelists}), not its content.
+\code{extends: none} uses no layer.  The report's style (\code{style: compact}:
+the page set of that name, the study's, a series' or a built-in one,
+and the data and content steps' sets of that name; the study's
 \code{settings.style}, else \code{tfl_standard}, when it names none) is the
-nearest layer below its own: the look it picks, content and page.  A
+nearest layer below its own: its data, its content -- every kind its
+cards fit, a listing its layout's cards (\code{\link[=tfl_styles]{tfl_styles()}}) -- and its
+page, with the study's \verb{page: defaults:} over it.  A
 template SPEC (\verb{template: \{name, args\}}) puts the template's items
 (\code{\link[=tfl_template_expand]{tfl_template_expand()}}, marked \verb{template:<name>}) between the layers
 and the report's own -- for a template whose set holds its \code{extends}
@@ -55,7 +60,12 @@ its \verb{analysis:} under the report's (an entry of the report's replaces the
 template's of the same id); a template parameter that says where its
 study default is takes it from the layers when the SPEC does not give
 it, and a SPEC value over a different one says so.  Each item's
-\code{from} says where it came from.  The result holds no \code{tfl_unset}.
+\code{from} says where it came from.  The result holds no \code{tfl_unset}.  Over
+all of them, the study's rounding (\code{spec/options.yml} \verb{rounding:}): a
+table's \code{plan_digits(rounding = )} of another value than the study's, or
+an \code{!unset} of it, is warned of (a warning of class
+\code{tflspec_force_over}, which \code{\link[=tfl_check_spec]{tfl_check_spec()}} lists) and takes the
+study's value; a listing or a figure is left as it is.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

@@ -180,7 +180,6 @@ reference:
       - tfl_set_report_set
       - tfl_styles
       - tfl_run_output
-      - tfl_output_contents
       - tfl_output_objects
       - tfl_output_object_uses
       - tfl_output_rename
@@ -188,6 +187,7 @@ reference:
       - tfl_output_name_check
       - tfl_code_refs
       - tfl_write_study_part
+      - tfl_study_rounding
       - tfl_item_code
       - tfl_schema
       - tfl_args_to_r
@@ -280,14 +280,12 @@ reference:
     desc: >
       A series is a versioned folder of template SPECs (`tflspec_v1`, ...)
       with its common values in `series.yml`.  A study copies the series and
-      the templates its reports use into `spec/series/<series>/`, reads only
-      its copy and changes it there; a source's changes are copied again only
-      for the templates chosen.
+      the templates its reports use into `spec/series/<series>/`
+      (tflplanner's `tfl_copy_templates()`), reads only its copy and
+      changes it there.
     contents:
       - tfl_series_dir
       - tfl_series_list
-      - tfl_copy_templates
-      - tfl_series_values_set
   - title: Template SPEC, a template's help
     desc: >
       A template's parameters by tier (required, usual, other): the value
@@ -326,6 +324,7 @@ reference:
     contents:
       - tfl_fig_design
       - tfl_fig_content_from_design
+      - tfl_fig_content_from_r
       - tfl_fig_forest_analyses
       - tfl_fig_templates
       - tfl_fig_parts

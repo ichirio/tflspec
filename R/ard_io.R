@@ -143,7 +143,7 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
                                 null = "null", na = "null", digits = NA),
                path, useBytes = TRUE)
   } else if (format == "yaml") {
-    yaml::write_yaml(obj, path, precision = 15L)
+    .yaml_write(obj, path, precision = 15L)
   } else {
     if (!requireNamespace("haven", quietly = TRUE)) {
       .ard_stop("tfl_write_ard(format = \"xpt\") needs the haven package.")
@@ -219,7 +219,7 @@ tfl_read_ard <- function(path, format = NULL) {
   if (format == "rds") return(readRDS(path))
   if (format %in% c("json", "yaml")) {
     obj <- if (format == "json") jsonlite::fromJSON(path, simplifyVector = FALSE)
-           else yaml::read_yaml(path)
+           else .yaml_read(path)
     if (is.null(obj$rows) || is.null(obj$columns)) {
       .ard_stop(sprintf(paste0(
         "tfl_read_ard(): %s is not the \"rows\" shape of tfl_write_ard() ",
@@ -250,11 +250,18 @@ tfl_read_ard <- function(path, format = NULL) {
     }
     d$stat <- lapply(d$stat, function(v) if (length(v) == 1L && is.na(v)) NULL else v)
   } else {
-    d <- if (format == "csv") utils::read.csv(path, stringsAsFactors = FALSE,
+    d <- if (format == "csv") .csv_read(path, stringsAsFactors = FALSE,
                                               colClasses = "character")
          else {
            .ard_need("haven", "tfl_read_ard() of an .xpt file")
-           as.data.frame(haven::read_xpt(path))
+           x <- as.data.frame(haven::read_xpt(path))
+           # (the columns as the ARD had them: haven's own metadata off --
+           # label, format.sas, width, and haven_meta from haven 2.6)
+           x[] <- lapply(x, function(v) {
+             for (a in c("label", "format.sas", "width", "display_width", "haven_meta")) attr(v, a) <- NULL
+             v
+           })
+           x
          }
     back <- c(OUTID = "output_id", ANID = "analysis_id", POPID = "population_id",
               VARIABLE = "variable", VARLVL = "variable_level",

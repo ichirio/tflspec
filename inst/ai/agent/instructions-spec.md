@@ -1,7 +1,13 @@
 ## The skeleton (what a draft holds)
 
 A draft is a report file, `ai/spec/outputs/<id>.yml`, in the form above
-(one report; no `tflspec_ai` header, no `reports` list).  It holds the
+(one report; no `tflspec_ai` header, no `reports` list).  Its keys are
+these only: `id`, `kind`, `label`, `common`, `template`, `style`,
+`extends`, `codelists` (before `data`), `data`, `analysis`, `content`
+(several objects: its named items, placed by `page: layout:`), `page`,
+`note`, and `ai` last; a figure also `plot`,
+`figure`, `plots`, `compose`, `ggplot2_version`.  Any other key stops the
+read: one message a file, each key and how to fix it.  It holds the
 report's skeleton and nothing of its look:
 
 - `id`, `kind` (`table`, `listing`, `figure`), `label` (the TOC's title;
@@ -20,6 +26,9 @@ report's skeleton and nothing of its look:
   (only the arguments that differ from the default; the content then holds
   only what the template does not do), else `content:` with `table_plan`
   (`cols`, `rows`, `label`) and `plan_cells` -- and nothing else;
+- a figure's layers (a design's `layers`): `content:` items, one a layer,
+  the layer's name the key -- `{layer: hline, yintercept: 40, linetype:
+  dashed}` is `- hline: {yintercept: 40, linetype: dashed}`;
 - the digits, only when the shell shows them (`xx.x`): in the cell
   templates (`{mean:.1f} ({sd:.2f})`) or a `plan_digits` item; a shell
   without them takes the study's default -- do not ask, and do not invent
@@ -43,7 +52,7 @@ report's skeleton and nothing of its look:
   (a third line with the analysis set) is written when this shell leaves
   it out, as the other shells write it: an assumption, `item: titles`,
   `from:` the conventions' section.  And the shell's footnotes:
-  {{footnotes_at}}
+  {{shell_footnotes}}
   A footnote is the shell's text as it is: never reworded, none added.  A
   footnote of a statistic the table does not show (`SD = Standard
   deviation.` under an AE table) is dropped, with an assumption that says
@@ -286,27 +295,30 @@ needs that variable in `by`.
   PTs are sorted by.
   With the template `hierarchical`, the same list as its `sort` argument.
 - **Digits that differ by parameter** (a lab table: ALT one decimal, BILI
-  three): on the `param_change` template, `plan_digits` by the parameter
-  as the table holds it -- `PARAM`, the label `ai/adam_summary.md` lists:
-  `plan_digits: {PARAM: {"Alanine Aminotransferase (U/L)": {mean: 1, sd:
-  2, median: 1, min: 0, max: 0}, "Bilirubin (umol/L)": {mean: 2, sd: 3,
-  median: 2, min: 1, max: 1}}}` -- a parameter it leaves out keeps the
-  template's (one decimal, the SD two); its cells are written without
-  digits, so leave them as they are.  A code SPEC's own cells: guarded
-  cell templates, one a parameter, the last one for the
-  rest -- `plan_cells: {continuous: [!r 'PARAMCD == "ALT" ~ "{mean:.1f}
-  ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f} ({sd:.4f})"', "{mean:.2f}
-  ({sd:.3f})"]}` (a guard is `<row key> == "<value>" ~ "<template>"`, as
-  `!r`).  The same list under one row's label when only that row differs:
-  `continuous: {"Mean (SD)": [!r '...', "..."], Median: "{median:.1f}"}`
-  (not the label as an entry of its own: `plan_cells: {"Mean (SD)":
-  [...]}` is refused).  A guard compares the value as the table has it: a
-  key with a code list holds the label (`PARAMCD == "Bilirubin (umol/L)"`,
-  not `"BILI"`), and a table by parameter (`param_change`, a shift) holds
-  `PARAM`, the label `ai/adam_summary.md` lists -- `PARAM == "Alanine
-  Aminotransferase (U/L)"`; a guard on the code (`PARAMCD == "ALT"`)
-  matches nothing and every row takes the last template.  `plan_digits`
-  by a value gives digits only to a cell written without them (`{mean}
+  three): by the parameter as the ARD holds it -- the variable the
+  analyses' `by` names, each value its code as the data has it, not the
+  label a code list or `param_labels` prints.  On the `param_change`
+  template, its `formats` argument by the parameter's code (`PARAMCD`):
+  `formats: {ALT: {mean: 1, sd: 2, median: 1, min: 0, max: 0}, BILI:
+  {mean: 2, sd: 3, median: 2, min: 1, max: 1}}` -- a parameter it leaves
+  out keeps the template's (one decimal, the SD two); its cells are
+  written without digits, so leave them as they are.  The same as an
+  item, on a template or a code SPEC: `plan_digits: {PARAMCD: {ALT: {mean:
+  1, sd: 2}, BILI: {mean: 2, sd: 3}}}`, the key a variable of the
+  analyses' `by` (`PARAM: {...}` matches nothing when the analyses are by
+  `PARAMCD`, as `param_change`'s and `shift`'s are, and stops the build).
+  A code SPEC's own cells: guarded cell templates, one a parameter, the
+  last one for the rest -- `plan_cells: {continuous: [!r 'PARAMCD ==
+  "ALT" ~ "{mean:.1f} ({sd:.2f})"', !r 'PARAMCD == "BILI" ~ "{mean:.3f}
+  ({sd:.4f})"', "{mean:.2f} ({sd:.3f})"]}` (a guard is `<row key> ==
+  "<value>" ~ "<template>"`, as `!r`).  The same list under one row's
+  label when only that row differs: `continuous: {"Mean (SD)": [!r '...',
+  "..."], Median: "{median:.1f}"}` (not the label as an entry of its own:
+  `plan_cells: {"Mean (SD)": [...]}` is refused).  A guard compares the
+  value as the ARD holds it: the code, with a code list too (`PARAMCD ==
+  "BILI"`, not `"Bilirubin (umol/L)"`); a guard on the label matches
+  nothing and every row takes the last template.  `plan_digits` by a
+  value gives digits only to a cell written without them (`{mean}
   ({sd})`), as `param_change`'s are; a cell with its own (`{mean:.1f}`)
   keeps them.
 - **Every row the shell shows** (Race's Multiple, ECOG 0 to 3): each
@@ -346,8 +358,13 @@ Group: {RENALGR}"`.
   0.001, else 3 decimals -- write it so, never `"{p.value:.3f}"` alone,
   which prints `0.000`).  The methods: `fisher`, `chisq`
   (categorical), `ttest` (two arms), `wilcox`, `kruskal`, `oneway`
-  (continuous, any number of arms).  The p-value goes on the variable's
-  first row; a p-value the shell puts on a row of its own is a question.
+  (continuous, any number of arms).  A method whose note says "by and
+  variables blank" (`oneway`, `aov`, `anova`, `lsmeans_diff`,
+  `regression` ...) takes a formula or a model in `args` instead, and no
+  `by` or `variables`: `{id: P_AGE, method: oneway, dataset: ADSL,
+  population: SAF, args: !r 'formula = AGE ~ TRT01A'}`.  The p-value goes
+  on the variable's first row; a p-value the shell puts on a row of its
+  own is a question.
 - **The arms in their order**: the data's order (TRT01AN beside TRT01A)
   is the program's default; write a code list (`codelists: {TRT01A:
   [...]}`) only when the shell's order or labels differ from the data's.
@@ -400,8 +417,9 @@ Group: {RENALGR}"`.
   `colours` work only in `plot:`; `km` also
   takes `x_label`, `y_label`, `x_max`, `x_step`, `y_min`, `y_max`,
   `y_step`, `legend` and `legend_title` as `template: args:` items;
-  set one thing in one place only.  A `layers:` item is for what no argument or
-  setting does -- never both for one thing.
+  set one thing in one place only.  A `content:` item (a layer of the
+  figure's own, `- geom_hline: {yintercept: 0.5, linetype: dashed}`) is for
+  what no argument or setting does -- never both for one thing.
 - **A listing**: a listing column's `width:` in the shell's proportions,
   wide enough for its longest value (a subject id on one line) and its
   heading's longest word -- a short column too (`Age/Sex`, `64/M`: about
@@ -460,6 +478,7 @@ otherwise, and a condition copied as it is can keep no record.
 | `ard: {analyses: [...]}` (and `template: {ard: ...}`, `extends: {ard: ...}`) | `analysis: {analyses: [...]}`: the same map under `analysis:`; `ard:` is not read |
 | `data: {source: ard}` in a table | nothing: a table always reads its ARD |
 | a table's rework steps under `data:` or `ard: data:` | the first item of `content:`: `- rework: {steps: [...]}` |
+| a figure's `layers: [{layer: hline, yintercept: 40}]` | `content: [{hline: {yintercept: 40}}]`: one `content:` item a layer; `layers:` is not read |
 | `kind: Table` | `kind: table` |
 
 ## Before you save a draft: read it once more

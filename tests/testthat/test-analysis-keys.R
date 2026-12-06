@@ -26,8 +26,9 @@ test_that("`name:` and `from:` are read without a warning", {
   an <- o$ard$analyses
   expect_identical(an[[1L]]$name, "pop")
   expect_identical(an[[2L]]$from, "pop")
-  # an unknown key is still warned
-  expect_warning(ak_table("      nmae: pop"), "is not a key")
+  # an unknown key stops: the one stop of the file's keys (spec-keys-v2)
+  expect_error(ak_table("      nmae: pop"), "`analysis: analyses: BIGN: nmae`: not a key", fixed = TRUE,
+               class = "tflspec_spec_keys")
 })
 
 test_that("the object list: a named item under its name, the others as today", {

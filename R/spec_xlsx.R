@@ -49,10 +49,10 @@ tfl_write_spec_xlsx <- function(dir, path) {
     note(NA_character_, "groups", "condition-defined groups (data.yml groups:) have no sheet in this workbook")
   }
   # the defaults: the page parts, the code list templates
-  # (the default rows are the study's default page configuration, when it is
-  # the study's own, and its tokens)
-  dflt <- .style_default_name(s)
-  dpage <- .page_resolve(if (dflt %in% names(s$styles)) s$styles[[dflt]]$page, .study_tokens(s), NULL)
+  # (the default rows are the study's default page set with the study's
+  # page over it, when the study has either of its own, and its tokens:
+  # .study_default_rows_page())
+  dpage <- .page_resolve(.study_default_rows_page(s), .study_tokens(s, fields = FALSE), NULL)
   scopes <- list(list(id = NA_character_, layer = list(page = dpage, content = s$defaults$content)))
   for (sc in scopes) {
     .flat_page(sc$layer$page, sc$id, add_rows, note)

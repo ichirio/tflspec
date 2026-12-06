@@ -504,7 +504,8 @@
               description = "The item's id: the ARD's analysis_id (a variable's own id: analysis_ids)."),
     label = list(type = "string", input = "text", description = "The item's name for people."),
     type = list(type = "enum[ard|model|value]", input = "pick", default = "ard",
-                description = "What the item makes: an ARD (only these go to the ARD), a model, a value."),
+                description = paste("What the item makes: an ARD, a model or a value.",
+                                    "The ARD items are bound into `ard`, the one object that joins the study ARD.")),
     method = list(type = "string", input = "pick", choices = "fixed", values = methods, free = TRUE,
                   required = TRUE, tier = "required",
                   description = "The function called (categorical, continuous, hierarchical, ...)."),
@@ -632,12 +633,12 @@
 .arg_series_groups <- function(file) {
   f <- file.path(dirname(dirname(file)), "series.yml")
   if (!file.exists(f)) return(NULL)
-  yaml::read_yaml(f, handlers = .arg_yaml_handlers())[["groups"]]
+  .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
 
 .template_read <- function(template, study_dir = NULL) {
   f <- .template_file(template, study_dir)
-  y <- yaml::read_yaml(f, handlers = .arg_yaml_handlers())
+  y <- .yaml_read(f, handlers = .arg_yaml_handlers())
   attr(y, "file") <- f
   y
 }
@@ -657,7 +658,7 @@
 #'   (tflplanner sets it to its home's `standards/series/`), the company
 #'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
-#'   copy ([tfl_copy_templates()]) instead, a template of the study's own
+#'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
 #'   (copied with `as`) too.  `NULL` (default) for the series folders.
 #' @return A data frame, one row an argument in the definition's order (the
 #'   card's order); a schema function with `...` (its `dots:`) has a last
