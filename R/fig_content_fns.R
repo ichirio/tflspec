@@ -1,6 +1,6 @@
 # ---- figure content functions: the ggplot a figure template names ----------------
 #
-# A template in code-SPEC form (tflspec_v1/templates/*.yml) names its
+# A YAML template (tflspec_v1/templates/*.yml) names its
 # figure content in `figure:` (km_simple -> km_curves, forest_hr ->
 # forest_hr).  The content is an R function of what the template's
 # analysis step makes -- a model object (`type: model`) and the ARD -- and
@@ -94,7 +94,7 @@
 
 #' The figure content function a template names
 #'
-#' A figure template in code-SPEC form names its content -- the ggplot
+#' A YAML figure template names its content -- the ggplot
 #' drawn from what its analysis step makes -- in its `figure:` key:
 #' `km_simple` names `km_curves`, `forest_hr` names `forest_hr`.  This
 #' returns the R function of that name, as `tfl_definition()` returns a
