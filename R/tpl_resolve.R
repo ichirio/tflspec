@@ -354,11 +354,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the plan_labels items as one; a reference to a study list for a column
   # no analysis reads left out)
   cols <- unique(as.character(unlist(lapply(items, function(a) c(a$variables, a$by)))))
+  # (a report's card with an `id:` -- one that replaces or takes away a card of
+  # the template, a plan_labels card among them -- goes over the template's
+  # cards before the plan_labels cards are joined as one; its other cards
+  # after, as before.  A report with no content of its own, or an empty one
+  # (a tfl_output's), leaves the template's cards, a script too, as they are)
+  rc <- report$content
+  by_id <- is.list(rc) && !is.object(rc) && is.null(names(rc)) && length(rc)
+  early <- if (by_id) !is.na(.tpl_card_ids(rc)) else FALSE
+  if (by_id && any(early)) content <- .cards_over(content, rc[early], "report")$cards
   content <- .tr_labels_join(content, cols)
   # (a variable's heading under `variable`, as every path writes it)
   content <- .tr_labels_args(content)
-  # (a report with no content of its own: the template's cards as they are)
-  if (!is.null(report$content)) content <- .cards_over(content, report$content, "report")$cards
+  if (length(rc)) {
+    late <- if (by_id) rc[!early] else rc
+    if (length(late) || !by_id) content <- .cards_over(content, late, "report")$cards
+  }
   # the page: the template's `page:` (the defaults) under the report's,
   # which changes only what it writes (.page_over(): a call's arguments by
   # name, a band's lines by number, a line's cells); `!unset` stays a marker
@@ -626,8 +637,16 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # to the copied template) when `study_dir` is given, else the source's.
 .tr_series <- function(template, tf, study_dir, who) {
   s <- sub("/.*$", "", template)
-  if (is.null(study_dir)) return(tfl_series_read(s, dir = dirname(dirname(dirname(tf)))))
   path <- dirname(dirname(tf))
+  if (is.null(study_dir)) {
+    # (the series.yml beside the template's own series folder: of two source
+    # roots holding the series, the one the template was found in)
+    if (!file.exists(file.path(path, "series.yml"))) {
+      stop(who, ": series ", s, " has no series.yml beside ", template, " (", file.path(path, "series.yml"),
+           ").", call. = FALSE)
+    }
+    return(.series_read_at(path, s, "tfl_series_read()"))
+  }
   if (!file.exists(file.path(path, "series.yml"))) {
     stop(who, ": series ", s, " is not copied into the study (no ", file.path(path, "series.yml"),
          "): ", .study_copy_hint(study_dir, template), ".", call. = FALSE)

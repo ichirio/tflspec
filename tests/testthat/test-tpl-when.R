@@ -382,3 +382,99 @@ test_that("a card whose arguments all resolve to nothing is dropped with its id;
   r <- tfl_template_resolve(tw_rep("hide_child"))
   expect_identical(tw_fns(r), c("table_plan", "plan_hide", "plan_empty"))
 })
+
+# ---- a report's own cards of one verb: `when:`, `id:` and `!unset` are kept ------
+
+test_that("a report's own cards that carry `when:`, an `id:` or `!unset` are not put together at read", {
+  a <- tfl_item("plan_blanks", list(where = "between_groups"), when = list(mode = "a"))
+  b <- tfl_item("plan_blanks", list(where = "none"), when = list(mode = "b"))
+  expect_silent(out <- tflspec:::.plan_merge_repeats(list(a, b), "X-1", own = TRUE))
+  expect_length(out, 2L)
+  expect_identical(vapply(out, function(i) i$when[[1L]], ""), c("a", "b"))
+  # (an id, an `!unset`: the same; a plain pair beside them is still one call)
+  u <- tfl_item("plan_cells", list()); u$unset <- TRUE; u$id <- "cells"
+  c1 <- tfl_item("plan_cells", list(na = "-"))
+  c2 <- tfl_item("plan_cells", list(default = "{n}"))
+  expect_length(tflspec:::.plan_merge_repeats(list(u, c1), "X-1", own = TRUE), 2L)
+  expect_length(tflspec:::.plan_merge_repeats(list(c1, u), "X-1", own = TRUE), 2L)
+  expect_message(m <- tflspec:::.plan_merge_repeats(list(u, c1, c2), "X-1", own = TRUE), "plan_cells\\(\\) called more than once")
+  expect_length(m, 2L)
+  expect_true(isTRUE(m[[1L]]$unset))
+  expect_identical(m[[2L]]$args, list(na = "-", default = "{n}"))
+  # (the fold's own repeats, not a report file's cards: put together as before)
+  expect_message(tflspec:::.plan_merge_repeats(list(c1, c2), "X-1", quiet = FALSE), "called more than once")
+  expect_length(tflspec:::.plan_merge_repeats(list(u, c1), "X-1", quiet = TRUE), 1L)
+  # a report SPEC file's rule is the same with them: two cards of a verb that does not stack stop
+  e <- tryCatch(tflspec:::.plan_merge_repeats(list(a, b), "X-1", file = "X-1.yml"), error = identity)
+  expect_match(conditionMessage(e), "plan_blanks() in more than one card", fixed = TRUE)
+})
+
+test_that("a template report's two cards of a verb with `when:` read, resolve and write back by their conditions", {
+  tw_series(list(when_t = tw_table()))
+  f <- tempfile(fileext = ".yml")
+  g <- tempfile(fileext = ".yml")
+  on.exit(unlink(c(f, g)), add = TRUE)
+  rep_lines <- function(mode) c("id: X-1", "kind: table",
+                                paste0("template: {name: tflwhen/when_t, mode: ", mode, "}"),
+                                "content:",
+                                "  - plan_blanks: {where: between_groups}", "    when: {mode: a}",
+                                "  - plan_blanks: {where: none}", "    when: {mode: b}")
+  where_of <- function(mode) {
+    writeLines(rep_lines(mode), f)
+    o <- tfl_read_output(f)
+    expect_length(o$content, 2L)
+    r <- tfl_template_resolve(o)
+    b <- Filter(function(i) identical(i$fn, "plan_blanks"), r$content)
+    expect_length(b, 1L)
+    b[[1L]]$args$where
+  }
+  expect_identical(where_of("a"), "between_groups")
+  expect_identical(where_of("b"), "none")
+  # (written back, both cards stay)
+  writeLines(rep_lines("a"), f)
+  tfl_write_output(tfl_read_output(f), g)
+  expect_length(tfl_read_output(g)$content, 2L)
+})
+
+test_that("a template report's `!unset` card and its own card of the verb: the own arguments stay, either order", {
+  tw_series(list(when_t = tw_table("id: tot")))
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f), add = TRUE)
+  head <- c("id: X-1", "kind: table", "template: {name: tflwhen/when_t}", "content:")
+  un <- c("  - plan_total: !unset", "    id: tot")
+  own <- "  - plan_total: {position: first}"
+  for (cards in list(c(un, own), c(own, un))) {
+    writeLines(c(head, cards), f)
+    r <- tfl_template_resolve(tfl_read_output(f))
+    tot <- Filter(function(i) identical(i$fn, "plan_total"), r$content)
+    expect_length(tot, 1L)
+    expect_identical(tot[[1L]]$args$position, "first")
+  }
+})
+
+test_that("a report's data row `!unset {id: x}` reads for a table and a figure, is written with its id, and removes the row", {
+  tw_series(list(when_t = tw_table(), when_f = tw_figure()))
+  ids_of <- function(o) tw_ids(o$ard$analysis_data)
+  for (k in c("table", "figure")) {
+    f <- tempfile(fileext = ".yml")
+    g <- tempfile(fileext = ".yml")
+    h <- tempfile(fileext = ".yml")
+    on.exit(unlink(c(f, g, h)), add = TRUE)
+    writeLines(c("id: X-1", paste0("kind: ", k),
+                 paste0("template: {name: tflwhen/", if (k == "table") "when_t" else "when_f", "}"),
+                 "data:", "  - !unset {id: d2}"), f)
+    o <- tfl_read_output(f)
+    expect_false("d2" %in% ids_of(tfl_template_resolve(o)), info = k)
+    tfl_write_output(o, g)
+    expect_true(any(grepl("id: d2", readLines(g), fixed = TRUE)), info = k)
+    back <- tfl_read_output(g)
+    r <- tfl_template_resolve(back)
+    expect_true("d1" %in% ids_of(r), info = k)
+    expect_false("d2" %in% ids_of(r), info = k)
+    # (and once more: the second write is the first)
+    tfl_write_output(back, h)
+    expect_identical(readLines(h), readLines(g), info = k)
+  }
+  # an `!unset` with no id is written as it was: `!unset ''`
+  expect_identical(tflspec:::.unset_out(tfl_unset()), structure("", tag = "!unset"))
+})

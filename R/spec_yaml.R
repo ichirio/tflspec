@@ -444,6 +444,17 @@ tfl_read_output <- function(path) {
   u
 }
 
+# `!unset` as written: `!unset ''` , and a row's `!unset {id: x}` with its id
+# (the attribute "id", .unset_tag()), which the removal by id needs
+.unset_out <- function(x) {
+  id <- attr(x, "id")
+  if (is.character(id) && length(id) == 1L && !is.na(id) && nzchar(id)) {
+    structure(list(id = id), tag = "!unset")
+  } else {
+    structure("", tag = "!unset")
+  }
+}
+
 # A sequence: the reader folds one of scalars into a vector (as the yaml
 # package does), but one holding an !r, a call or a map stays a list, so
 # that a guard's R keeps its class
@@ -505,7 +516,7 @@ tfl_read_output <- function(path) {
   if (y$kind %in% c("table", "listing")) {
     own_file <- if (nzchar(path) && code_spec) path
     # (a resolved report, the fold's: its repeats are the layers' override)
-    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template)
+    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
   }
   out <- tfl_output(
     id = y$id, kind = y$kind, label = y$label, common = common,
@@ -788,11 +799,13 @@ tfl_read_output <- function(path) {
     return(y)
   }
   if (is.null(names(d))) {
-    if (!all(vapply(d, is.list, NA))) {
+    if (!all(vapply(d, function(r) is.list(r) || inherits(r, "tfl_unset"), NA))) {
       stop(who, ": `data:` is a list of definitions (`id`, `from`, ...) or, for a listing, ",
            "a map of its records.", call. = FALSE)
     }
     for (r in d) {
+      # (`!unset {id: x}`: a template's row the report takes away, .rows_over())
+      if (inherits(r, "tfl_unset")) next
       if (!is.null(r[["label"]])) {
         stop(who, ": data row `", as.character(r[["id"]] %||% "?"), "`: `label:` is no longer a key ",
              "of a data row (the id names it; write a YAML comment if you want a note).",
@@ -804,7 +817,8 @@ tfl_read_output <- function(path) {
     d <- lapply(d, .derive_map_in)
     y[["analysis"]] <- c(list(analysis_data = d), y[["analysis"]][setdiff(names(y[["analysis"]]), "analysis_data")])
     if (identical(y$kind, "listing") && is.null(y[["data"]])) {
-      y[["data"]] <- list(source = "dataset", data = as.character(d[[length(d)]]$id %||% ""))
+      rows <- d[vapply(d, is.list, NA)]
+      y[["data"]] <- list(source = "dataset", data = as.character(rows[[length(rows)]]$id %||% ""))
     }
     return(y)
   }
@@ -1026,7 +1040,7 @@ tfl_write_output <- function(x, path) {
 # yes / no, which the reader keeps as text)
 .yaml_out_handlers <- function() {
   list(tfl_r = function(x) structure(as.character(x), tag = "!r"),
-       tfl_unset = function(x) structure("", tag = "!unset"),
+       tfl_unset = .unset_out,
        logical = .yaml_logical)
 }
 

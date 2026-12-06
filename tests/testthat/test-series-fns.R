@@ -231,3 +231,16 @@ test_that("the installed route: an Rd's tflspec section and arguments", {
   expect_identical(one$entry$formals, c("strata", "risktable"))
   expect_identical(one$entry$package, "demoseries")
 })
+
+test_that("a series' R file with a `pkg::fn()` call at top level stops with the written message", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "km_curves.R")
+  writeLines(c("km_curves <- function(x) x", "utils::globalVariables(\"x\")"), f)
+  e <- tryCatch(tflspec:::.series_fn_file(f, "demoseries", "demo_v1", "tfl_x()"), error = identity)
+  expect_s3_class(e, "error")
+  expect_match(conditionMessage(e), "a series' R file holds one function", fixed = TRUE)
+  expect_match(conditionMessage(e), "it has other code at its top level", fixed = TRUE)
+  # (`=` is a definition too)
+  writeLines("km_curves = function(x) x", f)
+  expect_identical(tflspec:::.series_fn_file(f, "demoseries", "demo_v1", "tfl_x()")$name, "km_curves")
+})

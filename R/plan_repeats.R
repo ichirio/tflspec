@@ -29,15 +29,18 @@
 # items (tfl_resolve_output()), where a report's card over its style's or
 # template's card of the same verb is the override itself (canon 1.4: an
 # appended card, last wins by argument) -- put together, no message; the
-# message is for one definition that writes a verb twice (its file read)
-.plan_merge_repeats <- function(items, id = NA_character_, file = NULL, quiet = FALSE) {
+# message is for one definition that writes a verb twice (its file read).
+# `own`: the items are a report file's own cards, read (not the fold's): a card
+# that carries `when:`, an `id:` or `!unset` is kept as it is
+.plan_merge_repeats <- function(items, id = NA_character_, file = NULL, quiet = FALSE, own = FALSE) {
   if (!is.list(items) || inherits(items, "tfl_r") || length(items) < 2L) return(items)
   fns <- vapply(items, function(it) if (inherits(it, "tfl_item")) it$fn else "", "")
   # (a verb that stacks is a layer of its own each call -- each part of
   # plan_append() -- unless its arguments add up, .stack_verbs)
   kept <- c(.plan_repeat_kept, setdiff(.stack_verbs, .plan_repeat_add))
-  rep <- unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% kept &
-                      grepl("^(plan_|table_plan$)", fns)])
+  repeated <- function(fns) unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% kept &
+                                          grepl("^(plan_|table_plan$)", fns)])
+  rep <- repeated(fns)
   if (!length(rep)) return(items)
   bad <- setdiff(rep, c(.plan_repeat_add, .stack_verbs))
   if (!is.null(file) && length(bad)) {
@@ -46,6 +49,18 @@
                  if (is.na(id)) "content" else id, file, paste0(bad, "()", collapse = ", ")),
          call. = FALSE)
   }
+  # (a card with `when:`, an `id:` or `!unset` is put together with none: it is
+  # placed, or placed over / taking away its template's card of its id, by the
+  # fold (.tr_when_apply(), .cards_over()); folded into the first card of its
+  # verb it would lose its own condition, id or `!unset`)
+  if (own) {
+    carries <- vapply(items, function(it) {
+      inherits(it, "tfl_item") && (!is.null(it[["when"]]) || !is.null(it[["id"]]) || isTRUE(it[["unset"]]))
+    }, NA)
+    fns[carries] <- ""
+  }
+  rep <- repeated(fns)
+  if (!length(rep)) return(items)
   drop <- integer()
   for (fn in rep) {
     at <- which(fns == fn)
