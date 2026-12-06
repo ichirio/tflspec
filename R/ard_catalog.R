@@ -5,7 +5,7 @@
 #  may ask for (tfl_ard_statistics()).  The built-in ones below are the default;
 #  a company's own are passed as `methods =` / `statistics =` to the
 #  functions that use them (a data frame, or the path of its part file,
-#  ard_methods.yml / ard_statistics.yml: R/ard_parts.R).  The options
+#  ard_methods.yml / ard_statistics.yml: R/ard_parts.R, R/part_files.R).  The options
 #  tflspec.ard_methods / tflspec.ard_statistics carry them inside a call
 #  (.set_catalogs(), .with_code_context()); nothing new reads them.
 # ============================================================================
@@ -370,11 +370,11 @@ tfl_ard_statistics <- function(kind = NULL) {
 }
 
 # Use `statistics` / `methods` (when given: a data frame, or the path of its
-# part file, .ard_part()) for the rest of the CALLER:
+# part file, .spec_part_file()) for the rest of the CALLER:
 #   old <- .set_catalogs(statistics, methods); on.exit(options(old), add = TRUE)
 .set_catalogs <- function(statistics = NULL, methods = NULL) {
-  new <- list(tflspec.ard_statistics = .ard_part(statistics, "statistics"),
-              tflspec.ard_methods = .ard_part(methods, "methods"))
+  new <- list(tflspec.ard_statistics = .spec_part_file(statistics, "statistics"),
+              tflspec.ard_methods = .spec_part_file(methods, "methods"))
   new <- new[!vapply(new, is.null, NA)]
   if (length(new)) options(new) else list()
 }
