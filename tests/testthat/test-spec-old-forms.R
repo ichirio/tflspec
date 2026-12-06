@@ -152,6 +152,7 @@ old_form_triggers <- list(
   report_extends = function() of_report("kind: table", "extends: [defaults]"),
   report_style = function() of_report("kind: table", "style: small_table"),
   report_last_step = function() of_report("kind: table", "last_step: page"),
+  template_style_name = function() of_report("kind: table", "template: {name: demog, style: tfl_small}"),
   template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
   template_preset = function() of_report("kind: figure", "template: km_simple"),

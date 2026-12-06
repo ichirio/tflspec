@@ -70,7 +70,16 @@ ep_allow <- c(
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
-ep_issues <- character()
+ep_issues <- c(
+  # (the series sample templates: a param that does nothing, or whose type
+  # rejects its own value)
+  sample_dm_fn.value_labels = "#1130",
+  sample_dm_rows.total = "#1130",
+  sample_km_fn.conf_type = "#1130",
+  sample_km_hybrid.conf_type = "#1130",
+  sample_shift_fn.from = "#1130",
+  sample_shift_fn.by = "#1130"
+)
 
 # the issue a walk's row is held by, or NA
 ep_issue_of <- function(r) {

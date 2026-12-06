@@ -16,11 +16,11 @@ params:
     type: rows<analysis_id, param, where, label, order>
     input: table
     columns:
-      analysis_id: {label: {en: "Analysis ID"}, type: string, input: text, description: "The analysis's id; empty for the parameter's value."}
-      param: {label: {en: "Parameter"}, type: string, input: text, description: "A value of the parameter variable (ALT)."}
-      where: {label: {en: "Condition"}, type: string, input: text, description: "An R condition on the records (AVISIT == \"WEEK 24\"); empty for all of the parameter's."}
-      label: {label: {en: "Label"}, type: string, input: text, description: "Not read yet."}
-      order: {label: {en: "Order"}, type: string, input: text, description: "The analysis's place; empty for as written."}
+      analysis_id: {label: {en: "Analysis ID", ja: "解析 ID"}, type: string, input: text, description: "The analysis's id; empty for the parameter's value."}
+      param: {label: {en: "Parameter", ja: "パラメータ"}, type: string, input: text, description: "A value of the parameter variable (ALT)."}
+      where: {label: {en: "Condition", ja: "条件"}, type: string, input: text, description: "An R condition on the records (AVISIT == \"WEEK 24\"); empty for all of the parameter's."}
+      label: {label: {en: "Label", ja: "ラベル"}, type: string, input: text, description: "Not read yet."}
+      order: {label: {en: "Order", ja: "並び順"}, type: string, input: text, description: "The analysis's place; empty for as written."}
     required: true
     step: analysis
     tier: required

@@ -333,6 +333,9 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     m <- y$tokens %||% list()
     for (i in seq_len(nrow(part))) {
       v <- .conv_cell(part$value[i], "value", character(), character(), function(...) NULL, NA, "tokens", i)
+      # (a named row with no value: the token given as empty, `''`, as the
+      # workbook writes it -- a token is taken away by taking its row away)
+      if (is.null(v)) v <- ""
       key <- paste(if (is.na(id)) "" else id, part$name[i], sep = " / ")
       if (is.null(m[[part$name[i]]])) st$added <- c(st$added, paste0("tokens: ", key))
       else if (!identical(.flat_text(m[[part$name[i]]]), .flat_text(v))) {
@@ -351,7 +354,18 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       # (the page as the writer read it, calls resolved: a watermark is a call;
       # unedited, its cell is what the page says)
       before <- .page_columns(.calls_in(page))[[sh]]
-      for (cn in setdiff(names(part), "output_id")) {
+      # (as the converter reads the row, .conv_page(): a report's `pattern`
+      # and `extends` cells are old forms that stop; its `type`, `template`,
+      # `file`, `program` and `note` cells are no page setting)
+      who <- sprintf("report %s", sQuote(id))
+      cell <- function(cn) {
+        v <- if (cn %in% names(part)) as.character(part[[cn]][1L])
+        if (length(v) && !is.na(v) && nzchar(trimws(v))) trimws(v)
+      }
+      if (!is.null(cell("pattern"))) .conv_bare_pattern_stop(cell("pattern"), who)
+      if (!is.null(cell("extends"))) .old_form_stop("report_extends", who)
+      for (cn in setdiff(names(part), c("output_id", "note", "type", "template", "pattern", "extends",
+                                        "file", "program"))) {
         v <- .conv_cell(part[[cn]][1L], cn, character(), character(), function(...) NULL, NA, sh, 1L)
         if (is.null(v)) next
         if (!identical(.flat_text(before[[cn]]), .flat_text(v))) {
