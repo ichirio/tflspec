@@ -259,3 +259,18 @@ copy_series_from <- function(from, to) {
   }
   invisible(rt)
 }
+
+# A study whose copy of tflspec_v1 adds a style only there (`compact`, a page
+# that extends standard_table): the package's series has none of that name, so
+# only a reader that looks in the study's copy sees it as a style (spec-v3
+# pre-merge review item 11).  Gives the study folder.
+local_study_with_style <- function(env = parent.frame()) {
+  st <- withr::local_tempdir("sty", .local_envir = env)
+  dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
+  writeLines(c("spec_version: 2", "study_id: STY-1"), file.path(st, "study.yml"))
+  copy_series_templates(st, series = "tflspec_v1")
+  writeLines(c("name: compact", "label: Compact", "extends: standard_table",
+               "page:", "  rtf_style: {font_size_half_points: 14}"),
+             file.path(tflspec:::.study_series_root(st), "tflspec_v1", "templates", "compact.yml"))
+  st
+}

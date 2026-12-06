@@ -1979,7 +1979,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                              "a layer of the template it replaces; its design is written."),
                       output$id))
     }
-    return(.fig_code_with_subjects(.content_fig_code(output), sj))
+    return(.fig_code_with_subjects(.content_fig_code(output, .series_study_dir(study)), sj))
   }
   if (!output$kind %in% c("table", "listing")) {
     .ard_stop(sprintf(paste0("tfl_content_code(): a %s's content is not written ",

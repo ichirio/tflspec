@@ -334,12 +334,12 @@
 # A report's template as an answer gives it: list(name, args), or NULL when
 # the report has none (a figure design's `template:` is its preset's name,
 # a string, not this)
-.ai_answer_template <- function(o) {
+.ai_answer_template <- function(o, study_dir = NULL) {
   tp <- o$template
   if (is.null(tp) || !is.list(tp) || is.null(tp$name)) return(NULL)
   # (a report written as its own items names its kind's style: no template
   # of the catalog's, its own content checked as it is)
-  if (.tpl_is_style_name(tp$name)) return(NULL)
+  if (.tpl_is_style_name(tp$name, study_dir)) return(NULL)
   tp
 }
 
