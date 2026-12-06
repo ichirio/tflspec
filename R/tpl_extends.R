@@ -210,7 +210,9 @@ tfl_study_value <- function(study, key, output = NULL) {
 
 # The range a report's references read (.tpl_study_read(), P5): `content`,
 # the folded cards of the report's style chain (.registry_below(); a series
-# template's report, its template's chain), and `layers`, that one layer.
+# template's report, the chain of the style its template extends -- not the
+# template's own cards, whose "{name}" spots are its params' -- or its
+# template's chain when it extends none), and `layers`, that one layer.
 # No report: `standard_table` of the study's series.
 .tpl_ref_range <- function(output, study) {
   if (is.null(output)) {
@@ -219,7 +221,11 @@ tfl_study_value <- function(study, key, output = NULL) {
   } else {
     ts <- .tpl_spec_of(output)
     if (!is.null(ts) && .tpl_is_file_name(ts$name)) {
-      layers <- list(.series_style_below(study, ts$name, output$kind %||% "table", output$id)$content)
+      series <- sub("/.*$", "", ts$name)
+      st <- tryCatch(attr(.tpl_def(ts$name, .report_fold_dir(study, series)), "style"),
+                     error = function(e) NULL)
+      nm <- if (is.character(st) && length(st) == 1L && !is.na(st)) paste0(series, "/", st) else ts$name
+      layers <- list(.series_style_below(study, nm, output$kind %||% "table", output$id)$content)
     } else {
       layers <- list(.registry_below(output, study)$range)
     }

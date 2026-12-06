@@ -355,6 +355,33 @@
   if (length(line)) line
 }
 
+# A page's body lines that `!unset` leaves with no cell taken out, before its
+# markers are (.report_fold_page(): .drop_unset() would leave such a line
+# empty, a blank line): a line left with no cell is no line, as
+# .page_line_drop() says.  A line written with no cell (`{}`, a blank line)
+# stays, and so do the blocks `first:` / `last:` (the configuration's lines,
+# the setup's objects).
+.page_unset_lines_drop <- function(page) {
+  if (!is.list(page) || inherits(page, "tfl_unset")) return(page)
+  emptied <- function(line) {
+    if (!.is_map(line)) return(FALSE)
+    un <- vapply(line, inherits, NA, "tfl_unset")
+    cell <- names(line) %in% .page_cells
+    any(un & cell) && !any(!un & cell)
+  }
+  for (b in intersect(names(page), .page_bands)) {
+    v <- page[[b]]
+    if (!is.list(v) || inherits(v, "tfl_unset") || !length(v)) next
+    body <- if (is.null(names(v))) rep(TRUE, length(v)) else !names(v) %in% .page_blocks
+    gone <- body & vapply(v, emptied, NA)
+    if (any(gone)) page[[b]] <- v[!gone]
+  }
+  page
+}
+
+# the cells of a band's line
+.page_cells <- c("left", "center", "right")
+
 # The page layers of a report as read: `style` (the page settings of its
 # set), `template` (the template's `page:`, its "{name}" filled; NULL for a
 # report on no template, or on a registry template, which writes no page)

@@ -87,3 +87,28 @@ test_that("tfl_write_study_part(): each part written back reads the same", {
   # (a pattern file is an old form)
   expect_error(tfl_write_study_part(st2, "patterns", name = "Tight"), class = "tflspec_old_form")
 })
+
+test_that("tfl_item_own() keeps a card's id: and its `!unset` mark", {
+  it <- tfl_item("plan_cells", list(categorical = "{n}", na = "-"))
+  it$id <- "cells"
+  expect_identical(tfl_item_own(it)$id, "cells")
+  below <- tfl_item("plan_cells", list(categorical = "{n} ({p})"), from = "defaults")
+  expect_identical(tfl_item_own(it, below)$id, "cells")
+  # a verb of fixed arguments: the item whole, or its own `!unset` arguments
+  pr <- tfl_item("plan_paginate_rows", list(max_rows = 22L))
+  pr$id <- "paginate"
+  expect_identical(tfl_item_own(pr, tfl_item("plan_paginate_rows", list(max_rows = 30L)))$id, "paginate")
+  bl <- tfl_item("plan_blanks", list(first = tfl_unset()))
+  bl$id <- "blanks"
+  expect_identical(tfl_item_own(bl, tfl_item("plan_blanks", list(first = TRUE)))$id, "blanks")
+  # a card the report takes away (`- plan_stub: !unset`, `id: stub`): whole
+  un <- tfl_item("plan_stub", list())
+  un$unset <- TRUE
+  un$id <- "stub"
+  for (b in list(NULL, tfl_item("plan_stub", list(name = "row_label"), from = "defaults"))) {
+    o <- tfl_item_own(un, b)
+    expect_true(isTRUE(o$unset))
+    expect_identical(o$id, "stub")
+    expect_identical(o$args, list())
+  }
+})

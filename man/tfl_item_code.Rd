@@ -39,7 +39,8 @@ named (\code{plan_cells()} ...) keeps only the keys whose value differs from
 below's, and a key below has that the item has not is \code{!unset}; any
 other verb is the item whole, or \code{NULL} when it is the same as below's
 (the own item can go).  Values are compared as their R text, so \code{30}
-and \code{30L} are the same.
+and \code{30L} are the same.  The item's \code{id:} and its \code{!unset} mark (a
+card the report takes away: the item whole) are kept.
 }
 }
 \examples{
