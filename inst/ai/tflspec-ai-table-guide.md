@@ -499,6 +499,9 @@ likely for its reports. A template appears to the agent only when its `ai`
 flag is TRUE. A template has no study variant: a report changes
 it with an argument, or with override cards added after it (the last one
 wins).
+Cards come before functions: the agent uses a card template or a card
+where one does the job, and a series function's template or card (a
+`sample_*` template, a function of the series' `R/`) only where none does.
 `templates = FALSE`: the report SPEC only. The setting is a line near the
 top of each request (`<!-- templates: TRUE -->`) and `ai/status.md`'s.
 `tfl_ai_compare()` says, a row a report, which was used.

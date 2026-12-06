@@ -48,6 +48,10 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
     dir.create(file.path(to, "templates"), recursive = TRUE, showWarnings = FALSE)
     if (!file.exists(file.path(to, "series.yml"))) {
       stopifnot(file.copy(file.path(from, "series.yml"), file.path(to, "series.yml")))
+      # (the series' own R functions, R/ beside series.yml (tflspec#1096),
+      # with the series.yml that names their package: else study_setup.R
+      # attaches the package)
+      if (dir.exists(file.path(from, "R"))) stopifnot(file.copy(file.path(from, "R"), to, recursive = TRUE))
     }
   }
   # (each template with the definitions it extends: its chain is read in
