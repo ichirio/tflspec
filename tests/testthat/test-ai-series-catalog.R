@@ -47,7 +47,7 @@ test_that("a series template's answer is checked against its definition", {
   # (a required one missing; a value of the wrong type or choice)
   expect_match(ok(list(name = flat$name, columns = cols))$problem, "is required by template", fixed = TRUE)
   expect_match(ok(c(flat, list(type = "sideways")))$problem, "one of multiline, wide", fixed = TRUE)
-  expect_match(ok(c(flat, list(subject_vars = "AGE", type = 3)))$problem, "type", fixed = TRUE)
+  expect_match(ok(c(flat, list(subject_vars = "AGE", type = 3)))$problem, "is choice", fixed = TRUE)
   # (a series template is not of a kind the request does not list)
   expect_true(any(tflspec:::.ai_check_template(flat, "F-1", kinds = "figure")$severity == "error"))
 })
