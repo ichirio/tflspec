@@ -303,7 +303,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
                                                   handlers = .yaml_out_handlers())), "\n")[[1L]]
   if (length(at)) {
     at <- at[[1L]]
-    top <- which(grepl("^[^[:space:]#]", lines) & seq_along(lines) > at)
+    top <- which(grepl("^[A-Za-z_]", lines) & seq_along(lines) > at)
     end <- if (length(top)) top[[1L]] - 1L else length(lines)
     # (a comment above the next key stays with it)
     while (end > at && grepl("^(#|[[:space:]]*$)", lines[end])) end <- end - 1L

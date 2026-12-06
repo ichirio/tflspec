@@ -85,3 +85,31 @@ test_that("an old key of a near layer beats a new key of a far layer (each layer
   expect_identical(ro$page$rtf_style$font_size_half_points, 16L)
   expect_null(ro$page$rtf_default_format)
 })
+
+test_that("a style only the study's copy of the series has is a style: the readers look in the study (spec-v3 review item 11)", {
+  st <- local_study_with_style()
+  expect_false(tflspec:::.tpl_is_style_name("tflspec_v1/compact"))
+  expect_true(tflspec:::.tpl_is_style_name("tflspec_v1/compact", st))
+  # a report file in the study: a card's `when:` is for a template report, and
+  # a report on a style is a report SPEC report, so the file is refused (read
+  # without the study's copy, `compact` was no style and the file was taken as a
+  # template report's)
+  f <- file.path(st, "spec", "outputs", "X-3.yml")
+  writeLines(c("id: X-3", "kind: table", "template: {name: tflspec_v1/compact}",
+               "content:", "  - plan_empty: {text: x}",
+               "    when: {mode: b}"), f)
+  expect_error(tfl_read_output(f), "X-3: card 1 [(]plan_empty[)]: `when:` is for a template report's own cards")
+  expect_identical(tflspec:::.study_dir_of_file(f), normalizePath(st, winslash = "/"))
+  # (a file out of any study has none)
+  expect_null(tflspec:::.study_dir_of_file(withr::local_tempfile(fileext = ".yml")))
+  # a figure report on the style: its design is its own, no template
+  o <- spec_output("figure", "F-3", template = list(name = "tflspec_v1/compact", args = list()))
+  expect_null(tflspec:::.fig_design_of_output(o, st)$template)
+  expect_identical(tflspec:::.fig_design_of_output(o)$template, "tflspec_v1/compact")
+  # a figure design list that names it (a design file in the study)
+  x <- list(template = list(name = "tflspec_v1/compact"), layers = list())
+  expect_null(tflspec:::.fig_design_from_list(x, st)$template)
+  fd <- file.path(st, "spec", "design.yml")
+  writeLines(c("template: {name: tflspec_v1/compact}"), fd)
+  expect_null(tfl_read_fig_design(fd)$template)
+})

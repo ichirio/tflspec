@@ -1562,9 +1562,9 @@ tfl_args_from_r <- function(fn, text) {
 # A figure report of the designer's pieces as one of function calls: its
 # design (the data steps, the layers, `plot:`) converted, the rest of the
 # report as it is (its page, code lists, ARD)
-.fig_output_to_items <- function(output) {
+.fig_output_to_items <- function(output, study_dir = NULL) {
   if (.fig_new_content(output$content) || inherits(output$content, "tfl_r")) return(output)
-  x <- tfl_fig_content_from_design(.fig_design_of_output(output))
+  x <- tfl_fig_content_from_design(.fig_design_of_output(output, study_dir))
   output$data <- c(x$data, output$data[setdiff(names(output$data), c("source", "steps", "stats"))])
   output$content <- x$content
   output$plot <- NULL

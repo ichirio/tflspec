@@ -6,9 +6,10 @@
 fns_src <- function() test_path("fixtures", "series-fns")
 
 # a copy of a fixture series (and more) in a folder of series of its own
-fns_series_dir <- function(series = "demo_v1", env = parent.frame()) {
+fns_series_dir <- function(series = "demo_v1", env = parent.frame(), r_dir = TRUE) {
   d <- withr::local_tempdir(.local_envir = env)
   for (s in series) file.copy(file.path(fns_src(), s), d, recursive = TRUE)
+  if (!r_dir) for (s in series) unlink(file.path(d, s, "R"), recursive = TRUE)
   d
 }
 
@@ -56,9 +57,9 @@ test_that("tfl_series_read() gives the package and the entry: types from the sec
   expect_identical(e$args$risktable$description, "Whether the risk table is shown under the curves.")
   expect_identical(e$args$linewidth$description, "The curves' line width.")
   expect_identical(e$data_args, "data")
-  # (a series with no R/ and no package: none, as before)
-  expect_null(tfl_series_read("tflspec_v1")$package)
-  expect_length(tfl_series_read("tflspec_v1")$functions, 0L)
+  # (tflspec_v1 brings samples of series functions, package tflspecv1)
+  expect_identical(tfl_series_read("tflspec_v1")$package, "tflspecv1")
+  expect_true("tflspecv1::sample_dm_table" %in% names(tfl_series_read("tflspec_v1")$functions))
 })
 
 test_that("the file is parsed, never run", {
@@ -105,6 +106,51 @@ test_that("each read stop names what to write", {
   expect_error(tfl_series_read("demo_v1", dir = d), "a key a function's entry does not take: `lable`")
 })
 
+test_that("a template's analysis row that writes a key tflspec reads, a formal of its series method, stops in the ARD code; args: gives it (#1103)", {
+  d <- fns_study()
+  fns_write(d, "spec/series/demo_v1/R/demo_ard.R",
+            c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
+              "demo_ard <- function(data, variables, conditions = NULL, statistics = c(\"n\", \"N\")) data"))
+  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "standard_table.yml"),
+            file.path(d, "spec", "series", "demo_v1", "templates"))
+  tpl <- function(row) {
+    fns_write(d, "spec/series/demo_v1/templates/demo_ard.yml",
+              c("name: demo_ard", "label: Demo ARD", "extends: standard_table",
+                "data:", "  - id: adsl_sub", "    from: ADSL",
+                "analysis:", "  - id: A1", "    method: demo_ard", "    data: adsl_sub",
+                "    variables: [AGE]", row))
+    writeLines(c("id: T-DEMO", "label: a fictional table", "kind: table", "template:",
+                 "  name: demo_v1/demo_ard"), file.path(d, "spec", "outputs", "T-DEMO.yml"))
+    tfl_ard_code(tfl_read_study_spec(d), output_id = "T-DEMO", save = FALSE, part = "body")
+  }
+  # (a key at the row's top level, meant for the function)
+  expect_error(tpl("    statistics: [n]"),
+               "T-DEMO: analysis row A1: `statistics` is read by tflspec itself [(]it keeps the statistics of the result[)] and never reaches demo_ard[(][)]; to give it to demo_ard[(][)], write it under `args:`[.]")
+  # (the same under args: reaches the function's call)
+  code <- paste(tpl("    args: !r statistics = c(\"n\")"), collapse = "
+")
+  expect_match(code, "statistics = c(\"n\")", fixed = TRUE)
+  # (the formals the row does not write at its top level: no stop)
+  expect_no_error(tpl("    label: L"))
+})
+
+test_that(".ard_row_keys_own: the row keys the writer reads itself, not the ones it passes to the call", {
+  expect_true(all(c("conditions", "post", "missing_row", "missing_label", "statistics") %in%
+                    .ard_row_keys_own))
+  expect_false(any(.ard_row_keys_passed %in% .ard_row_keys_own))
+  expect_true(all(.ard_row_keys_own %in% .yaml_known_keys$analysis))
+  # the writer's call: its arguments are the passed keys and the row's args, never an own key
+  r <- .normalize_ard_sheet(data.frame(
+    output_id = "T1", analysis_id = "a1", method = "mypkg::my_fn", by = "TRTA",
+    variables = "AGE", strata = "SEX", denominator = "N", statistics = "n", post = "x()",
+    overall = "true", missing_row = "true", missing_label = "Missing", formats = "n=1",
+    args = "extra = 1"), "analyses")
+  node <- .analysis_node(r, tfl_ard_methods(), "USUBJID", function(arg) arg %in% "extra",
+                         den = "den")
+  expect_true(all(c("by", "variables", "strata", "denominator") %in% names(node$args)))
+  expect_false(any(names(node$args) %in% .ard_row_keys_own))
+})
+
 test_that("a function with no tflspec section is no entry, and a card that calls it stops", {
   d <- fns_series_dir()
   fns_write(d, "demo_v1/R/demo_curves.R", c("#' Curves", "demo_curves <- function(data) data"))
@@ -147,7 +193,8 @@ test_that("tfl_series_read() gives r_dir, the R/ folder read, or NA", {
   s <- tfl_series_read("demo_v1", dir = fns_series_dir())
   expect_identical(basename(s$r_dir), "R")
   expect_true(dir.exists(s$r_dir))
-  expect_identical(tfl_series_read("tflspec_v1")$r_dir, NA_character_)
+  expect_identical(basename(tfl_series_read("tflspec_v1")$r_dir), "R")
+  expect_identical(tfl_series_read("demo_v1", dir = fns_series_dir(r_dir = FALSE))$r_dir, NA_character_)
 })
 
 test_that("a figure function's @param text is not replaced by ggplot2's help", {
@@ -230,4 +277,17 @@ test_that("the installed route: an Rd's tflspec section and arguments", {
   expect_identical(one$entry$args$risktable$description, "Whether the risk table is shown.")
   expect_identical(one$entry$formals, c("strata", "risktable"))
   expect_identical(one$entry$package, "demoseries")
+})
+
+test_that("a series' R file with a `pkg::fn()` call at top level stops with the written message", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "km_curves.R")
+  writeLines(c("km_curves <- function(x) x", "utils::globalVariables(\"x\")"), f)
+  e <- tryCatch(tflspec:::.series_fn_file(f, "demoseries", "demo_v1", "tfl_x()"), error = identity)
+  expect_s3_class(e, "error")
+  expect_match(conditionMessage(e), "a series' R file holds one function", fixed = TRUE)
+  expect_match(conditionMessage(e), "it has other code at its top level", fixed = TRUE)
+  # (`=` is a definition too)
+  writeLines("km_curves = function(x) x", f)
+  expect_identical(tflspec:::.series_fn_file(f, "demoseries", "demo_v1", "tfl_x()")$name, "km_curves")
 })

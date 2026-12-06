@@ -444,6 +444,17 @@ tfl_read_output <- function(path) {
   u
 }
 
+# `!unset` as written: `!unset ''` , and a row's `!unset {id: x}` with its id
+# (the attribute "id", .unset_tag()), which the removal by id needs
+.unset_out <- function(x) {
+  id <- attr(x, "id")
+  if (is.character(id) && length(id) == 1L && !is.na(id) && nzchar(id)) {
+    structure(list(id = id), tag = "!unset")
+  } else {
+    structure("", tag = "!unset")
+  }
+}
+
 # A sequence: the reader folds one of scalars into a vector (as the yaml
 # package does), but one holding an !r, a call or a map stays a list, so
 # that a guard's R keeps its class
@@ -457,7 +468,7 @@ tfl_read_output <- function(path) {
 }
 
 # the plain list of a report file as a tfl_output
-.output_from_list <- function(y, path = "", template = TRUE) {
+.output_from_list <- function(y, path = "", template = TRUE, study_dir = .study_dir_of_file(path)) {
   # (the keys a report takes: R/spec_keys.R; every one it does not take, an
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
@@ -490,7 +501,7 @@ tfl_read_output <- function(path) {
     lapply(y[["content"]] %||% list(), .item_from_list)
   # (`when:` on a card reads the template's params: a template report's only;
   # a report SPEC report's template is its kind's style, `<series>/standard_<kind>`)
-  code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name)
+  code_spec <- !.is_tpl_spec(y$template) || .tpl_is_style_name(y$template$name, study_dir)
   if (is.list(content) && code_spec) {
     for (i in seq_along(content)) {
       if (inherits(content[[i]], "tfl_item") && !is.null(content[[i]][["when"]])) {
@@ -505,7 +516,7 @@ tfl_read_output <- function(path) {
   if (y$kind %in% c("table", "listing")) {
     own_file <- if (nzchar(path) && code_spec) path
     # (a resolved report, the fold's: its repeats are the layers' override)
-    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template)
+    content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
   }
   out <- tfl_output(
     id = y$id, kind = y$kind, label = y$label, common = common,
@@ -559,6 +570,25 @@ tfl_read_output <- function(path) {
   data = c("id", setdiff(.ard_spec_sheets$analysis_data, c("output_id", "data_id")),
            "population", "subjects_in", "arrange", "note")
 )
+
+# The keys of an analysis row that reach its method's call as arguments:
+# .analysis_node() writes `by`, `variables`, `strata` and `denominator`
+# (and `data`, the first argument) into the call itself.
+.ard_row_keys_passed <- c("by", "variables", "strata", "denominator", "data")
+
+# The keys of an analysis row that tflspec reads itself and never passes to
+# its method's function as an argument (#1103): every key the row is read
+# for (.yaml_known_keys$analysis) but those it passes.  The writer reads
+# `conditions` (.item_conditions(): a run each), `post` (.post_steps()),
+# `missing_row` and `missing_label` (.item_missing()), `statistics`
+# (keep_stats / the keyword's `statistic`), `overall` (the same call again
+# without `by`), `formats` (the format step, fmt_fun), `optional`
+# (`variables` made `any_of()`), and the row's bookkeeping (`label`,
+# `where`, `parent`, ...).  A series function's argument of such a name is
+# never given by the row; tfl_series_read() stops on it.  One definition
+# of the set, so that it cannot drift from the keys the row is read for
+# (a key a row is newly read for is reserved until it is passed).
+.ard_row_keys_own <- setdiff(.yaml_known_keys$analysis, .ard_row_keys_passed)
 
 # The report's analysis set (NA when it has none)
 # (`[[`: a `$` would read `population_label` when the set is not written)
@@ -788,11 +818,13 @@ tfl_read_output <- function(path) {
     return(y)
   }
   if (is.null(names(d))) {
-    if (!all(vapply(d, is.list, NA))) {
+    if (!all(vapply(d, function(r) is.list(r) || inherits(r, "tfl_unset"), NA))) {
       stop(who, ": `data:` is a list of definitions (`id`, `from`, ...) or, for a listing, ",
            "a map of its records.", call. = FALSE)
     }
     for (r in d) {
+      # (`!unset {id: x}`: a template's row the report takes away, .rows_over())
+      if (inherits(r, "tfl_unset")) next
       if (!is.null(r[["label"]])) {
         stop(who, ": data row `", as.character(r[["id"]] %||% "?"), "`: `label:` is no longer a key ",
              "of a data row (the id names it; write a YAML comment if you want a note).",
@@ -804,7 +836,8 @@ tfl_read_output <- function(path) {
     d <- lapply(d, .derive_map_in)
     y[["analysis"]] <- c(list(analysis_data = d), y[["analysis"]][setdiff(names(y[["analysis"]]), "analysis_data")])
     if (identical(y$kind, "listing") && is.null(y[["data"]])) {
-      y[["data"]] <- list(source = "dataset", data = as.character(d[[length(d)]]$id %||% ""))
+      rows <- d[vapply(d, is.list, NA)]
+      y[["data"]] <- list(source = "dataset", data = as.character(rows[[length(rows)]]$id %||% ""))
     }
     return(y)
   }
@@ -985,6 +1018,9 @@ tfl_read_output <- function(path) {
 
 .logical_check <- function(v, ty, a) {
   if (inherits(v, c("tfl_r", "tfl_call", "tfl_unset"))) return(v)
+  # (a template's `{param}` placeholder, the whole value: its param's, filled
+  # later -- a chain read before the params are filled keeps it)
+  if (is.character(v) && length(v) == 1L && grepl("^\\{[A-Za-z_.][A-Za-z0-9_.]*\\}$", v)) return(v)
   if (ty$kind == "logical") {
     if (is.character(v) && length(v) == 1L) {
       if (v %in% c("yes", "no")) return(identical(v, "yes"))
@@ -1026,7 +1062,7 @@ tfl_write_output <- function(x, path) {
 # yes / no, which the reader keeps as text)
 .yaml_out_handlers <- function() {
   list(tfl_r = function(x) structure(as.character(x), tag = "!r"),
-       tfl_unset = function(x) structure("", tag = "!unset"),
+       tfl_unset = .unset_out,
        logical = .yaml_logical)
 }
 

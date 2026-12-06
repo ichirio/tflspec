@@ -1,0 +1,14 @@
+# Form 2 (a sample): the analysis is a series function,
+# sample_dm_ard_rows(), on a definition table (one row an analysis
+# variable); the content is tflspec_summary's cards.
+id: T-DM-2
+kind: table
+label: "Demographics: form 2, an analysis function and content cards"
+template:
+  name: tflspec_v1/sample_dm_rows
+  by: [TRT01A]
+  dm_rows:
+    - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
+    - {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
+    - {analysis_id: SEX, variable: SEX, type: categorical}
+    - {analysis_id: RACE, variable: RACE, type: categorical}

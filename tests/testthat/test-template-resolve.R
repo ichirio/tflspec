@@ -387,3 +387,11 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   expect_false("note" %in% names(o$data))
   expect_identical(.report_set(o), "SAF")
 })
+
+test_that("a report with no kind takes its template's kind: the chain's, not a param's default", {
+  r <- tfl_template_resolve(list(id = "X", template = list(
+    name = "tflspec_v1/tflspec_listing", from = "ADAE",
+    columns = list(list(vars = "USUBJID"), list(vars = "AEDECOD")))))
+  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")), "listing")
+  expect_identical(r$kind, "listing")
+})
