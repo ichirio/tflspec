@@ -26,7 +26,9 @@ test_that("tfl_templates() lists demog and summary", {
 test_that("tfl_template_expand(): the items, marked as the template's", {
   x <- tfl_template_expand("demog", dmv())
   expect_identical(vapply(x$content, `[[`, "", "fn"),
-                   c("table_plan", "plan_cells", "plan_labels", "plan_paginate_rows"))
+                   # (its own default header, and the stub its row_label cells need: #1121)
+                   c("table_plan", "plan_cells", "plan_labels", "plan_col_header", "plan_stub",
+                     "plan_paginate_rows"))
   expect_true(all(vapply(x$content, `[[`, "", "from") == "template:demog"))
   expect_identical(x$ard$analysis_data[[1L]]$id, "adsl_sub")
   expect_identical(vapply(x$ard$analyses, `[[`, "", "id"), c("BIGN", "CONT", "CAT"))
