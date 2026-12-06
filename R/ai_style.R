@@ -238,11 +238,7 @@ tfl_ai_style_prompt <- function(rtf_dir = NULL, dir = NULL, standard = NULL) {
   where <- file.path(dir, "learn")
   dir.create(where, recursive = TRUE, showWarnings = FALSE)
   out <- file.path(dir, "company_hints.yml")
-  write_csv <- function(d, f) {
-    con <- file(f, open = "w", encoding = "UTF-8")
-    on.exit(close(con))
-    utils::write.csv(d, con, row.names = FALSE)
-  }
+  write_csv <- function(d, f) .csv_write(d, f)
   scan <- tfl_rtf_style_scan(rtf_dir)
   f_scan <- file.path(where, "scan.csv")
   write_csv(scan, f_scan)
@@ -384,7 +380,7 @@ tfl_ai_style_read <- function(file = NULL) {
   file <- file %||% .ai_style_default_out()
   if (!file.exists(file)) .ard_stop(sprintf("tfl_ai_style_read(): nothing learned at %s yet.", file))
   # (n, N, y as text: a statistic is called n)
-  y <- tryCatch(yaml::read_yaml(file, handlers = .yaml_handlers()), error = function(e) {
+  y <- tryCatch(.yaml_read(file, handlers = .yaml_handlers()), error = function(e) {
     .ard_stop(sprintf("tfl_ai_style_read(): %s is not YAML: %s", file, conditionMessage(e)))
   })
   if (!is.list(y) || is.null(y$tfl_company_hints)) {

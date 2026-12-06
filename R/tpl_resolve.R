@@ -111,12 +111,12 @@
 #' and write `"{name}"`.
 #'
 #' A study reads its own copy of the series and the template
-#' (`<study>/spec/series/<series>/`, [tfl_copy_templates()]) and nothing
+#' (`<study>/spec/series/<series>/`, `tflplanner::tfl_copy_templates()`) and nothing
 #' else: a template it has not copied stops, with the call that copies it.
 #' Only a study given without its folder (`study.yml` read as a list, or
 #' `NULL`) reads the source folders ([tfl_series_dir()]).  A `study.yml`
 #' with `series_settings:` stops: a study's series values are in its copy
-#' of `series.yml` ([tfl_series_values_set()]).
+#' of `series.yml` (`tflplanner::tfl_series_values_set()`).
 #'
 #' @param report A report SPEC (a list, as read) or its file.
 #' @param template A template, `"<series>/<template>"`; default the report's
@@ -129,7 +129,7 @@
 #'   each came from (`"report"`, `"template"`, `"series"` -- a `!series`
 #'   value, from the study's copy of `series.yml` --, `"study"` -- a
 #'   `!study` value, from `study.yml`, or its fallback's origin --, `"fixed"`).
-#' @seealso [tfl_arg_defs()], [tfl_copy_templates()], [tfl_series_dir()]
+#' @seealso [tfl_arg_defs()], `tflplanner::tfl_copy_templates()`, [tfl_series_dir()]
 #' @export
 tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   who <- "tfl_template_resolve()"
@@ -150,6 +150,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # that is none says whether the report wrote `!unset` or a `!study K`)
   raw_t <- report$template
   report <- .series_resolve(report, series, study, template, origin = "report")
+  .tr_own_analyses_stop(report, template, who)
   defs <- tfl_arg_defs(template = template, study_dir = study_dir)
 
   given <- .tr_given(report$template, defs$name, template, who)
@@ -186,6 +187,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       # over that map, the rest as the series has them (canon e023312)
       if (defs$default_kind[[i]] %in% c("series", "study") && startsWith(defs$type[[i]], "map<") &&
           .tr_is_map(val)) {
+        # (formats: a set the report names takes the place of the
+        # standard's keys it covers, R/format_sets.R)
+        if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
       }
       o <- "report"
@@ -209,6 +213,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # the function reads (.fig_content_table() `check`), here before a program
   .tr_fig_check(tpl$figure, env, template, who)
 
+  # (a standard's variable set for a variable the report does not use: not read)
+  if (!is.null(env[["formats"]])) {
+    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], names(given$formats),
+                                             env[setdiff(names(env), "formats")]))
+  }
   # (a header's cells the report gives, col_header: their {name}s of the
   # template's arguments filled, as the written-out default's span: "{by}")
   for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
@@ -249,6 +258,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .derive_map_in(r)
   }
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
+  rows <- .tr_den_keep(rows, env, defs$name)
 
   items <- list()
   for (it in tpl$analysis %||% list()) {
@@ -311,6 +321,25 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the template's page layer, for tfl_page_origins())
   attr(out, "page_template") <- tpl_page
   out
+}
+
+# The percentages' denominator a report's data row of one row a subject and
+# parameter (`distinct: [USUBJID, PARAMCD]`, the subjects tested, CANON-6):
+# cards counts a denominator by every column of the call's by it has, so
+# the row keeps its distinct columns and the groups (`by`) only -- not the
+# category the row's record has (ANRIND), which would make each cell's N its
+# own category's.  Written as the row's `keep:`, when the row gives none.
+.tr_den_keep <- function(rows, env, params) {
+  if (!all(c("col_header_n_data", "denominator", "by") %in% params)) return(rows)
+  den <- env$denominator
+  if (!is.character(den) || length(den) != 1L || !is.null(names(rows))) return(rows)
+  k <- match(den, vapply(rows, function(e) as.character(e$id %||% NA_character_), ""))
+  if (is.na(k)) return(rows)
+  r <- rows[[k]]
+  dis <- as.character(unlist(r$distinct))
+  if (!length(dis) || !is.null(r$keep) || !is.null(r$code)) return(rows)
+  rows[[k]]$keep <- unique(c(dis, as.character(unlist(env$by))))
+  rows
 }
 
 # The template's derive: names, in order, each one operation of
@@ -735,6 +764,28 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        "(unset: stop). ",
        if (has_def) paste0("Leave ", p, " out for the template's default, or give a value.") else "Give a value.",
        call. = FALSE)
+}
+
+# A series template's report has the template's analyses, made from its
+# arguments (its `analyses:` items): a report has `template` or
+# `analysis: analyses:`, not both (#1052).  Its own would not be read, so
+# they stop -- here, where the report is resolved, so the check
+# (tfl_check_spec()), the build (tfl_run_output(), tfl_check_build()) and
+# the AI's drafts (tfl_ai_run()) say the same.  Its `data:` rows (the
+# records' `where:`) are the report's to give, as before.
+.tr_own_analyses_stop <- function(report, template, who) {
+  an <- report[["analysis"]]
+  an <- if (is.list(an)) an[["analyses"]]
+  # (a sheet's rows, a data frame: one a row)
+  n <- if (is.data.frame(an)) nrow(an) else length(an)
+  if (!n) return(invisible())
+  ids <- if (is.data.frame(an)) as.character(an$id %||% rep("?", n)) else
+    vapply(an, function(a) if (is.list(a)) as.character(a$id %||% "?")[1L] else "?", "")
+  stop(who, ": ", report$id %||% "the report", ": a report has `template` or ",
+       "`analysis: analyses:`, not both: the report's analyses are the template's (",
+       template, "'s, from its arguments), and its own (", paste(ids, collapse = ", "),
+       ") would not be read. Remove them; what they change is given as the template's ",
+       "arguments (`template: args:`).", call. = FALSE)
 }
 
 # The report's arguments: `template:` without `name`, its step sections

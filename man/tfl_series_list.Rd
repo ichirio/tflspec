@@ -17,11 +17,11 @@ A data frame -- \code{name}, \code{label}, \code{released}, \code{path}, \code{s
 \code{tfl_series_list()} lists the series in the source folders
 \code{\link[=tfl_series_dir]{tfl_series_dir()}} looks in (the first folder that has a series's name
 wins).  A study does not read these folders: it reads its own copy of a
-series (\code{\link[=tfl_copy_templates]{tfl_copy_templates()}}).
+series (\code{tflplanner::tfl_copy_templates()}).
 }
 \examples{
 tfl_series_list()[, c("name", "label", "source")]
 }
 \seealso{
-\code{\link[=tfl_series_dir]{tfl_series_dir()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}
+\code{\link[=tfl_series_dir]{tfl_series_dir()}}, \code{tflplanner::tfl_copy_templates()}
 }

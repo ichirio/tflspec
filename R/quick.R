@@ -133,7 +133,7 @@ pp_prep_adam <- function(adam) if (is.null(adam)) NULL else tfl_read_adam(adam)
 #' @param plot_id Used in the output file name.
 #' @param ard R code (a string) that gives the ARD of the KM table --
 #'   `cardx::ard_survival_survfit(times = )` -- e.g.
-#'   `'readRDS("output/ard/ard.rds") |> subset(output_id == "T-14-2-2")'`.
+#'   `'readRDS("output/ard/report/T-14-2-2.rds")'` (the report's own ARD file).
 #'   The number at risk is then read from it, so the figure and the table
 #'   agree, and checked against the curve's own count.  The risk table's
 #'   times are the ARD's; the ARD's time unit must be the axis's.

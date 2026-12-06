@@ -28,9 +28,9 @@
 
 .fig_catalog <- function() {
   if (is.null(.fig_registry$geoms)) {
-    rd <- function(f) utils::read.csv(
+    rd <- function(f) .csv_read(
       system.file("fig", f, package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "")
     .fig_registry$geoms <- rd("geoms.csv")
     fl <- rd("geom_fields.csv")
     fl$required <- as.logical(fl$required)

@@ -1,6 +1,6 @@
 # ============================================================================
 #  Program    : programs/ard/F-TPL.R
-#  Output     : F-TPL -> its rows of output/ard/ard.rds
+#  Output     : F-TPL -> output/ard/report/F-TPL.rds
 #  Analyses   : HR (Hazard ratio, all subjects), HR_SEX (Hazard ratio by
 #               SEX), HR_AGEGR1 (Hazard ratio by AGEGR1)
 #  Generated  : <masked>
@@ -9,7 +9,7 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-source("programs/ard/ard_setup.R")
+source("programs/study_setup.R")
 
 report_id <- "F-TPL"
 
@@ -67,10 +67,10 @@ adtte_saf_pfs <- adtte |>
   fmt_ard(fmt_default) |>
   tag_ard(report_id, "HR_AGEGR1", population = "SAF")
 
-# the report's rows of the study ARD, with the fingerprint of its
+ard <- bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1)
+# the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-bind_items(.ard_hr, .ard_hr_sex, .ard_hr_agegr1) |>
-  save_ard(report_id, definition = "dc91a0c06a0dc1067840c183ad4af68f")
+save_ard(ard, report_id, definition = "3251fb551c597a17080d6eb3747c6ef6")
 
 # the end of this run
 options(tflplanner.run = NULL)

@@ -701,7 +701,7 @@ tfl_write_fig_design <- function(design, path) {
 #' @rdname tfl_fig_design
 #' @export
 tfl_read_fig_design <- function(path) {
-  x <- yaml::read_yaml(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
+  x <- .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
   .fig_design_from_list(x)
 }
 

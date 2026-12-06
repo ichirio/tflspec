@@ -223,6 +223,16 @@
   sa[intersect(.plan_role_names, names(sa))]
 }
 
+# The outer row key of a table's roles: the first of `rows`, by the column
+# name the plan gives it (`Analyte = ANALYTE`: "Analyte"); NULL when the
+# table has no rows
+.spec_outer_row_key <- function(roles) {
+  r <- roles[["rows"]]
+  if (!length(r)) return(NULL)
+  nm <- names(r)
+  if (!is.null(nm) && nzchar(nm[1L])) nm[1L] else as.character(unlist(r[1L]))[1L]
+}
+
 # The label column's name the roles give, as the plan will call it: one
 # column is itself, several coalesce into `label` (or the name given).
 .spec_label_name <- function(roles) {
@@ -376,6 +386,13 @@
         heading = lay[["group_heading"]], heading_at = lay[["group_heading_at"]])
   }
   a <- pick("group_", c(mode = "mode", collapse = "collapse"))
+  # group_collapse TRUE: the outer row key (the first of table_plan(rows = ),
+  # by its column name) -- plan_row_group(collapse = ) takes names or
+  # positions (rtfreporter#850), the sheet says "the groups"
+  if (isTRUE(a$collapse) || identical(toupper(as.character(a$collapse)), "TRUE")) {
+    a$collapse <- .spec_outer_row_key(roles)
+  }
+
   if (length(a)) do.call(add, c(list("plan_row_group"), a))
   a <- pick("blank_", c(where = "where", first = "first", last = "last",
                         counted = "counted"))
@@ -436,7 +453,7 @@
     keep <- vapply(cells, function(v) any(!is.na(v)), NA)
     cells <- cells[keep]
     rownames(cells) <- NULL
-    hn <- sa[["header_n"]]
+    hn <- sa[["col_header_values"]]
     add("plan_col_header", header = cells,
         values = if (!is.null(hn))
           if (is.null(names(hn))) list(n = hn) else as.list(hn),
@@ -743,8 +760,10 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()])
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
-#'   workbook's defaults alone (the rows with no output_id, and the study's
-#'   rounding): the study's `defaults.yml` content, with no table_plan() item.
+#'   workbook's defaults alone (the rows with no output_id): the study's
+#'   `defaults.yml` content, with no table_plan() item.  The study's rounding
+#'   is no item: it is the study's options.yml `rounding:`, which the
+#'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
 #'   defaults left out -- what its spec file says itself (a value equal to
 #'   the default is kept, as it was written).  `FALSE`: the defaults and the
@@ -770,12 +789,13 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
         sp[[nm]] <- d[keep(d$output_id), , drop = FALSE]
       }
     }
-    # the study's rounding is the defaults', not a table's own
-    if (!defaults) sp$study <- sp$study[0L]
     attr(sp, "output_id") <- if (defaults) NULL else output_id
   } else {
     sp <- .ard_spec_scope(sp, output_id)
   }
+  # the study's rounding is options.yml's (`rounding:`),
+  # not a content card of the defaults or of a table
+  sp$study <- sp$study[0L]
   items <- .plan_content_items(sp, ard_spec, derived = FALSE)
   if (defaults && !length(items[[1L]]$args)) items <- items[-1L]
   if (!defaults && !is.null(ard_spec)) {
@@ -1394,7 +1414,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
         if (!is.null(named$values)) {
           v <- named$values
           if (all(vapply(v, function(e) is.character(e) && length(e) == 1L, NA))) {
-            tb$header_n <- if (identical(names(v), "n")) v$n
+            tb$col_header_values <- if (identical(names(v), "n")) v$n
                            else paste(paste(names(v), "=", unlist(v)), collapse = " | ")
           } else rest_add("values", "values other than page / table")
         }
@@ -1493,7 +1513,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 # rows, and BIGN's numbers go to rtfreporter apart, as
 # plan_col_header(values = list(n = )): rtfreporter reads neither
 # output_id nor analysis_id (the user's rule, 2026-11-21; rtfreporter#1103,
-# BIGN's rows among a shift table's made a page of their own).
+# BIGN's rows among a shift table's made a page of their own).  Which rows
+# are BIGN's, and their n, is the study helpers' rule (study_helpers.R:
+# bign_values(), bign_drop()), written once for the programs and tflspec.
+# BIGN's analysis_id, as tflspec's checks of a spec name it (the helpers,
+# base R run without tflspec, name the same id)
 .bign_id <- "BIGN"
 
 # Does the BIGN rule apply to the report?  Every table made from an ARD
@@ -1538,20 +1562,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   value
 }
 
-# BIGN's n of each group (the by variable's values, as the table's column
-# keys), one unnamed number for a BIGN with no by; NULL when the ARD has
-# none
-.bign_n <- function(ard) {
-  if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
-  b <- ard[as.character(ard$analysis_id) %in% .bign_id &
-             as.character(ard$stat_name) %in% "n", , drop = FALSE]
-  if (!nrow(b)) return(NULL)
-  lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
-  nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
-  n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
-  if (all(!nzchar(nm))) unname(n[1L]) else n[nzchar(nm)]
-}
-
 # BIGN's variable: the table's column variable (the first of
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
@@ -1586,15 +1596,6 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   NULL
 }
 
-# n named by the labels (a value with no label keeps its own)
-.bign_relabel <- function(n, labels) {
-  labels <- unlist(labels)
-  if (is.null(n) || is.null(names(n)) || !is.character(labels) || is.null(names(labels))) return(n)
-  hit <- names(n) %in% names(labels)
-  names(n)[hit] <- unname(labels[names(n)[hit]])
-  n
-}
-
 # The Total column's heading when the content makes one: its plan_total()
 # items' label and direction, the last given of each (as the layers
 # merge them), the label "Total" when none gives it.  NULL when there is
@@ -1616,25 +1617,19 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   if (is.character(label) && length(label) == 1L && !is.na(label) && nzchar(label)) label else NULL
 }
 
-# The ARD without BIGN's rows
-.bign_drop <- function(ard) {
-  if (!"analysis_id" %in% names(ard)) return(ard)
-  ard[!as.character(ard$analysis_id) %in% .bign_id, , drop = FALSE]
-}
-
 # The same, as the program's lines on its ARD object `obj`: `bign`, the
 # header's values, when a heading reads it, then the ARD without BIGN's
-# rows
+# rows -- the study's helpers (study_helpers.R: bign_values(),
+# bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
   lab <- if (inherits(labels, "tfl_r")) as.character(labels)
          else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
-  .drop_attached_ns(c(
-    "# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- tflspec::tfl_bign_values(%s%s%s)", obj,
+  c("# BIGN: the column headings' N, apart from the table's rows",
+    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", encodeString(total, quote = "\""))),
-    sprintf("%s <- tflspec::tfl_bign_drop(%s)", obj, obj),
-    ""))
+    sprintf("%s <- bign_drop(%s)", obj, obj),
+    "")
 }
 
 #' BIGN: the column headings' N, apart from the table's rows
@@ -1643,9 +1638,11 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' `BIGN` analysis (`analysis_id == "BIGN"`): they are the column
 #' headings' N, not the table's cells.  tflspec takes them out before the
 #' table is made and gives their numbers to rtfreporter apart, as
-#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.  The
-#' program of a table made from an ARD calls these two, and so does
-#' [tfl_content_run()].
+#' `plan_col_header(values = )`; rtfreporter reads no `analysis_id`.
+#' [tfl_content_run()] calls these two.  They are the study helpers
+#' `bign_values()` and `bign_drop()` ([tfl_helpers_code()]): the program of
+#' a table made from an ARD calls those, so it runs without tflspec, and
+#' the rule is written once.
 #'
 #' @param ard An ARD (a data frame with `analysis_id`, `stat_name` and
 #'   `stat`).  Without those columns, or with no BIGN row, nothing is
@@ -1669,19 +1666,12 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' nrow(tfl_bign_drop(ard))
 #' @export
 tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  n <- .bign_n(ard)
-  if (is.null(n)) return(NULL)
-  n <- .bign_relabel(n, labels)
-  if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
-      !is.null(names(n)) && !total %in% names(n)) {
-    n <- c(n, stats::setNames(sum(n), total))
-  }
-  list(n = n)
+  .helpers_env()$bign_values(ard, labels = labels, total = total)
 }
 
 #' @rdname tfl_bign_values
 #' @export
-tfl_bign_drop <- function(ard) .bign_drop(ard)
+tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 
 
 #' Make a report's content, from its spec file, without its code
@@ -1698,6 +1688,15 @@ tfl_bign_drop <- function(ard) .bign_drop(ard)
 #' checks; anything else stops with an error of class
 #' `tfl_content_contract` that names the report and what it gave.
 #'
+#' A table's or listing's content that makes named objects (object cards,
+#' `- {name, from, calls}`) makes each in order, as its program writes
+#' them: an object the page places with the table's own rules, the others
+#' as their statements.  With `page: layout:` it gives every object by name
+#' (the layout's are checked: each made, each a table) -- what
+#' [tfl_report()] takes; with none, the last object, the plan.  So does a
+#' report's own code that leaves a named list, with a layout (see
+#' [tfl_read_output()], "Several objects in one report").
+#'
 #' @param output A report ([tfl_output()]), resolved.
 #' @param data The data the content starts from: the ARD (or the normalized
 #'   ARD when the content has no `normalize_ard()` item).  With
@@ -1713,7 +1712,9 @@ tfl_bign_drop <- function(ard) .bign_drop(ard)
 #'   ([tfl_run_output()] gives them so).  A sample dataset of tflspec's it
 #'   names and is not given stops (class `tfl_content_data`): never the
 #'   sample data.
-#' @param study For a figure with an analysis set (its data's
+#' @param study For content objects whose `from:` names a study dataset
+#'   (`from: adae`): the study, whose `spec/data.yml` says where it is (read
+#'   from the working directory, the study folder).  For a figure with an analysis set (its data's
 #'   `population:`) that reads a dataset: the study ([tfl_read_study_spec()])
 #'   or its folder.  The set's subjects are made as the report's program
 #'   makes them (its data part, from the study's files) and every dataset
@@ -1721,7 +1722,8 @@ tfl_bign_drop <- function(ard) .bign_drop(ard)
 #'   a set the study does not define, is an error: never a figure of every
 #'   subject.
 #' @return For a table, the [rtfreporter::table_plan()]; for a figure, the
-#'   ggplot.
+#'   ggplot; for a report that places several objects (`page: layout:`),
+#'   the objects its content makes, a named list.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   ard <- cards::ard_stack(cards::ADSL, .by = ARM,
@@ -1745,9 +1747,13 @@ tfl_content_run <- function(output, data, study = NULL) {
     .ard_stop(sprintf(paste0("tfl_content_run(): a %s's content is not run ",
                              "yet; tables, listings and figures, for now."), output$kind))
   }
+  # the content that holds objects (`name:`, `from:`, `calls:`): each made in
+  # order, as the program writes them; a layout's objects by name (all that
+  # the content made), else the last one, the plan
   if (.content_has_objects(output$content)) {
-    .ard_stop(paste0("tfl_content_run(): a content that holds objects (`name:`, `from:`, ",
-                     "`calls:`) is not run yet; run the program tfl_content_code() writes."))
+    objs <- .content_objects_run(output, data, study = study)
+    if (.has_layout(output)) return(.layout_objects_check(output, objs))
+    return(objs[[length(objs)]])
   }
   for (it in output$content) .schema_need_version(it)
   # the study's code lists the content names (`!r study$codelists$SEX`): their
@@ -1931,6 +1937,16 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     own <- unlist(strsplit(as.character(output$content), "\n", fixed = TRUE))
     return(c(steps, if (length(steps)) "", own))
   }
+  # a format set's digits (plan_digits(continuous = continuous_1)): the
+  # program's digset_<name>, written above the content (R/format_sets.R)
+  output$content <- .digsets_for_program(output$content)
+  ds <- attr(output$content, "digsets")
+  attr(output$content, "digsets") <- NULL
+  if (length(ds)) {
+    return(c(.digset_lines(ds, attr(output, "study_format_sets")),
+             .content_code(output, data = data, plan = plan, pipe = pipe, template = template,
+                           study = study, piped = piped)))
+  }
   # a figure: its layers, as the figure designer writes them; a template
   # SPEC's (resolved), its data steps and the template's call (the A use)
   if (identical(output$kind, "figure")) {
@@ -2052,83 +2068,6 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   c(recs, if (length(recs)) "", bign_pre(data),
     .content_table_code(output$content, data = data, plan = plan, pipe = pipe,
                         kind = output$kind, piped = piped))
-}
-
-# ---- content objects (B-5) -------------------------------------------------
-
-# A table's or listing's content that holds objects in the map form
-# (`- {name: plan, from: ard, calls: [...]}`, a tfl_plot of form "map")
-.content_is_object <- function(it) inherits(it, "tfl_plot") && identical(it[["form"]], "map")
-
-.content_has_objects <- function(content) {
-  is.list(content) && !inherits(content, "tfl_r") && length(content) > 0L &&
-    any(vapply(content, .content_is_object, NA))
-}
-
-# The program of a content that holds objects: each object its statement, in
-# order, the last one the plan the program reads (`plan`).  The last object
-# is written as a table's content is -- the table's own rules (the study's
-# rounding, labels, BIGN, `data:`) -- from its `from:` (piped) or, without
-# one, from the report's data as today's content is; the objects above it
-# are its helpers.
-.content_objects_code <- function(output, data, plan, pipe, template, study) {
-  ct <- output$content
-  if (!all(vapply(ct, .content_is_object, NA))) {
-    .ard_stop(paste0("tfl_content_code(): a ", output$kind, "'s content holds objects ",
-                     "(`name:`, `from:`, `calls:`) or a flat list of calls, not both."))
-  }
-  last <- ct[[length(ct)]]
-  if (!identical(last$fn, plan)) {
-    .ard_stop(sprintf(paste0("tfl_content_code(): the last object of a %s's content is `%s`; the ",
-                             "program reads `%s`: name it `%s`."),
-                      output$kind, last$fn, plan, plan))
-  }
-  if (!is.null(last[["input"]]) && !is.null(output$data$object)) {
-    .ard_stop(sprintf(paste0("tfl_content_code(): `%s` takes `from: %s` and the report's `data: ",
-                             "{object: %s}` is written too: two inputs; drop one of them."),
-                      last$fn, last[["input"]], output$data$object))
-  }
-  if (!is.null(last[["input"]]) && (length(.content_r_steps(output)) || .content_rework(output))) {
-    .ard_stop(sprintf(paste0("tfl_content_code(): `%s` takes `from: %s` and the report's data steps ",
-                             "are written too: two inputs; drop one of them."),
-                      last$fn, last[["input"]]))
-  }
-  out <- character()
-  for (o in ct[-length(ct)]) out <- c(out, .content_object_lines(o, pipe), "")
-  sub <- output
-  sub$content <- last$items
-  piped <- !is.null(last[["input"]])
-  c(out, .content_code(sub, data = if (piped) last[["input"]] else data, plan = plan, pipe = pipe,
-                       template = template, study = study, piped = piped))
-}
-
-# A helper object (not the plan): `name <- from |> call1() |> call2()`, or
-# `name <- call1(...) |> call2()` without a `from:`; each call joined as its
-# function's `join` says (tfl_fn_defs(); `|>` for R), the same chain as a
-# figure's plot with `from:` (.fig_pipe_chain())
-.content_object_lines <- function(o, pipe = NULL) {
-  op <- .ard_pipe_op(pipe)
-  input <- o[["input"]]
-  is_r <- vapply(o$items, function(it) identical(it$fn, ".r"), NA)
-  calls <- .content_calls(o$items[!is_r])
-  k <- 0L
-  txt <- character()
-  joins <- character()
-  for (i in seq_along(o$items)) {
-    it <- o$items[[i]]
-    if (is_r[i]) {
-      txt <- c(txt, as.character(it$args$code))
-      joins <- c(joins, "|>")
-      next
-    }
-    k <- k + 1L
-    head <- is.null(input) && !length(txt)
-    txt <- c(txt, .spec_call_code(.content_print(calls[[k]]), if (head) 0L else 2L,
-                                  lead = if (head) nchar(o$fn) + 4L else 2L))
-    joins <- c(joins, .fig_fn_join(.schema_fn_name(it$fn)))
-  }
-  lines <- .fig_pipe_chain(o$fn, input, txt, joins)
-  unlist(strsplit(sub(" \\|>$", paste0(" ", op), lines), "\n", fixed = TRUE))
 }
 
 # A listing's data part for its content code: tfl_listing_code(part =
@@ -2401,11 +2340,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
     if (!is.na(v)) fmt[[w]] <- v
   }
   dir <- .ard_spec_study_value(sp, "program_dir")
-  in_dir <- function(p) {
-    if (is.null(p) || is.na(dir)) return(p)
-    sep <- if (grepl("\\", dir, fixed = TRUE)) "\\" else "/"
-    paste(sub("[\\\\/]+$", "", dir), p, sep = sep)
-  }
+  in_dir <- function(p) .program_in_dir(dir, p)
   # a program written in the sheet is said; with none, the report's ID is
   # rtfreporter's last resort, after the file name of the program that runs
   prog <- in_dir(r[["program"]])
@@ -2561,8 +2496,8 @@ tfl_report_setup_code <- function(spec) {
   # the study's rounding, once for every report
   # (and the same value for cards, in the same call, as the YAML route writes it)
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  rnd <- .ard_spec_study_value(sp, "rounding")
-  if (!is.na(rnd) && !isTRUE(getOption("tflspec.study_setup"))) {
+  rnd <- .study_rounding(sp)
+  if (!is.null(rnd) && !isTRUE(getOption("tflspec.study_setup"))) {
     ct <- .cards_round_type(rnd)
     ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
     out <- c(out, .spec_call_code(do.call(.spec_call, ro), 0L))
@@ -2596,7 +2531,7 @@ tfl_report_setup_code <- function(spec) {
       b <- .ard_spec_band(one, sheet)
       if (!length(b)) next
       # a line of tokens of one's own goes when a report's are empty
-      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .ard_spec_rtf_tokens)
+      own <- setdiff(.ard_spec_used_tokens(one[sheet]), .rtf_own_tokens())
       nm <- .setup_band_object(sheet, cfg)
       call <- .spec_call(paste0("rtf_", sheet), b, drop_empty_rows = if (length(own)) TRUE)
       out <- c(out, paste(nm, "<-", .spec_call_code(call, 0L, lead = nchar(nm) + 4L)))
@@ -2613,6 +2548,14 @@ tfl_report_setup_code <- function(spec) {
 #' own tokens it says (`OUTPUT_LABEL` "Table 14.1.1" ...) -- as
 #' [tfl_report_code()] gives them to `rtf_document(tokens = )`: for a
 #' preview of the page.
+#'
+#' For a YAML report with its `study`, the set is the full resolved one: the
+#' study's `tokens:` over options.yml's, and the study's fields as the tokens
+#' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
+#' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
+#' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
+#' fields (`spec_version`, `created`, `updated`) are not study facts and are
+#' not marked.  A `tokens:` name of study.yml that equals one of these stops.
 #'
 #' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
 #'   report, or the path(s) to read it from; or a report of the YAML spec

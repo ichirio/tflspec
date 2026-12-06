@@ -9,7 +9,11 @@
 #' folder holds three entry files (`autoexec_all.R`, `autoexec_ard.R`,
 #' `autoexec_report.R`) that run it again elsewhere (never in place in a
 #' study's `runs/`) and, at the end, `issues.csv` and a `batch.txt` ending
-#' in `Verified : yes`.  A path outside the study that a run would read
+#' in `Verified : yes`.  Each ARD program saves its report's ARD to its own
+#' file (`output/ard/report/<id>.rds`, a fixed place); at the end of a run
+#' that made ARDs the runner calls the study's `collect_ard()`
+#' (`programs/study_helpers.R`) once, which writes the study ARD
+#' (`output/ard/ard.rds`) and `ard_status.csv`.  A path outside the study that a run would read
 #' stops it before any folder is made.  `tfl_runner_file()` is the path of the runner file shipped with
 #' tflspec.  `tfl_runner_code()` returns the code of a study's `batch.R`
 #' without its banner and without the call that starts a run (the program
@@ -20,7 +24,6 @@
 #' vectors are never `NA`.
 #'
 #' * `root` -- the folder of the runs (a string).
-#' * `ard` -- the study ARD file the ARD programs make (a string).
 #' * `study` -- the study's id (study.yml's `study_id`), written into each
 #'   run's batch.txt: [tfl_run_index()] counts only the runs of its study.
 #' * `spec` -- the study's spec folder (a string), whose md5 batch.txt
@@ -90,7 +93,7 @@
 #'   installed with it).
 #' @examples
 #' m <- list(
-#'   root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+#'   root = "runs", study = "S-1", spec = "spec",
 #'   programs = list(ard = "programs/ard/ard_t1.R", tfl = "programs/tfl/t1.R"),
 #'   ard_outputs = c(ard_t1.R = "T-1"), report_ids = c(`programs/tfl/t1.R` = "T-1"),
 #'   needs = list(), unresolved = character(), sets = list(),
@@ -138,7 +141,6 @@ tfl_runner_code <- function(manifest) {
   }
   c("# ---- the study's programs, in the order they run ---------------------------",
     paste0(".batch_root <- ", q(m$root)),
-    paste0(".batch_ard  <- ", q(m$ard)),
     paste0(".batch_study <- ", q(m$study)),
     paste0(".batch_spec <- ", q(m$spec)),
     paste0(".batch_programs <- ", vlist(ard = m$programs$ard,
@@ -188,7 +190,7 @@ tfl_runner_file <- function() {
 
 # The manifest tfl_runner_code() takes: every field there, of its type, and the
 # names agreeing with each other.  Stops with a message naming the field.
-.runner_fields <- c("root", "ard", "study", "spec", "programs", "ard_outputs", "report_ids",
+.runner_fields <- c("root", "study", "spec", "programs", "ard_outputs", "report_ids",
                     "needs", "unresolved", "sets", "outputs", "support", "data",
                     "data_vars", "data_dirs", "sources", "check_code", "kind", "paths")
 
@@ -209,7 +211,7 @@ tfl_runner_file <- function() {
   extra <- setdiff(names(manifest), .runner_fields)
   if (length(extra)) bad(extra[[1L]], "is not a field of the manifest.")
   m <- manifest
-  for (f in c("root", "ard", "study", "spec")) {
+  for (f in c("root", "study", "spec")) {
     if (!is_str(m[[f]])) bad(f, "must be one non-empty string.")
   }
   p <- m$programs

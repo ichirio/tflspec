@@ -178,7 +178,7 @@
       "nested subject counts, outermost variable first (SOC | PT)",
       "the worst level per subject; variables = the graded variable",
       "subjects with a record of the data (after where); variables = a name for the count",
-      "number of subjects",
+      "number of subjects; variables blank",
       "confidence interval of a proportion (args: method = \"wilson\" ...); statistics keep some of estimate, conf.low, conf.high",
       "confidence interval of a mean (args: conf.level = 0.9 ...); statistics keep some of estimate, conf.low, conf.high",
       "two-sample t test between the `by` groups (two of them)",
@@ -187,13 +187,13 @@
       "Fisher's exact test of variables x by",
       "CMH test of variables x by, within the strata (strata column, e.g. a stratification factor)",
       "difference in proportions between the two `by` groups, with its CI; variables = a logical / 0-1 response",
-      "LS means of a model by arm, e.g. ANCOVA (args: formula = CHG ~ TRT01P + BASE, method = \"lm\", response_type = \"continuous\")",
-      "differences in LS means between arms, with CI and p-value (args as for lsmeans)",
+      "LS means of a model by arm, e.g. ANCOVA (args: formula = CHG ~ TRT01P + BASE, method = \"lm\", response_type = \"continuous\"); by and variables blank",
+      "differences in LS means between arms, with CI and p-value (args as for lsmeans); by and variables blank",
       sprintf("Kaplan-Meier survival at times, or quantiles of the time to event (args: y = \"%s\", times = c(6, 12) or probs = 0.5); variables = the arm", s),
       sprintf("log-rank test between arms (args: formula = %s ~ TRT01P); by and variables blank", s),
-      "subjects with an abnormal post-baseline value, by baseline (args: postbaseline = ANRIND, baseline = BNRIND, id = USUBJID)",
-      "events per person-time with CI (args: time = <person-time column>, count = <events column>, id = USUBJID)",
-      sprintf("a model's estimates with CI, e.g. a Cox model's hazard ratio (args: formula = %s ~ TRTA, method = \"coxph\", package = \"survival\", exponentiate = TRUE) or a logistic model's odds ratio (method = \"glm\", method.args = list(family = binomial), exponentiate = TRUE)", s),
+      "subjects with an abnormal post-baseline value, by baseline (args: postbaseline = ANRIND, baseline = BNRIND, id = USUBJID); variables blank",
+      "events per person-time with CI (args: time = <person-time column>, count = <events column>, id = USUBJID); variables blank",
+      sprintf("a model's estimates with CI, e.g. a Cox model's hazard ratio (args: formula = %s ~ TRTA, method = \"coxph\", package = \"survival\", exponentiate = TRUE) or a logistic model's odds ratio (method = \"glm\", method.args = list(family = binomial), exponentiate = TRUE); by and variables blank", s),
       "a model's ANOVA table, type II or III (args: x = lm(CHG ~ TRTA + BASE, data = data), type = \"III\"); by and variables blank",
       "Kruskal-Wallis test across the `by` groups (two or more)",
       "paired t test between the two `by` levels (e.g. two visits) of each subject (args: id = USUBJID)",
@@ -250,10 +250,10 @@
              "cardx::ard_aod_wald_test"),
     kind = "none", defaults = "", statistics = "", formats = "",
     note = c(
-      "the number of records (rows, not subjects) in each `by` group, e.g. the number of adverse events per arm",
+      "the number of records (rows, not subjects) in each `by` group, e.g. the number of adverse events per arm; variables blank",
       "the variables' labels (and classes), e.g. for a table's row headings",
       "nested models compared, e.g. a treatment-by-subgroup interaction (args: formulas = list(AVALC ~ TRTA + SEX, AVALC ~ TRTA * SEX), method = \"glm\", method.args = list(family = binomial)); by and variables blank",
-      "a model's estimates with fewer columns than `regression` (args: formula = CHG ~ TRTA + BASE, method = \"lm\")",
+      "a model's estimates with fewer columns than `regression` (args: formula = CHG ~ TRTA + BASE, method = \"lm\"); by and variables blank",
       "Cohen's d between the two `by` groups, with CI",
       "Hedges' g (Cohen's d corrected for small samples) between the two `by` groups, with CI",
       "Cohen's d of paired data, the two `by` levels of each subject (args: id = USUBJID)",
@@ -378,9 +378,10 @@ tfl_ard_statistics <- function(kind = NULL) {
 
 #' An empty ARD spec
 #'
-#' The five sheets with their columns and no rows, and the `study` keys a
-#' new spec starts with: `id` (the subject key) and `output` (where the
-#' study ARD goes).
+#' The five sheets with their columns and no rows, and the `study` key a
+#' new spec starts with: `id` (the subject key).  The ARD's place is fixed
+#' (each report's `output/ard/report/<id>.rds`, a run's collected
+#' `output/ard/ard.rds`), so no key names it.
 #'
 #' @return A list of data frames: `study`, `datasets`, `populations`,
 #'   `analysis_data`, `analyses`.
@@ -390,8 +391,7 @@ tfl_ard_spec_template <- function() {
     as.data.frame(stats::setNames(replicate(length(cols), character(),
                                             simplify = FALSE), cols),
                   stringsAsFactors = FALSE))
-  out$study <- data.frame(key = c("id", "output"),
-                          value = c("USUBJID", "output/ard/ard.rds"),
+  out$study <- data.frame(key = "id", value = "USUBJID",
                           stringsAsFactors = FALSE)
   out
 }
