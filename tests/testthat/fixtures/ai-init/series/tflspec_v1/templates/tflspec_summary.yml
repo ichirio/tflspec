@@ -158,8 +158,8 @@ params:
     step: content
     tier: usual
     description: The cell template of a categorical count; empty for the
-      study's, the plan_cells of its defaults.yml (an n (%) template has no
-      default of its own, canon 2026-11-16).
+      series' standard_table cells card (n (%), 0 for no count; an n (%)
+      template has no default of its own, canon 2026-11-16).
   col_header:
     type: rows<line, cols, span, text>
     input: table
@@ -184,13 +184,17 @@ params:
         type: string
         input: text
         description: "What prints, with the tokens {col} {col1} (the column's keys) and {n} {n1} (its N); \\n a line break."
-    default: ~
+    default:
+      - {line: "1", cols: row_label}
+      - {line: "1", cols: .values, span: each, text: "{col}"}
+      - {line: "2", cols: row_label, text: Characteristic}
+      - {line: "2", cols: .values, span: each, text: "(N={n})"}
     step: content
     tier: other
     description: "The whole column header, one row a cell (line, cols, span,
-      text), as the tables sheet's col_header; empty for the study's, the
-      plan_col_header of its defaults.yml (the arm name line and the (N={n})
-      line there)."
+      text), as the tables sheet's col_header.  The default is the arm name
+      line over Characteristic and the (N={n}) line under it.  Given, it
+      replaces that header whole, and so does a child template's default."
   col_header_values:
     type: map<string,logical|string|r>
     input: table

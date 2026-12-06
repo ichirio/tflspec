@@ -288,11 +288,12 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$name <- "tflspec_v1/tflspec_summary"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
-  # none given: no step (the content as it was before the params; the
+  # none given: no step but the header, written out in col_header's default (the
   # series' look, standard_table's stub and blanks, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
-  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_paginate_rows"))
-  for (p in c("nest", "value_labels", "col_header")) {
+  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_col_header",
+                            "plan_paginate_rows"))
+  for (p in c("nest", "value_labels")) {
     expect_null(attr(b, "args")[[p]], info = p)
   }
   # nest: {nested variable: {parent variable: level}}, as the step's map
@@ -302,7 +303,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   # (the series' look first, as standard_table writes it; the template's
   # optional step after it)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_nest",
-                            "plan_paginate_rows"))
+                            "plan_col_header", "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
