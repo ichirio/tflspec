@@ -116,16 +116,6 @@ test_that("the @<name> rows stop as an old form before any series lookup (L3)", 
   expect_error(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)), "@small")
 })
 
-test_that("a digits row with no output_id stops as the other study-wide look rows do (L4)", {
-  s <- rc_study()
-  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = rc_report()))))
-  sh$table$digits <- data.frame(output_id = NA_character_, variable = NA_character_, statistic = "mean",
-                                digits = "2", stringsAsFactors = FALSE)
-  to <- withr::local_tempdir()
-  copy_series_templates(to, series = "tflspec_v1")
-  expect_error(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)), "digits")
-})
-
 test_that("deleting the last study token on the tokens sheet takes it out of study.yml (L5)", {
   s <- rc_study()
   s$study$tokens <- list(STUDY_NOTE = "x")

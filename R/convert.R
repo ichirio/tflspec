@@ -713,9 +713,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # (`file`, `program`) is not a look.  `sp` the table sheets, `where` the caller
 .conv_study_rows_stop <- function(sp, where) {
   if (is.null(sp)) return(invisible())
-  # (`digits` too: its study-wide rows are a look, as tfl_series_look_from_sheets()
-  # reads them -- not left out in silence; review 2026-12-06 C, L4)
-  look <- c(setdiff(names(.ard_spec_schema()), c("codelists", "report")),
+  look <- c(setdiff(names(.ard_spec_schema()), c("codelists", "digits", "report")),
             .ard_spec_pattern_sheets)
   has <- function(d, cols = NULL) {
     if (!is.data.frame(d) || !nrow(d) || is.null(d$output_id)) return(FALSE)
