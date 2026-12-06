@@ -17,13 +17,13 @@ params:
     type: rows<analysis_id, variable, type, statistics, format, label, order>
     input: table
     columns:
-      analysis_id: {label: {en: "Analysis ID"}, type: string, input: text, description: "The variable's analysis id; empty for its name."}
-      variable: {label: {en: "Variable"}, type: column, input: pick, description: The analysis variable.}
-      type: {label: {en: "Type"}, type: "enum[continuous|categorical]", input: pick, description: continuous or categorical.}
-      statistics: {label: {en: "Statistics"}, type: string, input: text, description: "The statistics, | between them; empty for the type's."}
-      format: {label: {en: "Format"}, type: string, input: text, description: "Not read yet (the formats param formats)."}
-      label: {label: {en: "Label"}, type: string, input: text, description: "Not read yet (the labels param labels)."}
-      order: {label: {en: "Order"}, type: string, input: text, description: The row's place in the table; empty for as written.}
+      analysis_id: {label: {en: "Analysis ID", ja: "解析 ID"}, type: string, input: text, description: "The variable's analysis id; empty for its name."}
+      variable: {label: {en: "Variable", ja: "変数"}, type: column, input: pick, description: The analysis variable.}
+      type: {label: {en: "Type", ja: "種類"}, type: "enum[continuous|categorical]", input: pick, description: continuous or categorical.}
+      statistics: {label: {en: "Statistics", ja: "統計量"}, type: string, input: text, description: "The statistics, | between them; empty for the type's."}
+      format: {label: {en: "Format", ja: "書式"}, type: string, input: text, description: "Not read yet (the formats param formats)."}
+      label: {label: {en: "Label", ja: "ラベル"}, type: string, input: text, description: "Not read yet (the labels param labels)."}
+      order: {label: {en: "Order", ja: "並び順"}, type: string, input: text, description: The row's place in the table; empty for as written.}
     default:
       - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
       - {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
