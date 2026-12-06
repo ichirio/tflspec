@@ -198,17 +198,18 @@ tfl_ard_reads <- function(study, outputs = NULL) {
     }
   }
   if (!is.null(o$figure) || !is.null(r$figure)) return(TRUE)
-  isTRUE(.reads_design_uses_ard(r)) || isTRUE(.reads_design_uses_ard(o))
+  isTRUE(.reads_design_uses_ard(r, .series_study_dir(st))) ||
+    isTRUE(.reads_design_uses_ard(o, .series_study_dir(st)))
 }
 
 # one report's content and design: its content items (a tfl_r content is
 # the report's own code: not looked into, its data steps still are), then
 # the design as tfl_fig_design() joins it (data and stats; the plots of a
 # composed figure are normalised there)
-.reads_design_uses_ard <- function(x) {
+.reads_design_uses_ard <- function(x, study_dir = NULL) {
   if (inherits(x$content, "tfl_r")) x$content <- list()
   if (.reads_items_use_ard(x$content)) return(TRUE)
-  .fig_uses_ard(.fig_as_design(.fig_design_of_output(x)))
+  .fig_uses_ard(.fig_as_design(.fig_design_of_output(x, study_dir)))
 }
 
 # an item (or an item of a named plot) that is tfl_ard_number

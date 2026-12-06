@@ -1199,7 +1199,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   part <- match.arg(part)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
+  fns_by <- NULL
   if (inherits(spec, "tfl_study_spec")) {
+    # (each report's template's series functions, for the writer's check of
+    # a row's keys: .series_row_check_in())
+    fns_by <- .series_fns_by_output(spec)
     st <- .ard_spec_of_study(spec, output_id = output_id)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
@@ -1212,6 +1216,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   old <- .set_catalogs(statistics, methods)
   on.exit(options(old), add = TRUE)
   x <- .as_spec(spec, "ard", "tfl_ard_code")
+  if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .records_expand(x, x$analyses)
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
