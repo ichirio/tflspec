@@ -513,7 +513,11 @@ test_that("widths auto: a report with no code list for the arms takes them from 
   o3 <- b1_out("demog", c(list(by = "TRT01A"), list(continuous = "AGE")))
   tfl_write_output(o3, file.path(d, "spec", "outputs", "T-9.yml"))
   ro3 <- tfl_resolve_output(tfl_read_outputs(d)[["T-9"]], st)
-  expect_length(b1_item(list(content = tflspec:::.tpl_auto_widths(ro3, ard)), "plan_columns"), 0L)
+  # (no widths of its own: the style's plan_columns stays, standard_table's
+  # 40 / 18, canon 12-06 -- not one from the ARD)
+  pc3 <- b1_item(list(content = tflspec:::.tpl_auto_widths(ro3, ard)), "plan_columns")
+  expect_length(pc3, 1L)
+  expect_equal(pc3[[1L]]$args$widths, list(row_label = 40, .values = 18))
   # the run itself
   p <- suppressMessages(tfl_content_run(ro, ard))
   expect_s3_class(p, "table_plan")
