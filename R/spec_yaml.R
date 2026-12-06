@@ -985,6 +985,9 @@ tfl_read_output <- function(path) {
 
 .logical_check <- function(v, ty, a) {
   if (inherits(v, c("tfl_r", "tfl_call", "tfl_unset"))) return(v)
+  # (a template's `{param}` placeholder, the whole value: its param's, filled
+  # later -- a chain read before the params are filled keeps it)
+  if (is.character(v) && length(v) == 1L && grepl("^\\{[A-Za-z_.][A-Za-z0-9_.]*\\}$", v)) return(v)
   if (ty$kind == "logical") {
     if (is.character(v) && length(v) == 1L) {
       if (v %in% c("yes", "no")) return(identical(v, "yes"))
