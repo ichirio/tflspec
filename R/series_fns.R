@@ -320,6 +320,67 @@
   list(name = nm, entry = .series_fn_entry(y, formals(f), params, pkg, nm, where))
 }
 
+# ---- an analysis row's keys ---------------------------------------------------
+
+# What the main keys of an analysis row do, for the stop below
+.ard_row_key_does <- c(
+  conditions = "it makes the item run once for each condition row",
+  post = "it is the post-processing steps",
+  missing_row = "it adds a row for each variable's missing values",
+  missing_label = "it labels the missing row",
+  statistics = "it keeps the statistics of the result",
+  overall = "it binds the same call without `by` as the Total column",
+  formats = "it sets the formats of the result")
+
+# An analysis row whose `method:` is a series function (the context's
+# series_fns) and that writes, at its top level, a key tflspec reads itself
+# (.ard_row_keys_own) which is also a formal of that function stops (#1103):
+# the key never reaches the function; `args:` does.  `a`: the row's map
+# (`id`, `method`, its keys); a method that is no series function is
+# untouched
+.series_row_keys_check <- function(a, output_id = NULL) {
+  m <- a$method
+  if (!is.character(m) || length(m) != 1L || is.na(m)) return(invisible())
+  ent <- tryCatch(.series_fn_entry_in_context(m), error = function(e) NULL)
+  if (is.null(ent)) return(invisible())
+  # (`id` and `method` are on every row: not a trap)
+  hit <- intersect(intersect(names(a), setdiff(.ard_row_keys_own, c("id", "method"))), ent$formals)
+  if (!length(hit)) return(invisible())
+  k <- hit[[1L]]
+  fn <- sub("^.*::", "", m)
+  does <- if (k %in% names(.ard_row_key_does)) .ard_row_key_does[[k]] else "a key of the analysis row"
+  .ard_stop(sprintf(paste0("%s: analysis row %s: `%s` is read by tflspec itself (%s) and never ",
+                           "reaches %s(); to give it to %s(), write it under `args:`."),
+                    if (is.null(output_id)) "report ?" else paste("report", output_id),
+                    a$id %||% "?", k, does, fn, fn))
+}
+
+# The check on a row of the analyses sheet, in the series scope of its
+# report: the functions `x` holds by report (attribute "series_fns_by", a
+# study's), else the scope the caller set (a report's program).  The row's
+# keys the sheet gives a value; its `args` cell is not one of them.
+.series_row_check_in <- function(x, r) {
+  by <- attr(x, "series_fns_by")
+  fns <- if (!is.null(by) && isTRUE(r$output_id %in% names(by))) by[[r$output_id]] else
+    .series_fns_scope()
+  if (is.null(fns)) return(invisible())
+  given <- function(v) !is.null(v) && length(v) > 0L &&
+    !(is.list(v) && length(v) == 1L && !NROW(v[[1L]])) &&
+    !(is.atomic(v) && all(is.na(v)))
+  keys <- names(r)[vapply(names(r), function(k) given(r[[k]]), NA)]
+  a <- c(list(id = r$analysis_id, method = r$method), as.list(r)[setdiff(keys, c("id", "method"))])
+  .with_series_fns_value(fns, .series_row_keys_check(a, r$output_id))
+}
+
+# Each report's series functions, by report id (NULL ones left out): its
+# template's series', from the study's copy
+.series_fns_by_output <- function(study) {
+  outs <- tryCatch(tfl_read_outputs(study$dir, skip_bad = TRUE), error = function(e) list())
+  fns <- lapply(outs, function(o) tryCatch(.series_fns_for(o, .series_study_dir(study)),
+                                           error = function(e) NULL))
+  fns[!vapply(fns, is.null, NA)]
+}
+
 # ---- names --------------------------------------------------------------------
 
 # A series function named as one of tflspec's dictionary or exports stops
