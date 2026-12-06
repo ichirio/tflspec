@@ -300,10 +300,11 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$nest <- list(ETHNIC = list(RACE = "ASIAN"))
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
-  # (the series' look first, as standard_table writes it; the template's
-  # optional step after it)
+  # (the series' look first, as standard_table writes it -- its header card
+  # in its place, the template's header of the same id over it; the template's
+  # optional step after them)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_nest", "plan_col_header", "plan_paginate_rows"))
+                            "plan_style", "plan_col_header", "plan_nest", "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
