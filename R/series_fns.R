@@ -354,6 +354,32 @@
                     a$id %||% "?", k, does, fn, fn))
 }
 
+# The check on a row of the analyses sheet, in the series scope of its
+# report: the functions `x` holds by report (attribute "series_fns_by", a
+# study's), else the scope the caller set (a report's program).  The row's
+# keys the sheet gives a value; its `args` cell is not one of them.
+.series_row_check_in <- function(x, r) {
+  by <- attr(x, "series_fns_by")
+  fns <- if (!is.null(by) && isTRUE(r$output_id %in% names(by))) by[[r$output_id]] else
+    .series_fns_scope()
+  if (is.null(fns)) return(invisible())
+  given <- function(v) !is.null(v) && length(v) > 0L &&
+    !(is.list(v) && length(v) == 1L && !NROW(v[[1L]])) &&
+    !(is.atomic(v) && all(is.na(v)))
+  keys <- names(r)[vapply(names(r), function(k) given(r[[k]]), NA)]
+  a <- c(list(id = r$analysis_id, method = r$method), as.list(r)[setdiff(keys, c("id", "method"))])
+  .with_series_fns_value(fns, .series_row_keys_check(a, r$output_id))
+}
+
+# Each report's series functions, by report id (NULL ones left out): its
+# template's series', from the study's copy
+.series_fns_by_output <- function(study) {
+  outs <- tryCatch(tfl_read_outputs(study$dir, skip_bad = TRUE), error = function(e) list())
+  fns <- lapply(outs, function(o) tryCatch(.series_fns_for(o, .series_study_dir(study)),
+                                           error = function(e) NULL))
+  fns[!vapply(fns, is.null, NA)]
+}
+
 # ---- names --------------------------------------------------------------------
 
 # A series function named as one of tflspec's dictionary or exports stops

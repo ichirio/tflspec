@@ -1403,6 +1403,9 @@
       r <- a[i, ]
       kids <- which(!is.na(par) & par == r$analysis_id &
                       a$output_id == r$output_id)
+      # (a series function as the method, with a key tflspec reads written
+      # for it at the row's top level: stops, #1103)
+      .series_row_check_in(x, r)
       cond <- .item_conditions(r)
       dname <- data_name[[as.character(i)]]
       pre <- character()

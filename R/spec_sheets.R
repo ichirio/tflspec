@@ -477,9 +477,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                                  "it is a part of its parent's call, not an object of its own; ",
                                  "put them on the parent."), a$id %||% "?", a$parent))
       }
-      # (a series function as the method: its context, unless one is set)
-      if (is.null(.series_fns_scope())) .with_series_fns(o, .series_row_keys_check(a, id))
-      else .series_row_keys_check(a, id)
       a <- .analysis_keys_carried(a, id)
       m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
       if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
