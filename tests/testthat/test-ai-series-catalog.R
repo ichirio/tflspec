@@ -45,7 +45,7 @@ test_that("a series template's answer is checked against its definition", {
   expect_match(ok(list(name = flat$name, args = list(from = "ADAE", columns = cols, zzz = 1)))$problem,
                "zzz is not an argument", fixed = TRUE)
   # (a required one missing; a value of the wrong type or choice)
-  expect_match(ok(list(name = flat$name, columns = cols))$problem, "from is required", fixed = TRUE)
+  expect_match(ok(list(name = flat$name, columns = cols))$problem, "is required by template", fixed = TRUE)
   expect_match(ok(c(flat, list(type = "sideways")))$problem, "one of multiline, wide", fixed = TRUE)
   expect_match(ok(c(flat, list(subject_vars = "AGE", type = 3)))$problem, "type", fixed = TRUE)
   # (a series template is not of a kind the request does not list)
