@@ -138,7 +138,7 @@
     tfl_param("border_group", NULL, type = "list", multiple = FALSE, fields = c("edge", "line"),
               doc = paste("a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE));",
                           "NULL: none")),
-    tfl_param("style", "standard", type = "text", study = "settings.style", unset = "step_off",
+    tfl_param("style", "standard", type = "text", unset = "step_off",
               doc = paste("the style set (font, borders, page) the report starts from: a style of the",
                           "study's copy of the series (standard, small_table, or one the study added);",
                           "unset: none")))

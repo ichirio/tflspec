@@ -141,7 +141,7 @@ old_form_triggers <- list(
   template_kind = function() of_def("kind: table"),
   template_style = function() of_def("style: standard_table"),
   # (the sheets' study row `style`, the default page rows' set; study.yml's
-  # settings.style is demog's declared setting, its `style` parameter)
+  # `settings: style` stops in its own test below, with and without the folder)
   settings_style = function() of_sheets(function(sh) {
     st <- sh$table$study %||% data.frame(key = character(), value = character(), stringsAsFactors = FALSE)
     st[nrow(st) + 1L, "key"] <- "style"
@@ -384,4 +384,21 @@ test_that("two rows with one id in one definition stop at read", {
   writeLines(c("id: T-DUP", "kind: table", "template: {name: tflspec_v1/standard_table}",
                "data:", "  - {id: d, from: adsl}", "  - {id: d, from: adae}"), g)
   expect_error(tfl_read_output(g), "T-DUP.yml: two data rows have id `d`")
+})
+
+test_that("study.yml `settings: style` stops as an old form, the study folder known or not (canon 12-06)", {
+  # (no template declares it as a setting: demog's `style` parameter has no study key)
+  expect_null(tflspec:::.tpl_registry$demog$params$style$study)
+  expect_false("style" %in% tflspec:::.settings_declared())
+  for (e in list(of_study(c("settings:", "  style: tfl_small")),
+                 caught(tflspec:::.study_yml_form_check(list(settings = list(style = "tfl_small")))))) {
+    expect_s3_class(e, "tflspec_spec_keys")
+    expect_true("settings_style" %in% e$problems$form)
+    expect_match(conditionMessage(e), "no longer read", fixed = TRUE)
+  }
+  # (the folder known: the keys of a study folder that exists)
+  d <- withr::local_tempdir()
+  write_study_yml(d, "study_id: S-1")
+  p <- tflspec:::.study_yml_key_problems(list(settings = list(style = "x")), dir = d)
+  expect_true("settings_style" %in% p$form)
 })
