@@ -14,15 +14,28 @@
 #  widths are the default ones, set for now.
 # ============================================================================
 
-# Whether a report (resolved) says its table's widths.  A style's widths
-# (an item from its series style: `from` "defaults" or "style:<name>") are
-# only the fallback: the template's own `widths` ("auto" or given) and the
-# report's go over them (canon 11-10, 1.29), so they do not count here.
+# Whether a report (resolved: its style's items too) says its table's
+# widths.  A style's widths (an item from its series style: `from`
+# "defaults" or "style:<name>") are the fallback: they are the report's
+# widths unless its template says its own (`widths` "auto" or given, canon
+# 11-10, 1.29), which go over them -- then they do not count here.
 .ai_has_widths <- function(o) {
   if (inherits(o$content, "tfl_r")) return(TRUE)
+  own_say <- .tpl_says_widths(o)
   any(vapply(o$content %||% list(), function(it) {
-    identical(it$fn, "plan_columns") && length(it$args$widths) > 0L && !.item_from_style(it)
+    identical(it$fn, "plan_columns") && length(it$args$widths) > 0L &&
+      !(own_say && .item_from_style(it))
   }, NA))
+}
+
+# Whether a report's template has a `widths` parameter with a value (the
+# report's argument, else its default): "auto" or given widths
+.tpl_says_widths <- function(o) {
+  tp <- attr(o, "template") %||% o$template
+  if (!is.list(tp) || is.null(tp$name)) return(FALSE)
+  if ("widths" %in% names(tp$args)) return(!is.null(tp$args$widths))
+  t <- tryCatch(.tpl_get(tp$name, "tfl_ai_run()"), error = function(e) NULL)
+  !is.null(t$params$widths$default)
 }
 
 # Whether a resolved item comes from the report's series style (the kind's

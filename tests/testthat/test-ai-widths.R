@@ -272,13 +272,22 @@ test_that("a draft with its own widths is left alone (#639)", {
   expect_identical(r2$widths, own)
 })
 
-test_that("a style's widths are only the fallback: they do not count as the report's", {
-  pc <- function(from) list(content = list(tfl_item("plan_columns",
-    list(widths = list(row_label = 40, .values = 18)), from = from)))
-  # (from the series style: the kind's standard_<kind>, another style)
-  expect_false(tflspec:::.ai_has_widths(pc("defaults")))
-  expect_false(tflspec:::.ai_has_widths(pc("style:small_table")))
-  # (the template's or the report's own)
-  expect_true(tflspec:::.ai_has_widths(pc("template:pk_conc")))
-  expect_true(tflspec:::.ai_has_widths(pc("own")))
+test_that("a style's widths are the fallback: a template's own widths go over them", {
+  pc <- function(from, tpl = NULL) {
+    o <- list(content = list(tfl_item("plan_columns",
+      list(widths = list(row_label = 40, .values = 18)), from = from)))
+    if (!is.null(tpl)) attr(o, "template") <- tpl
+    o
+  }
+  auto <- list(name = "pk_conc", args = list())
+  expect_identical(tflspec:::.tpl_get("pk_conc", "test")$params$widths$default, "auto")
+  # (a template that says its widths, "auto": the style's do not count)
+  expect_false(tflspec:::.ai_has_widths(pc("defaults", auto)))
+  expect_false(tflspec:::.ai_has_widths(pc("style:small_table", auto)))
+  # (no template, or one whose widths are NULL: the style's are the report's)
+  expect_true(tflspec:::.ai_has_widths(pc("defaults")))
+  expect_true(tflspec:::.ai_has_widths(pc("defaults", list(name = "pk_conc", args = list(widths = NULL)))))
+  # (the template's or the report's own item always counts)
+  expect_true(tflspec:::.ai_has_widths(pc("template:pk_conc", auto)))
+  expect_true(tflspec:::.ai_has_widths(pc("own", auto)))
 })
