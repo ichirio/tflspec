@@ -76,6 +76,23 @@
 #' "tflspec")`); the first folder that holds `<series>/series.yml` wins.
 #' `tfl_series_read()` reads its `series.yml`.
 #'
+#' A series folder is an R package's source: its own R functions, which
+#' its templates' cards call, are in `R/` beside `series.yml` (`../R` when
+#' `series.yml` is in a package's `inst/`; a study's copy keeps `R/` in
+#' `spec/series/<series>/R/`), one function a file, the file named after
+#' it.  A function is defined in its roxygen comments: a
+#' `@section tflspec:` holding a ```` ```yaml ```` block, an entry of the
+#' function dictionary ([tfl_schema()]'s keys: `label`, `stage`, `args`
+#' with each argument's `type` ...); its arguments' names and defaults are
+#' its formals, an argument's description its `@param`.  The file is
+#' parsed, never run.  A series with R functions says its package in
+#' `series.yml`, `package: <name>` (a package source's `DESCRIPTION` says
+#' the same); without `R/`, the definitions come from that package
+#' installed (its help's `tflspec` section).  A template sees its own
+#' series' functions only; a function named as one of tflspec's stops
+#' ("rename it").  A program calls them by their names; the study's
+#' `study_setup.R` loads them ([tfl_setup_program()]).
+#'
 #' @param series The series's name: lower-case letters, digits and `_`,
 #'   starting with a letter.
 #' @param dir A folder (or folders) of series, looked in first; `NULL` for
@@ -84,7 +101,10 @@
 #'   it).  `tfl_series_read()`: a list of class `tfl_series` -- `name`,
 #'   `label`, `released`, `needs`, `fixes`, `values` (a named list),
 #'   `descriptions` (a named character vector, a value's key to its meaning;
-#'   empty if the series has none), `styles` (its page sets by name, each
+#'   empty if the series has none), `package` (its R package's name, or
+#'   `NULL`), `functions` (its R functions' dictionary entries, by
+#'   `package::function`; empty if it has none), `r_dir` (the `R/` folder
+#'   they were read from, or `NA`: none, or the installed package's), `styles` (its page sets by name, each
 #'   the set's page; empty if it has none), `path`
 #'   (the series's folder) and `file` (its `series.yml`).
 #' @seealso [tfl_series_list()], `tflplanner::tfl_copy_templates()`
@@ -161,12 +181,25 @@ tfl_series_read <- function(series, dir = NULL) {
   }
   docs <- if (length(docs)) unlist(docs) else stats::setNames(character(), character())
   styles <- .series_styles_read(y$styles, series, file, fn)
+  # its package and R functions (tflspec#1096, R/series_fns.R)
+  pkg <- .series_package(y, path, series, file, fn)
+  fns <- .series_fns_clash(.series_fns_read(path, pkg, series, fn), series)
   structure(list(name = series, label = y$label, released = y$released, needs = y$needs,
+                 package = pkg, functions = fns,
+                 r_dir = .series_r_dir(path, pkg),
                  fixes = y$fixes %||% list(), values = if (length(values)) values else list(),
                  descriptions = docs, styles = styles,
                  path = normalizePath(path, winslash = "/", mustWork = TRUE),
                  file = normalizePath(file, winslash = "/", mustWork = TRUE)),
             class = "tfl_series")
+}
+
+# the R/ folder its functions are read from (normalized), NA for none (no
+# package, or no folder: the installed package's)
+.series_r_dir <- function(path, pkg) {
+  d <- if (!is.null(pkg)) .series_fns_dir(path)
+  if (is.null(d) || !length(.series_fns_files(d))) return(NA_character_)
+  normalizePath(d, winslash = "/", mustWork = TRUE)
 }
 
 # A series.yml's `styles:` (`st`) is an old form (plan 21, item 3): a
