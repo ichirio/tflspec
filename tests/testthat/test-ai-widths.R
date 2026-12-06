@@ -271,3 +271,14 @@ test_that("a draft with its own widths is left alone (#639)", {
   expect_identical(r2$rp$status, "ok")
   expect_identical(r2$widths, own)
 })
+
+test_that("a style's widths are only the fallback: they do not count as the report's", {
+  pc <- function(from) list(content = list(tfl_item("plan_columns",
+    list(widths = list(row_label = 40, .values = 18)), from = from)))
+  # (from the series style: the kind's standard_<kind>, another style)
+  expect_false(tflspec:::.ai_has_widths(pc("defaults")))
+  expect_false(tflspec:::.ai_has_widths(pc("style:small_table")))
+  # (the template's or the report's own)
+  expect_true(tflspec:::.ai_has_widths(pc("template:pk_conc")))
+  expect_true(tflspec:::.ai_has_widths(pc("own")))
+})
