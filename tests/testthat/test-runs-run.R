@@ -267,3 +267,74 @@ test_that("tfl_compare_runs(): inputs by md5, results by bytes; the programs, no
                    "same but the time")
   expect_error(tfl_compare_runs(a, file.path(d, "none")), "no run folder")
 })
+
+# ---- .run_compare_file() / .run_untimed() (from tflplanner's batch tests,
+# where the comparison was before it moved here) ----------------------------
+
+test_that("two results are compared by bytes, then by text, else different", {
+  d <- withr::local_tempdir()
+  f <- function(name, lines) {
+    p <- file.path(d, name)
+    writeLines(lines, p)
+    p
+  }
+  a <- f("a.txt", "same")
+  expect_identical(.run_compare_file(a, f("b.txt", "same")), "identical")
+  expect_identical(.run_compare_file(a, f("c.txt", "other")), "different")
+  # a file the later run did not make
+  expect_identical(.run_compare_file(a, file.path(d, "gone.txt")), "not made")
+  # a file that is neither text nor rds and differs
+  expect_identical(.run_compare_file(f("a.bin", "1"), f("b.bin", "2")), "different")
+})
+
+test_that("an rds that differs in bytes but holds the same object is the same object", {
+  d <- withr::local_tempdir()
+  x <- file.path(d, "x.rds")
+  y <- file.path(d, "y.rds")
+  saveRDS(data.frame(a = 1:3), x, compress = FALSE)
+  saveRDS(data.frame(a = 1:3), y, compress = "gzip")
+  expect_identical(.run_compare_file(x, y), "same object")
+  saveRDS(data.frame(a = 4:6), y)
+  expect_identical(.run_compare_file(x, y), "different")
+})
+
+test_that("an rds that cannot be read is different, not an error", {
+  d <- withr::local_tempdir()
+  x <- file.path(d, "x.rds")
+  y <- file.path(d, "y.RDS")
+  writeLines("not an rds", x)
+  writeLines("not an rds either", y)
+  expect_identical(.run_compare_file(x, y), "different")
+})
+
+test_that("a report, csv or txt the same but the date and time is the same but the time", {
+  d <- withr::local_tempdir()
+  w <- function(name, lines) {
+    p <- file.path(d, name)
+    writeLines(lines, p)
+    p
+  }
+  expect_identical(.run_compare_file(
+    w("a.csv", "built,2026-01-01 10:00:05"), w("b.csv", "built,2026-02-02 11:30:00")),
+    "same but the time")
+  expect_identical(.run_compare_file(
+    w("a.txt", "on 01Jan2026  10:00"), w("b.txt", "on 15Feb2026  9:45")),
+    "same but the time")
+  expect_identical(.run_compare_file(
+    w("a.rtf", "{\\creatim\\yr2026\\mo1}x"), w("b.rtf", "{\\creatim\\yr2027\\mo2}x")),
+    "same but the time")
+  # a difference that is not a time stays a difference
+  expect_identical(.run_compare_file(
+    w("c.txt", "total 10 at 2026-01-01 10:00"), w("d.txt", "total 11 at 2026-01-01 10:00")),
+    "different")
+})
+
+test_that("the times a file prints are put aside, the rest kept", {
+  f <- withr::local_tempdir()
+  p <- file.path(f, "t.txt")
+  writeLines(c("a 2026-10-12 08:49:26 b", "c 2026-10-12T08:49 d", "e 12Oct2026  08:49 f",
+               "no time here"), p)
+  expect_identical(.run_untimed(p), c("a <time> b", "c <time> d", "e <time> f",
+                                        "no time here"))
+})
+
