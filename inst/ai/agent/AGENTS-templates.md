@@ -13,6 +13,11 @@ stays readable to an R programmer when it is cards.
 When one fits a report, answer that report as the template:
 `template: {name: <template>, <argument>: <value>}`, only the arguments that
 differ from the default, and in `content` only the report's own items for what the
-template does not do. When none fits, write the report as a report SPEC, as
-the schema says (`ai/instructions-table.md`). A template or an argument `ai/templates.md` does
+template does not do. When the TOC or the request names a template, use it
+(a SAS template name: the template of that name, else the nearest, said under
+`ai: confirm`); else the series' template that fits the report's purpose; when
+none fits, write the report as a report SPEC, as the schema says
+(`ai/instructions-table.md`), on the series' most basic template
+(`<series>/standard_<kind>`, the report's own items) or the nearest one, the
+page differences as override cards after the report's own items. A template or an argument `ai/templates.md` does
 not list is an error: use only those it lists.
