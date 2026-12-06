@@ -262,9 +262,12 @@ test_that("total: a Total column last, labelled by total_label", {
   expect_true(Filter(function(a) identical(a$id, "CONT"), x$ard$analyses)[[1L]]$overall)
 })
 
-test_that("header_n and col_header: the arm heading text, {n} dropped with none; no heading by default", {
+test_that("header_n and col_header: the arm heading text, {n} dropped with none; the layout's own header by default", {
   x <- tfl_template_expand("demog", b1_args())
-  expect_length(b1_item(x, "plan_col_header"), 0L)
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
+  expect_identical(vapply(b1_item(x, "plan_col_header")[[1L]]$args$header, function(e) e$text %||% "", ""),
+                   c("", "{col}", "Characteristic", "(N={n})"))
+  expect_length(b1_item(tfl_template_expand("demog", b1_args(col_header = tfl_unset())), "plan_col_header"), 0L)
   z <- tfl_template_expand("demog", b1_args(col_header = "{col}\n(N={n})"))
   expect_identical(b1_item(z, "plan_col_header")[[1L]]$args$header[[2L]]$text, "{col}\n(N={n})")
   w <- tfl_template_expand("demog", b1_args(col_header = "{col}\nN={n}", header_n = "none"))
@@ -297,10 +300,22 @@ test_that("widths: NULL is the content's, auto the row title 35%, numbers are re
   expect_null(tfl_template_params("demog")$widths$default)
 })
 
-test_that("the defaults are today's output: no header N, no blank rows, 30 rows, no stub item", {
+test_that("a default demog report prints the arm names, then Characteristic and (N=n) under them", {
+  d <- b1_folder(defaults = "content:")
+  tfl_write_output(b1_out("demog", b1_args()[-1L]), file.path(d, "spec", "outputs", "T-9.yml"))
+  f <- suppressMessages(tfl_run_output("T-9", dir = d))
+  rtf <- paste(readLines(f, warn = FALSE), collapse = "
+")
+  expect_match(rtf, "(N=", fixed = TRUE)
+  expect_match(rtf, "Characteristic", fixed = TRUE)
+})
+
+test_that("the defaults are today's output: the layout's header and its stub, no blank rows, 30 rows", {
   x <- tfl_template_expand("demog", b1_args())
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
   expect_identical(vapply(x$content, `[[`, "", "fn"),
-                   c("table_plan", "plan_cells", "plan_labels", "plan_paginate_rows"))
+                   c("table_plan", "plan_cells", "plan_labels", "plan_col_header", "plan_stub",
+                     "plan_paginate_rows"))
   expect_identical(b1_item(x, "plan_paginate_rows")[[1L]]$args, list(max_rows = 30L, split = "group_safe"))
   y <- tfl_template_expand("demog", b1_args(max_rows = 20, blanks = FALSE, heading = "Characteristic"))
   expect_identical(b1_item(y, "plan_paginate_rows")[[1L]]$args, list(max_rows = 20L, split = "group_safe"))
@@ -319,14 +334,14 @@ test_that("the study standard reaches demog through its references; other verbs 
   o <- b1_out("demog", b1_args()[-1L])
   r <- tfl_resolve_output(o, s)
   tp <- attr(r, "template")
-  # the fixture's defaults.yml: the heading lines, the stub, the blank rows, the rule, the cell
+  # the fixture's defaults.yml: the stub, the blank rows, the rule, the cell
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
   # (the analysis set is no study reference: the report's, A2-T)
-  expect_setequal(tp$study, c("count_cell", "col_header", "stub_name", "stub_before", "blanks",
+  expect_setequal(tp$study, c("count_cell", "stub_name", "stub_before", "blanks",
                               "blanks_first", "blanks_last", "blanks_counted", "border_header"))
   expect_identical(tp$args$blanks, "between_groups")
   expect_identical(vapply(tp$args$count_cell, as.character, ""), c("n == 0 ~ '0'", "{n:.0f} ({p:.1f%})"))
   expect_identical(tp$args$stub_name, "row_label")
-  expect_identical(tp$args$col_header[[2L]]$row_label, "Characteristic")
   fns <- vapply(r$content, `[[`, "", "fn")
   expect_true(all(c("plan_col_header", "plan_blanks", "plan_stub", "plan_style") %in% fns))
   # ... and the template's items are the ones that carry them: nothing from the layers
@@ -342,8 +357,10 @@ test_that("the study standard reaches demog through its references; other verbs 
              file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "standard_table.yml"))
   s2 <- tfl_read_study_spec(d2)
   r2 <- tfl_resolve_output(o, s2)
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
   expect_setequal(vapply(r2$content, `[[`, "", "fn"),
-                  c("normalize_ard", "table_plan", "plan_cells", "plan_labels", "plan_paginate_rows"))
+                  c("normalize_ard", "table_plan", "plan_cells", "plan_labels", "plan_col_header",
+                    "plan_stub", "plan_paginate_rows"))
   expect_length(attr(r2, "template")$study, 0L)
   # the report's value wins over the study's reference
   o3 <- b1_out("demog", c(b1_args()[-1L], list(blanks = FALSE)))
@@ -524,10 +541,12 @@ b1_unset_probe <- list(
   total_label = list(args = list(total = TRUE, total_label = "All"), pat = '"All"'),
   header_n = list(args = list(col_header = "{col}\nN={n}"), pat = "N=\\{n\\}"),
   col_header = list(args = list(col_header = "{col}\nN={n}"), pat = "plan_col_header"),
-  heading = list(args = list(heading = "Characteristic"), pat = "Characteristic"),
-  stub_name = list(args = list(stub_name = "rl"), pat = 'name = "rl"',
+  # (`demog_off`: demog's own header, which has a stub and Characteristic, is off for the probe;
+  # stf_t02_demog fixes its header)
+  heading = list(args = list(heading = "Characteristic"), pat = "Characteristic", demog_off = TRUE),
+  stub_name = list(args = list(stub_name = "rl"), pat = 'name = "rl"', demog_off = TRUE,
                    stf = list(args = list(heading = tfl_unset()))),
-  stub_before = list(args = list(stub_before = TRUE), pat = "before = TRUE",
+  stub_before = list(args = list(stub_before = TRUE), pat = "before = TRUE", demog_off = TRUE,
                      stf = list(args = list(heading = tfl_unset()))),
   widths = list(args = list(widths = "auto"), pat = "plan_columns"),
   max_rows = list(args = list(max_rows = 12), pat = "max_rows"),
@@ -584,6 +603,7 @@ b1_unset_loop <- function(name, base) {
     # (the FDA look has the step by default: its probe turns the other cause of it off)
     if (identical(name, "stf_t02_demog") && !is.null(pr$stf)) pr$args <- utils::modifyList(pr$args, pr$stf$args)
     if (identical(name, "stf_t02_demog") && !is.null(pr$stf$pat)) pr$pat <- pr$stf$pat
+    if (identical(name, "demog") && isTRUE(pr$demog_off)) pr$args["col_header"] <- list(NULL)
     on <- utils::modifyList(base, pr$args, keep.null = TRUE)
     cl <- list(TRT01A = c("Drug X", "Control"))
     x <- tfl_template_expand(name, on, codelists = cl)
@@ -603,7 +623,7 @@ test_that("demog: every parameter under `!unset` behaves as its flag says", {
   fl <- vapply(tflspec:::.tpl_registry$demog$params, `[[`, "", "unset")
   expect_setequal(names(fl)[fl == "stop"], c("population", "continuous", "categorical", "by", "data", "missing_label"))
   expect_setequal(names(fl)[fl == "step_off"],
-                  c("subset", "total", "missing_row", "labels", "sd_missing", "header_n", "style"))
+                  c("subset", "total", "missing_row", "labels", "sd_missing", "header_n", "col_header", "style"))
   expect_identical(fl, vapply(tflspec:::.tpl_registry$stf_t02_demog$params, `[[`, "", "unset"))
 })
 
@@ -778,9 +798,10 @@ test_that("a reference may name several keys: plan_cells.default and plan_col_he
                    c("", "{col}", "Characteristic", "(N={n})"))
   code <- paste(tfl_content_code(r$ro, pipe = "|>"), collapse = "
 ")
-  expect_match(code, "col_header = list(", fixed = TRUE)
+  # (the old study header is the layouts' own default on spec-v3, canon CG-5)
+  # (the header is the template's own default now: no study reference, no argument in the call)
+  expect_no_match(code, "col_header = list(", fixed = TRUE)
   expect_match(code, "count_cell", fixed = TRUE)
-  expect_match(code, "(N={n})", fixed = TRUE)
   expect_match(code, "{n:.0f} ({p:.1f%})", fixed = TRUE)
   # (A = B: the program gives the same table)
   e <- new.env()
@@ -790,9 +811,7 @@ test_that("a reference may name several keys: plan_cells.default and plan_col_he
   # the help shows the key that was found
   a <- tfl_tpl_args("demog", r$st, "SAF")
   expect_identical(a$layer[a$param == "count_cell"], "study: plan_cells.default")
-  expect_identical(a$layer[a$param == "col_header"], "study: plan_col_header.header")
   expect_identical(a$study_key[a$param == "count_cell"], "plan_cells.default")
-  expect_identical(a$study_key[a$param == "col_header"], "plan_col_header.header")
   # none found: the first key, and the key text names them all
   a0 <- tfl_tpl_args("demog", b1_study(), "SAF")
   expect_identical(a0$study_key[a0$param == "count_cell"], "plan_cells.categorical")

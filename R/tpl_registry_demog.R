@@ -104,9 +104,11 @@
               doc = paste("the arm headings' N: \"denominator\" or \"set\": the arm's subjects in the",
                           "analysis set (`denominator` does not move it); \"none\" no N; unset: no N.",
                           "It acts on the heading `col_header` gives as a text")),
-    tfl_param("col_header", NULL, type = "text", study = c("plan_col_header.lines", "plan_col_header.header"),
+    tfl_param("col_header", .tpl_demog_col_header, type = "text", unset = "step_off",
               doc = paste("the arm heading: a text ({col} and {n}, a line a line), the lines of",
-                          "plan_col_header(lines = ), or its cells (header = ); NULL: none")),
+                          "plan_col_header(lines = ), or its cells (header = ); default: the arm",
+                          "names, then Characteristic over the row titles and (N={n}) under each arm;",
+                          "NULL or unset: none")),
     tfl_param("heading", NULL, type = "text", maps_to = "plan_stub.heading",
               doc = paste("the row-title (stub) column's heading, a line a line.  Given, it is the",
                           "stub's (plan_stub(heading = ), the stub being row_label, first)")),
@@ -273,6 +275,16 @@
   if (.tpl_layered(tn)) c("blank", "stub", "style", "widths", "paginate") else
     c("stub", "blank", "widths", "paginate", "style")
 }
+
+# The header a demog report prints when none is given: line 1 the arm names,
+# line 2 "Characteristic" over the row titles (the stub, row_label) and
+# "(N={n})" under each arm.  The row_label cells need that stub: the body adds
+# plan_stub(name = "row_label") when nothing else made one.
+.tpl_demog_col_header <- list(
+  list(line = "1", cols = "row_label"),
+  list(line = "1", cols = ".values", span = "each", text = "{col}"),
+  list(line = "2", cols = "row_label", text = "Characteristic"),
+  list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
 
 # The look's items from those parameters: the widths (`ncol`: the printed
 # value columns, NA when not known -- "auto" then gives none), the blank
@@ -485,9 +497,18 @@
       list(line = "1", cols = ".values", span = "each", text = txt))))
   } else if (length(ch) && is.list(ch) && all(vapply(ch, function(e) is.list(e) && "cols" %in% names(e), NA))) {
     # (a list of cell records, line / cols / text: plan_col_header(header = ))
+    # (the layouts' own header names the stub row_label: the stub's name when given)
+    if (identical(ch, .tpl_demog_col_header) && !is.null(a$stub_name)) {
+      ch <- lapply(ch, function(e) { if (identical(e$cols, "row_label")) e$cols <- a$stub_name; e })
+    }
     hdr <- tfl_item("plan_col_header", list(header = unname(ch)))
   } else if (length(ch)) {
     hdr <- tfl_item("plan_col_header", list(lines = ch))
+  }
+  # (cells on row_label need the stub: the plain study has none, so make it)
+  if (is.null(lk$stub) && identical(ch, .tpl_demog_col_header) && any(unlist(lapply(
+        hdr$args$header, function(e) identical(e$cols, a$stub_name %||% "row_label"))))) {
+    lk$stub <- tfl_item("plan_stub", list(name = a$stub_name %||% "row_label", before = TRUE, heading = ""))
   }
   ord <- c(list(variable = a$order), lev)
   ord <- ord[!vapply(ord, is.null, NA)]
