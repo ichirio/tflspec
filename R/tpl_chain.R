@@ -184,7 +184,29 @@
   if (!is.list(y) || (length(y) && !.series_is_map(y))) {
     stop(f, ": a template definition is a map of its keys.", call. = FALSE)
   }
+  .rows_id_check(y, f)
   y
+}
+
+# Two rows of one definition (a template file, a report) with one `id:` in
+# `data:`, `analysis:` or `groups:` would merge silently: stop at read,
+# naming the file.  (A `!unset {id: x}` row removes a row of a layer below,
+# it is no row of this one.)
+.rows_id_check <- function(y, file) {
+  for (sec in c("data", "analysis", "groups")) {
+    rows <- y[[sec]]
+    if (!is.list(rows) || is.object(rows) || !is.null(names(rows))) next
+    ids <- vapply(rows, function(r) {
+      id <- if (is.list(r) && !is.object(r)) r[["id"]]
+      if (is.character(id) && length(id) == 1L && !is.na(id)) id else NA_character_
+    }, "")
+    dup <- unique(ids[!is.na(ids) & duplicated(ids)])
+    if (length(dup)) {
+      stop(sprintf("%s: two %s rows have id `%s` (an id names one row).", file, sec, dup[1L]),
+           call. = FALSE)
+    }
+  }
+  invisible(y)
 }
 
 # One definition's own form: its keys a closed list (an old key stops with
