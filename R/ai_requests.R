@@ -643,7 +643,7 @@ tfl_ai_collect_answers <- function(study_dir, requests = file.path("ai", "reques
       next
     }
     task <- ctxs[[nm]]$context$task %||% "table"
-    a <- tryCatch(tfl_ai_parse(.ai_read_lines(f, fn), task),
+    a <- tryCatch(.ai_parse(.ai_read_lines(f, fn), task, study_dir),
                   error = function(e) e)
     if (inherits(a, "error")) {
       rows[[nm]] <- row(nm, ids, "error", 1L, conditionMessage(a))

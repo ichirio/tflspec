@@ -1,0 +1,165 @@
+# tflspec_v1's samples of series functions (R/, package tflspecv1) and
+# their templates: each gives the output of the card template to use
+# (tflspec_summary, tflspec_shift, km_1); the analysis functions keep each
+# analysis's own id; inst/examples/dm-three-forms is what its make.R makes.
+# Fictional data only (the package's adsl, adlb, adtte).
+
+skip_if_not_installed("rtfreporter")
+skip_if_not_installed("haven")
+
+# a fictional study with the whole tflspec_v1 copied (R/ too) and the reports
+sf_study <- function(env = parent.frame()) {
+  as_study(withr::local_tempdir(.local_envir = env))
+}
+sf_report <- function(d, id, template, kind = "table", lines = character(), more = character()) {
+  writeLines(c(paste0("id: ", id), paste0("kind: ", kind), paste0("label: ", id), "template:",
+               paste0("  name: tflspec_v1/", template), if (length(lines)) paste0("  ", lines), more),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+}
+
+# Reports built in process, as a study's programs build them: the study's
+# helpers and the copy's R/ loaded (study_setup.R's), then each report's ARD,
+# its content and its RTF (a figure's PNG and ggplot_build() data too)
+sf_build <- function(d, ids) {
+  out <- file.path(d, "rtf")
+  dir.create(out, showWarnings = FALSE)
+  before <- ls(globalenv(), all.names = TRUE)
+  withr::defer(rm(list = setdiff(ls(globalenv(), all.names = TRUE), before), envir = globalenv()))
+  tflspec:::.study_setup_eval(globalenv())
+  for (f in list.files(file.path(d, "spec", "series", "tflspec_v1", "R"), "[.]R$", full.names = TRUE)) {
+    sys.source(f, globalenv())
+  }
+  withr::local_dir(d)
+  st <- tfl_read_study_spec(".")
+  res <- list()
+  for (id in ids) {
+    o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
+    f <- file.path(out, paste0(id, ".rtf"))
+    if (identical(o$kind, "figure")) {
+      fig <- suppressMessages(tflspec:::.ai_tpl_fig_draw(st, o, out))
+      png <- file.path(out, paste0(id, ".png"))
+      file.rename(fig$png, png)
+      built <- ggplot2::ggplot_build(fig$plot)$data
+      doc <- tfl_report(o, content = fig$plot, study = st)
+      a <- NULL
+    } else {
+      a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = ".", output_id = id, save = FALSE)))
+      a <- a[a$output_id %in% id, , drop = FALSE]
+      p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
+      doc <- tfl_report(o, content = p, study = st)
+      png <- NULL
+      built <- NULL
+    }
+    suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
+    res[[id]] <- list(rtf = f, ard = a, png = png, built = built)
+  }
+  res
+}
+
+# an RTF's lines but the date's and the running header's (its title and
+# number are the report's own)
+sf_body <- function(f) {
+  x <- readLines(f, warn = FALSE)
+  x[!grepl("[0-9]{2}:[0-9]{2}\\\\cell|\\\\creatim|^\\{\\\\header", x)]
+}
+
+test_that("tflspec_v1's functions: package tflspecv1, each with its definition", {
+  s <- tfl_series_read("tflspec_v1")
+  expect_identical(s$package, "tflspecv1")
+  expect_setequal(names(s$functions),
+                  paste0("tflspecv1::", c("sample_dm_ard_rows", "sample_dm_table", "sample_shift_ard",
+                                          "sample_km_plot", "sample_km_legend_theme")))
+  expect_length(attr(s$functions, "undefined"), 0L)
+  expect_identical(s$functions[["tflspecv1::sample_km_plot"]]$figure, "plot")
+  expect_identical(s$functions[["tflspecv1::sample_dm_table"]]$stage, "mapping")
+})
+
+test_that("the study copy gets R/, and study_setup.R sources it", {
+  d <- sf_study()
+  r <- file.path(d, "spec", "series", "tflspec_v1", "R")
+  expect_setequal(list.files(r), list.files(file.path(tfl_series_dir("tflspec_v1"), "R")))
+  setup <- tfl_setup_program("study_setup", study = tfl_read_study_spec(d))
+  expect_true(any(grepl("file.path(path_spec, \"series\", \"tflspec_v1\", \"R\")", setup, fixed = TRUE)))
+  expect_false("library(tflspecv1)" %in% setup)
+})
+
+test_that("DM: the three forms give one table, and each analysis keeps its id", {
+  d <- sf_study()
+  ex <- system.file("examples", "dm-three-forms", "spec", package = "tflspec")
+  ids <- c("T-DM-1", "T-DM-2", "T-DM-3")
+  file.copy(file.path(ex, paste0(ids, ".yml")), file.path(d, "spec", "outputs"), overwrite = TRUE)
+  r <- sf_build(d, ids)
+  expect_identical(sf_body(r[["T-DM-2"]]$rtf), sf_body(r[["T-DM-1"]]$rtf))
+  expect_identical(sf_body(r[["T-DM-3"]]$rtf), sf_body(r[["T-DM-1"]]$rtf))
+  for (id in ids) {
+    expect_setequal(unique(r[[id]]$ard$analysis_id), c("BIGN", "AGE", "AGEGR1", "SEX", "RACE"))
+    expect_identical(nrow(r[[id]]$ard), nrow(r[["T-DM-1"]]$ard), info = id)
+  }
+})
+
+test_that("Lab shift: sample_shift_fn gives tflspec_shift's table and ids; two conditions on one parameter, two ids", {
+  d <- sf_study()
+  rec <- c("data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\"",
+           paste0("    then: !r 'dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
+                  "dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'"))
+  for (pt in c("false", "true")) {
+    sf_report(d, paste0("T-SH1-", pt), "tflspec_shift", more = rec,
+              lines = c("by: [TRT01A]", paste0("post_total: ", pt), "analysis_ids: {ALT: SH_ALT, HGB: SH_HGB}"))
+    sf_report(d, paste0("T-SH3-", pt), "sample_shift_fn", more = rec,
+              lines = c("by: [TRT01A]", paste0("post_total: ", pt), "conditions:",
+                        "  - {analysis_id: SH_ALT, param: ALT}", "  - {analysis_id: SH_HGB, param: HGB}"))
+  }
+  # (what the conditions add: one parameter, two analyses by a visit)
+  sf_report(d, "T-SH-VIS", "sample_shift_fn",
+            more = c("data:", "  - id: rec_sub", "    where: !r PARAMCD %in% \"ALT\" & !ABLFL %in% \"Y\""),
+            lines = c("by: [TRT01A]", "conditions:",
+                      "  - {analysis_id: ALT_C2, param: ALT, where: 'AVISIT == \"CYCLE 2 DAY 1\"'}",
+                      "  - {analysis_id: ALT_C3, param: ALT, where: 'AVISIT == \"CYCLE 3 DAY 1\"'}"))
+  r <- sf_build(d, c("T-SH1-false", "T-SH3-false", "T-SH1-true", "T-SH3-true", "T-SH-VIS"))
+  for (pt in c("false", "true")) {
+    a1 <- r[[paste0("T-SH1-", pt)]]
+    a3 <- r[[paste0("T-SH3-", pt)]]
+    expect_identical(sf_body(a3$rtf), sf_body(a1$rtf), info = pt)
+    expect_identical(table(a3$ard$analysis_id), table(a1$ard$analysis_id), info = pt)
+  }
+  v <- r[["T-SH-VIS"]]$ard
+  expect_setequal(unique(v$analysis_id), c("BIGN", "ALT_C2", "ALT_C3"))
+  n <- table(v$analysis_id)
+  expect_identical(n[["ALT_C2"]], n[["ALT_C3"]])
+  expect_gt(n[["ALT_C2"]], 0L)
+})
+
+test_that("KM: sample_km_fn and sample_km_hybrid draw km_1's figure", {
+  skip_if_not_installed("ggsurvfit")
+  d <- sf_study()
+  for (x in list(c("F-KM1", "km_1"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {
+    sf_report(d, x[1], x[2], kind = "figure", lines = c("by: [TRT01A]", "population: ITT"))
+  }
+  r <- sf_build(d, c("F-KM1", "F-KM2", "F-KM3"))
+  for (id in c("F-KM2", "F-KM3")) {
+    expect_identical(unname(tools::md5sum(r[[id]]$png)), unname(tools::md5sum(r[["F-KM1"]]$png)), info = id)
+    expect_equal(r[[id]]$built, r[["F-KM1"]]$built, info = id)
+    expect_identical(sf_body(r[[id]]$rtf), sf_body(r[["F-KM1"]]$rtf), info = id)
+  }
+})
+
+test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R makes", {
+  ex <- system.file("examples", "dm-three-forms", package = "tflspec")
+  to <- withr::local_tempdir()
+  before <- ls(globalenv(), all.names = TRUE)
+  withr::defer(rm(list = setdiff(ls(globalenv(), all.names = TRUE), before), envir = globalenv()))
+  withr::local_dir(ex)
+  # (the code as a study writes it: the packages its setup attaches without
+  # `pkg::`, whatever an earlier test left)
+  withr::local_options(tflspec.plain_ns = NULL, tflspec.attached = NULL, tflspec.user_attached = NULL)
+  env <- new.env()
+  assign("dm3_to", to, envir = env)
+  suppressWarnings(suppressMessages(source("make.R", local = env)))
+  for (f in list.files("programs")) {
+    expect_identical(readLines(file.path(to, "programs", f)), readLines(file.path("programs", f)), info = f)
+  }
+  for (f in list.files("output")) {
+    expect_identical(sf_body(file.path(to, "output", f)), sf_body(file.path("output", f)), info = f)
+  }
+  expect_setequal(list.files(file.path(to, "output")), list.files("output"))
+})

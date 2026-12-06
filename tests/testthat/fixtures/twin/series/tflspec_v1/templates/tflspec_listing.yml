@@ -7,7 +7,8 @@
 # `where:` there), never an argument.  A listing has no analysis step (no
 # BIGN, canon 2026-11-15: an output that counts nothing passes its data on)
 # and applies no labels (canon 2026-11-12: a listing prints the data's values).
-# Fixed by its purpose: one plan_listing of type multiline.  Its content, in
+# One plan_listing, its type a param (`type`: multiline or wide, the
+# listing's look, canon section 1).  Its content, in
 # order: plan_listing (the columns, then a hidden column a `by` variable),
 # plan_hide, plan_row_group (by_break block), plan_empty, plan_paginate_rows
 # (a page a `by` value with by_break page).  Its derive: names (not
@@ -103,6 +104,17 @@ params:
     step: content
     tier: other
     description: The sentence shown when no record is left (plan_empty); empty for none.
+  type:
+    label: {en: "Listing type", ja: "リストの形式"}
+    type: enum[multiline|wide]
+    input: pick
+    choices: fixed
+    default: multiline
+    step: content
+    tier: usual
+    description: How a record is laid out (plan_listing's type) - multiline, a
+      column's values stacked in its cell, the columns kept to the page;
+      wide, one line a record, the columns across the page.
   max_rows:
     type: number
     input: text
@@ -164,7 +176,7 @@ data:
     where: ~
     arrange: ["{by}", "{sort}"]
 content:
-  - plan_listing: {type: multiline, cols: ["{listing_cols}", "{by_cols}"]}
+  - plan_listing: {type: "{type}", cols: ["{listing_cols}", "{by_cols}"]}
   - plan_hide: "{hide}"
     id: hide
   - plan_row_group: "{row_group}"

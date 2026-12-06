@@ -17,11 +17,16 @@ series_read <- function(f) {
 # (the shipped series' templates; `dir` another series folder: the test
 # series of the purpose templates that left tflspec_v1, canon 2026-11-24)
 # A series' layouts (its style definitions left out: series_styles())
-series_templates <- function(dir = series_dir()) {
+series_templates <- function(dir = series_dir(), layered = FALSE) {
   fs <- list.files(file.path(dir, "templates"), "[.]yml$",
                    full.names = TRUE)
   ys <- stats::setNames(lapply(fs, series_read), basename(fs))
-  Filter(function(y) !tflspec:::.tpl_is_style_def(y), ys)
+  ys <- Filter(function(y) !tflspec:::.tpl_is_style_def(y), ys)
+  # (a layout that extends another layout -- sample_dm_rows over
+  # tflspec_summary -- writes only what it changes: its file is not a whole
+  # template; `layered = TRUE` for those alone)
+  on_layout <- vapply(ys, function(y) paste0(y$extends %||% "", ".yml") %in% names(ys), NA)
+  ys[if (layered) on_layout else !on_layout]
 }
 
 # A series' style definitions (plan 21: a style's keys only)
@@ -62,6 +67,17 @@ series_spots <- function(x) {
   unique(sub("^\\{([A-Za-z_][A-Za-z0-9_.]*).*$", "\\1", m))
 }
 
+test_that("a layout that extends a layout (the samples of series functions) folds and reads", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  lay <- series_templates(layered = TRUE)
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml"))
+  for (nm in names(lay)) {
+    a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
+    expect_true(nrow(a) > 0L, info = nm)
+    expect_false(any(c("analysis_ids", "continuous") %in% a$name), info = nm)
+  }
+})
+
 test_that("every file in the tflspec_v1 series folder parses", {
   d <- series_dir()
   skip_if(!nzchar(d), "the series folder is not installed")
@@ -84,10 +100,12 @@ test_that("every file in the tflspec_v1 series folder parses", {
 test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
-  expect_length(ts, 7L)
+  # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
+  # the 2 that extend a layout below)
+  expect_length(ts, 10L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # does km_1, its figure drawn from the data's steps)
-  no_analysis <- c("tflspec_listing.yml", "km_1.yml")
+  # do km_1 and its samples, their figure drawn from the data's steps)
+  no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -111,7 +129,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 12L)
+  expect_length(ts, 15L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis

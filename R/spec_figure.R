@@ -45,13 +45,13 @@
 # its data steps and statistics, its layers (the content's items, each
 # `layer:` and its fields), and what it says beside them (template, plot,
 # plots, compose)
-.fig_design_of_output <- function(output) {
+.fig_design_of_output <- function(output, study_dir = NULL) {
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
   # (a template SPEC, {name, args}: the design is its template's; its kind's
   # style, `<series>/standard_figure`, is no template: the design its own)
   if (is.list(fd$template)) {
-    fd$template <- if (!.tpl_is_style_name(fd$template$name)) fd$template$name
+    fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
   if (!is.null(output$data$steps)) fd$data <- output$data$steps
   if (!is.null(output$data$stats)) fd$stats <- output$data$stats
@@ -116,17 +116,17 @@
 # the figure's code, the figure in `content`, not saved (the report's
 # program writes it into its RTF): of its items (R/fig_content.R), or of
 # the designer's design the old content stands for
-.content_fig_code <- function(output) as.character(.content_fig_code_out(output))
+.content_fig_code <- function(output, study_dir = NULL) as.character(.content_fig_code_out(output, study_dir))
 
 # (the same, with what it calls: attributes libs, reads ...)
-.content_fig_code_out <- function(output) {
+.content_fig_code_out <- function(output, study_dir = NULL) {
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   if (.fig_new_content(output$content)) return(.fig_content_code(output))
   # (the design as its list: tfl_fig_design_code() reads it as a design;
   # the report's subjects, when made (.fig_session_subjects()): its reads
   # joined to them)
-  design <- .fig_design_from_list(.fig_design_of_output(output))
+  design <- .fig_design_from_list(.fig_design_of_output(output, study_dir), study_dir)
   attr(design, "subjects") <- attr(output, "fig_subjects")
   .fig_design_content_code(design, output$id,
                            .codelists_rows(output$codelists, output$id))
@@ -179,7 +179,7 @@
     .fig_session_subjects(output, study, "tfl_content_run()")
   })
   attr(output, "fig_subjects") <- sj$subjects
-  code <- .content_fig_code_out(output)
+  code <- .content_fig_code_out(output, .series_study_dir(study))
   # the packages it calls: their exports around it, none attached
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
   if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)

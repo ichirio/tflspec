@@ -288,12 +288,12 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$name <- "tflspec_v1/tflspec_summary"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
-  # none given: no step (the content as it was before the params; the
+  # none given: no step but the header, written out in col_header's default (the
   # series' look, standard_table's stub, blanks, columns and style, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_paginate_rows"))
-  for (p in c("nest", "value_labels", "col_header")) {
+                            "plan_style", "plan_col_header", "plan_paginate_rows"))
+  for (p in c("nest", "value_labels")) {
     expect_null(attr(b, "args")[[p]], info = p)
   }
   # nest: {nested variable: {parent variable: level}}, as the step's map
@@ -303,7 +303,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   # (the series' look first, as standard_table writes it; the template's
   # optional step after it)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_nest", "plan_paginate_rows"))
+                            "plan_style", "plan_nest", "plan_col_header", "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
@@ -386,4 +386,12 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   expect_identical(o$data$population, "SAF")
   expect_false("note" %in% names(o$data))
   expect_identical(.report_set(o), "SAF")
+})
+
+test_that("a report with no kind takes its template's kind: the chain's, not a param's default", {
+  r <- tfl_template_resolve(list(id = "X", template = list(
+    name = "tflspec_v1/tflspec_listing", from = "ADAE",
+    columns = list(list(vars = "USUBJID"), list(vars = "AEDECOD")))))
+  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")), "listing")
+  expect_identical(r$kind, "listing")
 })

@@ -184,3 +184,18 @@ test_that("tfl_yaml_from_sheets() still writes into no series copy", {
   expect_s3_class(err, "tflspec_old_form")
   expect_identical(look_md5(look_series(d)), before)
 })
+
+test_that(".look_put() replaces a block whose list is not indented, up to the next top-level key", {
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "templates"))
+  f <- file.path(d, "templates", "standard_table.yml")
+  writeLines(c("name: standard_table", "content:", "- id: cells", "  plan_cells: {default: '{n}'}",
+               "- id: stub", "  plan_stub: {}", "", "# the page", "page:", "  titles: ~"), f)
+  tflspec:::.look_put(d, "standard_table", "content", list(list(plan_total = list(position = "last"))), "fn()")
+  y <- yaml::read_yaml(f)
+  expect_identical(names(y), c("name", "content", "page"))
+  expect_length(y$content, 1L)
+  expect_identical(names(y$content[[1L]]), "plan_total")
+  expect_false(any(grepl("plan_cells|plan_stub", readLines(f))))
+  expect_true("page:" %in% readLines(f))
+})

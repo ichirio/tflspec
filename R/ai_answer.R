@@ -153,7 +153,7 @@ tfl_ai_unpack <- function(answer, dir, overwrite = FALSE) {
   blocks <- .ai_answer_blocks(x)
   # a table answer (one block, the tflspec_ai header, `outputs:`)
   if (!length(blocks) && any(grepl("^\\s*tflspec_ai:.*\\btable\\b", x))) {
-    return(.ai_unpack_table(tfl_ai_parse(x, "table"), dir, overwrite))
+    return(.ai_unpack_table(.ai_parse(x, "table", dir), dir, overwrite))
   }
   if (!length(blocks)) {
     .ard_stop(paste0("tfl_ai_unpack(): the answer holds no file -- each is a heading with its ",
