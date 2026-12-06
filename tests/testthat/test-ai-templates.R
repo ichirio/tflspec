@@ -261,7 +261,9 @@ test_that("what every request repeats is a file, written once", {
   # the likely templates, from a title
   expect_identical(tflspec:::.ai_templates_likely("Demographic and Baseline Characteristics", "table"),
                    c("demog", "stf_t02_demog"))
-  expect_identical(tflspec:::.ai_templates_likely("Listing of Deaths", "table"), "listing")
+  # (the series' listing template ties with the registry's: the series' first)
+  expect_identical(tflspec:::.ai_templates_likely("Listing of Deaths", "table"),
+                   c("tflspec_v1/tflspec_listing", "listing"))
   expect_identical(tflspec:::.ai_templates_likely("", "table"), character())
 })
 

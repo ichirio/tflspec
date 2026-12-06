@@ -432,7 +432,7 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     stopifnot(length(sys) == 1L)
     .ai_write_text(sys, file.path(study_dir, .ai_instructions_file(task)))
   }
-  if (templates) .ai_write_text(.ai_templates_file_text(), file.path(study_dir, "ai", "templates.md"))
+  if (templates) .ai_write_text(.ai_templates_file_text(study_dir), file.path(study_dir, "ai", "templates.md"))
   # each request's workbook: its reports' shells'
   book_of <- function(ids) {
     bk <- shell$toc$book[match(ids, shell$toc$output_id)]

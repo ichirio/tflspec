@@ -531,7 +531,7 @@
     # items, the report's own after them) checked as a report SPEC
     tp <- .ai_answer_template(o, context$study_dir)
     if (!is.null(tp)) {
-      tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"))
+      tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"), study_dir = context$study_dir)
       p <- rbind(p, tpp)
       if (any(tpp$severity == "error")) {
         bad <- c(bad, names(outs)[i])

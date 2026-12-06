@@ -66,6 +66,13 @@
   root <- .study_series_root(study_dir)
   series <- if (dir.exists(root)) sort(list.dirs(root, full.names = FALSE, recursive = FALSE)) else character()
   series <- series[grepl(.series_name_re, series) & file.exists(file.path(root, series, "series.yml"))]
+  .series_template_rows(root, series, study_dir)
+}
+
+# The rows of .series_templates() for the series folders `series` under the
+# folder `root` (a study's copy, or the package's series folder: `study_dir`
+# NULL then): one row a template, a style definition left out
+.series_template_rows <- function(root, series, study_dir = NULL) {
   rows <- list()
   for (s in series) {
     tpl <- sort(sub("[.]yml$", "", list.files(file.path(root, s, "templates"), "[.]yml$")))
