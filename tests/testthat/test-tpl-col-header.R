@@ -168,6 +168,7 @@ test_that("BIGN's n goes into values that give other tokens only", {
 
 test_that("a report of tflspec_summary (demog) from the package series has the N line under the arms", {
   skip_if_not_installed("haven")
+  skip_if_not_installed("rtfreporter")
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
@@ -185,8 +186,9 @@ test_that("a report of tflspec_summary (demog) from the package series has the N
   expect_true(grepl("(N={n})", code, fixed = TRUE))
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-NL", dir = d, save = FALSE))
   p <- suppressMessages(tfl_content_run(ro, ard))
-  hd <- Filter(function(i) identical(i$fn, "plan_col_header"), p$items %||% p$content %||% list())
-  expect_true(is.list(p))
-  expect_true(any(grepl("(N=", unlist(lapply(unclass(p), function(x) utils::capture.output(print(x)))),
-                        fixed = TRUE)) || length(hd) > 0L)
+  f <- withr::local_tempfile(fileext = ".rtf")
+  suppressMessages(rtfreporter::generate_rtfreport(
+    rtfreporter::rtf_tables(rtfreporter::rtf_document(), p), f, overwrite = TRUE))
+  txt <- readLines(f, warn = FALSE)
+  expect_true(any(grepl("(N=", txt, fixed = TRUE)))
 })

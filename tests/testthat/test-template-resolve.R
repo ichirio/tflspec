@@ -245,10 +245,7 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   sm$template$value_labels <- attr(a, "args")$value_labels
   b <- tfl_template_resolve(sm, study = tr_study())
   # (card ids are chain metadata; demog's code SPEC has none)
-  # (the summary writes its header out, the old study header; demog's content has
-  # none, its header is the study's)
-  no_id <- function(items) lapply(Filter(function(i) !identical(i$fn, "plan_col_header"), items),
-                                  function(i) { i$id <- NULL; i })
+  no_id <- function(items) lapply(items, function(i) { i$id <- NULL; i })
   for (k in c("id", "kind", "label", "extends", "data", "ard", "content", "page")) {
     if (k == "content") {
       expect_identical(no_id(b[[k]]), no_id(a[[k]]), info = k)
