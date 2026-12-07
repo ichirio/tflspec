@@ -229,6 +229,18 @@ test_that("the program calls it bare; study_setup.R sources the copy's R/, or at
   expect_false(any(grepl("the series' own functions|path_spec, \"series\"", none)))
 })
 
+test_that("a copy with no R/ whose source has R/ stops with the recopy hint, not library()", {
+  d <- fns_study(r_dir = FALSE)
+  st <- tfl_read_study_spec(d)
+  # (demo_v1's source found, its R/ there: the copy is older than the series)
+  withr::local_options(tflspec.series_dir = fns_series_dir())
+  expect_error(tfl_setup_program("study_setup", study = st),
+               "copy of series demo_v1 has no R/ folder.*tfl_copy_templates[(].*series = \"demo_v1\"[)]")
+  # (a source with no R/ either, as an installed package's series: library())
+  withr::local_options(tflspec.series_dir = fns_series_dir(r_dir = FALSE))
+  expect_true("library(demoseries)" %in% tfl_setup_program("study_setup", study = st))
+})
+
 test_that("tfl_content_run() runs a report's content with its series' functions in scope", {
   skip_if_not_installed("ggplot2")
   d <- fns_study()

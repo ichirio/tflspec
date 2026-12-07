@@ -573,9 +573,23 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   read <- Filter(function(s) !is.null(s$package), read)
   .series_fns_unique(read)
   lapply(read, function(s) {
-    list(series = s$name, package = s$package,
-         source = length(.series_fns_files(file.path(s$path, "R"))) > 0L)
+    has_r <- length(.series_fns_files(file.path(s$path, "R"))) > 0L
+    if (!has_r) .setup_series_r_missing(s, dir, fn)
+    list(series = s$name, package = s$package, source = has_r)
   })
+}
+
+# A study copy with no R/ loads its series' functions from the installed
+# package (library()).  That holds only when the series' source has no R/
+# either (an installed package's series).  When the source has R/, the copy
+# was made before the series had it (or lost it): stop, and say to copy the
+# series again, not attach a package that may not exist.
+.setup_series_r_missing <- function(s, study_dir, fn) {
+  src <- .series_find(s$name)
+  if (is.null(src) || !length(.series_fns_files(file.path(src$path, "R")))) return(invisible())
+  stop(fn, ": the study's copy of series ", s$name, " has no R/ folder, but its source (",
+       src$path, ") has its functions there; ", .study_series_copy_hint(study_dir, s$name), ".",
+       call. = FALSE)
 }
 
 # a study copy's R/ folder as the programs write it (through path_spec)
