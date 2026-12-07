@@ -114,6 +114,7 @@ reference:
       - tfl_ard_statistics
       - tfl_read_ard_methods
       - tfl_read_code_templates
+      - tfl_formats
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args
