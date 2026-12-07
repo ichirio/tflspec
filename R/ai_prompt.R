@@ -335,7 +335,8 @@ tfl_ai_prompt <- function(task, context = NULL, mode = c("chat", "api"),
   # answer with one where it fits; the templates, from the registry
   # (an agent's: in ai/templates.md, the request naming the likely ones)
   if (isTRUE(context$ai_templates) && task %in% c("table", "figure") && !shared) {
-    system <- paste(system, .ai_templates_text(task, short = isTRUE(context$ai_templates_short)),
+    system <- paste(system, .ai_templates_text(task, short = isTRUE(context$ai_templates_short),
+                                         study_dir = context$study_dir),
                     sep = "\n\n")
   }
   # a figure whose shell is in the message (a study's request): what to do

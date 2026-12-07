@@ -89,7 +89,7 @@ test_that("tfl_ai_write_requests(workbook = \"file\"): a sheet's request names t
 test_that("tfl_ai_write_requests(examples = ): a sheet's request takes an example of the study's by its path", {
   s <- cov_req_study()
   dir.create(file.path(s$dir, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("T-99-1", "table", label = "An example report"),
+  tfl_write_output(spec_output("table", "T-99-1", label = "An example report"),
                    file.path(s$dir, "spec", "outputs", "T-99-1.yml"))
   r0 <- suppressMessages(tfl_ai_write_requests(s$dir, s$shell, s$adam))
   r1 <- suppressMessages(tfl_ai_write_requests(s$dir, s$shell, s$adam, overwrite = TRUE,
@@ -150,6 +150,9 @@ test_that("tfl_ai_requests(): a request whose file was removed has NA characters
 
 # ---- tfl_ai_collect_answers(): each next step ------------------------------------
 
+# (the collector reads an answer in its study with .ai_parse(): the mocks below
+# replace that, not the exported tfl_ai_parse(), which knows no study)
+
 # One request of the four tables, the sample answer's drafts
 cov_collect_study <- function(env = parent.frame()) {
   s <- cov_req_study(env)
@@ -168,7 +171,7 @@ cov_no_problem <- function(...) {
 test_that("tfl_ai_collect_answers(): an answer that cannot be parsed: fix_answer, the error its first problem", {
   d <- cov_collect_study()
   res <- with_mocked_bindings(suppressMessages(tfl_ai_collect_answers(d)),
-                              tfl_ai_parse = function(...) stop("the answer is cut"),
+                              .ai_parse = function(...) stop("the answer is cut"),
                               .package = "tflspec")
   expect_identical(unname(res$next_kind), "fix_answer")
   expect_true(all(res$reports$status == "error"))
@@ -209,7 +212,7 @@ test_that("tfl_ai_collect_answers(): a report of the request with no draft: add_
 test_that("tfl_ai_collect_answers(): an answer with no report: none_asked, 'no report'", {
   d <- cov_collect_study()
   res <- with_mocked_bindings(suppressMessages(tfl_ai_collect_answers(d)),
-                              tfl_ai_parse = function(...) list(outputs = list()),
+                              .ai_parse = function(...) list(outputs = list()),
                               tfl_ai_check = cov_no_problem,
                               .package = "tflspec")
   expect_identical(unname(res$next_kind), "none_asked")
@@ -219,9 +222,9 @@ test_that("tfl_ai_collect_answers(): an answer with no report: none_asked, 'no r
 
 test_that("tfl_ai_collect_answers(): an answer of other reports only: none_asked, naming them", {
   d <- cov_collect_study()
-  real <- tfl_ai_parse
+  real <- tflspec:::.ai_parse
   res <- with_mocked_bindings(suppressMessages(tfl_ai_collect_answers(d)),
-                              tfl_ai_parse = function(...) {
+                              .ai_parse = function(...) {
                                 a <- real(...)
                                 names(a$outputs) <- paste0("X-", seq_along(a$outputs))
                                 a
@@ -235,9 +238,9 @@ test_that("tfl_ai_collect_answers(): an answer of other reports only: none_asked
 
 test_that("tfl_ai_collect_answers(): a report the answer gives in parts: its parts are the reports", {
   d <- cov_collect_study()
-  real <- tfl_ai_parse
+  real <- tflspec:::.ai_parse
   res <- with_mocked_bindings(suppressMessages(tfl_ai_collect_answers(d)),
-                              tfl_ai_parse = function(...) {
+                              .ai_parse = function(...) {
                                 a <- real(...)
                                 i <- match("T-14-1-1", names(a$outputs))
                                 a$outputs <- c(a$outputs[-i],

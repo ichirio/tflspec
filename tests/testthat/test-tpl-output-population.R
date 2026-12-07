@@ -9,9 +9,11 @@ test_that("a template report's {OUTPUT_POPULATION} is its subjects entry's set l
   on.exit(unlink(d, recursive = TRUE))
   tplfig_study(file.path(d, "s"), "adsl", id = "OP-1")
   sd <- file.path(d, "s")
+  # (the series' table style, whose header prints {OUTPUT_POPULATION}: the
+  # study's settings.style, its own set standard, would print none)
   o <- tfl_output("T-DM", "table", label = "Demographics",
                   template = list(name = "tflspec_v1/tflspec_summary",
-                                  args = list(by = "TRT01A", continuous = "AGE")))
+                                  by = "TRT01A", continuous = "AGE"))
   tfl_write_output(o, file.path(sd, "spec", "outputs", "T-DM.yml"))
   invisible(copy_series_templates(sd))
   st <- tfl_read_study_spec(sd)

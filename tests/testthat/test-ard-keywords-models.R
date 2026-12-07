@@ -46,7 +46,9 @@ test_that("a keyword of a cardx analysis writes its function's call", {
   expect_identical(keys$call[match(names(kw), keys$method)], unname(kw))
   expect_true(all(keys$kind[match(names(kw), keys$method)] == "none"))
   # no defaults: a row naming the function gets nothing the keyword adds
-  expect_true(all(!nzchar(keys$defaults[match(names(kw), keys$method)])))
+  # (the Kaplan-Meier methods': the interval's transformation, below)
+  nodef <- setdiff(names(kw), c("km", "km_diff"))
+  expect_true(all(!nzchar(keys$defaults[match(nodef, keys$method)])))
   # one keyword a function: a row naming the function is that keyword's
   expect_false(anyDuplicated(keys$call[keys$call %in% kw]) > 0L)
   rows <- list(

@@ -1,5 +1,5 @@
 # tflspec_v1/templates/km_1.yml
-# KM curves as a code SPEC figure (canon: KM is a template of code-SPEC
+# KM curves as a figure of template cards (canon: KM is a template of
 # cards; plan 17.1).  The data are the figure's steps (the fit a named
 # step, survfit2()) and the content is ggsurvfit's cards, one `+` chain --
 # no figure content function (no `figure:` key).  The look is the study's
@@ -13,9 +13,9 @@
 # the censor marks, the median line, the number at risk, the linetypes, the
 # colours) are cards whose argument is a derived value that is nothing when
 # the part is off: the card drops with it.
-template: km_1
+name: km_1
 label: KM curves
-kind: figure
+extends: standard_figure
 params:
   param:
     type: string
@@ -86,7 +86,7 @@ params:
     choices: fixed
     step: analysis
     tier: other
-    description: "The interval's transformation (survfit2(conf.type = )); not given: the KM method's default in the study's ARD methods (log-log in the sample standard)."
+    description: "The interval's transformation (survfit2(conf.type = )); not given: the KM method's default in the study's ARD methods (log-log in the sample standard, SAS PROC LIFETEST's default, which differs from survfit's own default, log; a company's ARD methods may say another)."
   y_type:
     type: enum[survival|risk]
     input: pick
@@ -208,10 +208,6 @@ derive:
   linetype_item: {if: "{linetypes}", then: {values: "{linetypes}"}}
   colour_item: {if: "{colours}", then: {values: "{colours}"}}
   palette_item: {if: "{colours}", else: {palette: treatment}}
-  band_item: {if: "{conf_band}", is: pointwise, then: {type: ribbon, alpha: 0.2}}
-  censor_item: {if: "{censor_mark}", then: {shape: !series censor_shape, size: !series censor_size, stroke: 0.6}}
-  median_item: {if: "{median_line}", then: {y_value: 0.5, linetype: dashed, colour: grey50, linewidth: 0.3}}
-  risk_item: {if: "{risktable}", then: {risktable_stats: "{risktable_stats}", stats_label: "{risktable_labels}", times: "{x_breaks}", size: !series risk_text_size}}
   inside: {if: "{legend_position}", is: inside, then: "{legend_inside}"}
   x_tr: {if: "{inside}", is: top_right, then: 0.98}
   x_br: {if: "{inside}", is: bottom_right, then: 0.98}
@@ -237,8 +233,6 @@ derive:
   legend_just: {if: "{inside}", then: ["{legend_jx}", "{legend_jy}"]}
   legend_box: {if: "{inside}", then: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
   legend_title_element: {if: "{legend_title}", then: !r 'element_text()', else: !r 'element_blank()'}
-extends: !series extends
-style: !series style
 data:
   source: code
   population: "{population}"
@@ -250,26 +244,45 @@ data:
     - {step: survfit, name: fit, time: "{time}", censor: "{censor}", by: "{by}", conf_type: "{conf_type}", conf_level: "{conf_level}"}
 content:
   - ggsurvfit: {x: fit, type: "{y_type}", linewidth: !series line_width, linetype_aes: "{use_linetypes}"}
-  - add_confidence_interval: "{band_item}"
-  - add_censor_mark: "{censor_item}"
-  - add_quantile: "{median_item}"
+  - add_confidence_interval: {type: ribbon, alpha: 0.2}
+    id: band
+    when: {conf_band: pointwise}
+  - add_censor_mark: {shape: !series censor_shape, size: !series censor_size, stroke: 0.6}
+    id: censor
+    when: "{censor_mark}"
+  - add_quantile: {y_value: 0.5, linetype: dashed, colour: grey50, linewidth: 0.3}
+    id: median
+    when: "{median_line}"
   - scale_colour_tfl: "{palette_item}"
+    id: palette_colour
   - scale_fill_tfl: "{palette_item}"
+    id: palette_fill
   - scale_colour_manual: "{colour_item}"
+    id: colour
   - scale_fill_manual: "{colour_item}"
+    id: fill
   - scale_linetype_manual: "{linetype_item}"
+    id: linetype
   - scale_x_continuous: {breaks: "{x_breaks}"}
+    id: x_scale
   - scale_y_continuous: {breaks: !r 'seq(0, 1, by = 0.2)'}
+    id: y_scale
   - coord_cartesian: {ylim: [0, 1]}
+    id: coord
   - labs: {x: "{x_title}", "y": "{y_title}", colour: "{legend_title}", fill: "{legend_title}"}
+    id: labels
   - theme_tfl: {}
+    id: theme_tfl
   - theme:
       legend.position: "{legend_position}"
       legend.position.inside: "{legend_xy}"
       legend.justification: "{legend_just}"
       legend.background: "{legend_box}"
       legend.title: "{legend_title_element}"
-  - add_risktable: "{risk_item}"
+    id: legend
+  - add_risktable: {risktable_stats: "{risktable_stats}", stats_label: "{risktable_labels}", times: "{x_breaks}", size: !series risk_text_size}
+    id: risktable
+    when: "{risktable}"
 page:
   titles: ~
   footnotes: ~

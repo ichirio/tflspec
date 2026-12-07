@@ -171,7 +171,7 @@ tfl_ai_tasks <- function() .ai_task_table()
 #'   attached to the chat instead.
 #' @param study_dir `table`: the study folder ([tfl_ai_study_init()]): its
 #'   `spec/data.yml` (the analysis sets the reports name) and
-#'   `spec/defaults.yml` (what every report extends) go into the prompt.
+#'   `spec/defaults.yml` (the study's code lists and metadata) go into the prompt.
 #' @param examples `table`: reviewed report files of this study
 #'   (`spec/outputs/<id>.yml` paths) that the new reports follow -- a
 #'   family's first table, corrected by hand, for the rest of the family.

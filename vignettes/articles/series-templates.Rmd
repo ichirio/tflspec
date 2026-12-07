@@ -75,7 +75,8 @@ defs[, c("name", "step", "required")]
 
 The examples run in one small study. `tfl_ai_study_init()` writes its
 `study.yml`, `spec/data.yml` (the datasets and the analysis sets) and
-`spec/defaults.yml`.
+`spec/defaults.yml`. It makes no copy of a series; the next section
+copies one.
 
 ```{r, message = FALSE}
 study <- file.path(tempdir(), "series-study")
@@ -88,9 +89,10 @@ outputs <- file.path(study, "spec", "outputs")
 ```
 
 A study reads its own copy of a series and of each template its reports
-use, never the series's folder. Making the copy is tflplanner's work
-(`tflplanner::tfl_copy_templates()` copies them, whole, into
-`spec/series/tflspec_v1/`, and records which file came from where);
+use, never the series's folder. A study made in tflplanner has its copy
+from the start. For a study made another way, as here,
+`tflplanner::tfl_copy_templates()` copies the series, whole, into
+`spec/series/tflspec_v1/`, and records which file came from where.
 tflspec reads only the layout of the copy. Here a short helper makes
 the same layout, so the examples run without tflplanner:
 
@@ -119,17 +121,16 @@ whole <- copy_series(study, "tflspec_v1")
 length(whole)
 ```
 
-One helper does the same steps for each report. It fills the template in
-(`tfl_template_resolve()`), saves the report in the study, and returns
+One helper does the same steps for each report. It saves the report in
+the study, fills its template in (`tfl_resolve_output()`), and returns
 the report, its ARD program (`tfl_ard_code()`), its ARD
 (`tfl_build_ard()`) and its table program (`tfl_content_code()`).
 
 ```{r}
 run_report <- function(file) {
-  out <- tfl_template_resolve(file, study = file.path(study, "study.yml"))
-  tfl_write_output(out, file.path(outputs, basename(file)))
+  file.copy(file, file.path(outputs, basename(file)), overwrite = TRUE)
   st <- tfl_read_study_spec(study)
-  out <- tfl_read_output(file.path(outputs, basename(file)))
+  out <- tfl_resolve_output(tfl_read_output(file.path(outputs, basename(file))), st)
   list(spec = out, study = st,
        ard_code = tfl_ard_code(st, output_id = out$id, save = FALSE, part = "body"),
        ard = suppressMessages(tfl_build_ard(st, dir = study, output_id = out$id, save = FALSE)),
@@ -171,8 +172,8 @@ Three params change the content:
   `{nested variable: {parent variable: level}}`. Write the level as the
   table shows it.
 - `col_header`: the column header lines, each a map of cell texts.
-  Empty (the default): the study's defaults apply, the column header of
-  its `spec/defaults.yml`.
+  Empty (the default): the cards of the study's copy of
+  `standard_table.yml` apply.
 
 ### Example: a demographics table
 
@@ -212,13 +213,11 @@ The table program:
 cat(dm$table_code, sep = "\n")
 ```
 
-The analysis set is `SAF`, so `{OUTPUT_POPULATION}` prints its label:
+The analysis set is `SAF`, so `{OUTPUT_POPULATION}` is its label in
+`spec/data.yml`. It prints where the page has the token: the series
+style `standard` puts it in the header, on its own line.
 
-```{r}
-tfl_report_tokens(dm$spec, study = dm$study)[["OUTPUT_POPULATION"]]
-```
-
-The report program puts the token in the page header, on its own line:
+The report program:
 
 ```{r, opts.label = "code"}
 cat(tfl_report_code(dm$spec, content = "plan", study = dm$study), sep = "\n")
@@ -400,18 +399,23 @@ cat(readLines(system.file("series", "tflspec_v1", "series.yml", package = "tflsp
     sep = "\n")
 ```
 
-A template may read the study before the series. The two listing
-templates write their style as
+A template may read the study before the series (`!study {key: ...,
+fallback: !series ...}`). A series's `values:` hold no `!study`: the
+series is the study's fallback.
+
+A template's look is a definition of the series it extends: the listing
+template writes
 
 ```yaml
-style: !study {key: settings.style, fallback: !series style_listing}
+extends: small_listing
 ```
 
-so a listing's style is the study's `settings.style` (`study.yml`),
-and the series's `style_listing` (`tfl_small` above) only when the
-study has none. The header and the footnotes of the study's style reach
-the listings too. A series's `values:` hold no `!study`: the series is
-the study's fallback.
+and the table templates `extends: standard_table`, the figures
+`extends: standard_figure`. These styles hold the page only (and a
+figure's style): `standard` the page every style extends, `small_listing`
+only what differs from `standard_listing` (the margins and the font
+size). A study's own style is a definition in its copy of the series,
+`templates/<name>.yml` with `extends: standard`.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the
@@ -487,12 +491,42 @@ to <- grep("^data:", x) - 1L
 cat(x[from:to], sep = "\n")
 ```
 
-`hierarchy_total` is a map only when `total` is on, so with `total:
-false` the template's `plan_total: "{hierarchy_total}"` is left out.
-`hierarchy_empty` does the same for `plan_empty` when `empty_text` is
-empty. The TEAE table above has no Total column, so it has no
+The template's `plan_total` card carries `when: "{total}"`, so with
+`total: false` it is left out (see `when:` below). `hierarchy_empty` is
+a map only when `empty_text` is not empty, so `plan_empty` is left out
+otherwise. The TEAE table above has no Total column, so it has no
 `plan_total`:
 
 ```{r}
 vapply(ae$spec$content, function(i) i$fn, "")
 ```
+
+## For template authors: `when:`
+
+A content card, a data row or an analysis row of a template may carry
+`when:`, so that it is placed only for some values of the arguments. A
+report's own content card may carry it too. A card is its function with
+`when:` beside it:
+
+```yaml
+content:
+  - add_risktable: {risktable_stats: n.risk, times: "{x_breaks}"}
+    when: "{risk_table}"
+```
+
+There are two forms and nothing else (no R):
+
+| Form | The item is placed when |
+|---|---|
+| `when: "{x}"` | the argument `x` is true; `x` must be a logical argument |
+| `when: {x: value}` | `x` equals `value` (compared as text; a list of values means "one of them"; a list argument never equals) |
+
+`x` must be an argument of the template, not a derived name. Any other
+form stops, naming the template (or report) and the item.
+
+`when:` is read once the arguments and `derive:` are set, before anything
+is filled in, and is taken off the items that stay. An item left out is
+not hidden: the resolved output's attribute `"not_placed"` lists it
+(`kind`, `id`, `position`, `fn`, `reason`, for example "risktable is
+false"). Use `when:` for an item that only comes and goes; `derive:` stays
+for a value that is worked out.

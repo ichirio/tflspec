@@ -16,8 +16,8 @@ test_that("a study reads its own copy only; a template not copied stops with the
   write_study_yml(st, c("study_id: STUDY-R"))
   rep <- yaml::yaml.load(paste(c(
     "id: T-1", "kind: table",
-    "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-    "    continuous: [AGE]", "    categorical: [SEX]"), collapse = "\n"),
+    "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+    "  continuous: [AGE]", "  categorical: [SEX]"), collapse = "\n"),
     handlers = tflspec:::.series_handlers())
   expect_error(tfl_template_resolve(rep, study = st), "tflspec_v1/tflspec_summary is not copied into the study")
   expect_error(tfl_template_resolve(rep, study = st),
@@ -40,6 +40,9 @@ test_that("a study reads its own copy only; a template not copied stops with the
   # a template of the study only (as)
   file.copy(file.path(st, "spec", "series", "tflspec_v1", "templates", "tflspec_summary.yml"),
             file.path(st, "spec", "series", "tflspec_v1", "templates", "summary_wide.yml"))
+  # (a copy under a new name names itself so: name: is its file's name)
+  f2 <- file.path(st, "spec", "series", "tflspec_v1", "templates", "summary_wide.yml")
+  writeLines(sub("^name: tflspec_summary$", "name: summary_wide", readLines(f2)), f2)
   rep$template$name <- "tflspec_v1/summary_wide"
   expect_identical(attr(tfl_template_resolve(rep, study = st), "template"), "tflspec_v1/summary_wide")
   expect_true("by" %in% tfl_arg_defs(template = "tflspec_v1/summary_wide", study_dir = st)$name)

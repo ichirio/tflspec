@@ -10,8 +10,9 @@ test_that("page arguments without a column: in page_more, and back", {
     rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)), font_size_half_points = 16L),
     rtf_figures = list(align = "left"),
     titles = list(`1` = list(center = "Table 1")))
-  tfl_write_output(tfl_output("T-1", "table", extends = "none", page = page),
+  tfl_write_output(spec_output("table", "T-1", page = page),
                    file.path(d, "spec", "outputs", "T-1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   pg <- sh$table$page
   pm <- pg$page_more[pg$output_id %in% "T-1"]
@@ -31,9 +32,10 @@ test_that("a page the columns say whole: no page_more", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, c("study_id: PM-1", "title: Page more"))
-  tfl_write_output(tfl_output("T-1", "table", extends = "none", page = list(
+  tfl_write_output(spec_output("table", "T-1", page = list(
     rtf_page = list(orientation = "portrait"), rtf_titles = list(font_size_half_points = 20L))),
     file.path(d, "spec", "outputs", "T-1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   pg <- tfl_sheets_from_yaml(d)$table$page
   expect_true(is.null(pg$page_more) || all(is.na(pg$page_more)))
 })
@@ -43,12 +45,13 @@ test_that("a watermark's look (an rtf_watermark() call): in page_more, and back;
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   write_study_yml(d, c("study_id: PM-1", "title: Page more"))
   wm <- tfl_call("rtf_watermark", list(text = "DRAFT", color = "#FF0000"))
-  tfl_write_output(tfl_output("T-1", "table", extends = "none",
+  tfl_write_output(spec_output("table", "T-1",
                               page = list(rtf_document = list(watermark = wm))),
                    file.path(d, "spec", "outputs", "T-1.yml"))
-  tfl_write_output(tfl_output("T-2", "table", extends = "none",
+  tfl_write_output(spec_output("table", "T-2",
                               page = list(rtf_document = list(watermark = "DRAFT"))),
                    file.path(d, "spec", "outputs", "T-2.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   rp <- sh$table$report
   expect_true(is.na(rp$watermark[rp$output_id %in% "T-1"]))

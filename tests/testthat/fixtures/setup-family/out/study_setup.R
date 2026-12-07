@@ -131,6 +131,12 @@ delayedAssign("adlb", study$adam$adlb)
 # runs (a program: the global environment; a preview: its own)
 source("programs/study_helpers.R", local = environment())
 
+# ---- the series' own functions (the reports' templates call them by name)
+# tflspec_v1 (package tflspecv1): the study's copy of its R/
+for (.tfl_f in sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE))) {
+  source(.tfl_f, local = environment())
+}
+
 # ==== ARD: what the ARD programs use ========================================
 
 # (no ARD definition: the study has no ARD programs yet)
@@ -151,7 +157,7 @@ options(
     ANALYSIS_TYPE = "Week 16 Analysis"
   )
 )
-header_house <- rtf_header(
+header_standard <- rtf_header(
   list(
     c(l = "{COMPANY}", r = "{STATUS}"),
     c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
@@ -160,7 +166,7 @@ header_house <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_house <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+footer_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
 header_wide <- rtf_header(
   list(
     c(l = "{COMPANY} -- {ANALYSIS_TYPE}", r = "Page {PAGE} of {TOTAL_PAGES}")
@@ -173,7 +179,8 @@ header_wide <- rtf_header(
 # `empty`: TRUE when the report has no rows (the official run notes it)
 record_report <- function(output_id, ard = "", empty = NA) {
   sf <- "output/tfl/report_status.csv"
-  setup <- paste0(paste(unname(tools::md5sum(Filter(file.exists, c("programs/company_setup.R", "programs/study_setup.R", "programs/study_user.R")))),
+  setup <- paste0(paste(unname(tools::md5sum(Filter(file.exists, c("programs/company_setup.R", "programs/study_setup.R", "programs/study_user.R",
+      sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE)))))),
                  collapse = "+"), "|")
   row <- data.frame(output_id = output_id,
                     built = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),

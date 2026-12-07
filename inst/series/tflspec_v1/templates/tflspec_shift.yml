@@ -29,12 +29,14 @@
 # column and their corner when asked for: the calls of one item), a page a
 # parameter (plan_paginate_group), BIGN's N in the group headings.  Its
 # content, in order: table_plan, plan_labels, plan_cells, plan_total,
-# plan_col_header, plan_paginate_group.  Its derive:
+# plan_col_header, plan_paginate_group (each after table_plan has an `id:`:
+# labels, count_cells, total, header, paginate).  Its derive:
 # names (not arguments) are worked out from the arguments when the
 # template is resolved; a call or a step whose derived value is nothing is
 # left out.
-template: tflspec_shift
+name: tflspec_shift
 label: Shift from baseline
+extends: standard_table
 params:
   population:
     type: string
@@ -249,9 +251,9 @@ params:
     default: ~
     step: content
     tier: usual
-    description: The cell template of a count; empty for the study's, the
-      plan_cells of its defaults.yml (an n (%) template has no default of its
-      own, canon 2026-11-16).
+    description: The cell template of a count; empty for the series'
+      standard_table cells card (n (%), 0 for no count; an n (%) template has
+      no default of its own, canon 2026-11-16).
   page_heading:
     type: string
     input: text
@@ -259,8 +261,6 @@ params:
     step: content
     tier: usual
     description: The heading of a parameter's page ({value} the parameter).
-extends: !series extends
-style: !series style
 derive:
   # the percentages' denominator: the row denominator names, else the one
   # the header's N counts (canon 11-28, CANON-6: two params, the same row
@@ -337,10 +337,15 @@ analysis:
 content:
   - table_plan: {cols: ["{by}", "{post}"], rows: {param: "{param_var}"}}
   - plan_labels: "{value_labels}"
+    id: labels
   - plan_cells: {categorical: "{count_cell}"}
+    id: count_cells
   - plan_total: "{shift_total}"
+    id: total
   - plan_col_header: {header: "{shift_header}", values: "{col_header_values}"}
+    id: header
   - plan_paginate_group: {col: param, keep: false, heading: "{page_heading}", heading_at: title}
+    id: paginate
 page:
   titles: ~
   footnotes: ~

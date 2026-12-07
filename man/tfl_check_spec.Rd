@@ -4,7 +4,13 @@
 \alias{tfl_check_spec}
 \title{Check a study's SPEC against the packages installed: one call}
 \usage{
-tfl_check_spec(study, output_id = NULL, build = FALSE, adam = TRUE)
+tfl_check_spec(
+  study,
+  output_id = NULL,
+  build = FALSE,
+  adam = TRUE,
+  tokens = NULL
+)
 }
 \arguments{
 \item{study}{A study read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}, or its folder.}
@@ -47,6 +53,11 @@ A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}
 \code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part
 \code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
 read without it, and a report with one is not checked further.}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of every report's own layer, the same layer as its top-level
+\verb{tokens:} (see \code{\link[=tfl_report]{tfl_report()}}).  A name in both a report's \verb{tokens:} and
+\verb{tokens =} is an \code{error} row of that report.}
 }
 \value{
 A data frame, one row a problem: \code{output_id} (\code{NA} for the

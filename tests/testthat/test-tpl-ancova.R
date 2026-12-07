@@ -126,7 +126,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ancova", an_args)
   ard <- suppressMessages(an_ard(x))
   ta <- an_tab(do.call(tpl_ancova, c(list(ard), an_args)))
-  b <- suppressMessages(tfl_content_run(tfl_output("T-1", "table", content = x$content),
+  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
                                         rtfreporter::normalize_ard(ard)))
   expect_identical(an_tab(b), ta)
 })
@@ -264,8 +264,8 @@ test_that("in a study: the ARD program runs, the table from its ARD", {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "ANC-1")
-  o <- tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "ANCOVA of the change",
-                  extends = "defaults", template = list(name = "ancova", args = an_args))
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "ANCOVA of the change", template = c(list(name = "ancova"), an_args))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9-3.yml"))
   st <- tfl_read_study_spec(d)
   expect_message(ard <- tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE),
