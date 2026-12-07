@@ -42,8 +42,7 @@ lsb_study <- function(d) {
 # A report of the template: `tpl` the lines under `template:` (after its name)
 lsb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK parameters by subject",
-    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more,
-    "style: compact")
+    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more)
 }
 
 lsb_tpl <- c("  from: ADPP", "  by: [TRT01A]", "  param_var: PARCAT1", "  across: PARAMCD")
