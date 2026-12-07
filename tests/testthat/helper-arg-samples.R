@@ -223,6 +223,11 @@ as_special <- list(
   `tflspec_v1/tflspec_hierarchy.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/tflspec_listing.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_pk_conc.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_pk_conc.statistics` = function() list(c("p25", "p75"), tfl_unset()),
+  `tflspec_v1/tflspec_listing_summary.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_listing_summary.statistics` = function() list(c("p25", "p75"), tfl_unset()),
+  `tflspec_v1/tflspec_listing_summary.analysis_ids` = function() list(list(CHEMISTRY = "CHEM")),
   `tflspec_v1/tflspec_listing.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),
   `tflspec_v1/tflspec_listing.sort` = function() list(c("AESEV", "AEDECOD"), tfl_unset()),
   `tflspec_v1/tflspec_listing.columns` = function() list(list(
@@ -233,7 +238,9 @@ as_special <- list(
   `tflspec_v1/tflspec_shift.baseline` = function() list("BTOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.param_var` = function() list("PARAM", tfl_unset()),
-  `tflspec_v1/tflspec_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset())
+  `tflspec_v1/tflspec_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
+  # (statistics of the catalog the default cells do not name: the ARD has more)
+  `tflspec_v1/tflspec_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
 
 #' 2-3 values of an argument, valid for its type and not its default

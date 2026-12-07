@@ -91,6 +91,8 @@ test_that("every file in the tflspec_v1 series folder parses", {
   expect_true(is.list(s$values))
   expect_null(s$values$header_n)
   expect_null(s$values$overall_row)
+  expect_identical(s$values$population_pk, "PK")
+  expect_identical(s$values$formats_pk$mean, "4s")
   # each description is one text, of a key of values:
   expect_true(length(s$descriptions) > 0L)
   expect_identical(setdiff(names(s$descriptions), names(s$values)), character())
@@ -102,10 +104,13 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
   # the 2 that extend a layout below)
-  expect_length(ts, 10L)
+  expect_length(ts, 12L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # do km_1 and its samples, their figure drawn from the data's steps)
+  # do km_1 and its samples, their figure drawn from the data's steps;
+  # tflspec_pk_conc's column headings are time points, tflspec_listing_summary's
+  # have no N: no BIGN)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
+  no_bign <- c("tflspec_pk_conc.yml", "tflspec_listing_summary.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -120,7 +125,7 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    expect_true("BIGN" %in% ids, info = nm)
+    expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
   }
 })
 
@@ -129,7 +134,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 15L)
+  expect_length(ts, 17L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -178,6 +183,14 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(tl$style)
   expect_identical(tl$extends, "small_listing")
   expect_identical(ts[["listing.yml"]]$extends, tl$extends)
+  pk <- ts[["tflspec_pk_conc.yml"]]
+  expect_true(isTRUE(pk$params$by$required))
+  expect_identical(pk$params$population$default, "population_pk")
+  expect_identical(pk$params$formats$default, "formats_pk")
+  expect_identical(pk$params$formats$step, "content")
+  expect_null(pk$style)
+  expect_identical(pk$extends, "small_listing")
+  expect_identical(pk$analysis[[1]]$analyses$per, "{param_var}")
   cmp <- ts[["forest_hr.yml"]]$params$comparison
   expect_identical(cmp$type, "string")
   expect_identical(cmp$input, "pick")

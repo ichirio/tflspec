@@ -1274,7 +1274,14 @@ tfl_write_output <- function(x, path) {
       return(stats::setNames(list(calls), it$fn))
     }
     if (identical(it$fn, ".r")) return(it$args$code)
-    if (.is_part(it)) return(stats::setNames(list(.part_out(it$args)), it$fn))
+    if (.is_part(it)) {
+      # (a part's card keeps its `id:` and `when:` as any card does: a
+      # report's plan_append with the template's id replaces that part)
+      out <- stats::setNames(list(.part_out(it$args)), it$fn)
+      if (!is.null(it[["when"]])) out$when <- it[["when"]]
+      if (!is.null(it[["id"]])) out <- c(list(id = it[["id"]]), out)
+      return(out)
+    }
     # (a card the report takes away: `- fn: !unset` with its `id:`)
     if (isTRUE(it[["unset"]])) {
       out <- stats::setNames(list(tfl_unset()), it$fn)
