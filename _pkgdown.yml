@@ -294,6 +294,7 @@ reference:
       (tflplanner's `tfl_copy_templates()`), reads only its copy and
       changes it there.
     contents:
+      - tfl_series_base
       - tfl_series_dir
       - tfl_series_list
       - tfl_series_look_from_sheets

@@ -139,10 +139,19 @@ tfl_series_dir <- function(series, dir = NULL) {
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
     if (!nzchar(d)) next
-    if (file.exists(file.path(d, series, "series.yml"))) {
-      return(list(path = normalizePath(file.path(d, series), winslash = "/", mustWork = TRUE),
-                  source = src[[i]]))
-    }
+    at <- .series_yml_dir(file.path(d, series))
+    if (!is.null(at)) return(list(path = at, source = src[[i]]))
+  }
+  NULL
+}
+
+# The folder of a series' series.yml under the series' folder `p`: `p`
+# itself, or `p/inst` when the series is a package's source (canon 12-04:
+# inst/series.yml, inst/templates/, R/ one up; tfl_series_base()).
+# Normalized; NULL when neither has one.
+.series_yml_dir <- function(p) {
+  for (d in c(p, file.path(p, "inst"))) {
+    if (file.exists(file.path(d, "series.yml"))) return(normalizePath(d, winslash = "/", mustWork = TRUE))
   }
   NULL
 }
