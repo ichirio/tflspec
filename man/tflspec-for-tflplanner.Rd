@@ -101,6 +101,7 @@
 \alias{.tpl_is_style_name}
 \alias{.tpl_km_look}
 \alias{.tpl_km_look_what}
+\alias{.tpl_map_field}
 \alias{.tpl_name_text_map}
 \alias{.tpl_plot_routed}
 \alias{.tpl_plot_unused}

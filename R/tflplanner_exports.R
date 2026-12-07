@@ -29,7 +29,7 @@
 #'   .study_set_ids .study_spec_or_null .style_def_page .style_series_default
 #'   .toc_fields .tpl_alias_target .tpl_aliases_of .tpl_args_placed .tpl_cl_rows
 #'   .tpl_get .tpl_is_file_name .tpl_is_name_text .tpl_is_style_name
-#'   .tpl_km_look .tpl_km_look_what .tpl_name_text_map .tpl_plot_routed
+#'   .tpl_km_look .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
 #'   .tpl_plot_unused .tpl_plot_unused_text .tpl_ref_text .tpl_set_arg
 #'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
@@ -134,6 +134,7 @@
 #' @rawNamespace export(.tpl_is_style_name)
 #' @rawNamespace export(.tpl_km_look)
 #' @rawNamespace export(.tpl_km_look_what)
+#' @rawNamespace export(.tpl_map_field)
 #' @rawNamespace export(.tpl_name_text_map)
 #' @rawNamespace export(.tpl_plot_routed)
 #' @rawNamespace export(.tpl_plot_unused)
