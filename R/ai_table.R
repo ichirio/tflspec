@@ -433,15 +433,6 @@
   out
 }
 
-# An assumption's `value` -- the value the AI used -- as text: a scalar as
-# it is, a list or a vector (the arms, the variables) joined with ", "
-.ai_assumption_value <- function(v) {
-  if (is.null(v) || !length(v)) return(NA_character_)
-  v <- unlist(v, use.names = FALSE)
-  if (!length(v)) return(NA_character_)
-  paste(as.character(v), collapse = ", ")
-}
-
 # A table answer's `reports`: the list of the reports its request makes,
 # written first (id, title, how its TOC row is split for it, the TOC row),
 # for the study's manifest (tfl_ai_collect_answers()); one row a report
