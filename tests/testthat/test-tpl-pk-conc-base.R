@@ -40,7 +40,7 @@ pkb_codelist <- c("codelists:",
 pkb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK concentrations",
     "template:", "  name: tflspec_v1/tflspec_pk_conc", "  by: [TRT01A]", tpl,
-    pkb_codelist, more, "style: compact")
+    pkb_codelist, more)
 }
 
 # The report written to the study, as its code SPEC; its ARD and RTF text
