@@ -278,3 +278,20 @@ local_study_with_style <- function(env = parent.frame()) {
              file.path(tflspec:::.study_series_root(st), "tflspec_v1", "templates", "compact.yml"))
   st
 }
+
+# Takes the top-level `codelists:` out of a study's copies of the series
+# (<dir>/spec/series/*/series.yml, or <dir>/series/*/series.yml for a spec
+# folder): for a test of a study whose lists are its own only (the series'
+# lists are test-series-codelists.R's).
+drop_series_codelists <- function(dir) {
+  root <- tflspec:::.study_series_root(dir)
+  for (f in Sys.glob(file.path(root, "*", "series.yml"))) {
+    y <- readLines(f)
+    i <- grep("^codelists:", y)
+    if (!length(i)) next
+    top <- grep("^[A-Za-z_]", y)
+    j <- c(top[top > i], length(y) + 1L)[1L]
+    writeLines(y[-seq(i, j - 1L)], f)
+  }
+  invisible(dir)
+}

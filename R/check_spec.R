@@ -238,7 +238,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # still opens): a code twice, a code that is a number in the YAML
     sp <- attr(study$codelists, "problems")
     for (i in seq_len(NROW(sp))) {
-      add(output_id = NA_character_, part = "study", item = paste0("codelists: ", sp$list[i]),
+      src <- if (!is.null(sp$source) && !identical(sp$source[i], "study")) paste0(" (", sp$source[i], ")") else ""
+      add(output_id = NA_character_, part = "study",
+          item = paste0("codelists: ", if (is.na(sp$list[i])) "" else sp$list[i], src),
           level = sp$level[i], message = sp$message[i])
     }
     # a study code list named like an ADaM column adam_meta does not map:

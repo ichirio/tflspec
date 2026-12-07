@@ -579,8 +579,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # study_codelists sheet, a code a row in its order, its label when the list
   # has labels (a report's `{list: SEX}` names one); its ADaM metadata: no
   # sheet holds it
-  scl_rows <- unlist(lapply(names(s$codelists), function(nm) {
-    x <- s$codelists[[nm]]
+  # (its own only: a list its series have stays in the series)
+  own_cl <- .study_own_codelists(s$codelists)
+  scl_rows <- unlist(lapply(names(own_cl), function(nm) {
+    x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
     lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
     lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],
