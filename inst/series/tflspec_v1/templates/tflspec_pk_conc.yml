@@ -35,12 +35,16 @@
 # (param_var, by; a page's name the last title line), method continuous.
 # Its content, in order: rework (the listing reads pc_sub's records),
 # table_plan, plan_cells, plan_append, plan_stub, plan_blanks,
-# plan_col_header, plan_paginate_rows, plan_columns, plan_paginate_cols.
+# plan_col_header, plan_paginate_rows, plan_columns, plan_paginate_cols
+# (each after table_plan has an `id:`: cells, summary, stub, blanks,
+# header, paginate, columns, paginate_cols).  Its layout is the series'
+# small_listing (the old style_listing's small page).
 # Its derive: names (not arguments) are worked out from the arguments when
 # the template is resolved; a step whose derived value is nothing is left
 # out.  Its check: stops blq_label without blq.
-template: tflspec_pk_conc
+name: tflspec_pk_conc
 label: PK concentrations by subject with their summary
+extends: small_listing
 params:
   population:
     type: string
@@ -240,8 +244,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
-style: !study {key: settings.style, fallback: !series style_listing}
 derive:
   # the statistics: those the cells name, then the report's more
   # (statistics), once each (canon 2026-11-28)
@@ -309,6 +311,7 @@ content:
   - rework: {source: dataset, data: pc_sub}
   - table_plan: {cols: "{time}", rows: {subject: !r '~ "{subject}"'}, value: "{pk_shown}"}
   - plan_cells: "{pk_cells}"
+    id: cells
   - plan_append:
       name: summary
       data: {source: ard}
@@ -317,13 +320,20 @@ content:
         - table_plan: {cols: "{time}", rows: {block: !r '~ "{summary_label}"'}}
         - plan_cells: {continuous: "{cells}"}
         - plan_digits: {continuous: "{formats}"}
+    id: summary
   - plan_stub: {name: row_label, before: true}
+    id: stub
   - plan_blanks: {first: true, last: true, where: between_parts}
+    id: blanks
   - plan_col_header: "{pk_header}"
+    id: header
   - plan_paginate_rows: {page_by: "{pk_pages}", max_rows: "{max_rows}", heading: "{pk_title}",
                          heading_at: title}
+    id: paginate
   - plan_columns: "{pk_columns}"
+    id: columns
   - plan_paginate_cols: "{pk_split}"
+    id: paginate_cols
 page:
   titles: ~
   footnotes: ~
