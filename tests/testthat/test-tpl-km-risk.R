@@ -36,7 +36,6 @@ test_that("in a study: A (the data steps, the call) = B (the design) = the templ
   data <- tplfig_study(d, c("adsl", "adtte"), "KMR-1")
   for (nm in c("km_survival", "km_cumulative")) {
     o <- tfl_output(paste0("F-9-", nm), "figure", common = list(population = "SAF"), label = "KM",
-                    extends = "defaults",
                     data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                              list(step = "param", value = "PFS"))),
                     template = km_form_template(nm, by = "TRT01A"),
@@ -70,7 +69,6 @@ test_that("in a study: km with plot: risk_title, the code carries it and rebuild
   data <- tplfig_study(d, c("adsl", "adtte"), "KMR-2")
   mk <- function(id, plot) {
     o <- tfl_output(id, "figure", common = list(population = "SAF"), label = "KM",
-                    extends = "defaults",
                     data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                              list(step = "param", value = "PFS"))),
                     template = km_form_template("km_survival", by = "TRT01A"))
@@ -90,7 +88,6 @@ test_that("in a study: km with plot: risk_title, the code carries it and rebuild
 # a report of the km layout in a study, written as one of the removed forms
 km_plot_report <- function(nm, plot = NULL) {
   o <- tfl_output(paste0("F-9-", nm), "figure", common = list(population = "SAF"), label = "KM",
-                  extends = "defaults",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
                   template = km_form_template(nm, by = "TRT01A", ci = "band",

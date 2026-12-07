@@ -1,5 +1,5 @@
 ---
-title: "AI チャットで表の code SPEC を作る"
+title: "AI チャットで表の report SPEC を作る"
 ---
 
 <!-- The text is inst/ai/tflspec-ai-table-guide-ja.md, installed with the

@@ -85,6 +85,7 @@ lv_study <- function(root, datasets, drop_arm_n = TRUE, pairs = FALSE) {
     haven::write_xpt(tflspec:::.ai_chr(z), file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "LV-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 lv_levels <- function(ard, analysis_id, col = "group1_level") {
@@ -101,8 +102,8 @@ test_that("a records dataset without TRT01AN gets the arms' order of ADSL", {
   want <- rev(arms)
   expect_false(identical(want, arms))
   put <- function(id, name, args) {
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                                template = list(name = name, args = args)),
+    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                                template = c(list(name = name), args)),
                      file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   put("T-LA", "lab_abnormal", list())
@@ -120,10 +121,10 @@ test_that("RACE follows RACEN, SEX follows SEXN, where ADSL has the pair", {
   skip_if_not_installed("cards")
   skip_if_not_installed("haven")
   out <- function(d) {
-    tfl_write_output(tfl_output("T-SU", "table", common = list(population = "SAF"), extends = "defaults",
+    tfl_write_output(tfl_output("T-SU", "table", common = list(population = "SAF"),
                                 template = list(name = "summary",
-                                                args = list(by = "TRT01A", continuous = "AGE",
-                                                            categorical = c("SEX", "RACE")))),
+                                                by = "TRT01A", continuous = "AGE",
+                                                            categorical = c("SEX", "RACE"))),
                      file.path(d, "spec", "outputs", "T-SU.yml"))
     suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), d, output_id = "T-SU", save = FALSE)))
   }

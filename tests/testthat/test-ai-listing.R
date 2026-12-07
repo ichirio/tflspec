@@ -29,7 +29,7 @@ lst_answer <- function(id, extra = "") {
     sprintf("  - id: %s", id),
     "    kind: listing",
     "    label: Listing of Serious Adverse Events",
-    "    extends: [defaults]",
+    "    template: {name: tflspec_v1/standard_listing}",
     "    data: {source: dataset, dataset: ADAE, population: SAF, where: !r 'AESER == \"Y\"', sort: [TRT01A, USUBJID, ASTDY]}",
     "    content:",
     "      - plan_listing:",
@@ -65,6 +65,8 @@ test_that("the TOC's listing: a request of its own, its answer checked and built
   book <- lst_book(file.path(root, "toc.xlsx"))
   invisible(tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE,
                            templates = FALSE))
+  # (its copy of the series, until the AI's study init copies one: plan 22.5)
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   rq <- tfl_ai_requests(d)
   # (a request a report in an agent's study: named after it)
   req <- rq$request[grepl("^Listing", rq$request)]

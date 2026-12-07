@@ -6,10 +6,11 @@ kind: table
 label: "Demographic and Baseline Characteristics"
 common:
   population: SAF
-extends: [defaults]
 template:
   name: demog
-  analysis: {by: TRT01A, continuous: [AGE], categorical: [AGEGR1, SEX, RACE]}
+  by: TRT01A
+  continuous: [AGE]
+  categorical: [AGEGR1, SEX, RACE]
 page:
   titles:
     "1": {center: "Table 14.1.1"}
@@ -22,11 +23,12 @@ kind: table
 label: "Treatment-Emergent Adverse Events by System Organ Class and Preferred Term"
 common:
   population: SAF
-extends: [defaults]
 template:
   name: hierarchical
-  args: {hierarchy: [AEBODSYS, AEDECOD], where: TRTEMFL == "Y", any_row: true,
-         any_row_label: "Subjects with at least one TEAE"}
+  hierarchy: [AEBODSYS, AEDECOD]
+  where: TRTEMFL == "Y"
+  any_row: true
+  any_row_label: "Subjects with at least one TEAE"
 page:
   titles:
     "1": {center: "Table 14.3.1"}

@@ -19,7 +19,7 @@ sf_make <- function(root, name = "demo_v1", values = NULL) {
     "fixes: []",
     "values:",
     values %||% c(
-      "  style: tfl_standard",
+      "  style: standard",
       "  formats: {N: 0, mean: 2, sd: 3, median: 1, min: 0, max: 0}",
       "  total: false",
       "  max_rows: 30")
@@ -164,8 +164,8 @@ sf_study <- function(root, formats = NULL) {
 sf_report <- function(formats = NULL) {
   f <- tempfile(fileext = ".yml")
   writeLines(c("id: T-SF-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-               "    continuous: [AGE]", "    categorical: [SEX]", formats), f)
+               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]", formats), f)
   f
 }
 
@@ -190,13 +190,13 @@ test_that("a template default !study {key, fallback}: the study's map, else the 
   expect_identical(attr(out_b, "origins")[["formats"]], "series")
 
   # (c) a report's map goes over the resolved map, by key
-  out_c <- tfl_template_resolve(sf_report("    formats: {mean: 3, q1: 1}"), study = sa)
+  out_c <- tfl_template_resolve(sf_report("  formats: {mean: 3, q1: 1}"), study = sa)
   f <- attr(out_c, "args")$formats
   expect_identical(f$mean, 3L)
   expect_identical(f$sd, 1L)
   expect_identical(f$q1, 1L)
   expect_identical(names(f), c("mean", "sd", "q1"))
-  out_d <- tfl_template_resolve(sf_report("    formats: {mean: 3, q1: 1}"), study = sb)
+  out_d <- tfl_template_resolve(sf_report("  formats: {mean: 3, q1: 1}"), study = sb)
   expect_identical(attr(out_d, "args")$formats$mean, 3L)
   expect_identical(attr(out_d, "args")$formats$sd, series_formats$sd)
 })

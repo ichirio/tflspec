@@ -196,6 +196,7 @@ as_special <- list(
   `tflspec_test/lab_tox_shift.by` = function() list("TRT01A"),
   `tflspec_test/orr_subgroup.by` = function() list("TRT01A"),
   `tflspec_v1/tflspec_shift.by` = function() list("TRT01P"),
+  `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
   `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
   `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
   `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
@@ -205,8 +206,11 @@ as_special <- list(
   `tflspec_v1/km_1.time` = function() list("ADY"),
   `tflspec_v1/km_1.censor` = function() list("PARAMN"),
   `tflspec_v1/km_1.conf_level` = function() list(0.9),
-  # (log is survfit's own: the step writes no conf.type for it)
-  `tflspec_v1/km_1.conf_type` = function() list("log-log", "arcsin"),
+  # (log-log is the KM method's default in the sample standard, log is survfit's
+  # own: the step writes the first, and nothing for the second)
+  `tflspec_v1/km_1.conf_type` = function() list("plain", "arcsin"),
+  `tflspec_v1/sample_km_fn.conf_type` = function() list("plain", "arcsin"),
+  `tflspec_v1/sample_km_hybrid.conf_type` = function() list("plain", "arcsin"),
   `tflspec_v1/km_1.colours` = function() list(c(`Drug A` = "#1F77B4", `Drug B` = "#D62728")),
   `tflspec_v1/km_1.linetypes` = function() list(c(`Drug A` = "solid", `Drug B` = "dashed")),
   `tflspec_test/lab_tox_shift.conditions` = function() list(list(
@@ -227,6 +231,7 @@ as_special <- list(
     list(vars = "USUBJID", label = "Subject"), list(vars = "AESEV", label = "Severity"))),
   `tflspec_v1/tflspec_listing.by` = function() list("AESEV", tfl_unset()),
   `tflspec_v1/tflspec_shift.from` = function() list("ADAE"),
+  `tflspec_v1/sample_shift_fn.from` = function() list("ADAE"),
   `tflspec_v1/tflspec_shift.baseline` = function() list("BTOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.param_var` = function() list("PARAM", tfl_unset()),
@@ -285,6 +290,7 @@ as_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SAMPLE-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
   # (T-14-1-1 with a second data row, adae_sub, an analysis may name)
   t1 <- readLines(system.file("extdata", "spec-yaml", "outputs", "T-14-1-1.yml", package = "tflspec"))
@@ -295,6 +301,7 @@ as_study <- function(root) {
   writeLines(t1,
              file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   writeLines(c("id: L-1", "kind: listing", "label: Adverse events",
+               "template: {name: tflspec_v1/standard_listing}",
                "common: {population: SAF}",
                "data: {source: dataset, dataset: ADAE, population: SAF}",
                "content:", "  - plan_listing:", "      cols:",
@@ -303,6 +310,7 @@ as_study <- function(root) {
                "page:", "  titles: {'1': {center: Listing 1}}"),
              file.path(d, "spec", "outputs", "L-1.yml"))
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
+               "template: {name: tflspec_v1/standard_figure}",
                "common: {population: SAF}",
                "data: {source: dataset, dataset: ADSL, population: SAF}",
                "content:", "  - point: {x: AGE, y: TRTDURD}",

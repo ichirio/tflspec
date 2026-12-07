@@ -74,7 +74,7 @@ attached to the chat instead.}
 
 \item{study_dir}{\code{table}: the study folder (\code{\link[=tfl_ai_study_init]{tfl_ai_study_init()}}): its
 \code{spec/data.yml} (the analysis sets the reports name) and
-\code{spec/defaults.yml} (what every report extends) go into the prompt.}
+\code{spec/defaults.yml} (the study's code lists and metadata) go into the prompt.}
 
 \item{examples}{\code{table}: reviewed report files of this study
 (\verb{spec/outputs/<id>.yml} paths) that the new reports follow -- a

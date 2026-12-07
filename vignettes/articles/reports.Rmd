@@ -119,9 +119,11 @@ tokens, so that one header serves every report:
   kind from the first letter, the number from the first digit, separators
   made dots); `tokens` rows `OUTPUT_KIND_TABLE` / `_LISTING` / `_FIGURE`
   give other words;
-- `{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`, `{OUTPUT_SECTION}`, `{STUDY_ID}`
+- `{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`, `{STUDY_ID}`
   -- blank unless the `tokens` sheet gives them (tflplanner writes them
-  from a TOC).
+  from a TOC);
+- `{OUTPUT_SECTION}` is an ordinary token, not made here: give its value in
+  the `tokens` sheet (a YAML report: its top-level `tokens:` or `tokens =`).
 
 A band line left with nothing but empty tokens (and brackets:
 `<{OUTPUT_POPULATION}>`) is not printed. `tfl_report_tokens()` shows the

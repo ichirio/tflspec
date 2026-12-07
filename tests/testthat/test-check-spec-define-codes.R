@@ -17,8 +17,10 @@ dc_study <- function(codelists = NULL, meta = TRUE, study_lists = NULL, env = pa
       "  external:",
       "    - {codelist: MEDDRA, dictionary: MedDRA, version: '26.0'}"),
     study_lists)
-  writeLines(if (length(defaults)) defaults else "content: {defaults: []}", file.path(d, "spec", "defaults.yml"))
-  writeLines(c("id: T-CL", "kind: table", "extends: none",
+  writeLines(if (length(defaults)) defaults else "codelists: {}", file.path(d, "spec", "defaults.yml"))
+  # (its copy of the series: the report names its kind's style)
+  copy_series_templates(d, series = "tflspec_v1")
+  writeLines(c("id: T-CL", "kind: table", "template: {name: tflspec_v1/standard_table}",
                if (length(codelists)) c("codelists:", paste0("  ", codelists)),
                "content: []"),
              file.path(d, "spec", "outputs", "T-CL.yml"))
@@ -80,6 +82,7 @@ test_that("a study list is not tied to a column by its name: no row", {
 test_that("two datasets map a column to different lists: the report's datasets' list only", {
   d <- withr_tempdir()
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   writeLines(c(
     "adam_meta:",
     "  variables:",
@@ -90,7 +93,7 @@ test_that("two datasets map a column to different lists: the report's datasets' 
     "    - {codelist: CL.LB, value: LOW}",
     "    - {codelist: CL.VS, value: ABNORMAL}"), file.path(d, "spec", "defaults.yml"))
   put <- function(data) {
-    writeLines(c("id: T-CL", "kind: table", "extends: none", data,
+    writeLines(c("id: T-CL", "kind: table", "template: {name: tflspec_v1/standard_table}", data,
                  "codelists:", "  AVALC: [HIGH, ABNORMAL]", "content: []"),
                file.path(d, "spec", "outputs", "T-CL.yml"))
   }
@@ -114,6 +117,7 @@ test_that("two datasets map a column to different lists: the report's datasets' 
 dc_two_lists <- function(env = parent.frame()) {
   d <- withr_tempdir(env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   writeLines(c(
     "adam_meta:",
     "  variables:",
@@ -130,14 +134,13 @@ dc_two_lists <- function(env = parent.frame()) {
 test_that("a template report: its own dataset's list (the template's data rows), not every dataset's", {
   d <- dc_two_lists()
   write_study_yml(d, c("study_id: DC-1"))
-  suppressMessages(copy_series_templates(d, "tflspec_v1/tflspec_shift"))
   f <- file.path(d, "spec", "outputs", "T-SH.yml")
   # a shift table on ADLB (the template's `from` default) whose list has
   # ABNORMAL, a code of ADVS's list only
   writeLines(c("id: T-SH", "kind: table", "label: Shift",
                "template:", "  name: tflspec_v1/tflspec_shift",
-               "  data:", "    from: ADLB",
-               "  analysis:", "    by: [TRT01A]",
+               "  from: ADLB",
+               "  by: [TRT01A]",
                "codelists:", "  ANRIND: [HIGH, ABNORMAL]"), f)
   # (the report as written names no dataset; resolved, the template's rows
   # read ADLB)
@@ -153,7 +156,7 @@ test_that("a template report: its own dataset's list (the template's data rows),
 
 test_that("a listing's records map (data: {source: dataset}): that dataset's list", {
   d <- dc_two_lists()
-  writeLines(c("id: L-CL", "kind: listing", "extends: none",
+  writeLines(c("id: L-CL", "kind: listing", "template: {name: tflspec_v1/standard_listing}",
                "data: {source: dataset, dataset: ADVS}",
                "codelists:", "  ANRIND: [HIGH, ABNORMAL]",
                "content: []"), file.path(d, "spec", "outputs", "L-CL.yml"))

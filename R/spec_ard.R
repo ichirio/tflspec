@@ -237,7 +237,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   .cl_unused_warn(outputs, study)
   # (a report's reference with no rows here: the study must have it all the
   # same; rows with no `list` cell are a list written in place -- a
-  # template's code SPEC that adds codes to a reference -- and are the list)
+  # template's report SPEC that adds codes to a reference -- and are the list)
   for (o in outputs) {
     for (v in names(o$codelists)) {
       ref <- o$codelists[[v]]

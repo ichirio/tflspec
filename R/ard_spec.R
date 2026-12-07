@@ -266,7 +266,9 @@
 #' @param spec An ARD definition: an [tfl_ard_spec()], or a list of the sheets.
 #' @param path The workbook to write.
 #' @param statistics,methods The catalogs ([tfl_ard_statistics()],
-#'   [tfl_ard_methods()]) to use instead of the current ones.
+#'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
+#'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
+#'   [tfl_read_ard_methods()]), the whole catalog.
 #' @param catalogs `TRUE` also writes the catalogs the spec is checked
 #'   against, as the sheets `_methods` and `_statistics` (for reference: the
 #'   reader passes over sheets whose name starts with `_`).
@@ -1197,7 +1199,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   part <- match.arg(part)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
+  fns_by <- NULL
   if (inherits(spec, "tfl_study_spec")) {
+    # (each report's template's series functions, for the writer's check of
+    # a row's keys: .series_row_check_in())
+    fns_by <- .series_fns_by_output(spec)
     st <- .ard_spec_of_study(spec, output_id = output_id)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
@@ -1210,6 +1216,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   old <- .set_catalogs(statistics, methods)
   on.exit(options(old), add = TRUE)
   x <- .as_spec(spec, "ard", "tfl_ard_code")
+  if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .records_expand(x, x$analyses)
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
@@ -1269,9 +1276,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
-    defs <- paste0("  ", encodeString(ids, quote = "`"), " = ",
-                   encodeString(unname(hashes), quote = "\""),
-                   c(rep(",", length(ids) - 1L), ""))
+    # (a study of no analysis: no definitions)
+    defs <- if (length(ids)) {
+      paste0("  ", encodeString(ids, quote = "`"), " = ", encodeString(unname(hashes), quote = "\""),
+             c(rep(",", length(ids) - 1L), ""))
+    }
     code <- c(code,
               "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
               "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
