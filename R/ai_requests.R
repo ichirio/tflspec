@@ -63,6 +63,10 @@
 #'   its reports: their ids are not held to a list (one that is no TOC
 #'   item's is a warning), and a sheet that is no shell is answered with no
 #'   report (a warning).
+#' @param outputs `NULL` (default): every report of the TOC; else the
+#'   reports to ask for, by their numbers (`c("14.1.1", "T-14-3-1")`, as
+#'   the TOC writes them or not): a shell sheet that makes one of them is
+#'   asked for whole.  A number the TOC does not have stops.
 #'
 #' @return A data frame, one row a request: `request` (the file's name,
 #'   `ae-1`), `family`, `outputs` (the report ids, comma-separated), `n`,
@@ -89,7 +93,8 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
                                   types = c("table", "listing", "figure"), language = NULL,
                                   examples = NULL, workbook = c("text", "file"),
                                   overwrite = FALSE, add = FALSE, templates = TRUE,
-                                  progress = NULL, unit = c("sheet", "toc")) {
+                                  progress = NULL, unit = c("sheet", "toc"),
+                                  outputs = NULL) {
   fn <- "tfl_ai_write_requests()"
   if (!is.null(progress) && !is.function(progress)) {
     .ard_stop(sprintf("%s: `progress` is a function(step, i, n), or NULL.", fn))
@@ -143,6 +148,12 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     b <- data.frame(output_id = character(), family = character(), batch = character())
     figs <- character()
   }
+  # (the reports asked for, as the TOC names them)
+  only <- if (!is.null(outputs)) shell$toc$output_id[.ai_toc_rows(shell$toc, outputs, fn)]
+  if (!is.null(only)) {
+    b <- b[b$output_id %in% only, , drop = FALSE]
+    figs <- intersect(figs, only)
+  }
   if (!nrow(b) && !length(figs) && !(sheet_mode && nrow(shell$shells) + nrow(shell$toc) > 0L)) {
     .ard_stop(sprintf(paste0("%s: none of the TOC's %d reports is a %s (shell$toc$type); ",
                              "pass `types` or `families` that pick them."), fn, nrow(shell$toc),
@@ -168,8 +179,9 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
       sn <- shell$sheet_numbers
       made <- if (is.null(sn) || !any(sn$make %in% TRUE)) character() else
         .ai_sheet_number_id(sn[sn$make %in% TRUE, , drop = FALSE])
-      unique(c(shell$toc$output_id, vapply(shell$shells$sheet, .ai_file_id, "", USE.NAMES = FALSE),
-               made))
+      ask <- unique(c(shell$toc$output_id, vapply(shell$shells$sheet, .ai_file_id, "", USE.NAMES = FALSE),
+                      made))
+      if (is.null(only)) ask else intersect(ask, only)
     } else c(b$output_id, figs)
     again <- intersect(asking, had)
     if (length(again) && !isTRUE(overwrite)) {
@@ -368,7 +380,7 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     }
   }
   if (sheet_mode) {
-    plan <- .ai_sheet_plan(shell, size, types, families, taken)
+    plan <- .ai_sheet_plan(shell, size, types, families, taken, only)
     ub <- plan$ub
     noshell <- plan$noshell
     fig_names <- names(plan$figs)

@@ -311,7 +311,7 @@
       if (!is.null(x$of)) what <- paste0(what, " of ", x$of)
       if (length(x$choices)) what <- paste0(what, ": ", paste(x$choices, collapse = " | "))
       if (.tpl_is_name_text(x)) {
-        what <- "mapping, name: text"
+        what <- paste("mapping, name:", .tpl_map_field(x))
       } else if (length(x$fields)) {
         what <- paste0(what, " {", paste(x$fields, collapse = ", "), "}")
       }
@@ -320,6 +320,10 @@
       # (a parameter that refers to the study standard: its key and fallback)
       if (is.character(x$study) && !startsWith(x$study[1L], "output.")) {
         val <- .tpl_ref_text(x$study, if (is.null(x$default)) NA_character_ else val, x$required)
+      }
+      # (what the kit writes in another place: said where the argument is listed)
+      if (x$name %in% names(.ai_tpl_written_elsewhere)) {
+        x$doc <- paste0(x$doc %||% "", " -- ", .ai_tpl_written_elsewhere[[x$name]])
       }
       long <- nchar(val) > .ai_tpl_long
       out <- c(out, sprintf("  - `%s`%s%s (%s) = %s%s", x$name, tgt,
@@ -367,6 +371,12 @@
 # The file of a task's instructions
 .ai_instructions_file <- function(task) file.path("ai", paste0("instructions-", task, ".md"))
 
+# A template argument the kit writes in another place (AGENTS.md): what
+# templates.md says beside it.  The check takes the argument too; the kit
+# writes one form.
+.ai_tpl_written_elsewhere <- c(
+  widths = "the kit writes the column widths as a `plan_columns` item in `content:` (AGENTS.md), not as this argument")
+
 # ai/templates.md: how to answer with a template, for a table and a figure,
 # and every template registered, with its arguments
 .ai_templates_file_text <- function(study_dir = NULL) {
@@ -380,7 +390,7 @@
     paste(x, .ai_prompt_file(paste0("templates-", task, "-draft")), sep = "\n")
   }
   kinds <- list(table = c("table", "listing"), figure = "figure")
-  paste(c("# The study's templates", "",
+  txt <- paste(c("# The study's templates", "",
           paste("Read when a request has `<!-- templates: TRUE -->` at its head. The",
                 "templates are written from the study's copy of its series, then tflspec's",
                 "and the company's registered templates, when the requests were; name no",
@@ -398,6 +408,10 @@
                     "`!unset` (a default, or a value you write): leave the argument out of the call; for a flag (TRUE / FALSE) it is FALSE, the step off."), "",
               .ai_templates_list(kinds[[task]], study_dir = study_dir), "")
           }))), collapse = "\n")
+  # (its examples follow the study's titles rule: no `titles:` when its
+  # header prints them)
+  if (length(.ai_prompt_titles_in_header(study_dir))) txt <- .ai_drop_page_titles(txt)
+  txt
 }
 
 # The words a title and a template are matched by: lower case, the usual
@@ -523,7 +537,8 @@
     # (a map written as a list of {name, text} is read as the mapping; one
     # that cannot be read says so here, not at the expanded item)
     if (.tpl_is_name_text(x)) {
-      chk <- tryCatch(.tpl_name_text_map(v, nm, x$name, "tfl_ai_check()"), error = function(e) e)
+      chk <- tryCatch(.tpl_name_text_map(v, nm, x$name, "tfl_ai_check()", .tpl_map_field(x)),
+                      error = function(e) e)
       if (inherits(chk, "error")) {
         add(paste("template args", x$name), sub("^[^:]*: ", "", conditionMessage(chk)))
         next

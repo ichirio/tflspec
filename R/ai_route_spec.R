@@ -87,6 +87,42 @@
           paste0("{", tokens, "}", collapse = ", "))
 }
 
+# A kit text's YAML examples without their titles: each line `titles:` (a
+# key alone on its line, as a report's `page:` writes it) and the lines
+# indented under it go, and a `page:` left with nothing under it goes too.
+# For a study whose header prints the titles (.ai_titles_text()).
+.ai_drop_page_titles <- function(txt) {
+  x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+  ind <- function(l) nchar(l) - nchar(sub("^ +", "", l))
+  keep <- rep(TRUE, length(x))
+  i <- 1L
+  while (i <= length(x)) {
+    if (grepl("^ *titles:\\s*$", x[i])) {
+      d <- ind(x[i])
+      j <- i + 1L
+      while (j <= length(x) && nzchar(trimws(x[j])) && ind(x[j]) > d) j <- j + 1L
+      keep[i:(j - 1L)] <- FALSE
+      i <- j
+    } else {
+      i <- i + 1L
+    }
+  }
+  x <- x[keep]
+  # (a `page:` with nothing under it now)
+  pg <- which(grepl("^ *page:\\s*$", x))
+  gone <- pg[vapply(pg, function(k) k == length(x) || !nzchar(trimws(x[k + 1L])) ||
+                      ind(x[k + 1L]) <= ind(x[k]), NA)]
+  if (length(gone)) x <- x[-gone]
+  paste(x, collapse = "\n")
+}
+
+# The output tokens a study's header prints (its titles rule): none without
+# a study, or when its settings cannot be read
+.ai_prompt_titles_in_header <- function(study_dir) {
+  if (is.null(study_dir) || !dir.exists(study_dir)) return(character())
+  tryCatch(.ai_spec_settings(study_dir)$titles_in_header, error = function(e) character())
+}
+
 # Where the shell's footnotes go, as the study standard says: the page's
 # footer band (`page: footer`, the package's default) or the table's own
 # footnotes (`page: footnotes`)
@@ -479,7 +515,9 @@ tfl_ai_confirm <- function(study_dir, where = c("both", "drafts", "adopted")) {
   txt <- paste(readLines(system.file("ai", "agent", "instructions-spec.md", package = "tflspec"),
                          warn = FALSE, encoding = "UTF-8"), collapse = "
 ")
-  txt <- .ai_fill(txt, list(shell_footnotes = .ai_footnotes_text(.ai_spec_settings(study_dir)$shell_footnotes)))
+  s <- .ai_spec_settings(study_dir)
+  txt <- .ai_fill(txt, list(shell_footnotes = .ai_footnotes_text(s$shell_footnotes),
+                            titles_rule = .ai_titles_text(s$titles_in_header)))
   for (f in list.files(file.path(study_dir, "ai"), "^instructions-.*[.]md$", full.names = TRUE)) {
     old <- readLines(f, warn = FALSE, encoding = "UTF-8")
     if (any(grepl("^## The skeleton (what a draft holds)", old, fixed = TRUE))) next
