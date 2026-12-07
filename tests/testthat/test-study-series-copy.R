@@ -27,7 +27,9 @@ ssc_basic <- c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec
 ssc_source_templates <- function() {
   d <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
   # (the series' styles left out: the look a template extends, no template)
-  st <- c("standard", "standard_table", "standard_listing", "standard_figure", "small_table", "small_listing")
+  st <- c("standard", "standard_table", "standard_listing", "standard_figure", "small_table", "small_listing",
+          # (the parents of several `extends:`, canon 12-07 prototype)
+          "standard_letter", "standard_table_style")
   setdiff(sort(sub("[.]yml$", "", list.files(d, "[.]yml$"))), st)
 }
 test_that(".series_templates() lists the study's copied templates with label and kind", {
