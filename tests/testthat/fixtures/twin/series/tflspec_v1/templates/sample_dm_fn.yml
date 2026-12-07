@@ -33,13 +33,13 @@ params:
     type: rows<analysis_id, variable, type, statistics, format, label, order>
     input: table
     columns:
-      analysis_id: {label: {en: "Analysis ID"}, type: string, input: text, description: "The variable's analysis id; empty for its name."}
-      variable: {label: {en: "Variable"}, type: column, input: pick, description: The analysis variable.}
-      type: {label: {en: "Type"}, type: "enum[continuous|categorical]", input: pick, description: continuous or categorical.}
-      statistics: {label: {en: "Statistics"}, type: string, input: text, description: "The statistics, | between them; empty for the type's."}
-      format: {label: {en: "Format"}, type: string, input: text, description: "Not read yet (the formats param formats)."}
-      label: {label: {en: "Label"}, type: string, input: text, description: "Not read yet (the labels param labels)."}
-      order: {label: {en: "Order"}, type: string, input: text, description: The row's place in the table; empty for as written.}
+      analysis_id: {label: {en: "Analysis ID", ja: "解析 ID"}, type: string, input: text, description: "The variable's analysis id; empty for its name."}
+      variable: {label: {en: "Variable", ja: "変数"}, type: column, input: pick, description: The analysis variable.}
+      type: {label: {en: "Type", ja: "種類"}, type: "enum[continuous|categorical]", input: pick, description: continuous or categorical.}
+      statistics: {label: {en: "Statistics", ja: "統計量"}, type: string, input: text, description: "The statistics, | between them; empty for the type's."}
+      format: {label: {en: "Format", ja: "書式"}, type: string, input: text, description: "Not read yet (the formats param formats)."}
+      label: {label: {en: "Label", ja: "ラベル"}, type: string, input: text, description: "Not read yet (the labels param labels)."}
+      order: {label: {en: "Order", ja: "並び順"}, type: string, input: text, description: The row's place in the table; empty for as written.}
     default:
       - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
       - {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
@@ -56,6 +56,13 @@ params:
     step: analysis
     tier: usual
     description: A Total column from the overall rows.
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: usual
+    description: The heading of the Total column.
   missing_row:
     type: logical
     input: pick
@@ -229,7 +236,8 @@ analysis:
     by: ["{by}"]
     defs: "{dm_rows}"
     denominator: "{denominator_row}"
-    overall: "{total}"
+    # (`overall` is a key tflspec reads itself: given to the function under args:, #1103)
+    args: !r overall = {total}
     missing: "{missing_row}"
     missing_text: "{missing_label}"
     formats: "{formats}"
@@ -239,14 +247,19 @@ content:
   - normalize_ard: {}
   - sample_dm_table:
       by: "{by}"
+      # (value_labels is in labels: the resolve joins them into one map, as
+      # tflspec_summary's plan_labels)
       labels: "{labels}"
-      value_labels: "{value_labels}"
       nest: "{nest}"
       cells: "{cells}"
       count_cell: "{count_cell}"
       col_header: "{col_header}"
       col_header_values: "{col_header_values}"
       max_rows: "{max_rows}"
+  # (the Total column: the overall rows, as tflspec_summary)
+  - plan_total: {label: "{total_label}", position: last}
+    id: total
+    when: "{total}"
 page:
   titles: ~
   footnotes: ~
