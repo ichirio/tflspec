@@ -38,7 +38,7 @@ params:
     step: data
     tier: usual
     label: {en: "Records kept", ja: "残す記録の条件"}
-    description: "A condition on the records rec_sub keeps, as R (AESER == \"Y\"); none - every record of the analysis set's subjects (canon 12-07)."
+    description: "A condition on the records rec_sub keeps, as R (AESER == \"Y\"); none - every record of the analysis set's subjects."
     help: {ja: "rec_sub に残す記録の条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
   subject_where:
     type: r
@@ -47,7 +47,7 @@ params:
     step: data
     tier: other
     label: {en: "Subjects kept", ja: "残す被験者の条件"}
-    description: "A condition on the subjects adsl_sub keeps besides the analysis set, as R (AGE >= 65); none - every subject of the set (canon 12-07)."
+    description: "A condition on the subjects adsl_sub keeps besides the analysis set, as R (AGE >= 65); none - every subject of the set."
     help: {ja: "解析対象集団に加えて、adsl_sub に残す被験者の条件（R の式。例 AGE >= 65）。指定しない時は、集団の全員。"}
   from:
     type: string
@@ -56,7 +56,7 @@ params:
     default: ADAE
     step: data
     tier: usual
-    description: The dataset of the records (the data row rec_sub's from). Default ADAE (canon 11-09, PM 12-07).
+    description: The dataset of the records (the data row rec_sub's from). Default ADAE.
   by:
     type: list<column>
     input: pick
@@ -73,7 +73,7 @@ params:
     default: [AEBODSYS, AEDECOD]
     step: analysis
     tier: usual
-    description: The levels of the rows, outer first. Default SOC then PT, AEBODSYS and AEDECOD (canon 11-09, PM 12-07).
+    description: The levels of the rows, outer first. Default SOC then PT (AEBODSYS, AEDECOD).
   any_row:
     type: logical
     input: pick
