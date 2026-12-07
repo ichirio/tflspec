@@ -16,6 +16,7 @@ srf_study <- function(codelists, labels = NULL, env = parent.frame()) {
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SRF-1"))
   copy_series_templates(d, series = "tflspec_v1")
+  drop_series_codelists(d)
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -67,7 +68,7 @@ test_that("an unknown {list:} name is an error row with the report, the variable
   expect_identical(r$level, "error")
   expect_match(r$message, "the code list of SEX refers to the study's list GENDER, which the study has not got",
                fixed = TRUE)
-  expect_match(r$message, "has SEX, AGEGR1)", fixed = TRUE)
+  expect_match(r$message, "have SEX, AGEGR1)", fixed = TRUE)
   expect_identical(tfl_check_reports(p)$level, "ERROR")
   # (its other checks would stop on the same: not run, so no second row of it)
   expect_false(any(grepl("GENDER", p$message[p$part != "codelists"], fixed = TRUE)))
@@ -110,6 +111,7 @@ test_that("a template's default reference is pruned and not reported; the report
   f <- file.path(d, "spec", "outputs", "T-DM.yml")
   writeLines(tmpl, f)
   suppressMessages(copy_series_templates(d, "tflspec_test/demog"))
+  drop_series_codelists(d)
   o <- tfl_read_outputs(d)[["T-DM"]]
   expect_identical(nrow(tfl_study_refs(o)), 0L)
   p <- tfl_check_spec(d, output_id = "T-DM", adam = FALSE)

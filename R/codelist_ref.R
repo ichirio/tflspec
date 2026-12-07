@@ -83,7 +83,8 @@
     return(paste0("the study's list ", name, ", which is empty (spec/defaults.yml `codelists:` ", name,
                   " has no codes)"))
   }
-  paste0("the study's list ", name, ", which the study has not got (spec/defaults.yml `codelists:` has ",
+  paste0("the study's list ", name, ", which the study has not got (spec/defaults.yml `codelists:` and ",
+         "its series' have ",
          if (length(have)) paste(have, collapse = ", ") else "none", ")")
 }
 .cl_ref_no_codes <- function(name, miss, codes) {

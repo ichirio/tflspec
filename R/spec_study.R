@@ -192,7 +192,9 @@ tfl_read_study_spec <- function(dir) {
     # the study's options (spec/options.yml: the rounding every report uses
     # and the company's tokens; R/spec_options.R)
     options = .options_yml_read(spec),
-    codelists = .study_codelists_read(dflt$codelists),
+    # (its own lists, then the names only its series copies have: their
+    # series.yml `codelists:`, R/series_codelists.R)
+    codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
     adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
