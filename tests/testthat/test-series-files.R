@@ -104,9 +104,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   # the 2 that extend a layout below)
   expect_length(ts, 11L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # do km_1 and its samples, their figure drawn from the data's steps)
+  # do km_1 and its samples, their figure drawn from the data's steps;
+  # tflspec_listing_summary's column headings have no N: no BIGN)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
-  # (tflspec_listing_summary's column headings have no N: no BIGN)
   no_bign <- "tflspec_listing_summary.yml"
   for (nm in names(ts)) {
     t <- ts[[nm]]
