@@ -87,7 +87,7 @@
     tfl_param("labels", .tpl_demog_labels, tier = "usual", unset = "step_off",
               doc = paste("each variable's heading; given by name, merged (RACE: ~ drops one);",
                           "a variable it does not name has none; unset: no headings")),
-    tfl_param("categorical_levels", NULL, type = "list", multiple = FALSE, fields = c("variable", "values"),
+    tfl_param("categorical_levels", NULL, type = "list", multiple = FALSE, fields = c("name", "values"),
               doc = paste("per categorical variable, its values in display order, each shown even when 0",
                           "(RACE: [ASIAN, WHITE]); NULL: the code list's order, else the data's")),
     tfl_param("cells", .tpl_demog_cells, tier = "usual", study = "plan_cells.continuous",
