@@ -2,33 +2,31 @@
 % Please edit documentation in R/spec_study.R
 \name{tfl_styles}
 \alias{tfl_styles}
-\title{The page configurations of a study}
+\title{The style definitions of a study's series}
 \usage{
-tfl_styles(study)
+tfl_styles(study, series = NULL)
 }
 \arguments{
 \item{study}{The study: a \code{tfl_study_spec} (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}) or
 the path of the study's folder.}
+
+\item{series}{The series; \code{NULL} (default): the study's one copied
+series (a study with none, or several, stops).}
 }
 \value{
-A data frame, one row a set: \code{name}; \code{source} (\code{"built-in"} or
-\code{"study"}); \code{default} (\code{TRUE} for the one a report without \verb{style:}
-gets); \code{page_keys} and \code{content_verbs} (what the set holds, comma
-joined; empty for none).
+A data frame, one row a style: \code{name}; \code{series}; \code{extends} (the
+definition it extends, \code{NA} for none); \code{page_keys} (the keys of its
+folded page, comma joined, empty for none).
 }
 \description{
-A study's page configurations: the style sets a report picks with
-\verb{style:} -- the built-in ones tflspec ships (\code{tfl_standard}, \code{tfl_small}
-and \code{stf_t02}) and the study's own (\code{defaults.yml}'s \verb{styles:}).  A set
-is the report's whole page for the page step -- the settings (\code{rtf_page},
-\code{rtf_style}, \code{rtf_document}, \code{rtf_tables}, \code{rtf_figures}, \code{rtf_titles},
-\code{rtf_footnotes}, \code{rtf_header}, \code{rtf_footer}) and the fixed lines of
-the header, footer, titles and footnotes in the blocks \code{first} and
-\code{last} -- and, as an option, the table look that goes with it (the
-\code{content} half: \code{plan_style}, \code{plan_paginate_rows} ...), laid over
-\code{defaults.yml}'s \verb{content:}.  A study's set may not take the name of a
-built-in one.  The study's default is the set \code{settings.style} of
-\code{study.yml} names (\code{tfl_standard} when it names none).
+The styles a report may name in \verb{template:} (\verb{<series>/<name>}): the
+style definitions of the study's copied series
+(\verb{spec/series/<series>/templates/<name>.yml}, else the installed
+series'), such as \code{tflspec_v1}'s \code{standard}, \code{standard_table},
+\code{standard_listing}, \code{standard_figure}, \code{small_table} and
+\code{small_listing}.  A style is a definition of a style's keys only
+(\code{name}, \code{label}, \code{extends}, \code{page}, \code{content}, \code{figure_style}).  A
+study's extra style is a definition file added to its copy.
 }
 \examples{
 s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))

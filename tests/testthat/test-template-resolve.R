@@ -21,50 +21,50 @@ tr_reports <- function() {
   list(
     demog = tr_report(c(
       "id: T-14-1-1", "kind: table", "label: Demographic characteristics",
-      "template:", "  name: tflspec_test/demog", "  analysis:", "    by: TRT01A",
-      "    continuous: [AGE]", "    categorical: [AGEGR1, SEX, RACE, ETHNIC]")),
+      "template:", "  name: tflspec_test/demog", "  by: TRT01A",
+      "  continuous: [AGE]", "  categorical: [AGEGR1, SEX, RACE, ETHNIC]")),
     ae = tr_report(c(
       "id: T-14-3-1", "kind: table", "label: TEAEs by SOC / PT",
-      "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A")),
+      "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A")),
     lab = tr_report(c(
       "id: T-14-4-1", "kind: table", "label: Shift in chemistry toxicity grade",
       "data:", "  - id: adlb_sub",
       "    where: !r APHASE == \"P2\" & PARCAT1 == \"CHEMISTRY\"",
-      "template:", "  name: tflspec_test/lab_tox_shift", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {tox_dir: Low, param: Albumin (g/L)}",
-      "      - {tox_dir: High, param: Creatinine (umol/L)}",
-      "      - {tox_dir: High, param: Sodium (mmol/L), analysis_id: NA_HIGH2}")),
+      "template:", "  name: tflspec_test/lab_tox_shift", "  by: TRT01A",
+      "  conditions:", "    - {tox_dir: Low, param: Albumin (g/L)}",
+      "    - {tox_dir: High, param: Creatinine (umol/L)}",
+      "    - {tox_dir: High, param: Sodium (mmol/L), analysis_id: NA_HIGH2}")),
     orr = tr_report(c(
       "id: T-14-2-4", "kind: table", "label: Overall response rate by subgroup",
       "data:", "  - id: adsl_sub", "    from: ADSLX", "    population: none",
       "    where: !r TRT01AN == 1", "  - id: adrs_sub",
       "    where: !r PARAMCD == \"BORC\"",
-      "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [BRCA, AGEGR1]",
-      "  analysis:", "    by: TR01AG1",
-      "    conditions:",
-      "      - {subgroup: BRCA, subgroup_lvl: POSITIVE, where: !r BRCA == \"POSITIVE\"}",
-      "      - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}",
-      "    conf_level: 0.9")),
+      "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [BRCA, AGEGR1]",
+      "  by: TR01AG1",
+      "  conditions:",
+      "    - {subgroup: BRCA, subgroup_lvl: POSITIVE, where: !r BRCA == \"POSITIVE\"}",
+      "    - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}",
+      "  conf_level: 0.9")),
     listing = tr_report(c(
       "id: L-16-2-8", "kind: listing", "label: Listing of severe TEAEs",
       "data:", "  - id: adsl_sub", "    from: ADSLX", "    population: SAFX",
       "  - id: lst_sub", "    from: ADAE", "    where: !r AESEV == \"SEVERE\"",
       "    arrange: [TRT01AN, USUBJID, ASTDT]",
-      "template:", "  name: tflspec_test/listing", "  data:", "    from: ADAE",
-      "  content:", "    columns: [USUBJID, AEDECOD, AESEV]")),
+      "template:", "  name: tflspec_test/listing", "  from: ADAE",
+      "  columns: [USUBJID, AEDECOD, AESEV]")),
     km = tr_report(c(
       "id: F-14-2-3", "kind: figure", "label: KM curves",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple", "  analysis:", "    by: TRT01A",
-      "    time_unit: days")),
+      "template:", "  name: tflspec_v1/km_simple", "  by: TRT01A",
+      "  time_unit: days")),
     forest = tr_report(c(
       "id: F-14-2-4", "kind: figure", "label: Hazard ratio by subgroup",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
-      "template:", "  name: tflspec_v1/forest_hr", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
-      "    ref: Control", "    comparison: Drug X"))
+      "template:", "  name: tflspec_v1/forest_hr", "  by: TRT01A",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
+      "  ref: Control", "  comparison: Drug X"))
   )
 }
 
@@ -98,7 +98,7 @@ test_that("demog: an analysis a variable, its id the variable's name", {
 
 test_that("demog: analysis_ids name a variable's analysis", {
   rep <- tr_reports()$demog
-  rep$template$analysis$analysis_ids <- list(AGE = "AGE_STATS")
+  rep$template$analysis_ids <- list(AGE = "AGE_STATS")
   out <- tfl_template_resolve(rep, study = tr_study())
   expect_identical(tr_ids(out)[2:3], c("AGE_STATS", "AGEGR1"))
 })
@@ -137,7 +137,8 @@ test_that("lab: a condition row a test and a direction, its id by PARAMCD and to
   expect_identical(sh$conditions$analysis_id, c(NA, NA, "NA_HIGH2"))
   expect_identical(sh$analysis_per, "PARAMCD|tox_dir")
   expect_identical(sh$levels$PARAM, "{param}")
-  expect_length(sh$ards, 4L)})
+  expect_length(sh$ards, 4L)
+})
 
 test_that("a conditions row may name its own analysis_id", {
   rows <- list(list(tox_dir = "High", analysis_id = "ALT_HIGH"), list(tox_dir = "Low"))
@@ -166,10 +167,10 @@ test_that("analyses: per variable, per level, per columns, none", {
 
 test_that("a required argument with no value stops, naming it", {
   rep <- tr_reports()$demog
-  rep$template$analysis$by <- NULL
+  rep$template$by <- NULL
   expect_error(tfl_template_resolve(rep, study = tr_study()), "needs by")
   rep <- tr_reports()$demog
-  rep$template$analysis$colour <- "red"
+  rep$template$colour <- "red"
   expect_error(tfl_template_resolve(rep, study = tr_study()), "no argument colour")
 })
 
@@ -204,7 +205,7 @@ test_that("lab: record_where is adlb_sub's where; a report row merges key by key
   expect_identical(attr(out, "origins")[["record_where"]], "template")
   # record_where TRUE and a then on the template's row: key by key
   rep2 <- rep
-  rep2$template$data <- list(record_where = tfl_r("TRUE"))
+  rep2$template$record_where <- tfl_r("TRUE")
   rep2$data <- list(list(id = "adlb_sub",
                          then = tfl_r("dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = USUBJID)")))
   lb2 <- row_of(tfl_template_resolve(rep2, study = tr_study()), "adlb_sub")
@@ -225,15 +226,12 @@ test_that("lab: record_where is adlb_sub's where; a report row merges key by key
   expect_identical(row_of(tfl_template_resolve(rep3, study = tr_study()), "adsl_sub"), row_of(out, "adsl_sub"))
 })
 
-test_that("a flat args: under template: is read as the step sections are", {
+test_that("a flat argument under template: is read; an argument the template lacks stops", {
   rep <- tr_reports()$demog
-  a <- rep$template$analysis
-  rep$template$analysis <- NULL
-  rep$template$args <- a
   out <- tfl_template_resolve(rep, study = tr_study())
   expect_identical(tr_ids(out), c("BIGN", "AGE", "AGEGR1", "SEX", "RACE", "ETHNIC"))
   expect_identical(attr(out, "origins")[["by"]], "report")
-  rep$template$args$nonesuch <- 1
+  rep$template$nonesuch <- 1
   expect_error(tfl_template_resolve(rep, study = tr_study()), "has no argument nonesuch")
 })
 
@@ -244,13 +242,27 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   a <- tfl_template_resolve(dm, study = tr_study())
   # (demog's value_labels default, the study lists by name, given to the
   # summary, whose value_labels has no default)
-  sm$template$content <- list(value_labels = attr(a, "args")$value_labels)
+  sm$template$value_labels <- attr(a, "args")$value_labels
   b <- tfl_template_resolve(sm, study = tr_study())
-  for (k in c("id", "kind", "label", "extends", "style", "data", "ard", "content", "page")) {
-    expect_identical(b[[k]], a[[k]], info = k)
+  # (card ids are chain metadata; demog's code SPEC has none)
+  no_id <- function(items) lapply(items, function(i) { i$id <- NULL; i })
+  for (k in c("id", "kind", "label", "extends", "data", "ard", "content", "page")) {
+    if (k == "content") {
+      expect_identical(no_id(b[[k]]), no_id(a[[k]]), info = k)
+    } else {
+      expect_identical(b[[k]], a[[k]], info = k)
+    }
   }
+  # (the style each extends: its chain's, read in its own series)
+  expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "standard_table")
+  expect_identical(attr(tflspec:::.tpl_def(sm$template$name), "style"), "standard_table")
   expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
-  expect_identical(attr(b, "args")[names(attr(a, "args"))], attr(a, "args"))
+  # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
+  # header's N on that row, the percentages' empty for the same row)
+  same <- setdiff(names(attr(a, "args")), "denominator")
+  expect_identical(attr(b, "args")[same], attr(a, "args")[same])
+  expect_identical(attr(b, "args")$col_header_n_data, attr(a, "args")$denominator)
+  expect_null(attr(b, "args")$denominator)
   # the analysis set: a param, its default the series' population_safety
   expect_identical(attr(b, "args")$population, "SAF")
   expect_identical(attr(b, "origins")[["population"]], "series")
@@ -259,12 +271,12 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
     d[[match("adsl_sub", vapply(d, function(r) r$id, ""))]]$population
   }
   expect_identical(row_pop(b), "SAF")
-  sm$template$data <- list(population = "FAS")
+  sm$template$population <- "FAS"
   b2 <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(row_pop(b2), "FAS")
   expect_identical(attr(b2, "origins")[["population"]], "report")
   # demog has no such argument
-  dm$template$data <- list(population = "FAS")
+  dm$template$population <- "FAS"
   expect_error(tfl_template_resolve(dm, study = tr_study()), "has no argument population")
   # the template's own label when the report gives none
   sm$label <- NULL
@@ -276,24 +288,33 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$name <- "tflspec_v1/tflspec_summary"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
-  # none given: no step (the content as it was before the params)
+  # none given: no step but the header, written out in col_header's default (the
+  # series' look, standard_table's stub, blanks, columns and style, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
-  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_paginate_rows"))
-  for (p in c("nest", "value_labels", "col_header")) {
+  expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
+                            "plan_style", "plan_col_header", "plan_paginate_rows"))
+  for (p in c("nest", "value_labels")) {
     expect_null(attr(b, "args")[[p]], info = p)
   }
   # nest: {nested variable: {parent variable: level}}, as the step's map
-  sm$template$content <- list(nest = list(ETHNIC = list(RACE = "ASIAN")))
+  sm$template$nest <- list(ETHNIC = list(RACE = "ASIAN"))
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
-  expect_identical(fns(n), c("table_plan", "plan_nest", "plan_cells", "plan_paginate_rows"))
+  # (the series' look first, as standard_table writes it -- its header card
+  # in its place, the template's header of the same id over it; the template's
+  # optional step after them)
+  expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
+                            "plan_style", "plan_col_header", "plan_nest", "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
-  sm$template$content <- list(col_header = ln)
+  # (the col_header alone: nest taken away)
+  sm$template$nest <- NULL
+  sm$template$col_header <- ln
   h <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(h, "plan_col_header"), list(header = ln))
-  expect_identical(fns(h), c("table_plan", "plan_cells", "plan_col_header", "plan_paginate_rows"))
+  expect_identical(fns(h), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
+                            "plan_style", "plan_col_header", "plan_paginate_rows"))
 })
 
 test_that("tflspec_summary: labels and value_labels are one plan_labels, every heading under variable", {
@@ -302,31 +323,32 @@ test_that("tflspec_summary: labels and value_labels are one plan_labels, every h
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   lab <- function(o) o$content[[match("plan_labels", fns(o))]]$args
   # value_labels alone
-  sm$template$content <- list(value_labels = list(SEX = list(F = "Female", M = "Male")))
+  sm$template$value_labels <- list(SEX = list(F = "Female", M = "Male"))
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(sum(fns(b) == "plan_labels"), 1L)
   expect_identical(lab(b), list(SEX = list(F = "Female", M = "Male")))
   # both, a variable in each: the headings under `variable` (as the sheets
   # write them, tflspec#856), first; the values by variable
-  sm$template$content <- list(
-    labels = list(SEX = "Sex, n (%)", RACE = "Race"),
-    value_labels = list(SEX = list(F = "Female", M = "Male"), AGEGR1 = list(`<65` = "Under 65")))
+  sm$template$labels <- list(SEX = "Sex, n (%)", RACE = "Race")
+  sm$template$value_labels <- list(SEX = list(F = "Female", M = "Male"), AGEGR1 = list(`<65` = "Under 65"))
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(sum(fns(b) == "plan_labels"), 1L)
   expect_identical(lab(b), list(variable = list(SEX = "Sex, n (%)", RACE = "Race"),
                                 SEX = list(F = "Female", M = "Male"),
                                 AGEGR1 = list(`<65` = "Under 65")))
   # the heading a value_labels entry gives under the variable's own name wins
-  sm$template$content$value_labels$SEX <- list(SEX = "Sex", F = "Female")
+  sm$template$value_labels$SEX <- list(SEX = "Sex", F = "Female")
   b <- lab(tfl_template_resolve(sm, study = tr_study()))
   expect_identical(b$variable$SEX, "Sex")
   expect_identical(b$SEX, list(F = "Female"))
   # labels alone
-  sm$template$content <- list(labels = list(SEX = "Sex, n (%)"))
+  sm$template$value_labels <- NULL
+  sm$template$labels <- list(SEX = "Sex, n (%)")
   expect_identical(lab(tfl_template_resolve(sm, study = tr_study())),
                    list(variable = list(SEX = "Sex, n (%)")))
   # a value_labels entry is a map of codes
-  sm$template$content <- list(value_labels = list(SEX = "Female"))
+  sm$template$labels <- NULL
+  sm$template$value_labels <- list(SEX = "Female")
   expect_error(tfl_template_resolve(sm, study = tr_study()), "value_labels: SEX is a map")
 })
 
@@ -335,7 +357,7 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   # a test-only figure template whose data is a map: `population` from an
   # argument with no default, `note` written `!unset`
   writeLines(c(
-    "template: fig_map", "label: A figure of its steps", "kind: figure",
+    "name: fig_map", "label: A figure of its steps",
     "params:",
     "  population:", "    type: string", "    input: pick", "    choices: populations",
     "    step: data", "    tier: usual", "    description: The analysis set.",
@@ -355,14 +377,22 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
   expect_identical(o$data$steps[[2L]]$value, "OS")
   expect_true(is.na(.report_set(o)))
   # the argument given `!unset`: no set either
-  rep$template$data <- list(population = tfl_unset())
+  rep$template$population <- tfl_unset()
   o <- tfl_template_resolve(rep, study = tr_study())
   expect_false("population" %in% names(o$data))
   expect_false("note" %in% names(o$data))
   # a value: the key, and `note` still none
-  rep$template$data <- list(population = "SAF")
+  rep$template$population <- "SAF"
   o <- tfl_template_resolve(rep, study = tr_study())
   expect_identical(o$data$population, "SAF")
   expect_false("note" %in% names(o$data))
   expect_identical(.report_set(o), "SAF")
+})
+
+test_that("a report with no kind takes its template's kind: the chain's, not a param's default", {
+  r <- tfl_template_resolve(list(id = "X", template = list(
+    name = "tflspec_v1/tflspec_listing", from = "ADAE",
+    columns = list(list(vars = "USUBJID"), list(vars = "AEDECOD")))))
+  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")), "listing")
+  expect_identical(r$kind, "listing")
 })

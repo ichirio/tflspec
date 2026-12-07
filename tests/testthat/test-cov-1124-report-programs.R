@@ -180,8 +180,7 @@ test_that("a table of records: its records as `data`, then its ARD", {
 
 test_that("a table template's records are the resolved template's", {
   x <- rpc_inputs("sample")
-  o <- tfl_output("L-T", "listing", template = list(name = "listing", args = list(
-    data = "ADAE", columns = list(list(vars = "USUBJID", label = "Subject")))))
+  o <- tfl_output("L-T", "listing", template = list(name = "listing", columns = list(list(vars = "USUBJID", label = "Subject")), data = "ADAE"))
   code <- .rp_table_objects_code(o, x$study)
   expect_true(length(code) > 0L)
   expect_true(any(grepl("adae", unlist(code), fixed = TRUE)))
@@ -384,16 +383,19 @@ test_that("`shared` that is not a list stops", {
                "`shared` is a list of the study's values")
 })
 
-test_that("an ARD program's banner names the study ARD's default file when the study table has none", {
-  sp <- tfl_ard_spec(list(
+test_that("an ARD program's banner names the report's own ARD file; the study key `output` stops", {
+  x <- list(
     datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
     populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
-    analyses = data.frame(output_id = "T1", analysis_id = "AGE", method = "continuous",
-                          population_id = "SAF", by = "TRT01A", variables = "AGE")))
-  sp$study <- data.frame(key = "output", value = NA_character_)
-  code <- tfl_ard_program(sp, "T1", date = as.Date("2026-01-01"))
-  expect_true(any(grepl("T1 -> its rows of output/ard/ard.rds", code, fixed = TRUE)))
-  sp$study <- data.frame(key = "output", value = "out/study_ard.rds")
-  code <- tfl_ard_program(sp, "T1", date = as.Date("2026-01-01"))
-  expect_true(any(grepl("T1 -> its rows of out/study_ard.rds", code, fixed = TRUE)))
+    analyses = data.frame(output_id = "T 1", analysis_id = "AGE", method = "continuous",
+                          population_id = "SAF", by = "TRT01A", variables = "AGE"))
+  sp <- tfl_ard_spec(x)
+  code <- tfl_ard_program(sp, "T 1", date = as.Date("2026-01-01"))
+  expect_true(any(grepl("T 1 -> output/ard/report/T_1.rds", code, fixed = TRUE)))
+  # (blank: not written)
+  x$study <- data.frame(key = "output", value = NA_character_)
+  expect_s3_class(tfl_ard_spec(x), "tfl_ard_spec")
+  x$study <- data.frame(key = "output", value = "out/study_ard.rds")
+  expect_error(tfl_ard_spec(x), "the study key `output` is retired: the place of the ARD is fixed",
+               fixed = TRUE)
 })

@@ -17,6 +17,7 @@ test_that("a table with no widths gets the usual layout's in its report file, wh
   }
   d <- file.path(root, "study")
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d)
   # read: the tables' widths written already (their data can be read)
@@ -82,7 +83,7 @@ test_that("the default rule: the user's three tiers, the row headings keeping th
 })
 
 test_that("a table that says its widths is left as it is", {
-  o <- tfl_output("T-1", "table", content = list(
+  o <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_columns", list(widths = list(row_label = 5, .values = 2)))))
   expect_true(.ai_has_widths(o))
@@ -95,14 +96,14 @@ test_that("a listing's columns get widths from their variables and headers", {
   col <- function(v, label, width = NULL) {
     tfl_call("listing_col", c(list(vars = as.list(v), label = label), if (!is.null(width)) list(width = width)))
   }
-  o <- tfl_output("L-1", "listing", content = list(tfl_item("plan_listing", list(cols = list(
+  o <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(cols = list(
     col("USUBJID", "Subject"), col("ASTDT", "Start date"), col("ASTDY", "Study day of onset"),
     col(c("AEBODSYS", "AEDECOD"), "SOC / PT"), col("ASTDY", "Day", width = 6))))))
   o$data <- list(source = "dataset", dataset = "ADAE")
   w <- vapply(.ai_listing_widths(o, vars)$content[[1L]]$args$cols, function(cl) cl$args$width, 1)
   expect_identical(unname(w), c(12, 10, 18, 20, 6))
   # a table is not touched
-  t1 <- tfl_output("T-1", "table", content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+  t1 <- spec_output("table", "T-1", content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   expect_identical(.ai_listing_widths(t1, vars), t1)
 })
 
@@ -120,6 +121,7 @@ aw639_study <- function(root) {
     haven::write_xpt(df, file.path(ad, paste0(x, ".xpt")))
   }
   d <- file.path(root, "study")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                  adam = normalizePath(ad, winslash = "/"), quiet = TRUE, size = 3L)
   d
@@ -137,11 +139,10 @@ aw639_draft <- function(d, codelists = FALSE, title = "Table 14.3.5", widths = N
     "    kind: table",
     "    label: Shift table",
     "    common: {population: SAF}",
-    "    extends: [defaults]",
-    if (codelists) cl,
+if (codelists) cl,
     "    template:",
     "      name: shift",
-    "      args: {data: ADLB, where: \"ONTRTFL == 'Y'\", percent_of: total}",
+    "      data: ADLB", "      where: \"ONTRTFL == 'Y'\"", "      percent_of: total",
     if (!is.null(widths)) c("    content:", paste0("      - plan_columns: {widths: ", widths, "}")),
     sprintf("    page: {titles: {\"1\": {center: %s}}}", title),
     "assumptions: []", "```"), collapse = "\n"), "table")
@@ -269,4 +270,47 @@ test_that("a draft with its own widths is left alone (#639)", {
   r2 <- aw639_run(d)
   expect_identical(r2$rp$status, "ok")
   expect_identical(r2$widths, own)
+})
+
+test_that("a style's widths are the fallback: a template's own widths go over them", {
+  pc <- function(from, tpl = NULL) {
+    o <- list(content = list(tfl_item("plan_columns",
+      list(widths = list(row_label = 40, .values = 18)), from = from)))
+    if (!is.null(tpl)) attr(o, "template") <- tpl
+    o
+  }
+  auto <- list(name = "stf_t02_demog", args = list())
+  expect_identical(tflspec:::.tpl_get("stf_t02_demog", "test")$params$widths$default, "auto")
+  # (a template that says its widths, "auto": the style's do not count)
+  expect_false(tflspec:::.ai_has_widths(pc("defaults", auto)))
+  expect_false(tflspec:::.ai_has_widths(pc("style:small_table", auto)))
+  # (no template, one with no widths param (pk_conc), or widths NULL: the
+  # style's are the report's)
+  expect_true(tflspec:::.ai_has_widths(pc("defaults", list(name = "pk_conc", args = list()))))
+  expect_true(tflspec:::.ai_has_widths(pc("defaults")))
+  expect_true(tflspec:::.ai_has_widths(pc("defaults", list(name = "stf_t02_demog", args = list(widths = NULL)))))
+  # (the template's or the report's own item always counts)
+  expect_true(tflspec:::.ai_has_widths(pc("template:stf_t02_demog", auto)))
+  expect_true(tflspec:::.ai_has_widths(pc("own", auto)))
+})
+
+test_that("widths auto replaces the style's fixed widths in place, its other arguments kept", {
+  o <- list(kind = "table", codelists = list(), content = list(
+    tfl_item("table_plan", list(cols = "TRT01A")),
+    tfl_item("plan_columns", list(decimal = ".values", widths = list(row_label = 40, .values = 18)),
+             from = "defaults"),
+    tfl_item("plan_paginate_rows", list(n = 20))))
+  attr(o, "template") <- list(name = "stf_t02_demog", args = list(by = "TRT01A", total = FALSE))
+  ard <- data.frame(group1 = "TRT01A", group1_level = I(list("A", "B")), stringsAsFactors = FALSE)
+  out <- tflspec:::.tpl_auto_widths(o, ard)
+  fns <- vapply(out, `[[`, "", "fn")
+  expect_identical(sum(fns == "plan_columns"), 1L)
+  pc <- out[[which(fns == "plan_columns")]]
+  expect_equal(pc$args$widths, c(35, 65 / 2, 65 / 2))
+  expect_identical(pc$args$decimal, ".values")
+  expect_identical(pc$from, "template:stf_t02_demog")
+  # (no template's say: the style's widths stay)
+  attr(o, "template")$args$widths <- NULL
+  attr(o, "template")$args <- c(attr(o, "template")$args, list(widths = NULL))
+  expect_identical(tflspec:::.tpl_auto_widths(o, ard), o$content)
 })

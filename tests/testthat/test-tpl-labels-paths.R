@@ -14,6 +14,7 @@ tlp_study <- function(d, adsl = NULL) {
   }
   for (x in names(ds)) haven::write_xpt(ds[[x]], file.path(d, "adam", paste0(x, ".xpt")))
   tfl_ai_study_init(d, adam = "adam", study_id = "LBL-1")
+  copy_init_series(d)
   d
 }
 
@@ -43,7 +44,7 @@ tlp_both <- function(d, id, tpl, codelists = list()) {
   o <- tfl_output(id, "table", common = list(population = "SAF"), template = tpl, codelists = codelists)
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   tfl_write_output(o, f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   a <- tfl_resolve_output(tfl_read_output(f), st)
   b <- tfl_template_to_spec(tfl_read_output(f), st)
@@ -61,37 +62,36 @@ tlp_both <- function(d, id, tpl, codelists = list()) {
 tlp_cases <- list(
   "tflspec_v1/tflspec_summary" = list(
     tpl = list(name = "tflspec_v1/tflspec_summary",
-               analysis = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
-               content = list(labels = list(AGE = "Age (years)", SEX = "Sex"),
-                              value_labels = list(SEX = list(F = "Female", M = "Male")))),
+               by = "TRT01A", continuous = "AGE", categorical = "SEX",
+               labels = list(AGE = "Age (years)", SEX = "Sex"),
+                              value_labels = list(SEX = list(F = "Female", M = "Male"))),
     line = "variable = c(AGE = \"Age (years)\", SEX = \"Sex\"),"),
   demog = list(
-    tpl = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                           labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"))),
+    tpl = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                           labels = list(AGE = "Age (years)", SEX = "Sex, n (%)")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex, n (%)\"))"),
   summary = list(
-    tpl = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                             labels = list(AGE = "Age (years)", SEX = "Sex"))),
+    tpl = list(name = "summary", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                             labels = list(AGE = "Age (years)", SEX = "Sex")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex\"))"),
   stf_t02_demog = list(
-    tpl = list(name = "stf_t02_demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                                   labels = list(AGE = "Age (years)", SEX = "Sex"))),
+    tpl = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                                   labels = list(AGE = "Age (years)", SEX = "Sex")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex\"))"),
   disposition = list(
-    tpl = list(name = "disposition", args = list(by = "TRT01A", categorical = "EOSSTT",
-                                                 labels = list(EOSSTT = "Status, n (%)"))),
+    tpl = list(name = "disposition", by = "TRT01A", categorical = "EOSSTT",
+                                                 labels = list(EOSSTT = "Status, n (%)")),
     line = "plan_labels(variable = c(EOSSTT = \"Status, n (%)\"))"),
   shift = list(
-    tpl = list(name = "shift", args = list(population = "SAF",
-                                           param_labels = list(ALT = "Alanine aminotransferase (U/L)"))),
+    tpl = list(name = "shift", population = "SAF",
+                                           param_labels = list(ALT = "Alanine aminotransferase (U/L)")),
     line = "plan_labels(PARAMCD = c(ALT = \"Alanine aminotransferase (U/L)\"))"),
   lab_shift = list(
-    tpl = list(name = "lab_shift", args = list(population = "SAF", visit = "V", params = "ALT",
-                                               param_labels = list(ALT = "Alanine aminotransferase (U/L)"))),
+    tpl = list(name = "lab_shift", population = "SAF", visit = "V", params = "ALT",
+                                               param_labels = list(ALT = "Alanine aminotransferase (U/L)")),
     line = "plan_labels(PARAMCD = c(ALT = \"Alanine aminotransferase (U/L)\"))"),
   param_change = list(
-    tpl = list(name = "param_change", args = list(population = "SAF", by = "TRT01A", data = "ADVS",
-                                                  param_labels = list(SYSBP = "Systolic BP (mmHg)"))),
+    tpl = list(name = "param_change", population = "SAF", by = "TRT01A", param_labels = list(SYSBP = "Systolic BP (mmHg)"), data = "ADVS"),
     line = "PARAMCD = c(SYSBP = \"Systolic BP (mmHg)\")")
 )
 
@@ -168,14 +168,14 @@ test_that("the generated program runs: the plan of a tiny made-up ADSL, its head
                      SEX = c("F", "M", "M", "F", "F", "M"), SAFFL = "Y", stringsAsFactors = FALSE)
   d <- tlp_study(withr::local_tempdir(), adsl = adsl)
   tpl <- list(name = "tflspec_v1/tflspec_summary",
-              analysis = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
-              content = list(labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"),
-                             value_labels = list(SEX = list(F = "Female", M = "Male"))))
+              by = "TRT01A", continuous = "AGE", categorical = "SEX",
+              labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"),
+                             value_labels = list(SEX = list(F = "Female", M = "Male")))
   x <- tlp_both(d, "T-RUN", tpl)
   ard <- suppressMessages(tfl_build_ard(x$study, output_id = "T-RUN", dir = d, save = FALSE))
   code <- suppressMessages(tfl_content_code(x$b))
   expect_true("variable = c(AGE = \"Age (years)\", SEX = \"Sex, n (%)\")," %in% tlp_block(code))
-  env <- new.env(parent = asNamespace("rtfreporter"))
+  env <- study_env(asNamespace("rtfreporter"))
   env$ard <- ard
   eval(parse(text = code), env)
   tb <- suppressMessages(rtfreporter::plan_apply(env$plan, "table"))
@@ -190,7 +190,7 @@ test_that("the generated program runs: the plan of a tiny made-up ADSL, its head
   flat <- sub("SEX = c(F = \"Female\", M = \"Male\")", "SEX = c(SEX = \"Sex, n (%)\", F = \"Female\", M = \"Male\")",
               flat, fixed = TRUE)
   expect_false(identical(flat, code))
-  env2 <- new.env(parent = asNamespace("rtfreporter"))
+  env2 <- study_env(asNamespace("rtfreporter"))
   env2$ard <- ard
   eval(parse(text = flat), env2)
   expect_identical(suppressMessages(rtfreporter::plan_apply(env2$plan, "table")), tb)

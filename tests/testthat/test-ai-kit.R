@@ -19,11 +19,21 @@ kit_toc <- function() {
                           footnote = c("Footnote1", "Footnote2")))
 }
 
+# a study folder with its copy of the package's series
+# (tflplanner::tfl_copy_templates()'s work in a real study), which an
+# answer's style files are written over
+kit_series_study <- function(d) {
+  unlink(d, recursive = TRUE)
+  root <- tflspec:::.study_series_root(d)
+  dir.create(root, recursive = TRUE)
+  file.copy(tfl_series_dir("tflspec_v1"), root, recursive = TRUE)
+  d
+}
+
 # the example's answer, unpacked into a study folder of its own
 kit_study <- function(name = "ai-kit-study") {
-  d <- file.path(tempdir(), name)
-  unlink(d, recursive = TRUE)
-  tfl_ai_unpack(kit_file("06_example_spec.md"), d)
+  d <- kit_series_study(file.path(tempdir(), name))
+  tfl_ai_unpack(kit_file("06_example_spec.md"), d, overwrite = TRUE)
   d
 }
 
@@ -42,9 +52,12 @@ test_that("the kit is seven flat files, small enough to attach", {
 })
 
 test_that("the blank study unpacks, reads, and its items are what the schema takes", {
-  d <- withr::local_tempdir()
-  files <- tfl_ai_unpack(kit_file("04_blank_spec.md"), d)
-  expect_true(all(c("study.yml", "spec/data.yml", "spec/toc.yml", "spec/defaults.yml",
+  d <- kit_series_study(withr::local_tempdir())
+  files <- tfl_ai_unpack(kit_file("04_blank_spec.md"), d, overwrite = TRUE)
+  # (the study's page and default cards: its copy of the series' styles)
+  expect_true(all(c("study.yml", "spec/data.yml", "spec/toc.yml",
+                    "spec/series/tflspec_v1/templates/standard.yml",
+                    "spec/series/tflspec_v1/templates/standard_table.yml",
                     "spec/_assumptions.yml") %in%
                     sub(paste0("^", normalizePath(d, "/"), "/"), "", files)))
   st <- tfl_read_study_spec(d)
@@ -111,7 +124,7 @@ test_that("the example runs on the sample data: the ARD, the tables, the listing
   f1 <- tfl_resolve_output(outs[["F-1"]], st)
   expect_identical(vapply(f1$content, `[[`, "", "fn"),
                    c("ggplot", "geom_line", "geom_point", "geom_errorbar", "scale_colour_tfl",
-                     "labs", "theme_tfl", "theme", "tfl_image"))
+                     "labs", "theme_tfl", "theme", "rtfplot"))
   # (its analysis set SAF: the study makes its subjects, as the program does)
   p <- suppressMessages(tfl_content_run(f1,
                                         list(advs = readRDS(file.path(d, "data", "adam", "advs.rds"))),
@@ -130,7 +143,8 @@ test_that("tfl_ai_review(): a flawed answer gives the AI its fixes and writes th
   x <- sub("      name: row_label", "      nmae: row_label", x, fixed = TRUE)
   writeLines(x, t1)
   t9 <- file.path(d, "spec", "outputs", "T-9.yml")
-  writeLines(c("id: T-9", "kind: table", "extends: none", "content:", "  - table_plan: {cols: TRT01A}"), t9)
+  writeLines(c("id: T-9", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
+               "  - table_plan: {cols: TRT01A}"), t9)
   unlink(file.path(d, "spec", "_assumptions.yml"))
   r <- NULL
   out <- utils::capture.output(r <- tfl_ai_review(d, toc = kit_toc()))

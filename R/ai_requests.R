@@ -47,11 +47,11 @@
 #'   ...), the index listing all of them, each request's `book` the
 #'   workbook its reports' shells are in.
 #' @param templates `TRUE` (default): each request asks the AI to write a
-#'   report with a template (`template: {name, args}`) where one fits --
+#'   report with a template (`template: {name, <argument>: <value>}`) where one fits --
 #'   the templates registered when the requests are written listed in
 #'   `ai/templates.md`, each request naming the ones likely for its reports,
-#'   a line near its top, `<!-- templates: TRUE -->` -- else as a code SPEC.
-#'   `FALSE`: the code SPEC only.
+#'   a line near its top, `<!-- templates: TRUE -->` -- else as a report SPEC.
+#'   `FALSE`: the report SPEC only.
 #' @param progress `NULL`, or a function(step, i, n) called as the requests
 #'   are made: `step` `"request"`, `i` of `n` written (0 first) -- for a
 #'   progress bar (shiny's `setProgress()`).  Each request is written as
@@ -432,7 +432,7 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     stopifnot(length(sys) == 1L)
     .ai_write_text(sys, file.path(study_dir, .ai_instructions_file(task)))
   }
-  if (templates) .ai_write_text(.ai_templates_file_text(), file.path(study_dir, "ai", "templates.md"))
+  if (templates) .ai_write_text(.ai_templates_file_text(study_dir), file.path(study_dir, "ai", "templates.md"))
   # each request's workbook: its reports' shells'
   book_of <- function(ids) {
     bk <- shell$toc$book[match(ids, shell$toc$output_id)]
@@ -462,7 +462,9 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     sprintf("| %s | %d | %d | %s |", idx$request, idx$n, idx$chars, idx$outputs)),
     collapse = "\n"), file.path(out_dir, "index.md"))
   message(sprintf(paste0("%d requests (%d reports) in %s; the longest %d characters.\n",
-                         "Next: give the agent %s (ai/agent_prompt.md); when its drafts are ",
+                         "Next: the study's copy of a series (made with the study in tflplanner; for ",
+                         "a study made here, tflplanner::tfl_copy_templates()), edited if the study ",
+                         "needs it; then give the agent %s (ai/agent_prompt.md); when its drafts are ",
                          "written, run tfl_ai_collect_answers()."),
                   nrow(idx), sum(idx$n), dir, max(idx$chars), idx$file[1L]))
   idx
@@ -641,7 +643,7 @@ tfl_ai_collect_answers <- function(study_dir, requests = file.path("ai", "reques
       next
     }
     task <- ctxs[[nm]]$context$task %||% "table"
-    a <- tryCatch(tfl_ai_parse(.ai_read_lines(f, fn), task),
+    a <- tryCatch(.ai_parse(.ai_read_lines(f, fn), task, study_dir),
                   error = function(e) e)
     if (inherits(a, "error")) {
       rows[[nm]] <- row(nm, ids, "error", 1L, conditionMessage(a))
@@ -821,7 +823,7 @@ tfl_ai_collect_answers <- function(study_dir, requests = file.path("ai", "reques
   # check the count against the TOC (ai/manifest.csv)
   man <- .ai_manifest(out, listed)
   mf <- file.path(dirname(file.path(study_dir, requests)), "manifest.csv")
-  utils::write.csv(man, mf, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  .csv_write(man, mf, na = "")
   req <- unique(out$request)
   structure(list(reports = out, next_steps = nxt[req], next_kind = nk[req],
                  next_args = stats::setNames(na[req], req), assumptions = asm,

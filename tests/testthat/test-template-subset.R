@@ -104,11 +104,10 @@ test_that("in a study: a listing of ADAE (no PART) with subset lists Part 1's su
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adae), file.path(d, "adam", "adae.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "SUB-L")
-  o <- tfl_output("L-9-1", "listing", label = "AEs, Part 1", extends = "defaults",
-                  template = list(name = "listing", args = list(
-                    data = "ADAE", where = "TRTEMFL == \"Y\"", subset = "PART == \"Part 1\"",
-                    columns = list(list(vars = "USUBJID", label = "Subject"),
-                                   list(vars = "AEDECOD", label = "PT")))))
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-9-1", "listing", label = "AEs, Part 1",
+                  template = list(name = "listing", where = "TRTEMFL == \"Y\"", subset = "PART == \"Part 1\"", columns = list(list(vars = "USUBJID", label = "Subject"),
+                                   list(vars = "AEDECOD", label = "PT")), data = "ADAE"))
   f <- file.path(d, "spec", "outputs", "L-9-1.yml")
   tfl_write_output(o, f)
   st <- tfl_read_study_spec(d)
@@ -140,16 +139,14 @@ test_that("in a study: demog and the TEAE table of Part 1's subjects; N and coun
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adae), file.path(d, "adam", "adae.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "SUB-1")
+  copy_series_templates(d, series = "tflspec_v1")
   dm <- list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX"))
   sub <- list(subset = "PART == \"Part 1\"")
   outs <- list(
-    tfl_output("T-9-1", "table", common = list(population = "SAF"), label = "Demographics, Part 1",
-               extends = "defaults", template = list(name = "demog", args = c(dm, sub))),
-    tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "TEAEs, Part 1",
-               extends = "defaults", template = list(name = "hierarchical", args = do.call(ae_soc_args, sub))),
+    tfl_output("T-9-1", "table", common = list(population = "SAF"), label = "Demographics, Part 1", template = c(list(name = "demog"), c(dm, sub))),
+    tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "TEAEs, Part 1", template = c(list(name = "hierarchical"), do.call(ae_soc_args, sub))),
     # the same set's name in another report, every subject: its own
-    tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Demographics",
-               extends = "defaults", template = list(name = "demog", args = dm)))
+    tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Demographics", template = c(list(name = "demog"), dm)))
   for (o in outs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
   st <- tfl_read_study_spec(d)
   code <- paste(tfl_ard_code(st, output_id = "T-9-2", save = FALSE, part = "body"),
@@ -214,10 +211,9 @@ test_that("a figure (km) of Part 1's subjects: A = B = the template SPEC", {
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   data$adsl <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adsl.xpt")))
   o <- tfl_output("F-9-2", "figure", common = list(population = "SAF"), label = "KM curves, Part 1",
-                  extends = "defaults",
                   template = list(name = "km",
-                                  args = list(param = "PFS", by = "TRT01A", risk_table = FALSE,
-                                              subset = "PART == \"Part 1\"")))
+                                  param = "PFS", by = "TRT01A", risk_table = FALSE,
+                                              subset = "PART == \"Part 1\""))
   x <- tplfig_check(o, d, data)
   txt <- paste(x$a, collapse = "\n")
   expect_match(txt, "PART == \"Part 1\"", fixed = TRUE)

@@ -10,13 +10,17 @@
 #  - a KM figure's time axis label with no unit: a warning;
 #  - a listing whose columns all carry a width: a note, the widths to look
 #    at (a narrow subject id breaks every record over lines);
+#  - plan_digits() by the values of a variable no analysis groups its rows
+#    by (`PARAM` where the ARD is by `PARAMCD`): an error, the variables it
+#    may name (.check_digit_key_rows(), on the report resolved).
 #  - (A2, R5) a figure or listing that reads subjects' records with no
 #    analysis set: a warning; a data step that keeps rows by a variable of a
 #    study population's condition (`flag: SAFFL` on the records): an error
 #    (.step_keeps_population(), the AI's check's rule too), the analysis set
 #    is the report's, its data's `population:`.
-#  - (A2-T Q3) a report whose data rows carry several sets and that has no
-#    BIGN analysis (the heading's set is BIGN's row's): a warning.
+#  - (A2-T Q3, tflspec#997) a report whose data rows carry several sets
+#    and that has no BIGN analysis to say which is the report's (a report
+#    has one set; a second needs a BIGN analysis): an error.
 #  - (A2-T Q6) a template report's own row over the template's subjects row
 #    naming another set than its template argument: an error.
 #  - (A2, with the study: .check_set_rows()) a set that is none of
@@ -84,17 +88,20 @@
 .check_population_rows <- function(o, id, pops) {
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
-  # (A2-T Q3) several sets on the rows that make subjects: the heading's is
-  # that of the row BIGN reads; no BIGN, none
+  # (A2-T Q3, tflspec#997) several sets on the rows that make subjects: the
+  # report's is that of the row BIGN reads; no BIGN, the report has no one
+  # set (one set a report, canon 11-15; a second needs a BIGN analysis):
+  # an error, whatever the heading says (`population_label` names the
+  # heading's set, not the data's)
   # (the rows as the ARD program reads them: .data_population()'s)
   as_read <- lapply(.data_rows(o), .entry_pop_inject, .rows_set(o))
   sets <- .rows_sets(as_read)
-  if (length(sets) > 1L && is.na(.rows_carried_set(as_read, o[["ard"]][["analyses"]])) &&
-      is.na(.na_scalar(o$common$population_label))) {
-    add(part = "data", item = "data$population", level = "warning", message = sprintf(paste0(
-      "the %s's data rows carry several analysis sets (%s) and no BIGN analysis says which is the ",
-      "report's: the page heading names none; add the BIGN analysis of the report's set, or write ",
-      "the heading's set (`common: population_label`)"), o$kind %||% "report", paste(sets, collapse = ", ")))
+  if (length(sets) > 1L && is.na(.rows_carried_set(as_read, o[["ard"]][["analyses"]]))) {
+    add(part = "data", item = "data$population", level = "error", message = sprintf(paste0(
+      "%s %s: its data rows carry several analysis sets (%s) and no BIGN analysis says which is the ",
+      "report's: a report has one set; write it on every subjects row (tfl_set_report_set()), or ",
+      "add the BIGN analysis of the report's set when the other is a denominator's"),
+      o$kind %||% "report", id %||% o$id %||% "", paste(sets, collapse = ", ")))
   }
   if (!identical(o$kind, "figure") && !identical(o$kind, "listing")) return(do.call(rbind, rows))
   d <- if (is.list(o$data)) o$data else list()
@@ -232,7 +239,7 @@
     message = paste("the set of the report's own rows against its template's argument is not checked:",
                     conditionMessage(e))))
   if (!is.null(tw) && nrow(tw)) rows[[length(rows) + 1L]] <- tw
-  tx <- .check_texts(list(content = o$content, template = args, layers = o$layers))
+  tx <- .check_texts(list(content = o$content, template = args))
   # {p:.1%}: a precision then `%`, no type between them
   bad <- if (!is.null(tx)) tx[grepl("[{][^{}:]+:[^{}]*[.][0-9]+%[}]", tx$text), , drop = FALSE]
   for (i in seq_len(NROW(bad))) {
@@ -245,12 +252,21 @@
   }
   # every cell template: its statistics, its formats (R/check_spec_cells.R)
   rows[[length(rows) + 1L]] <- .check_cell_rows(o, id)
-  # a figure's piece turned off by its argument and added as a layer
-  if (identical(o$kind, "figure") && length(o$layers)) {
-    lay <- vapply(o$layers, function(l) as.character(l$layer %||% ""), "")
+  # a figure's piece turned off by its argument and added as a layer: a
+  # content item (in a named plot too), the piece by its name or by the
+  # function that draws it
+  fns <- function(x) {
+    if (!is.list(x)) return(NULL)
+    f <- x[["fn"]]
+    c(if (is.character(f) && length(f) == 1L) .schema_fn_name(f), unlist(lapply(x, fns)))
+  }
+  lay <- if (identical(o$kind, "figure") && is.list(o$content)) fns(o$content)
+  if (length(lay)) {
     both <- c(censor_marks = "censor_mark", risk_table = "risk_table")
+    drawn <- list(censor_mark = c("censor_mark", "add_censor_mark"),
+                  risk_table = c("risk_table", "add_risktable", "tfl_risk_panel"))
     for (a in names(both)) {
-      if (isFALSE(args[[a]]) && both[[a]] %in% lay) {
+      if (isFALSE(args[[a]]) && any(drawn[[both[[a]]]] %in% lay)) {
         add(part = "figure", item = paste0("template$args$", a), level = "error",
             message = sprintf(paste0(
               "`%s: false` and a `%s` layer say opposite things: the figure shows neither. ",
@@ -281,4 +297,44 @@
   # a figure's or listing's analysis set (A2 R5)
   rows[[length(rows) + 1L]] <- .check_population_rows(o, id, study$data$populations)
   do.call(rbind, rows)
+}
+
+# plan_digits() by a row key's value (`PARAMCD: {ALT: 1, BILI: {mean: 2}}`):
+# rtfreporter reaches a value through a column of the ARD, and the ARD's row
+# columns are its analyses' `by` (and `strata`).  A key given values (a map
+# whose names are not statistics) that is none of those -- `PARAM` where the
+# analyses are by `PARAMCD`, as param_change's and shift's are -- matches
+# nothing and stops the build: an error here, with the variables it may name.
+# `ro` is the report resolved (a template's analyses with the report's).  Not
+# judged where the ARD's columns cannot be known: no analyses, a report that
+# reads a data frame of its own, or an analysis written as code.
+.check_digit_key_rows <- function(ro, id) {
+  an <- ro$ard$analyses
+  if (!identical(ro$kind %||% "table", "table") || !length(an) || !is.list(an) ||
+      inherits(an, "tfl_r") || !is.list(ro$content) || inherits(ro$content, "tfl_r") ||
+      !identical((if (is.list(ro$data)) ro$data$source) %||% "ard", "ard")) return(NULL)
+  coded <- vapply(an, function(a) !is.list(a) || identical(a$method, "custom") || !is.null(a$code), NA)
+  if (any(coded)) return(NULL)
+  cols <- function(f) unique(unlist(lapply(an, function(a) lapply(unlist(a[[f]]), .split_bar))))
+  keys <- setdiff(c(cols("by"), cols("strata")), "")
+  vars <- cols("variables")
+  stats <- tfl_ard_statistics()$statistic
+  # the items that take digits by name: the schema's `dots: {editor: digits}`
+  # (plan_digits), not a branch on the function's name (F12)
+  dig <- names(Filter(function(s) identical(s$dots$editor, "digits"), tfl_schema()))
+  out <- list()
+  for (it in Filter(function(i) is.list(i) && isTRUE(i$fn %in% dig), ro$content)) {
+    for (k in setdiff(names(it$args), c("", "default", names(tfl_schema(it$fn)$args), keys, vars))) {
+      v <- it$args[[k]]
+      if (!is.list(v) || is.null(names(v)) || all(names(v) %in% stats)) next
+      out[[length(out) + 1L]] <- .check_rows(
+        output_id = id, part = "content", item = sprintf("%s(%s)", it$fn, k), level = "error",
+        message = sprintf(paste0(
+          "%s(%s = ) gives digits by a value of %s, but no analysis groups its rows by %s, ",
+          "so it matches nothing and the build stops. Key the digits by a variable of the analyses' ",
+          "`by` (%s), each value as the data holds it, the code: `<variable>: {<code>: 1}`"),
+          it$fn, k, k, k, if (length(keys)) paste(keys, collapse = ", ") else "none"))
+    }
+  }
+  do.call(rbind, out)
 }

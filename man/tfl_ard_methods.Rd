@@ -37,6 +37,16 @@ In \code{args} and \code{code}, \code{data} is the analysis data and \code{popul
 population's subjects.  \code{args} is read as the arguments of a call, in
 any order.
 
+The \code{defaults} are read as the arguments of a call too (a nested
+\code{list(...)} is one argument).  A row's \code{args} that gives the same name
+replaces the default whole: \code{method.args = list(...)} of a row replaces
+the default's \code{method.args}.  The Kaplan-Meier interval's transformation
+is one: the \code{defaults} of \code{km} and \code{km_diff} are \code{method.args = list(conf.type = "log-log")} in the sample standard, which is SAS PROC
+LIFETEST's default and differs from survfit's own default, log.  A
+company's methods (\verb{methods =}, \code{options(tflspec.ard_methods = )}) may say
+another.  The Kaplan-Meier figures read it when their own \code{conf_type} is
+not given.  A row that writes the model itself (\code{x = survival::survfit(...)}) is the author's own R call and gets nothing added.
+
 Each keyword has a \code{label} -- the name a person reads, for a GUI's choice
 or a heading -- and a one-line \code{note}, and names its function (\code{(subjects)} and \code{(code)} are the two
 built into the engine), its \code{kind} -- how its \code{statistics} are passed:
@@ -44,9 +54,9 @@ built into the engine), its \code{kind} -- how its \code{statistics} are passed:
 \code{args} gives them (\verb{<id>} stands for the subject key), its default
 statistics and formats.
 
-The catalog is the built-in one unless \code{options(tflspec.ard_methods = )}
-holds another, or a function that uses it is given \verb{methods =} (as
-tflplanner does with its company standards).
+The catalog is the built-in one unless a function that uses it is given
+\verb{methods =}: a data frame, or the path of its part file
+(\code{ard_methods.yml}, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}).
 
 A catalog without a \code{label} column (one written before it was added)
 gets the method's own name as its label.

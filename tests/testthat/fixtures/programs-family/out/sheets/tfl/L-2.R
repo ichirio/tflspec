@@ -8,8 +8,8 @@
 stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
-# the study's setup, and the header, footer and tokens of every report
-source("programs/tfl/report_setup.R")
+# the study's setup: its packages, data, helpers and rounding, the reports' page
+source("programs/study_setup.R")
 
 report_id <- "L-2"
 

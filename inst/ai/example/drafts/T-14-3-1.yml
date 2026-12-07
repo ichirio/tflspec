@@ -1,10 +1,9 @@
 id: T-14-3-1
 kind: table
+template: {name: tflspec_v1/standard_table}
 label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
 common:
   population: SAF
-extends:
-  - defaults
 analysis:
   analyses:
     - id: AE

@@ -7,7 +7,7 @@ bg_item <- function(b) tfl_item("plan_style", list(border_group = b))
 bg_yaml <- function(style_line = NULL) {
   f <- tempfile(fileext = ".yml")
   writeLines(c(
-    "id: T-1", "kind: table", "content:",
+    "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
     "  - table_plan: {cols: ARM, rows: {group: variable}}",
     "  - plan_cells: {categorical: '{n} ({p:.1f%})'}",
     "  - plan_row_group: {mode: value}",
@@ -70,7 +70,7 @@ test_that("a SPEC with border_group draws a rule under each group's last row", {
     code <- tfl_content_code(tfl_read_output(f), pipe = "|>")
     ard <- cards::ard_stack(cards::ADSL, .by = ARM,
                             cards::ard_tabulate(variables = c(SEX, RACE)))
-    env <- new.env()
+    env <- study_env()
     env$data <- rtfreporter::normalize_ard(ard)
     eval(parse(text = c("library(rtfreporter)", code)), env)
     rtf <- tempfile(fileext = ".rtf")

@@ -23,9 +23,9 @@ two parts:
 }
 \details{
 \itemize{
-\item the study's rounding (its force, \code{spec/defaults.yml} \verb{force:}; see
+\item the study's rounding (\code{spec/options.yml} \verb{rounding:}; see
 \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}) as one \code{options()} call, \code{rtfreporter.rounding}
-and \code{cards.round_type}; none when the study forces no rounding;
+and \code{cards.round_type}; none when the study says no rounding;
 \item the study's lists: \code{study$codelists}, its code lists by name
 (\code{spec/defaults.yml} \verb{codelists:}, \code{list(SEX = c(F = "Female", M = "Male"), ...)}), which a report or a template refers to by name, and
 \code{study$adam_meta}, its ADaM metadata in a define's shape
@@ -75,7 +75,8 @@ spec of the sheets says it on its \code{study} sheet (key \code{adam_levels}).
 With option \code{tflspec.study_setup} set to \code{TRUE} (\link{tflspec_code_options})
 the ARD, listing and figure programs do not write them again: they start
 from the objects (\code{adsl <- adsl |> order_levels(...)}), and the ARD and
-report setups leave the rounding out.
+page sections of \code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}) leave the
+rounding out: it is set once, for every program.
 }
 \examples{
 st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))

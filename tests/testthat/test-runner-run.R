@@ -3,7 +3,7 @@
 
 rr_manifest <- function() {
   list(
-    root = "runs", ard = "output/ard/ard.rds", study = "S-1", spec = "spec",
+    root = "runs", study = "S-1", spec = "spec",
     programs = list(ard = "programs/ard/A.R",
                     tfl = c("programs/tfl/T.R", "programs/tfl/U.R")),
     ard_outputs = c(A.R = "T-1"),
@@ -33,9 +33,13 @@ rr_study <- function(m = rr_manifest()) {
   writeLines(c("# nothing here reaches outside the study",
                "x <- paste(\"a\", \"b\", sep = \"/\")", "y <- \"output/y\""),
              file.path(s, "programs", "company_setup.R"))
-  writeLines(c("dir.create('output/ard', recursive = TRUE, showWarnings = FALSE)",
-               "saveRDS(data.frame(output_id = 'T-1'), 'output/ard/ard.rds')"),
+  # (the ARD program saves its report's own file; the run collects the study
+  # ARD with the study's helpers at its end)
+  writeLines(c("dir.create('output/ard/report', recursive = TRUE, showWarnings = FALSE)",
+               "saveRDS(data.frame(output_id = 'T-1'), 'output/ard/report/T-1.rds')"),
              file.path(s, "programs", "ard", "A.R"))
+  file.copy(system.file("helpers", "study_helpers.R", package = "tflspec"),
+            file.path(s, "programs", "study_helpers.R"))
   writeLines(c("if (file.exists('run_paths.R')) source('run_paths.R')",
                "if (!exists('.tfl_data_root')) .tfl_data_root <- '.'",
                "x <- read.csv(file.path(.tfl_data_root, 'data/adam/x.csv'))",
@@ -63,9 +67,20 @@ rr_write_batch <- function(s, m) {
 rr_rscript <- function(wd, script, args = character(), env = character()) {
   old <- setwd(wd)
   on.exit(setwd(old))
+  # `env` (NAME=value) is set around the call: system2(env = ) puts the
+  # words in front of the command line, which Windows runs as the command
+  if (length(env)) {
+    nm <- sub("=.*$", "", env)
+    val <- sub("^[^=]*=", "", env)
+    was <- Sys.getenv(nm, unset = NA)
+    do.call(Sys.setenv, as.list(stats::setNames(val, nm)))
+    on.exit(for (i in seq_along(nm)) {
+      if (is.na(was[[i]])) Sys.unsetenv(nm[[i]]) else do.call(Sys.setenv, as.list(stats::setNames(was[[i]], nm[[i]])))
+    }, add = TRUE)
+  }
   out <- suppressWarnings(system2(
     file.path(R.home("bin"), "Rscript"), c(script, shQuote(args)),
-    stdout = TRUE, stderr = TRUE, env = env))
+    stdout = TRUE, stderr = TRUE))
   st <- attr(out, "status")
   list(status = if (is.null(st)) 0L else st, text = paste(out, collapse = "\n"))
 }
@@ -119,7 +134,8 @@ test_that("a run keeps everything in its batch folder", {
   b <- x$batch
   # the study's output/ stays absent; the results are in the folder
   expect_false(dir.exists(file.path(x$s, "output")))
-  for (f in c("output/ard/ard.rds", "output/tfl/T.rtf", "output/tfl/U.rtf",
+  for (f in c("output/ard/report/T-1.rds", "output/ard/ard.rds", "output/ard/ard_status.csv",
+              "output/tfl/T.rtf", "output/tfl/U.rtf",
               "snapshot.csv", "run_paths.R", "run_args.txt", "run.csv",
               "issues.csv", "inputs.csv", "data_read.csv",
               "autoexec_all.R", "autoexec_ard.R", "autoexec_report.R",
@@ -167,10 +183,6 @@ test_that("a path outside the batch folder is refused before any folder is made"
   rr_refused(m, paste0("data/adam/x\\.csv.*not mapped.*add its folder as a data key of the layout ",
                        "\\(adam, sdtm or other in study\\.yml\\).*move the file under one of: ",
                        "data/adam, data/sdtm, data/other"))
-  # an ARD file that is not the default
-  m <- rr_manifest()
-  m$ard <- "output/other.rds"
-  rr_refused(m, "output/other\\.rds.*tflspec#914")
   # a literal path into a data folder, in the study's own code
   rr_refused(rr_manifest(), "company_setup\\.R:2",
              setup = function(s) {
@@ -439,6 +451,14 @@ test_that("a failed ARD program: its reports are 'not run'", {
   expect_identical(run$status[grepl("U[.]R$", run$program)], "OK")
   iss <- rr_read(b, "issues.csv")
   expect_true(any(grepl("T[.]R$", iss$program) & iss$level == "error"))
+  # its error is in the report's record, and the run's ard_status.csv
+  # (collect_ard() at the run's end) has it
+  rec <- rr_read(b, "output", "ard", "report", "T-1.csv")
+  expect_identical(rec$output_id, "T-1")
+  expect_true(nzchar(rec$error))
+  st <- rr_read(b, "output", "ard", "ard_status.csv")
+  expect_identical(st$error[st$output_id == "T-1"], rec$error)
+  expect_false(file.exists(file.path(b, "output", "ard", "report", "T-1.rds")))
 })
 
 test_that("an exit with a status and no Error line is an ERROR with the fallback issue", {
@@ -646,8 +666,8 @@ test_that("a reports-only run again needs the folder's ARD and drops stale condi
   expect_identical(r$status, 0L, info = r$text)
   expect_false(file.exists(file.path(b2, "logs", "conditions", "T-2.csv")))
   expect_false("condition" %in% rr_read(b2, "issues.csv")$source)
-  # without its ARD it stops, before clearing anything
-  unlink(file.path(b2, "output", "ard", "ard.rds"))
+  # without its ARD files it stops, before clearing anything
+  unlink(file.path(b2, "output", "ard", "report"), recursive = TRUE)
   tree <- rr_tree(file.path(b2, "output"))
   r <- rr_rscript(b2, "autoexec_report.R", paste0("--data-root=", x$s))
   expect_true(r$status != 0L)

@@ -129,6 +129,7 @@ test_that("tfl_ai_study_init(): no ADSL: no analysis set but ALL", {
   d <- cov_adam_dir()
   saveRDS(data.frame(USUBJID = "S-01", AEDECOD = "Headache"), file.path(d, "adam", "adae.rds"))
   tfl_ai_study_init(d)
+  copy_init_series(d)
   y <- yaml::read_yaml(file.path(d, "spec", "data.yml"))
   expect_identical(vapply(y$populations, `[[`, "", "id"), "ALL")
   expect_identical(y$datasets[[1L]]$path, "adam/adae.rds")
@@ -138,6 +139,7 @@ test_that("tfl_ai_study_init(): an ADSL with no population flag: no analysis set
   d <- cov_adam_dir()
   saveRDS(data.frame(USUBJID = "S-01", SEXFL = "Y"), file.path(d, "adam", "adsl.rds"))
   tfl_ai_study_init(d)
+  copy_init_series(d)
   y <- yaml::read_yaml(file.path(d, "spec", "data.yml"))
   expect_identical(vapply(y$populations, `[[`, "", "id"), "ALL")
 })
@@ -241,7 +243,7 @@ cov_toc_shell <- function() {
 test_that(".ai_toc_yml(): a report in parts is one entry a part; no type is a table", {
   d <- withr_tempdir()
   dir.create(file.path(d, "spec"))
-  writeLines(c("settings:", "  shell_code: '^S[0-9]+$'"), file.path(d, "spec", "study.yml"))
+  writeLines(c("ai:", "  shell_code: '^S[0-9]+$'"), file.path(d, "study.yml"))
   f <- cov_ns()$.ai_toc_yml(d, cov_toc_shell())
   y <- yaml::read_yaml(f)$outputs
   expect_identical(vapply(y, `[[`, "", "id"), c("T-14-1-1a", "T-14-1-1b", "L-16-2-1"))
@@ -343,6 +345,7 @@ cov_run_study <- function(env = parent.frame()) {
     haven::write_xpt(df, file.path(ad, paste0(x, ".xpt")))
   }
   d <- file.path(root, "study")
+  copy_init_series(d)
   tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                  adam = normalizePath(ad, winslash = "/"), quiet = TRUE, size = 3L)
   ai_drafts_from_fixtures(d, only = "demographics-1")

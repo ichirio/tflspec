@@ -9,8 +9,9 @@ cl_study <- function(root) {
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  copy_init_series(d)
   an <- list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub", by = "TRT01A", variables = "AGE")
-  ok <- tfl_output("T-OK", "table", common = list(population = "SAF"), label = "Age",
+  ok <- spec_output("table", "T-OK", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an)),
     content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = "variable")),
@@ -63,7 +64,7 @@ test_that("a file that cannot be read is an error of that report alone; the leve
   expect_error(tfl_read_outputs(d))
 })
 
-test_that("the study's rounding (defaults.yml force:) holds for an in-process build: a half away from zero", {
+test_that("the study's rounding (options.yml rounding:) holds for an in-process build: a half away from zero", {
   skip_on_cran()
   d <- cl_study(withr::local_tempdir())
   st <- tfl_read_study_spec(d)
@@ -74,8 +75,8 @@ test_that("the study's rounding (defaults.yml force:) holds for an in-process bu
   expect_identical(getOption("rtfreporter.rounding"), "sas")
   options(op)
   expect_identical(getOption("rtfreporter.rounding"), "r")
-  # a study that forces none leaves the option
-  st$force <- list()
+  # a study that says none leaves the option
+  st <- tfl_study_rounding(st, NULL)
   expect_identical(tflspec:::.study_rounding_option(st), list())
   expect_identical(getOption("rtfreporter.rounding"), "r")
 })

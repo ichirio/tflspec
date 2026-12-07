@@ -23,6 +23,9 @@ parts that are rows to \code{path}: \code{toc}, \code{datasets}, \code{populatio
 \code{titles}, \code{footnotes}, \code{page}, \code{report}, \code{listing_cols}, and
 \verb{_not_in_xlsx} (what the workbook does not hold: \verb{content:}, \code{!r}
 values, nested calls, a figure's plot, the data catalog's \code{groups}).  Lists are written \code{a | b};
-R text as it is (the columns that hold R are known).  The workbook is a
+R text as it is (the columns that hold R are known).  A band's \code{line} is
+its YAML key: a line number, or \verb{first 4} / \verb{last 1} for an entry of the
+\verb{first:} / \verb{last:} block (\code{first} with \code{(none)} for the block's own
+\code{!unset}); a line key of any other form stops.  The workbook is a
 view for Excel; an import back changes only these rows, by their keys.
 }

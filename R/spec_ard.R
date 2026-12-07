@@ -143,6 +143,9 @@
   if (!is.null(rnd) && !"rounding" %in% ard$study$key) {
     ard$study <- rbind(ard$study, data.frame(key = "rounding", value = rnd, stringsAsFactors = FALSE))
   }
+  # (the study's format sets, settings.format_sets: what a set's name in an
+  # analysis's formats reads, R/format_sets.R)
+  ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
   # (the study's ADaM metadata, for the datasets of its catalog: the levels
   # study$adam has, which the program's own reads put on too, and its
@@ -234,7 +237,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   .cl_unused_warn(outputs, study)
   # (a report's reference with no rows here: the study must have it all the
   # same; rows with no `list` cell are a list written in place -- a
-  # template's code SPEC that adds codes to a reference -- and are the list)
+  # template's report SPEC that adds codes to a reference -- and are the list)
   for (o in outputs) {
     for (v in names(o$codelists)) {
       ref <- o$codelists[[v]]

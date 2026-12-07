@@ -215,6 +215,11 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      value level while others of the variable have: the variable-level
      digits are not known to be the collected precision.  Offer them as
      the default.
+   - Ask for the digits of a summary by parameter (lab, vital signs, ECG)
+     when the shell shows none: one question that lists the parameters
+     without digits of their own at the define's value level, the
+     variable-level digits (if any) offered as the default.  Do not apply
+     one rule to all.
    **Your default choice** (the one you take when the person says
    "default"):
    - never a variable or a value that `ai/adam_summary.md` does not list
@@ -252,17 +257,29 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
    topic, the decision, where it came from).  Change nothing already
    there.
 5. **Write the skeleton** of each report as `ai/spec/outputs/<id>.yml`
-   (UTF-8), the forms of the instructions exactly:
-   - `id`, `kind`, `label`, `population`, `extends: [defaults]`;
+   (UTF-8), the forms of the instructions exactly (only the keys they
+   name: any other key stops the read):
+   - `id`, `kind`, `label`, `common` (`population`: the analysis set's id),
+     and `template`, in this order: the template the TOC or the request
+     names (a SAS template name: the template of that name, else the nearest
+     one; say which under `ai: confirm`); else the series' template that fits
+     the report's purpose; else the series' most basic template (its kind's
+     `<series>/standard_<kind>`, the report written as its own items) or the
+     nearest one, the page differences as override cards after the report's
+     own items.  Never change the series;
    - `data`, and `analysis` (the analysis data and the analyses: method, by,
      variables, the denominator);
    - the content: a template with its arguments when one fits
-     (`template: {name: ..., args: {...}}`, only the arguments that differ
+     (`template: {name: ..., <argument>: <value>}`, only the arguments that differ
      from the default; see *Templates first*), else the items that make
      the rows -- `table_plan` (cols, rows, label) and `plan_cells`;
    - the **digits** when the shell shows them (`xx.x`, `xx.xx`): in the
      cell templates (`{mean:.1f}`) or `plan_digits`; when it does not,
-     write none (the study's default applies; do not ask);
+     write none (the study's default applies; do not ask) -- but a summary
+     by parameter is a question (see above), and its answers and the
+     define's digits by parameter are written by parameter (*Digits that
+     differ by parameter* in `instructions-spec.md`: the template's
+     `formats` or `plan_digits: {PARAMCD: {...}}`);
    - the **cell form and the N** when the shell's differ from the study's
      (`study_facts.md`): `xx (xx.x%)` is `"{n} ({p:.1f%}%)"` (`.1f%` prints
      no `%` sign), `xx (xx.x)` is `"{n} ({p:.1f%})"` -- a template's
@@ -276,14 +293,14 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      name with `(N=NA)`;
    - a **zero count** as the SAP or the standard says (`0`, no percent):
      a guarded cell -- a template's `count_cell: [!r 'n == 0 ~ "0"',
-     "{n} ({p:.1f%}%)"]`, a code SPEC's `plan_cells: {categorical: [...]}`
+     "{n} ({p:.1f%}%)"]`, a report SPEC's `plan_cells: {categorical: [...]}`
      with the same list.  When the SAP prints a small percent as `<0.1%`,
      the cell has three lines, the guards first:
      `[!r 'n == 0 ~ "0"', !r 'p > 0 & p < 0.0005 ~ "{n} (<0.1%)"',
      "{n} ({p:.1f%}%)"]`;
    - a **Mean (SD)** cell when the SAP says the SD is not shown for a small
      n (for example n < 3): a guard before the template, in a template's
-     `cells` or a code SPEC's `plan_cells: {continuous: [...]}`:
+     `cells` or a report SPEC's `plan_cells: {continuous: [...]}`:
      `Mean (SD): [!r 'N < 3 ~ "{mean:.1f} (-)"', "{mean:.1f} ({sd:.2f})"]`.
      A template's own default drops the SD only for n = 1; at n = 2 it
      prints one.  Write the guard even when no group in this study can be
@@ -292,7 +309,7 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      a table's `plan_columns` item in `content:`,
      `- plan_columns: {widths: {row_label: 3, .values: 1}}`
      (relative; `row_label` is the stub, `.values` every value column),
-     never a template argument (not `widths:` under `template: args:`); a
+     never a template argument (not a `widths:` under `template:`); a
      listing column's `width:` (characters).  The basis: the
      shell's proportions when it shows them; else the kind of table
      and its content -- the longest row label against a value cell
@@ -316,7 +333,7 @@ stop is *Running the requests*, below: one, or a batch.  For each request:
      leaves the study's blank.  An assumption, `item: stub heading`,
      `from: shell`;
    - {{titles_rule}}
-   - the **footnotes**, from the shell: {{footnotes_at}}
+   - the **footnotes**, from the shell: {{shell_footnotes}}
      A footnote that states what a decision replaced (the shell's old
      rule, after the person chose the SAP's) is written to the decision,
      with an assumption `from: D<n>`; never left saying the old rule;

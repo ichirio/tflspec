@@ -1,8 +1,8 @@
 # The flat view of the YAML spec: the parts that are rows (the report list,
 # the data catalog, the analyses, code lists, tokens, the lines of a header
 # or footer, a listing's columns) written to a workbook to be read in Excel,
-# one row a thing, keyed as today's sheets are (output_id blank: the
-# defaults; else the report).  What a sheet cannot
+# one row a thing, keyed as today's sheets are (output_id: the report;
+# the sheets hold reports only, no study-wide look rows).  What a sheet cannot
 # hold -- the layers of `content:`, `!r` values, nested calls, a figure's
 # plot -- is listed on `_not_in_xlsx`.  Design: spec-format-redesign 5.
 
@@ -15,7 +15,10 @@
 #' `titles`, `footnotes`, `page`, `report`, `listing_cols`, and
 #' `_not_in_xlsx` (what the workbook does not hold: `content:`, `!r`
 #' values, nested calls, a figure's plot, the data catalog's `groups`).  Lists are written `a | b`;
-#' R text as it is (the columns that hold R are known).  The workbook is a
+#' R text as it is (the columns that hold R are known).  A band's `line` is
+#' its YAML key: a line number, or `first 4` / `last 1` for an entry of the
+#' `first:` / `last:` block (`first` with `(none)` for the block's own
+#' `!unset`); a line key of any other form stops.  The workbook is a
 #' view for Excel; an import back changes only these rows, by their keys.
 #'
 #' @param dir The study folder (or its `spec/`).
@@ -48,16 +51,10 @@ tfl_write_spec_xlsx <- function(dir, path) {
   if (length(s$data$groups)) {
     note(NA_character_, "groups", "condition-defined groups (data.yml groups:) have no sheet in this workbook")
   }
-  # the defaults: the page parts, the code list templates
-  # (the default rows are the study's default page configuration, when it is
-  # the study's own, and its tokens)
-  dflt <- .style_default_name(s)
-  dpage <- .page_resolve(if (dflt %in% names(s$styles)) s$styles[[dflt]]$page, .study_tokens(s), NULL)
-  scopes <- list(list(id = NA_character_, layer = list(page = dpage, content = s$defaults$content)))
-  for (sc in scopes) {
-    .flat_page(sc$layer$page, sc$id, add_rows, note)
-    if (length(sc$layer$content)) note(sc$id, "content", "the layers (content) are not rows")
-  }
+  # (the study's look -- its copied series' `standard` page and
+  # `standard_table` cards -- is a series edit, made in that series' copy: no
+  # rows with a blank output_id, #1078; the study's own tokens are such rows)
+  .flat_tokens(.study_tokens(s, fields = FALSE), NA_character_, add_rows)
   # each report
   for (id in names(outs)) {
     o <- outs[[id]]
@@ -96,6 +93,8 @@ tfl_write_spec_xlsx <- function(dir, path) {
       }
     }
     .flat_page(o$page, id, add_rows, note)
+    # (the report's rows of the tokens sheet are its top-level `tokens:`)
+    .flat_tokens(o$tokens, id, add_rows)
     if (o$kind == "listing") {
       pl <- if (inherits(o$content, "tfl_r")) list() else Filter(function(it) identical(it$fn, "plan_listing"), o$content)
       cols <- if (length(pl)) Filter(function(cl) inherits(cl, "tfl_call"), pl[[1L]]$args$cols %||% list()) else list()
@@ -160,30 +159,55 @@ tfl_write_spec_xlsx <- function(dir, path) {
   out
 }
 
-# the page parts of one scope as rows of the band, tokens, page and report sheets
+# a scope's tokens (a map) as rows of the tokens sheet
+.flat_tokens <- function(tokens, id, add_rows) {
+  if (!length(tokens)) return(invisible())
+  add_rows("tokens", lapply(names(tokens), function(n) {
+    v <- tokens[[n]]
+    list(output_id = id, name = n, value = if (inherits(v, "tfl_unset")) "(none)" else as.character(v))
+  }))
+  invisible()
+}
+
+# the page parts of one scope as rows of the band, tokens, page and report sheets.
+# A band's line is its YAML key: a number for a body line, `<block> <n>` for
+# an entry of the first: / last: block (`first 4`, `last 1`), the block's
+# name alone for the block's own !unset; "(none)" is !unset.  The flat
+# workbook is the YAML as rows (canon 12-04); a key it does not know stops,
+# never a hollow row.
 .flat_page <- function(page, id, add_rows, note) {
   if (is.null(page) || !length(page)) return()
-  for (s in c("header", "footer", "titles", "footnotes")) {
+  row_of <- function(line, cells) {
+    r <- list(output_id = id, line = line)
+    if (inherits(cells, "tfl_unset")) { r$left <- "(none)"; return(r) }
+    for (cn in c("left", "center", "right")) {
+      v <- cells[[cn]]
+      if (!is.null(v)) r[[cn]] <- if (inherits(v, "tfl_unset")) "(none)" else as.character(v)
+    }
+    r
+  }
+  for (s in .page_bands) {
     m <- page[[s]]
     if (is.null(m) || !length(m) || inherits(m, "tfl_unset")) next
-    rows <- lapply(names(m), function(line) {
+    rows <- list()
+    for (line in names(m)) {
       cells <- m[[line]]
-      r <- list(output_id = id, line = line)
-      if (inherits(cells, "tfl_unset")) { r$left <- "(none)"; return(r) }
-      for (cn in c("left", "center", "right")) {
-        v <- cells[[cn]]
-        if (!is.null(v)) r[[cn]] <- if (inherits(v, "tfl_unset")) "(none)" else as.character(v)
+      if (line %in% .page_blocks && !inherits(cells, "tfl_unset")) {
+        for (k in names(cells)) {
+          .flat_line_place(paste(line, k), .flat_where(id, s))
+          rows[[length(rows) + 1L]] <- row_of(paste(line, k), cells[[k]])
+        }
+        next
       }
-      r
-    })
+      at <- .flat_line_place(line, .flat_where(id, s))
+      if (!is.na(at$block) && is.na(at$key) && !inherits(cells, "tfl_unset")) {
+        stop(.flat_where(id, s), ": block `", line, "` is not a list of lines.", call. = FALSE)
+      }
+      rows[[length(rows) + 1L]] <- row_of(line, cells)
+    }
     add_rows(s, rows)
   }
-  if (length(page$tokens)) {
-    add_rows("tokens", lapply(names(page$tokens), function(n) {
-      v <- page$tokens[[n]]
-      list(output_id = id, name = n, value = if (inherits(v, "tfl_unset")) "(none)" else as.character(v))
-    }))
-  }
+  .flat_tokens(page$tokens, id, add_rows)
   pr <- .page_columns(page)
   for (s in c("page", "report")) {
     if (length(pr[[s]])) add_rows(s, list(c(list(output_id = id), pr[[s]])))
@@ -191,6 +215,26 @@ tfl_write_spec_xlsx <- function(dir, path) {
   for (k in setdiff(names(page), .page_known)) {
     note(id, paste0("page.", k), "no sheet for it")
   }
+}
+
+# where a band's row is, for a stop: "the flat workbook: report DM page.header"
+.flat_where <- function(id, band) {
+  sprintf("the flat workbook: %s page.%s", if (is.na(id)) "the study's" else paste0("report ", id), band)
+}
+
+# a band's line (`4`, `first 4`, `first`) as where it is in the band:
+# list(block, key); block NA for a body line, key NA for a block's own
+# !unset.  Anything else stops: the flat workbook never writes or reads a
+# line it does not know as a hollow row.
+.flat_line_place <- function(line, where) {
+  p <- strsplit(trimws(line), "[[:space:]]+")[[1L]]
+  if (length(p) == 1L && grepl("^[0-9]+$", p)) return(list(block = NA_character_, key = p))
+  if (length(p) == 1L && p %in% .page_blocks) return(list(block = p, key = NA_character_))
+  if (length(p) == 2L && p[[1L]] %in% .page_blocks && grepl("^[0-9]+$", p[[2L]])) {
+    return(list(block = p[[1L]], key = p[[2L]]))
+  }
+  stop(sprintf(paste0("%s: line `%s` is not a line number, `<block> <number>` (%s) nor a block's ",
+                      "name with (none)."), where, line, paste(.page_blocks, collapse = ", ")), call. = FALSE)
 }
 
 # rows (lists of scalars) as one data frame of text, the columns in the

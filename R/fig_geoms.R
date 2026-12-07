@@ -15,9 +15,11 @@
 
 # A value built from the catalog and the figure style standard, kept until
 # either changes: tfl_fig_add_layer() bumps the registry's version, and a
-# new style (options(tflspec.fig_style =)) is a new key.
+# new style (options(tflspec.fig_style =)) is a new key; so are a company's
+# ARD methods (options(tflspec.ard_methods =)), whose KM default a piece reads.
 .fig_cached <- function(what, build) {
-  key <- list(.fig_registry$version %||% 0L, getOption("tflspec.fig_style"))
+  key <- list(.fig_registry$version %||% 0L, getOption("tflspec.fig_style"),
+              getOption("tflspec.ard_methods"))
   hit <- .fig_registry$cache[[what]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
   value <- build()
@@ -28,9 +30,9 @@
 
 .fig_catalog <- function() {
   if (is.null(.fig_registry$geoms)) {
-    rd <- function(f) utils::read.csv(
+    rd <- function(f) .csv_read(
       system.file("fig", f, package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "")
     .fig_registry$geoms <- rd("geoms.csv")
     fl <- rd("geom_fields.csv")
     fl$required <- as.logical(fl$required)

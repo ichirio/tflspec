@@ -37,7 +37,8 @@
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
-#' template, the `width` of each entry of `template: args: columns:`), and
+#' template, the `width` of each entry of the template's `columns:`
+#' argument, written beside `name:`), and
 #' its assumption's value is `fitted widths` (else `default widths`).  A
 #' column that has a width is never changed; the others are fitted around it.
 #' Where the data cannot be read (no ADaM yet, a column the data lacks, an
@@ -59,8 +60,8 @@
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 #' saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 #' invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-#' o <- tfl_output("T-1", "table", common = list(population = "SAF"))
-#' o$extends <- list("defaults")
+#' o <- tfl_output("T-1", "table", common = list(population = "SAF"),
+#'                 template = list(name = "tflspec_v1/standard_table"))
 #' o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
 #'                                    population = "SAF", by = list("TRT01A"),
 #'                                    variables = list("AGE"))))
@@ -142,7 +143,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   if (!length(tabs)) return(character())
   old <- setwd(dir)
   on.exit(setwd(old), add = TRUE)
-  st <- tryCatch(tfl_read_study_spec("."), error = function(e) NULL)
+  st <- .study_spec_or_null(".")
   if (is.null(st)) return(character())
   tabs[vapply(tabs, function(id) {
     ro <- tryCatch(tfl_resolve_output(outs[[id]], st), error = function(e) NULL)

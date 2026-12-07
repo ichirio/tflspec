@@ -12,30 +12,35 @@
 
 twin_fx <- function(f) test_path("fixtures", "twin", f)
 
-# A study of the package's data (fictional) with `defaults` as its
-# defaults.yml; `style`: FALSE drops study.yml's settings.style (the
-# spec-yaml study's page is the built-in tfl_standard).  The spec-yaml
-# defaults have no normalize_ard card, which table_plan() now needs: it is
-# put first, the same for both twins.
-twin_study <- function(d, defaults, style = TRUE) {
+# A study of the package's data (fictional) with the copied series and the
+# defaults of `from`: a folder holding series/tflspec_v1/ (a study's copy,
+# its standard*.yml edited: its page and its cards) and, when it has one,
+# defaults.yml (the study's code lists and ADaM metadata).  The spec-yaml
+# copy's standard_table cards have no normalize_ard card, which
+# table_plan() now needs: it is put first, the same for both twins.
+twin_study <- function(d, from) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "TWIN-1")
-  dl <- readLines(defaults)
-  if (!any(grepl("normalize_ard", dl, fixed = TRUE))) {
-    dl <- append(dl, "  - normalize_ard: {}", after = match("content:", dl))
+  if (file.exists(file.path(from, "defaults.yml"))) {
+    file.copy(file.path(from, "defaults.yml"), file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
   }
-  # (the study's rounding, as tfl_ai_study_init() forces it, where the
-  # defaults given say none)
-  if (!any(grepl("^force:", dl))) {
-    init <- readLines(file.path(d, "spec", "defaults.yml"))
-    at <- grep("^force:", init)
-    dl <- c(init[at + 0:2], dl)
+  root <- tflspec:::.study_series_root(d)
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  file.copy(file.path(from, "series", "tflspec_v1"), root, recursive = TRUE)
+  tf <- file.path(root, "tflspec_v1", "templates", "standard_table.yml")
+  tl <- readLines(tf)
+  if (!any(grepl("normalize_ard", tl, fixed = TRUE))) {
+    # (first of the style's cards)
+    at <- match("content:", tl)
+    tl <- if (is.na(at)) c(tl, "content:", "  - normalize_ard: {}") else
+      append(tl, "  - normalize_ard: {}", after = at)
   }
-  writeLines(dl, file.path(d, "spec", "defaults.yml"))
+  # (the study's rounding is options.yml's, as tfl_ai_study_init() writes it)
+  writeLines(tl, tf)
   # (the sample defaults.yml's adam_meta levels apply as in the sample
   # study.yml: settings: {adam_levels: define_xml}; none, the default, applies none)
   sy <- readLines(file.path(d, "study.yml"))
@@ -43,10 +48,6 @@ twin_study <- function(d, defaults, style = TRUE) {
   sy <- if (length(at)) append(sy, "  adam_levels: define_xml", after = at[1L]) else
     c(sy, "settings: {adam_levels: define_xml}")
   write_study_yml(d, sy)
-  if (!style) {
-    sy <- readLines(file.path(d, "study.yml"))
-    write_study_yml(d, sy[!grepl("^  style:", sy)])
-  }
   d
 }
 
@@ -63,7 +64,7 @@ twin_build <- function(name, d, rtf = TRUE, drop = NULL) {
     }
     writeLines(x, file.path(out, paste0(name, s, ".yml")))
   }
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   ft <- file.path(out, paste0(name, "T.yml"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(ft), st), ft)
@@ -110,8 +111,7 @@ twin_skip <- function() {
 test_that("DM: the template SPEC and the code SPEC give the same ARD and the same RTF", {
   twin_skip()
   d <- twin_study(file.path(tempdir(), "twin-dm"),
-                  system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
-                  style = FALSE)
+                  system.file("extdata", "spec-yaml", package = "tflspec"))
   on.exit(unlink(d, recursive = TRUE))
   # (the code SPEC's last card, plan_cell_style(where = p > 0.5), stops the
   # content run of both twins alike: `where` is over the table's columns,
@@ -132,7 +132,7 @@ test_that("DM: the template SPEC and the code SPEC give the same ARD and the sam
 
 test_that("AE: the template SPEC and the code SPEC give the same ARD", {
   twin_skip()
-  d <- twin_study(file.path(tempdir(), "twin-ae"), twin_fx("defaults-sample01.yml"))
+  d <- twin_study(file.path(tempdir(), "twin-ae"), twin_fx("."))
   on.exit(unlink(d, recursive = TRUE))
   r <- twin_build("T-14-3-1", d)
   expect_identical(unique(r$ard$C$analysis_id), c("BIGN", "AE_ANY", "AE_L1", "AE_L2"))
@@ -145,20 +145,21 @@ test_that("AE: the template SPEC and the code SPEC give the same ARD", {
 
 test_that("tflspec_summary: DM's arguments give demog's ARD (demog from the test series)", {
   twin_skip()
-  local_test_series()
   d <- twin_study(file.path(tempdir(), "twin-summary"),
-                  system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
-                  style = FALSE)
+                  system.file("extdata", "spec-yaml", package = "tflspec"))
   on.exit(unlink(d, recursive = TRUE))
+  # (the test series' demog, in the study's one series: a study copies one
+  # series, canon 12-01 :469)
+  file.copy(test_path("fixtures", "series", "tflspec_test", "templates", "demog.yml"),
+            file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates"))
   out <- file.path(d, "spec", "outputs")
   x <- readLines(twin_fx("T-14-1-1T.yml"))
   y <- sub("^id: T-14-1-1T$", "id: T-14-1-1D", x)
-  y <- sub("^  name: tflspec_v1/tflspec_summary$", "  name: tflspec_test/demog", y)
+  y <- sub("^  name: tflspec_v1/tflspec_summary$", "  name: tflspec_v1/demog", y)
   expect_identical(sum(y != x), 2L)
   ids <- c(demog = "T-14-1-1D", summary = "T-14-1-1T")
   writeLines(x, file.path(out, "T-14-1-1T.yml"))
   writeLines(y, file.path(out, "T-14-1-1D.yml"))
-  invisible(tfl_copy_templates(d))
   st <- tfl_read_study_spec(d)
   for (id in ids) {
     f <- file.path(out, paste0(id, ".yml"))
@@ -175,8 +176,7 @@ test_that("tflspec_summary: DM's arguments give demog's ARD (demog from the test
 test_that("tflspec_summary: a report's filter on adsl_sub reaches BIGN (header N and % denominator)", {
   twin_skip()
   d <- twin_study(file.path(tempdir(), "twin-filter"),
-                  system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
-                  style = FALSE)
+                  system.file("extdata", "spec-yaml", package = "tflspec"))
   on.exit(unlink(d, recursive = TRUE))
   x <- readLines(twin_fx("T-14-1-1T.yml"))
   x <- sub("^id: T-14-1-1T$", "id: T-14-1-1F", x)
@@ -184,7 +184,7 @@ test_that("tflspec_summary: a report's filter on adsl_sub reaches BIGN (header N
               after = match("codelists:", x) - 1L)
   f <- file.path(d, "spec", "outputs", "T-14-1-1F.yml")
   writeLines(x, f)
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -212,17 +212,16 @@ test_that("tflspec_summary: a report's filter on adsl_sub reaches BIGN (header N
 test_that("tflspec_summary: nest moves rows, the header has the arms and N, labels and value_labels both print", {
   twin_skip()
   d <- twin_study(file.path(tempdir(), "twin-sumparams"),
-                  system.file("extdata", "spec-yaml", "defaults.yml", package = "tflspec"),
-                  style = FALSE)
+                  system.file("extdata", "spec-yaml", package = "tflspec"))
   on.exit(unlink(d, recursive = TRUE))
   mk <- function(id, content) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
     writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
                  "common: {population: SAF, treatment: TRT01A}",
                  "template:", "  name: tflspec_v1/tflspec_summary",
-                 "  analysis:", "    by: [TRT01A]", "    categorical: [SEX, RACE, ETHNIC]",
-                 "    missing_row: false", "  content:", content), f)
-    invisible(tfl_copy_templates(d))
+                 "  by: [TRT01A]", "  categorical: [SEX, RACE, ETHNIC]",
+                 "  missing_row: false", sub("^  ", "", content)), f)
+    invisible(copy_series_templates(d))
     st <- tfl_read_study_spec(d)
     tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
     st <- tfl_read_study_spec(d)

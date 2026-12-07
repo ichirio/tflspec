@@ -1,9 +1,4 @@
 # The fictional study's defaults (the golden test of the setup programs)
-force:
-  content:
-    - plan_digits: {rounding: r}
-content:
-  - normalize_ard: {}
 codelists:
   SEX:
     - {value: F, label: Female}
@@ -42,35 +37,3 @@ adam_meta:
     name: Severity
     value: SEVERE
     order: 3
-styles:
-  house:
-    page:
-      header:
-        first:
-          '1':
-            left: '{COMPANY}'
-            right: '{STATUS}'
-          '2':
-            left: 'Protocol: {STUDY_ID}'
-            right: Page {PAGE} of {TOTAL_PAGES}
-          '3':
-            center: '{OUTPUT_LABEL}'
-          '4':
-            center: '{OUTPUT_TITLE}'
-      footer:
-        last:
-          '99':
-            left: '{PROGRAM}       Run on: {DATETIME}'
-      rtf_document:
-        font_table: Arial
-      rtf_style:
-        font_size_half_points: 18
-  wide:
-    page:
-      header:
-        first:
-          '1':
-            left: '{COMPANY} -- {ANALYSIS_TYPE}'
-            right: Page {PAGE} of {TOTAL_PAGES}
-      rtf_page:
-        orientation: landscape

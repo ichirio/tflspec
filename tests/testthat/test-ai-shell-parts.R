@@ -69,12 +69,12 @@ sheet_parts_book <- function(f) {
 }
 
 test_that("an answer in parts: what the request asked for, not a report too many", {
-  pr <- .ai_check_table(list(outputs = list(`t.15.1.5.1.a` = tfl_output("t.15.1.5.1.a", "table", common = list(population = "SAF")),
-                                             `t.15.1.5.1.b` = tfl_output("t.15.1.5.1.b", "table", common = list(population = "SAF")))),
+  pr <- .ai_check_table(list(outputs = list(`t.15.1.5.1.a` = spec_output("table", "t.15.1.5.1.a", common = list(population = "SAF")),
+                                             `t.15.1.5.1.b` = spec_output("table", "t.15.1.5.1.b", common = list(population = "SAF")))),
                         list(outputs = "t.15.1.5.1"))
   expect_false(any(grepl("has no report|was not asked for", pr$problem)))
   # another report's parts still are not asked for
-  pr2 <- .ai_check_table(list(outputs = list(`t.15.1.6.1.a` = tfl_output("t.15.1.6.1.a", "table", common = list(population = "SAF")))), list(outputs = "t.15.1.5.1"))
+  pr2 <- .ai_check_table(list(outputs = list(`t.15.1.6.1.a` = spec_output("table", "t.15.1.6.1.a", common = list(population = "SAF")))), list(outputs = "t.15.1.5.1"))
   expect_true(any(grepl("was not asked for", pr2$problem)))
 })
 
@@ -86,6 +86,7 @@ test_that("one report a request: the request named after the report's number", {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   seen <- character()
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, size = 1,
                       templates = FALSE,
                       progress = function(step, i, n) seen <<- c(seen, paste(step, i, n)))

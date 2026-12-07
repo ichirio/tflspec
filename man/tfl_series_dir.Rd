@@ -21,7 +21,11 @@ the default search only.}
 it).  \code{tfl_series_read()}: a list of class \code{tfl_series} -- \code{name},
 \code{label}, \code{released}, \code{needs}, \code{fixes}, \code{values} (a named list),
 \code{descriptions} (a named character vector, a value's key to its meaning;
-empty if the series has none), \code{path}
+empty if the series has none), \code{package} (its R package's name, or
+\code{NULL}), \code{functions} (its R functions' dictionary entries, by
+\verb{package::function}; empty if it has none), \code{r_dir} (the \verb{R/} folder
+they were read from, or \code{NA}: none, or the installed package's), \code{styles} (its page sets by name, each
+the set's page; empty if it has none), \code{path}
 (the series's folder) and \code{file} (its \code{series.yml}).
 }
 \description{
@@ -29,21 +33,22 @@ A series is a versioned folder of template SPECs (\code{tflspec_v1},
 \code{acme_v1}, ...): \code{series.yml} (\code{name}, \code{label}, \code{released}, \code{needs},
 \code{fixes}, the values its templates read with \verb{!series K} under \verb{values:},
 and, optionally, what each value means under \verb{descriptions:} (a value's
-key and one line of English, for a screen that shows the values),
-\verb{templates/<name>.yml} and \verb{styles/<name>.yml}.  A report SPEC
+key and one line of English, for a screen that shows the values) -- and
+\verb{templates/<name>.yml}.  A report SPEC
 names a template as \code{template: name: tflspec_v1/tflspec_summary}.
 }
 \details{
 These folders are the sources (the company's and tflspec's own).  A
 study does not read them: it copies the \code{series.yml} and the templates
 its reports use into \verb{<study>/spec/series/<series>/}
-(\code{\link[=tfl_copy_templates]{tfl_copy_templates()}}) and reads its copy, and it changes a value in
-its copy's \verb{values:} (\code{\link[=tfl_series_values_set]{tfl_series_values_set()}}).
+(\code{tflplanner::tfl_copy_templates()}) and reads its copy, and it changes a value in
+its copy's \verb{values:} (\code{tflplanner::tfl_series_values_set()}).
 
-A template's default may read the study first: the listing templates of
-\code{tflspec_v1} write \verb{style: !study \{key: settings.style, fallback: !series style_listing\}}, so a listing's style is the study's \code{settings.style},
-else the series's \code{style_listing} (\code{tfl_small}).  A series's \verb{values:}
-hold no \code{!study} (the series is the study's fallback).
+A template's default may read the study first (\verb{!study \{key: ..., fallback: !series ...\}}).  A series's \verb{values:} hold no \code{!study} (the
+series is the study's fallback).  A template's style is a definition of
+the series it extends (\code{extends: standard_table}; \code{standard},
+\code{standard_table}, \code{standard_listing}, \code{standard_figure}, \code{small_table},
+\code{small_listing} in \code{tflspec_v1}).
 
 \code{tfl_series_dir()} finds the source folder of a series.  It looks in \code{dir}, then
 \code{getOption("tflspec.series_dir")}, then
@@ -51,6 +56,23 @@ hold no \code{!study} (the series is the study's fallback).
 (not while a study's program is made: its series are a value then),
 then the series that come with tflspec (\code{system.file("series", package = "tflspec")}); the first folder that holds \verb{<series>/series.yml} wins.
 \code{tfl_series_read()} reads its \code{series.yml}.
+
+A series folder is an R package's source: its own R functions, which
+its templates' cards call, are in \verb{R/} beside \code{series.yml} (\code{../R} when
+\code{series.yml} is in a package's \verb{inst/}; a study's copy keeps \verb{R/} in
+\verb{spec/series/<series>/R/}), one function a file, the file named after
+it.  A function is defined in its roxygen comments: a
+\verb{@section tflspec:} holding a \verb{```yaml} block, an entry of the
+function dictionary (\code{\link[=tfl_schema]{tfl_schema()}}'s keys: \code{label}, \code{stage}, \code{args}
+with each argument's \code{type} ...); its arguments' names and defaults are
+its formals, an argument's description its \verb{@param}.  The file is
+parsed, never run.  A series with R functions says its package in
+\code{series.yml}, \verb{package: <name>} (a package source's \code{DESCRIPTION} says
+the same); without \verb{R/}, the definitions come from that package
+installed (its help's \code{tflspec} section).  A template sees its own
+series' functions only; a function named as one of tflspec's stops
+("rename it").  A program calls them by their names; the study's
+\code{study_setup.R} loads them (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).
 }
 \examples{
 d <- tempfile("series")
@@ -64,5 +86,5 @@ tfl_series_read("demo_v1", dir = d)$descriptions
 unlink(d, recursive = TRUE)
 }
 \seealso{
-\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{\link[=tfl_copy_templates]{tfl_copy_templates()}}
+\code{\link[=tfl_series_list]{tfl_series_list()}}, \code{tflplanner::tfl_copy_templates()}
 }

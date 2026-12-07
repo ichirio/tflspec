@@ -36,7 +36,7 @@ test_that("a border with sides of their own look reads from YAML and runs", {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c(
-    "id: T-1", "kind: table", "content:",
+    "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
     "  - table_plan: {cols: ARM, rows: {group: variable}}",
     "  - plan_cells: {categorical: '{n} ({p:.1f%})'}",
     paste0("  - plan_style: {border_body: {fn: rtf_border, args: {inside_h: ",
@@ -50,7 +50,7 @@ test_that("a border with sides of their own look reads from YAML and runs", {
     "border_last_row = rtf_border(\n      bottom = rtf_border_line(style = \"double\", width = 30, color = \"#003366\")",
     paste(code, collapse = "\n"), fixed = TRUE)))
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  env <- new.env()
+  env <- study_env()
   env$data <- rtfreporter::normalize_ard(ard)
   eval(parse(text = c("library(rtfreporter)", code)), env)
   expect_s3_class(env$plan, "table_plan")

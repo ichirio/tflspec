@@ -69,6 +69,7 @@ test_that("a company's TOC: a request a shell sheet, the TOC items sharing it it
   on.exit(unlink(c(f, d), recursive = TRUE), add = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(d, f, adam = "adam", quiet = TRUE, templates = FALSE)
   x <- tfl_ai_read_shell(f)
   # 60 shell sheets and one request of the TOC items with no shell

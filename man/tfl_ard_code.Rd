@@ -24,15 +24,18 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
-\item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)} (\code{ard}'s rows into
-the study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\item{save}{\code{FALSE} leaves out the final \code{save_ard()} and \code{collect_ard()}.
+For one report's \code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)}
+(\code{ard} into the report's own file, with the definition's fingerprint),
+\code{FALSE} in \code{ard}.}
 
 \item{part}{\code{"all"} (the whole program), \code{"setup"}, \code{"body"} or
 \code{"data"} (one report's data part).}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
-\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
+\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
+or the path of its part file (\code{ard_statistics.yml}, \code{ard_methods.yml}:
+\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}), the whole catalog.}
 
 \item{dir}{The study folder: the fingerprints saved with the ARD
 (\code{\link[=tfl_ard_spec_hash]{tfl_ard_spec_hash()}}) read the study's own function files from it.}
@@ -68,8 +71,10 @@ The code, one element per line.
 \description{
 One cards / cardx call per analysis row, each result under a name of its
 own (\verb{.ard_<analysis_id>}) and tagged with its \code{output_id}, \code{analysis_id}
-and \code{population_id} (\code{tag_ard()}), bound into one ARD named \code{ard} and
-saved to the study key \code{output} (default \code{output/ard/ard.rds}).  Only the
+and \code{population_id} (\code{tag_ard()}), bound into one ARD named \code{ard}, each
+report's rows saved to its own file (\code{save_ard()}:
+\verb{output/ard/report/<id>.rds}) and the study ARD collected from them
+(\code{collect_ard()}: \code{output/ard/ard.rds}).  Only the
 object named \code{ard} joins the study ARD: a report of several ARDs binds
 them into it (\code{ard <- bind_items(.ard_a, .ard_b)}), and a report with
 analyses that make no ARD (models only) stops (class
@@ -115,7 +120,7 @@ changes the ARD, a variable's own format for \code{ard_hierarchical()} or
 \code{ard_tabulate_rows()}.  \code{stat_fmt} is the same either way.
 
 The functions the program calls -- \code{set_levels()}, \code{tag_ard()},
-\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()} -- are
+\code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()}, \code{collect_ard()} -- are
 \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries them,
 and a study keeps them in a file of its own, so its programs run without
 tflspec.

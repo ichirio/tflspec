@@ -4,8 +4,10 @@
 #  Which methods an analysis may name (tfl_ard_methods()) and which statistics it
 #  may ask for (tfl_ard_statistics()).  The built-in ones below are the default;
 #  a company's own are passed as `methods =` / `statistics =` to the
-#  functions that use them (tflplanner passes its company standards), or set
-#  site-wide with options(tflspec.ard_methods =, tflspec.ard_statistics =).
+#  functions that use them (a data frame, or the path of its part file,
+#  ard_methods.yml / ard_statistics.yml: R/ard_parts.R, R/part_files.R).  The options
+#  tflspec.ard_methods / tflspec.ard_statistics carry them inside a call
+#  (.set_catalogs(), .with_code_context()); nothing new reads them.
 # ============================================================================
 
 # The statistics an ARD analysis may ask for.  `kind` says which methods
@@ -178,7 +180,7 @@
       "nested subject counts, outermost variable first (SOC | PT)",
       "the worst level per subject; variables = the graded variable",
       "subjects with a record of the data (after where); variables = a name for the count",
-      "number of subjects",
+      "number of subjects; variables blank",
       "confidence interval of a proportion (args: method = \"wilson\" ...); statistics keep some of estimate, conf.low, conf.high",
       "confidence interval of a mean (args: conf.level = 0.9 ...); statistics keep some of estimate, conf.low, conf.high",
       "two-sample t test between the `by` groups (two of them)",
@@ -187,21 +189,26 @@
       "Fisher's exact test of variables x by",
       "CMH test of variables x by, within the strata (strata column, e.g. a stratification factor)",
       "difference in proportions between the two `by` groups, with its CI; variables = a logical / 0-1 response",
-      "LS means of a model by arm, e.g. ANCOVA (args: formula = CHG ~ TRT01P + BASE, method = \"lm\", response_type = \"continuous\")",
-      "differences in LS means between arms, with CI and p-value (args as for lsmeans)",
-      sprintf("Kaplan-Meier survival at times, or quantiles of the time to event (args: y = \"%s\", times = c(6, 12) or probs = 0.5); variables = the arm", s),
+      "LS means of a model by arm, e.g. ANCOVA (args: formula = CHG ~ TRT01P + BASE, method = \"lm\", response_type = \"continuous\"); by and variables blank",
+      "differences in LS means between arms, with CI and p-value (args as for lsmeans); by and variables blank",
+      sprintf("Kaplan-Meier survival at times, or quantiles of the time to event (args: y = \"%s\", times = c(6, 12) or probs = 0.5); variables = the arm; the interval's transformation is method.args = list(conf.type = ) of the defaults column: log-log (SAS PROC LIFETEST's default, which differs from survfit's own default, log) unless args gives method.args; a company's ARD methods may say another", s),
       sprintf("log-rank test between arms (args: formula = %s ~ TRT01P); by and variables blank", s),
-      "subjects with an abnormal post-baseline value, by baseline (args: postbaseline = ANRIND, baseline = BNRIND, id = USUBJID)",
-      "events per person-time with CI (args: time = <person-time column>, count = <events column>, id = USUBJID)",
-      sprintf("a model's estimates with CI, e.g. a Cox model's hazard ratio (args: formula = %s ~ TRTA, method = \"coxph\", package = \"survival\", exponentiate = TRUE) or a logistic model's odds ratio (method = \"glm\", method.args = list(family = binomial), exponentiate = TRUE)", s),
+      "subjects with an abnormal post-baseline value, by baseline (args: postbaseline = ANRIND, baseline = BNRIND, id = USUBJID); variables blank",
+      "events per person-time with CI (args: time = <person-time column>, count = <events column>, id = USUBJID); variables blank",
+      sprintf("a model's estimates with CI, e.g. a Cox model's hazard ratio (args: formula = %s ~ TRTA, method = \"coxph\", package = \"survival\", exponentiate = TRUE) or a logistic model's odds ratio (method = \"glm\", method.args = list(family = binomial), exponentiate = TRUE); by and variables blank", s),
       "a model's ANOVA table, type II or III (args: x = lm(CHG ~ TRTA + BASE, data = data), type = \"III\"); by and variables blank",
       "Kruskal-Wallis test across the `by` groups (two or more)",
       "paired t test between the two `by` levels (e.g. two visits) of each subject (args: id = USUBJID)",
       "Wilcoxon signed-rank test between the two `by` levels of each subject (args: id = USUBJID)",
       "McNemar's test of variables x by, paired data (one record a subject, e.g. a baseline and a post-baseline response)",
-      sprintf("differences in Kaplan-Meier survival between the arms at times, with CI (args: x = survival::survfit(%s ~ TRTA, data = data), times = c(6, 12)); by and variables blank", s),
+      sprintf("differences in Kaplan-Meier survival between the arms at times, with CI (args: x = survival::survfit(%s ~ TRTA, data = data), times = c(6, 12)); by and variables blank; x is your own survfit() call and gets nothing added: write conf.type = in it (the sample standard's default for the interval is log-log, SAS PROC LIFETEST's default, while survfit's own is log; a company's ARD methods may say another)", s),
       "any R code in `code`; data and population are bound"),
     stringsAsFactors = FALSE)
+  # the Kaplan-Meier interval's transformation: the sample standard's is
+  # log-log (SAS PROC LIFETEST's default), not survfit's own, log.  The one
+  # place a figure reads it too (.km_conf_type_default()); a company's
+  # catalog says its own.
+  d$defaults[d$method %in% c("km", "km_diff")] <- 'method.args = list(conf.type = "log-log")'
   # since 2026-11-03: AE event counts and the one-sample, balance, rate and
   # one-way tests clinical tables use, each its function by another name
   more <- data.frame(
@@ -250,10 +257,10 @@
              "cardx::ard_aod_wald_test"),
     kind = "none", defaults = "", statistics = "", formats = "",
     note = c(
-      "the number of records (rows, not subjects) in each `by` group, e.g. the number of adverse events per arm",
+      "the number of records (rows, not subjects) in each `by` group, e.g. the number of adverse events per arm; variables blank",
       "the variables' labels (and classes), e.g. for a table's row headings",
       "nested models compared, e.g. a treatment-by-subgroup interaction (args: formulas = list(AVALC ~ TRTA + SEX, AVALC ~ TRTA * SEX), method = \"glm\", method.args = list(family = binomial)); by and variables blank",
-      "a model's estimates with fewer columns than `regression` (args: formula = CHG ~ TRTA + BASE, method = \"lm\")",
+      "a model's estimates with fewer columns than `regression` (args: formula = CHG ~ TRTA + BASE, method = \"lm\"); by and variables blank",
       "Cohen's d between the two `by` groups, with CI",
       "Hedges' g (Cohen's d corrected for small samples) between the two `by` groups, with CI",
       "Cohen's d of paired data, the two `by` levels of each subject (args: id = USUBJID)",
@@ -308,6 +315,18 @@
 #' population's subjects.  `args` is read as the arguments of a call, in
 #' any order.
 #'
+#' The `defaults` are read as the arguments of a call too (a nested
+#' `list(...)` is one argument).  A row's `args` that gives the same name
+#' replaces the default whole: `method.args = list(...)` of a row replaces
+#' the default's `method.args`.  The Kaplan-Meier interval's transformation
+#' is one: the `defaults` of `km` and `km_diff` are `method.args =
+#' list(conf.type = "log-log")` in the sample standard, which is SAS PROC
+#' LIFETEST's default and differs from survfit's own default, log.  A
+#' company's methods (`methods =`, `options(tflspec.ard_methods = )`) may say
+#' another.  The Kaplan-Meier figures read it when their own `conf_type` is
+#' not given.  A row that writes the model itself (`x =
+#' survival::survfit(...)`) is the author's own R call and gets nothing added.
+#'
 #' Each keyword has a `label` -- the name a person reads, for a GUI's choice
 #' or a heading -- and a one-line `note`, and names its function (`(subjects)` and `(code)` are the two
 #' built into the engine), its `kind` -- how its `statistics` are passed:
@@ -315,9 +334,9 @@
 #' `args` gives them (`<id>` stands for the subject key), its default
 #' statistics and formats.
 #'
-#' The catalog is the built-in one unless `options(tflspec.ard_methods = )`
-#' holds another, or a function that uses it is given `methods =` (as
-#' tflplanner does with its company standards).
+#' The catalog is the built-in one unless a function that uses it is given
+#' `methods =`: a data frame, or the path of its part file
+#' (`ard_methods.yml`, [tfl_read_ard_methods()]).
 #'
 #' A catalog without a `label` column (one written before it was added)
 #' gets the method's own name as its label.
@@ -333,6 +352,21 @@ tfl_ard_methods <- function() {
   if (!"label" %in% names(m)) m$label <- ""
   m$label[!nzchar(m$label)] <- m$method[!nzchar(m$label)]
   m[c("method", "label", setdiff(names(m), c("method", "label")))]
+}
+
+# The default transformation of the Kaplan-Meier interval: the `conf.type` of
+# the `method.args = list(...)` in the `defaults` of the `km` method of the
+# ARD methods catalog in use (tfl_ard_methods()).  NULL when the catalog
+# says none (survfit's own default, log, then applies).  The figures' KM fit
+# reads it when their own conf type is not given.
+.km_conf_type_default <- function(keys = tfl_ard_methods()) {
+  k <- match("km", keys$method)
+  d <- if (!is.na(k)) keys$defaults[k]
+  if (!length(d) || is.na(d) || !nzchar(d)) return(NULL)
+  a <- tryCatch(.args_list(d), error = function(e) list())
+  ma <- a[["method.args"]]
+  ct <- if (is.call(ma)) as.list(ma)[-1L][["conf.type"]]
+  if (is.character(ct) && length(ct) == 1L && !is.na(ct) && nzchar(ct)) ct else NULL
 }
 
 #' The statistics an ARD analysis may ask for
@@ -352,9 +386,9 @@ tfl_ard_methods <- function() {
 #' rate per person-year), a number of decimals, or `pvalue` (`<0.001`, else
 #' 3 decimals).
 #'
-#' The catalog is the built-in one unless
-#' `options(tflspec.ard_statistics = )` holds another, or a function that
-#' uses it is given `statistics =`.
+#' The catalog is the built-in one unless a function that uses it is given
+#' `statistics =`: a data frame, or the path of its part file
+#' (`ard_statistics.yml`, [tfl_read_ard_statistics()]).
 #'
 #' @param kind Only the statistics of these kinds; `NULL` for all.
 #' @return A data frame: `statistic`, `kind`, `group`, `label`, `fmt`,
@@ -367,20 +401,22 @@ tfl_ard_statistics <- function(kind = NULL) {
   d
 }
 
-# Use `statistics` / `methods` (when given) for the rest of the CALLER:
+# Use `statistics` / `methods` (when given: a data frame, or the path of its
+# part file, .spec_part_file()) for the rest of the CALLER:
 #   old <- .set_catalogs(statistics, methods); on.exit(options(old), add = TRUE)
 .set_catalogs <- function(statistics = NULL, methods = NULL) {
-  new <- list(tflspec.ard_statistics = statistics,
-              tflspec.ard_methods = methods)
+  new <- list(tflspec.ard_statistics = .spec_part_file(statistics, "statistics"),
+              tflspec.ard_methods = .spec_part_file(methods, "methods"))
   new <- new[!vapply(new, is.null, NA)]
   if (length(new)) options(new) else list()
 }
 
 #' An empty ARD spec
 #'
-#' The five sheets with their columns and no rows, and the `study` keys a
-#' new spec starts with: `id` (the subject key) and `output` (where the
-#' study ARD goes).
+#' The five sheets with their columns and no rows, and the `study` key a
+#' new spec starts with: `id` (the subject key).  The ARD's place is fixed
+#' (each report's `output/ard/report/<id>.rds`, a run's collected
+#' `output/ard/ard.rds`), so no key names it.
 #'
 #' @return A list of data frames: `study`, `datasets`, `populations`,
 #'   `analysis_data`, `analyses`.
@@ -390,8 +426,7 @@ tfl_ard_spec_template <- function() {
     as.data.frame(stats::setNames(replicate(length(cols), character(),
                                             simplify = FALSE), cols),
                   stringsAsFactors = FALSE))
-  out$study <- data.frame(key = c("id", "output"),
-                          value = c("USUBJID", "output/ard/ard.rds"),
+  out$study <- data.frame(key = "id", value = "USUBJID",
                           stringsAsFactors = FALSE)
   out
 }

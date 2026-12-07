@@ -11,14 +11,14 @@ mm_report <- function(text) {
 
 mm_demog <- function(formats = NULL) {
   mm_report(c("id: T-MM-1", "kind: table", "label: Fictional demographics",
-              "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-              "    continuous: [AGE]", "    categorical: [SEX]", formats))
+              "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+              "  continuous: [AGE]", "  categorical: [SEX]", formats))
 }
 
 mm_series_formats <- function() tfl_series_read("tflspec_v1")$values$formats
 
 test_that("a report's formats keep the series' names it does not write", {
-  out <- tfl_template_resolve(mm_demog(c("    formats: {mean: 3, q1: 1}")))
+  out <- tfl_template_resolve(mm_demog(c("  formats: {mean: 3, q1: 1}")))
   f <- attr(out, "args")$formats
   s <- mm_series_formats()
   expect_identical(f$mean, 3L)
@@ -33,12 +33,12 @@ test_that("a report's formats keep the series' names it does not write", {
 })
 
 test_that("a name whose value is !unset is removed from the series' map", {
-  out <- tfl_template_resolve(mm_demog(c("    formats: {sd: !unset, \"AGE:sd\": !unset}")))
+  out <- tfl_template_resolve(mm_demog(c("  formats: {sd: !unset, \"AGE:sd\": !unset}")))
   f <- attr(out, "args")$formats
   expect_false(any(c("sd", "AGE:sd") %in% names(f)))
   expect_identical(f$mean, mm_series_formats()$mean)
   # the whole argument !unset: no formats
-  u <- tfl_template_resolve(mm_demog(c("    formats: !unset")))
+  u <- tfl_template_resolve(mm_demog(c("  formats: !unset")))
   expect_null(attr(u, "args")$formats)
 })
 
@@ -48,8 +48,8 @@ mm_study <- function(root, v1_formats = NULL, v2_formats = NULL) {
   st <- file.path(root, "STUDY-MM")
   dir.create(st)
   write_study_yml(st, c("study_id: STUDY-MM"))
-  tfl_copy_templates(st, "tflspec_v1/tflspec_summary")
-  if (!is.null(v1_formats)) tfl_series_values_set(st, "tflspec_v1", list(formats = v1_formats))
+  copy_series_templates(st, "tflspec_v1/tflspec_summary")
+  if (!is.null(v1_formats)) set_series_values(st, "tflspec_v1", list(formats = v1_formats))
   if (!is.null(v2_formats)) {
     src <- file.path(root, "src")
     dir.create(src)
@@ -57,8 +57,8 @@ mm_study <- function(root, v1_formats = NULL, v2_formats = NULL) {
     file.rename(file.path(src, "tflspec_v1"), file.path(src, "tflspec_v2"))
     f <- file.path(src, "tflspec_v2", "series.yml")
     writeLines(sub("^name: tflspec_v1$", "name: tflspec_v2", readLines(f)), f)
-    tfl_copy_templates(st, "tflspec_v2/tflspec_summary", dir = src)
-    tfl_series_values_set(st, "tflspec_v2", list(formats = v2_formats))
+    copy_series_templates(st, "tflspec_v2/tflspec_summary", dir = src)
+    set_series_values(st, "tflspec_v2", list(formats = v2_formats))
   }
   st
 }
@@ -70,8 +70,8 @@ test_that("a map inside the map merges by name too", {
   st <- mm_study(root, v1_formats = list(mean = 2L, AUCLST = list(mean = 1L, sd = 2L),
                                          CMAX = list(mean = 0L)))
   out <- tfl_template_resolve(
-    mm_demog(c("    formats:", "      AUCLST: {mean: 3, median: !unset}",
-               "      CMAX: {sd: !unset}", "      TMAX: {median: 1}")),
+    mm_demog(c("  formats:", "    AUCLST: {mean: 3, median: !unset}",
+               "    CMAX: {sd: !unset}", "    TMAX: {median: 1}")),
     study = st)
   f <- attr(out, "args")$formats
   expect_identical(f$mean, 2L)
@@ -79,7 +79,7 @@ test_that("a map inside the map merges by name too", {
   expect_identical(f$CMAX, list(mean = 0L))
   expect_identical(f$TMAX, list(median = 1L))
   # a map left empty drops its name
-  e <- tfl_template_resolve(mm_demog(c("    formats:", "      CMAX: {mean: !unset}")),
+  e <- tfl_template_resolve(mm_demog(c("  formats:", "    CMAX: {mean: !unset}")),
                             study = st)
   expect_false("CMAX" %in% names(attr(e, "args")$formats))
   expect_identical(attr(e, "args")$formats$AUCLST, list(mean = 1L, sd = 2L))
@@ -91,16 +91,16 @@ test_that("two series in one study: each report gets its own series' digits", {
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   st <- mm_study(root, v1_formats = list(N = 0L, mean = 2L, sd = 3L, min = 0L),
                  v2_formats = list(N = 0L, mean = 1L, sd = 2L, min = 1L))
-  r2 <- mm_demog(c("    formats: {sd: 4}"))
+  r2 <- mm_demog(c("  formats: {sd: 4}"))
   r2$template$name <- "tflspec_v2/tflspec_summary"
-  a <- attr(tfl_template_resolve(mm_demog(c("    formats: {mean: 3}")), study = st), "args")$formats
+  a <- attr(tfl_template_resolve(mm_demog(c("  formats: {mean: 3}")), study = st), "args")$formats
   b <- attr(tfl_template_resolve(r2, study = st), "args")$formats
   # the name each report writes, and its own series for the rest
   expect_identical(a, list(N = 0L, mean = 3L, sd = 3L, min = 0L))
   expect_identical(b, list(N = 0L, mean = 1L, sd = 4L, min = 1L))
   # the other order, and a report of each series that writes no formats
   b2 <- attr(tfl_template_resolve(r2, study = st), "args")$formats
-  a2 <- attr(tfl_template_resolve(mm_demog(c("    formats: {mean: 3}")), study = st), "args")$formats
+  a2 <- attr(tfl_template_resolve(mm_demog(c("  formats: {mean: 3}")), study = st), "args")$formats
   expect_identical(a2, a)
   expect_identical(b2, b)
   u2 <- mm_demog()
@@ -116,7 +116,7 @@ test_that("a name removed with !unset takes the catalog's format in the ARD call
   dir.create(root)
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   st <- mm_study(root, v1_formats = list(N = 0L, mean = 2L, sd = 3L))
-  f <- attr(tfl_template_resolve(mm_demog(c("    formats: {sd: !unset}")), study = st),
+  f <- attr(tfl_template_resolve(mm_demog(c("  formats: {sd: !unset}")), study = st),
             "args")$formats
   expect_identical(f, list(N = 0L, mean = 2L))
   # the call starts from fmt_default (the catalog's formats) and names only
@@ -133,8 +133,8 @@ test_that("a list argument is still replaced whole", {
   # canon 2026-11-24: its copy in the test series)
   local_test_series()
   r <- mm_report(c("id: T-MM-2", "kind: table", "label: Fictional AEs",
-                   "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A",
-                   "    sort: [label]"))
+                   "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A",
+                   "  sort: [label]"))
   out <- tfl_template_resolve(r)
   expect_identical(unlist(attr(out, "args")$sort), "label")
 })

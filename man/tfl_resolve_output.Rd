@@ -2,69 +2,59 @@
 % Please edit documentation in R/spec_study.R
 \name{tfl_resolve_output}
 \alias{tfl_resolve_output}
-\title{A report over the layers it extends}
+\title{A report folded on its template's chain}
 \usage{
-tfl_resolve_output(output, study, provenance = FALSE)
+tfl_resolve_output(output, study, provenance = FALSE, tokens = NULL)
 }
 \arguments{
 \item{output}{A \code{tfl_output} as read from its file.}
 
-\item{study}{A \code{tfl_study_spec} (its \code{defaults} and \code{styles}).}
+\item{study}{A \code{tfl_study_spec} (its folder: its copy of the series).}
 
 \item{provenance}{\code{TRUE} to say where each content item's arguments come
-from: each item gets \code{arg_from} (a named character vector, one an
-argument: \code{"own"}, \code{"defaults"}, \code{"style:<name>"} or \code{"template:<name>"}; a verb whose
-\code{...} is named, such as \code{plan_cells()}, by top-level key, any other verb
-one layer's whole) and \code{below} (the same verb's item with the report's
-own layer left out, \code{NULL} when no layer has it: what a revert goes
-back to).  \code{FALSE} (default): the items as they are.}
+from, for a report on a registry template: each item gets \code{arg_from} (a
+named character vector, one an argument: \code{"own"}, \code{"defaults"},
+\code{"style:<name>"} or \code{"template:<name>"}) and \code{below} (the same verb's
+item with the report's own left out, \code{NULL} when none has it).  \code{FALSE}
+(default): the items as they are.}
+
+\item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
+tokens of the report's own layer, as its top-level \verb{tokens:} (one name in
+both stops).}
 }
 \value{
-The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).
+The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).  Its
+\verb{$tokens} is the merged set: the report's \verb{tokens:} and \verb{tokens =}, then
+study.yml's \verb{tokens:} and the \verb{STUDY_*} fields, then options.yml's \verb{tokens:},
+the earlier winning; its \verb{$page} carries no tokens.  Its attribute
+\code{"from"} holds \code{page}: for each page key, band, block and line, the
+definition that last set it, or \code{"report"} (\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}).
 }
 \description{
-\code{tfl_resolve_output()} puts a report's own file over the layers its
-\code{extends} names (\code{defaults}), nearest last.  The
-page has no file layer: it is the report's page configuration (its style
-set, \verb{style:}) under the template's and the report's own \verb{page:}, with
-the study's \verb{tokens:} (\code{study.yml}) under the report's tokens; a band
-prints the configuration's \code{first} lines, then the body lines (the
-report's, by number), then the configuration's \code{last} lines, and the
-resolved \verb{page:} holds each band's lines in that order.  Maps
-(\code{tokens}, \code{codelists}, a call's arguments)
-merge by key, and an \code{\link[=tfl_unset]{tfl_unset()}} removes the key.  In \code{content}, the
-report's items of one function replace every item of that function in
-the layers below, in the place the first of them had; a function the
-report does not have keeps the layers' items; a function only the
-report has goes after them.  The \code{content} of \code{defaults} is a table's
-(normalize_ard, the digits ...): a figure or a listing takes its other
-parts (\code{page}, \code{codelists}), not its content.
-\code{extends: none} uses no layer.  The report's style (\code{style: compact}, a
-set of \code{defaults.yml}'s \verb{styles:}, or a built-in one; the study's
-\code{settings.style}, else \code{tfl_standard}, when it names none) is the
-nearest layer below its own: the look it picks, content and page.  A
-template SPEC (\verb{template: \{name, args\}}) puts the template's items
-(\code{\link[=tfl_template_expand]{tfl_template_expand()}}, marked \verb{template:<name>}) between the layers
-and the report's own -- for a template whose set holds its \code{extends}
-(\code{\link[=tfl_template]{tfl_template()}}), all of them over the style set its \code{style} names
-and the files each step of \code{extends} names (\code{\link[=tfl_output_extends]{tfl_output_extends()}}),
-with what a parameter's stop value turns off (\code{\link[=tfl_param]{tfl_param()}}\verb{(maps_to = )}) taken out of those; for a template not yet migrated, its look
-(plan_style, the widths, the rows a page ...) under the study's layers,
-which say the look and win -- and
-its \verb{analysis:} under the report's (an entry of the report's replaces the
-template's of the same id); a template parameter that says where its
-study default is takes it from the layers when the SPEC does not give
-it, and a SPEC value over a different one says so.  Each item's
-\code{from} says where it came from.  The result holds no \code{tfl_unset}.  Over
-all of them, the study's force (\code{spec/defaults.yml} \verb{force:}, canon
-1.33): a table's \code{plan_digits(rounding = )} of another value than the
-forced one, or an \code{!unset} of it, is warned of (a warning of class
-\code{tflspec_force_over}, which \code{\link[=tfl_check_spec]{tfl_check_spec()}} lists) and takes the
-forced value; a listing or a figure is left as it is.
+\code{tfl_resolve_output()} folds a report on its template's chain
+(\verb{template: \{name: <series>/<template>\}}; canon 12-01: a report uses one
+template): the template's definitions root to leaf, then the report's own
+blocks as the last definition (\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}).  Data and
+analysis rows merge by \code{id}; content cards merge by the chain's rules (a
+creator card by argument, a card with an \verb{id:} replaces the card of that
+id, any other card is added), then one call per verb, in the verbs' order;
+the page is the chain's pages folded (a style's under the layout's) under
+the report's \verb{page:}, a band printing its \code{first} lines, then the body lines
+(the report's, by number), then its \code{last} lines.  The study's page and
+content defaults are its copy of the series (\verb{spec/series/<series>/}).  A
+report on a template of the package's registry (\code{template: {name: demog}})
+folds on the style of the study's series its \code{style} names, else
+\verb{standard_<kind>}, the registry template's items between that style and the
+report's own (each item's \code{from} says where it came from).  A report that
+names no template stops.  Over all of them, the study's rounding
+(\code{spec/options.yml} \verb{rounding:}): a table's \code{plan_digits(rounding = )} of
+another value than the study's, or an \code{!unset} of it, is warned of (a
+warning of class \code{tflspec_force_over}, which \code{\link[=tfl_check_spec]{tfl_check_spec()}} lists) and
+takes the study's value; a listing or a figure is left as it is.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
 out <- tfl_resolve_output(tfl_read_outputs(d)[["T-14-1-1"]], s)
-vapply(out$content, function(it) paste(it$fn, it$from), "")
+vapply(out$content, function(it) it$fn, "")
 }

@@ -2,6 +2,8 @@
 #
 #   1. the analysis data                        prepare_data.R -> data/adam/
 #   2. one program per spec, written by tflspec  programs/
+#        study_helpers.R  the functions the programs call (a study's setup
+#                       writes the same file: tfl_helpers_code())
 #        ard.R          the study ARD (cards / cardx)    spec/ard_spec.xlsx
 #        T-14-x-x.R     a table: ARD -> plan -> RTF      spec/tables.xlsx + report.xlsx
 #        F-14-x-x.R     a figure (ggplot2)               spec/plot_list.xlsx
@@ -20,6 +22,10 @@ source("prepare_data.R")
 dir.create("programs", showWarnings = FALSE)
 dir.create(file.path("output", "ard"), recursive = TRUE, showWarnings = FALSE)
 
+# 2. the study helpers: the functions the programs call (BIGN's N, the
+#    formats), the file a study's setup writes; a table program sources it
+writeLines(tfl_helpers_code(), file.path("programs", "study_helpers.R"))
+
 # 2a. the ARD program: every table's analyses; the tables' code lists put
 #     the values' order (and labels) on the data first
 ard_spec <- tfl_read_ard_spec(file.path("spec", "ard_spec.xlsx"))
@@ -34,10 +40,10 @@ for (id in tables$tables$output_id) {
   writeLines(c(
     sprintf("# %s: %s", id, spec$titles$center[spec$titles$line == "2"]),
     "library(rtfreporter)",
+    'source("programs/study_helpers.R")',
     "",
-    "# ---- data: this table's rows of the study ARD",
-    'ard <- readRDS("output/ard/ard.rds")',
-    sprintf('ard <- ard[ard$output_id == "%s", ]', id),
+    "# ---- data: this table's ARD, its own file (programs/ard.R saved it)",
+    sprintf('ard <- readRDS("output/ard/report/%s.rds")', gsub("[^A-Za-z0-9._-]", "_", id)),
     "",
     "# ---- table: the ARD normalized, then the plan",
     tfl_table_code(spec, ard_spec = ard_spec, pipe = "|>"),
@@ -55,8 +61,10 @@ options(tflspec.data_expr = 'readRDS("data/adam/{ds}.rds")',
 names(adam) <- toupper(names(adam))     # the groups' values and colours
 tfl_fig_list_code(file.path("spec", "plot_list.xlsx"), adam = adam, dir = "programs")
 
-# 3. run every program, the ARD first
-for (f in c("ard.R", setdiff(list.files("programs", pattern = "[.]R$"), "ard.R"))) {
+# 3. run every program, the ARD first (the helpers are not a program: the
+#    tables source them)
+progs <- setdiff(list.files("programs", pattern = "[.]R$"), c("ard.R", "study_helpers.R"))
+for (f in c("ard.R", progs)) {
   message("running programs/", f)
   source(file.path("programs", f), local = new.env())
 }

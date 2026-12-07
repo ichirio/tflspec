@@ -29,16 +29,19 @@ figure's, a listing's): the map's \code{population}, unless the map names
 none and its subjects rows carry the set (then those rows, 3);
 \item a template report: its template's set parameter (the one that
 fills the template's subjects row, found from the template, not by a
-name), where \verb{template:} gives it (\verb{args:}, a part, a step section
+name), where \verb{template:} gives it (directly under it, a part, a step section
 such as \verb{data:}), else where a new argument goes -- never a second
 copy; a template with none: a report data row of the template's
 subjects row's id, over the template's (\code{study} needed);
-\item a report of its own rows (a code SPEC's table): the rows that
+\item a report of its own rows (a report SPEC's table): the rows that
 carry the report's current set (a row of no other's subjects that
 names it); none: every row that makes its subjects -- of ADSL or of
 the set's dataset, of no other's subjects and no code -- and names
-no set.  A row of another set (a denominator) keeps its own.  Rows
-of several sets and no BIGN analysis to say the report's stop.
+no set.  A row of another set (a denominator) keeps its own when
+a BIGN analysis says the report's set.  Rows of several sets and no
+BIGN analysis to say the report's are all the report's (one set a
+report; a second needs a BIGN analysis): each takes the set, which
+replaces theirs, so the report has one set again.
 }
 A template report's own data row over the template's subjects row
 gives no set of its own once the argument is written (written once); a
@@ -48,7 +51,7 @@ taken away (the set is then written once).  A second call with the same
 set changes nothing.
 }
 \examples{
-o <- tfl_output("T-1", "table", ard = list(
+o <- tfl_output("T-1", "table", template = NULL, ard = list(
   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"))))
 o <- tfl_set_report_set(o, "FAS")
 o$ard$analysis_data[[1]]$population

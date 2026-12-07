@@ -24,12 +24,15 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
-\item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard()} (its rows into the
-study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\item{save}{\code{FALSE} leaves out the final \code{save_ard()} and \code{collect_ard()}.
+For one report's \code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)}
+(\code{ard} into the report's own file, with the definition's fingerprint),
+\code{FALSE} in \code{ard}.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
-\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
+\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
+or the path of its part file (\code{ard_statistics.yml}, \code{ard_methods.yml}:
+\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}), the whole catalog.}
 
 \item{codelists}{The reports' code lists: a table definition (its
 \code{codelists} sheet) or a data frame with \code{output_id}, \code{variable},

@@ -72,10 +72,11 @@ frozen) say `spec_version: 2` since the old forms stop (canon 11-10
 is tflplanner's one source (#891): a change to it is a PR there, not a
 data-raw run.
 
-## The rounding: `force:`
+## The rounding: `spec/options.yml`
 
-The study's rounding has one place since canon 1.33 (11-10 :368, :369):
-`spec/defaults.yml` `force: {content: [{plan_digits: {rounding: sas}}]}`.
+The study's rounding has one place since the 12-01 decisions (PR-1,
+`spec/options.yml` `rounding: sas`); before it was `spec/defaults.yml`
+`force: {content: [{plan_digits: {rounding: sas}}]}` (canon 1.33).
 The `sample` and `sample-company` copies (study.yml, spec/defaults.yml)
 and the setup-family's study were moved to it by hand (study.yml's
 `settings: rounding` and the defaults' `plan_digits: {rounding: sas}` card
@@ -96,9 +97,128 @@ checked identical when rewritten).  No program's text in
   `ard <- .ard_<id>`), then `save_ard(ard, report_id, definition = ...)`.
   `out/*/ard/<id>.R` were written again; only those last lines changed (the
   fingerprint kept as frozen: it is masked in the comparison).
+- 2026-11-29 (tflspec#1038): one study setup for the ARD and the report
+  programs.  `out/*/ard/ard_setup.R` is gone: what it held (the study's own
+  analysis functions, `tfl_stats`, `fmt_default`,
+  `options(tflspec.ard_sources)`) is the ARD section of
+  `out/<study>/study_setup.R`, new: `tfl_setup_program("study_setup")` with
+  the study's values in `in/<study>.rds` (its spec, the ARD definition,
+  `shared$setup`, the company's ARD catalogs, the attached packages).  Every
+  program sources `programs/study_setup.R` instead of `ard_setup.R` or
+  `report_setup.R`; the report programs (`out/*/tfl/<id>.R`) and the data
+  parts (`out/*/data/<id>.R`) no longer hold the study's setup code (it is
+  in study_setup.R's common section, once).  All were written again by the
+  generators; an ARD program's `definition = "<md5>"` is now the value the
+  generator gives (masked in the comparison, as before).
 - 2026-11-29 (#954): the ARD fingerprint is the same on every platform
   (R/fingerprint.R: no `print()`, UTF-8 bytes with `\n`, the C locale's
   order, a function file's line ends as `\n`).  Every fingerprint changed
   once, so the `definition = "<md5>"` line of each `out/*/ard/<id>.R` was
   written again (48 files), from `tfl_ard_spec_hash()` of the file's own
   inputs; no other byte changed.  The golden test no longer masks it.
+- 2026-11-30 (tflspec#1038 merged with next's #954): the
+  `definition = "<md5>"` line of 40 `out/*/ard/<id>.R` written again by the
+  generators (#1038's programs, #954's fingerprint); no other byte changed.
+  The comparison does not mask it (#954), whatever #1038's entry says.
+- 2026-11-29 (tflspec#1027 part 1): each report's ARD is its own file,
+  `output/ard/report/<id>.rds`, with its record `<id>.csv`; a run collects
+  them into `output/ard/ard.rds` (`collect_ard()`).  Written again by the
+  generators:
+  - `out/*/ard/<id>.R`: the `#  Output` banner line names the report's file,
+    and the comment above `save_ard()` says so (the call is as it was);
+  - `out/*/data/<id>.R` and `out/*/tfl/<id>.R`: a table's data part reads
+    `{ARD}`, now the report's own file (`readRDS("output/ard/report/<id>.rds")`,
+    or through `path_ard`); a figure reads its ARD with `read_ard("<id>")`
+    in place of reading the study ARD and filtering it;
+  - the setup-family's `out/study_helpers.R`: `report_ard_file()`,
+    `save_ard()` writing the report's file and record, `read_ard()` and
+    `ard_fingerprint()` reading them, and `collect_ard()`.
+  By hand: the study key `output` (now retired: a key `output` stops) was
+  taken out of `study/sample/study.yml` and `study/sample-company/study.yml`.
+  `in/*.rds` are as frozen: their ARD definitions still hold the key and
+  `shared$study_ard`, which the generators no longer read.
+- 2026-12-01 (PR-1, options.yml): the study's rounding moved from
+  `spec/defaults.yml` `force:` to `spec/options.yml` `rounding: sas`.  Edited
+  by hand (the studies are copies of tflplanner's SAMPLE-01): the `force:`
+  block of `study/sample/spec/defaults.yml` and
+  `study/sample-company/spec/defaults.yml` taken out and a new
+  `spec/options.yml` beside each; `in/sample.rds` and `in/sample-company.rds`
+  hold the study spec with `study$force` made `study$options$rounding` and
+  `study$options` (the defaults' options) named `study$defaults_options`.
+  The setup-family's study (`tests/testthat/fixtures/setup-family/study/`,
+  `rounding: r`) and `twin/defaults-sample01.yml` moved the same way.  No
+  program's text in `out/` changed.
+- 2026-12-01 (PR-2, STUDY_* tokens): the fields marked `token: true` in
+  `inst/spec/study_fields.yml` are tokens (`STUDY_ID`, `STUDY_TITLE` ...), so
+  the setup's `options(rtfreporter.tokens = )` lists them first.  Changed:
+  `setup-family/out/study_setup.R` (six `STUDY_*` entries of the fixture
+  study XMP-204) and `out/sample/study_setup.R`, `out/sample-company/study_setup.R`
+  (five `STUDY_*` entries of the sample study, SAMPLE-01; nine added lines each);
+  written again by `setup_fx_programs()` of `test-setup-programs.R` and the
+  makers of `test-report-programs.R`.  Unchanged: every other file of this
+  family (`edited`, `sheets`, all report and ARD programs), and
+  `_snaps/golden-rtf.md` (the studies' headers say the id as before).
+- 2026-12-01 (PR-2b, plan 15 and 16.2): a report's tokens are its top-level
+  `tokens:`, before `page:`; `page: tokens:` is an old form.  Changed (input
+  files moved, output unchanged): the `tokens:` map of every report file
+  under `study/sample/spec/outputs/` and `study/sample-company/spec/outputs/`
+  (20 files each: F-14-2-1 ... T-14-3-1C) moved from `page:` to the top
+  level, and in `in/sample.rds` and `in/sample-company.rds` the same move in
+  each report's `output` and `spec_output` (38 each; the rest of the values as
+  frozen).  Also moved the same way: `twin/T-14-1-1C.yml`, `T-14-1-1T.yml`,
+  `T-14-3-1C.yml`, `T-14-3-1T.yml` and the package's sample
+  `inst/extdata/spec-yaml/outputs/T-14-1-1.yml`.  `{OUTPUT_SECTION}` is an
+  ordinary token (no built-in style uses it).  Unchanged: every file under
+  `out/` and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3a package 3, plan 12.2): SAMPLE-01's page set `compact`
+  is named `small_table`, as the series' style (style names only).  Edited
+  by hand: `study/sample/spec/defaults.yml` and
+  `study/sample-company/spec/defaults.yml` (`styles: compact:` ->
+  `small_table:`), the `style: compact` of their `T-14-3-1.yml` and
+  `T-14-3-1C.yml`, and the same in `twin/defaults-sample01.yml`,
+  `twin/T-14-3-1C.yml`, `twin/T-14-3-1T.yml`; `in/sample.rds` and
+  `in/sample-company.rds` renamed the same way (the `styles` element and the
+  reports' `style` values).  Changed in `out/sample/` and
+  `out/sample-company/`: the setup's objects `header_compact` /
+  `footer_compact` are `header_small_table` / `footer_small_table`
+  (`study_setup.R`, and `header =` in `tfl/T-14-3-1.R`, `tfl/T-14-3-1C.R`);
+  no other byte changed.  Unchanged: `in/edited.rds`, `out/edited/` (it
+  keeps `compact`), `out/sheets/` and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3b, plan 23 P3 and P4): every report folds on its
+  template's chain, and the study's page and cards live in its copy of the
+  series.  Rewritten by a one-off script (dev/, deleted after use):
+  `study/sample/` and `study/sample-company/` hold `spec/series/tflspec_v1/`,
+  a copy of the installed series whose `standard.yml` has the study's page
+  (the old `page: defaults:` and the sets' pages, written once), whose
+  `standard_table.yml` has the study's cards (the old `content: defaults:`,
+  with `id:`) and whose `small_table.yml` has the study's small page;
+  `spec/defaults.yml` keeps `codelists`, `adam_meta`, `figure_style` and
+  `ard_statistics` (those it has); `settings.style` left `study.yml`; each
+  report names `template: {name: tflspec_v1/<style>}` and has no
+  `extends:` or `style:` (`style: small_table` became
+  `tflspec_v1/small_table`; F-14-2-3/-4's bare `template: km_simple` /
+  `forest_hr`, a figure preset, `tflspec_v1/standard_figure`).
+  `in/sample.rds` and `in/sample-company.rds` hold the study spec and the reports read again from those files.
+  Changed in `out/sample/` and `out/sample-company/` (22 lines each): a
+  band's setup object is named after the definition that last sets its
+  lines, so `study_setup.R` no longer writes `header_small_table` /
+  `footer_small_table` (the same lines as `header_standard` /
+  `footer_standard`, 20 lines), and `tfl/T-14-3-1.R` and `tfl/T-14-3-1C.R`
+  say `header = header_standard` (1 line each).  No other byte changed.
+  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`
+  and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3b, plan 23 P3; canon 12-01 :516): the setup-family's
+  study keeps its page in its copied series' `standard` style (the old
+  default set `house` of `spec/defaults.yml` is the copy's `standard.yml`),
+  and a setup object is named after the definition that last changes the
+  band's fixed lines.  Written again by `setup_fx_programs()` of
+  `test-setup-programs.R`: in `setup-family/out/study_setup.R`,
+  `header_house` / `footer_house` are `header_standard` /
+  `footer_standard` (2 lines).  No other byte changed.
+- 2026-12-02 (PR-K, the KM interval's default): the Kaplan-Meier interval's
+  default transformation is log-log, read from the ARD methods catalog's
+  `defaults` of `km` (plan 17.3, canon tfl_dev 1a48d5a).  Written again by
+  the generators: `out/{sample,sample-company,edited}/{tfl,data}/F-14-2-3.R`
+  (km_simple's figure): the `survfit2()` line gains `, conf.type = "log-log"`;
+  no other byte changed.  `out/*/ard/T-14-2-2.R` and the other KM figure
+  programs (F-14-2-2: its own survfit) did not change.

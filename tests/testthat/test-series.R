@@ -21,7 +21,7 @@ series_test_make <- function(root, name = "demo_v1", values = NULL, templates = 
     "values:",
     values %||% c(
       "  extends: [defaults]",
-      "  style: tfl_standard",
+      "  style: standard",
       "  population_safety: SAF",
       "  formats: {N: 0, mean: 2, sd: 3, median: 1, min: 0, max: 0, p: \"xx.x%\", \"AGE:mean\": 1}",
       "  total: false",
@@ -33,7 +33,7 @@ series_test_make <- function(root, name = "demo_v1", values = NULL, templates = 
 }
 
 series_test_demog <- c(
-  "template: demog",
+  "name: demog",
   "label: Demographics",
   "params:",
   "  total: !series total",
@@ -42,7 +42,6 @@ series_test_demog <- c(
   "  denominator: !fixed adsl_sub",
   "  page_note: !study settings.output.note",
   "  footnote: !unset",
-  "extends: !series extends",
   "style: !series style",
   "data:",
   "  - id: adsl_sub",
@@ -86,7 +85,7 @@ test_that("tfl_series_read() reads series.yml", {
   expect_identical(s$name, "demo_v1")
   expect_identical(s$label, "Demo templates")
   expect_identical(s$values$max_rows, 30L)
-  expect_identical(s$values$style, "tfl_standard")
+  expect_identical(s$values$style, "standard")
   expect_identical(s$path, normalizePath(file.path(root, "demo_v1"), winslash = "/"))
   expect_true(file.exists(s$file))
   expect_output(print(s), "demo_v1")
@@ -121,8 +120,8 @@ test_that(".series_resolve() replaces the tags and records the origins", {
   r <- tflspec:::.series_resolve(x, s, study = study, template = "demo_v1/demog")
   expect_false(r$params$total)
   expect_identical(r$params$formats$mean, 2L)
-  expect_identical(r$style, "tfl_standard")
-  expect_identical(r$extends, "defaults")
+  expect_identical(r$style, "standard")
+  expect_null(r$extends)
   expect_identical(r$data[[1]]$population, "SAF")
   expect_identical(r$params$page_note, "Fictional study")
   expect_s3_class(r$params$footnote, "tfl_unset")
@@ -179,19 +178,25 @@ test_that("!fixed keeps the value's type; tags in flow style and sequences", {
   expect_identical(as.vector(r$b), c(1L, 2L))
   expect_identical(r$c$k, TRUE)
   expect_true(attr(r$c, "fixed"))
-  expect_identical(r$d, list("tfl_standard", "Total"))
+  expect_identical(r$d, list("standard", "Total"))
   expect_false(r$e$t)
   o <- attr(r, "origins")
   expect_identical(o[["c"]], "fixed")
   expect_identical(o[["d.1"]], "series")
 })
 
-test_that("study.yml series_settings: stops, naming each series and the next step", {
-  study <- list(series_settings = list(demo_v1 = list(max_rows = 25L), other_v1 = list(a = 1L)))
-  expect_error(tflspec:::.series_settings_gone(study, "C:/st"),
-               "demo_v1: move these values into C:/st/spec/series/demo_v1/series.yml values:")
-  expect_error(tflspec:::.series_settings_gone(study), "other_v1: move these values into <study>")
-  expect_null(tflspec:::.series_settings_gone(list(settings = list(a = 1))))
+test_that("study.yml series_settings: an old form naming each series and the next step", {
+  ss <- list(demo_v1 = list(max_rows = 25L), other_v1 = list(a = 1L))
+  expect_match(tflspec:::.series_settings_instead(ss, "C:/st"),
+               "demo_v1: move these values into C:/st/spec/series/demo_v1/series.yml values:", fixed = TRUE)
+  expect_match(tflspec:::.series_settings_instead(ss), "other_v1: move these values into <study>",
+               fixed = TRUE)
+  p <- tflspec:::.study_yml_key_problems(list(series_settings = ss), "C:/st", "study.yml")
+  expect_identical(p$key, "series_settings")
+  expect_identical(p$kind, "old_form")
+  expect_match(p$text, "demo_v1: move these values into C:/st/spec/series/demo_v1", fixed = TRUE)
+  expect_identical(NROW(tflspec:::.study_yml_key_problems(list(settings = list(treatment = "TRT01P")),
+                                                          "C:/st", "study.yml")), 0L)
 })
 
 test_that(".series_fmt_list() splits base and VAR:stat formats", {

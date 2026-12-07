@@ -9,33 +9,35 @@
 rt_study <- function(outputs, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", "study_id: RT-689", "title: rt689", "settings:",
-               "  output_path: output/tfl", "  program_dir: programs/tfl",
-               "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"),
-             file.path(d, "study.yml"))
+  write_study_yml(d, c("study_id: RT-689", "title: rt689", "settings:",
+                       "  output_path: output/tfl", "  program_dir: programs/tfl",
+                       "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"))
   writeLines(c("datasets:", "  - dataset: ADSL", "    level: ADaM", "    path: adam/adsl.xpt",
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  writeLines(c(tflspec:::.force_yaml("sas"), "content: []"), file.path(d, "spec", "defaults.yml"))
+  # (the study's rounding: spec/options.yml, canon 12-01)
+  writeLines("rounding: sas", file.path(d, "spec", "options.yml"))
   for (o in outputs) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
+  # (the study's copy of its series, which its reports name)
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 rt_table <- function(content, steps = NULL) {
   data <- list(source = "ard", object = "ard")
   if (!is.null(steps)) data$steps <- steps
-  tfl_output("T-1", "table", label = "One", common = list(population = "SAF"), extends = "defaults",
-             data = data, content = content)
+  tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+             data = data, content = content, template = list(name = "tflspec_v1/standard_table"))
 }
 
 rt_listing <- function(steps) {
   tfl_output("L-1", "listing", label = "Subjects", common = list(population = "SAF"),
-             extends = "defaults",
              data = list(source = "dataset", dataset = "ADSL", steps = steps),
              content = list(tfl_item("plan_listing", list(cols = list(
                tfl_call("listing_col", list(vars = "USUBJID")),
-               tfl_call("listing_col", list(vars = "AGE")))))))
+               tfl_call("listing_col", list(vars = "AGE")))))),
+             template = list(name = "tflspec_v1/standard_listing"))
 }
 
 rt_head <- tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))
@@ -64,6 +66,9 @@ rt_trip <- function(d, route = "memory", sh = NULL, env = parent.frame()) {
   sh <- sh %||% expect_no_warning(suppressMessages(tfl_sheets_from_yaml(d)))
   if (identical(route, "workbook")) sh <- rt_book(sh, env)
   to <- withr::local_tempdir(.local_envir = env)
+  # (a convert writes no series copy: the study keeps the copy it had)
+  copy_series_templates(to, series = "tflspec_v1")
+  copy_series_from(d, to)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
@@ -253,6 +258,9 @@ test_that("every table and listing template comes back as it was expanded", {
     expect_gt(length(e$content), 0L)
     sh <- expect_no_warning(suppressMessages(tfl_sheets_from_spec(s, list(`X-1` = e))), message = nm)
     to <- withr::local_tempdir()
+    # (a convert writes no series copy: the study keeps the copy it had)
+    copy_series_templates(to, series = "tflspec_v1")
+    copy_series_from(system.file("extdata", "spec-yaml", package = "tflspec"), to)
     suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
     b <- suppressMessages(suppressWarnings(tfl_read_outputs(to)))[["X-1"]]
     expect_setequal(rt_key(b$content, sorted = TRUE), rt_key(e$content, sorted = TRUE))
@@ -290,17 +298,24 @@ rt_sample <- function(env = parent.frame()) {
             d, recursive = TRUE)
   d
 }
+# (NA: the study's default cards, its copied series' standard_table)
 rt_items <- function(d, id, fn) {
-  x <- if (is.na(id)) suppressMessages(tfl_read_study_spec(d))$defaults$content else rt_report(d, id)$content
+  x <- if (is.na(id)) {
+    tflspec:::.series_style_below(suppressMessages(tfl_read_study_spec(d)), "tflspec_v1/standard_table",
+                                  "table")$content
+  } else {
+    rt_report(d, id)$content
+  }
   Filter(function(it) identical(it$fn, fn), x)
 }
 
-test_that("the sample's header and labels stay in the grids, and the program is the same text", {
+test_that("the sample's labels stay in the grids, and the program is the same text", {
+  # (the sheets hold reports only: the sample's default header is its copied
+  # series' standard_table, a series edit, not rows with no output_id; #1078)
   d <- rt_sample()
   sh <- expect_no_warning(suppressMessages(tfl_sheets_from_yaml(d)))
   h <- sh$table$col_header
-  expect_identical(h$text[is.na(h$output_id)], c(NA, "{col}", "Characteristic", "(N={n})"))
-  expect_identical(h$span[is.na(h$output_id)], rep("each", 4L))
+  expect_false(any(is.na(h$output_id)))
   v <- sh$table$variables
   expect_identical(v$label[v$output_id %in% "T-14-1-1"],
                    c("Age (years)", "Age group, n (%)", "Sex, n (%)", "Race, n (%)", "Baseline ECOG, n (%)"))
@@ -313,27 +328,20 @@ test_that("the sample's header and labels stay in the grids, and the program is 
     r <- rt_trip(d, route)
     # (as a set: the sheets give the items in the plan's order)
     expect_setequal(rt_key(rt_report(r$to, "T-14-1-1")$content), rt_key(rt_report(d, "T-14-1-1")$content))
-    # (the defaults as written; the converter puts its normalize_ard() first)
-    def <- function(x) Filter(function(it) !identical(it$fn, "normalize_ard"),
-                              suppressMessages(tfl_read_study_spec(x))$defaults$content)
-    expect_identical(rt_key(def(r$to)), rt_key(def(d)))
+    # (the default cards are the series copy's, which the round trip keeps)
+    expect_identical(rt_key(rt_items(r$to, NA, "plan_col_header")), rt_key(rt_items(d, NA, "plan_col_header")))
   }
-  # the program: the sample's two forms in a study whose defaults say
-  # their normalize_ard(), the same text after the round trip
+  # the program: the sample's label form in a table of its own, the same text
+  # after the round trip
   d2 <- rt_study(list(rt_table(list(rt_nz, rt_head, tfl_item("plan_labels", list(
     AGE = "Age (years)", SEX = "Sex, n (%)"))))))
-  writeLines(c("content:", "  - normalize_ard: {}",
-               grep("^content:", readLines(file.path(d, "defaults.yml")), value = TRUE, invert = TRUE)),
-             file.path(d2, "spec", "defaults.yml"))
   for (route in c("memory", "workbook")) rt_same(d2, rt_trip(d2, route)$to, "T-1", info = route)
 })
 
-test_that("a grid edit of a header row or a label takes effect: one form, never header + lines", {
+test_that("a grid edit of a label takes effect: one form", {
+  # (a header row's edit, the report's own: test-table-sheet-rest.R)
   d <- rt_sample()
   sh <- suppressMessages(tfl_sheets_from_yaml(d))
-  h <- sh$table$col_header
-  h$text[is.na(h$output_id) & h$line %in% "2" & h$cols %in% "row_label"] <- "Parameter"
-  sh$table$col_header <- h
   v <- sh$table$variables
   v$label[v$output_id %in% "T-14-1-1" & v$variable %in% "AGE"] <- "Age, years"
   # (a row added in the grid: a heading of `variable`)
@@ -344,27 +352,17 @@ test_that("a grid edit of a header row or a label takes effect: one form, never 
   sh$table$variables <- v
   for (route in c("memory", "workbook")) {
     r <- rt_trip(d, route, sh = sh)
-    hd <- rt_items(r$to, NA, "plan_col_header")
-    expect_length(hd, 1L)
-    expect_identical(names(hd[[1L]]$args), "lines")
-    expect_identical(hd[[1L]]$args$lines[[2L]]$row_label, "Parameter")
-    expect_identical(hd[[1L]]$args$lines[[1L]]$.values, "{col}")
     lb <- rt_items(r$to, "T-14-1-1", "plan_labels")
     expect_length(lb, 1L)
     expect_identical(lb[[1L]]$args$AGE, "Age, years")
     expect_identical(lb[[1L]]$args$SEX, "Sex, n (%)")
     expect_identical(lb[[1L]]$args$variable$BMIBL, "BMI")
     expect_false("AGE" %in% names(lb[[1L]]$args$variable))
-    # (the report as the plan reads it: the defaults' header once, in one form)
+    # (the report as the plan reads it: its header in one form)
     out <- tfl_resolve_output(rt_report(r$to, "T-14-1-1"), tfl_read_study_spec(r$to))
     ch <- Filter(function(it) identical(it$fn, "plan_col_header"), out$content)
     expect_false(any(vapply(ch, function(it) all(c("header", "lines") %in% names(it$args)), NA)))
   }
-  # a header row deleted in the grid: the header is the rows left
-  h <- h[!(is.na(h$output_id) & h$line %in% "1"), ]
-  sh$table$col_header <- h
-  hd <- rt_items(rt_trip(d, sh = sh)$to, NA, "plan_col_header")
-  expect_length(hd[[1L]]$args$lines, 1L)
 })
 
 test_that("an integer header line, and labels in both forms, come back as written", {
@@ -426,10 +424,10 @@ test_that("a step that is not R: process_code blank, the steps whole in content_
 })
 
 # ---- the study's rounding: its one reader, both ways (canon 1.33) -----------------
-# (the study's rounding is what .study_rounding() reads: defaults.yml
-# `force:`, which rt_study() writes.  The round trip keeps no rounding of its
-# own: the study sheet's key `rounding` is the force's, and the converter
-# writes it back to `force:`.)
+# (the study's rounding is what .study_rounding() reads: spec/options.yml
+# `rounding:`, which rt_study() writes.  The round trip keeps no rounding of
+# its own: the study sheet's key `rounding` is the study's, and the converter
+# writes it back to options.yml.)
 
 rt_rounding <- function(d) tflspec:::.study_rounding(suppressMessages(tfl_read_study_spec(d)))
 
@@ -442,23 +440,24 @@ test_that("the study's rounding goes to the study sheet and back, for a table an
       st <- r$sh$table$study
       expect_identical(st$value[st$key %in% "rounding"], "sas", info = paste(o$kind, route))
       expect_identical(rt_rounding(r$to), "sas", info = paste(o$kind, route))
-      # (no item of the defaults or of the report holds it: it is the force)
+      # (no card of the defaults or of the report holds it: options.yml does)
       expect_length(rt_items(r$to, NA, "plan_digits"), 0L)
       expect_length(rt_items(r$to, o$id, "plan_digits"), 0L)
-      expect_true(any(grepl("rounding: sas", readLines(file.path(r$to, "spec", "defaults.yml")), fixed = TRUE)))
+      expect_true("rounding: sas" %in% readLines(file.path(r$to, "spec", "options.yml")))
       expect_identical(nrow(r$sh$not_converted), 0L, info = paste(o$kind, route))
       rt_same(d, r$to, o$id, info = paste(o$kind, route))
     }
   }
 })
 
-test_that("an old study.yml `settings: rounding` stops the round trip, naming defaults.yml force:", {
+test_that("an old study.yml `settings: rounding` stops the round trip, naming options.yml", {
   for (o in list(rt_table(list(rt_nz, rt_head)), rt_listing(list(tfl_r("data <- data[data$AGE >= 18, ]"))))) {
     d <- rt_study(list(o))
     y <- readLines(file.path(d, "study.yml"))
     writeLines(append(y, "  rounding: sas", after = match("settings:", y)), file.path(d, "study.yml"))
-    err <- expect_error(suppressMessages(tfl_sheets_from_yaml(d)), class = "tflspec_old_form")
-    expect_match(conditionMessage(err), "force:", fixed = TRUE)
+    # (the keys v2 stop, #1028: its family is the old forms' too)
+    err <- expect_error(suppressMessages(tfl_sheets_from_yaml(d)), class = "tflspec_spec_form")
+    expect_match(conditionMessage(err), "spec/options.yml `rounding: sas`", fixed = TRUE)
   }
 })
 

@@ -10,7 +10,7 @@ ak_read <- function(lines) {
 }
 
 ak_table <- function(extra_a = character(), extra_b = character()) ak_read(c(
-  "id: T-1", "kind: table", "label: AE",
+  "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "analysis:", "  analyses:",
@@ -26,8 +26,9 @@ test_that("`name:` and `from:` are read without a warning", {
   an <- o$ard$analyses
   expect_identical(an[[1L]]$name, "pop")
   expect_identical(an[[2L]]$from, "pop")
-  # an unknown key is still warned
-  expect_warning(ak_table("      nmae: pop"), "is not a key")
+  # an unknown key stops: the one stop of the file's keys (spec-keys-v2)
+  expect_error(ak_table("      nmae: pop"), "`analysis: analyses: BIGN: nmae`: not a key", fixed = TRUE,
+               class = "tflspec_spec_keys")
 })
 
 test_that("the object list: a named item under its name, the others as today", {
@@ -88,7 +89,7 @@ test_that("the checks: `from:` with `data:`, a name that is not an R name, a nam
   expect_true(any(r$level == "error" & grepl("from:` \\(the pipe\\) or `data:` \\(the first argument\\), not both",
                                               r$message)))
   # `from:` alone: no error of this kind
-  one <- ak_read(c("id: T-1", "kind: table", "data:", "  - id: adsl_sub", "    from: ADSL",
+  one <- ak_read(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "data:", "  - id: adsl_sub", "    from: ADSL",
                    "analysis:", "  analyses:", "    - id: AGE", "      method: continuous",
                    "      from: adsl_sub", "      variables: [AGE]",
                    "content:", "  - table_plan: {rows: [AGE]}"))

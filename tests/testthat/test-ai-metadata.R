@@ -93,6 +93,9 @@ test_that("tfl_ai_review(metadata = ): unknown names and levels are the AI's to 
   kit <- suppressMessages(tflspec_ai_manual(file.path(d, "kit"), overwrite = TRUE))
   st <- file.path(d, "XYZ-001")
   tfl_ai_unpack(kit[basename(kit) == "06_example_spec.md"], st)
+  # (the study's copy of its series, tflplanner's work before the answer;
+  # the answer's styles kept)
+  copy_series_templates(st, series = "tflspec_v1")
   md <- tfl_adam_metadata(datasets = list(ADSL = tflspec::adsl,
                                           ADAE = tflspec::adae,
                                           ADVS = tflspec::advs))

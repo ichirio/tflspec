@@ -1,38 +1,43 @@
-# The study's rounding has one place, spec/defaults.yml `force:` (canon
-# 1.33; PRINCIPLES.md 11-10 :363-:369, :378, 11-11 :400).  It is written once,
-# in the setup every report and ARD program sources (options(
+# The study's rounding has one place, spec/options.yml `rounding:` (the
+# 12-01 decisions, PR-1; before it defaults.yml `force:`, canon 1.33).  It is
+# written once, in the setup every report and ARD program sources (options(
 # rtfreporter.rounding = , cards.round_type = )); a table's own
-# plan_digits(rounding = ) of another value is warned of and takes the forced
-# one; the old places of the rounding stop.
+# plan_digits(rounding = ) of another value is warned of and takes the
+# study's; the old places of the rounding stop.
 
 sr_study <- function(rounding = "sas") {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-  st$force <- tflspec:::.force_of(rounding)
-  st
+  tfl_study_rounding(st, rounding)
 }
 sr_output <- function(content = list(), kind = "table") {
-  tfl_output("T-9", kind, common = list(population = "SAF"), content = c(list(
+  spec_output(kind, "T-9", common = list(population = "SAF"), content = c(list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_digits", list(AGE = 0))), content))
 }
 # a copy of the spec-yaml study (its files beside outputs/), defaults.yml
-# with `dflt` lines over its own first lines and study.yml with `study` lines
-sr_dir <- function(dflt = character(), study = character()) {
+# with `dflt` lines over its own first lines, study.yml with `study` lines
+# and options.yml with the `opts` lines (none: no file)
+sr_dir <- function(dflt = character(), study = character(), opts = character()) {
   d <- tempfile("sr-study")
   dir.create(file.path(d, "outputs"), recursive = TRUE)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(file.path(src, "outputs", "T-14-1-1.yml"), file.path(d, "outputs"))
+  # (its copy of the series, as the spec-yaml study has it)
+  file.copy(file.path(src, "series"), d, recursive = TRUE)
   writeLines(c(dflt, readLines(file.path(src, "defaults.yml"))), file.path(d, "defaults.yml"))
   writeLines(c(readLines(file.path(src, "study.yml")), study), file.path(d, "study.yml"))
+  if (length(opts)) writeLines(opts, file.path(d, "options.yml"))
   d
 }
 
-test_that("defaults.yml `force:` holds the study's rounding; the setup writes it", {
-  d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: r}"))
+test_that("options.yml `rounding:` holds the study's rounding; the setup writes it", {
+  d <- sr_dir(opts = "rounding: r")
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   expect_identical(tflspec:::.study_rounding(st), "r")
-  expect_identical(st$force$content[[1L]]$fn, "plan_digits")
+  expect_identical(st$options$rounding, "r")
+  expect_identical(tfl_study_rounding(st), "r")
   # (no layer's card: the defaults' content does not have it)
   expect_false(any(vapply(st$defaults$content, function(it) identical(it$fn, "plan_digits"), NA)))
   setup <- tfl_report_setup_code(st)
@@ -41,29 +46,78 @@ test_that("defaults.yml `force:` holds the study's rounding; the setup writes it
   expect_identical(tfl_study_setup_code(st)[1:2], c(
     "# the study's rounding (every ARD and report program)",
     "options(rtfreporter.rounding = \"r\", cards.round_type = \"round-to-even\")"))
-  # a study that forces none: no options()
+  # a study that says none: no options()
   st0 <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   expect_null(tflspec:::.study_rounding(st0))
   expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(st0))))
 })
 
-test_that("only the rounding is forced: another step or card under `force:` stops", {
-  bad <- list(
-    c("force:", "  page:", "    orientation: landscape"),
-    c("force:", "  content:", "    - plan_stub: {name: row_label}"),
-    c("force:", "  content:", "    - plan_digits: {rounding: sas, AGE: 0}"),
-    c("force:", "  content:", "    - plan_digits: {rounding: sas}", "    - plan_digits: {rounding: r}"),
-    c("force:", "  content: {plan_digits: {rounding: sas}}"),
-    c("force: sas"))
-  for (b in bad) {
-    d <- sr_dir(b)
-    expect_error(tfl_read_study_spec(d), "only the rounding is forced (canon 1.33)", fixed = TRUE)
-    unlink(d, recursive = TRUE)
-  }
-  # the value is sas or r, spelled so
-  d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: iec60559}"))
+test_that("options.yml takes `rounding`, `tokens` and `options`; a key it does not take and a bad value stop", {
+  # a key it does not take
+  d <- sr_dir(opts = c("rounding: sas", "roundin: r"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  expect_error(tfl_read_study_spec(d), "force: plan_digits rounding takes \"sas\" or \"r\"", fixed = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "options.yml takes `rounding`, `tokens`, `options`", fixed = TRUE)
+  # the value is sas or r, spelled so
+  d2 <- sr_dir(opts = "rounding: iec60559")
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  copy_series_templates(d2, series = "tflspec_v1")
+  e <- tryCatch(tfl_read_study_spec(d2), tflspec_spec_keys = function(e) e)
+  expect_identical(e$keys, "rounding")
+  expect_match(conditionMessage(e), "takes \"sas\" or \"r\", not \"iec60559\"", fixed = TRUE)
+  # tokens are a map
+  d3 <- sr_dir(opts = "tokens: [a, b]")
+  on.exit(unlink(d3, recursive = TRUE), add = TRUE)
+  expect_error(tfl_read_study_spec(d3), "is a map", fixed = TRUE)
+  # a study with no options.yml: no rounding, no tokens
+  d4 <- sr_dir()
+  on.exit(unlink(d4, recursive = TRUE), add = TRUE)
+  copy_series_templates(d4, series = "tflspec_v1")
+  st <- tfl_read_study_spec(d4)
+  expect_null(st$options$rounding)
+  expect_identical(st$options$tokens, list())
+})
+
+test_that("defaults.yml `force:` is an old form: it stops, naming options.yml `rounding:`", {
+  d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: r}"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_identical(e$keys, "force")
+  expect_identical(e$problems$form, "defaults_force")
+  expect_match(conditionMessage(e), "spec/defaults.yml `force:` is no longer read: the study's rounding is spec/options.yml `rounding: r`",
+               fixed = TRUE)
+  expect_true("defaults_force" %in% tflspec:::.old_forms()$id)
+})
+
+test_that("options.yml `tokens:` is the lowest layer of the token lookup", {
+  # (the sample's study.yml says COMPANY, STATUS and ANALYSIS_TYPE)
+  d <- sr_dir(opts = c("rounding: sas", "tokens:", "  COMPANY: Options Co", "  STATUS: DRAFT0",
+                       "  EXTRA: from options"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  st <- tfl_read_study_spec(d)
+  expect_identical(st$options$tokens$EXTRA, "from options")
+  tk <- tflspec:::.study_tokens(st)
+  # study.yml over options.yml; options.yml where study.yml says none
+  expect_identical(tk$COMPANY, "Sample Pharma")
+  expect_identical(tk$STATUS, "DRAFT")
+  expect_identical(tk$EXTRA, "from options")
+  expect_identical(tk$ANALYSIS_TYPE, "Final Analysis")
+  # a report's own top-level tokens: goes over both
+  pg <- tflspec:::.tokens_resolve(
+    spec_output("table", "T-1", tokens = list(COMPANY = "Own", EXTRA = "own too")), st)
+  expect_identical(pg$tokens$COMPANY, "Own")
+  expect_identical(pg$tokens$EXTRA, "own too")
+  expect_identical(pg$tokens$STATUS, "DRAFT")
+  # the options.yml's tokens alone: the study has none of its own
+  d2 <- sr_dir(opts = c("tokens:", "  EXTRA: from options"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  writeLines("spec_version: 2", file.path(d2, "study.yml"))
+  expect_identical(tflspec:::.study_tokens(tfl_read_study_spec(d2)), list(EXTRA = "from options"))
 })
 
 test_that("the old places of the rounding stop, naming the file and `force:`", {
@@ -72,28 +126,36 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   writeLines(sub("^settings: \\{adam_levels: define_xml\\}$", "settings:\n  adam_levels: define_xml",
                  readLines(file.path(d, "study.yml"))), file.path(d, "study.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   e <- tryCatch(tfl_read_study_spec(d), error = function(e) e)
-  expect_s3_class(e, "tflspec_old_form")
-  expect_identical(e$form, "settings_rounding")
-  expect_match(conditionMessage(e), "study.yml: `settings: rounding` is no longer read", fixed = TRUE)
-  expect_match(conditionMessage(e), "write it in spec/defaults.yml `force:`", fixed = TRUE)
-  expect_match(conditionMessage(e), "force:\n    content:\n      - plan_digits: {rounding: r}", fixed = TRUE)
-  # a plan_digits(rounding = ) card in defaults.yml's content
-  d2 <- sr_dir(c("content:", "  - plan_digits: {rounding: sas}"))
-  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  x <- readLines(file.path(d2, "defaults.yml"))
-  x <- x[-(grep("^content:", x)[2L])]
-  writeLines(x, file.path(d2, "defaults.yml"))
-  e <- tryCatch(tfl_read_study_spec(d2), error = function(e) e)
-  expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "spec/defaults.yml `content:`", fixed = TRUE)
-  expect_match(conditionMessage(e), "force: {content: [{plan_digits: {rounding: sas}}]}", fixed = TRUE)
-  # ... and in a style set's content
-  d3 <- sr_dir(c("styles:", "  house:", "    content:", "      - plan_digits: {rounding: r, AGE: 1}"))
-  on.exit(unlink(d3, recursive = TRUE), add = TRUE)
-  e <- tryCatch(tfl_read_study_spec(d3), error = function(e) e)
-  expect_identical(e$form, "content_rounding")
-  expect_match(conditionMessage(e), "`styles: house: content:`", fixed = TRUE)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_identical(e$problems$form, "settings_rounding")
+  expect_match(conditionMessage(e), "study.yml: a key it does not take:", fixed = TRUE)
+  expect_match(conditionMessage(e), "`settings: rounding`: study.yml `settings: rounding` is no longer read",
+               fixed = TRUE)
+  expect_match(conditionMessage(e), "the study's rounding is spec/options.yml `rounding: r`", fixed = TRUE)
+  expect_match(conditionMessage(e), "\n      rounding: r", fixed = TRUE)
+  # cards' option, by cards' names: the options.yml that says the same, `rounding: r`
+  for (v in list(c("round-to-even", "r"), c("round-half-up", "sas"))) {
+    # (in defaults.yml, the whole `options:` is an old form that names it; in options.yml
+    # `options:` the rounding's own option is one)
+    d5 <- sr_dir(c("options:", paste0("  cards.round_type: ", v[1L])))
+    copy_series_templates(d5, series = "tflspec_v1")
+    e5 <- tryCatch(tfl_read_study_spec(d5), tflspec_spec_keys = function(e) e)
+    unlink(d5, recursive = TRUE)
+    expect_identical(e5$problems$form, "defaults_options")
+    expect_match(conditionMessage(e5), paste0("spec/options.yml:\n      rounding: ", v[2L]), fixed = TRUE)
+    d4 <- sr_dir(opts = c("options:", paste0("  cards.round_type: ", v[1L])))
+    copy_series_templates(d4, series = "tflspec_v1")
+    e <- tryCatch(tfl_read_study_spec(d4), tflspec_spec_keys = function(e) e)
+    unlink(d4, recursive = TRUE)
+    expect_identical(e$problems$form, "options_rounding")
+    expect_match(conditionMessage(e), paste0("rounding: ", v[2L], "
+|rounding: ", v[2L], "$"), info = v[1L])
+    expect_match(conditionMessage(e), paste0("spec/options.yml `rounding: ", v[2L], "`"), fixed = TRUE)
+  }
+  expect_match(tflspec:::.old_forms()$was[tflspec:::.old_forms()$id == "options_rounding"],
+               "`rtfreporter.rounding`, `cards.round_type`", fixed = TRUE)
   # both are in the old forms' list the spec_version stop gives
   expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
 })
@@ -112,7 +174,7 @@ test_that("the study's rounding is the setup's option, not the report's code", {
   expect_null(r)
 })
 
-test_that("a table's own rounding: the forced one, warned of when it differs; a listing is left alone", {
+test_that("a table's own rounding: the study's, warned of when it differs; a listing is left alone", {
   a <- sr_study("sas")
   b <- sr_study("r")
   expect_false(identical(tfl_report_setup_code(a), tfl_report_setup_code(b)))
@@ -121,7 +183,7 @@ test_that("a table's own rounding: the forced one, warned of when it differs; a 
   # another value: a warning, and the forced value (the setup's: not in the code)
   own <- sr_output(list(tfl_item("plan_digits", list(rounding = "r"))))
   expect_warning(ro <- tfl_resolve_output(own, a), class = "tflspec_force_over")
-  expect_warning(tfl_resolve_output(own, a), "the study forces the rounding \"sas\"", fixed = TRUE)
+  expect_warning(tfl_resolve_output(own, a), "the study's rounding is \"sas\"", fixed = TRUE)
   r <- unlist(lapply(Filter(function(it) it$fn == "plan_digits", ro$content), function(it) it$args$rounding))
   expect_identical(r, "sas")
   code <- suppressWarnings(tfl_content_code(tfl_resolve_output(own, a)))
@@ -139,14 +201,14 @@ test_that("a table's own rounding: the forced one, warned of when it differs; a 
   # a listing has no table content: skipped, in silence
   li <- sr_output(list(tfl_item("plan_digits", list(rounding = "r"))), kind = "listing")
   expect_no_warning(tfl_resolve_output(li, a))
-  # a study that forces none: a report's own rounding stays, in its code
+  # a study that says none: a report's own rounding stays, in its code
   st0 <- sr_study(NULL)
   expect_no_warning(ro <- tfl_resolve_output(own, st0))
   expect_true(any(grepl("rounding = \"r\"", tfl_content_code(ro), fixed = TRUE)))
   expect_false(any(grepl("rtfreporter.rounding", tfl_report_setup_code(st0), fixed = TRUE)))
 })
 
-test_that("a content of objects: the force reaches each object's calls", {
+test_that("a content of objects: the study's rounding reaches each object's calls", {
   a <- sr_study("sas")
   rd <- function(txt) {
     f <- tempfile(fileext = ".yml")
@@ -154,7 +216,7 @@ test_that("a content of objects: the force reaches each object's calls", {
     writeLines(txt, f)
     tfl_read_output(f)
   }
-  obj <- rd(c("id: T-9", "kind: table", "content:",
+  obj <- rd(c("id: T-9", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
               "  - name: plan", "    from: ard", "    calls:",
               "      - table_plan: {cols: TRT01A}",
               "      - plan_digits: {rounding: r}",
@@ -173,9 +235,9 @@ test_that("a content of objects: the force reaches each object's calls", {
   expect_true(all(vapply(ro$content, function(card) card$form, "") == "map"))
 })
 
-test_that("tfl_check_spec() lists a rounding the force replaces", {
+test_that("tfl_check_spec() lists a rounding the study's replaces", {
   skip_on_cran()
-  d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: sas}"))
+  d <- sr_dir(opts = "rounding: sas")
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   f <- file.path(d, "outputs", "T-14-1-1.yml")
   x <- readLines(f)
@@ -187,46 +249,99 @@ test_that("tfl_check_spec() lists a rounding the force replaces", {
   hit <- p[p$output_id %in% "T-14-1-1" & p$item %in% "plan_digits$rounding", , drop = FALSE]
   expect_identical(nrow(hit), 1L)
   expect_identical(hit$level, "warning")
-  expect_match(hit$message, "the study forces the rounding \"sas\"", fixed = TRUE)
+  expect_match(hit$message, "the study's rounding is \"sas\"", fixed = TRUE)
 })
 
-test_that("the writers write `force:`: tfl_write_study_part(), the converter, the sheets", {
-  d <- sr_dir(c("force:", "  content:", "    - plan_digits: {rounding: r}"))
+test_that("the writers write options.yml: tfl_write_study_part(), the converter, the sheets", {
+  d <- sr_dir(opts = c("rounding: r", "tokens:", "  COMPANY: Sample Pharma"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
-  # the builder's path: study$force, written by tfl_write_study_part()
-  st$force <- tflspec:::.force_of("sas")
-  tfl_write_study_part(st, "defaults")
-  y <- yaml::read_yaml(file.path(d, "defaults.yml"))
-  expect_identical(y$force, list(content = list(list(plan_digits = list(rounding = "sas")))))
+  # the builder's path: tfl_study_rounding(), written by tfl_write_study_part()
+  st <- tfl_study_rounding(st, "sas")
+  tfl_write_study_part(st, "options")
+  y <- yaml::read_yaml(file.path(d, "options.yml"))
+  expect_identical(y$rounding, "sas")
+  expect_identical(y$tokens, list(COMPANY = "Sample Pharma"))
+  # (defaults.yml is no builder's: its writer stops)
+  expect_error(tfl_write_study_part(st, "defaults"), "no builder writes here", fixed = TRUE)
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(d)), "sas")
-  # (none: the block is gone, not kept from the file written over)
-  st$force <- list()
-  tfl_write_study_part(st, "defaults")
-  expect_null(yaml::read_yaml(file.path(d, "defaults.yml"))$force)
+  # (none: the rounding is gone, the tokens are kept)
+  st <- tfl_study_rounding(st, NULL)
+  tfl_write_study_part(st, "options")
+  y <- yaml::read_yaml(file.path(d, "options.yml"))
+  expect_null(y$rounding)
+  expect_identical(y$tokens, list(COMPANY = "Sample Pharma"))
   expect_null(tflspec:::.study_rounding(tfl_read_study_spec(d)))
-  # the sheets: the study sheet's key `rounding` is the force, both ways
-  st$force <- tflspec:::.force_of("r")
+  expect_error(tfl_study_rounding(st, "half"), "takes \"sas\" or \"r\"", fixed = TRUE)
+  # the sheets: the study sheet's key `rounding` is the study's, both ways
+  st <- tfl_study_rounding(st, "r")
+  expect_identical(st$options$tokens$COMPANY, "Sample Pharma")
   sh <- tfl_sheets_from_spec(st, tfl_read_outputs(d))
   expect_identical(sh$table$study$value[sh$table$study$key == "rounding"], "r")
   expect_null(sh$study$settings$rounding)
   to <- tempfile("sr-yaml")
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
-  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
+  # (sheets with no study_options, into a folder with no options.yml: the
+  # company's tokens are kept in study.yml)
+  sh0 <- sh
+  sh0$study_options <- NULL
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh0, to)))
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
-  y <- yaml::read_yaml(file.path(to, "spec", "defaults.yml"))
-  expect_identical(y$force, list(content = list(list(plan_digits = list(rounding = "r")))))
+  expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
+  expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
+  # (the study's default cards, its copy's standard_table: no rounding card)
+  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "standard_table.yml"))
   expect_false(any(grepl("rounding", unlist(y$content), fixed = TRUE)))
-  expect_false(any(vapply(y$content, function(it) identical(names(it), "plan_digits") &&
-                            !is.null(it$plan_digits$rounding), NA)))
-  # tfl_ai_study_init(): the rounding in defaults.yml's force:, not in study.yml
+  # tfl_yaml_from_sheets() over a folder that has options.yml: only `rounding:`
+  # is set, the file's `tokens:` stay
+  writeLines(c("rounding: sas", "tokens:", "  COMPANY: Sample Pharma"), file.path(to, "spec", "options.yml"))
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")),
+                   list(rounding = "r", tokens = list(COMPANY = "Sample Pharma")))
+  # (the sheets carry the company's tokens: a fresh folder, as a bridge
+  # converts into, keeps them out of study.yml too)
+  expect_identical(sh$study_options$tokens, list(COMPANY = "Sample Pharma"))
+  to2 <- tempfile("sr-yaml2")
+  on.exit(unlink(to2, recursive = TRUE), add = TRUE)
+  copy_series_templates(to2, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to2)))
+  expect_null(yaml::read_yaml(file.path(to2, "study.yml"))$tokens$COMPANY)
+  # (and a token options.yml holds with the same text is not copied into
+  # study.yml, where it would shadow the company's)
+  expect_null(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY)
+  # tfl_ai_study_init(): the rounding in options.yml, not in study.yml
   ai <- tempfile("sr-ai")
   on.exit(unlink(ai, recursive = TRUE), add = TRUE)
   dir.create(file.path(ai, "adam"), recursive = TRUE)
   saveRDS(tflspec::adsl, file.path(ai, "adam", "adsl.rds"))
   tfl_ai_study_init(ai, adam = "adam", study_id = "SR-AI")
+  copy_series_templates(ai, series = "tflspec_v1")
   expect_null(yaml::read_yaml(file.path(ai, "study.yml"))$settings$rounding)
+  # (and the sample standard's tokens, inst/extdata/standard/options.yml)
+  expect_identical(yaml::read_yaml(file.path(ai, "spec", "options.yml")),
+                   list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(ai)), "sas")
+})
+
+test_that("a rounding write keeps options.yml `tokens:`: the internal setter, a file with other keys", {
+  sp <- tempfile("sr-set")
+  dir.create(sp)
+  on.exit(unlink(sp, recursive = TRUE), add = TRUE)
+  # no file and no rounding: nothing is written
+  expect_null(tflspec:::.options_yml_set_rounding(sp, NULL))
+  expect_false(file.exists(file.path(sp, "options.yml")))
+  tflspec:::.options_yml_set_rounding(sp, "r")
+  expect_identical(yaml::read_yaml(file.path(sp, "options.yml")), list(rounding = "r"))
+  writeLines(c("rounding: r", "tokens:", "  COMPANY: Sample Pharma", "  STATUS: DRAFT"),
+             file.path(sp, "options.yml"))
+  tflspec:::.options_yml_set_rounding(sp, "sas")
+  expect_identical(yaml::read_yaml(file.path(sp, "options.yml")),
+                   list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
+  tflspec:::.options_yml_set_rounding(sp, NULL)
+  expect_identical(yaml::read_yaml(file.path(sp, "options.yml")),
+                   list(tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
 })
 
 test_that("the workbook's study rounding: in the setup, not in each table's code", {
@@ -296,22 +411,22 @@ test_that("the ARD program's setup sets cards' rounding with the study's", {
   expect_identical(sr_cards_under(s, 0.25), "0.3")
 })
 
-test_that("a YAML study's ARD setup carries its forced rounding", {
+test_that("a YAML study's ARD setup carries its rounding", {
   skip_on_cran()
   for (v in c("sas", "r")) {
     dir <- tempfile("sr-ard")
     dir.create(file.path(dir, "spec", "outputs"), recursive = TRUE)
     write_study_yml(dir, c("study_id: SR-1", "keys:", "  id: USUBJID"))
-    writeLines(c("force:", "  content:", paste0("    - plan_digits: {rounding: ", v, "}")),
-               file.path(dir, "spec", "defaults.yml"))
+    writeLines(paste0("rounding: ", v), file.path(dir, "spec", "options.yml"))
     writeLines(c("datasets:", "  - dataset: ADSL", "    level: ADaM", "    path: data/adam/adsl.rds",
                  "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
                file.path(dir, "spec", "data.yml"))
     writeLines(c("outputs:", "  - id: T-1", "    kind: table"), file.path(dir, "spec", "toc.yml"))
-    writeLines(c("id: T-1", "kind: table", "extends: none", "analysis:", "  analyses:",
+    writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "analysis:", "  analyses:",
                  "    - id: AGE", "      method: continuous", "      population: SAF",
                  "      by: [ARM]", "      variables: [AGE]", "content:", "  - table_plan: {cols: ARM}"),
                file.path(dir, "spec", "outputs", "T-1.yml"))
+    copy_series_templates(dir, series = "tflspec_v1")
     st <- tfl_read_study_spec(dir)
     expect_identical(tflspec:::.study_rounding(st), v)
     setup <- tfl_ard_code(st, part = "setup")
@@ -336,7 +451,7 @@ test_that("an in-process run sets cards' rounding and puts the options back", {
   expect_identical(cards::label_round(1)(0.25), "0.3")
   options(op)
   expect_null(getOption("cards.round_type"))
-  # a study that forces none leaves both
+  # a study that says none leaves both
   options(cards.round_type = "round-to-even")
   st <- sr_study(NULL)
   expect_identical(tflspec:::.study_rounding_option(st), list())

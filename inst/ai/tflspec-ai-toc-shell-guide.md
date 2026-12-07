@@ -56,7 +56,8 @@ specs; use them, and never ask for patient-level data.
 **Return one Markdown text holding every file** (§9): a heading with the
 file's path, then a `yaml` block -- `study.yml`, `spec/data.yml`,
 `spec/toc.yml`, `spec/defaults.yml`, one `spec/outputs/<id>.yml` a
-report, `spec/_assumptions.yml`.  The user saves it and
+report, `spec/_assumptions.yml`, and the files of the study's copy of its
+series that the shells change (below).  The user saves it and
 `tfl_ai_unpack()` writes the files.
 
 How to write a value: YAML for what YAML can say -- a list `[TRT01A,
@@ -149,14 +150,20 @@ mention them in the assumptions only when they change what you write
   assumption when they differ from `label`) then the population, each `{center: ...}` (`left` when the
   shell shows them left-aligned); `footnotes:` by line number, each
   `{left: ...}`.  Line numbers are quoted keys: `'1':`, `'2':`.
-- **a page configuration in `spec/defaults.yml`'s `styles:`** (named by
-  `study.yml`'s `settings: {style: ...}`) for what every output shares:
-  under its `page:`, the running `header:` and `footer:` lines the shells
-  show at the top and bottom of the page (`{PAGE}`, `{TOTAL_PAGES}`,
-  `{PROGRAM}`, `{DATETIME}` where the shell shows "Page x of y", a program
-  name, a run date; lines at the top of the band under `first:`, at the
-  bottom under `last:`), and the page itself when the shells say it
-  (`rtf_page: {orientation: landscape}`).  A `page:` in `defaults.yml` stops.
+- **the page every output shares: the study's copy of its series**,
+  `spec/series/<series>/templates/standard.yml` (the study has the copy
+  before you write).  Under its
+  `page:`, the running `header:` and `footer:` lines the shells show at
+  the top and bottom of the page (`{PAGE}`, `{TOTAL_PAGES}`, `{PROGRAM}`,
+  `{DATETIME}` where the shell shows "Page x of y", a program name, a run
+  date; lines at the top of the band under `first:`, at the bottom under
+  `last:`), and the page itself when the shells say it (`rtf_page:
+  {orientation: landscape}`).  Write the file only when the shells differ
+  from what the copy has.  A look only some reports have (smaller,
+  landscape) is another definition in the copy, `templates/<name>.yml`
+  with its `page:` and `extends: standard`, which a report names as its
+  template (`template: {name: <series>/<name>}`).  `spec/defaults.yml`
+  holds no page.
 - `study.yml`'s `settings:` `program` / `file` only when the TOC names the
   programs or the files by a rule (`{output_id}.R`); else leave them out.
 
@@ -169,8 +176,7 @@ mention them in the assumptions only when they change what you write
 A table shell has, top to bottom:
 
 1. The **running header** (study, "Page x of y", "Confidential") --
-   the page configuration's `page: header` (`spec/defaults.yml`'s
-   `styles: <name>: page:`).
+   the page configuration's `page: header` (the copy's `standard.yml`).
 2. The **titles** -- the TOC has them; the shell's title lines for the
    report are the ones printed.
 3. The **column header**: the arms ("Placebo", "Drug X 10 mg"), often a
@@ -322,11 +328,15 @@ named by the shell's label:
 - Columns that do not fit one page (many visits): `plan_paginate_cols`.
 
 What every table of the study shares (the stub, the blank rows,
-`normalize_ard`) can go once in `spec/defaults.yml`'s `content:`; a
-report's own item of the same function replaces it.  The rounding is not
-a card there: it is the study's force, `spec/defaults.yml` `force:`
-(`force: {content: [{plan_digits: {rounding: sas}}]}`), and a report does
-not write it.
+`normalize_ard`) can go once in the copy's `standard_table.yml`
+`content:`, each card with an `id:`; a report's own item of the same
+function replaces it.  The rounding is not
+a card there: it is the study's `spec/options.yml` `rounding:`
+(`sas` or `r`), and a report does not write it:
+
+```yaml
+rounding: sas
+```
 
 ### 3.6 Footnotes
 
@@ -547,7 +557,7 @@ flag in `where` and ask.
 A figure's file holds its data steps and its plot as function calls (the
 manual §10.1): `template` (the one it started from), `data: {source:
 code, steps: [...]}`, and `content:` -- the function that makes the plot
-first, then its layers, then its settings, `tfl_image` last.  Start from
+first, then its layers, then its settings, `rtfplot` last.  Start from
 the template (`tfl_fig_templates()`) that matches the shell; the usual
 shells:
 
@@ -594,8 +604,8 @@ The figure's titles and footnotes are its `page:`, as a table's.
 ## 7. The page
 
 From the shell (else the TOC, §2.4): each report's `page.titles` and `page.footnotes`.
-From the shells' page, once in a page configuration (`spec/defaults.yml`'s
-`styles:`, named by `study.yml`'s `settings: {style: ...}`): the
+From the shells' page, once in the study's copy of its series
+(`standard.yml`'s `page:`): the
 `header` and `footer` lines, the page (`rtf_page: {orientation:
 landscape, paper_size: letter}` -- ask when not shown), the font when the
 shell names it.  `tokens:` (in `study.yml`) only for a text the shells repeat as a
@@ -628,7 +638,9 @@ Run through it; the review will.
    of its rows (in its `levels`), or an item of `_assumptions.yml`.
 9. Every content item is a function of `03_spec_schema.yml`, its keys
    that function's arguments; lists and maps written as YAML, `!r` only
-   for R; nothing outside `study.yml` and `spec/`.
+   for R; nothing outside `study.yml` and `spec/`.  Every key of a file
+   is one the manual's §5 names: a key of your own stops the read (a note
+   goes in `_assumptions.yml`).
 10. Everything you decided without being told is in the assumptions.
 
 ---
@@ -649,8 +661,8 @@ Run through it; the review will.
   ````
 
   `06_example_spec.md` is the model: `study.yml`, `spec/data.yml`,
-  `spec/defaults.yml`, `spec/toc.yml`, then the reports, then
-  `spec/_assumptions.yml`.  A path is `study.yml` or under `spec/`, ends
+  `spec/defaults.yml`, `spec/toc.yml`, the copy's files that change, then the
+  reports, then `spec/_assumptions.yml`.  A path is `study.yml` or under `spec/`, ends
   in `.yml`, and comes once.  A chat that can attach a file returns this
   text as one `.md` file.
 - **`spec/_assumptions.yml`** (its name starts with `_`, so no reader
@@ -747,8 +759,7 @@ assumption).
 `label` (Title2), `section` (`'14.1'` ...), `population: SAF` (a TOC entry's; the report file writes it as `common: {population: SAF}`).
 → each report's `page.titles`: `'1'` Title1, `'2'` Title2, `'3'` the
 population, all `center`; T-2's `page.footnotes` its two lines, `left`.
-→ the page configuration in `spec/defaults.yml`'s `styles:` (`styles: <name>: page:`, the name
-`study.yml`'s `settings: {style: ...}`): `header` line 1 (`left` "XYZ-001",
+→ the page configuration in the copy's `standard.yml` `page:`: `header` line 1 (`left` "XYZ-001",
 `right` "Page {PAGE} of {TOTAL_PAGES}") and `footer` line 1 (`left`
 "{PROGRAM}", `right` "Generated on: {DATETIME}"), as the shells' page
 shows.
@@ -865,7 +876,7 @@ template's `join` step is gone: ADVS has `TRT01A` itself.
 `position_dodge(width = 0.3)`), `scale_colour_tfl` (the treatment
 palette), `labs: {x: Visit, 'y': Mean (SE) Systolic Blood Pressure
 (mmHg)}`, `theme_tfl`, `theme: {legend.position: bottom}`, and
-`tfl_image: {dpi: 300}`.
+`rtfplot: {render_dpi: 300}`.
 
 ### `spec/_assumptions.yml` of `06`
 

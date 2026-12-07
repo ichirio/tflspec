@@ -16,8 +16,7 @@
 
 .ai_rules <- function() {
   p <- system.file("review", "ai_rules.csv", package = "tflspec")
-  r <- utils::read.csv(p, stringsAsFactors = FALSE, na.strings = character(),
-                       encoding = "UTF-8")
+  r <- .csv_read(p, stringsAsFactors = FALSE, na.strings = character())
   r$hint[is.na(r$hint)] <- ""
   r
 }
@@ -48,7 +47,7 @@
 .ai_review_md <- function(x) {
   if (is.null(x)) return(NULL)
   if (is.character(x) && length(x) == 1L && file.exists(x)) {
-    x <- utils::read.csv(x, colClasses = "character", na.strings = "")
+    x <- .csv_read(x, colClasses = "character", na.strings = "")
   }
   if (!is.data.frame(x) || !all(c("dataset", "variable") %in% names(x))) {
     .ard_stop(paste0("tfl_ai_review(): `metadata` is tfl_adam_metadata()'s ",
@@ -408,7 +407,7 @@
 .ai_review_yml <- function(path, adam, cat) {
   rows <- list()
   add <- function(r) rows[[length(rows) + 1L]] <<- r
-  yml <- tryCatch(yaml::read_yaml(path), error = function(e) {
+  yml <- tryCatch(.yaml_read(path), error = function(e) {
     add(.ai_rv("S01", sheet = "design", args = conditionMessage(e), cat = cat))
     NULL
   })
@@ -557,7 +556,7 @@
     for (id in names(b$figures)) {
       # a figure of items is checked item by item against the schema (K16-K18)
       if (!is.null(b$figures[[id]]$content)) next
-      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]]), adam = adam),
+      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]], dir), adam = adam),
                      error = function(e) NULL)
       for (i in seq_len(NROW(pr))) {
         add(.ai_rv("S01", output_id = id, sheet = file.path("spec", "outputs", paste0(id, ".yml")),
@@ -588,7 +587,7 @@
            layout = "content", columns = "content: plan_columns", style = "content: plan_style",
            cell_styles = "content: plan_cell_style", col_header = "content: plan_col_header",
            report = "page", page = "page", header = "page.header", footer = "page.footer",
-           titles = "page.titles", footnotes = "page.footnotes", tokens = "page.tokens",
+           titles = "page.titles", footnotes = "page.footnotes", tokens = "tokens",
            listings = "data", listing_cols = "content: plan_listing", study = "")
   k <- if (!is.na(sheet) && sheet %in% names(key)) key[[sheet]] else sheet %||% ""
   own <- !is.na(output_id) && nzchar(output_id)
@@ -610,7 +609,7 @@
   if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
   f <- file.path(dir, "spec", "_assumptions.yml")
   if (!file.exists(f)) return(empty)
-  y <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   if (!is.list(y) || !length(y)) return(empty)
   if (!is.null(y$assumptions)) y <- y$assumptions
   cell <- function(e, k) {

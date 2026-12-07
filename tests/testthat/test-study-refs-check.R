@@ -15,6 +15,7 @@ srf_study <- function(codelists, labels = NULL, env = parent.frame()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SRF-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -39,7 +40,7 @@ srf_trt <- c("TRT01A:", "  - {value: Drug X, label: Drug X 200 mg}",
 srf_refs <- function(p) p[p$part == "codelists", c("output_id", "part", "item", "level", "message")]
 
 test_that("tfl_study_refs() lists a report's own references: lists, picked codes, R text", {
-  o <- tfl_output("T-1", "table",
+  o <- spec_output("table", "T-1",
     codelists = list(SEX = list(list = "SEX"), AGEGR1 = list(list = "AGEGR1", codes = list(">=65", "<65")),
                      TRT01A = list(list(value = "A", label = "A"))),
     content = list(tfl_item("plan_labels", list(
@@ -52,7 +53,7 @@ test_that("tfl_study_refs() lists a report's own references: lists, picked codes
   expect_identical(r$item, c("SEX", "AGEGR1", "AGEGR1", "AGEGR1", "plan_labels / RACE", "plan_labels / ETHNIC"))
   expect_identical(r$list, c("SEX", "AGEGR1", "AGEGR1", "AGEGR1", "RACE", "ETHNIC"))
   expect_identical(r$code, c(NA, NA, ">=65", "<65", NA, NA))
-  expect_identical(nrow(tfl_study_refs(tfl_output("T-2", "table"))), 0L)
+  expect_identical(nrow(tfl_study_refs(spec_output("table", "T-2"))), 0L)
   expect_error(tfl_study_refs(list()), "a report as read", fixed = TRUE)
 })
 
@@ -105,10 +106,10 @@ test_that("a template's default reference is pruned and not reported; the report
   # (the study has SEX, not RACE or ETHNIC: demog's default value_labels name all three)
   tmpl <- c("id: T-DM", "kind: table", "label: Demographics", "common:", "  population: SAF",
             "template:", "  name: tflspec_test/demog",
-            "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [SEX, RACE]")
+            "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX, RACE]")
   f <- file.path(d, "spec", "outputs", "T-DM.yml")
   writeLines(tmpl, f)
-  suppressMessages(tfl_copy_templates(d, "tflspec_test/demog"))
+  suppressMessages(copy_series_templates(d, "tflspec_test/demog"))
   o <- tfl_read_outputs(d)[["T-DM"]]
   expect_identical(nrow(tfl_study_refs(o)), 0L)
   p <- tfl_check_spec(d, output_id = "T-DM", adam = FALSE)
@@ -118,13 +119,14 @@ test_that("a template's default reference is pruned and not reported; the report
   expect_true("SEX" %in% names(lab))
   expect_false("RACE" %in% names(lab))
   # the report's own value_labels naming RACE: reported
-  writeLines(c(tmpl, "  content:", "    value_labels:", "      RACE: !r study$codelists$RACE"), f)
+  writeLines(c(tmpl, "  value_labels:", "    RACE: !r study$codelists$RACE"), f)
   o <- tfl_read_outputs(d)[["T-DM"]]
   r <- tfl_study_refs(o)
   expect_identical(r$part, "template")
-  expect_identical(r$item, "content / value_labels / RACE")
+  # (the keys as the file writes them: the argument beside `name:`)
+  expect_identical(r$item, "value_labels / RACE")
   rr <- srf_refs(tfl_check_spec(d, output_id = "T-DM", adam = FALSE))
-  expect_identical(rr$item, "template: content / value_labels / RACE")
+  expect_identical(rr$item, "template: value_labels / RACE")
 })
 
 test_that("the check of the reports in memory gives the rows tfl_check_spec() gives on the folder", {
@@ -151,7 +153,7 @@ test_that("the check of the reports in memory gives the rows tfl_check_spec() gi
   st$codelists$AGEGR1 <- c("<65", ">=65", "<70")
   expect_identical(nrow(tfl_check_study_refs(st, outs)), 0L)
   # (one report, or a list unnamed: by its id)
-  one <- tfl_check_study_refs(st, tfl_output("T-9", "table", codelists = list(SEX = list(list = "NOPE"))))
+  one <- tfl_check_study_refs(st, spec_output("table", "T-9", codelists = list(SEX = list(list = "NOPE"))))
   expect_identical(one$output_id, "T-9")
   expect_identical(attr(one, "unresolved"), "T-9")
   expect_error(tfl_check_study_refs(st, list(1)), "a list of reports", fixed = TRUE)
@@ -341,9 +343,10 @@ test_that("the xlsx import says when the study cannot be read, not skip the chec
   openxlsx::writeData(wb, "codelists", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   cat("  RACE: {WHITE: White}\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  expect_message(tfl_import_spec_xlsx(d, f),
-                 "the references of the changed reports to the study's code lists are not checked: the study cannot be read",
-                 fixed = TRUE)
+  # (a study that cannot be read: the check of the references is not made, and
+  # the import says why)
+  expect_message(suppressWarnings(tfl_import_spec_xlsx(d, f)),
+                 "not checked: the study cannot be read", fixed = TRUE)
 })
 
 test_that("every study code-list block shipped in tflspec and its test fixtures reads with no problem (S5)", {

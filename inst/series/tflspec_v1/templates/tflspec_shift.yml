@@ -29,12 +29,14 @@
 # column and their corner when asked for: the calls of one item), a page a
 # parameter (plan_paginate_group), BIGN's N in the group headings.  Its
 # content, in order: table_plan, plan_labels, plan_cells, plan_total,
-# plan_col_header, plan_paginate_group.  Its derive:
+# plan_col_header, plan_paginate_group (each after table_plan has an `id:`:
+# labels, count_cells, total, header, paginate).  Its derive:
 # names (not arguments) are worked out from the arguments when the
 # template is resolved; a call or a step whose derived value is nothing is
 # left out.
-template: tflspec_shift
+name: tflspec_shift
 label: Shift from baseline
+extends: standard_table
 params:
   population:
     type: string
@@ -117,15 +119,26 @@ params:
     tier: usual
     description: A Total column under each group, the subjects of all the
       categories after baseline.
-  denominator:
+  col_header_n_data:
     type: string
     input: pick
     choices: objects(data)
     default: adsl_sub
     step: analysis
     tier: usual
-    description: The data row whose subjects are the group Ns (BIGN) and the
-      percentages' denominator; both come from the one BIGN item.
+    description: The data row whose subjects are the column headers' N (the
+      BIGN item counts it; one row a subject in each group).
+  denominator:
+    type: string
+    input: pick
+    choices: objects(data)
+    default: ~
+    step: analysis
+    tier: usual
+    description: "The data row the percentages divide by; empty for
+      col_header_n_data's row.  For the subjects tested, a row of one record
+      a subject and parameter (from the records row, distinct: [USUBJID,
+      PARAMCD]): each parameter's count comes from the analysis's by."
   analysis_ids:
     type: map<string,string>
     input: table
@@ -238,9 +251,9 @@ params:
     default: ~
     step: content
     tier: usual
-    description: The cell template of a count; empty for the study's, the
-      plan_cells of its defaults.yml (an n (%) template has no default of its
-      own, canon 2026-11-16).
+    description: The cell template of a count; empty for the series'
+      standard_table cells card (n (%), 0 for no count; an n (%) template has
+      no default of its own, canon 2026-11-16).
   page_heading:
     type: string
     input: text
@@ -248,9 +261,11 @@ params:
     step: content
     tier: usual
     description: The heading of a parameter's page ({value} the parameter).
-extends: !series extends
-style: !series style
 derive:
+  # the percentages' denominator: the row denominator names, else the one
+  # the header's N counts (canon 11-28, CANON-6: two params, the same row
+  # by default)
+  denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
   # the calls besides the cells: the Total row (the categories after
   # baseline by the parameter), the Total column (the categories at
   # baseline by the parameter) and, with both, their corner; nothing when off
@@ -297,7 +312,7 @@ analysis:
   - id: BIGN
     label: Subjects per group
     method: categorical
-    data: "{denominator}"
+    data: "{col_header_n_data}"
     variables: ["{by}"]
     formats: "{formats}"
   - id: SHIFT
@@ -310,7 +325,7 @@ analysis:
     variables: ["{baseline}"]
     # (N, the analysis's own denominator, stays in the ARD: canon 2026-11-16)
     statistics: [n, N, p]
-    denominator: BIGN
+    denominator: "{denominator_row}"
     missing_row: "{missing_row}"
     missing_label: "{missing_label}"
     formats: "{formats}"
@@ -322,10 +337,15 @@ analysis:
 content:
   - table_plan: {cols: ["{by}", "{post}"], rows: {param: "{param_var}"}}
   - plan_labels: "{value_labels}"
+    id: labels
   - plan_cells: {categorical: "{count_cell}"}
+    id: count_cells
   - plan_total: "{shift_total}"
+    id: total
   - plan_col_header: {header: "{shift_header}", values: "{col_header_values}"}
+    id: header
   - plan_paginate_group: {col: param, keep: false, heading: "{page_heading}", heading_at: title}
+    id: paginate
 page:
   titles: ~
   footnotes: ~

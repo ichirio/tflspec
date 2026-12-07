@@ -1,5 +1,5 @@
 # Template SPEC: a report kind's items from a few parameters.  One
-# definition (an R function of declared parameters that builds code-spec
+# definition (an R function of declared parameters that builds report-SPEC
 # items) gives both uses: (A) the object, tpl_<name>(), and (B) the items,
 # tfl_template_expand(), saved into a report's YAML.  Prototype (10/18):
 # the registry and `demog`; see _archive/template-preset-spec-design.
@@ -12,8 +12,8 @@
 #' what it is.  What the template's purpose and scope decide is fixed; the
 #' rest is a parameter with a default, the look too (the style, the
 #' widths, the rows a page): a report changes it with an argument, or with
-#' a card appended after the template's (the study's styles and defaults
-#' sit under both).
+#' a card appended after the template's (the study's copy of its series
+#' sits under both).
 #'
 #' @param name The parameter's name.
 #' @param default Its default value; `NULL` for none.  With `study`, the
@@ -29,22 +29,20 @@
 #' @param study A reference to the study standard: where the study's value
 #'   of this parameter is, taken when the report's template SPEC does not
 #'   give it.  The study standard is the study's own copy of the company
-#'   standard (`study.yml`'s `settings:` and `spec/defaults.yml`), never
-#'   the company's.  One reader resolves any key, so a new one needs no
-#'   code:
+#'   standard (`study.yml`'s `settings:`, its copy of the series and
+#'   `spec/defaults.yml`), never the company's.  One reader resolves any
+#'   key, so a new one needs no code:
 #'   * `"settings.<name>"`: `study.yml`'s `settings: <name>:`
 #'     (`"settings.sd_missing"`);
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
-#'     `spec/defaults.yml`'s `content:` (`"plan_cells.continuous"`; a
-#'     named-dots argument's own name as the last part); for a template
-#'     whose set holds its `extends` ([tfl_template()]), of the layers the
-#'     report's `extends` and style lay, nearest first, when its content
-#'     step lays any ([tfl_study_value()]); otherwise patterns and a style
-#'     set are not read;
+#'     the cards of the report's style chain in the study's copy of the
+#'     series (`"plan_cells.continuous"`; a named-dots argument's own name
+#'     as the last part); with no report, the series' `standard_table.yml`
+#'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
 #'     figure style;
-#'   * `"output.<field>"`: the report's own field (`"output.style"`).
+#'   * `"output.<field>"`: the report's own field (`"output.kind"`).
 #'
 #'   A character vector names several keys one setting can be written under
 #'   (`c("plan_cells.categorical", "plan_cells.default")`): read in order, the
@@ -356,11 +354,16 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tfl_template <- function(name, kind, layout, params, body, label = NULL, call = NULL,
                           package = "tflspec", example = NULL, ai = FALSE, parts = NULL,
                           extends = NULL, extends_fixed = character()) {
-  extends <- .extends_value(extends, sprintf("template %s", name))
-  if (!is.character(extends_fixed) || !all(extends_fixed %in% .extends_steps) ||
+  # (`extends`: the template's items lie over its reports' style, canon
+  # 1.27 -- the layered order; NULL: a template not yet migrated)
+  steps <- c("data", "analysis", "content")
+  if (!is.null(extends) && !(is.character(extends) || is.list(extends))) {
+    .ard_stop(sprintf("template %s: `extends` is the files its reports lay (\"defaults\"), or NULL.", name))
+  }
+  if (!is.character(extends_fixed) || !all(extends_fixed %in% steps) ||
         (length(extends_fixed) && is.null(extends))) {
     .ard_stop(sprintf("template %s: `extends_fixed` names steps (%s) of its `extends`.", name,
-                      paste(.extends_steps, collapse = ", ")))
+                      paste(steps, collapse = ", ")))
   }
   params <- lapply(params, .tpl_param_typed)
   names(params) <- vapply(params, `[[`, "", "name")
@@ -437,10 +440,17 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     if (inherits(v, "tfl_unset")) return(v)
     if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn)
     if (isTRUE(p$merge) && length(p$default) && length(v) && !is.null(names(v))) {
-      v <- .tpl_merge_named(p$default, v)
+      # (formats: a set the report names takes the place of the default's
+      # keys it covers, R/format_sets.R)
+      d <- if (identical(p$name, "formats")) .fmtset_over(p$default, v) else p$default
+      v <- .tpl_merge_named(d, v)
     }
     v
   })
+  if (is.list(out$formats) || (is.atomic(out$formats) && !is.null(names(out$formats)))) {
+    out["formats"] <- list(.fmtset_std_prune(out$formats, names(args$formats),
+                                             out[setdiff(names(out), "formats")]))
+  }
   # `!unset` (a report's value or a template's default): the parameter is
   # left out -- the body reads it as NULL, and the call written omits it, so
   # the inner function's own default applies.  Recorded in `unset`.
@@ -790,7 +800,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
     .listing_by_in_data(x, list(...)$by, fn)
     # `x` is the data as the program made it (its subjects kept already)
     it$data$steps <- NULL
-    o <- tfl_output(paste0("tpl-", name), kind = "listing", extends = "none",
+    o <- tfl_output(paste0("tpl-", name), kind = "listing", template = NULL,
                     data = it$data, content = .tpl_study_under(study, it$content))
     return(tfl_content_run(o, x))
   }
@@ -859,12 +869,9 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   x <- tfl_template_expand(name, args, codelists = codelists, population = population)
   t <- .tpl_get(name, "tpl")
   # (the ARD is normalized first, as a report's content with no step of its
-  # own: normalize_ard() with its defaults)
-  content <- .tpl_study_under(study, x$content)
-  if (!any(vapply(content, function(it) identical(it$fn, "normalize_ard"), NA))) {
-    content <- c(list(tfl_item("normalize_ard", list())), content)
-  }
-  o <- tfl_output(paste0("tpl-", name), kind = t$kind, extends = "none",
+  # own: the table's making card, canon 12-01)
+  content <- .making_cards_first(.tpl_study_under(study, x$content))
+  o <- tfl_output(paste0("tpl-", name), kind = t$kind, template = NULL,
                   data = x$data, content = content)
   tfl_content_run(o, ard)
 }
@@ -2166,7 +2173,7 @@ tpl_listing <- function(x, ...) {
   .listing_by_in_data(x, a$by, "tpl_listing()")
   # `x` is the data as the program made it (its subjects kept already)
   it$data$steps <- NULL
-  o <- tfl_output("tpl-listing", kind = "listing", extends = "none",
+  o <- tfl_output("tpl-listing", kind = "listing", template = NULL,
                   data = it$data, content = it$content)
   tfl_content_run(o, x)
 }
@@ -2438,9 +2445,20 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
     .ard_stop(sprintf(paste0("template %s: `formats` is named: by statistic {mean: 1}, or by a ",
                              "parameter's PARAMCD {GLUC: {mean: 2}}."), tn))
   }
-  map <- vapply(f, function(x) is.list(x) || length(x) > 1L || !is.null(names(x)), NA)
-  f <- c(utils::modifyList(.tpl_pc_digits, f[!map]), f[map])
-  map <- vapply(f, function(x) is.list(x) || length(x) > 1L || !is.null(names(x)), NA)
+  # (a key by parameter: a map of its own, or the name of a format set --
+  # `ALT: continuous_0`; `"*"`: the set of every statistic, R/format_sets.R)
+  is_map <- function(f) {
+    vapply(names(f), function(k) {
+      x <- f[[k]]
+      k != "*" && (is.list(x) || length(x) > 1L || !is.null(names(x)) || .fmtset_is_ref(x))
+    }, NA)
+  }
+  map <- is_map(f)
+  f <- c(utils::modifyList(.fmtset_over(.tpl_pc_digits, f) %||% list(), f[!map]), f[map])
+  map <- is_map(f)
+  star <- f[["*"]]
+  f <- f[names(f) != "*"]
+  map <- map[names(map) != "*"]
   one <- function(x, what) {
     if (!length(x)) return(NULL)
     if (is.null(names(x)) || !all(nzchar(names(x)))) {
@@ -2454,12 +2472,16 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
     lapply(x, as.integer)
   }
   cont <- one(f[!map], "formats")
+  # (the set and the statistics over it, opened when the report is resolved)
+  if (!is.null(star)) cont <- c(list("*" = star), cont)
   by <- f[map]
   bad <- setdiff(names(by), a$params)
   if (length(a$params) && length(bad)) {
     .ard_stop(sprintf("template %s: `formats` names %s, not in `params`.", tn, paste(bad, collapse = ", ")))
   }
-  by <- if (length(by)) stats::setNames(lapply(names(by), function(k) one(as.list(by[[k]]), "formats")), names(by))
+  by <- if (length(by)) stats::setNames(lapply(names(by), function(k) {
+    if (.fmtset_is_ref(by[[k]])) by[[k]] else one(as.list(by[[k]]), "formats")
+  }), names(by))
   args <- Filter(length, list(continuous = cont, PARAMCD = by))
   if (length(args)) list(tfl_item("plan_digits", args))
 }

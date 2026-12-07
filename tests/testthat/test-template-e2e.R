@@ -26,44 +26,47 @@ e2e_reports <- function() {
     demog = e2e_rd(c(
       "id: T-1", "kind: table", "label: Demographics",
       "template:", "  name: tflspec_test/demog",
-      "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [AGEGR1, SEX]")),
+      "  by: TRT01A", "  continuous: [AGE]", "  categorical: [AGEGR1, SEX]")),
     ae = e2e_rd(c(
       "id: T-2", "kind: table", "label: Adverse events",
-      "template:", "  name: tflspec_test/ae_soc_pt", "  analysis:", "    by: TRT01A")),
+      "template:", "  name: tflspec_test/ae_soc_pt", "  by: TRT01A")),
     orr = e2e_rd(c(
       "id: T-3", "kind: table", "label: Response",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adrs_sub", "    where: !r PARAMCD == \"BOR\"",
-      "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [SEX]",
-      "  analysis:", "    by: TRT01A", "    category: AVALC", "    responder: CR",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")),
+      "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [SEX]",
+      "  by: TRT01A", "  category: AVALC", "  responder: CR",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")),
     lab = e2e_rd(c(
       "id: T-4", "kind: table", "label: Lab shift",
-      "template:", "  name: tflspec_test/lab_tox_shift", "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
-      "      - {tox_dir: Low, param: Hemoglobin (g/L)}")),
+      "template:", "  name: tflspec_test/lab_tox_shift", "  by: TRT01A",
+      "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
+      "    - {tox_dir: Low, param: Hemoglobin (g/L)}")),
     listing = e2e_rd(c(
       "id: L-1", "kind: listing", "label: Severe adverse events",
       "data:", "  - id: lst_sub", "    where: !r AESEV == \"SEVERE\"",
-      "template:", "  name: tflspec_test/listing", "  data:", "    from: ADAE")),
+      "template:", "  name: tflspec_test/listing", "  from: ADAE")),
     km = e2e_rd(c(
       "id: F-1", "kind: figure", "label: Kaplan-Meier",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
       "template:", "  name: tflspec_v1/km_simple",
-      "  analysis:", "    by: TRT01A", "    time_unit: days")),
+      "  by: TRT01A", "  time_unit: days")),
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-      "  analysis:", "    by: TRT01A",
-      "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+      "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+      "  by: TRT01A",
+      "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
 }
 
 # the resolved report written into the study `d`, its program and its ARD
 e2e_run <- function(out, d) {
+  # (the code SPEC names its kind's style of the study's series, as
+  # tfl_template_to_spec() writes it: canon 11-10 :394)
+  if (is.null(out$template)) out$template <- list(name = paste0("tflspec_v1/standard_", out$kind))
   f <- file.path(d, "spec", "outputs", paste0(out$id, ".yml"))
   tfl_write_output(out, f)
   on.exit(unlink(f))
@@ -113,9 +116,9 @@ e2e_lab_then <- function() {
     "data:", "  - id: adlb_sub",
     paste0("    then: !r 'dplyr::filter(AVISIT != \"WORST POST-BASELINE\", !ABLFL %in% \"Y\") |> ",
            "dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = c(USUBJID, PARAMCD))'"),
-    "template:", "  name: tflspec_test/lab_tox_shift", "  data:", "    record_where: !r TRUE",
-    "  analysis:", "    by: TRT01A",
-    "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}"))
+    "template:", "  name: tflspec_test/lab_tox_shift", "  record_where: !r TRUE",
+    "  by: TRT01A",
+    "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}"))
 }
 
 skip_e2e <- function() {
@@ -252,7 +255,11 @@ test_that("conditions and ards: YAML -> sheets -> YAML, one to one; the workbook
   on.exit(unlink(c(d, out), recursive = TRUE))
   tplfig_study(d, c("adsl", "adrs", "adlb"), id = "E2E-3")
   reps <- lapply(e2e_reports()[c("orr", "lab")], tfl_template_resolve, study = e2e_settings)
-  for (o in reps) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
+  for (o in reps) {
+    # (the code SPEC names its kind's style, as tfl_template_to_spec() writes it)
+    o$template <- list(name = paste0("tflspec_v1/standard_", o$kind))
+    tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
+  }
   sh <- tfl_sheets_from_yaml(d)
   cd <- sh$ard$conditions
   expect_identical(names(cd)[1:3], c("output_id", "analysis_id", "row"))
@@ -272,6 +279,7 @@ test_that("conditions and ards: YAML -> sheets -> YAML, one to one; the workbook
   expect_identical(an$levels[an$analysis_id == "SHIFT"],
                    "PARAM = \"{param}\" | tox_dir = \"{tox_dir}\"")
 
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$conditions, sh$ard$conditions)
@@ -319,30 +327,31 @@ test_that("a condition row's key that is not one of the item's params stops, nam
 # blocks here; the flat `args:` is read by tfl_template_resolve() too.)
 
 e2e_planner_reports <- function() {
-  local_test_series(parent.frame())
+  # (km_simple and forest_hr in the test series: the study copies one series)
+  local_test_series(parent.frame(), with = c("km_simple", "forest_hr"))
   list(
     demog = c("id: T-11", "kind: table", "label: Demographics", "template:", "  name: tflspec_test/demog",
-              "  analysis:", "    by: TRT01A", "    continuous: [AGE]", "    categorical: [SEX, RACE]",
-              "    analysis_ids: {AGE: AGE_STATS}"),
+              "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX, RACE]",
+              "  analysis_ids: {AGE: AGE_STATS}"),
     ae = c("id: T-12", "kind: table", "label: Adverse events", "template:", "  name: tflspec_test/ae_soc_pt",
-           "  analysis:", "    by: TRT01A", "    min_pct: 5"),
+           "  by: TRT01A", "  min_pct: 5"),
     # (the category left at its default, AVALCAT1)
     orr = c("id: T-13", "kind: table", "label: Response",
             "data:", "  - id: adsl_sub", "    population: ITT",
-            "template:", "  name: tflspec_test/orr_subgroup", "  data:", "    subgroup_vars: [SEX]",
-            "  analysis:", "    by: TRT01A", "    conf_level: 0.9",
-            "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
+            "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [SEX]",
+            "  by: TRT01A", "  conf_level: 0.9",
+            "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
     lab = c("id: T-14", "kind: table", "label: Lab shift", "template:", "  name: tflspec_test/lab_tox_shift",
-            "  analysis:", "    by: TRT01A", "    formats: {n: 0, p: xx.xx%}",
-            "    conditions:", "      - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
-            "      - {tox_dir: Low, param: Hemoglobin (g/L)}"),
+            "  by: TRT01A", "  formats: {n: 0, p: xx.xx%}",
+            "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
+            "    - {tox_dir: Low, param: Hemoglobin (g/L)}"),
     km = c("id: F-11", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  data:", "    time_unit: days",
-           "  analysis:", "    by: TRT01A"),
+           "template:", "  name: tflspec_test/km_simple", "  time_unit: days",
+           "  by: TRT01A"),
     forest = c("id: F-12", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]", "    ref: Control",
-               "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-               "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+               "template:", "  name: tflspec_test/forest_hr", "  subgroup_vars: [SEX]", "  ref: Control",
+               "  by: TRT01A", "  comparison: Drug X",
+               "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 # One report through the planner's path in the study `d`: its code SPEC, the
@@ -351,7 +360,7 @@ e2e_planner <- function(lines, d, run = TRUE) {
   f <- file.path(d, "spec", "outputs", paste0(sub("^id: ", "", lines[1L]), ".yml"))
   writeLines(lines, f)
   on.exit(unlink(f))
-  invisible(tfl_copy_templates(d))
+  invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   spec <- tfl_template_to_spec(tfl_read_output(f), st)
   warns <- character()
@@ -377,12 +386,13 @@ test_that("planner: a series report becomes its code SPEC, the sheets keep its c
   d <- file.path(tempdir(), "tpl-e2e-planner")
   unlink(d, recursive = TRUE)
   on.exit(unlink(d, recursive = TRUE))
-  tplfig_study(d, c("adsl", "adae", "adrs", "adtte", "adlb"), id = "E2E-4")
+  tplfig_study(d, c("adsl", "adae", "adrs", "adtte", "adlb"), id = "E2E-4", series = NULL)
   reps <- e2e_planner_reports()
 
   # demog: analysis_ids name the analyses on the analyses sheet; nothing lost
   dm <- e2e_planner(reps$demog, d, run = FALSE)
-  expect_null(dm$spec$template)
+  # (B names the style the template report folds on, canon 12-01 :520)
+  expect_match(dm$spec$template$name, "/standard_table$")
   expect_identical(dm$warnings, character())
   an <- dm$sheets$ard$analyses
   expect_identical(an$analysis_id[an$output_id == "T-11"], c("BIGN", "AGE_STATS", "SEX", "RACE"))
@@ -411,7 +421,7 @@ test_that("planner: the ARD of each series report from its sheets, the ids as de
   d <- file.path(tempdir(), "tpl-e2e-planner-run")
   unlink(d, recursive = TRUE)
   on.exit(unlink(d, recursive = TRUE))
-  tplfig_study(d, c("adsl", "adae", "adrs", "adtte", "adlb"), id = "E2E-5")
+  tplfig_study(d, c("adsl", "adae", "adrs", "adtte", "adlb"), id = "E2E-5", series = NULL)
   reps <- e2e_planner_reports()
 
   dm <- e2e_planner(reps$demog, d)
@@ -501,13 +511,17 @@ test_that("Lab with no worst record in the ADaM: record_where TRUE and a then on
 
   # then through the sheets and back: the analysis_data sheet's column, !r
   f <- file.path(d, "spec", "outputs", "T-5.yml")
-  tfl_write_output(rep, f)
+  # (the resolved report as a code SPEC: it names its kind's style, canon 12-01 :520)
+  rep_b <- rep
+  rep_b$template <- list(name = "tflspec_v1/standard_table")
+  tfl_write_output(rep_b, f)
   sh <- tfl_sheets_from_yaml(d)
   ad5 <- sh$ard$analysis_data[sh$ard$analysis_data$output_id == "T-5", ]
   expect_match(ad5$then[ad5$data_id == "adlb_sub"], "slice_max(ATOXGRH", fixed = TRUE)
   out <- file.path(tempdir(), "tpl-e2e-then-back")
   unlink(out, recursive = TRUE)
   on.exit(unlink(out, recursive = TRUE), add = TRUE)
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   y <- tfl_read_output(file.path(out, "spec", "outputs", "T-5.yml"))
   lb_back <- y$ard$analysis_data[[match("adlb_sub", vapply(y$ard$analysis_data, function(r) r$id, ""))]]
@@ -520,13 +534,13 @@ test_that("a series report resolves as a code SPEC first: no lookup in the old r
   d <- file.path(tempdir(), "tpl-e2e-resolve")
   unlink(d, recursive = TRUE)
   on.exit(unlink(d, recursive = TRUE))
-  tplfig_study(d, c("adsl", "adae", "adlb"), id = "E2E-7")
+  tplfig_study(d, c("adsl", "adae", "adlb"), id = "E2E-7", series = NULL)
   reps <- e2e_planner_reports()
   for (k in c("ae", "lab")) {
     lines <- reps[[k]]
     f <- file.path(d, "spec", "outputs", paste0(sub("^id: ", "", lines[1L]), ".yml"))
     writeLines(lines, f)
-    invisible(tfl_copy_templates(d))
+    invisible(copy_series_templates(d))
     st <- tfl_read_study_spec(d)
     o <- tfl_read_output(f)
     ro <- tfl_resolve_output(o, st)
@@ -534,7 +548,7 @@ test_that("a series report resolves as a code SPEC first: no lookup in the old r
     expect_null(attr(ro, "template"), info = k)
     expect_true("BIGN" %in% vapply(ro$ard$analyses, function(a) a$id, ""), info = k)
     # the page and style (the report program's) are read through the same layers
-    expect_error(tflspec:::.report_style(o, st), NA)
+    expect_error(tflspec:::.report_fold_style(o, st), NA)
     unlink(f)
   }
   # Lab through the planner's path: both condition rows reach the sheets and

@@ -14,22 +14,22 @@ tfl_unset()
 
 tfl_call(fn, args = list(), package = NULL)
 
-tfl_item(fn, args = list(), from = "own")
+tfl_item(fn, args = list(), from = "own", when = NULL)
 
 tfl_output(
   id,
   kind = c("table", "figure", "listing"),
   label = NA_character_,
   common = list(),
-  extends = if (is.null(template)) "defaults",
   data = NULL,
   codelists = list(),
   content = list(),
   page = list(),
   ard = NULL,
-  template = NULL,
-  style = NULL,
-  population = NULL
+  template,
+  population = NULL,
+  tokens = list(),
+  ...
 )
 }
 \arguments{
@@ -44,7 +44,11 @@ tfl_output(
 
 \item{from}{Where an item came from: \code{"own"}, \code{"defaults"},
 \code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
-(the study's force, \code{defaults.yml} \verb{force:}).}
+(the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
+
+\item{when}{A template report's own card only: the card's \verb{when:} (plan 18),
+placed when the template's param holds.  \code{"{x}"} or a named list of one
+(\code{list(x = value)}), as written; \code{tfl_template_resolve()} checks it.}
 
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}
@@ -60,14 +64,6 @@ subjects), \code{treatment} (the report's arm variable) and \code{population_lab
 to replace the set's label); a report may have none of them.  Any other
 key stops.  The old \code{population} argument stops: write
 \code{common = list(population = )}.}
-
-\item{extends}{The files layered under this one, nearest first
-(\code{"defaults"}, \code{"patterns/<name>"}); \code{"none"} for none; or a list by
-step (\code{data}, \code{analysis}, \code{content}, \code{page}), each such a value
-(\code{list(content = "none")}), a step it does not name taking the
-template's, else \code{"defaults"}.  \code{NULL}: not written (a template report
-takes its template's); the default for a report with \code{template}, else
-\code{"defaults"}.}
 
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
@@ -90,17 +86,25 @@ list (\code{source} -- \code{"ard"}, \code{"code"} or \code{"dataset"} -- and \c
 before any report (a list: \code{analyses}, and \code{analysis_data} for a figure);
 \code{NULL} none.  A table's or listing's definitions are \verb{data:} in a file.}
 
-\item{template}{A template SPEC, \code{list(name = , args = )}: the report
-is the template's items (\code{\link[=tfl_templates]{tfl_templates()}}) with \code{ard}, \code{data} and
-\code{content} adding to them or changing them (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
-\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}); \code{NULL} none.}
-
-\item{style}{The study's page configuration the report picks (\code{"compact"}:
-a style set of \code{defaults.yml}'s \verb{styles:}, or a built-in one such as
-\code{"tfl_small"}; \code{\link[=tfl_styles]{tfl_styles()}} lists them); \code{NULL}: the template's set
-value, else the study's \code{settings.style}, else \code{tfl_standard}.}
+\item{template}{The report's template, required:
+\verb{list(name = , <argument> = ...)}, its name a series' definition
+(\code{"tflspec_v1/standard_table"}, \verb{<series>/<name>}: a layout or a
+style) or a registered template's, its arguments beside the name (or
+as \code{args = list(...)}).  The report is the
+template's chain folded with the report's own \code{data}, \code{analysis},
+\code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
+\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}).  \code{NULL}: none, a report built in R that is
+not resolved against a study.  A report's old \verb{extends =} and
+\verb{style =} stop: its template names its style.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
+
+\item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
+the report's own tokens, written as its top-level \verb{tokens:}.}
+
+\item{...}{Nothing is read here: an old report key (\code{extends}, \code{style},
+\code{settings}, \code{layers}, \code{last_step} ...) stops with its old-form line, any
+other name stops "no argument".}
 }
 \value{
 \code{tfl_r()}: a string of class \code{tfl_r}; \code{tfl_unset()}: an object
@@ -135,6 +139,7 @@ arguments by name (\code{args}), and where it came from (\code{from}: \code{"own
 }
 \examples{
 it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
-out <- tfl_output("T-1", "table", content = list(it))
+out <- tfl_output("T-1", "table", content = list(it),
+                  template = list(name = "tflspec_v1/standard_table"))
 out$content[[1]]$fn
 }

@@ -11,6 +11,7 @@ pyml_study <- function(d) {
   # the workbook inside the study folder, so its path is kept from there
   file.copy(system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
             file.path(d, "onco_toc_shell.xlsx"))
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 pyml_run <- function(d, ...) suppressMessages(tfl_ai_prepare(d, ..., unit = "toc", quiet = TRUE))

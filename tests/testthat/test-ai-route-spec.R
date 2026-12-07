@@ -57,20 +57,27 @@ test_that("the settings: the package's, under study.yml's ai: keys; the language
   expect_identical(s$run, "one")
   expect_identical(s$requests_per_chat, 0L)
   expect_null(s[[paste0("ask_", "when")]])
-  expect_identical(s$footnotes_at, "footer")
+  expect_identical(s$shell_footnotes, "footer")
   write_study_yml(d, c("study_id: X", "ai:", "  language: ja", "  max_rounds: 2", "  carry: [all]"))
   s2 <- tflspec:::.ai_spec_settings(d)
   expect_identical(s2$language, "ja")
   expect_identical(s2$max_rounds, 2L)
   expect_identical(s2$carry, "all")
-  # the study standard says where the footnotes go; study.yml wins over it
+  # the AI kit's settings have one place, study.yml: a defaults.yml `ai:` stops (an old form)
   dir.create(file.path(d, "spec"))
-  writeLines(c("ai:", "  footnotes_at: table"), file.path(d, "spec", "defaults.yml"))
-  expect_identical(tflspec:::.ai_spec_settings(d)$footnotes_at, "table")
+  writeLines(c("ai:", "  shell_footnotes: table"), file.path(d, "spec", "defaults.yml"))
+  expect_error(tflspec:::.ai_spec_settings(d), "study.yml `ai:`", class = "tflspec_spec_keys")
+  unlink(file.path(d, "spec", "defaults.yml"))
+  write_study_yml(d, c("study_id: X", "ai:", "  shell_footnotes: table"))
+  expect_identical(tflspec:::.ai_spec_settings(d)$shell_footnotes, "table")
   expect_match(tflspec:::.ai_footnotes_text("table"), "page: footnotes", fixed = TRUE)
   expect_match(tflspec:::.ai_footnotes_text("footer"), "page: footer", fixed = TRUE)
+  write_study_yml(d, c("study_id: X", "ai:", "  shell_footnotes: footer"))
+  expect_identical(tflspec:::.ai_spec_settings(d)$shell_footnotes, "footer")
+  # (the old name stops, naming the new one)
   write_study_yml(d, c("study_id: X", "ai:", "  footnotes_at: footer"))
-  expect_identical(tflspec:::.ai_spec_settings(d)$footnotes_at, "footer")
+  expect_error(tflspec:::.ai_spec_settings(d), "write `ai: shell_footnotes:`", fixed = TRUE,
+               class = "tflspec_spec_keys")
   expect_identical(tflspec:::.ai_language_name("ja"), "Japanese")
   expect_identical(tflspec:::.ai_language_name("Deutsch"), "Deutsch")
 })
@@ -98,6 +105,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   skip_if_not_installed("cards")
   root <- withr::local_tempdir()
   d <- rs_study(root)
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, rs_book(), adam = "adam", quiet = TRUE, size = 3L)
   ag <- readLines(file.path(d, "ai", "AGENTS.md"), warn = FALSE, encoding = "UTF-8")
   expect_true(any(grepl("<!-- tflspec route: spec -->", ag, fixed = TRUE)))
@@ -127,6 +135,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   expect_true(any(grepl("<!-- tflspec: agent -->", rq, fixed = TRUE)))
   expect_false(any(grepl("ai/answers", rq, fixed = TRUE)))
   tfl_ai_decisions_write(d, data.frame(scope = "all", topic = "treatment_var.SAF", decision = "TRT01A", source = "person"))
+  copy_series_templates(d, series = "tflspec_v1")
   tfl_ai_prepare(unit = "toc", d, rs_book(), adam = "adam", quiet = TRUE, size = 3L)
   rq <- readLines(file.path(d, "ai", "requests", paste0(req, ".md")), warn = FALSE, encoding = "UTF-8")
   expect_true(any(grepl("^## Decisions that may apply", rq)))
@@ -181,7 +190,8 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
   expect_match(r2$next_args[[req2]]$drafts, "ai/spec/outputs/T-14-3-5.yml", fixed = TRUE)
   # a draft YAML reads but that is no report file (a call's args as a text):
   # refused alone with why; the other drafts are read as before
-  writeLines(c("id: T-14-3-5", "kind: table", "label: Lab",
+  writeLines(c("id: T-14-3-5", "kind: figure", "label: Lab",
+               "template: {name: tflspec_v1/standard_figure}",
                "plot: {add: [{fn: theme, args: 'axis.text.x = element_blank()'}]}"),
              file.path(area, "T-14-3-5.yml"))
   r4 <- suppressMessages(tfl_ai_collect_answers(d))
@@ -193,7 +203,7 @@ test_that("prepare(): AGENTS.md asks and writes the drafts; the requests carry t
                    r2$reports$status[r2$reports$output_id == "T-14-3-1"])
   unlink(file.path(area, "T-14-3-5.yml"))
   # a draft no request asks for: stray
-  tfl_write_output(tfl_output("T-99-9-9", kind = "table", label = "x"), file.path(area, "T-99-9-9.yml"))
+  tfl_write_output(spec_output("table", "T-99-9-9", label = "x"), file.path(area, "T-99-9-9.yml"))
   r3 <- suppressMessages(tfl_ai_collect_answers(d))
   expect_identical(r3$stray, "ai/spec/outputs/T-99-9-9.yml")
 })
@@ -210,7 +220,8 @@ test_that("a draft YAML cannot read: the status names the line, and a quote insi
   writeLines(c("id: T-14-3-2", "kind: table", "ai:", "  confirm:", "    - {item: [b, text: x]"),
              file.path(area, "T-14-3-2.yml"))
   # a good file
-  writeLines(c("id: T-14-3-3", "kind: table", "label: Lab"), file.path(area, "T-14-3-3.yml"))
+  writeLines(c("id: T-14-3-3", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: Lab"),
+             file.path(area, "T-14-3-3.yml"))
   r <- tflspec:::.ai_draft_blocks(d)
   m1 <- r$bad[["T-14-3-1"]]
   expect_match(m1, "^the YAML cannot be read: ")
@@ -263,18 +274,18 @@ test_that("the quote hint is given only when a value's own quote is inside its t
   expect_false(grepl("double-quoted", err("\"k\"x: 1"), fixed = TRUE))
 })
 
-test_that("ai: ask_when was removed: it is ignored, with one message that run replaces it", {
+test_that("ai: ask_when was removed: it stops as an old form, `run` replaces it", {
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(d)
   write_study_yml(d, c("study_id: X", "ai:", "  ask_when: always", "  max_rounds: 2"))
-  expect_message(s <- tflspec:::.ai_spec_settings(d), "ask_when is ignored; `ai: run`")
-  expect_identical(s$max_rounds, 2L)
-  expect_null(s$ask_when)
-  # (said once for the file in a session)
-  expect_no_message(tflspec:::.ai_spec_settings(d))
-  # no ask_when: no message
+  e <- tryCatch(tflspec:::.ai_spec_settings(d), error = function(e) e)
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_identical(e$problems$form, "ai_ask_when")
+  expect_match(conditionMessage(e), "`ai: run` (one or batch) replaces it", fixed = TRUE)
+  # no ask_when: read
   d2 <- file.path(withr::local_tempdir(), "study")
   dir.create(d2)
   write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
-  expect_no_message(tflspec:::.ai_spec_settings(d2))
+  expect_no_message(s <- tflspec:::.ai_spec_settings(d2))
+  expect_identical(s$max_rounds, 2L)
 })

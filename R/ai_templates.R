@@ -7,7 +7,7 @@
 #  SPEC.  The templates are listed from the registry as it is when the
 #  requests are written (tflspec's and a company's), never
 #  by hand.  An answer's template is checked (its name, its arguments' names
-#  and, cheaply, their types) and then expanded, so the code SPEC's checks
+#  and, cheaply, their types) and then expanded, so the report SPEC's checks
 #  run on what it stands for.  `templates = FALSE` writes the requests as
 #  before, byte for byte.
 # ============================================================================
@@ -15,7 +15,7 @@
 # A single TRUE / FALSE, or a stop
 .ai_templates_flag <- function(templates, fn) {
   if (!is.logical(templates) || length(templates) != 1L || is.na(templates)) {
-    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (code SPEC only).",
+    .ard_stop(sprintf("%s: `templates` is TRUE (answer with templates where they fit) or FALSE (report SPEC only).",
                       fn))
   }
   templates
@@ -83,13 +83,13 @@
   own <- intersect(names(Filter(function(p) isTRUE(p$hidden), t$params)),
                    intersect(.tpl_km_look, .fig_plot_fields()$field))
   what <- .tpl_km_look_what[look]
-  c(sprintf("  - settings that are not parameters (they have no place in `template: args`): %s",
+  c(sprintf("  - settings that are not parameters (they have no place among the arguments written under `template:`): %s",
             paste(sprintf("`%s` (a `plot:` key of the report, read by the template)", routed), collapse = ", ")),
     sprintf("    - write `plot: {%s: \"<the shell's text>\"}` in the report, beside the template, not as an argument",
             routed[1L]),
     if (length(own)) sprintf("    - `plot: {%s: <value>}` are the figure's own settings (accepted)",
                              paste(own, collapse = ": <value>, ")),
-    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and `template: args` has no such argument: leave them out",
+    sprintf("    - the look is the study's figure style, set once for the study (`%s`), not in a report: %s; a `plot:` key of these names is rejected (tfl_check_spec() and tfl_check_fig_design() give an error), and the arguments under `template:` have no such argument: leave them out",
             paste(sprintf("km.%s", look), collapse = ", "),
             paste(sprintf("`%s` %s", look, sub("^its ", "", what)), collapse = ", ")))
 }
@@ -128,11 +128,132 @@
     "the subgroup headings read the common ADaM variables' labels (SEX Sex, AGEGR1 Age ",
     "group, REGION1 Region ...); `subgroup_labels: {ECOGBL: ECOG}` gives the shell's own."))
 
-# The templates the AI sees: the registry's, those whose `ai` flag is TRUE,
-# of these kinds -- the one place the flag is read (the list and the likely ones)
-.ai_templates_shown <- function(kinds = c("table", "listing", "figure")) {
+# The templates the AI sees: the study's series' templates first (the study's
+# own copy, `<study_dir>/spec/series/`; with no study, or none copied, the
+# package's default series), then the registry's, those whose `ai` flag is
+# TRUE, of these kinds -- the one place the flag is read (the list, the
+# likely ones and the answer's check).  One row a template: `name`
+# (`<series>/<template>` or the registry's), `kind`, `layout` (NA for a
+# series template), `package` (`series <series>` or the registry's package),
+# `label` and `source` ("series" or "registry").  The attribute `study_dir`
+# is the study whose copy the series templates are read from (NULL: the
+# package's series).
+.ai_templates_shown <- function(kinds = c("table", "listing", "figure"), study_dir = NULL) {
   tt <- tfl_templates()
-  tt[tt$ai & tt$kind %in% kinds, , drop = FALSE]
+  tt <- tt[tt$ai & tt$kind %in% kinds, , drop = FALSE]
+  reg <- data.frame(name = tt$name, kind = tt$kind, layout = tt$layout, package = tt$package,
+                    label = tt$label, source = rep("registry", nrow(tt)), stringsAsFactors = FALSE)
+  ser <- .ai_series_shown(kinds, study_dir)
+  out <- rbind(ser, reg)
+  rownames(out) <- NULL
+  attr(out, "study_dir") <- attr(ser, "study_dir")
+  out
+}
+
+# The series templates of these kinds (the rows of .ai_templates_shown())
+.ai_series_shown <- function(kinds, study_dir = NULL) {
+  tt <- NULL
+  from <- NULL
+  if (!is.null(study_dir)) {
+    tt <- tryCatch(.series_templates(study_dir), error = function(e) NULL)
+    if (is.null(tt) || !nrow(tt)) tt <- NULL else from <- study_dir
+  }
+  if (is.null(tt)) {
+    d <- tfl_series_dir(.style_series_default)
+    tt <- .series_template_rows(dirname(d), basename(d))
+  }
+  tt <- tt[tt$kind %in% kinds, , drop = FALSE]
+  out <- data.frame(name = paste0(tt$series, "/", tt$template), kind = tt$kind,
+                    layout = rep(NA_character_, nrow(tt)), package = paste("series", tt$series),
+                    label = tt$label, source = rep("series", nrow(tt)), stringsAsFactors = FALSE)
+  attr(out, "study_dir") <- from
+  out
+}
+
+# A series template's parameters (tfl_arg_defs()) as the list a registry
+# template's are: name, type, choices, required, default, doc, group; read
+# from the study's copy when the template is the study's
+.ai_series_params <- function(name, study_dir = NULL) {
+  d <- tryCatch(tfl_arg_defs(template = name, study_dir = study_dir), error = function(e) NULL)
+  if (is.null(d) || !nrow(d)) return(list())
+  lapply(seq_len(nrow(d)), function(i) {
+    ty <- d$type[i]
+    vals <- unlist(d$values[[i]], use.names = FALSE)
+    list(name = d$name[i], type = ty, required = isTRUE(d$required[i]) || identical(d$tier[i], "required"),
+         group = if (is.na(d$group[i])) NULL else d$group[i],
+         values = if (startsWith(ty, "enum[") && length(vals)) as.character(vals) else NULL,
+         default = d$default[[i]], default_kind = d$default_kind[i], doc = d$description[i])
+  })
+}
+
+# A series template's parameter type as the registry's words: flag, number,
+# text, choice (its values), several of them; another type as written
+.ai_series_type <- function(x) {
+  one <- function(ty) {
+    if (identical(ty, "logical")) "flag"
+    else if (identical(ty, "number")) "number"
+    else if (ty %in% c("string", "column", "level")) "text"
+    else if (startsWith(ty, "enum[")) "choice"
+    else ty
+  }
+  ty <- x$type
+  what <- if (grepl("^list<.*>$", ty)) paste0(one(sub("^list<(.*)>$", "\\1", ty)), ", several") else one(ty)
+  if (length(x$values)) what <- paste0(what, ": ", paste(x$values, collapse = " | "))
+  what
+}
+
+# A series template parameter's default as one line: a value as the registry's
+# are; `!series K` as the series' value of K when it is one (else the tag's
+# text); `!study K`, `!unset`, `!r`, `!fixed`
+.ai_series_default <- function(x, series, study_dir = NULL) {
+  v <- x$default
+  if (is.null(v)) return("~")
+  if (!inherits(v, "tfl_tagged")) return(.ai_tpl_value(v))
+  tag <- attr(v, "tag")
+  w <- v$value
+  switch(tag,
+         series = {
+           key <- as.character(unlist(w))[1L]
+           val <- tryCatch(tfl_series_read(series, dir = if (!is.null(study_dir)) .study_series_root(study_dir))$values[[key]],
+                           error = function(e) NULL)
+           if (is.null(val)) sprintf("!series %s", key) else
+             sprintf("%s (the series' `%s`)", .ai_tpl_value(val), key)
+         },
+         study = .tpl_ref_text(as.character(unlist(if (is.list(w) && !is.null(w$key)) w$key else w)),
+                               if (is.list(w) && !is.null(w$fallback)) .ai_tpl_value(w$fallback) else NA_character_,
+                               x$required),
+         unset = "!unset",
+         r = paste("!r", .ai_yaml_quote(as.character(unlist(w))[1L])),
+         .ai_tpl_value(w))
+}
+
+# The lines of a series template: its block (`- name: label (kind, series
+# <s>)`), then a line a parameter, as a registry template's
+.ai_series_lines <- function(name, label, kind, study_dir = NULL, short = FALSE) {
+  target <- c("population", "subset", "where")
+  series <- sub("/.*$", "", name)
+  out <- sprintf("- `%s`: %s (%s, series %s)", name,
+                 if (is.na(label) || !nzchar(label)) sub("^.*/", "", name) else label, kind, series)
+  p <- .ai_series_params(name, study_dir)
+  tgt <- function(x) if (identical(x$group, "target") || (is.null(x$group) && x$name %in% target)) " [target]" else ""
+  if (short) {
+    if (length(p)) {
+      out <- c(out, paste0("  - ", paste(vapply(p, function(x) {
+        sprintf("`%s`%s%s", x$name, tgt(x), if (isTRUE(x$required)) "*" else "")
+      }, ""), collapse = ", ")))
+    }
+    return(out)
+  }
+  for (x in p) {
+    val <- .ai_series_default(x, series, study_dir)
+    long <- nchar(val) > .ai_tpl_long
+    out <- c(out, sprintf("  - `%s`%s%s (%s) = %s%s", x$name, tgt(x),
+                          if (isTRUE(x$required)) "*" else "", .ai_series_type(x),
+                          if (long) "(the default, whole, on the next line)" else val,
+                          if (!is.na(x$doc) && nzchar(x$doc)) paste0(": ", x$doc) else ""))
+    if (long) out <- c(out, paste0("    ", val))
+  }
+  out
 }
 
 # The templates a request may answer with: one block each -- name, what it
@@ -141,11 +262,17 @@
 # listed (a table request lists tables, a figure request figures).
 # (`short`: each template's arguments on one line, their names only -- a
 # chat's request over `max_chars` with the whole list)
-.ai_templates_list <- function(kinds = c("table", "listing", "figure"), short = FALSE) {
-  tt <- .ai_templates_shown(kinds)
+.ai_templates_list <- function(kinds = c("table", "listing", "figure"), short = FALSE,
+                               study_dir = NULL) {
+  tt <- .ai_templates_shown(kinds, study_dir)
+  from <- attr(tt, "study_dir")
   target <- c("population", "subset", "where")
   out <- character()
   for (i in seq_len(nrow(tt))) {
+    if (identical(tt$source[i], "series")) {
+      out <- c(out, .ai_series_lines(tt$name[i], tt$label[i], tt$kind[i], from, short))
+      next
+    }
     t <- .tpl_get(tt$name[i], "tfl_ai_prepare()")
     p <- .tpl_shown(tfl_template_params(tt$name[i]))
     pkg <- if (!identical(tt$package[i], "tflspec")) sprintf("; %s's", tt$package[i]) else ""
@@ -209,7 +336,7 @@
 
 # The instructions, the list and the example a request with templates
 # holds (its system part, after the schema)
-.ai_templates_text <- function(task, short = FALSE) {
+.ai_templates_text <- function(task, short = FALSE, study_dir = NULL) {
   kinds <- if (identical(task, "figure")) "figure" else c("table", "listing")
   ex <- .ai_prompt_file(if (identical(task, "figure")) "templates-figure" else "templates-table")
   paste(c(ex, "", "### The templates", "",
@@ -227,7 +354,7 @@
                   "`study: <key>, else <fallback>` (`no fallback`: left unset): it is not written again.",
                   "`!unset` (a default, or a value you write): leave the argument out of the call; for a flag (TRUE / FALSE) it is FALSE, the step off.")
           }, "",
-          .ai_templates_list(kinds, short = short)), collapse = "\n")
+          .ai_templates_list(kinds, short = short, study_dir = study_dir)), collapse = "\n")
 }
 
 # ---- an agent's files -------------------------------------------------------
@@ -242,7 +369,7 @@
 
 # ai/templates.md: how to answer with a template, for a table and a figure,
 # and every template registered, with its arguments
-.ai_templates_file_text <- function() {
+.ai_templates_file_text <- function(study_dir = NULL) {
   # (the example a draft file, as the agent writes it, not a chat's answer)
   how <- function(task) {
     x <- sub("as the schema above says", sprintf("as the schema of `%s` says", .ai_instructions_file(task)),
@@ -255,8 +382,10 @@
   kinds <- list(table = c("table", "listing"), figure = "figure")
   paste(c("# The study's templates", "",
           paste("Read when a request has `<!-- templates: TRUE -->` at its head. The",
-                "templates are written from the registry (tflspec's and the company's)",
-                "when the requests were; name no other."), "",
+                "templates are written from the study's copy of its series, then tflspec's",
+                "and the company's registered templates, when the requests were; name no",
+                "other. When a series' template and a registered one both fit, use the",
+                "series'."), "",
           unlist(lapply(names(kinds), function(task) {
             c(sub("^## ", sprintf("## %s: ", if (task == "table") "Tables and listings" else "Figures"),
                   how(task)), "",
@@ -267,7 +396,7 @@
                     "out takes its default, or the study standard's value where it says",
                     "`study: <key>, else <fallback>` (`no fallback`: left unset): it is not written again.",
                     "`!unset` (a default, or a value you write): leave the argument out of the call; for a flag (TRUE / FALSE) it is FALSE, the step off."), "",
-              .ai_templates_list(kinds[[task]]), "")
+              .ai_templates_list(kinds[[task]], study_dir = study_dir), "")
           }))), collapse = "\n")
 }
 
@@ -292,17 +421,24 @@
 
 # The templates likely for reports of these titles (at most `n`, the best
 # first): a template's name's words count twice its description's
-.ai_templates_likely <- function(titles, task, n = 3L) {
+.ai_templates_likely <- function(titles, task, n = 3L, study_dir = NULL) {
   w <- .ai_tpl_words(titles)
   kinds <- if (identical(task, "figure")) "figure" else if ("listing" %in% w) "listing" else "table"
-  tt <- .ai_templates_shown(kinds)
+  tt <- .ai_templates_shown(kinds, study_dir)
   if (!nrow(tt) || !length(w)) return(character())
   score <- vapply(seq_len(nrow(tt)), function(i) {
-    nm <- strsplit(tt$name[i], "_", fixed = TRUE)[[1L]]
-    d <- .ai_tpl_words(.ai_tpl_description(.tpl_get(tt$name[i], "tfl_ai_prepare()")))
+    # (a series template: its name after the series, its label)
+    if (identical(tt$source[i], "series")) {
+      nm <- strsplit(sub("^.*/", "", tt$name[i]), "_", fixed = TRUE)[[1L]]
+      d <- .ai_tpl_words(if (is.na(tt$label[i])) "" else tt$label[i])
+    } else {
+      nm <- strsplit(tt$name[i], "_", fixed = TRUE)[[1L]]
+      d <- .ai_tpl_words(.ai_tpl_description(.tpl_get(tt$name[i], "tfl_ai_prepare()")))
+    }
     2 * sum(nm %in% w) + sum(setdiff(d, nm) %in% w)
   }, 0)
-  o <- order(-score, tt$name)
+  # (a tie: the series' template first)
+  o <- order(-score, tt$source != "series", tt$name)
   o <- o[score[o] > 0]
   tt$name[utils::head(o, n)]
 }
@@ -317,7 +453,8 @@
     data.frame(output_id = ctx$output_id %||% ctx$outputs %||% NA_character_,
                title = paste(ctx$titles, collapse = " "), stringsAsFactors = FALSE)
   likely <- if (isTRUE(ctx$ai_templates)) vapply(seq_len(nrow(t)), function(i) {
-    x <- .ai_templates_likely(if (is.na(t$title[i])) "" else t$title[i], task)
+    x <- .ai_templates_likely(if (is.na(t$title[i])) "" else t$title[i], task,
+                              study_dir = ctx$study_dir)
     if (length(x)) paste(sprintf("`%s`", x), collapse = ", ") else "none from its title"
   }, "")
   c(sprintf(paste("Follow `%s`: the instructions and the schema, the same for every %s",
@@ -334,20 +471,31 @@
 # A report's template as an answer gives it: list(name, args), or NULL when
 # the report has none (a figure design's `template:` is its preset's name,
 # a string, not this)
-.ai_answer_template <- function(o) {
+.ai_answer_template <- function(o, study_dir = NULL) {
   tp <- o$template
   if (is.null(tp) || !is.list(tp) || is.null(tp$name)) return(NULL)
+  # (a report written as its own items names its kind's style: no template
+  # of the catalog's, its own content checked as it is)
+  if (.tpl_is_style_name(tp$name, study_dir)) return(NULL)
   tp
 }
 
 # The problems of a report's template: an unknown template, an unknown
 # argument, a required one missing, a value of the wrong type
-.ai_check_template <- function(tp, at, kinds = NULL) {
+.ai_check_template <- function(tp, at, kinds = NULL, study_dir = NULL) {
   p <- .ai_problems()
   add <- function(where, what, severity = "error") {
     p <<- .ai_problem(p, paste(at, where), what, severity)
   }
   nm <- .ai_scalar_text(tp$name)
+  # (the arguments as one list: under `args`, or beside `name`, a draft's
+  # flat `template: {name:, from:}` read as a report file is)
+  args <- .tpl_args_placed(tp)$args
+  shown <- .ai_templates_shown(kinds %||% c("table", "listing", "figure"), study_dir)
+  # (a series template, `<series>/<template>`: one the series has)
+  if (.tpl_is_file_name(nm)) {
+    return(.ai_check_series_template(nm, args, at, shown, attr(shown, "study_dir")))
+  }
   have <- tfl_templates()
   if (!is.null(kinds)) have <- have[have$kind %in% kinds, , drop = FALSE]
   # (an alias of the catalog's is its template, as itself)
@@ -356,11 +504,11 @@
   } else nm
   if (is.null(nm) || is.null(real) || !real %in% have$name) {
     add("template name", sprintf("%s is not a template; the templates are %s",
-                                 sQuote(nm %||% "", FALSE), paste(have$name, collapse = ", ")))
+                                 sQuote(nm %||% "", FALSE),
+                                 paste(c(shown$name[shown$source == "series"], have$name), collapse = ", ")))
     return(p)
   }
   params <- tfl_template_params(nm)
-  args <- tp$args %||% list()
   if (!is.list(args) || (length(args) && is.null(names(args)))) {
     add("template args", "is a mapping of the template's parameters by name")
     return(p)
@@ -395,6 +543,57 @@
     } else if (identical(x$type, "choice") && length(x$choices) && !all(as.character(unlist(v)) %in% x$choices)) {
       add(paste("template args", x$name), sprintf("of template %s is one of %s", nm,
                                                   paste(x$choices, collapse = ", ")))
+    }
+  }
+  p
+}
+
+# The problems of a series template's name and arguments: a name the shown
+# series has (the study's copy), the arguments names in its definition
+# (tfl_arg_defs()), a required one present, a value of the type (flag,
+# number, text, choice; another type is not checked)
+.ai_check_series_template <- function(nm, args, at, shown, study_dir = NULL) {
+  p <- .ai_problems()
+  add <- function(where, what) p <<- .ai_problem(p, paste(at, where), what)
+  if (!nm %in% shown$name) {
+    add("template name", sprintf("%s is not a template; the templates are %s", sQuote(nm, FALSE),
+                                 paste(shown$name, collapse = ", ")))
+    return(p)
+  }
+  if (!is.list(args) || (length(args) && is.null(names(args)))) {
+    add("template args", "is a mapping of the template's parameters by name")
+    return(p)
+  }
+  defs <- tryCatch(tfl_arg_defs(template = nm, study_dir = study_dir), error = function(e) e)
+  if (inherits(defs, "error")) {
+    add("template", paste("could not be read:", .ai_one_line(conditionMessage(defs))))
+    return(p)
+  }
+  for (a in setdiff(names(args), defs$name)) {
+    add(paste("template args", a), sprintf("%s is not an argument of template %s; its parameters are %s",
+                                           a, nm, paste(defs$name, collapse = ", ")))
+  }
+  for (i in seq_len(nrow(defs))) {
+    n <- defs$name[i]
+    v <- args[[n]]
+    if (is.null(v)) {
+      if (isTRUE(defs$required[i]) || identical(defs$tier[i], "required")) {
+        add(paste("template args", n), sprintf("is required by template %s: write it beside `name:`", nm))
+      }
+      next
+    }
+    ty <- defs$type[i]
+    vals <- unlist(defs$values[[i]], use.names = FALSE)
+    ok <- if (identical(ty, "logical")) is.logical(v) && length(v) == 1L else
+      if (identical(ty, "number")) is.numeric(v) && length(v) == 1L else
+      if (ty %in% c("string", "column", "level")) is.character(v) || inherits(v, "tfl_r") else
+      if (startsWith(ty, "enum[")) is.character(v) && length(v) == 1L else TRUE
+    if (!isTRUE(ok)) {
+      add(paste("template args", n), sprintf("of template %s is %s", nm,
+                                             .ai_series_type(list(type = ty, values = NULL))))
+    } else if (startsWith(ty, "enum[") && length(vals) && !all(as.character(unlist(v)) %in% vals)) {
+      add(paste("template args", n), sprintf("of template %s is one of %s", nm,
+                                             paste(vals, collapse = ", ")))
     }
   }
   p
@@ -530,7 +729,10 @@
     p <- .ai_problem(p, k, "is a design's part: with a template it is not read (the template makes it)",
                      "warning")
   }
-  list(design = structure(list(template = x$template, data = data, layers = layers, plot = plot),
+  # (its template as a report holds it, {name, args}: the answer writes the
+  # arguments beside `name:`, as a report file does, .tpl_spec_in())
+  list(design = structure(list(template = .tpl_spec_in(x$template, "tfl_ai_parse()"), data = data,
+                                layers = layers, plot = plot),
                          class = "tfl_ai_tpl_figure"),
        problems = p)
 }
@@ -570,12 +772,18 @@
                                               answer$output_id, want))
   }
   tp <- answer$design$template
-  tpp <- .ai_check_template(tp, "", kinds = "figure")
+  # (a figure written as its own layers names its kind's style, as a table
+  # does: no template of the catalog's, its layers checked as they are --
+  # .ai_answer_template())
+  nm <- .ai_scalar_text(tp$name)
+  own <- !is.null(nm) && .tpl_is_style_name(nm, context$study_dir)
+  tpp <- if (own) .ai_problems() else
+    .ai_check_template(tp, "", kinds = "figure", study_dir = context$study_dir)
   tpp$where <- trimws(tpp$where)
   p <- rbind(p, tpp)
   # a `plot:` key that does nothing in the template: a warning (the figure
   # still builds); the template alone says it, no study needed
-  t <- tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
+  t <- if (!own) tryCatch(.tpl_get(tp$name, "tfl_ai_check()"), error = function(e) NULL)
   for (k in if (!is.null(t)) .tpl_plot_unused(t, answer$design$plot)) {
     p <- .ai_problem(p, paste("plot", k), .tpl_plot_unused_text(t, k), "warning")
   }
@@ -638,17 +846,16 @@
         collapse = "; ")
 }
 
-# ---- the comparison: with templates or the code SPEC only -------------------
+# ---- the comparison: with templates or the report SPEC only -------------------
 
 # An answer that needed a repair, logged once by its content: request, md5
 .ai_repair_log <- function(dir, request, file) {
   f <- file.path(dir, "_log.csv")
   md5 <- unname(tools::md5sum(file))
-  old <- if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE) else
+  old <- if (file.exists(f)) .csv_read(f, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character(), stringsAsFactors = FALSE)
   if (any(old$request == request & old$md5 == md5)) return(invisible())
-  utils::write.csv(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)),
-                   f, row.names = FALSE)
+  .csv_write(rbind(old, data.frame(request = request, md5 = md5, stringsAsFactors = FALSE)), f)
   invisible()
 }
 
@@ -658,11 +865,11 @@
   length(x)
 }
 
-#' Compare a study's AI answers: with templates or the code SPEC only
+#' Compare a study's AI answers: with templates or the report SPEC only
 #'
 #' One row a report of the study's requests, for setting the two forms
 #' side by side ([tfl_ai_prepare()]'s `templates`): the setting its request
-#' was written with, what the answer used (a template, or a code SPEC), how
+#' was written with, what the answer used (a template, or a report SPEC), how
 #' many values its report file holds (the leaves of its YAML: what a person
 #' reviews), its checks' result and how many answers needed a repair.  Run
 #' after [tfl_ai_run()] (or [tfl_ai_collect_answers()]): the answers are
@@ -680,17 +887,19 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   res <- suppressMessages(tfl_ai_collect_answers(study_dir))
   r <- res$reports
   log <- file.path(study_dir, "ai", "repairs", "_log.csv")
-  log <- if (file.exists(log)) utils::read.csv(log, stringsAsFactors = FALSE) else
+  log <- if (file.exists(log)) .csv_read(log, stringsAsFactors = FALSE) else
     data.frame(request = character(), md5 = character())
   # (the drafts' folder in a study with the AI's drafts apart)
   yml <- file.path(study_dir, .ai_area(study_dir) %||% file.path("spec", "outputs"),
                    paste0(r$output_id, ".yml"))
   read <- lapply(yml, function(f) if (file.exists(f)) {
-    tryCatch(yaml::read_yaml(f, handlers = list(r = function(x) x)), error = function(e) NULL)
+    tryCatch(.yaml_read(f, handlers = list(r = function(x) x)), error = function(e) NULL)
   })
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
-    if (is.list(y$template) && !is.null(y$template$name)) paste0("template:", y$template$name) else "code"
+    # (a report on its kind's style, `<series>/standard_<kind>`, is report SPEC)
+    tp <- if (is.list(y$template)) y$template$name
+    if (is.character(tp) && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
   }, "")
   out <- data.frame(
     output_id = r$output_id, request = r$request,
@@ -702,7 +911,7 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
     stringsAsFactors = FALSE)
   if (!is.null(file)) {
     dir.create(dirname(file.path(study_dir, file)), recursive = TRUE, showWarnings = FALSE)
-    utils::write.csv(out, file.path(study_dir, file), row.names = FALSE)
+    .csv_write(out, file.path(study_dir, file))
   }
   out
 }

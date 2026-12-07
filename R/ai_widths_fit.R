@@ -6,7 +6,7 @@
 #  fit_listing_widths().  So where the study's data can be read, the columns of
 #  a listing that have no width get the fitted one, written as an ordinary
 #  number to change (listing_col(width = ); for the `listing` template, the
-#  `width` of its entry in `template: args: columns:`).  Where it cannot (no
+#  `width` of its entry in `columns:` under `template:`).  Where it cannot (no
 #  data yet, a column the data lacks, an old rtfreporter, a page too narrow
 #  for the columns), the listing gets the first guess, .ai_listing_widths(),
 #  as before.  Reading the data never stops the writer.
@@ -122,7 +122,7 @@
   if (!length(todo)) return(list(outs = outs, written = written, fitted = fitted))
   old <- tryCatch(setwd(dir), error = function(e) NULL)
   if (!is.null(old)) on.exit(setwd(old), add = TRUE)
-  st <- if (!is.null(old)) tryCatch(tfl_read_study_spec("."), error = function(e) NULL)
+  st <- if (!is.null(old)) .study_spec_or_null(".")
   # (the study read into sheets once for all the listings, not once a listing)
   sh <- sheets
   if (is.null(sh) && !is.null(st)) sh <- tryCatch(tfl_sheets_from_yaml(".", templates = "expand"), error = function(e) NULL)

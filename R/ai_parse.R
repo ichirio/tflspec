@@ -71,6 +71,13 @@
 #' a$assumptions
 #' @export
 tfl_ai_parse <- function(text, task) {
+  # (a pure parse: it knows no study, so a style only a study's copy of a series
+  # has is not seen here; the callers that have the study call .ai_parse())
+  .ai_parse(text, task)
+}
+
+# tfl_ai_parse() in a study: `study_dir`, whose copy of a series names the styles
+.ai_parse <- function(text, task, study_dir = NULL) {
   task <- .ai_task(task, "tfl_ai_parse()")
   if (!is.character(text)) {
     .ard_stop("tfl_ai_parse(): `text` is the answer as text.")
@@ -108,7 +115,7 @@ tfl_ai_parse <- function(text, task) {
   }
   out$assumptions <- .ai_assumptions(x$assumptions)
   if (task == "table") {
-    tb <- .ai_read_table(x)
+    tb <- .ai_read_table(x, study_dir)
     prob <- rbind(prob, tb$problems)
     out$outputs <- tb$outputs
     out$report_list <- .ai_report_list_rows(x$reports)
@@ -123,7 +130,7 @@ tfl_ai_parse <- function(text, task) {
     prob <- rbind(prob, toc$problems)
     out$sheets <- list(toc = toc$rows)
   } else {
-    fig <- .ai_read_design(x)
+    fig <- .ai_read_design(x, study_dir)
     prob <- rbind(prob, fig$problems)
     out$design <- fig$design
     out$note <- .ai_scalar_text(x$note)
@@ -420,13 +427,17 @@ print.tfl_ai_answer <- function(x, ...) {
 
 # ---- a figure ---------------------------------------------------------------
 
-.ai_read_design <- function(x) {
+.ai_read_design <- function(x, study_dir = NULL) {
   p <- .ai_problems()
   # a design's preset written as a template (`template: {name: box_by_visit}`):
   # the design's `template:` as its name
   if (.fig_preset_named(x$template)) x$template <- x$template$name
-  # a figure template (`template: {name, args}`, a mapping), its own layers
-  if (is.list(x$template) && !is.null(x$template$name)) return(.ai_read_tpl_figure(x, p))
+  # a figure template (`template: {name, args}`, a mapping), its own layers;
+  # its kind's style (`<series>/standard_figure`) is no template: the
+  # figure's own design on it, as a table's (.ai_answer_template())
+  if (is.list(x$template) && !is.null(x$template$name) && !.tpl_is_style_name(x$template$name, study_dir)) {
+    return(.ai_read_tpl_figure(x, p))
+  }
   for (k in c("data", "stats", "layers")) {
     v <- x[[k]]
     if (is.null(v)) next
@@ -456,7 +467,7 @@ print.tfl_ai_answer <- function(x, ...) {
   }
   design <- tryCatch(.fig_design_from_list(x[setdiff(names(x), c(
     "tflspec_ai", "assumptions", "note"
-  ))]), error = function(e) e)
+  ))], study_dir), error = function(e) e)
   if (inherits(design, "error")) {
     return(list(design = NULL, problems = .ai_problem(
       p, "design", paste("could not be read:", conditionMessage(design))

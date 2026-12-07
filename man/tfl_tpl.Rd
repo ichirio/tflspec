@@ -11,7 +11,7 @@ tfl_tpl(x, name, ..., study = NULL, codelists = NULL, sets = NULL)
 the program made it, its subjects kept already (a listing).}
 
 \item{name}{The template's name (\code{\link[=tfl_templates]{tfl_templates()}}): a layout, a display
-template or a variant.}
+template.}
 
 \item{...}{Its parameters, by name.  A name it does not have is an error
 naming its parameters.}

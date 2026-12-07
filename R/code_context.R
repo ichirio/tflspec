@@ -27,6 +27,9 @@
   ard_pipe = "rtfreporter.ard_pipe", ggplot2_version = "tflspec.ggplot2_version",
   font_size_half_points = "rtfreporter.font_size_half_points",
   outputs_dir = "tflspec.outputs_dir",
+  # the functions of a report's template's series (tflspec#1096): set per
+  # report by .with_series_fns(), read by tfl_schema()
+  series_fns = "tflspec.series_fns",
   # (never a maker's input: tflspec's own in-memory runs set these, or a
   # read of a template file for a moment; the quick figures' code reads the
   # last two)

@@ -7,8 +7,9 @@
 # plus its own full set of defaults, no link to demog).  Not DM-specific:
 # the label, and the analysis set is a param (population).  This first
 # version reads one ADSL-like row; a summary by visit is not in it yet.
-template: tflspec_summary
+name: tflspec_summary
 label: Summary
+extends: standard_table
 params:
   population:
     type: string
@@ -50,6 +51,13 @@ params:
     step: analysis
     tier: usual
     description: A Total column from the overall rows.
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: usual
+    description: The heading of the Total column.
   missing_row:
     type: logical
     input: pick
@@ -65,15 +73,26 @@ params:
     step: analysis
     tier: other
     description: The label of the missing row.
-  denominator:
+  col_header_n_data:
     type: string
     input: pick
     choices: objects(data)
     default: adsl_sub
     step: analysis
     tier: usual
-    description: The data row whose subjects are the group Ns (BIGN) and the
-      percentages' denominator; both come from the one BIGN item.
+    description: The data row whose subjects are the column headers' N (the
+      BIGN item counts it; one row a subject in each group).
+  denominator:
+    type: string
+    input: pick
+    choices: objects(data)
+    default: ~
+    step: analysis
+    tier: usual
+    description: "The data row the percentages divide by; empty for
+      col_header_n_data's row.  For the subjects tested, a row of one record
+      a subject and parameter (from the records row, distinct: [USUBJID,
+      PARAMCD]): each parameter's count comes from the analysis's by."
   analysis_ids:
     type: map<column,string>
     input: table
@@ -146,8 +165,8 @@ params:
     step: content
     tier: usual
     description: The cell template of a categorical count; empty for the
-      study's, the plan_cells of its defaults.yml (an n (%) template has no
-      default of its own, canon 2026-11-16).
+      series' standard_table cells card (n (%), 0 for no count; an n (%)
+      template has no default of its own, canon 2026-11-16).
   col_header:
     type: rows<line, cols, span, text>
     input: table
@@ -172,13 +191,17 @@ params:
         type: string
         input: text
         description: "What prints, with the tokens {col} {col1} (the column's keys) and {n} {n1} (its N); \\n a line break."
-    default: ~
+    default:
+      - {line: "1", cols: row_label}
+      - {line: "1", cols: .values, span: each, text: "{col}"}
+      - {line: "2", cols: row_label, text: Characteristic}
+      - {line: "2", cols: .values, span: each, text: "(N={n})"}
     step: content
     tier: other
     description: "The whole column header, one row a cell (line, cols, span,
-      text), as the tables sheet's col_header; empty for the study's, the
-      plan_col_header of its defaults.yml (the arm name line and the (N={n})
-      line there)."
+      text), as the tables sheet's col_header.  The default is the arm name
+      line over Characteristic and the (N={n}) line under it.  Given, it
+      replaces that header whole, and so does a child template's default."
   col_header_values:
     type: map<string,logical|string|r>
     input: table
@@ -196,8 +219,11 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
-style: !series style
+derive:
+  # the percentages' denominator: the row denominator names, else the one
+  # the header's N counts (canon 11-28, CANON-6: two params, the same row
+  # by default)
+  denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
 data:
   - id: adsl_sub
     from: ADSL
@@ -206,7 +232,7 @@ analysis:
   - id: BIGN
     label: Subjects per group
     method: categorical
-    data: "{denominator}"
+    data: "{col_header_n_data}"
     variables: ["{by}"]
     formats: "{formats}"
   - id: CONT
@@ -229,19 +255,28 @@ analysis:
     variables: "{categorical}"
     # (N, the analysis's own denominator, stays in the ARD: canon 2026-11-16)
     statistics: [n, N, p]
-    denominator: BIGN
+    denominator: "{denominator_row}"
     missing_row: "{missing_row}"
     missing_label: "{missing_label}"
     formats: "{formats}"
 content:
   - table_plan: {cols: "{by}", rows: {group: variable}}
   - plan_labels: "{labels}"
+    id: labels
   - plan_nest: "{nest}"
+    id: nest
   - plan_cells:
       continuous: "{cells}"
       categorical: "{count_cell}"
+    id: count_cells
+  # (the Total column: the overall rows, as the built-in demographics wrote it)
+  - plan_total: {label: "{total_label}", position: last}
+    id: total
+    when: "{total}"
   - plan_col_header: {header: "{col_header}", values: "{col_header_values}"}
+    id: header
   - plan_paginate_rows: {max_rows: "{max_rows}", split: group_safe}
+    id: paginate
 page:
   titles: ~
   footnotes: ~
