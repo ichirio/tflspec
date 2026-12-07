@@ -464,6 +464,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       a$conditions <- NULL
       a$ards <- NULL
       if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
+      # formats, a map (a name's own a map of its own): the sheet's text,
+      # checked once (tfl_formats()); a value that is neither one value nor
+      # a name's own map is left to .analysis_keys_carried(), which stops on it
+      if (is.list(a$formats) && !is.null(names(a$formats)) &&
+          all(vapply(a$formats, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r") ||
+                       (is.list(e) && !is.object(e) && !is.null(names(e))), NA))) {
+        a$formats <- tfl_formats(a$formats)
+      }
       # (a map on a column as its pieces, the function's other arguments in
       # args: nothing left for cell() to drop)
       # (`name:` / `from:`: the item's R name and its input, columns of the

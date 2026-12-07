@@ -44,6 +44,8 @@ ep_reports <- list(
                       "  from: ADAE",
                       "  columns:", "    - {vars: [USUBJID], label: Subject}",
                       "    - {vars: [AEDECOD], label: Preferred term}"),
+  tflspec_listing_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_listing_summary",
+                              "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  by: [TRT01A]"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
@@ -55,6 +57,7 @@ ep_reports <- list(
 ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
   tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
+  tflspec_listing_summary.analysis_ids = list(list("analysis", "param_var", "PARCAT1")),
   km_1.legend_inside = list(list("content", "legend_position", "inside")),
   # (the Total column's heading: only with the column)
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),

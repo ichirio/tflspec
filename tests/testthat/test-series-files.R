@@ -102,10 +102,12 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
   # the 2 that extend a layout below)
-  expect_length(ts, 10L)
+  expect_length(ts, 11L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # do km_1 and its samples, their figure drawn from the data's steps)
+  # do km_1 and its samples, their figure drawn from the data's steps;
+  # tflspec_listing_summary's column headings have no N: no BIGN)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
+  no_bign <- "tflspec_listing_summary.yml"
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -120,7 +122,7 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    expect_true("BIGN" %in% ids, info = nm)
+    expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
   }
 })
 
@@ -129,7 +131,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 15L)
+  expect_length(ts, 16L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
