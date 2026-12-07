@@ -21,6 +21,17 @@ st_xlsx <- function(sh) {
   f
 }
 
+# The workbook's template sheets read back as the reports' template SPECs
+# (as tfl_yaml_from_sheets() reads them: text cells)
+st_read_tpl <- function(f) {
+  sh <- readxl::excel_sheets(f)
+  rd <- function(s) {
+    if (!s %in% sh) return(NULL)
+    as.data.frame(readxl::read_excel(f, sheet = s, col_types = "text"), stringsAsFactors = FALSE)
+  }
+  tflspec:::.tpl_sheets_decode(rd("templates"), rd("template_rows"), rd("conditions"))
+}
+
 test_that("a template report is a row of the templates sheet, read back as the same template and args", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")
@@ -40,7 +51,7 @@ test_that("a template report is a row of the templates sheet, read back as the s
   said <- c("styles", "codelists", "adam_meta")
   expect_equal(nrow(sh$not_converted[!sh$not_converted$part %in% said, , drop = FALSE]), 0L)
   f <- st_xlsx(sh)
-  back <- tfl_read_template_sheets(f)
+  back <- st_read_tpl(f)
   expect_identical(names(back), "T-9")
   expect_identical(back[["T-9"]]$template$name, "demog")
   expect_identical(back[["T-9"]]$label, "Demographics")
