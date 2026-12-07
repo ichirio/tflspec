@@ -10,9 +10,6 @@
 #  them it is no report, an error (10/24).
 # ============================================================================
 
-# The functions a listing's content may call
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks")
-
 .ai_check_listing_output <- function(o, at, context, vars, from_template = FALSE) {
   p <- .ai_problems()
   add <- function(where, what, severity = "error") {

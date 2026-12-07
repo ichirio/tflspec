@@ -52,21 +52,6 @@
   x
 }
 
-# The ADaM files of a folder, one a dataset: of a dataset in several forms
-# (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
-# first of .sas7bdat, .xpt, .rds, .parquet (#523)
-.ai_adam_exts <- c("sas7bdat", "xpt", "rds", "parquet")
-.ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = "[.](xpt|sas7bdat|rds|parquet)$", ignore.case = TRUE,
-                      full.names = full)
-  if (!length(files)) return(files)
-  nm <- toupper(tools::file_path_sans_ext(basename(files)))
-  rank <- match(tolower(tools::file_ext(files)), .ai_adam_exts)
-  o <- order(nm, rank)
-  files <- files[o][!duplicated(nm[o])]
-  files[order(toupper(tools::file_path_sans_ext(basename(files))))]
-}
-
 .ai_adam_read_one <- function(f, fn) {
   ext <- tolower(tools::file_ext(f))
   if (ext == "rds") return(as.data.frame(readRDS(f)))
@@ -517,12 +502,4 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
     "# series: spec/series/<series>/templates/standard*.yml.  This study has",
     "# no copy yet; copy its series as the next step, with",
     "# tflplanner::tfl_copy_templates().")
-}
-
-# A data frame's factors as character (as an XPT file holds them).
-.ai_chr <- function(d) {
-  lab <- lapply(d, attr, "label", exact = TRUE)
-  d[] <- lapply(d, function(v) if (is.factor(v)) as.character(v) else v)
-  for (n in names(d)) attr(d[[n]], "label") <- lab[[n]]
-  d
 }

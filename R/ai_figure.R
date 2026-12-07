@@ -143,38 +143,3 @@
   }
   invisible(TRUE)
 }
-
-# A dataset file as a data frame: .xpt / .sas7bdat (haven), .rds, .parquet (arrow).
-# A figure's dataset as its program reads it: study$adam's, the blanks as
-# NA (blank_as_na(), the study helper: a character column's "" and a
-# factor's "" level), then the levels of the code lists the study's
-# adam_meta maps to `dataset`'s variables (adam_levels: define_xml | define_spec)
-.ai_read_adam <- function(path, dataset = NULL, study = NULL) {
-  d <- .ai_read_dataset(path)
-  for (v in names(d)) {
-    x <- d[[v]]
-    if (is.character(x)) {
-      x[!is.na(x) & x == ""] <- NA
-    } else if (is.factor(x) && any(levels(x) == "")) {
-      x <- factor(as.character(x), levels = setdiff(levels(x), ""), ordered = is.ordered(x))
-    } else {
-      next
-    }
-    d[[v]] <- x
-  }
-  .adam_meta_levels(d, dataset, study)
-}
-
-.ai_read_dataset <- function(path) {
-  ext <- tolower(tools::file_ext(path))
-  if (ext == "rds") return(readRDS(path))
-  if (ext == "parquet") {
-    .ard_need("arrow", "reading a .parquet file")
-    return(as.data.frame(arrow::read_parquet(path)))
-  }
-  if (!requireNamespace("haven", quietly = TRUE)) {
-    .ard_stop(sprintf("reading %s needs the haven package.", basename(path)))
-  }
-  d <- if (ext == "xpt") haven::read_xpt(path) else haven::read_sas(path)
-  as.data.frame(d)
-}
