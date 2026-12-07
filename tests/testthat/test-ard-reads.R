@@ -6,12 +6,12 @@ reads_an <- function(id) list(list(id = id, method = "cards::ard_tabulate", data
 
 reads_fig <- function(id, source = NULL, ...) {
   page <- if (!is.null(source)) list(report = list(ard_source = source)) else list()
-  tfl_output(id, "figure", page = page, ...)
+  spec_output("figure", id, page = page, ...)
 }
 
 test_that("a table with analyses reads its own ARD; a listing none", {
-  outs <- list(T1 = tfl_output("T1", "table", ard = list(analyses = reads_an("N"))),
-               L1 = tfl_output("L1", "listing"))
+  outs <- list(T1 = spec_output("table", "T1", ard = list(analyses = reads_an("N"))),
+               L1 = spec_output("listing", "L1"))
   r <- tfl_ard_reads(reads_study(), outs)
   expect_identical(r$report, "T1")
   expect_identical(r$reads, "T1")
@@ -21,8 +21,8 @@ test_that("a table with analyses reads its own ARD; a listing none", {
 
 test_that("a figure's ARD source: a table's, own, taken in, or not found", {
   outs <- list(
-    T1 = tfl_output("T1", "table", ard = list(analyses = reads_an("N"))),
-    L1 = tfl_output("L1", "listing"),
+    T1 = spec_output("table", "T1", ard = list(analyses = reads_an("N"))),
+    L1 = spec_output("listing", "L1"),
     F1 = reads_fig("F1", "table:T1"),
     F2 = reads_fig("F2", "table:T9"),
     F3 = reads_fig("F3", "table:L1"),
@@ -45,7 +45,7 @@ test_that("a figure's ARD source: a table's, own, taken in, or not found", {
 
 test_that("a figure with no source: its own analyses (a template's) or a design that reads an ARD", {
   outs <- list(
-    F1 = reads_fig("F1", template = list(name = "forest_hr", args = list(param = "PFS")),
+    F1 = reads_fig("F1", template = list(name = "forest_hr", param = "PFS"),
                    ard = list(analyses = reads_an("HR"))),
     F2 = reads_fig("F2", data = list(steps = list(list(step = "ard_stats")))),
     F3 = reads_fig("F3"))
@@ -80,7 +80,7 @@ test_that("a figure whose table source is itself; no reports", {
 
 test_that("outputs that are not reports, or not named by their ids, stop", {
   expect_error(tfl_ard_reads(reads_study(), list(T1 = list(id = "T1"))), "named list of tfl_output")
-  t1 <- tfl_output("T1", "table")
+  t1 <- spec_output("table", "T1")
   expect_error(tfl_ard_reads(reads_study(), list(T1 = t1, T1 = t1)), "each once")
   expect_error(tfl_ard_reads(reads_study(), list(T2 = t1)), "each once")
 })
@@ -110,9 +110,9 @@ test_that("M1: an ard_stats step under data: stats:, or in a plot of a composed 
 
 test_that("M2: a report with figure: and no analyses reads an ARD; with analyses its own", {
   f1 <- reads_fig("F1")
-  f1$figure <- list(name = "forest_hr", args = list())
+  f1$figure <- list(name = "forest_hr")
   f2 <- reads_fig("F2", ard = list(analyses = reads_an("HR")))
-  f2$figure <- list(name = "forest_hr", args = list())
+  f2$figure <- list(name = "forest_hr")
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2))
   expect_identical(r$report, c("F1", "F2"))
   expect_identical(r$reads, c(NA, "F2"))
@@ -147,8 +147,8 @@ test_that("M4: a content of R code is not looked into; its data steps and own an
 
 test_that("S1: a ref analysis is not worked out; the report's other analyses are its own", {
   outs <- list(
-    T2 = tfl_output("T2", "table", ard = list(analyses = list(list(id = "N", ref = "T1")))),
-    T3 = tfl_output("T3", "table", ard = list(analyses = c(reads_an("N"),
+    T2 = spec_output("table", "T2", ard = list(analyses = list(list(id = "N", ref = "T1")))),
+    T3 = spec_output("table", "T3", ard = list(analyses = c(reads_an("N"),
                                                            list(list(id = "M", ref = "T1"))))))
   r <- tfl_ard_reads(reads_study(), outs)
   expect_identical(r$report, c("T2", "T3", "T3"))
@@ -183,9 +183,9 @@ test_that("S3: a template written in map form ({name: }) with analyses of its ow
 })
 
 test_that("a template that does not resolve is a row, and so is a source that names it", {
-  t1 <- tfl_output("T1", "table", template = list(name = "no_such_template", args = list()))
+  t1 <- tfl_output("T1", "table", template = list(name = "no_such_template"))
   f1 <- reads_fig("F1", "table:T1")
-  f2 <- reads_fig("F2", template = list(name = "no_such_template", args = list()))
+  f2 <- reads_fig("F2", template = list(name = "no_such_template"))
   r <- tfl_ard_reads(reads_study(), list(T1 = t1, F1 = f1, F2 = f2))
   row <- function(id) r[r$report == id, , drop = FALSE]
   expect_identical(nrow(row("T1")), 1L)
@@ -218,10 +218,10 @@ test_that("a template figure whose analyses come only from the template is one o
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   tplfig_study(d, c("adsl", "adtte"), "RD-1")
   o <- tfl_output("F-9-1", "figure", common = list(population = "SAF"), label = "Forest",
-                  extends = "defaults",
                   template = list(name = "forest_hr",
-                                  args = list(param = "PFS", population = "SAF", group = "TRT01A",
-                                              subgroups = c("SEX", "AGEGR1"))))
+                                  param = "PFS", population = "SAF", group = "TRT01A",
+                                              subgroups = c("SEX", "AGEGR1")))
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ard_reads(tfl_read_study_spec(d), list(`F-9-1` = o))
   expect_identical(nrow(r), 1L)
   expect_identical(r$reads, "F-9-1")

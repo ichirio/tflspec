@@ -7,7 +7,7 @@ outputs:
     kind: table
     label: Demographic and Baseline Characteristics
     common: {population: SAF}
-    extends: [defaults]
+    template: {name: tflspec_v1/standard_table}
     analysis:
       analyses:
         - {id: N, method: total_n, dataset: ADSL, population: SAF}

@@ -22,8 +22,8 @@
 #' the report's YAML file.
 #'
 #' @param path The workbook.
-#' @return A list of reports, by id: each `id`, `kind`, `label`,
-#'   `extends` and `template` (`name`, `args`), as a report file
+#' @return A list of reports, by id: each `id`, `kind`, `label` and
+#'   `template` (`name`, `args`), as a report file
 #'   ([tfl_write_template_yaml()]) holds it.  The `population` column is
 #'   the argument of the template's set parameter (the one that fills its
 #'   subjects row's set; [tfl_report_set()]).
@@ -213,6 +213,18 @@ tfl_read_template_sheets <- function(path) {
                                         "file to take them from): ", paste(gone, collapse = ", ")))
   }
   tpl
+}
+
+# A template report's own items, which no sheet holds -- its cards
+# (`content:`), analysis rows and data -- from its file `f` being written
+# over, when that file names the same template; else the report as it is
+# (tfl_sheets_from_spec() says they stay in YAML)
+.tpl_own_back <- function(out, f) {
+  old <- if (file.exists(f)) tryCatch(tfl_read_output(f), error = function(e) NULL)
+  ot <- if (inherits(old, "tfl_output")) tryCatch(.tpl_spec_of(old), error = function(e) NULL)
+  if (is.null(ot) || !identical(ot$name, out$template$name)) return(out)
+  for (k in c("content", "ard", "data")) if (length(old[[k]])) out[k] <- list(old[[k]])
+  out
 }
 
 # A template's `conditions` written as rows: a data frame, or a list of

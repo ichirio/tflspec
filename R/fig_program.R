@@ -348,17 +348,17 @@
   args <- list()
   for (k in c("width", "height")) {
     v <- val(k)
-    if (is.numeric(v) && !is.na(per_in)) args[[paste0(k, "_in")]] <- round(v / per_in, 3)
+    if (is.numeric(v) && !is.na(per_in)) args[[paste0("render_", k)]] <- round(v / per_in, 3)
   }
   dpi <- val("dpi")
-  if (is.numeric(dpi)) args$dpi <- as.integer(dpi)
+  if (is.numeric(dpi)) args$render_dpi <- as.integer(dpi)
   file <- val("filename")
   if (is.character(file)) {
     ext <- tolower(tools::file_ext(file))
     if (ext %in% c("png", "svg", "pdf")) args$format <- ext
     args$file <- file
   }
-  tfl_item("tfl_image", args)
+  tfl_item(.fig_image_fn, args)
 }
 
 #' A ggplot2 program as a figure's content
@@ -417,7 +417,7 @@
 #'   function's definition with it.  `p %+% ast` is `p` with that data, and
 #'   `last_plot()` the plot made last.
 #' * **`ggsave()`**'s width, height (in its `units`), dpi and file are the
-#'   `tfl_image` item's.
+#'   `rtfplot` item's (`render_width`, `render_height`, `render_dpi`, `format`, `file`).
 #' * **Every other line** (reading and deriving the data, an object of the
 #'   data's) is the data part: one code step, in the program's order.
 #'   `library()` / `require()` and `print()` are left out.
@@ -682,7 +682,7 @@ tfl_fig_content_from_r <- function(code) {
     nm <- shown %||% names(plots)[length(plots)]
     content <- read_plot(plots[[nm]], nm)
   }
-  content <- c(content, list(image %||% tfl_item("tfl_image", list())))
+  content <- c(content, list(image %||% tfl_item(.fig_image_fn, list())))
   # (a plot function still called in the data part: its definition kept)
   if (length(plot_fns)) {
     own <- line_const %in% names(plot_fns)

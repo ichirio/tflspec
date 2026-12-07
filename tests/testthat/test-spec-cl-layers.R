@@ -14,6 +14,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CL-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",
                             file = file.path(spec, "defaults.yml"), append = TRUE)
@@ -26,7 +27,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
 # a table of one categorical analysis (no template), by ARM
 cll_sex_report <- function(d, id, extends = "[defaults]", codelists = NULL, variables = "SEX") {
   writeLines(c(paste("id:", id), "kind: table", "common: {population: SAF}",
-               paste0("extends: ", extends), codelists,
+               "template: {name: tflspec_v1/standard_table}", codelists,
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", paste0("      variables: [", variables, "]"),
                "content:", "  - table_plan: {cols: ARM}"),
@@ -57,10 +58,9 @@ test_that("a shift report's own code lists label its rows and columns (#647)", {
              list(value = "HIGH", label = "High"))
   d <- cll_study()
   f <- file.path(d, "spec", "outputs", "T-SH.yml")
-  tfl_write_output(tfl_output("T-SH", "table", common = list(population = "SAF"),
-                              extends = "defaults", codelists = list(ANRIND = lv, BNRIND = lv),
-    template = list(name = "shift", args = list(population = "SAF", where = 'PARAMCD == "ALT"',
-                                                page_by = FALSE, levels = c("Low", "Normal", "High")))), f)
+  tfl_write_output(tfl_output("T-SH", "table", common = list(population = "SAF"), codelists = list(ANRIND = lv, BNRIND = lv),
+    template = list(name = "shift", population = "SAF", where = 'PARAMCD == "ALT"',
+                                                page_by = FALSE, levels = c("Low", "Normal", "High"))), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-SH", dir = d, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)

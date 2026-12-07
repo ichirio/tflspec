@@ -523,16 +523,15 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   # (the study sheet's rounding is the setup's option, tfl_report_setup_code());
   # the items no column says (content_more), each in its place, too
   items <- .items_for_program(.plan_content_more(.plan_content_items(sp, ard_spec), sp$tables))
-  # (a normalize_ard() in content_more is the table's own: not one more
-  # from the definitions)
+  # (the table's making card, canon 12-01, with the arguments the
+  # definitions say; a normalize_ard() in content_more is the table's own:
+  # not one more from the definitions)
   if (isTRUE(normalize)) {
     id <- output_id %||% attr(sp, "output_id")
-    own_nz <- any(vapply(items, function(it) identical(it$fn, "normalize_ard"), NA))
-    nz <- if (!own_nz) list(tfl_item("normalize_ard",
-      .normalize_spec_args(sp, ard_spec, id, "tfl_table_code", guess = TRUE)))
     # plan_levels() the ARD already says, left out as from a YAML file
     # (.levels_prune()); not when the program's data part makes the data
-    items <- c(nz, .levels_prune_sheets(items, sp, ard_spec, id, study_cl = study_cl))
+    items <- .making_cards_first(.levels_prune_sheets(items, sp, ard_spec, id, study_cl = study_cl),
+                                 args = .normalize_spec_args(sp, ard_spec, id, "tfl_table_code", guess = TRUE))
   }
   # BIGN's rows: the headings' N, not the table's -- the rule
   # tfl_content_code() follows (.bign_applies()): a workbook's report and
@@ -548,8 +547,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 
 # A table's content -- its items, in order (tfl_item()) -- as the program:
 # `plan <- data |> table_plan(...) |> plan_*() ...`, the code lists of
-# plan_levels() at the head.  An item from the study's defaults or a
-# pattern carries a comment saying so.  What tfl_table_code() writes from
+# plan_levels() at the head.  An item from the study's copy of its series
+# or from another definition on the template's chain carries a comment
+# saying so.  What tfl_table_code() writes from
 # a workbook, and tfl_content_code() from a spec file.
 # A table's content as its pipeline: the steps on the data before the
 # plan (normalize_ard(), the items before table_plan()), the head
@@ -567,7 +567,10 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
     content <- c(list(tfl_item("table_plan", list())), content)
     fns <- c("table_plan", fns)
   }
-  is_head <- fns == "table_plan"
+  # (or a series function that makes the whole plan, a content function
+  # such as tflspec_v1's sample_dm_table(), tflspec#1097: an entry at the
+  # mapping stage that is no figure's)
+  is_head <- fns == "table_plan" | vapply(fns, .content_series_head, NA)
   if (sum(is_head) != 1L) {
     .ard_stop(paste0("A table's content has one table_plan() item (its roles); ",
                      "this one has ", sum(is_head), "."))
@@ -583,6 +586,13 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   list(pre = calls[seq_len(n_pre)], head = calls[[n_pre + 1L]],
        steps = calls[-seq_len(n_pre + 1L)],
        from = vapply(content[-seq_len(n_pre + 1L)], function(it) it$from %||% "own", ""))
+}
+
+# A series function (tflspec#1096) that makes a table's plan: its entry at
+# the mapping stage, no figure's (tflspec#1097)
+.content_series_head <- function(fn) {
+  e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
+  !is.null(e) && identical(e$stage, "mapping") && is.null(e$figure)
 }
 
 # the functions a table's content may apply to the data before its plan
@@ -760,8 +770,9 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()])
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
-#'   workbook's defaults alone (the rows with no output_id): the study's
-#'   `defaults.yml` content, with no table_plan() item.  The study's rounding
+#'   workbook's defaults alone (the rows with no output_id): the cards of
+#'   the study's `standard_table.yml` (its copy of the series), with no
+#'   table_plan() item.  The study's rounding
 #'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
 #' @param own With `output_id`: `TRUE` for the table's own rows alone, the
@@ -1728,7 +1739,7 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   ard <- cards::ard_stack(cards::ADSL, .by = ARM,
 #'                           cards::ard_tabulate(variables = SEX))
-#'   out <- tfl_output("T-1", "table", content = list(
+#'   out <- tfl_output("T-1", "table", template = NULL, content = list(
 #'     tfl_item("normalize_ard", list()),
 #'     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
 #'     tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})"))))
@@ -1741,6 +1752,13 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
+  # (its template's series' own functions in scope, as tfl_content_code()
+  # has them: tflspec#1096)
+  .with_series_fns(output, .content_run(output, data, study),
+                   study_dir = .series_study_dir(study))
+}
+
+.content_run <- function(output, data, study = NULL) {
   if (inherits(output$content, "tfl_r")) return(.content_own_run(output, data))
   if (identical(output$kind, "figure")) return(.content_fig_run(output, data, study))
   if (!output$kind %in% c("table", "listing")) {
@@ -1842,10 +1860,11 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' `table_plan()` pipeline: one line an item, in the items' order, with
 #' their arguments as R takes them (`!r` as code, `{fn:, args:}` as the call
 #' it names, maps and sequences as the vectors and lists each argument
-#' takes; [tfl_schema()]).  An item the report takes from the study's
-#' defaults or a pattern says so in a comment above it.  The output is the
-#' report after its `extends` are applied (`tfl_resolve_output()`), so no
-#' `!unset` is left.
+#' takes; [tfl_schema()]).  An item the report takes from the study's copy
+#' of its series (the `standard_<kind>.yml` cards) or from another
+#' definition on its template's chain says so in a comment above it.  The
+#' output is the report folded on its template's chain
+#' (`tfl_resolve_output()`), so no `!unset` is left.
 #'
 #' A table's `plan_levels()` that says what its ARD already says is left
 #' out, here and in [tfl_content_run()]: a column's order that is the
@@ -1908,7 +1927,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   line saying so: never a figure of every subject.
 #' @return The code, one element a line.
 #' @examples
-#' out <- tfl_output("T-1", "table", content = list(
+#' out <- tfl_output("T-1", "table", template = NULL, content = list(
 #'   tfl_item("table_plan", list(cols = "TRTA", rows = list(group = "variable"))),
 #'   tfl_item("plan_cells", list(categorical = "{n} ({p:.1f%})")),
 #'   tfl_item("plan_sort", list(keys = c("-n")), from = "defaults")))
@@ -1920,8 +1939,10 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_code(): `output` is a report, tfl_output().")
   }
-  .content_code(output, data = data, plan = plan, pipe = pipe,
-                template = match.arg(template), study = study)
+  # (its template's series' functions for its cards, tflspec#1096)
+  .with_series_fns(output, .content_code(output, data = data, plan = plan, pipe = pipe,
+                                         template = match.arg(template), study = study),
+                   study_dir = .series_study_dir(study))
 }
 
 # What tfl_content_code() writes.  `piped`: the plan starts from `data` as
@@ -1968,7 +1989,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                              "a layer of the template it replaces; its design is written."),
                       output$id))
     }
-    return(.fig_code_with_subjects(.content_fig_code(output), sj))
+    return(.fig_code_with_subjects(.content_fig_code(output, .series_study_dir(study)), sj))
   }
   if (!output$kind %in% c("table", "listing")) {
     .ard_stop(sprintf(paste0("tfl_content_code(): a %s's content is not written ",
@@ -2428,13 +2449,12 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 
 # the bands the setup code writes (a header and a footer object each) and the
 # name of the configuration the sheets' default rows are (the study sheet's
-# `style` row, study.yml's settings.style, else standard): the objects are
+# `style` row of the sheets, else standard): the objects are
 # header_<name> and footer_<name>, as the YAML spec's setup writes them
 .setup_band_names <- c(header = "header", footer = "footer")
 .sheets_style_name <- function(sp) {
   nm <- .ard_spec_study_value(sp, "style")
-  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm) &&
-      !nm %in% .tpl_style_builtin_names) nm else "standard"
+  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm else "standard"
 }
 
 #' The study's setup code for its report programs
@@ -2456,7 +2476,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' its default page configuration (`spec/defaults.yml` `styles:`) gives the
+#' the page of its copy of the series (`standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
 #' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
@@ -2561,7 +2581,7 @@ tfl_report_setup_code <- function(spec) {
 #'   report, or the path(s) to read it from; or a report of the YAML spec
 #'   ([tfl_output()]), as read or resolved.
 #' @param study For a YAML report as read: the study
-#'   ([tfl_read_study_spec()]), its defaults and patterns.
+#'   ([tfl_read_study_spec()]), its tokens and fields.
 #' @inheritParams tfl_report
 #' @return A named character vector (none: empty).
 #' @examples
@@ -2570,7 +2590,8 @@ tfl_report_setup_code <- function(spec) {
 #'   header = data.frame(output_id = NA, line = "1", center = "{OUTPUT_LABEL}"))
 #' tfl_report_tokens(sp, "T-14-1-1")
 #' @export
-tfl_report_tokens <- function(spec, output_id = NULL, study = NULL) {
+tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NULL) {
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report_tokens()")
   if (inherits(spec, "tfl_output")) return(.output_tokens(spec, study))
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens",
                                  output_id = output_id), output_id)
@@ -2602,9 +2623,9 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL) {
 #'   the file is written) -- unless the report has its own, written here
 #'   as before.
 #'   `FALSE` (default): the program stands alone.  For a YAML report, the
-#'   study's are its defaults (`spec/defaults.yml`), the report's its
-#'   pattern and its own: give the report as read ([tfl_read_output()]) and
-#'   its `study`.
+#'   study's are the page of its copy of the series (`standard.yml`), the
+#'   report's the page of its template's chain and its own: give the report
+#'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.
 #' @examples
 #' spec <- tfl_read_report_spec(
@@ -2613,9 +2634,12 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL) {
 #' cat(tfl_report_code(spec, content = "plan"), sep = "\n")
 #' @export
 tfl_report_code <- function(spec, output_id = NULL, content = "content",
-                            doc = "doc", setup = FALSE, study = NULL) {
+                            doc = "doc", setup = FALSE, study = NULL, tokens = NULL) {
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report_code()")
   if (inherits(spec, "tfl_output")) {
-    return(.report_steps_code(.page_report_steps(spec, study, content, isTRUE(setup)), doc))
+    return(.with_series_fns(spec, .report_steps_code(
+      .page_report_steps(spec, study, content, isTRUE(setup)), doc),
+      study_dir = .series_study_dir(study)))
   }
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code",
                                  output_id = output_id), output_id)

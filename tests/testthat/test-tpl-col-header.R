@@ -25,6 +25,12 @@ ch_default <- function(template) {
   d$default[[match("col_header", d$name)]]
 }
 
+ch_summary_header <- list(
+  ch_cell("1", "row_label"),
+  ch_cell("1", ".values", "each", "{col}"),
+  ch_cell("2", "row_label", text = "Characteristic"),
+  ch_cell("2", ".values", "each", "(N={n})"))
+
 test_that("the three templates have col_header as the header's cells, and col_header_values", {
   for (t in c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift")) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
@@ -33,8 +39,8 @@ test_that("the three templates have col_header as the header's cells, and col_he
     expect_identical(names(d$columns[[i]]), c("line", "cols", "span", "text"), info = t)
     expect_true("col_header_values" %in% d$name, info = t)
   }
-  # summary: the study's header by default, as before
-  expect_null(ch_default("tflspec_summary"))
+  # summary: the old study header, written out (no study layer under it)
+  expect_identical(ch_default("tflspec_summary"), ch_summary_header)
 })
 
 test_that("tflspec_hierarchy: the default header is the one written out in col_header's default", {
@@ -84,8 +90,8 @@ test_that("col_header replaces the made header whole, in each template", {
   expect_identical(ch_hdr(tfl_template_resolve(ch_hier(col_header = cells))), list(header = cells))
   expect_identical(ch_hdr(tfl_template_resolve(ch_shift(col_header = cells))), list(header = cells))
   expect_identical(ch_hdr(tfl_template_resolve(ch_summary(col_header = cells))), list(header = cells))
-  # summary with none: no plan_col_header of the template (the study's)
-  expect_null(ch_hdr(tfl_template_resolve(ch_summary())))
+  # summary with none: its own header, written out
+  expect_identical(ch_hdr(tfl_template_resolve(ch_summary())), list(header = ch_summary_header))
 })
 
 test_that("col_header_values is plan_col_header(values = ) only", {
@@ -97,7 +103,8 @@ test_that("col_header_values is plan_col_header(values = ) only", {
     expect_identical(b$values, v)
     expect_identical(b[names(b) != "values"], a)
   }
-  expect_identical(ch_hdr(tfl_template_resolve(ch_summary(col_header_values = v))), list(values = v))
+  expect_identical(ch_hdr(tfl_template_resolve(ch_summary(col_header_values = v))),
+                   list(header = ch_summary_header, values = v))
 })
 
 test_that("col_header with a text param of the made header stops, naming both", {
@@ -157,4 +164,31 @@ test_that("BIGN's n goes into values that give other tokens only", {
   out <- tflspec:::.bign_header_items(list(hdr), list(n = c(A = 3)))
   expect_false(attr(out, "used"))
   expect_identical(out[[1L]]$args$values, list(n = "page"))
+})
+
+test_that("a report of tflspec_summary (demog) from the package series has the N line under the arms", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("rtfreporter")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "NL-1"))
+  copy_series_templates(d, series = "tflspec_v1")
+  f <- file.path(d, "spec", "outputs", "T-NL.yml")
+  tfl_write_output(tfl_output("T-NL", "table", common = list(population = "SAF"),
+    template = list(name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE",
+                    categorical = "SEX")), f)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  expect_identical(ch_hdr(ro), list(header = ch_summary_header))
+  code <- paste(tfl_content_code(ro, study = st), collapse = "
+")
+  expect_true(grepl("(N={n})", code, fixed = TRUE))
+  ard <- suppressMessages(tfl_build_ard(st, output_id = "T-NL", dir = d, save = FALSE))
+  p <- suppressMessages(tfl_content_run(ro, ard))
+  f <- withr::local_tempfile(fileext = ".rtf")
+  suppressMessages(rtfreporter::generate_rtfreport(
+    rtfreporter::rtf_tables(rtfreporter::rtf_document(), p), f, overwrite = TRUE))
+  txt <- readLines(f, warn = FALSE)
+  expect_true(any(grepl("(N=", txt, fixed = TRUE)))
 })

@@ -44,14 +44,19 @@
 # file's.
 .ai_spec_settings <- function(study_dir) {
   s <- .ai_spec_defaults
+  # (the study's page: its copied series' style `standard`, the package's
+  # series before one is copied, as the facts read it, R/ai_root.R -- with
+  # a spec/defaults.yml or not, which holds no page)
+  st <- .study_spec_or_null(study_dir)
+  pg <- if (!is.null(st)) {
+    .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
+  }
+  if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
   for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
     y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
     if (is.list(y) && identical(basename(f), "defaults.yml")) {
       # (its keys as the study's read stops on them: `ai:` among them)
       .spec_keys_raise(.defaults_yml_key_problems(y))
-      st <- .study_spec_or_null(study_dir)
-      pg <- if (!is.null(st)) .page_config_flat(list(page = .study_default_page(st)))
-      if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
       next
     }
     ai <- if (is.list(y)) y$ai else NULL
@@ -434,7 +439,7 @@ tfl_ai_decisions_write <- function(study_dir, x) {
       y <- blocks[[have[1L]]]$y
       y$ai <- NULL
       o <- tfl_read_output(blocks[[have[1L]]]$file)
-      fd <- .fig_design_of_output(o)
+      fd <- .fig_design_of_output(o, study_dir)
       if (is.list(y$template)) fd$template <- y$template
       body <- c(list(tflspec_ai = list(task = "figure", version = 1L, output_id = have[1L])),
                 fd, list(assumptions = asm %||% list()))

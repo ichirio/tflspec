@@ -10,11 +10,17 @@
 #' `populations`: `id`; `analysis_data` and `analyses`: `output_id` + `id`;
 #' `codelists`: `output_id` + `variable` + `value` (every row names its report); `tokens`: `output_id` +
 #' `name`; `header` / `footer` / `titles` / `footnotes`: `output_id` +
-#' `line`; `page` / `report`: `output_id`; `listing_cols`: `output_id` +
+#' `line` (a line number, or `first 4` / `last 1` for an entry of the
+#' `first:` / `last:` block, `first` with `(none)` for the block's own
+#' `!unset`; any other line stops); `page` / `report`: `output_id`; `listing_cols`: `output_id` +
 #' `vars`) and the item it names is updated with the row's cells; a row
 #' with a new key is added; an item the workbook no longer has is reported
 #' (`missing`), not removed.  Cells read as the converter reads sheets: `a
 #' | b` a list, `(none)` an `!unset`, the columns that hold R as `!r`.
+#' The workbook holds reports only: a row with no `output_id` on the page and
+#' table sheets (a study-wide look row) is an old form that stops -- a look
+#' is edited per series, in that series' copy; no series copy is written.  (The
+#' `tokens` sheet's rows with no report are `study.yml`'s `tokens:`: read back.)
 #' Nothing else of the YAML files changes: a line's height
 #' (`row_height_twips`), which the workbook has no column for, stays as it
 #' is.  The `records` and `objects` sheets are written but not read back; a
@@ -66,58 +72,27 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
   scope_rel <- function(output_id) {
     if (is.na(output_id) || !nzchar(output_id)) "defaults.yml"
-    # (a `@<name>` scope was a pattern file: an old form, canon 11-12 :380)
+    # (a `@<name>` scope, a page configuration of the sheets, is an old
+    # form: a study's other style is a definition of its copied series, Q-C)
     else if (startsWith(output_id, "@")) {
-      .old_form_stop("patterns_dir", "tfl_import_spec_xlsx()",
-                     was = sprintf("the rows of %s (a pattern file)", sQuote(output_id, FALSE)))
+      .old_form_stop("sheet_style_rows", "tfl_import_spec_xlsx()",
+                     was = sprintf("the rows of %s (a page configuration of the sheets)",
+                                   sQuote(output_id, FALSE)))
     }
     else out_rel(output_id)
   }
 
-  # the page of a scope: a report's `page:`; the defaults' is the
-  # study's default page configuration (a set of defaults.yml's styles:, its
-  # lines as one numbered list: the first block), its tokens study.yml's
-  default_name <- function() {
-    nm <- get_file("study.yml")$settings$style
-    if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else "tfl_standard"
-  }
-  # (the default rows are read as the workbook was written,
-  # .study_default_rows_page(); a change to them stops when they are not
-  # the study's own page set alone: a study with a page of its own,
-  # spec/defaults.yml `page: defaults:` -- the default set with that page
-  # over it, two parts the rows do not tell apart: the change is made in
-  # spec/defaults.yml --, or a default set that is no page set of the
-  # study's -- a series' or a built-in one, which the workbook does not
-  # change: copied under a name of the study's own first)
+  # the page of a scope: a report's `page:`; the defaults' is the study's
+  # `standard` page of its copied series (.study_default_page()), which
+  # the workbook does not change: a change to the default rows stops
   page_orig <- list()
-  page_fixed <- NULL
+  page_fixed <- paste0("the default page rows are the study's page, the style `standard` of its copied ",
+                       "series (spec/series/<series>/templates/standard.yml); change it there, not in ",
+                       "the workbook.")
   page_get <- function(rel) {
     y <- get_file(rel)
     if (!identical(rel, "defaults.yml")) return(y$page %||% list())
-    nm <- default_name()
-    # (the study is read only when the rows are not its own page set alone:
-    # a page of its own, or a default set that is not its own page set)
-    has_page <- .is_map(y$page) && length(y$page$defaults)
-    own <- !nm %in% .tpl_style_builtin_names && .is_map(y$styles[[nm]]) && "page" %in% names(y$styles[[nm]])
-    if (has_page || !own) {
-      st <- tfl_read_study_spec(dir)
-      page_fixed <<- if (has_page) {
-        paste0("the default page rows are the study's default set (study.yml's settings: style) with the ",
-               "study's page (spec/defaults.yml `page: defaults:`) over it; change them in ",
-               "spec/defaults.yml, not in the workbook.")
-      } else {
-        from <- if (nm %in% .tpl_style_builtin_names) "a built-in one" else
-          if (nm %in% names(.series_style_sets(st))) "a set of the study's series" else "no page set of the study's"
-        paste0("the default page rows are the study's default page configuration, and ", nm,
-               " is not a page set of defaults.yml's styles: (", from, "); copy it into styles: under ",
-               "your own name and set study.yml's settings: style.")
-      }
-      pg <- .page_resolve(.study_default_rows_page(st), NULL, NULL)
-      if (is.null(page_orig[[rel]])) page_orig[[rel]] <<- pg
-      return(pg)
-    }
-    cfg <- .page_config_check(.calls_in(y$styles[[nm]]$page %||% list()), "defaults.yml styles")
-    pg <- .page_resolve(cfg, NULL, NULL)
+    pg <- .page_resolve(.study_default_page(tfl_read_study_spec(dir)), NULL, NULL)
     if (is.null(page_orig[[rel]])) page_orig[[rel]] <<- pg
     pg
   }
@@ -128,7 +103,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       stop("tfl_import_spec_xlsx(): ", page_fixed, call. = FALSE)
     }
     y <- get_file(rel)
-    if (identical(rel, "defaults.yml")) y$styles[[default_name()]]$page <- page else y$page <- page
+    y$page <- page
     set_file(rel, y)
   }
 
@@ -176,6 +151,13 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
   # a code list is a report's: a row with no report stops the import, as in a table spec
   .codelists_check(rd("codelists"))
+
+  # the sheets hold reports only: a row with no report on the page and table
+  # sheets (a study-wide look row) is a series edit, an old form (#1078)
+  # (the tokens sheet's rows with no report are study.yml's `tokens:`, read back)
+  look <- setdiff(unique(c(setdiff(names(.ard_spec_schema()), c("codelists", "digits")), .ard_spec_pattern_sheets)),
+                  "tokens")
+  .conv_study_rows_stop(stats::setNames(lapply(look, rd), look), "tfl_import_spec_xlsx()")
 
   # the records and objects sheets are written but not read back: a sheet
   # that was edited in Excel is said, per sheet, not ignored in silence (#689)
@@ -317,6 +299,26 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       m <- pg[[band]] %||% list()
       for (i in seq_len(nrow(part))) {
         line <- as.character(part$line[i])
+        # (a block's entry, `first 4`, goes under its block; the block's name
+        # alone with (none) is the block's own !unset)
+        at <- .flat_line_place(line, sprintf("%s row %d", band, i))
+        blk <- at$block
+        bm <- if (!is.na(blk) && is.list(m[[blk]]) && !inherits(m[[blk]], "tfl_unset")) m[[blk]] else list()
+        if (!is.na(blk) && is.na(at$key)) {
+          if (!identical(.flat_text(part$left[i] %||% NA), "(none)")) {
+            stop(sprintf("%s row %d: line `%s` alone is the block's (none); its lines are `%s <number>`.",
+                         band, i, line, line), call. = FALSE)
+          }
+          was <- m[[blk]]
+          m[[blk]] <- tfl_unset()
+          if (!inherits(was, "tfl_unset")) {
+            st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = band,
+              key = paste(if (is.na(id)) "" else id, line, sep = " / "), column = "line",
+              from = .flat_text(was), to = "(none)", stringsAsFactors = FALSE)
+          }
+          next
+        }
+        old <- if (is.na(blk)) m[[at$key]] else bm[[at$key]]
         cells <- list()
         for (cn in intersect(c("left", "center", "right"), names(part))) {
           v <- .conv_cell(part[[cn]][i], cn, character(), character(), function(...) NULL, NA, band, i)
@@ -328,17 +330,22 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
         if (length(cells) && all(vapply(cells, inherits, NA, "tfl_unset"))) cells <- tfl_unset()
         # (the flat workbook writes left, center and right only: a line's height,
         # which it has no column for, stays as the YAML has it, #689)
-        old_h <- if (is.list(m[[line]]) && !inherits(m[[line]], "tfl_unset")) m[[line]]$row_height_twips
+        old_h <- if (is.list(old) && !inherits(old, "tfl_unset")) old$row_height_twips
         if (!"row_height_twips" %in% names(part) && !is.null(old_h) && is.list(cells)) {
           cells$row_height_twips <- old_h
         }
         key <- paste(if (is.na(id)) "" else id, line, sep = " / ")
-        if (is.null(m[[line]])) st$added <- c(st$added, paste0(band, ": ", key))
-        else if (!identical(.flat_text(m[[line]]), .flat_text(cells))) {
+        if (is.null(old)) st$added <- c(st$added, paste0(band, ": ", key))
+        else if (!identical(.flat_text(old), .flat_text(cells))) {
           st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = band, key = key, column = "line",
-                                                            from = .flat_text(m[[line]]), to = .flat_text(cells), stringsAsFactors = FALSE)
+                                                            from = .flat_text(old), to = .flat_text(cells), stringsAsFactors = FALSE)
         }
-        m[[line]] <- cells
+        if (is.na(blk)) {
+          m[[at$key]] <- cells
+        } else {
+          bm[[at$key]] <- cells
+          m[[blk]] <- bm
+        }
       }
       pg[[band]] <- m
       page_set(rel, pg)
@@ -346,13 +353,16 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
   by_scope("tokens", function(id, part) {
     rel <- scope_rel(id)
-    # (the study's tokens are study.yml's `tokens:`)
+    # (the study's tokens are study.yml's `tokens:`, a report's its top-level `tokens:`)
     study_tk <- identical(rel, "defaults.yml")
     if (study_tk) rel <- "study.yml"
     y <- get_file(rel)
-    m <- (if (study_tk) y$tokens else y$page$tokens) %||% list()
+    m <- y$tokens %||% list()
     for (i in seq_len(nrow(part))) {
       v <- .conv_cell(part$value[i], "value", character(), character(), function(...) NULL, NA, "tokens", i)
+      # (a named row with no value: the token given as empty, `''`, as the
+      # workbook writes it -- a token is taken away by taking its row away)
+      if (is.null(v)) v <- ""
       key <- paste(if (is.na(id)) "" else id, part$name[i], sep = " / ")
       if (is.null(m[[part$name[i]]])) st$added <- c(st$added, paste0("tokens: ", key))
       else if (!identical(.flat_text(m[[part$name[i]]]), .flat_text(v))) {
@@ -361,7 +371,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       }
       m[[part$name[i]]] <- v
     }
-    if (study_tk) y$tokens <- m else y$page$tokens <- m
+    y$tokens <- m
     set_file(rel, y)
   })
   for (sh in c("page", "report")) {
@@ -371,7 +381,18 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
       # (the page as the writer read it, calls resolved: a watermark is a call;
       # unedited, its cell is what the page says)
       before <- .page_columns(.calls_in(page))[[sh]]
-      for (cn in setdiff(names(part), "output_id")) {
+      # (as the converter reads the row, .conv_page(): a report's `pattern`
+      # and `extends` cells are old forms that stop; its `type`, `template`,
+      # `file`, `program` and `note` cells are no page setting)
+      who <- sprintf("report %s", sQuote(id))
+      cell <- function(cn) {
+        v <- if (cn %in% names(part)) as.character(part[[cn]][1L])
+        if (length(v) && !is.na(v) && nzchar(trimws(v))) trimws(v)
+      }
+      if (!is.null(cell("pattern"))) .conv_bare_pattern_stop(cell("pattern"), who)
+      if (!is.null(cell("extends"))) .old_form_stop("report_extends", who)
+      for (cn in setdiff(names(part), c("output_id", "note", "type", "template", "pattern", "extends",
+                                        "file", "program"))) {
         v <- .conv_cell(part[[cn]][1L], cn, character(), character(), function(...) NULL, NA, sh, 1L)
         if (is.null(v)) next
         if (!identical(.flat_text(before[[cn]]), .flat_text(v))) {

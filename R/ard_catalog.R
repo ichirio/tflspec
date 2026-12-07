@@ -4,8 +4,10 @@
 #  Which methods an analysis may name (tfl_ard_methods()) and which statistics it
 #  may ask for (tfl_ard_statistics()).  The built-in ones below are the default;
 #  a company's own are passed as `methods =` / `statistics =` to the
-#  functions that use them (tflplanner passes its company standards), or set
-#  site-wide with options(tflspec.ard_methods =, tflspec.ard_statistics =).
+#  functions that use them (a data frame, or the path of its part file,
+#  ard_methods.yml / ard_statistics.yml: R/ard_parts.R, R/part_files.R).  The options
+#  tflspec.ard_methods / tflspec.ard_statistics carry them inside a call
+#  (.set_catalogs(), .with_code_context()); nothing new reads them.
 # ============================================================================
 
 # The statistics an ARD analysis may ask for.  `kind` says which methods
@@ -332,9 +334,9 @@
 #' `args` gives them (`<id>` stands for the subject key), its default
 #' statistics and formats.
 #'
-#' The catalog is the built-in one unless `options(tflspec.ard_methods = )`
-#' holds another, or a function that uses it is given `methods =` (as
-#' tflplanner does with its company standards).
+#' The catalog is the built-in one unless a function that uses it is given
+#' `methods =`: a data frame, or the path of its part file
+#' (`ard_methods.yml`, [tfl_read_ard_methods()]).
 #'
 #' A catalog without a `label` column (one written before it was added)
 #' gets the method's own name as its label.
@@ -384,9 +386,9 @@ tfl_ard_methods <- function() {
 #' rate per person-year), a number of decimals, or `pvalue` (`<0.001`, else
 #' 3 decimals).
 #'
-#' The catalog is the built-in one unless
-#' `options(tflspec.ard_statistics = )` holds another, or a function that
-#' uses it is given `statistics =`.
+#' The catalog is the built-in one unless a function that uses it is given
+#' `statistics =`: a data frame, or the path of its part file
+#' (`ard_statistics.yml`, [tfl_read_ard_statistics()]).
 #'
 #' @param kind Only the statistics of these kinds; `NULL` for all.
 #' @return A data frame: `statistic`, `kind`, `group`, `label`, `fmt`,
@@ -399,11 +401,12 @@ tfl_ard_statistics <- function(kind = NULL) {
   d
 }
 
-# Use `statistics` / `methods` (when given) for the rest of the CALLER:
+# Use `statistics` / `methods` (when given: a data frame, or the path of its
+# part file, .spec_part_file()) for the rest of the CALLER:
 #   old <- .set_catalogs(statistics, methods); on.exit(options(old), add = TRUE)
 .set_catalogs <- function(statistics = NULL, methods = NULL) {
-  new <- list(tflspec.ard_statistics = statistics,
-              tflspec.ard_methods = methods)
+  new <- list(tflspec.ard_statistics = .spec_part_file(statistics, "statistics"),
+              tflspec.ard_methods = .spec_part_file(methods, "methods"))
   new <- new[!vapply(new, is.null, NA)]
   if (length(new)) options(new) else list()
 }

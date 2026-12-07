@@ -9,6 +9,16 @@
 # tfl_schema() returns and tfl_schema_check() checks; the GUI's `?` and the
 # AI kit's schema are read from it too.
 #
+# A template's content card, data row or analysis row, and a report's own
+# content card on a template, may carry the key `when:` beside its function
+# (a card: `- add_risktable: {...}` and `when: "{risk_table}"` under it).
+# It is not an argument of the function: tfl_template_resolve() reads it
+# and takes it off before anything is checked here.  Two forms: `when:
+# "{x}"` (the logical param x is true) and `when: {x: value}` (x equals the
+# value, or one of a list of values); x is a param of the template.  An item
+# whose condition fails is not placed and is listed in the resolved
+# output's attribute "not_placed".
+#
 # Types (a short notation):
 #   string, integer, number, logical, enum[a|b]
 #   column (a column name), stat (a statistic name), template (a cell
@@ -696,7 +706,7 @@ ard_stats_oneway_test:
 # ---- a report's page: the document's calls -----------------------------------
 # A report's `page:` says each of these by its name, its arguments a map
 # (`rtf_page: {orientation: portrait}`); the lines of `header`, `footer`,
-# `titles` and `footnotes` and the `tokens` are page:'s own keys.
+# `titles` and `footnotes` are page:'s own keys (a report's tokens are its top-level `tokens:`).
 
 rtf_page:
   package: rtfreporter
@@ -878,9 +888,12 @@ rtf_footer:
       comment and by tfl_spec_columns().'
     columns:
       - column: output_id
-        description: 'The report a row belongs to. Blank: a study-wide default; a
-          row naming a report replaces the default row with the same key (ARD analyses:
-          the report the analysis serves).'
+        description: 'The report a row belongs to (ARD analyses: the report the
+          analysis serves). The sheets hold reports only: a blank output_id on the
+          page and table sheets (a study-wide look row) is an old form; a look is
+          edited per series, in that series'' copy (spec/series/<series>/templates/).
+          The tokens sheet''s blank-output_id rows are the study''s own tokens
+          (study.yml).'
         example: T-14-1-1
       - column: note
         description: A column for people, on any sheet; never read. Any other column
@@ -895,7 +908,7 @@ rtf_footer:
           {DATETIME} {DATETIME:%Y-%m-%d} (the run), the report''s own: {OUTPUT_ID},
           {OUTPUT_LABEL} (Table 14.1.1, made from the ID; the tokens rows OUTPUT_KIND_TABLE
           / _LISTING / _FIGURE change the words), {OUTPUT_TITLE} {OUTPUT_POPULATION}
-          {OUTPUT_SECTION} (blank unless the tokens sheet says them; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
+          (blank unless the tokens sheet says them; {OUTPUT_SECTION} is an ordinary token: give it in the report''s top-level `tokens:` or `tokens =`; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
           line left with nothing but them is not printed), and your own from the tokens
           sheet ({STUDY} ...). A titles line whose whole text is {PAGE_HEADING} is where
           the page''s heading goes (a table with a page a parameter: "Parameter: ALT"),
@@ -1845,7 +1858,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows replace the default rows whole.'
+      own rows are its own cell styles (the series'' `standard_table` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1918,12 +1931,16 @@ rtf_footer:
         description: The cell's bottom rule, as border_top.
         example: single
   - sheet: report
-    description: 'Report: one row a report; blank output_id: the study''s default.'
+    description: 'Report: one row a report. A blank output_id holds only the study''s
+      file and program settings, never a look.'
     columns:
       - column: type
         description: 'table / listing / figure; blank: table. A step of the report
           may be its own code instead (data_code, content_code).'
         example: listing
+      - column: template
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's style, for example tflspec_v1/standard_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_table
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'
@@ -2151,9 +2168,9 @@ rtf_footer:
         example: '{rtf_header: {font_size_half_points: 16}}'
   - sheet: header
     description: 'Report: the running page header, one row a line; the line is the
-      key (the study''s lines on blank output_id, a report''s own on its rows). A
-      line with no text is a blank line; a report''s line that says (none) takes the
-      study''s line of that number out.'
+      key (a report''s own on its rows; the series'' lines are its copy''s `standard`
+      page). A line with no text is a blank line; a report''s line that says (none)
+      takes the series'' line of that number out.'
     columns:
       - column: line
         description: The line number, a whole number (1 = the top).
@@ -2173,7 +2190,7 @@ rtf_footer:
         example: '400'
   - sheet: footer
     description: 'Report: the running page footer, one row a line, as header. A line
-      99 on blank output_id closes every report.'
+      99 in the series'' `standard` page closes every report.'
     columns:
       - column: line
         description: The line number.
@@ -2226,8 +2243,8 @@ rtf_footer:
           row_height_twips; blank: the band''s. The footnotes in their table form.'
         example: '300'
   - sheet: tokens
-    description: 'Report: tokens of your own for the header, footer, titles and footnotes,
-      one row a token, written {NAME} there; a report''s row replaces the default
+    description: 'Report: tokens of your own for the header, footer, titles and footnotes
+      (a report''s rows are its top-level `tokens:`, with `tokens =`), one row a token, written {NAME} there; a report''s row replaces the default
       of the same name, (none) takes it out.'
     columns:
       - column: name
@@ -5522,17 +5539,17 @@ free:
   args:
     x: {type: "object|r", label: {en: Plot (by name), ja: plot（名前）}, description: "The plot left out of the alignment, by its name."}
 
-tfl_image:
-  package: tflspec
+rtfplot:
+  package: rtfreporter
   figure: image
   rank: 900
   stage: output
   label: {en: Image, ja: 画像}
-  description: "The image the figure is written as -- its size on the page, resolution, format and file; always the content's last item."
-  visible: [width_in, height_in, dpi, format, file]
+  description: "The rtfplot() rtf_figures() takes -- the size the plot is drawn at (its size on the page), its resolution; and the file it is saved as, in its format; always the content's last item."
+  visible: [render_width, render_height, render_dpi, format, file]
   args:
-    width_in: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
-    height_in: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
-    dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
+    render_width: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
+    render_height: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
+    render_dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
     format: {type: "enum[png|svg|pdf]", label: {en: Format, ja: 形式}}
     file: {type: string, label: {en: File, ja: ファイル}}

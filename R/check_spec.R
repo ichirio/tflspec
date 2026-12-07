@@ -89,6 +89,10 @@
 #'   row can be made; one that cannot has an `error` row, `part`
 #'   `"build"`.  A few seconds a report.  `FALSE` (default): the checks
 #'   above only.
+#' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
+#'   tokens of every report's own layer, the same layer as its top-level
+#'   `tokens:` (see [tfl_report()]).  A name in both a report's `tokens:` and
+#'   `tokens =` is an `error` row of that report.
 #' @param adam Where the data for the data check come from.  `TRUE`
 #'   (default): the study's own datasets, from the paths of `spec/data.yml`
 #'   (from the study folder), read as the study's program reads them and
@@ -149,7 +153,8 @@
 #' @seealso [tfl_check_reports()], [tfl_check_fix_text()], [tfl_ard_spec()],
 #'   [tfl_schema_check()], [tfl_check_fig_design()], [tfl_study_refs()]
 #' @export
-tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) {
+tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL) {
+  tokens <- .tokens_arg(tokens, "tfl_check_spec()")
   # (a key the study's files do not take: a row each, the study checked as
   # read without it -- R/spec_keys.R)
   key_rows <- .check_rows()
@@ -180,6 +185,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
         # (keys it does not take: a row a key, R/spec_keys.R)
         if (inherits(r, "tflspec_spec_keys")) {
           rows[[length(rows) + 1L]] <- .spec_keys_check_rows(r$problems, id)
+        } else if (inherits(r, "tflspec_no_template")) {
+          # (no template: the report's row, every report names one)
+          add(output_id = id, part = "template", item = "template", level = "error", message = one(r))
         } else {
           add(output_id = id, part = "file", item = basename(f), level = "error",
               message = paste("the YAML cannot be read as a report file:", one(r)))
@@ -243,8 +251,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
   # a report's own code list with a code the define's list of its column
   # does not have (the column adam_meta maps; codes, not labels)
   rows[[length(rows) + 1L]] <- .check_define_code_rows(study, outs[setdiff(ids, bad)])
+  # (each report's checks with its own template's series' functions,
+  # tflspec#1096: set for each report's step, the study's back after)
+  sf_was <- .series_fns_scope()
+  on.exit(.series_fns_scope(sf_was), add = TRUE)
   for (id in setdiff(ids, bad)) {
     o <- outs[[id]]
+    .series_fns_scope(.series_fns_for(o, .series_study_dir(study)))
     for (m in c(.blank_entry_notes(o$ard$analysis_data, c("where", "derive", "code", "then")),
                 .blank_entry_notes(o$ard$analyses, c("where", "post", "code")))) {
       blank_note(id, m)
@@ -258,6 +271,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       next
     }
     rows[[length(rows) + 1L]] <- wk <- .check_r_parse_rows(o, id)  # an `!r` value that is not R
+    # its template's definition: a param with no type, a chain deeper than 6 (R/tpl_chain.R)
+    # (a check that stops is an error row of the report)
+    rows[[length(rows) + 1L]] <- tryCatch(.tpl_chain_check_rows(o, study, id), error = function(e) {
+      .check_rows(output_id = id, part = "template", item = "template", level = "error",
+                  message = paste0("its template's definition does not read: ", conditionMessage(e)))
+    })
     # its ARD definition, written as its program: the definition's problems
     # are errors; what the installed packages do not know, notes; a program
     # that cannot be written otherwise, a warning
@@ -300,7 +319,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
     }
     # (a `plot:` key that does nothing in the template: a warning of the report;
     # a rounding the study's force replaces, canon 11-10 :366: one too)
-    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study),
+    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
       tfl_plot_key_unused = function(w) {
         add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
         invokeRestart("muffleWarning")
@@ -314,7 +333,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       next
     }
     # (a token its page says that has no value: the code cannot be written)
-    miss <- .page_missing_tokens(ro$page %||% list(), .report_page_value_cols(ro))
+    miss <- .page_missing_tokens(ro$page %||% list(), ro$tokens, .report_page_value_cols(ro))
     if (nrow(miss)) {
       add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
           level = "error", message = .page_missing_text(miss))
@@ -324,7 +343,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
     # its own titles under a study header that prints the label, the title
     # and the population from the report's keys: printed twice (#518)
     if (length(.page_args(o$page$titles))) {
-      cfg <- tryCatch(.report_style(o, study)$set, error = function(e) NULL)
+      # (the report resolved above: its style is found)
+      cfg <- .report_fold_style(o, study)$set
       tok <- .page_output_tokens_used(.page_config_flat(cfg))
       if (length(tok)) {
         add(output_id = id, part = "page", item = "titles", level = "warning",
@@ -366,7 +386,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       bad_design <- function(e) {
         data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
       }
-      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro)), error = bad_design)
+      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro, study$dir)), error = bad_design)
       # the design tflplanner opens (the sheets' one: a template expanded,
       # its plot settings joined) is checked as it checks it, so a draft it
       # would refuse is an error here
@@ -427,6 +447,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE) 
       }
     }
   }
+  .series_fns_scope(sf_was)
   # (with the study's data: a `!=` that drops the rows where the variable is NA)
   rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id))
   # (and a table's header N and its counts: a column variable of two data that
@@ -505,7 +526,11 @@ tfl_check_build <- function(study, output_id = NULL) {
   old_r <- .study_rounding_option(study)
   on.exit(options(old_r), add = TRUE)
   rows <- list(.check_rows())
+  # (each report made with its own template's series' functions)
+  sf_was <- .series_fns_scope()
+  on.exit(.series_fns_scope(sf_was), add = TRUE)
   for (id in names(outs)) {
+    .series_fns_scope(.series_fns_for(outs[[id]], .series_study_dir(study)))
     built <- NULL
     # the content made and its RTF written, as tfl_run_output() does (a
     # table's plan items run only when it is laid out), in a folder of its

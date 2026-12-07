@@ -56,7 +56,7 @@
 }
 
 # `template`: the template the report as written names (.tpl_spec_of()), or
-# NULL for a code SPEC
+# NULL for a report SPEC
 .check_header_n_rows <- function(o, id, template = NULL) {
   # (a catalog template's N: its own ARD's)
   if (!is.null(template) && !grepl("/", template, fixed = TRUE)) return(NULL)

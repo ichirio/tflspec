@@ -68,11 +68,11 @@ new ones named after them (\code{ae-2} when \code{ae-1} is there, \code{figure-3
 workbook its reports' shells are in.}
 
 \item{templates}{\code{TRUE} (default): each request asks the AI to write a
-report with a template (\verb{template: \{name, args\}}) where one fits --
+report with a template (\verb{template: \{name, <argument>: <value>\}}) where one fits --
 the templates registered when the requests are written listed in
 \code{ai/templates.md}, each request naming the ones likely for its reports,
-a line near its top, \verb{<!-- templates: TRUE -->} -- else as a code SPEC.
-\code{FALSE}: the code SPEC only.}
+a line near its top, \verb{<!-- templates: TRUE -->} -- else as a report SPEC.
+\code{FALSE}: the report SPEC only.}
 
 \item{progress}{\code{NULL}, or a function(step, i, n) called as the requests
 are made: \code{step} \code{"request"}, \code{i} of \code{n} written (0 first) -- for a

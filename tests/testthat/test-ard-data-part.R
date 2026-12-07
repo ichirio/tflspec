@@ -80,10 +80,11 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  copy_series_templates(d, series = "tflspec_v1")
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   # a listing of an analysis data
-  l <- tfl_output("L-1", "listing", content = list(tfl_item("plan_listing", list(
+  l <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(
     cols = list(tfl_call("listing_col", list(vars = "USUBJID")))))))
   l$data <- list(source = "dataset", data = "adae_ser")
   l$ard <- list(analysis_data = list(list(id = "adae_ser", from = "ADAE",
@@ -99,14 +100,15 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
   expect_identical(ls$data[ls$output_id == "L-1"], "adae_ser")
   expect_identical(ls$population_id[ls$output_id == "L-2"], "SAF")
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   expect_identical(back[["L-1"]]$data$data, "adae_ser")
   expect_identical(back[["L-2"]]$data$population, "SAF")
   # a KM figure from its analysis data (the OS records)
-  f <- tfl_output("F-1", "figure", content = list())
+  f <- spec_output("figure", "F-1", content = list())
   f$data <- list(steps = list(list(step = "read", data = "adtte_os")))
-  f$template <- list(name = "km", args = km_survival_args(by = "TRT01A"))
+  f$template <- c(list(name = "km"), km_survival_args(by = "TRT01A"))
   f$ard <- list(analysis_data = list(list(id = "adtte_os", from = "ADTTE",
                                           where = tfl_r("PARAMCD == \"OS\""))))
   tfl_write_output(f, file.path(out, "F-1.yml"))

@@ -104,9 +104,11 @@
               doc = paste("the arm headings' N: \"denominator\" or \"set\": the arm's subjects in the",
                           "analysis set (`denominator` does not move it); \"none\" no N; unset: no N.",
                           "It acts on the heading `col_header` gives as a text")),
-    tfl_param("col_header", NULL, type = "text", study = c("plan_col_header.lines", "plan_col_header.header"),
+    tfl_param("col_header", .tpl_demog_col_header, type = "text", unset = "step_off",
               doc = paste("the arm heading: a text ({col} and {n}, a line a line), the lines of",
-                          "plan_col_header(lines = ), or its cells (header = ); NULL: none")),
+                          "plan_col_header(lines = ), or its cells (header = ); default: the arm",
+                          "names, then Characteristic over the row titles and (N={n}) under each arm;",
+                          "NULL or unset: none")),
     tfl_param("heading", NULL, type = "text", maps_to = "plan_stub.heading",
               doc = paste("the row-title (stub) column's heading, a line a line.  Given, it is the",
                           "stub's (plan_stub(heading = ), the stub being row_label, first)")),
@@ -138,9 +140,9 @@
     tfl_param("border_group", NULL, type = "list", multiple = FALSE, fields = c("edge", "line"),
               doc = paste("a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE));",
                           "NULL: none")),
-    tfl_param("style", "tfl_standard", type = "text", study = "settings.style", unset = "step_off",
-              doc = paste("the style set (font, borders, page) the report starts from: a set of the",
-                          "study's defaults.yml `styles:` or a built-in one (tfl_standard, tfl_small, stf_t02);",
+    tfl_param("style", "standard", type = "text", unset = "step_off",
+              doc = paste("the style set (font, borders, page) the report starts from: a style of the",
+                          "study's copy of the series (standard, small_table, or one the study added);",
                           "unset: none")))
   names(p) <- vapply(p, `[[`, "", "name")
   for (q in add) {
@@ -221,7 +223,9 @@
   if (!identical(w, "auto") || !is.character(by) || length(by) != 1L || !is.null(output$codelists[[by]]) ||
       !all(c("group1", "group1_level") %in% names(data))) return(output$content)
   fns <- vapply(output$content, function(it) it$fn, "")
-  if ("plan_columns" %in% fns) return(output$content)
+  # (a style's widths are the fallback: "auto" goes over them)
+  own <- !vapply(output$content, .item_from_style, NA)
+  if ("plan_columns" %in% fns[own]) return(output$content)
   arms <- unique(as.character(unlist(data$group1_level[!is.na(data$group1) & data$group1 == by])))
   arms <- arms[!is.na(arms) & nzchar(arms)]
   if (!length(arms)) return(output$content)
@@ -231,6 +235,15 @@
   lay <- if ("layout" %in% names(tp$args)) tp$args$layout else t$params$layout$default
   if (identical(t$name, "param_change") && !identical(lay, "rows")) n <- 2L * length(arms)
   it <- tfl_item("plan_columns", list(widths = c(35, rep(65 / n, n))), from = paste0("template:", tp$name))
+  # (the style's plan_columns: its widths replaced, its other arguments kept
+  # -- one call, the template's widths)
+  st <- which(fns == "plan_columns" & !own)
+  if (length(st)) {
+    i <- st[[length(st)]]
+    output$content[[i]]$args$widths <- it$args$widths
+    output$content[[i]]$from <- it$from
+    return(output$content)
+  }
   at <- match("plan_paginate_rows", fns)
   if (is.na(at)) c(output$content, list(it)) else append(output$content, list(it), after = at - 1L)
 }
@@ -268,11 +281,21 @@
 
 # The look items' order in the content: a layered template's (demog's);
 # a template still in the old order puts them where the study's land, its
-# style last, so the report and its code SPEC (A and B) list them alike
+# style last, so the report and its report SPEC (A and B) list them alike
 .tpl_look_order <- function(tn) {
   if (.tpl_layered(tn)) c("blank", "stub", "style", "widths", "paginate") else
     c("stub", "blank", "widths", "paginate", "style")
 }
+
+# The header a demog report prints when none is given: line 1 the arm names,
+# line 2 "Characteristic" over the row titles (the stub, row_label) and
+# "(N={n})" under each arm.  The row_label cells need that stub: the body adds
+# plan_stub(name = "row_label") when nothing else made one.
+.tpl_demog_col_header <- list(
+  list(line = "1", cols = "row_label"),
+  list(line = "1", cols = ".values", span = "each", text = "{col}"),
+  list(line = "2", cols = "row_label", text = "Characteristic"),
+  list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
 
 # The look's items from those parameters: the widths (`ncol`: the printed
 # value columns, NA when not known -- "auto" then gives none), the blank
@@ -301,7 +324,7 @@
   blank <- NULL
   if (!is.null(bl) || length(nn(list(a$blanks_first, a$blanks_last, a$blanks_counted)))) {
     off <- identical(bl, FALSE)
-    # (FALSE: no `where` either; a code SPEC written from the report,
+    # (FALSE: no `where` either; a report SPEC written from the report,
     # tfl_template_to_spec(), writes it `!unset` when the study's layers below
     # give one: bug 9)
     where <- if (isTRUE(bl)) "between_groups" else if (is.character(bl)) bl
@@ -485,9 +508,18 @@
       list(line = "1", cols = ".values", span = "each", text = txt))))
   } else if (length(ch) && is.list(ch) && all(vapply(ch, function(e) is.list(e) && "cols" %in% names(e), NA))) {
     # (a list of cell records, line / cols / text: plan_col_header(header = ))
+    # (the layouts' own header names the stub row_label: the stub's name when given)
+    if (identical(ch, .tpl_demog_col_header) && !is.null(a$stub_name)) {
+      ch <- lapply(ch, function(e) { if (identical(e$cols, "row_label")) e$cols <- a$stub_name; e })
+    }
     hdr <- tfl_item("plan_col_header", list(header = unname(ch)))
   } else if (length(ch)) {
     hdr <- tfl_item("plan_col_header", list(lines = ch))
+  }
+  # (cells on row_label need the stub: the plain study has none, so make it)
+  if (is.null(lk$stub) && identical(ch, .tpl_demog_col_header) && any(unlist(lapply(
+        hdr$args$header, function(e) identical(e$cols, a$stub_name %||% "row_label"))))) {
+    lk$stub <- tfl_item("plan_stub", list(name = a$stub_name %||% "row_label", before = TRUE, heading = ""))
   }
   ord <- c(list(variable = a$order), lev)
   ord <- ord[!vapply(ord, is.null, NA)]
@@ -529,8 +561,8 @@
 # Guide v2.0 (April 2025), section 2.1.2, Table 2, "Demographics and Baseline
 # Clinical Characteristics".  A template of its own with other defaults -- the
 # labels, cells, Total and Missing, the values shown, the heading text, no blank
-# rows, the style set "stf_t02" (fixed: the look is the template's, so no
-# reference to the study's style; the set also holds the rule under each block,
+# rows, its own style set "stf_t02" (.tpl_own_style(); fixed: the look is the
+# template's, so no reference to the study's style; the set also holds the rule under each block,
 # `border_group`, so the parameter stays at its none default here).  Its set is
 # values only (canon 1.30): no default refers to the study standard, and the
 # digits (`formats`), the % denominator and the Missing row are fixed.  The

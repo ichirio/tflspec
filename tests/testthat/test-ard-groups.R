@@ -78,14 +78,16 @@ test_that("data.yml `groups:` <-> the groups sheet", {
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   dir.create(d)
-  # (a study of its data catalog alone)
-  f <- file.path(d, "data.yml")
+  # (a study of its data catalog alone, in spec/ beside its copy of the series)
+  dir.create(file.path(d, "spec"))
+  f <- file.path(d, "spec", "data.yml")
   y <- c("groups:", "  - id: AGE", "    label: Age Group", "    levels:",
          "      - {level: \"<65 years\", where: !r AGE < 65}",
          "      - {level: \">=65 years\", where: !r AGE >= 65}",
          "  - id: ALL", "    label: All", "    levels:", "      - {level: \"\"}")
   writeLines(y, f)
   write_study_yml(d, c("study_id: GRP-1", "keys:", "  id: USUBJID"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   g <- sh$ard$groups
   expect_identical(g$group_id, c("AGE", "AGE", "ALL"))
@@ -93,6 +95,7 @@ test_that("data.yml `groups:` <-> the groups sheet", {
   expect_true(is.na(g$where[3L]))
   out <- tempfile()
   on.exit(unlink(out, recursive = TRUE), add = TRUE)
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$groups, g)

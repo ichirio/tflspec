@@ -680,15 +680,19 @@ tfl_write_fig_design <- function(design, path) {
 #' @export
 tfl_read_fig_design <- function(path) {
   x <- .yaml_read(path, handlers = list(r = tfl_r))
-  .fig_design_from_list(x)
+  # (a design file is read in the study it is in, when it is in one)
+  .fig_design_from_list(x, .study_dir_of_file(path))
 }
 
-.fig_design_from_list <- function(x) {
+.fig_design_from_list <- function(x, study_dir = NULL) {
   # a design of type / style / args (tflspec 0.0.12): one whole-figure layer
   if (!is.null(x$type)) {
     return(tfl_fig_design(layers = list(list(
       layer = "figure", type = x$type, style = x$style, args = x$args %||% list()))))
   }
+  # (a template SPEC map that is its kind's style, `<series>/standard_figure`,
+  # is no design template: the design is its own, .fig_design_of_output())
+  if (is.list(x$template) && .tpl_is_style_name(x$template$name, study_dir)) x$template <- NULL
   # its size (before 0.0.24.9102 the design's): its report's now
   if (!is.null(x$plot)) x$plot[c("width", "height", "units")] <- NULL
   tfl_fig_design(x$data %||% list(), x$stats %||% list(), x$plot %||% list(),

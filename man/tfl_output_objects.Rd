@@ -56,7 +56,7 @@ pick one where a field names one, rename one (\code{\link[=tfl_output_rename]{tf
 delete one (\code{\link[=tfl_output_object_uses]{tfl_output_object_uses()}}).
 }
 \examples{
-out <- tfl_output("F-1", "figure", content = list(
+out <- tfl_output("F-1", "figure", template = NULL, content = list(
   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
   tfl_item("wrap_plots", list(plots = list("km", "risk"), ncol = 1))))

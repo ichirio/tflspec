@@ -73,6 +73,7 @@ test_that("a document already in ai/docs/ and named from there is kept, not copi
   dir.create(file.path(d, "ai", "docs"), recursive = TRUE)
   sap <- file.path(d, "ai", "docs", "sap.md")
   writeLines(c("# SAP", "", "the analysis sets"), sap)
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                       adam = "adam", quiet = TRUE, size = 3L, docs = sap)
   expect_identical(readLines(sap, encoding = "UTF-8"), c("# SAP", "", "the analysis sets"))
@@ -85,6 +86,7 @@ test_that("a document already in ai/docs/ and named from there is kept, not copi
   skip_if_not_installed("openxlsx")
   xl <- file.path(d, "docs", "guide.xlsx")
   openxlsx::write.xlsx(list(Rules = data.frame(Topic = "Baseline", Rule = "last before dose")), xl)
+  copy_series_templates(d, series = "tflspec_v1")
   r2 <- tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                        adam = "adam", quiet = TRUE, size = 3L, docs = c(own, xl), overwrite = TRUE)
   expect_setequal(r2$agent_files, c("ai/docs/notes.md", "ai/docs/guide.md"))
@@ -121,6 +123,7 @@ test_that("tfl_ai_prepare(docs = ): a workbook document placed as text beside it
   openxlsx::write.xlsx(list(Notes = data.frame(Topic = "Baseline", Rule = "last before dose")), xl)
   note <- file.path(root, "sap.md")
   writeLines(c("# SAP", "", "text"), note)
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                       adam = "adam", quiet = TRUE, size = 3L, docs = c(xl, note))
   expect_true(file.exists(file.path(d, "ai", "docs", "data-guide.xlsx")))
@@ -141,6 +144,8 @@ test_that("the agent's folder is ai/ alone: its paths from there, the study's fa
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
+  # (the study's copy of the series as tfl_ai_study_init() made its defaults: its cells, P4)
+  copy_init_series(d)
   r <- tfl_ai_prepare(unit = "toc", d, system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec"),
                       adam = "adam", quiet = TRUE, size = 3L)
   rd <- function(...) paste(readLines(file.path(d, "ai", ...), encoding = "UTF-8"), collapse = "\n")

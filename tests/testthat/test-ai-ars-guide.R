@@ -61,6 +61,7 @@ test_that("tfl_ai_prepare() writes ai/ars/ only when asked, and AGENTS.md names 
   }
   d <- adam_in(withr::local_tempdir())
   book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  copy_series_templates(d, series = "tflspec_v1")
   r <- suppressMessages(tfl_ai_prepare(d, book, study_id = "XYZ-DEMO-01"))
   expect_false(dir.exists(file.path(d, "ai", "ars")))
   expect_false(any(grepl("^ai/ars/", r$files)))
@@ -72,6 +73,7 @@ test_that("tfl_ai_prepare() writes ai/ars/ only when asked, and AGENTS.md names 
   expect_true(file.exists(file.path(d, "ai", "ars", "README.md")))
   # a new study asking for it
   d <- adam_in(withr::local_tempdir())
+  copy_series_templates(d, series = "tflspec_v1")
   r <- suppressMessages(tfl_ai_prepare(d, book, study_id = "XYZ-DEMO-01", ars = TRUE))
   got <- file.path(d, "ai", "ars", c("README.md", "example-reporting-event.json"))
   expect_true(all(file.exists(got)))
@@ -85,6 +87,7 @@ test_that("tfl_ai_prepare() writes ai/ars/ only when asked, and AGENTS.md names 
   # the setting is kept: a repeat writes the guide again
   expect_true(isTRUE(tfl_ai_prepare_settings(d)$ars))
   unlink(file.path(d, "ai", "ars"), recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   suppressMessages(tfl_ai_prepare(d))
   expect_true(all(file.exists(got)))
   expect_error(tfl_ai_prepare(d, book, ars = NA), "ars = ")

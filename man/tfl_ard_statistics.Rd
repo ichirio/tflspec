@@ -30,7 +30,7 @@ with that many decimals: a rate per 1,000 person-years written from a
 rate per person-year), a number of decimals, or \code{pvalue} (\verb{<0.001}, else
 3 decimals).
 
-The catalog is the built-in one unless
-\code{options(tflspec.ard_statistics = )} holds another, or a function that
-uses it is given \verb{statistics =}.
+The catalog is the built-in one unless a function that uses it is given
+\verb{statistics =}: a data frame, or the path of its part file
+(\code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).
 }
