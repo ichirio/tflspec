@@ -100,6 +100,12 @@ them with `!series <key>`, for example `default: !series population_safety`.
    `series.yml`, and its line under `descriptions:`. A description must belong
    to a key of `values:` (`test-series-files.R` checks it).
 3. `tests/testthat/test-tpl-<name>.R` (section 7).
+4. The same file, byte for byte, in each copy of the series:
+   `inst/extdata/spec-yaml/series/tflspec_v1/templates/` and the test
+   fixtures' `series/tflspec_v1/templates/` folders (`ai-init`, `twin`,
+   `setup-family/study/spec`, `programs-family/study/sample/spec` and
+   `programs-family/study/sample-company/spec`), in each folder's line
+   endings. `test-series-copies.R` fails when a copy misses it or differs.
 
 Nothing is registered anywhere else. The series folder is read as it is.
 
@@ -171,7 +177,7 @@ params:
   `required: true`. A default that is the same in every report of the series
   is `!series <key>`. `default: ~` means "not given". A definition that
   extends this one and gives a required param a default must also write
-  `required: false` and `tier: usual` (section 5).
+  `required: false`, `tier: usual` and `unset: stop` (section 5).
 - `step`: a tag, one of `data`, `analysis`, `content`, `page`. It says which
   step uses the param, and a screen groups the params by it. A report does
   not write the step.
@@ -268,7 +274,9 @@ only `default:` in the report template is not enough for the param's
 definition. The key `required: true` stays, and the param's definition still
 says required (`tfl_arg_defs()`, and so a screen). The report still builds,
 because the default fills the value. To make the definition say it, write
-`required: false` and `tier: usual` with the `default:`.
+`required: false` and `tier: usual` with the `default:`, and `unset: stop`:
+a param that is not required is left out when a report unsets it, so
+without `unset: stop` the layout's stop on a blank value is lost.
 
 ### Worked example: related TEAEs by SOC and PT
 
@@ -287,8 +295,8 @@ name: ae_rel_soc_pt
 label: Related TEAEs by SOC and PT
 extends: tflspec_hierarchy
 params:
-  from: {default: ADAE, required: false, tier: usual}
-  hierarchy: {default: [AEBODSYS, AEDECOD], required: false, tier: usual}
+  from: {default: ADAE, required: false, tier: usual, unset: stop}
+  hierarchy: {default: [AEBODSYS, AEDECOD], required: false, tier: usual, unset: stop}
   any_row_label: {default: "Any related TEAE"}
 data:
   - id: rec_sub
@@ -376,7 +384,11 @@ Add your template to them:
 2. In `test-every-param-yaml.R`, add a line to `ep_reports`: the report of
    your template with its required params. If a param changes nothing in the
    code, say why in `ep_allow`. If a param needs a value the sample maker
-   cannot make, add it to `helper-arg-samples.R`.
+   cannot make, add it to `helper-arg-samples.R` as `<name>.<param>`. A
+   report template needs them for the params it gives a default (another
+   value than the default, as `ae_rel_soc_pt.from`) and for those its
+   layout has there already (copy `tflspec_hierarchy.hierarchy` and
+   `tflspec_hierarchy.analysis_ids` under the new name).
 3. Write `tests/testthat/test-tpl-<name>.R`. Model it on
    `test-tpl-hierarchy.R` (a table; its helpers `hier_study()`,
    `hier_report()` and `hier_run()` are the steps below) or `test-tpl-km-1.R`
@@ -398,8 +410,8 @@ Use the fictional sample data only (Example Pharma, the bundled studies).
 
 ## 8. How to check it
 
-Install the package again after you change anything under `R/` or `inst/`,
-because the tests read the installed copy.
+Install the package again after you change anything under `R/` or `inst/`
+(the new template's YAML too), because the tests read the installed copy.
 
 ```r
 devtools::install()
@@ -438,10 +450,12 @@ package with it is installed.
   `extends:` a definition of the same series.
 - Every param of a layout has `type`, `input`, `step`, `tier` and
   `description`; a required param has no default. A report template gives a
-  default with `required: false` and `tier: usual`, and no `type:`.
+  default with `required: false`, `tier: usual` and `unset: stop`, and no
+  `type:`.
 - The denominator is an explicit param (`col_header_n_data`, `denominator`).
 - A new shared value is in `series.yml` under `values:` and `descriptions:`.
-- The template is in `ep_reports` and in the lists of `test-series-files.R`.
+- The template is in `ep_reports` and in the lists of `test-series-files.R`,
+  and its file is in every copy of the series (section 3).
 - A test file with a key counted in plain R, on fictional data.
 - The tests of section 8 pass and `lintr::lint_package()` is clean.
 - No change to `Version:`, `NEWS.md` or the AI manuals' version line.
