@@ -177,8 +177,11 @@ tfl_time_unit_days <- function() {
         .ff("time", "variable", "Time", "AVAL", required = TRUE),
         .ff("censor", "variable", "Censor (0 = event)", "CNSR", required = TRUE),
         .ff("by", "variable", "Group", help = "Empty = one curve"),
-        .ff("conf_type", "choice", "Confidence interval", "log",
-            c("log", "log-log", "plain")),
+        # (not given: the KM method's default of the study's ARD methods)
+        .ff("conf_type", "choice", "Confidence interval", .km_conf_type_default() %||% "log",
+            c("log", "log-log", "plain"),
+            help = paste("Not given: the Kaplan-Meier method's default of the ARD methods (log-log in the",
+                         "sample standard, SAS PROC LIFETEST's default; survfit's own default is log)")),
         .ff("conf_level", "number", "Confidence level", 0.95))),
     summary = list(section = "data", label = "Summary statistics",
       help = "n, mean, SD, SE and an interval (lo, hi) of a value, by group and visit.",

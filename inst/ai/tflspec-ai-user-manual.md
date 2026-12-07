@@ -1361,7 +1361,15 @@ cat(tfl_report_code(sp, content = "plan"), sep = "\n")
   is always checked when read.
 - A keyword has arguments of its own unless `args` gives them:
   `hierarchical` and `max` get `denominator = population, id = <id>`
-  (`tfl_ard_methods()$defaults`).
+  (`tfl_ard_methods()$defaults`). The Kaplan-Meier interval's
+  transformation is one: `km` rows get `method.args = list(conf.type =
+  "log-log")` unless their `args` gives `method.args` (it replaces the
+  default whole) or the model in `x` (`x = survival::survfit(...)` is your
+  own R call and gets nothing added). Log-log is the sample standard's
+  default (SAS PROC LIFETEST's default) and differs from survfit's own
+  default, log; a company's ARD methods may say another. The KM figures
+  (`km_1`, `km`, `km_simple`) take the same default when their own
+  `conf_type` is not given.
 
 Rows of `analyses` for a Kaplan-Meier estimate and a Cox model (the
 columns not given are blank):

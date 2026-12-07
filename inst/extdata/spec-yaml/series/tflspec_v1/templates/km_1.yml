@@ -86,7 +86,7 @@ params:
     choices: fixed
     step: analysis
     tier: other
-    description: "The interval's transformation (survfit2(conf.type = )); not given: the KM method's default in the study's ARD methods (log-log in the sample standard)."
+    description: "The interval's transformation (survfit2(conf.type = )); not given: the KM method's default in the study's ARD methods (log-log in the sample standard, SAS PROC LIFETEST's default, which differs from survfit's own default, log; a company's ARD methods may say another)."
   y_type:
     type: enum[survival|risk]
     input: pick

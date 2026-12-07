@@ -13,9 +13,8 @@ on:
   # goes into main; a release from a frozen next is run by hand first)
   push:
     branches: [main, master]
-  # (only a pull request into main: one into next or spec-v3 runs
-  # quick-check.yaml, and a stacked one is checked when it is retargeted;
-  # the user, 2026-12-06)
+  # (only a pull request into main: one into next runs quick-check.yaml,
+  # and a stacked one is checked when it is retargeted; the user, 2026-12-06)
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -215,3 +215,10 @@ checked identical when rewritten).  No program's text in
   `test-setup-programs.R`: in `setup-family/out/study_setup.R`,
   `header_house` / `footer_house` are `header_standard` /
   `footer_standard` (2 lines).  No other byte changed.
+- 2026-12-02 (PR-K, the KM interval's default): the Kaplan-Meier interval's
+  default transformation is log-log, read from the ARD methods catalog's
+  `defaults` of `km` (plan 17.3, canon tfl_dev 1a48d5a).  Written again by
+  the generators: `out/{sample,sample-company,edited}/{tfl,data}/F-14-2-3.R`
+  (km_simple's figure): the `survfit2()` line gains `, conf.type = "log-log"`;
+  no other byte changed.  `out/*/ard/T-14-2-2.R` and the other KM figure
+  programs (F-14-2-2: its own survfit) did not change.
