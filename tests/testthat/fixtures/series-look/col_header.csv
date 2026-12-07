@@ -1,0 +1,5 @@
+"output_id","line","cols","span","text"
+NA,"1","row_label","each",NA
+NA,"1",".values","each","{col}"
+NA,"2","row_label","each","Characteristic"
+NA,"2",".values","each","(N={n})"

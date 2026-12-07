@@ -32,32 +32,31 @@
   }
   rbind(
     # (the "study" part is inst/spec/study_fields.yml: .spec_keys_all())
-    part("settings", c("output_path", "program_dir", "program", "file", "style", "adam_levels",
+    part("settings", c("output_path", "program_dir", "program", "file", "adam_levels",
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
                        "formats", "format_sets", "params")),
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
                  "shell_footnotes", "shell_code")),
     part("keys", c("id", "source", "study_id")),
     part("report", c("id", "kind", "label"), field = TRUE),
-    part("report", c("template", "style")),
-    part("report", c("extends", "codelists", "common", "data", "analysis", "content"), field = TRUE),
-    part("report", "page", field = TRUE),
+    part("report", "template"),
+    part("report", c("codelists", "common", "data", "analysis", "content"), field = TRUE),
+    part("report", c("tokens", "page"), field = TRUE),
     part("report", c("plot", "figure", "plots", "compose", "ggplot2_version"), kinds = "figure"),
-    part("report", c("note", "ai", "last_step")),
+    part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
-    # spec/defaults.yml (canon 11-28 CANON-1; 11-29, the page sets): the whole
-    # study's things first, the page sets (`styles:`, each complete), then
-    # a block a step (.defaults_steps): the data and content steps' the
-    # study's default and its named sets, the page step's the study's page
-    # only (what it changes over a set)
-    part("defaults", c("codelists", "adam_meta", "figure_style", "options",
-                       "ard_statistics", "styles", "data", "content", "page")),
-    part("defaults_step", c("defaults", "styles")),
-    part("defaults_page", "defaults"),
-    part("defaults_set", "page"),
-    # spec/options.yml (review doc section 3): the study's rounding and the
-    # company's tokens; `options:` joins when the look options move into the style
-    part("options", c("rounding", "tokens")))
+    # spec/defaults.yml: the whole study's things; its page and content
+    # defaults are the study's copy of the series (plan 23, P4), its ARD
+    # statistics the part file ard_statistics.yml (T1 2a)
+    part("defaults", c("codelists", "adam_meta", "figure_style")),
+    # spec/options.yml (review doc section 3): the study's rounding, the
+    # company's tokens and the options that are not a look (plan 21.12)
+    part("options", c("rounding", "tokens", "options")),
+    # a template definition (R/tpl_chain.R; plan 21): it extends its style
+    # (`style:` an old form); its kinds come from its blocks and cards
+    # (inst/spec/kinds.yml), `kind:` an old form
+    part("template", c("name", "label", "extends", "params", "groups", "derive", "check", "data",
+                       "analysis", "content", "page", "figure", "figure_style")))
 })
 
 # The keys of every part: study.yml's top level from the field definitions
@@ -68,29 +67,31 @@
   rbind(study, .spec_keys)
 }
 
-# The steps of spec/defaults.yml, in the order a file has them: each a
-# block of the study's default (`defaults`) and, the data and content
-# steps, its named sets (`styles`)
-.defaults_steps <- c("data", "content", "page")
-
 # The old keys, by the map they were keys of, and their old form
 # (.old_forms(): where each moved)
 .spec_keys_old <- data.frame(
-  part = c("study", "study", "settings", "settings", "settings", "settings", "ai", "ai", "ai",
-           "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
-           "defaults", "defaults", "defaults", "defaults", "defaults_set", "defaults_set",
-           "defaults_page"),
-  key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code",
+  part = c("study", "study", "settings", "settings", "settings", "settings", "settings", "ai", "ai",
+           "ai", "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
+           "report", "report", "report",
+           "defaults", "defaults", "defaults", "defaults", "defaults", "defaults", "defaults",
+           "defaults", "defaults", "defaults",
+           "report_page", "template", "template", "template", "template"),
+  key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code", "style",
           "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
           "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "ai", "ard", "analysis", "force", "content", "data", "styles"),
+          "extends", "style", "last_step",
+          "ai", "ard", "analysis", "force", "options", "styles", "data", "content", "page",
+          "ard_statistics",
+          "tokens", "defaults", "template", "kind", "style"),
   form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
-           "settings_shell_code", "ai_ask_when", "ai_footnotes_at", "ai_titles_in_header",
-           "ard_study_rounding", "ard_study_output", "population", "report_settings", "ard_key",
-           "report_layers", "report_outputs", "report_outputs", "contents",
+           "settings_shell_code", "settings_style", "ai_ask_when", "ai_footnotes_at",
+           "ai_titles_in_header", "ard_study_rounding", "ard_study_output", "population",
+           "report_settings", "ard_key", "report_layers", "report_outputs", "report_outputs",
+           "contents", "report_extends", "report_style", "report_last_step",
            "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
-           "defaults_styles",
-           "defaults_styles_data", "defaults_page_styles"),
+           "defaults_options", "defaults_styles", "defaults_data", "defaults_content",
+           "defaults_page", "defaults_ard_statistics", "report_page_tokens", "template_defaults",
+           "template_template", "template_kind", "template_style"),
   stringsAsFactors = FALSE)
 
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
@@ -108,10 +109,11 @@
          study = "study.yml", settings = "study.yml `settings:`", ai = "study.yml `ai:`",
          keys = "study.yml `keys:`",
          report = if (length(kind) && nzchar(kind)) sprintf("a %s report", kind) else "a report",
-         report_ai = "a report's `ai:`", defaults = "spec/defaults.yml",
+         report_ai = "a report's `ai:`", report_page = "a report's `page:`", defaults = "spec/defaults.yml",
          defaults_step = "a step's block of spec/defaults.yml",
          defaults_page = "spec/defaults.yml `page:`",
          defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
+         template = "a template definition",
          part)
 }
 
@@ -205,6 +207,8 @@
     ard_study_rounding = list(instead = .rounding_instead(r(value), "and remove the row"),
                               more = .rounding_yaml(r(value))),
     series_settings = list(instead = .series_settings_instead(value, dir), more = ""),
+    # (defaults.yml's `options:`: each key where it goes now, R/spec_options.R)
+    defaults_options = .options_old_text(value),
     list(instead = NULL, more = ""))
 }
 
@@ -361,100 +365,26 @@
 
 # ---- spec/defaults.yml ---------------------------------------------------------
 
-# The options defaults.yml's `options:` may name: rtfreporter's and
+# The options options.yml's `options:` may name: rtfreporter's and
 # tflspec's (spec-keys-v2 3.10); the ones the study's rounding sets (the
 # rounding: .study_rounding(), the setup's options()) are options.yml's
-# `rounding:`
+# `rounding:`, and the look options the style's (.look_options)
 .defaults_options_ok <- "^(rtfreporter|tflspec)[.]"
 .rounding_options <- c("rtfreporter.rounding", "cards.round_type")
 
-# A step's block of the old form: `content:` as the cards themselves (a
-# sequence, or R code), `page:` / `data:` as the page's or the data's own
-# keys (no `defaults`, no `styles`).  A block of the current form is a map
-# of `defaults` and (not the page step's) `styles`.
-.defaults_old_step <- function(x, step) {
-  if (is.null(x) || !length(x)) return(FALSE)
-  if (identical(step, "content")) return(!.is_map(x))
-  .is_map(x) && !any(names(x) %in% .spec_keys_of("defaults_step"))
-}
-
-# The old form of a step's block (.defaults_old_step()), by step
-.defaults_old_step_form <- c(data = "defaults_data", content = "defaults_content",
-                             page = "defaults_page")
-
-# spec/defaults.yml read as a list (`y`; `file` its name in the lines):
-# the keys it does not take -- at the top (.spec_keys' part "defaults"),
-# in a step's block (`defaults`, `styles`), an `options:` name outside
-# rtfreporter's and tflspec's -- and a step's block of the old form, each
-# a row of .spec_keys_rows()
+# spec/defaults.yml read as a list (`y`; `file` its name in the lines): the
+# keys it does not take (.spec_keys' part "defaults": the study's code lists,
+# its ADaM metadata, its figure style and its ARD statistics); its by-step
+# half (`styles`, `data`, `content`, `page`) is an old form, each a row of
+# .spec_keys_rows() naming the copied series' file that holds it now
 .defaults_yml_key_problems <- function(y, file = "spec/defaults.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  takes <- sprintf("%s takes %s.", .spec_keys_label("defaults"),
-                   paste0("`", .spec_keys_of("defaults"), "`", collapse = ", "))
-  old <- Filter(function(s) .defaults_old_step(y[[s]], s), intersect(.defaults_steps, names(y)))
-  p <- .spec_keys_find(y[setdiff(names(y), old)], "defaults", file)
-  for (s in old) {
-    form <- .defaults_old_step_form[[s]]
-    # (its line the old forms' table's, .old_form_text())
-    p <- rbind(p, .spec_keys_rows(file, s, "old_form", .old_form_text(form), form = form,
-                                  takes = takes))
-  }
-  for (s in setdiff(intersect(.defaults_steps, names(y)), old)) {
-    b <- y[[s]]
-    if (is.null(b) || !length(b)) next
-    if (!.is_map(b)) {
-      p <- rbind(p, .spec_keys_rows(file, s, "shape", paste0(
-        "is the step's block: a map of `defaults` (the study's default) and `styles` ",
-        "(the named sets, by name)."), takes = takes))
-      next
-    }
-    if (identical(s, "page")) {
-      p <- rbind(p, .spec_keys_find(b, "defaults_page", file, s,
-                                    label = "spec/defaults.yml `page:`"))
-      next
-    }
-    p <- rbind(p, .spec_keys_find(b, "defaults_step", file, s,
-                                  label = sprintf("spec/defaults.yml `%s:`", s)))
-    st <- b[["styles"]]
-    if (!is.null(st) && length(st) && !.is_map(st)) {
-      p <- rbind(p, .spec_keys_rows(file, paste0(s, ": styles"), "shape", sprintf(
-        "is the step's named sets, by name (`%s: styles: {<name>: ...}`).", s), takes = takes))
-    }
-  }
-  # the page sets: each `{page: ...}`, complete (a content or data part
-  # of a set is an old form: the step's own `styles:`)
-  st <- y[["styles"]]
-  if (!is.null(st) && length(st) && !.is_map(st)) {
-    p <- rbind(p, .spec_keys_rows(file, "styles", "shape", paste0(
-      "is the study's page sets, by name (`styles: {<name>: {page: ...}}`)."), takes = takes))
-  } else {
-    for (n in names(st)) {
-      if (!.is_map(st[[n]])) next
-      p <- rbind(p, .spec_keys_find(st[[n]], "defaults_set", file, paste0("styles: ", n),
-                                    label = sprintf("spec/defaults.yml `styles: %s:`", n)))
-    }
-  }
-  o <- y[["options"]]
-  if (.is_map(o)) {
-    opt_takes <- paste0("spec/defaults.yml `options:` takes rtfreporter's and tflspec's options ",
-                        "(`rtfreporter.*`, `tflspec.*`).")
-    for (k in names(o)) {
-      form <- if (k %in% .rounding_options) "options_rounding" else
-        if (!grepl(.defaults_options_ok, k)) "options_name"
-      if (is.null(form)) next
-      t <- .spec_keys_old_text(form, o[[k]])
-      p <- rbind(p, .spec_keys_rows(file, paste0("options: ", k), "old_form",
-                                    .old_form_text(form, t$instead), form = form, more = t$more,
-                                    takes = opt_takes))
-    }
-  }
-  p
+  .spec_keys_find(y, "defaults", file)
 }
 
 # `y` (spec/defaults.yml read as a list) without the keys of the problems
 # `p` (.defaults_yml_key_problems(): a top-level key, a step's whole
-# block, a key of a step's block or of a page set, an `options:` name),
-# its attributes kept
+# block, a key of a step's block or of a page set), its attributes kept
 .defaults_yml_clean <- function(y, p) {
   if (!is.list(y) || !NROW(p)) return(y)
   for (k in p$key) {
@@ -537,11 +467,10 @@
   kind <- as.character(y[["kind"]] %||% "")[1L]
   p <- .spec_keys_find(y, "report", file, kind = kind)
   row <- function(key, kind, text, ...) .spec_keys_rows(file, key, kind, text, ...)
-  ls <- y[["last_step"]]
-  if ("last_step" %in% names(y) && !identical(ls, "page")) {
-    p <- rbind(p, row("last_step", "later", paste0(
-      "not built yet: a report is made to its last step, `page`, the one value read; ",
-      "write `page` or remove the key.")))
+  # (a report's tokens are its top-level `tokens:`, not `page: tokens:`)
+  if (.is_map(y[["page"]]) && "tokens" %in% names(y[["page"]])) {
+    p <- rbind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
+                                  ok = .page_config_keys))
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
@@ -560,8 +489,22 @@
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
       if (!named(a)) next
+      # (a template report's row by `id:` with no `method:` is the template's row
+      # over: the fold merges it by id, .rows_over(), so the method -- and what
+      # it takes -- is the template's, not known here.  No later key check of the
+      # merged row exists: a key its method does not take reaches the method's
+      # own call)
       ak <- .analysis_item_keys(a[["method"]])
       path <- c("analysis", "analyses", a[["id"]] %||% "?")
+      if (is.null(a[["method"]]) && !is.null(a[["id"]]) && .is_tpl_spec(tpl)) {
+        # (only a key a typo away from one of the row's own keys stops here)
+        typo <- Filter(function(k) !is.na(.near_name(k, ak$keys)), setdiff(names(a), ak$keys))
+        if (length(typo)) {
+          p <- rbind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
+                                        ok = ak$keys, label = "an analysis"))
+        }
+        next
+      }
       if (ak$any) {
         .analysis_keys_near_warn(a, ak, file, path)
       } else {

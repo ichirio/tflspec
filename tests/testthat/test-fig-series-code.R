@@ -15,15 +15,15 @@ sfc_km <- function() {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
     "template:", "  name: tflspec_v1/km_simple",
-    "  analysis:", "    by: TRT01A", "  data:", "    time_unit: months"))
+    "  by: TRT01A", "  time_unit: months"))
 }
 
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-    "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-    "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "  by: TRT01A", "  comparison: Drug X",
+    "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 sfc_adtte <- function() {
@@ -45,7 +45,7 @@ test_that("every series figure template's figure: is in the content table, table
   figs <- character()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
-    if (!is.null(t$figure)) figs <- c(figs, t$figure)
+    if (!is.null(t[["figure"]])) figs <- c(figs, t[["figure"]])
   }
   expect_setequal(figs, names(tb))
   # the params a table lists are the function's own
@@ -63,7 +63,8 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_true(any(grepl("^# template tflspec_v1/km_simple", code)))
   expect_true(any(code == "km_fit <- ggsurvfit::survfit2("))
   expect_true(any(code == "  survival::Surv(AVAL, CNSR == 0) ~ TRT01A,"))
-  expect_true(any(code == "  data = adtte_sub"))
+  expect_true(any(code == "  data = adtte_sub,"))
+  expect_true(any(code == "  conf.type = \"log-log\""))
   expect_true(any(code == "content <- tflspec::km_curves("))
   expect_true(any(code == "  km_fit = km_fit,"))
   expect_true(any(code == "  ard = ard,"))

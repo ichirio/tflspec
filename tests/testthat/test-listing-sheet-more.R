@@ -7,8 +7,9 @@ lsm_study <- function(content, env = parent.frame()) {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADAE", "    path: data/adae.rds"),
              file.path(d, "spec", "data.yml"))
-  o <- tfl_output("L-1", "listing", label = "Adverse events", extends = "none",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content)
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-1", "listing", label = "Adverse events",
+                  data = list(source = "dataset", dataset = "ADAE"), content = content, template = list(name = "tflspec_v1/standard_listing"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   d
 }
@@ -38,6 +39,7 @@ test_that("the items the sheets cannot say: in content_more, and back", {
   # (said by the columns: the blank row, the type)
   expect_identical(ls$blank_row[ls$output_id %in% "L-1"], "TRUE")
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
@@ -54,6 +56,7 @@ test_that("a listing the columns say whole: no content_more, as before", {
   expect_true(is.null(ls$content_more) || all(is.na(ls$content_more)))
   expect_identical(ls$max_rows[ls$output_id %in% "L-1"], "20")
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
@@ -69,13 +72,15 @@ test_that("a listing's R data.steps: on the planner row, and back (#689)", {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADAE", "    path: data/adae.rds"),
              file.path(d, "spec", "data.yml"))
-  o <- tfl_output("L-1", "listing", label = "Adverse events", extends = "none",
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-1", "listing", label = "Adverse events",
                   data = list(source = "dataset", dataset = "ADAE", steps = list(step)),
-                  content = content)
+                  content = content, template = list(name = "tflspec_v1/standard_listing"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
   expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], as.character(step))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_length(back$data$steps, 1L)

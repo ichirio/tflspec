@@ -66,7 +66,7 @@ report's own code that leaves a named list, with a layout (see
 if (requireNamespace("cards", quietly = TRUE)) {
   ard <- cards::ard_stack(cards::ADSL, .by = ARM,
                           cards::ard_tabulate(variables = SEX))
-  out <- tfl_output("T-1", "table", content = list(
+  out <- tfl_output("T-1", "table", template = NULL, content = list(
     tfl_item("normalize_ard", list()),
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cells", list(categorical = "{n} ({p:.1f\%})"))))

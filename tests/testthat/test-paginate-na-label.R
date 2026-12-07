@@ -5,7 +5,7 @@ test_that("plan_paginate_rows na_label: the schema accepts it, the code writes i
   it <- tfl_item("plan_paginate_rows",
                  list(page_by = "AESEV", heading = "Severity: {value}", na_label = "(Missing)"))
   expect_identical(nrow(tfl_schema_check(it)), 0L)
-  o <- tfl_output("L-1", "listing", extends = "none",
+  o <- spec_output("listing", "L-1",
                   content = list(tfl_item("plan_listing",
                                           list(cols = list(tfl_call("listing_col", list(vars = "USUBJID"))))),
                                  it))
@@ -22,6 +22,7 @@ test_that("plan_paginate_rows na_label: YAML to sheets to YAML keeps it", {
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   outs <- tfl_read_outputs(d)
   o <- outs[["T-14-1-1"]]
@@ -32,6 +33,7 @@ test_that("plan_paginate_rows na_label: YAML to sheets to YAML keeps it", {
   sh <- tfl_sheets_from_spec(s, outs)
   expect_identical(sh$table$layout$pages_na_label[sh$table$layout$output_id %in% "T-14-1-1"], "(Missing)")
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["T-14-1-1"]]
   j <- which(vapply(back$content, function(it) identical(it$fn, "plan_paginate_rows"), NA))

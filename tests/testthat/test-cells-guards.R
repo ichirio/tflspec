@@ -6,7 +6,7 @@ test_that("guards under a row's label are written and run as formulas", {
     n = "{N:.0f}",
     `Mean (SD)` = list(tfl_r("PARAMCD == \"BILI\" ~ \"{mean:.2f} ({sd:.3f})\""), "{mean:.1f} ({sd:.2f})"))))
   expect_identical(nrow(tfl_schema_check(it)), 0L)
-  o <- tfl_output("T", "table", data = list(source = "ard"),
+  o <- spec_output("table", "T", data = list(source = "ard"),
                   content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))), it))
   code <- paste(tfl_content_code(o), collapse = "\n")
   expect_match(code, "PARAMCD == \"BILI\" ~ \"{mean:.2f} ({sd:.3f})\"", fixed = TRUE)
