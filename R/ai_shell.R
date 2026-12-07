@@ -979,6 +979,26 @@ print.tfl_ai_shell <- function(x, ...) {
 
 # ---- what is kept ------------------------------------------------------------
 
+# The TOC rows of report numbers, as the workbook or a TOC writes them
+# (T-14-1-1, Table 14.1.1, 14.1.1): a number that is none, or that the TOC
+# does not have, stops
+.ai_toc_rows <- function(toc, outputs, fn) {
+  keys <- .ai_id_key(outputs)
+  if (anyNA(keys)) {
+    .ard_stop(sprintf("%s: %s is not a report number (T-14-1-1, Table 14.1.1, 14.1.1).",
+                      fn, paste(sQuote(outputs[is.na(keys)], FALSE), collapse = ", ")))
+  }
+  at <- lapply(keys, function(k) .ai_id_match(k, toc$key))
+  miss <- outputs[!lengths(at)]
+  if (length(miss)) {
+    .ard_stop(sprintf("%s: the TOC has no report %s; it has %s.", fn,
+                      paste(sQuote(miss, FALSE), collapse = ", "),
+                      if (nrow(toc)) paste(utils::head(toc$output_id, 30L), collapse = ", ")
+                      else "none (give `toc_sheet`)"))
+  }
+  unique(unlist(lapply(at, `[`, 1L)))
+}
+
 .ai_shell_keep <- function(cells, info, toc, toc_name, outputs, sheets, fn) {
   if (!is.null(sheets)) {
     if (is.numeric(sheets)) sheets <- info$sheet[sheets[sheets <= nrow(info)]]
@@ -993,20 +1013,7 @@ print.tfl_ai_shell <- function(x, ...) {
     keep <- if (is.null(sheets)) cells else cells[cells$sheet %in% sheets, , drop = FALSE]
     return(list(cells = keep, outputs = character()))
   }
-  keys <- .ai_id_key(outputs)
-  if (anyNA(keys)) {
-    .ard_stop(sprintf("%s: %s is not a report number (T-14-1-1, Table 14.1.1, 14.1.1).",
-                      fn, paste(sQuote(outputs[is.na(keys)], FALSE), collapse = ", ")))
-  }
-  at <- lapply(keys, function(k) .ai_id_match(k, toc$key))
-  miss <- outputs[!lengths(at)]
-  if (length(miss)) {
-    .ard_stop(sprintf("%s: the TOC has no report %s; it has %s.", fn,
-                      paste(sQuote(miss, FALSE), collapse = ", "),
-                      if (nrow(toc)) paste(utils::head(toc$output_id, 30L), collapse = ", ")
-                      else "none (give `toc_sheet`)"))
-  }
-  rows <- toc[unique(unlist(lapply(at, `[`, 1L))), , drop = FALSE]
+  rows <- toc[.ai_toc_rows(toc, outputs, fn), , drop = FALSE]
   parts <- list()
   if (length(toc_name)) {
     d <- cells[cells$sheet %in% toc_name, , drop = FALSE]
