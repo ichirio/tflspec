@@ -25,25 +25,23 @@ lsb_adpp <- function() {
   pp
 }
 
-# A study of the sample ADSL and the ADPP, the sample-01 defaults
+# A study of the sample ADSL and the ADPP, the sample-01 copy of the series
+# (its page and cards, fixtures/twin/series/)
 lsb_study <- function(d) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in list(list("adsl", tflspec::adsl), list("adpp", lsb_adpp()))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "LSB-1")
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
   # (a report reads the study's copy of its template: helper-series-copy.R)
-  invisible(copy_series_templates(d, "tflspec_v1/tflspec_listing_summary"))
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
 
 # A report of the template: `tpl` the lines under `template:` (after its name)
 lsb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK parameters by subject",
-    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more,
-    "style: compact")
+    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more)
 }
 
 lsb_tpl <- c("  from: ADPP", "  by: [TRT01A]", "  param_var: PARCAT1", "  across: PARAMCD")

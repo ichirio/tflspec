@@ -31,11 +31,16 @@
 # Its content, in order: rework (the listing reads rec_sub's records),
 # table_plan, plan_cells, plan_append, plan_stub, plan_blanks,
 # plan_col_header, plan_paginate_rows, plan_columns, plan_paginate_cols.
+# The page is small_listing's (the listing's smaller page: the many value
+# columns need the width), the cards below are its own; each card after the
+# first, table_plan (a creator takes none) aside, has an `id:` (cells, summary, stub, blanks, header, paginate, columns,
+# paginate_cols), which a template that extends this replaces one by.
 # Its derive: names (not arguments) are worked out from the arguments when
 # the template is resolved; a step whose derived value is nothing is left
 # out.
-template: tflspec_listing_summary
+name: tflspec_listing_summary
 label: Listing of values by subject with their summary
+extends: small_listing
 params:
   population:
     type: string
@@ -231,8 +236,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
-style: !study {key: settings.style, fallback: !series style_listing}
 derive:
   # the statistics: those the cells name, then the report's more
   # (statistics), once each (canon 2026-11-28)
@@ -298,6 +301,7 @@ content:
   - rework: {source: dataset, data: rec_sub}
   - table_plan: {cols: "{across}", rows: {subject: !r '~ "{subject}"'}, value: "{value}"}
   - plan_cells: {default: "{cell}", na: "{na_text}"}
+    id: cells
   - plan_append:
       name: summary
       data: {source: ard}
@@ -305,13 +309,20 @@ content:
         - normalize_ard: {}
         - table_plan: {cols: "{across}", rows: {block: !r '~ "{summary_label}"'}}
         - plan_cells: {continuous: "{ls_cells}"}
+    id: summary
   - plan_stub: {name: row_label, before: true}
+    id: stub
   - plan_blanks: {first: true, last: true, where: between_parts}
+    id: blanks
   - plan_col_header: "{ls_header}"
+    id: header
   - plan_paginate_rows: {page_by: "{ls_pages}", max_rows: "{max_rows}", heading: "{ls_title}",
                          heading_at: title}
+    id: paginate
   - plan_columns: "{ls_columns}"
+    id: columns
   - plan_paginate_cols: "{ls_split}"
+    id: paginate_cols
 page:
   titles: ~
   footnotes: ~
