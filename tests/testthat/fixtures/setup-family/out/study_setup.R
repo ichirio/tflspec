@@ -183,6 +183,18 @@ header_standard <- rtf_header(
   drop_empty_rows = TRUE
 )
 footer_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+header_standard_letter <- rtf_header(
+  list(
+    c(l = "{COMPANY}", r = "{STATUS}"),
+    c(l = "PROTOCOL: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_letter <- rtf_footer(list(c(l = "{PROGRAM}       Generated on: {DATETIME}")))
 header_wide <- rtf_header(
   list(
     c(l = "{COMPANY} -- {ANALYSIS_TYPE}", r = "Page {PAGE} of {TOTAL_PAGES}")

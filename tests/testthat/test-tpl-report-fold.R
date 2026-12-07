@@ -118,7 +118,8 @@ test_that("a report on a small style names the definition that last sets each ba
   expect_identical(st$bands, c(header = "standard", footer = "standard"))
   expect_identical(st$set$page$rtf_page$margin_left_in, 0.5)
   expect_null(st$set$page$titles)
-  expect_identical(tflspec:::.setup_style_names(s), "standard")
+  # (and the series' standard_letter, a page style that writes its own bands)
+  expect_identical(tflspec:::.setup_style_names(s), c("standard", "standard_letter"))
   sp <- tflspec:::.page_split(o, s)
   expect_identical(sp$band_obj, list(header = "header_standard", footer = "footer_standard"))
 })
@@ -260,9 +261,11 @@ test_that("the setup's band objects are the ones a report's program names: a sty
   # the header's look last changes in big_header: its object, built from its
   # chain (standard's lines, its own look); the footer stays standard's
   expect_identical(tflspec:::.report_fold_style(o, s)$bands, c(header = "big_header", footer = "standard"))
-  expect_identical(tflspec:::.setup_style_names(s), c("big_header", "standard"))
+  # (and the series' standard_letter, a page style that writes its own bands)
+  expect_identical(tflspec:::.setup_style_names(s), c("big_header", "standard", "standard_letter"))
   expect_identical(tflspec:::.setup_band_styles(s),
-                   list(header = c("big_header", "standard"), footer = "standard"))
+                   list(header = c("big_header", "standard", "standard_letter"),
+                        footer = c("standard", "standard_letter")))
   sp <- tflspec:::.page_split(o, s)
   expect_identical(sp$band_obj, list(header = "header_big_header", footer = "footer_standard"))
   set <- paste(tfl_report_setup_code(s), collapse = "\n")
