@@ -108,7 +108,8 @@ sample_shift_ard <- function(data, by, defs, param_var = "PARAMCD",
       a <- cards::ard_tabulate(d, by = dplyr::all_of(cl$by), variables = dplyr::all_of(cl$variables),
                                denominator = denominator, statistic = ~ statistics)
       # each condition's ARD tagged with its analysis_id (tag_ard() keeps it)
-      a$analysis_id <- given(defs$analysis_id[i]) %||% defs$param[i]
+      id <- given(defs$analysis_id[i])
+      a$analysis_id <- if (is.null(id)) defs$param[i] else id
       out[[length(out) + 1L]] <- a
     }
   }
