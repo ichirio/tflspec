@@ -283,10 +283,12 @@ without `unset: stop` the layout's stop on a blank value is lost.
 This table counts the related treatment-emergent events (`TRTEMFL == "Y"`
 and `AEREL == "RELATED"`) by SOC and PT. It is `tflspec_hierarchy` with
 other defaults (read its header and its `rec_sub` row). The layout takes
-the dataset (`from`), the levels (`hierarchy`) and the label of the first
-row (`any_row_label`) as params. The records that are kept are never a
-param: they are the data row `rec_sub`, its `where:`. So the report template
-sets three defaults and one data row.
+the dataset (`from`, default `ADAE`), the levels (`hierarchy`, default
+`[AEBODSYS, AEDECOD]`), the label of the first row (`any_row_label`) and
+the records that are kept (`where`, the data row `rec_sub`'s `where:`;
+none by default, canon 12-07) as params. The dataset and the levels are
+already the ones this table needs, so the report template sets two
+defaults.
 
 `inst/series/tflspec_v1/templates/ae_rel_soc_pt.yml`:
 
@@ -295,12 +297,8 @@ name: ae_rel_soc_pt
 label: Related TEAEs by SOC and PT
 extends: tflspec_hierarchy
 params:
-  from: {default: ADAE, required: false, tier: usual, unset: stop}
-  hierarchy: {default: [AEBODSYS, AEDECOD], required: false, tier: usual, unset: stop}
+  where: {default: !r TRTEMFL == "Y" & AEREL == "RELATED"}
   any_row_label: {default: "Any related TEAE"}
-data:
-  - id: rec_sub
-    where: !r TRTEMFL == "Y" & AEREL == "RELATED"
 ```
 
 `by` has no default, so a report gives it. A report that uses the template:
@@ -309,14 +307,13 @@ data:
 id: T-14-3-2
 kind: table
 label: Related TEAEs by SOC and PT
-common:
-  population: SAF
 codelists:
   TRT01A:
     - value: Drug X
     - value: Control
 template:
   name: tflspec_v1/ae_rel_soc_pt
+  population: SAF
   by: [TRT01A]
 ```
 
