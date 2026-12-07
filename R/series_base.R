@@ -43,8 +43,10 @@
 tfl_series_base <- function(path, name, package = .series_base_package(name), label = NULL) {
   fn <- "tfl_series_base()"
   .series_check_name(name, fn)
-  if (identical(name, "tflspec_v1")) {
-    stop(fn, ": the new series needs a name of its own, not tflspec_v1.", call. = FALSE)
+  # (a series the package ships, inst/series/<name>: the new one needs its own)
+  if (name %in% basename(list.dirs(system.file("series", package = "tflspec"), recursive = FALSE))) {
+    stop(fn, ": the new series needs a name of its own, not ", name, " (a series tflspec ships).",
+         call. = FALSE)
   }
   if (!is.character(package) || length(package) != 1L || is.na(package) ||
       !grepl("^[A-Za-z][A-Za-z0-9.]*[A-Za-z0-9]$", package)) {
