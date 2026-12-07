@@ -105,9 +105,13 @@ methods:
     label: Kaplan-Meier estimates
     call: cardx::ard_survival_survfit
     kind: none
+    defaults: method.args = list(conf.type = "log-log")
     note: 'Kaplan-Meier survival at times, or quantiles of the time to event (args:
       y = "survival::Surv(AVAL, CNSR == 0)", times = c(6, 12) or probs = 0.5); variables
-      = the arm'
+      = the arm; the interval''s transformation is method.args = list(conf.type =
+      ) of the defaults column: log-log (SAS PROC LIFETEST''s default, which differs
+      from survfit''s own default, log) unless args gives method.args; a company''s
+      ARD methods may say another'
   - method: logrank
     label: Log-rank test
     call: cardx::ard_survival_survdiff
@@ -167,9 +171,13 @@ methods:
     label: Difference in Kaplan-Meier estimates
     call: cardx::ard_survival_survfit_diff
     kind: none
+    defaults: method.args = list(conf.type = "log-log")
     note: 'differences in Kaplan-Meier survival between the arms at times, with CI
       (args: x = survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRTA, data =
-      data), times = c(6, 12)); by and variables blank'
+      data), times = c(6, 12)); by and variables blank; x is your own survfit() call
+      and gets nothing added: write conf.type = in it (the sample standard''s default
+      for the interval is log-log, SAS PROC LIFETEST''s default, while survfit''s
+      own is log; a company''s ARD methods may say another)'
   - method: hierarchical_count
     label: Nested event counts
     call: cards::ard_stack_hierarchical_count
