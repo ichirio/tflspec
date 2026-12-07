@@ -66,6 +66,17 @@ tn_resolve <- function(o, s) {
 
 tn_drop <- function(args, maps) args[setdiff(names(args), maps)]
 
+# The workbook's template sheets read back as the reports' template SPECs
+# (as tfl_yaml_from_sheets() reads them: text cells)
+tn_read_tpl <- function(f) {
+  sh <- readxl::excel_sheets(f)
+  rd <- function(s) {
+    if (!s %in% sh) return(NULL)
+    as.data.frame(readxl::read_excel(f, sheet = s, col_types = "text"), stringsAsFactors = FALSE)
+  }
+  tflspec:::.tpl_sheets_decode(rd("templates"), rd("template_rows"), rd("conditions"))
+}
+
 test_that("a template's conditions are rows of the conditions sheet, analysis_id blank", {
   s <- tn_study()
   expect_no_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-14` = tn_lab(), `T-13` = tn_orr()))))
@@ -130,7 +141,7 @@ test_that("the workbook of the three sheets is read back with the template's con
   on.exit(unlink(f), add = TRUE)
   openxlsx::write.xlsx(list(templates = sh$templates, template_rows = sh$template_rows,
                             conditions = sh$ard$conditions), f)
-  back <- tfl_read_template_sheets(f)
+  back <- tn_read_tpl(f)
   expect_identical(back[["T-13"]]$template$args$conditions, o$template$args$conditions)
   expect_identical(back[["T-14"]]$template$args$conditions, tn_lab()$template$args$conditions)
 })

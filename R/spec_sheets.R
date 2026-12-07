@@ -32,7 +32,7 @@
 #'   `"sheet"` (the default): one row of the `templates` sheet (and its
 #'   `template_rows`, and its `conditions` as rows of the ARD's
 #'   `conditions` sheet with `analysis_id` blank), by the template's name
-#'   and arguments, as [tfl_read_template_sheets()] reads them; an argument
+#'   and arguments, as [tfl_yaml_from_sheets()] reads them back; an argument
 #'   that is a map (`formats`) is not on the sheets and stays in the
 #'   report's YAML file; the report's page parts,
 #'   codelists and report row are the other sheets' as for any report. Nothing is expanded; a
