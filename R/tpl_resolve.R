@@ -184,6 +184,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a report as tfl_read_output() reads it: in its file's form, its template
   # arguments beside `name:`, as the report fold gives it)
   if (inherits(report, "tfl_output")) report <- .output_to_list(report)
+  if (!is.null(report$analysis)) report$analysis <- .analysis_list_in(report$analysis, who)
   study <- .tr_study(study, who)
   # (a report's template: as a file writes it; its old forms stop)
   if (is.character(report$template) && length(report$template) == 1L) {

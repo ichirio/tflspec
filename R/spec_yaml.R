@@ -498,8 +498,27 @@ tfl_read_output <- function(path) {
   x
 }
 
+# A report's `analysis:` in the model's form, `{analyses: [...]}`.  The
+# file writes it as a template does, the list of the report's analyses
+# (spec 2-8, 3-1); the map `{analyses: [...]}` (and its other parts) is read
+# until the old forms stop it (tflspec#1156).  Any other value stops: a list
+# that is not of maps was dropped before, with no word
+.analysis_list_in <- function(an, who) {
+  if (is.null(an) || .is_map(an) || (is.list(an) && !length(an))) return(an)
+  if (is.list(an) && is.null(names(an)) && all(vapply(an, .is_map, NA))) {
+    return(list(analyses = an))
+  }
+  stop(who, ": `analysis:` is the list of the report's analyses, each a map ",
+       "(`analysis: [{id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}]`).",
+       call. = FALSE)
+}
+
 # the plain list of a report file as a tfl_output
 .output_from_list <- function(y, path = "", template = TRUE, study_dir = .study_dir_of_file(path)) {
+  if (!is.null(y[["analysis"]])) {
+    y[["analysis"]] <- .analysis_list_in(y[["analysis"]], paste0(
+      "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
+  }
   # (the keys a report takes: R/spec_keys.R; every one it does not take, an
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
