@@ -63,7 +63,7 @@ sample_dm_ard_rows <- function(data, by, defs, denominator = data, overall = FAL
     if (identical(defs$type[i], "continuous")) {
       return(cards::ard_summary(data, by = dplyr::all_of(g), variables = dplyr::all_of(v),
                                 statistic = ~ cards::continuous_summary_fns(
-                                  stats %||% c("N", "mean", "sd", "median", "min", "max"))))
+                                  if (is.null(stats)) c("N", "mean", "sd", "median", "min", "max") else stats)))
     }
     # (as the cards' program: the missing level first, then blanks as NA
     # and the variable's unused levels dropped)
@@ -78,7 +78,7 @@ sample_dm_ard_rows <- function(data, by, defs, denominator = data, overall = FAL
     d <- blank(d)
     if (is.factor(d[[v]])) d[[v]] <- droplevels(d[[v]])
     cards::ard_tabulate(d, by = dplyr::all_of(g), variables = dplyr::all_of(v),
-                        denominator = denominator, statistic = ~ stats %||% c("n", "N", "p"))
+                        denominator = denominator, statistic = ~ if (is.null(stats)) c("n", "N", "p") else stats)
   }
   # the groups across, and with `overall` the whole (a Total column)
   groups <- c(list(by), if (isTRUE(overall)) list(character()))
@@ -87,7 +87,8 @@ sample_dm_ard_rows <- function(data, by, defs, denominator = data, overall = FAL
     for (i in seq_len(nrow(defs))) {
       a <- one(i, g)
       # each row's ARD tagged with its analysis_id (tag_ard() keeps it)
-      a$analysis_id <- given(defs$analysis_id[i]) %||% defs$variable[i]
+      id <- given(defs$analysis_id[i])
+      a$analysis_id <- if (is.null(id)) defs$variable[i] else id
       out[[length(out) + 1L]] <- a
     }
   }

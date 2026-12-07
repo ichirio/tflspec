@@ -20,7 +20,8 @@ tfl_ai_write_requests(
   add = FALSE,
   templates = TRUE,
   progress = NULL,
-  unit = c("sheet", "toc")
+  unit = c("sheet", "toc"),
+  outputs = NULL
 )
 }
 \arguments{
@@ -86,6 +87,11 @@ items no sheet chose; \code{"toc"} the TOC's reports in batches
 its reports: their ids are not held to a list (one that is no TOC
 item's is a warning), and a sheet that is no shell is answered with no
 report (a warning).}
+
+\item{outputs}{\code{NULL} (default): every report of the TOC; else the
+reports to ask for, by their numbers (\code{c("14.1.1", "T-14-3-1")}, as
+the TOC writes them or not): a shell sheet that makes one of them is
+asked for whole.  A number the TOC does not have stops.}
 }
 \value{
 A data frame, one row a request: \code{request} (the file's name,

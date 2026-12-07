@@ -55,15 +55,10 @@ report's skeleton and nothing of its look:
   default offered; do not apply one rule to all.  Write the answers and
   the define's digits by parameter (*Digits that differ by parameter*,
   below);
-- `page: titles`: the title lines of the shell for this report; the TOC's
-  only when no title for this report can be read from the shell.  (A TOC
-  row for one shell that covers several reports often has only the common
-  part of the title, without Part 1 or Part 2.)  `label` stays the TOC's
-  title.  When the two differ, say so in an assumption; it is not a
-  question.  A line the study's general conventions ask of every output
-  (a third line with the analysis set) is written when this shell leaves
-  it out, as the other shells write it: an assumption, `item: titles`,
-  `from:` the conventions' section.  And the shell's footnotes:
+- the titles: {{titles_rule}}  (A TOC row for one shell that covers
+  several reports often has only the common part of the title, without
+  Part 1 or Part 2.)  `label` stays the TOC's title.  When the two differ,
+  say so in an assumption; it is not a question.  And the shell's footnotes:
   {{shell_footnotes}}
   A footnote is the shell's text as it is: never reworded, none added.  A
   footnote of a statistic the table does not show (`SD = Standard
