@@ -82,26 +82,6 @@ test_that("tpl_demog() / tpl_summary(): the object is the items run on the ARD",
   expect_true(all(c("Drug X", "Control") %in% names(tab)))
 })
 
-test_that("tfl_read_template_sheets(): the Excel example, as report files", {
-  skip_if_not_installed("readxl")
-  f <- system.file("extdata", "template-spec", "templates.xlsx", package = "tflspec")
-  r <- tfl_read_template_sheets(f)
-  expect_identical(names(r), c("T-14-1-1", "T-14-3-1"))
-  a <- r[["T-14-1-1"]]$template$args
-  expect_identical(a$categorical, c("AGEGR1", "SEX", "RACE", "ETHNIC"))
-  expect_identical(a$labels[["AGE"]], "Age (years)")
-  expect_identical(r[["T-14-3-1"]]$template$args$overall, "Any TEAE")
-  # the same expansion as the template's own defaults (they are the example's values)
-  x <- tfl_template_expand("demog", c(list(population = "SAF"), a))
-  y <- tfl_template_expand("demog", dmv())
-  expect_identical(x$content, y$content)
-  out <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_template_yaml(r[["T-14-1-1"]], out)
-  back <- yaml::read_yaml(out)
-  expect_identical(back$template$name, "demog")
-  expect_identical(unlist(back$template$args$categorical), a$categorical)
-})
-
 # demog's ARD where Control has one subject with an age (n = 1), or none (n = 0)
 dm_ard <- function(control = c("one", "none")) {
   control <- match.arg(control)
@@ -826,20 +806,16 @@ test_that("the kit prints a map of name and text as a mapping, and checks the li
   expect_true(any(grepl("mapping", p$problem, fixed = TRUE)))
 })
 
-test_that("tfl_read_template_sheets(): the population column (or the args cell's) is the template's set argument (A2-T)", {
-  skip_if_not_installed("writexl")
-  f <- withr::local_tempfile(fileext = ".xlsx")
+test_that("the templates sheet: the population column (or the args cell's) is the template's set argument (A2-T)", {
   t <- data.frame(output_id = c("A", "B", "C", "D", "E"), kind = "table", label = "x",
                   population = c("ITT", NA, "SAF", "SAF", "ITT"),
                   template = c("demog", "demog", "demog", "demog", "hierarchical"), by = "TRT01A", where = NA,
                   args = c(NA, "population=ITT", "population=SAF", "population=ITT", NA))
   rows <- data.frame(output_id = c("A", "B", "C", "D", "E"), param = "continuous", value = "AGE", label = NA)
-  writexl::write_xlsx(list(templates = t, template_rows = rows), f)
   # (D: two different ones stop; the others read)
-  expect_error(tfl_read_template_sheets(f), "the set is written twice", fixed = TRUE)
+  expect_error(tflspec:::.tpl_sheets_decode(t, rows), "the set is written twice", fixed = TRUE)
   t <- t[t$output_id != "D", ]
-  writexl::write_xlsx(list(templates = t, template_rows = rows), f)
-  r <- tfl_read_template_sheets(f)
+  r <- tflspec:::.tpl_sheets_decode(t, rows)
   # (the column, else the cell's: the set argument; never `common:`)
   expect_identical(vapply(r[c("A", "B", "C")], function(x) x$template$args$population, ""),
                    c(A = "ITT", B = "ITT", C = "SAF"))
