@@ -15,7 +15,7 @@ series (a study with none, or several, stops).}
 }
 \value{
 A data frame, one row a style: \code{name}; \code{series}; \code{extends} (the
-definition it extends, \code{NA} for none); \code{page_keys} (the keys of its
+definition it extends, several comma joined, \code{NA} for none); \code{page_keys} (the keys of its
 folded page, comma joined, empty for none).
 }
 \description{

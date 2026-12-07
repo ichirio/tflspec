@@ -192,7 +192,7 @@ test_that("a definition's old keys stop with the new form; its name is its file'
   expect_match(conditionMessage(e), "write `name: <its file's name>`", fixed = TRUE)
   expect_error(tflspec:::.tpl_def("tflspec_chain/wrong"), "write `name: wrong` \\(its file's name\\), not `name: other`")
   expect_error(tflspec:::.tpl_def("tflspec_chain/noname"), "write `name: noname`")
-  expect_error(tflspec:::.tpl_def("tflspec_chain/badext"), "`extends:` names the one definition it extends")
+  expect_error(tflspec:::.tpl_def("tflspec_chain/badext"), "`extends:` names the definition it extends")
   e <- expect_error(tflspec:::.tpl_def("tflspec_chain/typo"), class = "tflspec_spec_keys")
   expect_match(conditionMessage(e), "did you mean `params:`?", fixed = TRUE)
   # the old forms' table has both rows
@@ -364,4 +364,50 @@ test_that("`extends:` names its file by its exact letter case: a file that diffe
   # (the exact name reads)
   local_chain_copy(list(kid = c("name: kid", "extends: base")))
   expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/kid"), "chain"), c("base", "kid"))
+})
+
+test_that("several parents (canon 12-07): each parent's chain in the written order, then the definition", {
+  local_chain_copy(list(
+    pg = c("name: pg", "page:", "  rtf_style: {font_size_half_points: 16}"),
+    look = c("name: look", "content:", "  - id: st", "    plan_style: {align_count_pct: true}"),
+    look2 = c("name: look2", "extends: look"),
+    two = c("name: two", "label: Two", "extends: [pg, look2]")))
+  d <- tflspec:::.tpl_def("tflspec_chain/two")
+  expect_identical(attr(d, "chain"), c("pg", "look", "look2", "two"))
+  expect_identical(basename(attr(d, "files")), c("pg.yml", "look.yml", "look2.yml", "two.yml"))
+  expect_null(d$extends)
+  expect_identical(d$page$rtf_style$font_size_half_points, 16L)
+  expect_identical(attr(d, "from")$content, "look")
+  # (both parents are styles, and so is `two`: a style's keys only)
+  expect_identical(attr(d, "style"), "two")
+  # one name as before
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/child"), "chain"), c("base", "child"))
+})
+
+test_that("several parents whose steps overlap stop, naming the step and the two parents", {
+  local_chain_copy(list(
+    pg = c("name: pg", "page:", "  rtf_style: {font_size_half_points: 16}"),
+    pg2 = c("name: pg2", "page:", "  rtf_page: {margin_left_in: 0.5}"),
+    pg_kid = c("name: pg_kid", "label: Kid", "extends: pg"),
+    cards = c("name: cards", "content:", "  - plan_style: {align_count_pct: true}"),
+    cparam = c("name: cparam", "params:", "  heading: {type: string, step: content, description: A heading.}"),
+    both = c("name: both", "extends: [pg, pg2]"),
+    deep = c("name: deep", "extends: [cards, pg_kid, pg2]"),
+    by_param = c("name: by_param", "extends: [cards, cparam]"),
+    fine = c("name: fine", "extends: [pg, cparam]"),
+    twice = c("name: twice", "extends: [pg, pg]"),
+    round = c("name: round", "extends: [pg, round]"),
+    gone = c("name: gone", "extends: [pg, nothere]")))
+  expect_error(tflspec:::.tpl_def("tflspec_chain/both"),
+               "both extends pg and pg2, and both set the page step", fixed = TRUE)
+  # (a parent's own parents count)
+  expect_error(tflspec:::.tpl_def("tflspec_chain/deep"),
+               "deep extends pg_kid and pg2, and both set the page step", fixed = TRUE)
+  # (a param counts in its own step)
+  expect_error(tflspec:::.tpl_def("tflspec_chain/by_param"),
+               "by_param extends cards and cparam, and both set the content step", fixed = TRUE)
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/fine"), "chain"), c("pg", "cparam", "fine"))
+  expect_error(tflspec:::.tpl_def("tflspec_chain/twice"), "or a list of them")
+  expect_error(tflspec:::.tpl_def("tflspec_chain/round"), "goes round: round -> round", fixed = TRUE)
+  expect_error(tflspec:::.tpl_def("tflspec_chain/gone"), "gone extends nothere, and there is no .*nothere[.]yml")
 })
