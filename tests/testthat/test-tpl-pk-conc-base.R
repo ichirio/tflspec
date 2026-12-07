@@ -98,7 +98,8 @@ test_that("tflspec_pk_conc: a report's summary card replaces the template's summ
   part <- c("content:", "  - plan_append:", "      name: summary", "      data: {source: ard}",
             "      content:", "        - normalize_ard: {}",
             "        - table_plan: {cols: ATPT, rows: {block: !r '~ \"Statistics\"'}}",
-            "        - plan_cells: {continuous: {n: \"{N}\"}}")
+            "        - plan_cells: {continuous: {n: \"{N}\"}}",
+            "    id: summary")
   r <- suppressMessages(pkb_run(d, "PK-2", pkb_report("PK-2", character(), part)))
   expect_true(grepl("Statistics", r$txt, fixed = TRUE))
   expect_false(grepl("Summary Statistics", r$txt, fixed = TRUE))

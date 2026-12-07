@@ -29,8 +29,8 @@
 # digits (cell, {value:.3s}).
 # No BIGN: the column headings are the time points, not the groups' N.
 # Fixed by its purpose: the listing above and its summary below (the part
-# "summary" of plan_append: a summary card appended by a report replaces
-# the part whole), the blank line between them, the row-label column
+# "summary" of plan_append, its card id: summary: a report's card with
+# id: summary replaces the part whole), the blank line between them, the row-label column
 # (row_label, before the time points), a page an analyte and group
 # (param_var, by; a page's name the last title line), method continuous.
 # Its content, in order: rework (the listing reads pc_sub's records),
