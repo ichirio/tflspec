@@ -60,7 +60,7 @@ dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
 o <- tfl_output("T-1", "table", common = list(population = "SAF"),
-                template = list(name = "tflspec_v1/standard_table"))
+                template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),
                                    variables = list("AGE"))))

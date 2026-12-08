@@ -58,7 +58,7 @@
 # `series`, `template`, `label` (`NA` when none), `kind` (the one kind its
 # blocks and cards apply to, inst/spec/kinds.yml, else a "table") and `file`
 # (the study's copy); no rows when the study has copied none.  A style
-# definition (standard, small_listing ...: R/tpl_chain.R
+# definition (standard_letter, small_letter ...: R/tpl_chain.R
 # .tpl_style_flags()) is the look a template extends, no template: left out.
 .series_templates <- function(study_dir) {
   fn <- ".series_templates()"

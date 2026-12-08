@@ -19,10 +19,11 @@ series_names <- function() {
 # are not names
 names_written <- function(txt, series) {
   out <- character()
-  re <- sprintf("(?:name:\\s*|`)(%s)/([A-Za-z0-9_]++)(?![/A-Za-z0-9_])", paste(series, collapse = "|"))
+  # (several names: `name: [<series>/<a>, <series>/<b>]`)
+  re <- sprintf("(?:name:\\s*\\[?|`|\\[|,\\s*)(%s)/([A-Za-z0-9_]++)(?![/A-Za-z0-9_])", paste(series, collapse = "|"))
   for (f in names(txt)) {
     m <- regmatches(txt[[f]], gregexpr(re, txt[[f]], perl = TRUE))
-    for (x in unlist(m)) out <- c(out, paste0(f, ": ", sub("^(?:name:\\s*|`)", "", x, perl = TRUE)))
+    for (x in unlist(m)) out <- c(out, paste0(f, ": ", sub("^(?:name:\\s*\\[?|`|\\[|,\\s*)", "", x, perl = TRUE)))
   }
   unique(out)
 }

@@ -1858,7 +1858,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows are its own cell styles (the series'' `standard_table` holds the study''s).'
+      own rows are its own cell styles (the series'' `standard_table_style` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1939,8 +1939,8 @@ rtf_footer:
           may be its own code instead (data_code, content_code).'
         example: listing
       - column: template
-        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's style, for example tflspec_v1/standard_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
-        example: tflspec_v1/standard_table
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's page and look styles, separated by ' | ', for example tflspec_v1/standard_letter | tflspec_v1/standard_table_style. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_letter | tflspec_v1/standard_table_style
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'

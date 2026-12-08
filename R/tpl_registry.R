@@ -37,7 +37,7 @@
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
 #'     the cards of the report's style chain in the study's copy of the
 #'     series (`"plan_cells.continuous"`; a named-dots argument's own name
-#'     as the last part); with no report, the series' `standard_table.yml`
+#'     as the last part); with no report, the series' `standard_table_style.yml`
 #'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in

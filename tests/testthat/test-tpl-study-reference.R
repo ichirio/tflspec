@@ -3,7 +3,7 @@
 # style helper, the figure style part, the set's extends, no study templates
 # (migration batch 0b)
 
-# (`cards`: the content lines of the study's copy of standard_table, the
+# (`cards`: the content lines of the study's copy of standard_table_style, the
 # study standard's cards, in place of the fixture's)
 sr_study <- function(settings = list(), cards = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
@@ -12,8 +12,8 @@ sr_study <- function(settings = list(), cards = NULL, env = parent.frame()) {
   write_study_yml(d, list(study_id = "SR-1", settings = c(list(treatment = "TRT01P"), settings)))
   copy_series_templates(d, series = "tflspec_v1")
   if (!is.null(cards)) {
-    writeLines(c("name: standard_table", "label: Standard table", "extends: standard", "content:", cards),
-               file.path(d, "series", "tflspec_v1", "templates", "standard_table.yml"))
+    writeLines(c("name: standard_table_style", "label: Standard table look", "content:", cards),
+               file.path(d, "series", "tflspec_v1", "templates", "standard_table_style.yml"))
   }
   tfl_read_study_spec(d)
 }
@@ -91,7 +91,7 @@ test_that("a reference to a verb's argument reads the study's copy of standard_t
   expect_identical(.tpl_study_read("plan_cells.continuous.n", NULL, s2), "{N:.0f}")
   expect_null(.tpl_study_read("plan_cells.continuous.x", NULL, s2))
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s2))
-  # (a copy whose standard_table has no cards: none)
+  # (a copy whose standard_table_style has no cards: none)
   s3 <- sr_study(cards = character())
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s3))
   # the report's own field

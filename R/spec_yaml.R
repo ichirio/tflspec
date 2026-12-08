@@ -81,8 +81,10 @@
 #'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
 #' @param template The report's template, required:
 #'   `list(name = , <argument> = ...)`, its name a series' definition
-#'   (`"tflspec_v1/standard_table"`, `<series>/<name>`: a layout or a
-#'   style) or a registered template's, its arguments beside the name (or
+#'   (`"tflspec_v1/tflspec_summary"`, `<series>/<name>`: a layout or a
+#'   style; several definitions of one series as a vector, a page style
+#'   and a look: `c("tflspec_v1/standard_letter",
+#'   "tflspec_v1/standard_table_style")`) or a registered template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
@@ -95,7 +97,7 @@
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 #' out <- tfl_output("T-1", "table", content = list(it),
-#'                   template = list(name = "tflspec_v1/standard_table"))
+#'                   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' out$content[[1]]$fn
 #' @export
 tfl_r <- function(code) {
@@ -219,10 +221,10 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
 # a style of the study's copy of the series now (spec 1-10-4, no alias)
 .tpl_old_style_names <- c(
   tfl_standard = paste0("the series' standard look is the template's default style ",
-                        "(standard: the copy's standard_<kind>); remove `style`"),
-  tfl_small = paste0("the small look is the series style small_table (small_listing for a ",
-                     "listing) of the study's copy, spec/series/<series>/templates/small_table.yml; ",
-                     "write `style: small_table`"))
+                        "(standard: the copy's standard_letter and the kind's look); remove `style`"),
+  tfl_small = paste0("the small look is the series page style small_letter of the study's copy ",
+                     "(spec/series/<series>/templates/small_letter.yml), with the kind's look; ",
+                     "write `style: small_letter+standard_table_style`"))
 .tpl_old_style_stop <- function(style, who) {
   if (!is.character(style) || length(style) != 1L || is.na(style) ||
       !style %in% names(.tpl_old_style_names)) return(invisible())

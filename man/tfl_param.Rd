@@ -50,7 +50,7 @@ key, so a new one needs no code:
 \item \code{"<verb>.<argument>[.<name>]"}: that argument of the verb's item in
 the cards of the report's style chain in the study's copy of the
 series (\code{"plan_cells.continuous"}; a named-dots argument's own name
-as the last part); with no report, the series' \code{standard_table.yml}
+as the last part); with no report, the series' \code{standard_table_style.yml}
 (\code{\link[=tfl_study_value]{tfl_study_value()}});
 \item \code{"figure_style.<key>"} (\code{"figure_style.km.theme"}: the type, then the
 key): \code{defaults.yml}'s \verb{figure_style:}, else tflspec's built-in

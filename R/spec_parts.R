@@ -195,7 +195,7 @@
 #' @examples
 #' o <- tfl_output("T-1", "table", content = list(
 #'   tfl_item("table_plan", list(cols = "TRT01A"))),
-#'   template = list(name = "tflspec_v1/standard_table"))
+#'   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_data_code(o, st)
 #' @export

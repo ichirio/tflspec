@@ -25,10 +25,13 @@ Every file in `templates/` is a **definition**. A definition may write
 The chain can be any depth. The code reads the chain and merges it from the
 root down (section 5 has the merge rules). There are three roles.
 
-- A **style definition** holds the page and the look: `standard` and the
-  definitions that extend it. It has no processing.
+- A **style definition** holds the page or the look, not both: a page
+  style (`standard_letter` ...) or a kind's look (`standard_table_style`,
+  `standard_figure_style`). It has no processing.
 - A **layout template** is a processing definition and its parameter
-  definitions. It extends a style (`extends: standard_table`). The
+  definitions. It extends a page style and a look side by side
+  (`extends: [standard_letter, standard_table_style]`; their steps may not
+  overlap). The
   processing has up to four steps: `data`, `analysis`, `content` and `page`.
   The parameters are the arguments of that processing.
 - A **report template** extends a layout template and gives defaults for its
@@ -47,7 +50,7 @@ What each step does:
   last item of the figure's content.
 - `page` only places: which object goes where, and titles, footnotes, page
   breaks. It holds no drawing size. The size of a figure is in the style's
-  `figure_style:` (`width`, `height` in `standard_figure.yml`).
+  `figure_style:` (`width`, `height` in `standard_figure_style.yml`).
 
 A figure layout such as `km_simple` has `figure: km_curves`, which names the
 drawing, and has no `content` cards of its own.
@@ -79,9 +82,11 @@ Seven layout templates ship in `inst/series/tflspec_v1/templates/`.
 | `km_simple.yml` | Kaplan-Meier figure |
 | `forest_hr.yml` | forest plot of hazard ratios |
 
-The other files are not layout templates. The style definitions are
-`standard`, `standard_table`, `standard_listing`, `standard_figure`,
-`small_table` and `small_listing`. The `sample_*` files show how a series
+The other files are not layout templates. The style definitions are the
+page styles `standard_letter`, `small_letter`, `standard_a4` and
+`small_a4` (every page value written, so that a company's series changes
+them there), and the looks `standard_table_style` and
+`standard_figure_style`. The `sample_*` files show how a series
 function is called (and `sample_dm_rows` and `sample_shift_fn` extend a
 layout). A company may delete the samples from its copy.
 
@@ -118,7 +123,7 @@ is the start of `tflspec_summary.yml`:
 ```yaml
 name: tflspec_summary
 label: Summary
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:    # section 4
   ...
 data:      # the steps, with "{param}" spots

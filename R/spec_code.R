@@ -771,7 +771,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the cards of
-#'   the study's `standard_table.yml` (its copy of the series), with no
+#'   the study's `standard_table_style.yml` (its copy of the series), with no
 #'   table_plan() item.  The study's rounding
 #'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
@@ -2449,12 +2449,13 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 
 # the bands the setup code writes (a header and a footer object each) and the
 # name of the configuration the sheets' default rows are (the study sheet's
-# `style` row of the sheets, else standard): the objects are
+# `style` row of the sheets, else the series' standard page style,
+# standard_letter, canon 12-07): the objects are
 # header_<name> and footer_<name>, as the YAML spec's setup writes them
 .setup_band_names <- c(header = "header", footer = "footer")
 .sheets_style_name <- function(sp) {
   nm <- .ard_spec_study_value(sp, "style")
-  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm else "standard"
+  if (is.character(nm) && length(nm) == 1L && !is.na(nm) && nzchar(nm)) nm else .page_style_default
 }
 
 #' The study's setup code for its report programs
@@ -2476,7 +2477,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' the page of its copy of the series (`standard.yml` `page:`) gives the
+#' the page of its copy of the series (`standard_letter.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
 #' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
@@ -2623,7 +2624,7 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   the file is written) -- unless the report has its own, written here
 #'   as before.
 #'   `FALSE` (default): the program stands alone.  For a YAML report, the
-#'   study's are the page of its copy of the series (`standard.yml`), the
+#'   study's are the page of its copy of the series (`standard_letter.yml`), the
 #'   report's the page of its template's chain and its own: give the report
 #'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.

@@ -114,7 +114,7 @@ the guard before the template: `Mean (SD): [!r 'N < 3 ~ "{mean:.1f} (-)"',
 "{mean:.1f} ({sd:.2f})"]`.  A template's default drops the SD only at
 n = 1.
 What the study's copy of its series already gives -- the cell rules, the
-digits, in `spec/series/<series>/templates/standard_table.yml` and the
+digits, in `spec/series/<series>/templates/standard_table_style.yml` and the
 templates it extends; `study_facts.md` states them -- is not written again; a
 cell form or an N the shell shows otherwise is (above).
 Nor what a template does by default: a template argument is written only
@@ -140,7 +140,7 @@ kind: table
 label: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
 common:
   population: SAF
-template: {name: tflspec_v1/standard_table}
+template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
 analysis:
   analyses:
     - id: AE

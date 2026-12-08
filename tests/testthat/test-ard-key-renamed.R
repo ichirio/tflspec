@@ -9,7 +9,7 @@ ak_write <- function(lines) {
   f
 }
 
-ak_table <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
+ak_table <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
               "analysis:", "  analyses:",
               "    - {id: SEX, method: categorical, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
               "content:", "  - table_plan: {cols: TRT01A}")
@@ -87,7 +87,7 @@ test_that("the readers of the plain lists see `analysis:`: the AI check, the che
     ard = list(analyses = list(list(id = "A", method = "categorical")))))))
   expect_true(any(grepl("write `analysis:`", r$problems$problem, fixed = TRUE)))
   r <- tflspec:::.ai_read_table(list(outputs = list(list(id = "T-1", kind = "table",
-    template = list(name = "tflspec_v1/standard_table"),
+    template = list(name = "tflspec_v1/standard_letter+standard_table_style"),
     analysis = list(analyses = list(list(id = "A", method = "categorical")))))))
   expect_identical(nrow(r$problems), 0L)
   expect_identical(r$outputs[["T-1"]]$ard$analyses[[1L]]$id, "A")

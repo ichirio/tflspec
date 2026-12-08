@@ -511,10 +511,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
            "message, args).", call. = FALSE)
     }
     args <- unlist(it[["args"]], use.names = FALSE)
-    if (!is.null(it[["args"]]) && (!is.character(args) || !length(args) || !all(args %in% params))) {
+    if (!is.null(it[["args"]]) && (!is.character(args) || !length(args))) {
       stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
            call. = FALSE)
     }
+    # (a template that extends this one and unsets a param: the rule asks
+    # for the ones it still has)
+    args <- intersect(args, params)
     miss <- setdiff(c("fail", "message"), names(it))
     if (length(miss)) stop(at, " needs ", paste(miss, collapse = ", "), ".", call. = FALSE)
     if (!is.character(it$message) || length(it$message) != 1L) {
@@ -1223,12 +1226,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # The definitions of a chain that are its style (root first, up to the
-# nearest style definition, attr(, "style"): standard, standard_<kind>)
+# last style definition, attr(, "style"): its page and look styles)
 .chain_styles <- function(def) {
   ch <- as.character(attr(def, "chain") %||% character())
   st <- attr(def, "style")
-  if (!is.character(st) || length(st) != 1L || is.na(st) || !st %in% ch) return(character())
-  ch[seq_len(match(st, ch))]
+  if (!is.character(st) || length(st) != 1L || is.na(st)) return(character())
+  # (several styles, "<a>+<b>" (.tpl_chain_style()): the chain up to the last)
+  at <- if (st %in% ch) match(st, ch) else match(strsplit(st, "+", fixed = TRUE)[[1L]], ch)
+  if (anyNA(at)) return(character())
+  ch[seq_len(max(at))]
 }
 
 # A page with the values the definitions `drop` set (by `from`, P13:

@@ -7,7 +7,7 @@ rc_report <- function() tfl_read_outputs(system.file("extdata", "spec-yaml", pac
 # the number after the study's standard page's header first: lines (where a
 # report's body line on a fixed number goes on the sheets)
 rc_after_first <- function() {
-  f <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", "templates", "standard.yml",
+  f <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", "templates", "standard_letter.yml",
                    package = "tflspec")
   as.character(max(as.integer(names(yaml::read_yaml(f)$page$header$first))) + 1L)
 }

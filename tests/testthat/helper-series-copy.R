@@ -36,7 +36,8 @@ used_series_templates <- function(study_dir) {
 copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, series = NULL) {
   root <- tflspec:::.study_series_root(study_dir)
   if (is.null(templates) && is.null(series)) templates <- used_series_templates(study_dir)
-  ids <- as.character(templates)
+  # (a report's several templates, "<series>/<a>+<b>": each one)
+  ids <- unlist(lapply(as.character(templates), tflspec:::.tpl_name_parts), use.names = FALSE)
   for (s in series) {
     from <- tfl_series_dir(s, dir)
     ids <- c(ids, paste0(s, "/", sub("[.]yml$", "", list.files(file.path(from, "templates"), "[.]yml$"))))
@@ -75,7 +76,7 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
 
 # A copy of tflspec_v1 that writes its own page and cards: the committed
 # fixture fixtures/ai-init (what tfl_ai_study_init() wrote in
-# spec/defaults.yml before plan 23 P4: its standard_table's cards
+# spec/defaults.yml before plan 23 P4: its standard_table_style's cards
 # normalize_ard, cells, stub, blanks; a one-line header), the package's
 # other templates beside it.  A study tfl_ai_study_init() makes now takes
 # the series' page as copied (canon 582c662); the golden files keep this one
@@ -164,9 +165,9 @@ series_style_put <- function(to, series, style, key, value) {
 # `content:` with an `id:` each (the verb's name, numbered when it comes
 # twice) but a creator's (normalize_ard, table_plan ...: a creator takes none).
 # A card the copy already writes for one of those verbs (the series' look,
-# standard_table's cells / stub / blanks) is replaced: the lines are the
+# standard_table_style's cells / stub / blanks) is replaced: the lines are the
 # study's own cards for them.
-set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template = "standard_table") {
+set_series_cards <- function(study_dir, lines, series = "tflspec_v1", template = "standard_table_style") {
   f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
   stopifnot(file.exists(f))
   lines <- lines[!grepl("^[[:space:]]*(content:|defaults:)[[:space:]]*$", lines)]
@@ -211,9 +212,9 @@ drop_series_cards <- function(y, fns = NULL) {
   c(y[seq_len(at)], keep, after)
 }
 
-# A study whose copy of the series writes no cards (its standard_table's
+# A study whose copy of the series writes no cards (its standard_table_style's
 # look taken away): a report on it is as its template writes it
-clear_series_cards <- function(study_dir, series = "tflspec_v1", template = "standard_table") {
+clear_series_cards <- function(study_dir, series = "tflspec_v1", template = "standard_table_style") {
   f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
   stopifnot(file.exists(f))
   writeLines(drop_series_cards(readLines(f, warn = FALSE, encoding = "UTF-8")), f, useBytes = TRUE)
@@ -223,7 +224,7 @@ clear_series_cards <- function(study_dir, series = "tflspec_v1", template = "sta
 # Sets the `page:` of the study's copy of a style (`standard` by default) to
 # `page` (a list, as a report's page is written); the rest of the file is the
 # definition's name and label.
-set_series_page <- function(study_dir, page, series = "tflspec_v1", template = "standard") {
+set_series_page <- function(study_dir, page, series = "tflspec_v1", template = "standard_letter") {
   if (!length(page)) page <- stats::setNames(list(), character())
   f <- file.path(tflspec:::.study_series_root(study_dir), series, "templates", paste0(template, ".yml"))
   old <- tflspec:::.series_read_yaml(f)
@@ -266,7 +267,7 @@ copy_series_from <- function(from, to) {
 }
 
 # A study whose copy of tflspec_v1 adds a style only there (`compact`, a page
-# that extends standard_table): the package's series has none of that name, so
+# that extends standard_table_style): the package's series has none of that name, so
 # only a reader that looks in the study's copy sees it as a style (spec-v3
 # pre-merge review item 11).  Gives the study folder.
 local_study_with_style <- function(env = parent.frame()) {
@@ -274,7 +275,7 @@ local_study_with_style <- function(env = parent.frame()) {
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
   writeLines(c("spec_version: 2", "study_id: STY-1"), file.path(st, "study.yml"))
   copy_series_templates(st, series = "tflspec_v1")
-  writeLines(c("name: compact", "label: Compact", "extends: standard_table",
+  writeLines(c("name: compact", "label: Compact", "extends: [standard_letter, standard_table_style]",
                "page:", "  rtf_style: {font_size_half_points: 14}"),
              file.path(tflspec:::.study_series_root(st), "tflspec_v1", "templates", "compact.yml"))
   st

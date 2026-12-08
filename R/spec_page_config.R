@@ -2,7 +2,7 @@
 #
 # A page is complete in a style of the study's copy of its series
 # (spec/series/<series>/templates/<name>.yml, its `page:`; standard,
-# standard_table, small_listing ...): every setting function -- rtf_page,
+# standard_table_style, small_letter ...): every setting function -- rtf_page,
 # rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
 # rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
 # bands, header, footer, titles, footnotes, in two blocks, `first` and
@@ -534,14 +534,14 @@ tfl_page_origins <- function(output, study) {
 # fonts and every `standard_*` report start from
 .study_default_page <- function(study, series = NULL) {
   if (is.null(series)) {
-    series <- .report_fold_series(study, fn = "the study's page (its `standard` style)",
-                                  name_with = "the page is one series' `standard`: copy one series, or name it by a report's template (`<series>/<template>`)")
+    series <- .report_fold_series(study, fn = "the study's page (its `standard_letter` style)",
+                                  name_with = "the page is one series' `standard_letter`: copy one series, or name it by a report's template (`<series>/<template>`)")
   }
-  pg <- .style_def_page("standard", series, study$dir)
+  pg <- .style_def_page(.page_style_default, series, study$dir)
   if (is.null(pg)) {
-    stop(sprintf(paste0("the study's series %s has no style `standard` (its copy: ",
-                        "spec/series/%s/templates/standard.yml): the study's page is that style's."),
-                 series, series), call. = FALSE)
+    stop(sprintf(paste0("the study's series %s has no style `%s` (its copy: ",
+                        "spec/series/%s/templates/%s.yml): the study's page is that style's."),
+                 series, .page_style_default, series, .page_style_default), call. = FALSE)
   }
   pg
 }

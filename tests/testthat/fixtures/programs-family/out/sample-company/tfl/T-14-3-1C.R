@@ -70,12 +70,14 @@ plan <- table_plan(
 # the report, as spec/outputs/T-14-3-1C.yml defines it
 doc <- rtf_document(
   page = list(
+    paper_size = "letter",
+    orientation = "landscape",
     margin_top_in = 0.5,
     margin_bottom_in = 0.5,
     margin_left_in = 0.5,
     margin_right_in = 0.5
   ),
-  style = rtf_style(font_size_half_points = 16),
+  style = rtf_style(font = "Courier New", font_size_half_points = 16),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Table 14.3.1C",
@@ -85,7 +87,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-3-1C.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_small_letter,
     footer = rtf_footer(
       list(
         c(l = "Subjects are counted once per system organ class and once per preferred term."),

@@ -9,7 +9,7 @@
 # version reads one ADSL-like row; a summary by visit is not in it yet.
 name: tflspec_summary
 label: Summary
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:
   population:
     type: string
@@ -174,7 +174,7 @@ params:
     step: content
     tier: usual
     description: The cell template of a categorical count; empty for the
-      series' standard_table cells card (n (%), 0 for no count; an n (%)
+      series' standard_table_style cells card (n (%), 0 for no count; an n (%)
       template has no default of its own, canon 2026-11-16).
   col_header:
     type: rows<line, cols, span, text>

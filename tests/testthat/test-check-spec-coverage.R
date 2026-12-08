@@ -26,7 +26,7 @@ cv_table <- function() {
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(list(id = "A1", method = "categorical", data = "adsl_sub",
                                     by = "TRT01A", variables = "SEX"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_table"))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
 }
 
 cv_rows <- function(p, part, item = NULL) {
@@ -88,7 +88,7 @@ test_that("an ARD program that cannot be written: a program warning; the code in
 
 test_that("a figure content key with a name the table does not have: a figure error; km_curves: none", {
   d <- cv_study()
-  o <- tfl_output("F-1", "figure", common = list(population = "SAF"), template = list(name = "tflspec_v1/standard_figure"))
+  o <- tfl_output("F-1", "figure", common = list(population = "SAF"), template = list(name = "tflspec_v1/standard_letter+standard_figure_style"))
   o$figure <- list(name = "waterfall", args = list())
   cv_put(d, o)
   e <- cv_rows(tfl_check_spec(d, adam = FALSE), "figure", "figure")

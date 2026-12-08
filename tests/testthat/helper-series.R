@@ -12,8 +12,8 @@
 # standards and small ones), which a series' templates extend
 test_series_styles <- function() {
   file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
-            paste0(c("standard", "standard_table", "standard_listing", "standard_figure",
-                     "small_table", "small_listing"), ".yml"))
+            paste0(c("standard_letter", "small_letter", "standard_a4", "small_a4",
+                     "standard_table_style", "standard_figure_style"), ".yml"))
 }
 
 # `with`: tflspec_v1 layouts the test series holds too (km_simple ...), for

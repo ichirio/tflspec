@@ -9,11 +9,11 @@
 # The studies:
 #   shipped  the study as tfl_ai_study_init() writes it, with its copy of
 #            the series (fixtures/ai-init: its page and its cards)
-#   plain    no cards in the copy's standard_table.yml: no digits, header or
+#   plain    no cards in the copy's standard_table_style.yml: no digits, header or
 #            stub settings (only the shipped page, and the shipped study's
 #            rounding, its options.yml `rounding:`)
 #   company  a company standard (the digits, the header, the label column,
-#            the blank rows: `std` below) as the copy's standard_table.yml
+#            the blank rows: `std` below) as the copy's standard_table_style.yml
 #            cards, with the shipped page; the rounding is the study's
 #            options.yml, as in the others
 # A template that cannot build in a study is a line saying why, never left
@@ -76,13 +76,13 @@ golden_build <- function(d, ids) {
   r[match(ids, r$id), c("id", "md5", "err"), drop = FALSE]
 }
 
-# a copy of the study `d` whose copied standard_table.yml has `cards` as its
+# a copy of the study `d` whose copied standard_table_style.yml has `cards` as its
 # `content:` (none: no content)
 golden_study <- function(d, cards, root) {
   dir.create(root)
   file.copy(d, root, recursive = TRUE)
   e <- file.path(root, basename(d))
-  f <- file.path(tflspec:::.study_series_root(e), "tflspec_v1", "templates", "standard_table.yml")
+  f <- file.path(tflspec:::.study_series_root(e), "tflspec_v1", "templates", "standard_table_style.yml")
   l <- readLines(f)
   at <- grep("^content:", l)
   if (length(at)) l <- l[seq_len(at[1L] - 1L)]
@@ -104,7 +104,7 @@ test_that("golden RTFs: every template in three studies", {
   for (nm in built) {
     tfl_write_output(tsr_output(nm), file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
   }
-  # a company's standard: the cards of its copied standard_table.yml
+  # a company's standard: the cards of its copied standard_table_style.yml
   std <- c(
     "  - normalize_ard: {}",
     "  - id: cells",

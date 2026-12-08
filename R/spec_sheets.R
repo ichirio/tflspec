@@ -11,8 +11,8 @@
 #' the workbooks held: for the app's grids and for the generators that
 #' still read sheets.  The sheets hold reports only: a report's rows are its
 #' own (the files as written, not layered -- the sheets' readers layer them
-#' as they always did), and the study's look (its copied series' `standard`
-#' page and `standard_table` cards) is no row with a blank `output_id`: a
+#' as they always did), and the study's look (its copied series' `standard_letter`
+#' page and `standard_table_style` cards) is no row with a blank `output_id`: a
 #' look is edited per series, in that series' copy.  (The study's own tokens,
 #' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
 #' `output_id`.)  `tfl_sheets_from_spec()` does the same from a spec
@@ -20,8 +20,9 @@
 #' `tfl_sheets_from_yaml(dir)` is
 #' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
 #'
-#' A report written as its own items names a style of the study's series
-#' as its template (`<series>/standard_table`, `<series>/small_table`): the
+#' A report written as its own items names the styles of the study's series
+#' it is written on, its page and its look (`<series>/standard_letter |
+#' <series>/standard_table_style`, several names by " | "): the
 #' `template` cell of its row on the `report` sheet, always filled, which
 #' `tfl_yaml_from_sheets()` writes back (a blank cell: its kind's style of
 #' the study's series).  A report on another template is a row of the
@@ -96,7 +97,7 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
 tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand")) {
   templates <- match.arg(templates)
   # the style of the study's series a report written as its own items names
-  # (`<series>/small_table`: "small_table"); NULL for a report on another
+  # (`<series>/small_letter`: "small_letter"); NULL for a report on another
   # template, a template report
   style_of <- function(o) {
     ts <- .tpl_spec_of(o)
@@ -203,7 +204,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   norm_rows <- list()
   more_rows <- list()
   # (the sheets hold reports only: the study's default cards, its copied
-  # series' standard_table, are a series edit, made in that series' copy, not
+  # series' standard_table_style, are a series edit, made in that series' copy, not
   # rows with no output_id; #1078)
 
   # -- the page parts ----------------------------------------------------------

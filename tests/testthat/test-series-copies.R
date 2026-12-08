@@ -1,7 +1,7 @@
 # The committed study fixtures hold their own copy of tflspec_v1 (plan 23,
 # Q-F): every file of a copy is the installed series' file but the
-# definitions the fixture edits (its page in standard.yml, its cards in
-# standard_table.yml, its own sets) and the study's own definitions, so a
+# definitions the fixture edits (its page in the four page styles, its cards in
+# standard_table_style.yml, its own sets) and the study's own definitions, so a
 # change to the installed series shows as a drift here.  "The same" is
 # tflplanner's tfl_template_status() rule: the same text, line ends aside.
 
@@ -29,12 +29,14 @@ expect_copy_same <- function(copy, edited, own = character()) {
 test_that("each committed study's copy of tflspec_v1 is the installed one but its edits", {
   sv <- function(...) file.path(..., "series", "tflspec_v1")
   pf <- test_path("fixtures", "programs-family", "study")
+  # (a study's own page edits are in each of the four page styles)
+  pages <- c("standard_letter", "small_letter", "standard_a4", "small_a4")
   for (s in c("sample", "sample-company")) {
-    expect_copy_same(sv(pf, s, "spec"), c("standard", "small_table", "standard_table"))
+    expect_copy_same(sv(pf, s, "spec"), c(pages, "standard_table_style"))
   }
   expect_copy_same(sv(test_path("fixtures", "setup-family", "study", "spec")),
-                   c("standard", "standard_table"), own = "wide")
-  expect_copy_same(sv(system.file("extdata", "spec-yaml", package = "tflspec")), "standard_table")
-  expect_copy_same(sv(test_path("fixtures", "twin")), c("standard", "small_table", "standard_table"))
-  expect_copy_same(sv(test_path("fixtures", "ai-init")), c("standard", "standard_table"))
+                   c(pages, "standard_table_style"), own = "wide")
+  expect_copy_same(sv(system.file("extdata", "spec-yaml", package = "tflspec")), "standard_table_style")
+  expect_copy_same(sv(test_path("fixtures", "twin")), c(pages, "standard_table_style"))
+  expect_copy_same(sv(test_path("fixtures", "ai-init")), c(pages, "standard_table_style"))
 })

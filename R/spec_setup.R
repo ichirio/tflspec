@@ -3,7 +3,7 @@
 # tfl_report_setup_code(study) and tfl_report_tokens(output, study): what
 # the sheets' versions write from the default rows of the page, tokens,
 # header and footer sheets, written from the study's copy of its series
-# (spec/series/<series>/templates/standard.yml, its page) and from a
+# (spec/series/<series>/templates/standard_letter.yml and the other page styles) and from a
 # report of the YAML spec.  The
 # lines are the ones a report's program refers to after the setup
 # (tfl_report_code(output, setup = TRUE, study = ): header_<name> ...),

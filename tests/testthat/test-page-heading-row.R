@@ -192,7 +192,7 @@ test_that("no heading to place: the mark's row is dropped (no parameter pages; d
   expect_identical(t$text, hd_shell_texts)
   # the mark in the study's page (its copy's `standard`, canon 12-01 :516): a
   # report with a heading has it there, one without drops it
-  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_letter.yml")
   pg <- tflspec:::.series_read_yaml(std)$page
   pg$titles <- list(`1` = list(center = "Table 14.3.4.2"), `2` = list(center = "Shift Table of Laboratory Values"),
                     `3` = list(left = "{PAGE_HEADING}"), `4` = list(center = "(Safety Analysis Set)"))

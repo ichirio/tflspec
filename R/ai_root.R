@@ -23,7 +23,7 @@
   }, "")
   ds <- vapply(st$data$datasets %||% list(), function(d) d$dataset %||% "", "")
   ser <- .ai_facts_series(st)
-  tok <- .page_output_tokens_used(.page_config_flat(list(page = .style_def_page("standard", ser, st$dir))))
+  tok <- .page_output_tokens_used(.page_config_flat(list(page = .style_def_page(.page_style_default, ser, st$dir))))
   cls <- names(st$codelists %||% list())
   c("# This study's facts",
     "",
@@ -52,7 +52,7 @@
     "",
     "## The study's cells and column header",
     "",
-    .ai_facts_cells(.series_style_below(st, paste0(ser, "/standard_table"),
+    .ai_facts_cells(.series_style_below(st, paste0(ser, "/", .kind_style("table")),
                                         "table")$content),
     "",
     "## The study's code lists",

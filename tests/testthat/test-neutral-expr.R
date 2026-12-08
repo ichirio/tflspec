@@ -31,7 +31,7 @@ test_that("an untagged neutral condition is read as tfl_r and written untagged",
   dir.create(d)
   on.exit(unlink(d, recursive = TRUE))
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:",
                "  - plan_filter:",
                "      where: AVISIT == \"CYCLE 2 DAY 1\" & PARAMCD %in% c(\"ALT\", \"AST\")",
                "      any: true",

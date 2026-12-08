@@ -21,7 +21,7 @@
 # header, empty, paginate); a template that extends this replaces one by it.
 name: tflspec_hierarchy
 label: Records by hierarchy
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:
   population:
     type: string
@@ -232,7 +232,7 @@ params:
     step: content
     tier: usual
     description: The cell template of a count; empty for the series'
-      standard_table cells card (n (%), 0 for no count; an n (%) template has
+      standard_table_style cells card (n (%), 0 for no count; an n (%) template has
       no default of its own, canon 2026-11-16).
   empty_text:
     type: string

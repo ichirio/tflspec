@@ -349,12 +349,12 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_true(all(from[fns %in% c("plan_col_header", "plan_blanks", "plan_stub", "plan_style", "plan_cells")] ==
                     "template:demog"))
   # a study with none of them: today's output, nothing made
-  # (its copy of the series with a standard_table of no cards, canon 12-01 :515)
+  # (its copy of the series with a standard_table_style of no cards, canon 12-01 :515)
   d2 <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d2, recursive = TRUE)
-  writeLines(c("name: standard_table", "label: Standard table", "extends: standard"),
-             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "standard_table.yml"))
+  writeLines(c("name: standard_table_style", "label: Standard table look"),
+             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "standard_table_style.yml"))
   s2 <- tfl_read_study_spec(d2)
   r2 <- tfl_resolve_output(o, s2)
   # (the old study header is the layouts' own default on spec-v3, canon CG-5)
@@ -513,7 +513,7 @@ test_that("widths auto: a report with no code list for the arms takes them from 
   o3 <- b1_out("demog", c(list(by = "TRT01A"), list(continuous = "AGE")))
   tfl_write_output(o3, file.path(d, "spec", "outputs", "T-9.yml"))
   ro3 <- tfl_resolve_output(tfl_read_outputs(d)[["T-9"]], st)
-  # (no widths of its own: the style's plan_columns stays, standard_table's
+  # (no widths of its own: the style's plan_columns stays, standard_table_style's
   # 40 / 18, canon 12-06 -- not one from the ARD)
   pc3 <- b1_item(list(content = tflspec:::.tpl_auto_widths(ro3, ard)), "plan_columns")
   expect_length(pc3, 1L)
@@ -595,7 +595,7 @@ b1_unset_loop <- function(name, base) {
       o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = c(list(name = name), args[-1L]))
       r <- tfl_resolve_output(o, s)
       expect_false(any(vapply(r$content, function(it) identical(it$args$font, "Arial"), NA)), info = info)
-      expect_null(r$page$rtf_page$orientation, info = info)
+      expect_identical(r$page$rtf_page$orientation, "landscape", info = info)  # (the series page's)
       next
     }
     # the parameter left out: the template runs, records it, and its step/argument is gone
@@ -649,7 +649,7 @@ test_that("`!unset` in detail: cells omitted, sd_missing no guard, header_n no N
   expect_error(tfl_resolve_output(b1_out("stf_t02_demog", b1_fda(style = tfl_unset())[-1L]), s),
                "fixes its style")
   r <- tfl_resolve_output(b1_out("demog", b1_args(style = tfl_unset())[-1L]), s)
-  expect_null(r$page$rtf_page$orientation)
+  expect_identical(r$page$rtf_page$orientation, "landscape")  # (the series page's)
   expect_false(any(vapply(r$content, function(it) identical(it$args$font, "Arial"), NA)))
   # NA and NULL stay distinct from unset
   expect_length(b1_item(tfl_template_expand("demog", c(b1_args(), list(max_rows = NULL))), "plan_paginate_rows")[[1L]]$args$max_rows, 0L)

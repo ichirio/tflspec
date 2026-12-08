@@ -79,7 +79,7 @@ test_that("in tfl_check_spec(): the report's row, gone with a BIGN by the column
   o <- tfl_output("T-POP", "table", common = list(population = "SAF"), label = "Populations",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = r$ard$analyses),
-    content = r$content, template = list(name = "tflspec_v1/standard_table"))
+    content = r$content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   f <- file.path(d, "spec", "outputs", "T-POP.yml")
   tfl_write_output(o, f)
   p <- tfl_check_spec(d, "T-POP", adam = FALSE)

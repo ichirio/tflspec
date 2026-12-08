@@ -79,7 +79,7 @@ test_that("the sample study's workbook imports unchanged; a row with no report o
                                                left = "Edited Pharma"), keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
-               "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard*.yml)",
+               "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard_letter.yml and standard_table_style.yml)",
                fixed = TRUE)
 })
 
@@ -89,7 +89,7 @@ test_that("a spec folder's series is not written by an import; a row with no rep
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
-  std <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  std <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard_letter.yml")
   before <- readLines(std)
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
@@ -103,7 +103,7 @@ test_that("a spec folder's series is not written by an import; a row with no rep
     x
   })
   e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
-  expect_match(e, "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard*.yml)",
+  expect_match(e, "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/standard_letter.yml and standard_table_style.yml)",
                fixed = TRUE)
   expect_identical(readLines(std), before)
 })
