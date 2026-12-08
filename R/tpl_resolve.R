@@ -511,10 +511,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
            "message, args).", call. = FALSE)
     }
     args <- unlist(it[["args"]], use.names = FALSE)
-    if (!is.null(it[["args"]]) && (!is.character(args) || !length(args) || !all(args %in% params))) {
+    if (!is.null(it[["args"]]) && (!is.character(args) || !length(args))) {
       stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
            call. = FALSE)
     }
+    # (a template that extends this one and unsets a param: the rule asks
+    # for the ones it still has)
+    args <- intersect(args, params)
     miss <- setdiff(c("fail", "message"), names(it))
     if (length(miss)) stop(at, " needs ", paste(miss, collapse = ", "), ".", call. = FALSE)
     if (!is.character(it$message) || length(it$message) != 1L) {
