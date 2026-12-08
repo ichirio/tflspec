@@ -77,7 +77,9 @@ ne_study <- function(where = 'SEX != "F"', where2 = "AGE != 0") {
                                     by = "TRT01A", variables = "AGE"),
                                list(id = "AGE2", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE", where = where2))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    # (a continuous cell: the study style's cells are categorical only)
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")),
+                   tfl_item("plan_cells", list(continuous = "{mean:.1f}"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-NE.yml"))
   d
 }

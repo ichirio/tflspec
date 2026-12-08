@@ -824,20 +824,11 @@
 }
 
 # A figure report with a template, drawn in the study folder: the datasets
-# its steps read (and its ARD when it has analyses), the template's design
+# its steps read or its data rows (and its ARD when it has analyses), the template's design
 # run, the PNG under the study's output path
 .ai_tpl_fig_draw <- function(st, o, out_dir) {
-  ds <- st$data$datasets %||% list()
-  have <- toupper(vapply(ds, function(z) z$dataset %||% NA_character_, ""))
-  steps <- o$data$steps %||% list()
-  reads <- unique(toupper(unlist(lapply(steps, function(s) if (is.list(s)) s$dataset))))
-  data <- list()
-  for (r in reads) {
-    i <- match(r, have)
-    if (is.na(i)) .ard_stop(sprintf("%s reads %s, which spec/data.yml does not list.", o$id, r))
-    .data_file_must_exist(r, ds[[i]]$path, ".")
-    data[[tolower(r)]] <- .ai_read_adam(ds[[i]]$path, r, st)
-  }
+  # (the datasets its steps read, or its data rows made: as tfl_run_output())
+  data <- .contents_fig_data(o, st, ".")
   if (length(o$ard$analyses %||% list())) {
     data$ard <- suppressMessages(tfl_build_ard(st, dir = ".", output_id = o$id, save = FALSE))
   }

@@ -762,6 +762,13 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
+  # an object made by a call (km_1's `x: !r survfit2(...)`), and a figure
+  # style value the program reads (!r tfl_num("censor_size", "km"),
+  # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
+  if (inherits(v, "tfl_r")) {
+    if (identical(k, "object") && .schema_r_is_call(v)) return(TRUE)
+    if (k %in% c("number", "integer", "string", "enum") && .schema_r_is_style(v)) return(TRUE)
+  }
   # a scalar; a number written as arithmetic of constants (!r 1/5, !r -0.4 * pi)
   if (k %in% c("number", "integer") && inherits(v, "tfl_r")) v <- .schema_r_number(v) %||% v
   # a text built of constants (labs(caption = sprintf("N = %d", 120L)))
@@ -782,6 +789,20 @@ tfl_schema_check <- function(item) {
     math = .schema_is_math(v),
     date = .schema_is_date(v) || ((is.logical(v) || is.character(v)) && is.na(v)),
     is.character(v) || is.numeric(v) || is.logical(v))
+}
+
+# Is the !r expression one call (survfit2(...), pkg::f(...))?
+.schema_r_is_call <- function(v) {
+  e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
+  is.call(e)
+}
+
+# Is the !r expression a figure style value: tfl_num() or tfl_setting() of
+# texts (the key, the figure type), the program's setup's accessors?
+.schema_r_is_style <- function(v) {
+  e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
+  is.call(e) && is.name(e[[1L]]) && as.character(e[[1L]]) %in% c("tfl_num", "tfl_setting") &&
+    length(e) %in% 2:3 && all(vapply(as.list(e)[-1L], function(a) is.character(a) && length(a) == 1L, NA))
 }
 
 # An !r expression that is arithmetic of numbers (1/5, -0.4 * pi, 2^10) as

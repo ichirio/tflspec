@@ -70,7 +70,9 @@ test_that("tfl_check_spec() gives the note, not an error", {
                                          where = "TRT01A != \"\"")),
                analyses = list(list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    # (a continuous cell: the study style's cells are categorical only)
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")),
+                   tfl_item("plan_cells", list(continuous = "{mean:.1f}"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   w <- p[p$part == "ard" & grepl("a blank is NA", p$message), ]

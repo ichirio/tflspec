@@ -44,6 +44,7 @@ figure_style:
     - {type: "km", key: "y_by", value: "0.2", note: "survival axis breaks"}
     - {type: "km", key: "risk_title", value: "Number of Patients at Risk", note: "number at risk panel"}
     - {type: "km", key: "risk_height", value: "0.167", note: "number at risk panel / curve height (1:6)"}
+    - {type: "km", key: "risk_text_size", value: "3.5", note: "number at risk text (ggsurvfit's default)"}
     - {type: "km", key: "width", value: "8.33", note: "2500 x 1438 px at 300 dpi"}
     - {type: "km", key: "height", value: "4.79", note: ""}
     - {type: "waterfall", key: "bar_width", value: "0.8", note: ""}

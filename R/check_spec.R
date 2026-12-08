@@ -352,7 +352,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         add(output_id = id, part = "page", item = "titles", level = "warning",
             message = sprintf(paste0("the study's header prints the report's label, title and population ",
                                      "already (%s): `page: titles` prints them twice. Remove `page: titles`; ",
-                                     "`label:` and `common: population` fill the header."),
+                                     "`label:` and the analysis set (the subjects data row's `population:`, or the ",
+                                     "template's `population`) fill the header."),
                               paste0("{", tok, "}", collapse = ", ")))
       }
     }
@@ -374,6 +375,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
     # (a template report's N is its template's: no row)
     rows[[length(rows) + 1L]] <- .check_header_n_rows(ro, id, template = .tpl_spec_of(o)$name)
+    # a table's widths and cells as resolved, where the build would stop
+    # (R/check_spec_layout.R)
+    rows[[length(rows) + 1L]] <- .check_layout_rows(ro, id)
     if (inherits(ro$content, "tfl_r")) next
     # a figure's content key (`figure: {name, args}`): its name is one of the
     # table's (.fig_content_table()), its program is written
@@ -428,14 +432,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
             level = lv, message = p$message)
         if (any(lv == "error")) form_ok <- FALSE
       }
-      # (a function of the schema the installed rtfreporter does not have
-      # yet: the program would stop)
+      # (a function of the schema its installed package does not have yet:
+      # the program would stop.  The package is the schema's, rtfreporter
+      # when it names none -- a figure's layer is ggplot2's or ggsurvfit's.
+      # The schema's `tflspec` functions, theme_tfl() and scale_*_tfl(), are
+      # the study's figure setup's, no package's: not looked up)
       fn <- it$fn %||% ""
-      if (!grepl("::", fn, fixed = TRUE) && fn %in% names(tfl_schema()) &&
+      pkg <- if (fn %in% names(tfl_schema())) tfl_schema(fn)$package %||% "rtfreporter" else ""
+      if (!grepl("::", fn, fixed = TRUE) && nzchar(pkg) && !identical(pkg, "tflspec") &&
           !nrow(p[p$level == "error", , drop = FALSE])) {
-        m <- .pkg_fn_missing(paste0("rtfreporter::", fn))
+        m <- .pkg_fn_missing(paste0(pkg, "::", fn))
         if (!is.null(m)) add(output_id = id, part = "program", item = fn, level = "warning",
-                             message = paste0(m, ": update rtfreporter"))
+                             message = paste0(m, ": update ", pkg))
       }
     }
     # the report's code, written: a stop is a warning (the form is right,
