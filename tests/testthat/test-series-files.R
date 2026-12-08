@@ -159,7 +159,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   tsh <- ts[["tflspec_shift.yml"]]
   expect_true(isTRUE(tsh$params$by$required))
   expect_identical(tsh$params$from$default, "ADLB")
-  expect_null(tsh$params$count_cell$default)
+  expect_identical(as.character(unlist(tsh$params$count_cell$default)), "count_cell")
   expect_identical(tsh$analysis[[2]]$analyses$per, "{param_var}")
   expect_null(shift$analysis_id)
   ts_ae <- ts[["ae_soc_pt.yml"]]$analysis[[2]]
