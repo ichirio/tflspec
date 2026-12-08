@@ -74,6 +74,23 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                        templates = templates)
 }
 
+# A report's ARD analysis data as rows of the analysis_data sheet (its set
+# put on the rows that take it): the sheets' rows, and a figure's rows
+# made in a session (.fig_rows_eval())
+.output_adata_rows <- function(o, s) {
+  lapply(o$ard$analysis_data %||% list(), function(a) {
+    a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    m <- lapply(a, .sheet_cell)
+    m$data_id <- m$id
+    m$id <- NULL
+    if (!is.null(m$population)) {
+      m$population_id <- m$population
+      m$population <- NULL
+    }
+    c(list(output_id = o$id), m)
+  })
+}
+
 #' @rdname tfl_sheets_from_yaml
 #' @export
 tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand")) {
@@ -439,12 +456,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         ard = if (isTRUE(o$data$ard)) "TRUE" else NA_character_)
     }
     # the report's ARD analyses and analysis data, whatever its kind
-    for (a in o$ard$analysis_data %||% list()) {
-      a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
-      m <- lapply(a, cell); m$data_id <- m$id; m$id <- NULL
-      if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
-      adata[[length(adata) + 1L]] <- c(list(output_id = id), m)
-    }
+    adata <- c(adata, .output_adata_rows(o, s))
     for (e in o$ard$objects %||% list()) {
       m <- lapply(e, cell); m$object_id <- m$id; m$id <- NULL
       objs[[length(objs) + 1L]] <- c(list(output_id = id), m)
