@@ -138,6 +138,12 @@
              more = rep_len(more, n), takes = rep_len(takes, n), stringsAsFactors = FALSE)
 }
 
+# Keys still read but no longer written, by part: never in the list of the
+# keys a map takes (a draft is told the form to write).  A report's
+# `common:` (its set on the subjects data row, its label in `tokens:`)
+# until tflspec#1156 (2)(3) makes it an old form.
+.spec_keys_unlisted <- list(report = "common")
+
 # The keys of the map `x` (`part`, at `path` in `file`) that it does not
 # take: a frame of .spec_keys_rows().  `kind`, a report's kind; `ok`, the
 # keys when the map is not one of .spec_keys (an analysis item ...), with
@@ -151,8 +157,9 @@
   bad <- setdiff(keys, ok)
   if (!length(bad)) return(.spec_keys_rows())
   pre <- if (length(path)) paste0(paste(path, collapse = ": "), ": ") else ""
+  shown <- setdiff(ok, .spec_keys_unlisted[[part]])
   takes <- sprintf("%s takes %s.", label %||% .spec_keys_label(part, kind),
-                   paste0("`", ok, "`", collapse = ", "))
+                   paste0("`", shown, "`", collapse = ", "))
   # (a report's maps: its `note:` holds a memo; study.yml, a `#` comment)
   memo <- if (part %in% c("report", "report_ai", "common", "analysis", "data")) {
     "under `note:` or in a `#` comment"

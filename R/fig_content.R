@@ -266,6 +266,21 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 # A value of an item as the R it stands for (a language object); `type`,
 # the argument's (parsed), says a text that is code (.fig_text_lang())
+# An argument's `!r` as one expression; several (statements between `;` or
+# on lines of their own) stop, naming the argument and the form that takes
+# them
+.fig_r_one <- function(v, arg = "") {
+  txt <- as.character(unclass(v))
+  n <- tryCatch(length(parse(text = txt, keep.source = FALSE)), error = function(e) 1L)
+  if (n > 1L) {
+    .ard_stop(sprintf(paste0(
+      "`%s: !r ...` is %d R expressions; an argument's `!r` is one expression (a value, a call). ",
+      "Statements that change the plot go in an item of their own: `- layer_code: {code: !r ...}` ",
+      "(the plot is `p`: `p <- p + ...`)."), if (nzchar(arg)) arg else "the value", n))
+  }
+  str2lang(txt)
+}
+
 .fig_value_lang <- function(v, arg = "", objects = .fig_object_args, type = NULL) {
   # (a `~` is not written, L463: no `c()`; an argument with it is left out
   # by .fig_item_lang(), an element of a sequence is NULL there)
@@ -275,7 +290,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
                            "NULL is !r NULL: written as NULL."), arg), call. = FALSE)
     return(NULL)
   }
-  if (inherits(v, "tfl_r")) return(str2lang(as.character(unclass(v))))
+  if (inherits(v, "tfl_r")) return(.fig_r_one(v, arg))
   if (inherits(v, "tfl_call")) {
     v$args <- .drop_null(v$args %||% list())
     # a plotmath title: expression(AUC[0-24] ~ (ng/mL)), its expression bare
@@ -1072,8 +1087,18 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       # (what joins a call to the one before it, with `from:` only: the
       # receiving function's `join`; R code and the like `+`, as before)
       joins <- character()
+      # (the report's own layer code, `layer_code: {code}`: statements on
+      # `p` after the other items -- one expression or several -- as a
+      # template's figure writes them, R/tpl_fig_code.R: the item's piece,
+      # as the figure model reads it)
+      layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
+        if (identical(.fig_item_as_piece(it)$piece$layer, "layer_code")) {
+          layer_code <- c(layer_code, list(list(stmt = .fig_own_layer_code(it$args$code),
+                                                label = it$args$label)))
+          next
+        }
         if (identical(fn, ".r")) {
           terms <- c(terms, as.character(it$args$code))
           joins <- c(joins, "+")
@@ -1098,7 +1123,13 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
         # patchwork's inside one plot (p + inset_element(...))
         if (identical(pk, "patchwork")) libs <- c(libs, "patchwork")
       }
-      lines <- .fig_plus_chain(target, terms, p$input, joins)
+      lines <- if (length(layer_code)) {
+        c(.fig_plus_chain("p", terms, p$input, joins),
+          unlist(lapply(layer_code, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
+          sprintf("%s <- p", target))
+      } else {
+        .fig_plus_chain(target, terms, p$input, joins)
+      }
     }
     body <- c(body, lines, "")
   }

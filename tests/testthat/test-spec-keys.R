@@ -435,3 +435,15 @@ test_that("a function the schema does not know: its formals; one that cannot be 
   expect_warning(ak_read("cards::ard_no_such_fn", "variabls: [SEX]"), "did you mean `analysis: analyses: A: variables:`?",
                  fixed = TRUE)
 })
+
+test_that("keys message: a table report's list leaves out `common`, which is still read", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "T-1.yml")
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "zzz: 1"), f)
+  m <- conditionMessage(keys_err(tfl_read_output(f)))
+  expect_match(m, "a table report takes `id`", fixed = TRUE)
+  expect_false(grepl("`common`", m, fixed = TRUE))
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+               "common: {population: SAF}"), f)
+  expect_s3_class(tfl_read_output(f), "tfl_output")
+})

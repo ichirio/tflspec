@@ -198,3 +198,18 @@ test_that("a report with no template, a report with old keys (extends, style, la
     expect_match(hit$message, "is no longer read", fixed = TRUE, info = k)
   }
 })
+
+test_that("function check by package: a figure's ggsurvfit, ggplot2 and tflspec functions are not asked of rtfreporter", {
+  skip_if_not_installed("haven")
+  d <- cs_study()
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("F-KM", "figure", label = "KM", data = list(population = "SAF"),
+                  template = list(name = "tflspec_v1/km_1", by = "TRT01A"),
+                  content = list(tfl_item("add_censor_mark", list()),
+                                 tfl_item("scale_x_continuous", list(name = "Days")),
+                                 tfl_item("theme_tfl", list()),
+                                 tfl_item("scale_colour_tfl", list())))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "F-KM.yml"))
+  p <- tfl_check_spec(d, "F-KM")
+  expect_false(any(grepl("update rtfreporter", p$message, fixed = TRUE)))
+})
