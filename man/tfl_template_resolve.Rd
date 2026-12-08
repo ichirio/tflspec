@@ -137,8 +137,12 @@ A template's \verb{check:} list states rules between its arguments.  Each
 item has two keys: \verb{fail:} (one \verb{derive:} operation, as above) and
 \verb{message:} (text, \code{"{name}"} filled in).  The items are worked out in
 order once \verb{derive:} is; when an item's \code{fail} is something (the \verb{if:}
-rule), resolving stops with \verb{<template>: <message>}.  An unknown key, a
-missing \code{fail} or \code{message}, or a \verb{check:} that is not a list stops too.
+rule), resolving stops with \verb{<template>: <message>}.  An item may also
+list \verb{args:}, the params the rule asks for (one of them is enough): it
+then stops with the error of a required argument left empty (class
+\code{tflspec_template_args_missing}, the one a screen shows as a note).  An
+unknown key, a missing \code{fail} or \code{message}, or a \verb{check:} that is not a
+list stops too.
 An operation inside \code{then}/\verb{else} is not worked out: derive a name for it
 and write \code{"{name}"}.
 
