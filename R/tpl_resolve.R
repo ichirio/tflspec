@@ -195,7 +195,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .old_form_stop("template_preset", who, was = sprintf("`template: %s`", report$template))
   }
   if (is.list(report$template)) .tpl_yaml_old_args(report$template, who)
-  template <- template %||% report$template$name
+  template <- .tpl_name_in(template %||% report$template$name, who)
   if (is.null(template)) stop(who, ": the report names no template (template: name:).", call. = FALSE)
   study_dir <- attr(study, "study_dir")
   # (the definition: its `extends:` chain in its series folder, folded

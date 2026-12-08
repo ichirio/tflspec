@@ -904,8 +904,8 @@ tfl_ai_compare <- function(study_dir, file = file.path("ai", "compare.csv")) {
   with <- vapply(read, function(y) {
     if (is.null(y)) return(NA_character_)
     # (a report on its kind's style, `<series>/standard_<kind>`, is report SPEC)
-    tp <- if (is.list(y$template)) y$template$name
-    if (is.character(tp) && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
+    tp <- if (is.list(y$template)) tryCatch(.tpl_name_in(y$template$name), error = function(e) NULL)
+    if (is.character(tp) && length(tp) == 1L && !.tpl_is_style_name(tp, study_dir)) paste0("template:", tp) else "code"
   }, "")
   out <- data.frame(
     output_id = r$output_id, request = r$request,

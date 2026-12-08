@@ -389,7 +389,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     rr <- list(output_id = id, type = o$kind)
     # (a report written as its own items: its template, the style it names,
     # in the `template` cell, always -- the sheets give it back, P10)
-    if (is.null(tpl) && is.list(o$template) && is.character(o$template$name)) rr$template <- o$template$name
+    # (several, canon 12-08: one cell, the names by " | ")
+    if (is.null(tpl) && is.list(o$template) && is.character(o$template$name)) {
+      rr$template <- paste(.tpl_name_parts(o$template$name), collapse = " | ")
+    }
     # (the report's `common:`: its population is the planner's / templates' column,
     # the other two the report row's)
     for (k in c("treatment", "population_label")) if (!is.null(o$common[[k]])) rr[[k]] <- cell(o$common[[k]])
