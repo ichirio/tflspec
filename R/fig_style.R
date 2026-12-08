@@ -68,6 +68,7 @@
     s("km", "y_by", "0.2", "survival axis breaks"),
     s("km", "risk_title", "Number of Patients at Risk", "number at risk panel"),
     s("km", "risk_height", "0.167", "number at risk panel / curve height (1:6)"),
+    s("km", "risk_text_size", "3.5", "number at risk text (ggsurvfit's default)"),
     s("km", "width", "8.33", "2500 x 1438 px at 300 dpi"),
     s("km", "height", "4.79", ""),
     # ---- waterfall
