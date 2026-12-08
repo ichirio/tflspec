@@ -211,7 +211,11 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
   direct <- t[setdiff(names(t), c("name", "args"))]
   args <- c(as.list(t[["args"]] %||% list()), direct)
   .tpl_old_style_stop(args$style, who)
-  out <- list(name = t$name)
+  # (several names, as a report file lists them: one, "<series>/<a>+<b>",
+  # as tfl_read_output() keeps them)
+  nm <- t$name
+  if ((is.list(nm) || length(nm) > 1L) && !isTRUE(yaml)) nm <- .tpl_name_in(nm, paste0(who, ": template: name:"))
+  out <- list(name = nm)
   if (length(args)) out$args <- args
   out
 }
@@ -1111,9 +1115,34 @@ tfl_write_output <- function(x, path) {
   if (is.list(x$content) && !inherits(x$content, "tfl_r")) x$content <- .neutral_out_items(x$content)
   y <- .output_to_list(x)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
+  txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   writeLines(txt, path, useBytes = TRUE)
   invisible(path)
+}
+
+# A report's several templates written as a report file writes them, on
+# one line: `template:` `name: [<series>/standard_letter,
+# <series>/standard_table_style]` (yaml writes the list a line a name)
+.tpl_name_flow <- function(txt) {
+  x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+  at <- which(x == "template:")
+  if (!length(at)) return(txt)
+  i <- at[[1L]] + 1L
+  while (i <= length(x) && startsWith(x[i], "  ")) {
+    if (x[i] == "  name:") {
+      j <- i + 1L
+      while (j <= length(x) && grepl("^    - [^ {\\[]", x[j])) j <- j + 1L
+      if (j > i + 1L) {
+        nm <- sub("^    - ", "", x[(i + 1L):(j - 1L)])
+        x <- c(x[seq_len(i - 1L)], paste0("  name: [", paste(nm, collapse = ", "), "]"),
+               x[-seq_len(j - 1L)])
+      }
+      break
+    }
+    i <- i + 1L
+  }
+  paste0(paste(x, collapse = "\n"), if (endsWith(txt, "\n")) "\n" else "")
 }
 
 # written: !r and !unset by their tags; a logical as true / false (not

@@ -285,3 +285,20 @@ test_that("a data row with `label:` stops, naming the report and the row", {
   o <- tfl_read_output(f)
   expect_identical(names(o$ard$analysis_data[[1L]]), c("id", "from"))
 })
+
+test_that("a report's several templates are written on one line and read back", {
+  o <- tfl_output("T-1", "table", label = "x",
+                  template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+  # (kept as one name, as a report file read keeps it)
+  expect_identical(o$template$name, "tflspec_v1/standard_letter+standard_table_style")
+  f <- withr::local_tempfile(fileext = ".yml")
+  tfl_write_output(o, f)
+  x <- readLines(f)
+  expect_identical(x[4:5], c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"))
+  expect_identical(tfl_read_output(f)$template$name, "tflspec_v1/standard_letter+standard_table_style")
+  # (one name, and an argument's list, as yaml writes them)
+  o$template <- list(name = "tflspec_v1/tflspec_summary", continuous = c("AGE", "BMI"))
+  tfl_write_output(o, f)
+  expect_identical(readLines(f)[4:8], c("template:", "  name: tflspec_v1/tflspec_summary", "  continuous:",
+                                        "    - AGE", "    - BMI"))
+})

@@ -97,8 +97,11 @@ test_that("a report on [standard_letter, standard_table_style]: a definition's c
     o <- tfl_resolve_output(outs[[id]], st)
     plan <- suppressMessages(tfl_content_run(o, ard[ard$output_id == id, ]))
     out <- file.path(root, paste0(id, ".rtf"))
-    suppressMessages(rtfreporter::generate_rtfreport(tfl_report(o, content = plan, study = st), out,
-                                                     overwrite = TRUE))
+    # (the small ARD has no header count: that one warning is the same for both forms)
+    withCallingHandlers(suppressMessages(rtfreporter::generate_rtfreport(tfl_report(o, content = plan, study = st),
+                                                                         out, overwrite = TRUE)),
+                        warning = function(w) if (grepl("could not be read from the ARD", conditionMessage(w),
+                                                        fixed = TRUE)) invokeRestart("muffleWarning"))
     txt <- gsub(id, "@", readLines(out, warn = FALSE), fixed = TRUE)
     gsub("Generated on: [^}\\]*|\\(creatim|revtim)[^}]*", "", txt)
   }
