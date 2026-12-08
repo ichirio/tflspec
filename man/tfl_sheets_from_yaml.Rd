@@ -16,7 +16,7 @@ tfl_sheets_from_spec(study, outputs, templates = c("sheet", "expand"))
 \code{"sheet"} (the default): one row of the \code{templates} sheet (and its
 \code{template_rows}, and its \code{conditions} as rows of the ARD's
 \code{conditions} sheet with \code{analysis_id} blank), by the template's name
-and arguments, as \code{\link[=tfl_read_template_sheets]{tfl_read_template_sheets()}} reads them; an argument
+and arguments, as \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} reads them back; an argument
 that is a map (\code{formats}) is not on the sheets and stays in the
 report's YAML file; the report's page parts,
 codelists and report row are the other sheets' as for any report. Nothing is expanded; a

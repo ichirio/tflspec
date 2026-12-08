@@ -357,10 +357,20 @@
     cl <- codelists[[i]]
     vals <- as.list(.q(unname(cl)))
     if (!is.null(names(cl))) names(vals) <- names(cl)
-    gsub("\n", "\n  ", paste(nm[i], "=", .lay(.cl("c", vals), lead = nchar(nm[i]) + 5L)), fixed = TRUE)
+    paste(nm[i], "=", .lay(.cl("c", vals), lead = nchar(nm[i]) + 5L))
   }, "")
-  strsplit(paste0("study$codelists <- list(\n  ", paste(body, collapse = ",\n  "), "\n)"),
-           "\n", fixed = TRUE)[[1L]]
+  body[-length(body)] <- paste0(body[-length(body)], ",")
+  # (a list from a series copy: a line before the first of its lists,
+  # `# from series <name>`, R/series_codelists.R)
+  from <- attr(codelists, "from")
+  if (!is.null(from)) {
+    from <- unname(from[names(codelists)])
+    head <- ifelse(from != "study" & from != c("study", from[-length(from)]),
+                   paste0("# from ", from, "\n"), "")
+    body <- paste0(head, body)
+  }
+  strsplit(paste0("study$codelists <- list(\n  ", gsub("\n", "\n  ", paste(body, collapse = "\n"), fixed = TRUE),
+                  "\n)"), "\n", fixed = TRUE)[[1L]]
 }
 
 # The study's adam_meta for its ARD definition (.ard_spec_of_study()): the
@@ -405,7 +415,8 @@
 # only for .xpt), and adam_meta's variables.  None under adam_levels: none.
 # A list each: list(list = <name>, message = <text>).
 .study_list_unmapped <- function(study) {
-  lists <- names(study$codelists %||% list())
+  # (the study's own lists: a series' list is named for any study)
+  lists <- names(.study_own_codelists(study$codelists %||% list()))
   if (!length(lists) || identical(.study_adam_levels(study), "none")) return(list())
   meta <- study$adam_meta
   mapped <- toupper(meta$variables$variable[!is.na(meta$variables$codelist)])

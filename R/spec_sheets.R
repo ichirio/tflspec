@@ -32,7 +32,7 @@
 #'   `"sheet"` (the default): one row of the `templates` sheet (and its
 #'   `template_rows`, and its `conditions` as rows of the ARD's
 #'   `conditions` sheet with `analysis_id` blank), by the template's name
-#'   and arguments, as [tfl_read_template_sheets()] reads them; an argument
+#'   and arguments, as [tfl_yaml_from_sheets()] reads them back; an argument
 #'   that is a map (`formats`) is not on the sheets and stays in the
 #'   report's YAML file; the report's page parts,
 #'   codelists and report row are the other sheets' as for any report. Nothing is expanded; a
@@ -72,6 +72,23 @@
 tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
   tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir, skip_bad = TRUE),
                        templates = templates)
+}
+
+# A report's ARD analysis data as rows of the analysis_data sheet (its set
+# put on the rows that take it): the sheets' rows, and a figure's rows
+# made in a session (.fig_rows_eval())
+.output_adata_rows <- function(o, s) {
+  lapply(o$ard$analysis_data %||% list(), function(a) {
+    a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    m <- lapply(a, .sheet_cell)
+    m$data_id <- m$id
+    m$id <- NULL
+    if (!is.null(m$population)) {
+      m$population_id <- m$population
+      m$population <- NULL
+    }
+    c(list(output_id = o$id), m)
+  })
 }
 
 #' @rdname tfl_sheets_from_yaml
@@ -449,12 +466,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         ard = if (isTRUE(o$data$ard)) "TRUE" else NA_character_)
     }
     # the report's ARD analyses and analysis data, whatever its kind
-    for (a in o$ard$analysis_data %||% list()) {
-      a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
-      m <- lapply(a, cell); m$data_id <- m$id; m$id <- NULL
-      if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
-      adata[[length(adata) + 1L]] <- c(list(output_id = id), m)
-    }
+    adata <- c(adata, .output_adata_rows(o, s))
     for (e in o$ard$objects %||% list()) {
       m <- lapply(e, cell); m$object_id <- m$id; m$id <- NULL
       objs[[length(objs) + 1L]] <- c(list(output_id = id), m)
@@ -590,8 +602,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # study_codelists sheet, a code a row in its order, its label when the list
   # has labels (a report's `{list: SEX}` names one); its ADaM metadata: no
   # sheet holds it
-  scl_rows <- unlist(lapply(names(s$codelists), function(nm) {
-    x <- s$codelists[[nm]]
+  # (its own only: a list its series have stays in the series)
+  own_cl <- .study_own_codelists(s$codelists)
+  scl_rows <- unlist(lapply(names(own_cl), function(nm) {
+    x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
     lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
     lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],

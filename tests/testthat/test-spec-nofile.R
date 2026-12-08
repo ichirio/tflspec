@@ -6,6 +6,7 @@ nf_study <- function(file = TRUE, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  drop_series_codelists(d)
   if (file) {
     writeLines("RACE: [{value: WHITE, label: White}, {value: ASIAN, label: Asian}]",
                file.path(d, "codelists.yml"))

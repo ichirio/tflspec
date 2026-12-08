@@ -1,0 +1,157 @@
+#' tflspec functions tflplanner uses
+#'
+#' The AI kit, which moves to tflplanner, calls these tflspec functions (and
+#' reads these objects).  They are internal: their names and arguments may
+#' change at any time, and no one else should use them.  tflspec#1153 cuts
+#' the list down.
+#'
+#' @name tflspec-for-tflplanner
+#' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
+#'   .ai_data_paths .ai_data_paths_text .ai_facts_series .ai_folder_assumptions
+#'   .ai_half_width .ai_has_widths .ai_id_key .ai_id_regex .ai_id_type .ai_is_ja
+#'   .ai_listing_functions .ai_listing_widths_set .ai_one_line .ai_paths_from_ai
+#'   .ai_read_adam .ai_spec_settings .ai_table_widths .ai_widths_again
+#'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print .ai_widths_read
+#'   .ai_widths_remember .ai_widths_unset .ai_write_text .ard_need .ard_stop
+#'   .calls_helper .check_rel_path .codelists_norm .conv_is_tpl_spec .csv_read
+#'   .csv_write .data_both .data_both_text .data_file_must_exist
+#'   .define_vl_empty .fig_design_from_list .fig_design_list
+#'   .fig_design_of_output .fig_output_subjects .fig_pkg_env .fig_plot_fields
+#'   .fig_preset_named .fig_strip_library .is_map .is_part .is_r
+#'   .listing_data_of .method_variables .na_or .na_scalar .old_form_text
+#'   .output_from_list .outputs_dir .own_content_data .page_config_flat
+#'   .page_known .page_output_tokens_used .parts_objects .pop_unknown_text
+#'   .report_fold_series .report_set .review_empty .review_levels
+#'   .rounding_lines .rv .schema_formals .schema_split .series_style_below
+#'   .series_template_rows .series_templates .shell_code_of .spec_dir
+#'   .spec_kind_sheets .spec_version .step_keeps_population
+#'   .step_keeps_population_text .study_rounding_option .study_series_root
+#'   .study_set_ids .study_spec_or_null .style_def_page .style_series_default
+#'   .toc_fields .tpl_alias_target .tpl_aliases_of .tpl_args_placed .tpl_cl_rows
+#'   .tpl_get .tpl_is_file_name .tpl_is_name_text .tpl_is_style_name
+#'   .tpl_km_look .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
+#'   .tpl_plot_unused .tpl_plot_unused_text .tpl_ref_text .tpl_set_arg
+#'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown .tpl_spec_in
+#'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
+#'   .yaml_read_file .yaml_write pp_shape_names
+#' @keywords internal
+#' @rawNamespace export(.ai_adam_files)
+#' @rawNamespace export(.ai_asm_write)
+#' @rawNamespace export(.ai_assumption_value)
+#' @rawNamespace export(.ai_confirm_rows)
+#' @rawNamespace export(.ai_data_paths)
+#' @rawNamespace export(.ai_data_paths_text)
+#' @rawNamespace export(.ai_facts_series)
+#' @rawNamespace export(.ai_folder_assumptions)
+#' @rawNamespace export(.ai_half_width)
+#' @rawNamespace export(.ai_has_widths)
+#' @rawNamespace export(.ai_id_key)
+#' @rawNamespace export(.ai_id_regex)
+#' @rawNamespace export(.ai_id_type)
+#' @rawNamespace export(.ai_is_ja)
+#' @rawNamespace export(.ai_listing_functions)
+#' @rawNamespace export(.ai_listing_widths_set)
+#' @rawNamespace export(.ai_one_line)
+#' @rawNamespace export(.ai_paths_from_ai)
+#' @rawNamespace export(.ai_read_adam)
+#' @rawNamespace export(.ai_spec_settings)
+#' @rawNamespace export(.ai_table_widths)
+#' @rawNamespace export(.ai_widths_again)
+#' @rawNamespace export(.ai_widths_assumptions)
+#' @rawNamespace export(.ai_widths_on_read)
+#' @rawNamespace export(.ai_widths_print)
+#' @rawNamespace export(.ai_widths_read)
+#' @rawNamespace export(.ai_widths_remember)
+#' @rawNamespace export(.ai_widths_unset)
+#' @rawNamespace export(.ai_write_text)
+#' @rawNamespace export(.ard_need)
+#' @rawNamespace export(.ard_stop)
+#' @rawNamespace export(.calls_helper)
+#' @rawNamespace export(.check_rel_path)
+#' @rawNamespace export(.codelists_norm)
+#' @rawNamespace export(.conv_is_tpl_spec)
+#' @rawNamespace export(.csv_read)
+#' @rawNamespace export(.csv_write)
+#' @rawNamespace export(.data_both)
+#' @rawNamespace export(.data_both_text)
+#' @rawNamespace export(.data_file_must_exist)
+#' @rawNamespace export(.define_vl_empty)
+#' @rawNamespace export(.fig_design_from_list)
+#' @rawNamespace export(.fig_design_list)
+#' @rawNamespace export(.fig_design_of_output)
+#' @rawNamespace export(.fig_output_subjects)
+#' @rawNamespace export(.fig_pkg_env)
+#' @rawNamespace export(.fig_plot_fields)
+#' @rawNamespace export(.fig_preset_named)
+#' @rawNamespace export(.fig_strip_library)
+#' @rawNamespace export(.is_map)
+#' @rawNamespace export(.is_part)
+#' @rawNamespace export(.is_r)
+#' @rawNamespace export(.listing_data_of)
+#' @rawNamespace export(.method_variables)
+#' @rawNamespace export(.na_or)
+#' @rawNamespace export(.na_scalar)
+#' @rawNamespace export(.old_form_text)
+#' @rawNamespace export(.output_from_list)
+#' @rawNamespace export(.outputs_dir)
+#' @rawNamespace export(.own_content_data)
+#' @rawNamespace export(.page_config_flat)
+#' @rawNamespace export(.page_known)
+#' @rawNamespace export(.page_output_tokens_used)
+#' @rawNamespace export(.parts_objects)
+#' @rawNamespace export(.pop_unknown_text)
+#' @rawNamespace export(.report_fold_series)
+#' @rawNamespace export(.report_set)
+#' @rawNamespace export(.review_empty)
+#' @rawNamespace export(.review_levels)
+#' @rawNamespace export(.rounding_lines)
+#' @rawNamespace export(.rv)
+#' @rawNamespace export(.schema_formals)
+#' @rawNamespace export(.schema_split)
+#' @rawNamespace export(.series_style_below)
+#' @rawNamespace export(.series_template_rows)
+#' @rawNamespace export(.series_templates)
+#' @rawNamespace export(.shell_code_of)
+#' @rawNamespace export(.spec_dir)
+#' @rawNamespace export(.spec_kind_sheets)
+#' @rawNamespace export(.spec_version)
+#' @rawNamespace export(.step_keeps_population)
+#' @rawNamespace export(.step_keeps_population_text)
+#' @rawNamespace export(.study_rounding_option)
+#' @rawNamespace export(.study_series_root)
+#' @rawNamespace export(.study_set_ids)
+#' @rawNamespace export(.study_spec_or_null)
+#' @rawNamespace export(.style_def_page)
+#' @rawNamespace export(.style_series_default)
+#' @rawNamespace export(.toc_fields)
+#' @rawNamespace export(.tpl_alias_target)
+#' @rawNamespace export(.tpl_aliases_of)
+#' @rawNamespace export(.tpl_args_placed)
+#' @rawNamespace export(.tpl_cl_rows)
+#' @rawNamespace export(.tpl_get)
+#' @rawNamespace export(.tpl_is_file_name)
+#' @rawNamespace export(.tpl_is_name_text)
+#' @rawNamespace export(.tpl_is_style_name)
+#' @rawNamespace export(.tpl_km_look)
+#' @rawNamespace export(.tpl_km_look_what)
+#' @rawNamespace export(.tpl_map_field)
+#' @rawNamespace export(.tpl_name_text_map)
+#' @rawNamespace export(.tpl_plot_routed)
+#' @rawNamespace export(.tpl_plot_unused)
+#' @rawNamespace export(.tpl_plot_unused_text)
+#' @rawNamespace export(.tpl_ref_text)
+#' @rawNamespace export(.tpl_set_arg)
+#' @rawNamespace export(.tpl_set_fill)
+#' @rawNamespace export(.tpl_set_param)
+#' @rawNamespace export(.tpl_shift_params)
+#' @rawNamespace export(.tpl_shown)
+#' @rawNamespace export(.tpl_spec_in)
+#' @rawNamespace export(.tpl_spec_of)
+#' @rawNamespace export(.yaml_flow_tags)
+#' @rawNamespace export(.yaml_handlers)
+#' @rawNamespace export(.yaml_out_handlers)
+#' @rawNamespace export(.yaml_read)
+#' @rawNamespace export(.yaml_read_file)
+#' @rawNamespace export(.yaml_write)
+#' @rawNamespace export(pp_shape_names)
+NULL

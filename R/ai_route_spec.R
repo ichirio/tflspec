@@ -20,84 +20,6 @@
 
 # ---- the settings ------------------------------------------------------------
 
-# The agent's settings: the package's defaults, under study.yml's
-# `ai:` keys (run, requests_per_chat, carry, max_rounds, language ...)
-.ai_spec_defaults <- list(
-  run = "one",                           # "one": one request, its questions, its build, then a menu; "batch": all the requests, the questions at the end
-  requests_per_chat = 0L,               # stop after this many requests in one chat (0: no limit)
-  carry = c("all", "dataset", "section"),  # a decision applies without asking when its scope is one of these (and the agent is sure)
-  max_rounds = 3L,                      # asking again about one item: this many times, then "to confirm"
-  shell_footnotes = "footer",           # the shell's footnotes: the page's "footer" band, or the "table"'s footnotes
-
-  language = "en",
-  titles_in_header = character(),       # the output tokens the study standard's header prints (none: the report writes its titles)
-  # how deep the agent checks each kind of report it built itself (run.R):
-  # 0 the check, 1 + the program, 2 + the facts, 3 + the output; "none": the person's check
-  review = list(figure = 3L, table = 2L, listing = 1L)
-)
-
-# The settings, under study.yml's `ai:` keys (their one place,
-# spec-keys-v2 3.9: spec/defaults.yml has no `ai:`, an old form that
-# stops).  The keys `ai:` takes are the list's (R/spec_keys.R): any other
-# stops, an old one (`ask_when`, `footnotes_at`, `titles_in_header`)
-# saying where it went.  `titles_in_header` is the study's page's, never a
-# file's.
-.ai_spec_settings <- function(study_dir) {
-  s <- .ai_spec_defaults
-  # (the study's page: its copied series' style `standard`, the package's
-  # series before one is copied, as the facts read it, R/ai_root.R -- with
-  # a spec/defaults.yml or not, which holds no page)
-  st <- .study_spec_or_null(study_dir)
-  pg <- if (!is.null(st)) {
-    .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
-  }
-  if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
-  for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
-    y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
-    if (is.list(y) && identical(basename(f), "defaults.yml")) {
-      # (its keys as the study's read stops on them: `ai:` among them)
-      .spec_keys_raise(.defaults_yml_key_problems(y))
-      next
-    }
-    ai <- if (is.list(y)) y$ai else NULL
-    if (!is.list(ai)) next
-    .ai_keys_check(ai, f)
-    for (k in intersect(names(s), names(ai))) if (!is.null(ai[[k]])) {
-      # (review: kind by kind, the ones not said as before)
-      s[[k]] <- if (identical(k, "review") && is.list(ai[[k]])) utils::modifyList(s[[k]], ai[[k]]) else ai[[k]]
-    }
-  }
-  s$max_rounds <- as.integer(s$max_rounds)
-  s$carry <- as.character(unlist(s$carry))
-  s$review <- .ai_review_levels(s$review)
-  s$run <- .ai_run(s$run)
-  s$requests_per_chat <- .ai_requests_per_chat(s$requests_per_chat)
-  s$shell_footnotes <- match.arg(as.character(s$shell_footnotes)[1L], c("footer", "table"))
-
-  s
-}
-
-# study.yml ai: run, checked: "one" or "batch"
-.ai_run <- function(x) {
-  ok <- c("one", "batch")
-  v <- as.character(unlist(x))[1L]
-  if (is.na(v) || !v %in% ok) {
-    .ard_stop(sprintf("study.yml ai: run is %s; not %s.", paste(ok, collapse = " or "),
-                      format(if (is.na(v)) "" else v)))
-  }
-  v
-}
-
-# study.yml ai: requests_per_chat, checked: an integer >= 0
-.ai_requests_per_chat <- function(x) {
-  v <- suppressWarnings(as.numeric(unlist(x))[1L])
-  if (is.na(v) || v < 0 || v != round(v)) {
-    .ard_stop(sprintf("study.yml ai: requests_per_chat is a whole number, 0 or more; not %s.",
-                      format(paste(unlist(x), collapse = " "))))
-  }
-  as.integer(v)
-}
-
 # AGENTS-spec.md filled from the settings.  AGENTS.md always holds both ways
 # of running (AGENTS-run-one.md: one request, then the menu; AGENTS-run-batch.md:
 # a batch, the questions at the end); `run` only decides how the agent starts
@@ -163,6 +85,42 @@
                  "and population itself (%s) from `label:` and `common: population` -- write those two ",
                  "keys (the title as the shell shows it, in `label:`), and no titles, or they print twice;"),
           paste0("{", tokens, "}", collapse = ", "))
+}
+
+# A kit text's YAML examples without their titles: each line `titles:` (a
+# key alone on its line, as a report's `page:` writes it) and the lines
+# indented under it go, and a `page:` left with nothing under it goes too.
+# For a study whose header prints the titles (.ai_titles_text()).
+.ai_drop_page_titles <- function(txt) {
+  x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+  ind <- function(l) nchar(l) - nchar(sub("^ +", "", l))
+  keep <- rep(TRUE, length(x))
+  i <- 1L
+  while (i <= length(x)) {
+    if (grepl("^ *titles:\\s*$", x[i])) {
+      d <- ind(x[i])
+      j <- i + 1L
+      while (j <= length(x) && nzchar(trimws(x[j])) && ind(x[j]) > d) j <- j + 1L
+      keep[i:(j - 1L)] <- FALSE
+      i <- j
+    } else {
+      i <- i + 1L
+    }
+  }
+  x <- x[keep]
+  # (a `page:` with nothing under it now)
+  pg <- which(grepl("^ *page:\\s*$", x))
+  gone <- pg[vapply(pg, function(k) k == length(x) || !nzchar(trimws(x[k + 1L])) ||
+                      ind(x[k + 1L]) <= ind(x[k]), NA)]
+  if (length(gone)) x <- x[-gone]
+  paste(x, collapse = "\n")
+}
+
+# The output tokens a study's header prints (its titles rule): none without
+# a study, or when its settings cannot be read
+.ai_prompt_titles_in_header <- function(study_dir) {
+  if (is.null(study_dir) || !dir.exists(study_dir)) return(character())
+  tryCatch(.ai_spec_settings(study_dir)$titles_in_header, error = function(e) character())
 }
 
 # Where the shell's footnotes go, as the study standard says: the page's
@@ -504,21 +462,6 @@ tfl_ai_decisions_write <- function(study_dir, x) {
 
 # ---- what is marked to confirm ----------------------------------------------------
 
-# A report's `ai: confirm` marks (its file's), as rows: output_id, where,
-# item, why
-.ai_confirm_rows <- function(o) {
-  cf <- o$ai$confirm
-  empty <- data.frame(output_id = character(), where = character(), item = character(),
-                      why = character(), stringsAsFactors = FALSE)
-  if (is.null(cf) || !length(cf)) return(empty)
-  cell <- function(e, k) { v <- e[[k]]; if (is.null(v) || !length(v)) NA_character_ else as.character(v[[1L]]) }
-  do.call(rbind, c(list(empty), lapply(cf, function(e) {
-    if (!is.list(e)) e <- list(why = as.character(e))
-    data.frame(output_id = o$id %||% NA_character_, where = cell(e, "where"), item = cell(e, "item"),
-               why = cell(e, "why"), stringsAsFactors = FALSE)
-  })))
-}
-
 #' What the AI marked to confirm in a study's drafts
 #'
 #' The agent marks, in a report file's `ai: confirm`, what it
@@ -572,7 +515,9 @@ tfl_ai_confirm <- function(study_dir, where = c("both", "drafts", "adopted")) {
   txt <- paste(readLines(system.file("ai", "agent", "instructions-spec.md", package = "tflspec"),
                          warn = FALSE, encoding = "UTF-8"), collapse = "
 ")
-  txt <- .ai_fill(txt, list(shell_footnotes = .ai_footnotes_text(.ai_spec_settings(study_dir)$shell_footnotes)))
+  s <- .ai_spec_settings(study_dir)
+  txt <- .ai_fill(txt, list(shell_footnotes = .ai_footnotes_text(s$shell_footnotes),
+                            titles_rule = .ai_titles_text(s$titles_in_header)))
   for (f in list.files(file.path(study_dir, "ai"), "^instructions-.*[.]md$", full.names = TRUE)) {
     old <- readLines(f, warn = FALSE, encoding = "UTF-8")
     if (any(grepl("^## The skeleton (what a draft holds)", old, fixed = TRUE))) next

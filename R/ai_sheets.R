@@ -409,7 +409,7 @@
 # after it; else `size` sheets of a family, "<family>-<k>"), the figure
 # sheets (`figs`: a request each), the TOC items no sheet chose
 # (`noshell`), the names already taken kept clear of
-.ai_sheet_plan <- function(x, size, types, families = NULL, taken = character()) {
+.ai_sheet_plan <- function(x, size, types, families = NULL, taken = character(), only = NULL) {
   toc <- x$toc
   fam_re <- c(families, .ai_families)
   units <- list()
@@ -437,6 +437,8 @@
                                         family = if (identical(kind, "listing")) "listing" else
                                           if (length(hit)) hit[1L] else "other")
   }
+  # (`only`: the reports asked for -- a sheet that makes one of them, whole)
+  if (!is.null(only)) units <- Filter(function(u) any(u$ids %in% only), units)
   tab <- Filter(function(u) !identical(u$kind, "figure"), units)
   figs <- Filter(function(u) identical(u$kind, "figure"), units)
   next_name <- function(f, used) {
@@ -470,6 +472,7 @@
   noshell <- toc$output_id[is.na(toc$sheets) & (is.na(toc$type) | toc$type %in% types)]
   # (a TOC item the person made a sheet's report is that sheet's)
   noshell <- setdiff(noshell, c(unlist(x$sheet_ids, use.names = FALSE), x$sheet_toc_ids))
+  if (!is.null(only)) noshell <- intersect(noshell, only)
   noshell_name <- if (length(noshell)) {
     make.unique(c(taken, names(ub), fig_names, "no-shell"), sep = "-")[
       length(taken) + length(ub) + length(fig_names) + 1L]

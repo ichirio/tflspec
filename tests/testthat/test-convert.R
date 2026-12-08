@@ -96,7 +96,10 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   s <- tfl_read_study_spec(to)
   expect_null(s$study$tokens)
   expect_null(s$study$settings$style)
-  expect_identical(s$codelists, list())        # a code list is a report's, or a layer's
+  # (the study writes no list of its own: its lists are its series copy's)
+  expect_identical(names(s$codelists), c("SEX", "AGEGR1", "RACE", "ETHNIC"))
+  expect_true(all(attr(s$codelists, "from") == "series tflspec_v1"))
+  expect_null(yaml::read_yaml(file.path(to, "spec", "defaults.yml"))$codelists)
   expect_length(s$patterns, 0L)
   expect_identical(vapply(s$toc$outputs, `[[`, "", "id"), c("T-1", "L-1", "F-1"))
   expect_identical(s$toc$outputs[[1L]]$sets, c("Topline", "Final"))

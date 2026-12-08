@@ -861,7 +861,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   # (a normalize_ard() there is the table's own, the tables row's overall_label /
   # stack cells on it: tfl_table_code(), the YAML converter and the
   # app's reading of the sheets all come through here)
-  out <- .table_plan_first(.nz_with_row(items, tables))
+  out <- .content_ends(.nz_with_row(items, tables))
   if (length(said)) attr(out, "content_more_said") <- said
   out
 }

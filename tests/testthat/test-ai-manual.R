@@ -41,7 +41,13 @@ test_that("its API list is exactly the package's exports", {
   block <- lines[seq(from + 1L, to - 1L)]
   listed <- gsub("`", "", unique(unlist(regmatches(
     block, gregexpr("`[A-Za-z_][A-Za-z0-9_.]*`", block)))), fixed = TRUE)
-  exported <- getNamespaceExports("tflspec")
+  # (the internal names exported for tflplanner, the kit's new home, are
+  # not the API: the aliases of their one help page, tflspec-for-tflplanner)
+  rd <- tools::Rd_db("tflspec")[["tflspec-for-tflplanner.Rd"]]
+  for_planner <- unlist(lapply(Filter(function(x) identical(attr(x, "Rd_tag"), "\\alias"), rd),
+                               as.character))
+  expect_true(length(for_planner) > 0L)
+  exported <- setdiff(getNamespaceExports("tflspec"), for_planner)
   expect_identical(setdiff(exported, listed), character(0),
                    info = "exported but not in the manual's API list")
   expect_identical(setdiff(listed, exported), character(0),

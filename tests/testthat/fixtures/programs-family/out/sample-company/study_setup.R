@@ -64,7 +64,7 @@ options(rtfreporter.rounding = "sas", cards.round_type = "round-half-up")
 
 study <- list(adam_org = new.env(), adam = new.env())
 
-# the study's code lists, by name (spec/defaults.yml codelists:)
+# the study's code lists, by name (spec/defaults.yml codelists:, then its series')
 study$codelists <- list(
   SEX = c(F = "Female", M = "Male"),
   AGEGR1 = c(`<65` = "<65 years", `>=65` = ">=65 years"),

@@ -296,8 +296,6 @@ print.tfl_ai_answer <- function(x, ...) {
   list(value = v, format = "yaml")
 }
 
-.ai_one_line <- function(x) trimws(gsub("\\s+", " ", x))
-
 # JSON's "!r code" strings as raw R (tfl_r), as YAML's !r tag.
 .ai_from_json <- function(v) {
   if (is.list(v)) return(lapply(v, .ai_from_json))

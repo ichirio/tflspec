@@ -287,7 +287,7 @@
   if ("listing" %in% parts) {
     out <- c(out, "### A listing", "",
       "A listing (`kind: listing`) prints records, not statistics: it has no `analysis: analyses` and no `table_plan`.", "",
-      "- `data`*: the records: `{source: dataset, dataset: <ADaM dataset>, population: <analysis set id>, where: !r '<R condition on its columns>', sort: [<variable>, -<variable, descending>]}`; or, when the records need more than a condition (ADSL's columns added, derived columns), a flat list of definitions (as a table's `data:`), the listing printing the last one.",
+      "- `data`*: the records, a flat list of definitions as a table's `data:` (one form for every report); the listing prints the last one: `- {id: <id>, from: <ADaM dataset>, population: <analysis set id>, where: !r '<R condition on its columns>', arrange: [<variable>, -<variable, descending>]}`, and before it the definitions it reads when the records need more than a condition (ADSL's columns added with `subjects_in` and `add`, derived columns).",
       "- The analysis set is required: `data.population`, or the analysis data's. A dataset of parameters (PARAMCD: ADLB, ADVS ...) is kept to the shell's (`where: !r 'PARAMCD == \"ALT\"'`) or shows PARAM / PARAMCD in a column. When the shell does not say them, ask -- do not guess.",
       "- `content`*: one `plan_listing` item, its `cols` the shell's columns in order, each `{fn: listing_col, args: {vars: [<variables stacked in the column>], label: <header>, width: <characters>, collapse_repeats: true}}` (`collapse_repeats`: a value printed once while it repeats, as a subject's id; that column has to be wide enough for its longest value on one line: a value that wraps repeats on every record); `type: multiline` unless the shell is one line a record. A listing with no page size pages at 22 rows (the header on every page); write `plan_paginate_rows: {max_rows: <n>}` only when the shell says otherwise.",
       "- `page`: its titles and footnotes, as a table's.",
@@ -431,15 +431,6 @@
   # a column only when one says it)
   if (!nrow(out) || all(is.na(out$from))) out$from <- NULL
   out
-}
-
-# An assumption's `value` -- the value the AI used -- as text: a scalar as
-# it is, a list or a vector (the arms, the variables) joined with ", "
-.ai_assumption_value <- function(v) {
-  if (is.null(v) || !length(v)) return(NA_character_)
-  v <- unlist(v, use.names = FALSE)
-  if (!length(v)) return(NA_character_)
-  paste(as.character(v), collapse = ", ")
 }
 
 # A table answer's `reports`: the list of the reports its request makes,
