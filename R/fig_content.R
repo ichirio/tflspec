@@ -1089,12 +1089,14 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       joins <- character()
       # (the report's own layer code, `layer_code: {code}`: statements on
       # `p` after the other items -- one expression or several -- as a
-      # template's figure writes them, R/tpl_fig_code.R)
-      own <- list()
+      # template's figure writes them, R/tpl_fig_code.R: the item's piece,
+      # as the figure model reads it)
+      layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
-        if (identical(fn, "layer_code")) {
-          own <- c(own, list(list(stmt = .fig_own_layer_code(it$args$code), label = it$args$label)))
+        if (identical(.fig_item_as_piece(it)$piece$layer, "layer_code")) {
+          layer_code <- c(layer_code, list(list(stmt = .fig_own_layer_code(it$args$code),
+                                                label = it$args$label)))
           next
         }
         if (identical(fn, ".r")) {
@@ -1121,9 +1123,9 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
         # patchwork's inside one plot (p + inset_element(...))
         if (identical(pk, "patchwork")) libs <- c(libs, "patchwork")
       }
-      lines <- if (length(own)) {
+      lines <- if (length(layer_code)) {
         c(.fig_plus_chain("p", terms, p$input, joins),
-          unlist(lapply(own, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
+          unlist(lapply(layer_code, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
           sprintf("%s <- p", target))
       } else {
         .fig_plus_chain(target, terms, p$input, joins)
