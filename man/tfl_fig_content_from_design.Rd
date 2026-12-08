@@ -23,7 +23,7 @@ function calls, one item a call: the plot's first item (\code{ggplot},
 \code{labs}, \code{theme_tfl}, \code{theme}), tflspec's own items for what tflspec
 draws (\code{tfl_ard_number}, and the panels -- \code{tfl_risk_panel},
 \code{tfl_text_column}, \code{tfl_n_panel} -- as named plots with the
-\code{wrap_plots} item that arranges them), and \code{tfl_image} last.  The
+\code{wrap_plots} item that arranges them), and \code{rtfplot} last.  The
 figure is the one the design draws with the study's figure setup
 (\code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}}): the palette is \code{scale_colour_tfl()} and the
 theme \code{theme_tfl()}, as the setup has them.

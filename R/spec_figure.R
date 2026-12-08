@@ -45,11 +45,14 @@
 # its data steps and statistics, its layers (the content's items, each
 # `layer:` and its fields), and what it says beside them (template, plot,
 # plots, compose)
-.fig_design_of_output <- function(output) {
+.fig_design_of_output <- function(output, study_dir = NULL) {
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
-  # (a template SPEC, {name, args}: the design is its template's)
-  if (is.list(fd$template)) fd$template <- fd$template$name
+  # (a template SPEC, {name, args}: the design is its template's; its kind's
+  # style, `<series>/standard_figure`, is no template: the design its own)
+  if (is.list(fd$template)) {
+    fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
+  }
   if (!is.null(output$data$steps)) fd$data <- output$data$steps
   if (!is.null(output$data$stats)) fd$stats <- output$data$stats
   if (!is.null(output$plot)) fd$plot <- output$plot
@@ -113,17 +116,17 @@
 # the figure's code, the figure in `content`, not saved (the report's
 # program writes it into its RTF): of its items (R/fig_content.R), or of
 # the designer's design the old content stands for
-.content_fig_code <- function(output) as.character(.content_fig_code_out(output))
+.content_fig_code <- function(output, study_dir = NULL) as.character(.content_fig_code_out(output, study_dir))
 
 # (the same, with what it calls: attributes libs, reads ...)
-.content_fig_code_out <- function(output) {
+.content_fig_code_out <- function(output, study_dir = NULL) {
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   if (.fig_new_content(output$content)) return(.fig_content_code(output))
   # (the design as its list: tfl_fig_design_code() reads it as a design;
   # the report's subjects, when made (.fig_session_subjects()): its reads
   # joined to them)
-  design <- .fig_design_from_list(.fig_design_of_output(output))
+  design <- .fig_design_from_list(.fig_design_of_output(output, study_dir), study_dir)
   attr(design, "subjects") <- attr(output, "fig_subjects")
   .fig_design_content_code(design, output$id,
                            .codelists_rows(output$codelists, output$id))
@@ -176,11 +179,12 @@
     .fig_session_subjects(output, study, "tfl_content_run()")
   })
   attr(output, "fig_subjects") <- sj$subjects
-  code <- .content_fig_code_out(output)
+  code <- .content_fig_code_out(output, .series_study_dir(study))
   # the packages it calls: their exports around it, none attached
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
   if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)
   for (n in names(data)) assign(n, data[[n]], envir = env)
+  .fig_rows_eval(output, data, study, env)
   # the content is a part of the report's program, run after the study's
   # setup, and carries nothing of it (.fig_script_head()): the setup's
   # helpers (the ARD's readers, order_levels(), tte_time(), fmt_num() ...)
@@ -190,6 +194,40 @@
   .study_setup_eval(env)
   eval(parse(text = .fig_strip_library(code)), env)
   get("content", envir = env, inherits = FALSE)
+}
+
+# A figure's data rows (km_1's adsl_sub, adtte_sub: rows, not steps) made
+# in a session's environment `env` as its program's data part makes them:
+# the report's rows put on the study's ARD definition (the report the
+# study has, or one made from a file), its data part of the ARD program
+# (tfl_ard_code(part = "data")) run in the study folder.  A row given in
+# `data` by its id is taken as given; no study: nothing made.
+.fig_rows_eval <- function(output, data, study, env) {
+  rows <- output$data
+  if (!is.list(rows) || !length(rows) || !is.null(names(rows)) || length(output$data$steps)) {
+    return(invisible(env))
+  }
+  ids <- unlist(lapply(rows, function(r) if (is.list(r)) r$id))
+  ids <- setdiff(ids, names(data))
+  if (!length(ids) || !is.list(study) || is.null(study$dir)) return(invisible(env))
+  b <- .sheets_of_study(study$dir)
+  ad <- b$ard$analysis_data
+  own <- .output_adata_rows(output, study)
+  if (length(own)) {
+    keep <- if (is.data.frame(ad) && nrow(ad)) ad[!ad$output_id %in% output$id, , drop = FALSE]
+    b$ard$analysis_data <- .rows_df(c(if (!is.null(keep)) lapply(seq_len(nrow(keep)), function(i) as.list(keep[i, , drop = FALSE])), own),
+                                    c("output_id", .ard_spec_sheets$analysis_data))
+  }
+  x <- .ard_spec_of_study(study, output_id = output$id, sheets = b)
+  old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
+  on.exit(options(old), add = TRUE)
+  code <- tfl_ard_code(x$spec, output$id, part = "data", data = ids, codelists = x$codelists,
+                       save = FALSE)
+  eval(parse(text = tfl_helpers_code()), env)
+  wd <- setwd(study$dir)
+  on.exit(setwd(wd), add = TRUE)
+  .eval_study_code(code, env, study, ".", output_id = output$id)
+  invisible(env)
 }
 
 # The packages' exports in one environment, a later package's over an
@@ -685,7 +723,11 @@
     old <- ent$args[[a]]
     if (!is.null(old$type) && !identical(old$type, .schema_gg_generic)) next
     new <- list(type = g$type[i], label = list(en = g$en[i], ja = g$ja[i]))
-    if (!is.na(g$help[i])) new$description <- g$help[i]
+    # (the shared help only for an argument with no description of its
+    # own: a series function's @param text stays, tflspec#1096)
+    own_doc <- is.character(old$description) && length(old$description) == 1L &&
+      !is.na(old$description) && nzchar(old$description)
+    if (!is.na(g$help[i]) && !own_doc) new$description <- g$help[i]
     if (identical(kind, "layer") && identical(a, "position") &&
         g$type[i] %in% c("call|string|r", "call|call<position_*>|string|r")) {
       new$values <- .fig_position_values

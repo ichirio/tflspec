@@ -1,10 +1,10 @@
-# Drafting tables' code spec with a coding agent
+# Drafting tables' report SPEC with a coding agent
 
 ## 1. What it does
 
 From a study's **TOC/SHELL workbook** and its **ADaM (XPT)**, a coding agent
 (GitHub Copilot's agent in VS Code, and the like) drafts each table's
-**code spec** (`ai/spec/outputs/<id>.yml`): it **asks you in its chat**
+**report SPEC** (`ai/spec/outputs/<id>.yml`): it **asks you in its chat**
 what defines a report and is not settled, keeps your answers as the
 study's decisions, and writes each report's skeleton -- nothing of the
 look. tflspec checks the drafts and makes the **RTF**; you finish them in
@@ -95,6 +95,20 @@ tflplanner's AI article).
 
 ## 3. What to run
 
+The flow has four steps. The first two are yours, before the agent starts:
+
+1. **Make the study.** tflplanner makes it, and the study's series is chosen
+   and copied in the same step (`tflplanner::tfl_copy_templates()` is the one
+   copy path; tflspec makes no copy).
+2. **Edit the study information, and the copy if the study needs it.** The
+   page goes in the copy's `spec/series/<series>/templates/standard.yml`
+   `page:`. The cards every table starts from go in `standard_table.yml`
+   `content:`.
+3. **The AI makes the reports** (this section and sections 4 and 5).
+4. **QC of the reports** (sections 6 and 7).
+
+The call below starts from a study that has its copy.
+
 ```r
 library(tflspec)
 r <- tfl_ai_prepare("mystudy", "mystudy/TOC_SHELL.xlsx", adam = "adam",
@@ -104,7 +118,10 @@ r                                   # sheets, shell sheets, requests; then "Next
 
 One call does the steps: the study folder when there is none (`study.yml`,
 `spec/data.yml`, `spec/defaults.yml`; an existing `study.yml` is kept, so
-the call can be run again), the ADaM summary (`ai/adam_summary.md`: the
+the call can be run again; a study folder made here has no copy of a series
+yet, so copy its series next, as its own step,
+`tflplanner::tfl_copy_templates("mystudy", series = "tflspec_v1")`, and edit
+the copy if the study needs it, before the agent builds), the ADaM summary (`ai/adam_summary.md`: the
 variables, their labels and short value lists -- no records), the workbook
 read (`ai/toc_shell.md`), the requests (`ai/requests/<request>.md`, one a
 report by default: `T-14-1-1.md` ...; `size = 3` groups a family's reports,
@@ -224,7 +241,7 @@ the names of the files to read. A request longer than `max_chars` is split.
    `page: titles` and the shell's footnotes (`shell_footnotes`) -- and under
    `ai:`, its `assumptions` (each `from: D<n>`) and what is to `confirm`.
    No header rows, pages, borders or fonts: the study's
-   defaults and your builder do those. Then it goes on as `run` says (below).
+   copy of its series and your builder do those. Then it goes on as `run` says (below).
 5. With `run: one` it stops after each request, at the menu (see `run`,
    below). When every request is done it stops and tells you the files written,
    the decisions added and what is to confirm. Check them (step 6). You can
@@ -330,7 +347,7 @@ does the same from the command line.
 | `tfl_ai_confirm()` | what the agent marked to confirm |
 | `tfl_ai_run()` | checks, then each report's ARD and RTF; `ai/status.md` |
 | `tfl_ai_adopt()` | a checked draft into the study's `spec/outputs/` |
-| `tfl_ai_compare()` | one row a report: drafted with a template or a code SPEC, its values, check, repairs (`ai/compare.csv`) |
+| `tfl_ai_compare()` | one row a report: drafted with a template or a report SPEC, its values, check, repairs (`ai/compare.csv`) |
 | `tfl_build_ard()` | the ARD; one report at a time to find an error: `output_id = "T-14-1-1"` |
 | `tfl_content_run()`, `tfl_report()` | the table and its page → RTF |
 
@@ -470,19 +487,22 @@ The hints never override the shell, the SAP or the standard.
 5. `tfl_ai_collect_answers(".")` any time: it reads every draft there and
    lists what is left (`no answer`, `error`, to confirm).
 
-## Templates or the code SPEC (`templates`)
+## Templates or the report SPEC (`templates`)
 
 By default (`templates = TRUE`) each request asks the agent to draft a
 report with a template where one fits (`template: {name, args}`, only the
 arguments that differ from the default, and the report's own content items
-for what the template does not do), else as a code SPEC. `ai/templates.md`
+for what the template does not do), else as a report SPEC. `ai/templates.md`
 lists the templates registered when the requests were written -- tflspec's
 and the company's -- with their arguments, and each request names the ones
 likely for its reports. A template appears to the agent only when its `ai`
 flag is TRUE. A template has no study variant: a report changes
 it with an argument, or with override cards added after it (the last one
 wins).
-`templates = FALSE`: the code SPEC only. The setting is a line near the
+Cards come before functions: the agent uses a card template or a card
+where one does the job, and a series function's template or card (a
+`sample_*` template, a function of the series' `R/`) only where none does.
+`templates = FALSE`: the report SPEC only. The setting is a line near the
 top of each request (`<!-- templates: TRUE -->`) and `ai/status.md`'s.
 `tfl_ai_compare()` says, a row a report, which was used.
 
@@ -507,6 +527,10 @@ for (x in c("adsl", "adae", "adrs", "adlb", "adtte")) {
 ex <- system.file("ai", "example", package = "tflspec")
 r  <- tfl_ai_prepare(d, file.path(ex, "onco_toc_shell.xlsx"), adam = "adam",
                      study_id = "XYZ-ONC-01", size = 3, overwrite = TRUE)
+# the study's copy of its series (tflplanner makes it with a study; here the package's
+# series, copied as tflplanner::tfl_copy_templates(d, series = "tflspec_v1") would)
+dir.create(file.path(d, "spec", "series"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(tfl_series_dir("tflspec_v1"), file.path(d, "spec", "series"), recursive = TRUE))
 # the stored drafts stand in for the agent's: one a report
 invisible(file.copy(list.files(file.path(ex, "drafts"), full.names = TRUE),
                     file.path(d, "ai", "spec", "outputs"), overwrite = TRUE))

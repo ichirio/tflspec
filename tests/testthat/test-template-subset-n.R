@@ -13,6 +13,7 @@ sn_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "SN-1")
+  copy_init_series(d)
   list(dir = d, adsl = sl)
 }
 
@@ -20,8 +21,7 @@ sn_study <- function(root) {
 sn_rtf <- function(d, id, name, args, kind = "table") {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   tfl_write_output(tfl_output(id, kind, common = list(population = if (kind == "table") "SAF"),
-                              extends = "defaults",
-                              template = list(name = name, args = args)), f)
+                              template = c(list(name = name), args)), f)
   out <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   expect_true(file.exists(out))
   paste(readLines(out, warn = FALSE), collapse = "\n")

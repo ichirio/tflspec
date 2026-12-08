@@ -328,16 +328,23 @@ tfl_ai_prompt <- function(task, context = NULL, mode = c("chat", "api"),
     language = .ai_language_line(context$language),
     format_rules = .ai_format_rules(format, task),
     schema = .ai_schema(task, templates = context$templates),
-    example = if (isTRUE(example)) .ai_example_text(task, format) else ""
+    example = if (isTRUE(example)) .ai_example_text(task, format) else "",
+    # (the titles: the study's rule, AGENTS.md's -- none when its header
+    # prints them; the shell's without a study)
+    titles_rule = .ai_titles_text(.ai_prompt_titles_in_header(context$study_dir))
   )
   system <- .ai_fill(.ai_prompt_file("system"), fill)
   # a study's request with templates (tfl_ai_prepare(templates = TRUE)):
   # answer with one where it fits; the templates, from the registry
   # (an agent's: in ai/templates.md, the request naming the likely ones)
   if (isTRUE(context$ai_templates) && task %in% c("table", "figure") && !shared) {
-    system <- paste(system, .ai_templates_text(task, short = isTRUE(context$ai_templates_short)),
+    system <- paste(system, .ai_templates_text(task, short = isTRUE(context$ai_templates_short),
+                                         study_dir = context$study_dir),
                     sep = "\n\n")
   }
+  # (the examples follow the study's titles rule too: no `titles:` when
+  # its header prints them)
+  if (length(.ai_prompt_titles_in_header(context$study_dir))) system <- .ai_drop_page_titles(system)
   # a figure whose shell is in the message (a study's request): what to do
   # reads it, nothing attached
   # (an agent's request: its draft files, as AGENTS.md says)

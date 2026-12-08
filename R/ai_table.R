@@ -13,8 +13,8 @@
 # ============================================================================
 
 # The report file's keys an answer may write, in the order written.
-.ai_table_keys <- c("id", "kind", "label", "common", "extends", "data", "analysis",
-                    "codelists", "content", "page", "template")
+.ai_table_keys <- c("id", "kind", "label", "common", "template", "data", "analysis",
+                    "codelists", "content", "page")
 
 # The functions a table's content may call: the table's stage of the schema
 # (rtfreporter's plan verbs and normalize_ard), in their rank.
@@ -111,6 +111,8 @@
     }
     out$data_yml <- .ai_data_yml_names(rd("data.yml"))
     out$defaults_yml <- rd("defaults.yml")
+    # (the study's series, whose styles a report names: Q-A)
+    out$series <- tryCatch(.report_fold_series(st), error = function(e) NULL)
     out$populations <- .study_set_ids(st$data)
     out$patterns <- names(st$patterns)
   }
@@ -161,13 +163,23 @@
                yml(ctx$data_yml), "")
     }
     if (!is.null(ctx$defaults_yml)) {
-      out <- c(out, paste("`spec/defaults.yml`: what every report starts from",
-                          "(`extends: [defaults]`). Do not repeat what it gives; an item",
-                          "of the same function in a report replaces it (`plan_cells`,",
-                          "`plan_labels`, `plan_levels`, `plan_digits`: merged by key)."),
+      out <- c(out, paste("`spec/defaults.yml`: the study's code lists and ADaM metadata; a",
+                          "report's `codelists:` may name a list of it."),
                yml(ctx$defaults_yml), "")
     }
   }
+  # the style a report written as its own items names (its kind's, of the
+  # study's one series: Q-A)
+  s <- ctx$series %||% .style_series_default
+  out <- c(out, paste0("A report written as its own items names its kind's style of the study's ",
+                       "series as its template when no template fits the report (the order: the template ",
+                       "the TOC or the request names, else the series' template that fits its ",
+                       "purpose, else this basic one, or the nearest template with the page ",
+                       "differences as override cards after the report's own items): ",
+                       "`template: {name: ", s, "/standard_table}` (a listing `",
+                       s, "/standard_listing`). The style gives every table's first cards and the ",
+                       "page: do not repeat them; a card of the same function with the style's `id:` ",
+                       "replaces the style's."), "")
   if (!is.null(ctx$datasets) && files) {
     out <- c(out, "## The ADaM datasets", "",
              paste("`ai/adam_summary.md`: name only its datasets, variables and values",
@@ -222,7 +234,7 @@
       "- `kind`*: `table`; `listing` for a listing (its own section below).",
       "- `label`: the report's title, without its number and analysis set.",
       "- `common`: what several steps read: `population`, the analysis set's `id` (spec/data.yml); `treatment`, the arm variable (`TRT01A`); `population_label`, the text `{OUTPUT_POPULATION}` prints when the report has no set. Never a top-level `population:`.",
-      "- `extends`: `[defaults]`: the study's defaults under this report.",
+      "- `template`*: the template the report uses, in this order: the one the TOC or the request names, else the series' template that fits the report's purpose, with its arguments (`{name: <template>, <argument>: <value>}`); else the series' most basic template, its kind's style of the study's series (`{name: <series>/standard_table}`, a listing `<series>/standard_listing`), or the nearest template, the page differences as override cards after the report's own items; on the basic one its own `data`, `analysis` and `content` fold. Never `extends:`.",
       "- `data`: the report's datasets, a flat list of definitions made before any table (one dataset each; named data the analyses read). Below. A table writes no `data: {source: ard}`: it always reads its ARD.",
       "- `analysis`: the report's analyses, made before any table: `analyses` (one cards / cardx call each). Below. Never `analysis: analysis_data` (that is `data:`).",
       "- `codelists`: by variable, its values in the order printed, each `{value: <as in the data>, label: <as printed>}`; the ARD holds the values (the codes) in that order, and the table prints the labels.",
@@ -275,7 +287,7 @@
   if ("listing" %in% parts) {
     out <- c(out, "### A listing", "",
       "A listing (`kind: listing`) prints records, not statistics: it has no `analysis: analyses` and no `table_plan`.", "",
-      "- `data`*: the records: `{source: dataset, dataset: <ADaM dataset>, population: <analysis set id>, where: !r '<R condition on its columns>', sort: [<variable>, -<variable, descending>]}`; or, when the records need more than a condition (ADSL's columns added, derived columns), a flat list of definitions (as a table's `data:`), the listing printing the last one.",
+      "- `data`*: the records, a flat list of definitions as a table's `data:` (one form for every report); the listing prints the last one: `- {id: <id>, from: <ADaM dataset>, population: <analysis set id>, where: !r '<R condition on its columns>', arrange: [<variable>, -<variable, descending>]}`, and before it the definitions it reads when the records need more than a condition (ADSL's columns added with `subjects_in` and `add`, derived columns).",
       "- The analysis set is required: `data.population`, or the analysis data's. A dataset of parameters (PARAMCD: ADLB, ADVS ...) is kept to the shell's (`where: !r 'PARAMCD == \"ALT\"'`) or shows PARAM / PARAMCD in a column. When the shell does not say them, ask -- do not guess.",
       "- `content`*: one `plan_listing` item, its `cols` the shell's columns in order, each `{fn: listing_col, args: {vars: [<variables stacked in the column>], label: <header>, width: <characters>, collapse_repeats: true}}` (`collapse_repeats`: a value printed once while it repeats, as a subject's id; that column has to be wide enough for its longest value on one line: a value that wraps repeats on every record); `type: multiline` unless the shell is one line a record. A listing with no page size pages at 22 rows (the header on every page); write `plan_paginate_rows: {max_rows: <n>}` only when the shell says otherwise.",
       "- `page`: its titles and footnotes, as a table's.",
@@ -329,7 +341,7 @@
 # outputs: a list of report files, each read as tfl_read_output() reads
 # one; the assumptions as rows (output_id, where, item, assumption,
 # question) when they are mappings.
-.ai_read_table <- function(x) {
+.ai_read_table <- function(x, study_dir = NULL) {
   p <- .ai_problems()
   outs <- list()
   v <- x$outputs
@@ -364,7 +376,7 @@
         sprintf("is not a key of a report file; its keys are %s", paste(.ai_table_keys, collapse = ", "))
       })
     }
-    r <- tryCatch(.output_from_list(o[intersect(names(o), .ai_table_keys)]),
+    r <- tryCatch(.output_from_list(o[intersect(names(o), .ai_table_keys)], study_dir = study_dir),
                   error = function(e) e)
     if (inherits(r, "error")) {
       p <- .ai_problem(p, at, paste("could not be read:", .ai_one_line(conditionMessage(r))))
@@ -419,15 +431,6 @@
   # a column only when one says it)
   if (!nrow(out) || all(is.na(out$from))) out$from <- NULL
   out
-}
-
-# An assumption's `value` -- the value the AI used -- as text: a scalar as
-# it is, a list or a vector (the arms, the variables) joined with ", "
-.ai_assumption_value <- function(v) {
-  if (is.null(v) || !length(v)) return(NA_character_)
-  v <- unlist(v, use.names = FALSE)
-  if (!length(v)) return(NA_character_)
-  paste(as.character(v), collapse = ", ")
 }
 
 # A table answer's `reports`: the list of the reports its request makes,
@@ -511,11 +514,19 @@
   for (i in seq_along(outs)) {
     at <- sprintf("outputs[%d] %s", i, names(outs)[i])
     o <- outs[[i]]
+    # a report of another kind (a figure): its kind is the problem, said
+    # first -- not its template, checked against the tables' and listings'
+    if (!is.null(o[["kind"]]) && !o[["kind"]] %in% c("table", "listing")) {
+      bad <- c(bad, names(outs)[i])
+      p <- .ai_problem(p, paste(at, "kind"), sprintf("%s is %s; this task writes tables and listings",
+                                                    names(outs)[i], .ai_scalar_text(o[["kind"]]) %||% ""))
+      next
+    }
     # a template: its name and arguments; then what it stands for (its
-    # items, the report's own after them) checked as a code SPEC
-    tp <- .ai_answer_template(o)
+    # items, the report's own after them) checked as a report SPEC
+    tp <- .ai_answer_template(o, context$study_dir)
     if (!is.null(tp)) {
-      tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"))
+      tpp <- .ai_check_template(tp, at, kinds = c("table", "listing"), study_dir = context$study_dir)
       p <- rbind(p, tpp)
       if (any(tpp$severity == "error")) {
         bad <- c(bad, names(outs)[i])
@@ -563,11 +574,6 @@
   }
   if (!identical(o[["kind"]], "table")) {
     add("kind", sprintf("is %s; this task writes tables and listings", o[["kind"]]))
-  }
-  # (every file it names, a map's steps' too)
-  for (e in unique(as.character(unlist(o[["extends"]])))) {
-    # (a pattern is an old form: R/spec_old_forms.R)
-    if (!e %in% c("defaults", "none")) add("extends", sprintf("%s is not defaults or none", sQuote(e, FALSE)))
   }
   pops <- context$populations
   chk_pop <- function(where, x) {
@@ -789,7 +795,6 @@
         "`args: over_variables = TRUE`"), "warning")
     }
   }
-  if (!length(o[["page"]]$titles)) add("page", "has no titles", "warning")
   # a line's cells are left, center, right: another key is a text cut at
   # an unquoted comma (`{left: a, b}` reads `b` as a key)
   for (band in c("titles", "footnotes", "header", "footer")) {
@@ -877,6 +882,16 @@
       g <- file.path(src, f)
       if (file.exists(g)) file.copy(g, file.path(d, f))
     }
+    # (its copy of the series: the styles the reports name)
+    sr <- .study_series_root(src)
+    if (dir.exists(sr)) file.copy(sr, file.path(d, "spec"), recursive = TRUE)
+  }
+  # (no study, or a study that has copied no series yet: the package's
+  # series the AI kit names, as tflplanner::tfl_copy_templates() would copy
+  # it; the study's facts read the same, .ai_facts_series())
+  if (!length(Sys.glob(file.path(.study_series_root(d), "*", "series.yml")))) {
+    dir.create(.study_series_root(d), recursive = TRUE, showWarnings = FALSE)
+    file.copy(tfl_series_dir(.style_series_default), .study_series_root(d), recursive = TRUE)
   }
   for (id in names(outs)) {
     tfl_write_output(outs[[id]], file.path(d, "spec", "outputs", paste0(id, ".yml")))
@@ -890,7 +905,7 @@
     at <- sprintf("outputs[%d] %s", i, id)
     o <- tryCatch(tfl_resolve_output(outs[[id]], st), error = function(e) e)
     if (inherits(o, "error")) {
-      p <- .ai_problem(p, paste(at, "extends"), .ai_one_line(conditionMessage(o)))
+      p <- .ai_problem(p, paste(at, "template"), .ai_one_line(conditionMessage(o)))
       next
     }
     if (length(outs[[id]]$ard$analyses) && !is.null(src)) {
@@ -919,7 +934,7 @@
   hit <- regmatches(where, regexpr("content\\[[0-9]+\\] [A-Za-z_.]+", where))
   hit <- unique(sub("^content\\[[0-9]+\\] ", "", hit))
   c(if (any(grepl("ard\\b|analys", where))) "ard",
-    if (any(grepl("^outputs|kind|extends|page|label|population", where))) "report",
+    if (any(grepl("^outputs|kind|template|page|label|population", where))) "report",
     if (any(grepl("listing|\\bdata\\b", where))) "listing",
     intersect(fns, hit))
 }

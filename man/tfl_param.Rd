@@ -41,23 +41,21 @@ when neither the report nor the study standard gives it.}
 \item{study}{A reference to the study standard: where the study's value
 of this parameter is, taken when the report's template SPEC does not
 give it.  The study standard is the study's own copy of the company
-standard (\code{study.yml}'s \verb{settings:} and \code{spec/defaults.yml}), never
-the company's.  One reader resolves any key, so a new one needs no
-code:
+standard (\code{study.yml}'s \verb{settings:}, its copy of the series and
+\code{spec/defaults.yml}), never the company's.  One reader resolves any
+key, so a new one needs no code:
 \itemize{
 \item \code{"settings.<name>"}: \code{study.yml}'s \verb{settings: <name>:}
 (\code{"settings.sd_missing"});
 \item \code{"<verb>.<argument>[.<name>]"}: that argument of the verb's item in
-\code{spec/defaults.yml}'s \verb{content: defaults:} (\code{"plan_cells.continuous"}; a
-named-dots argument's own name as the last part); for a template
-whose set holds its \code{extends} (\code{\link[=tfl_template]{tfl_template()}}), of the layers the
-report's \code{extends} and style lay, nearest first, when its content
-step lays any (\code{\link[=tfl_study_value]{tfl_study_value()}}); otherwise patterns and a style
-set are not read;
+the cards of the report's style chain in the study's copy of the
+series (\code{"plan_cells.continuous"}; a named-dots argument's own name
+as the last part); with no report, the series' \code{standard_table.yml}
+(\code{\link[=tfl_study_value]{tfl_study_value()}});
 \item \code{"figure_style.<key>"} (\code{"figure_style.km.theme"}: the type, then the
 key): \code{defaults.yml}'s \verb{figure_style:}, else tflspec's built-in
 figure style;
-\item \code{"output.<field>"}: the report's own field (\code{"output.style"}).
+\item \code{"output.<field>"}: the report's own field (\code{"output.kind"}).
 }
 
 A character vector names several keys one setting can be written under
@@ -131,8 +129,8 @@ One parameter of a template (\code{\link[=tfl_template]{tfl_template()}}): its n
 what it is.  What the template's purpose and scope decide is fixed; the
 rest is a parameter with a default, the look too (the style, the
 widths, the rows a page): a report changes it with an argument, or with
-a card appended after the template's (the study's styles and defaults
-sit under both).
+a card appended after the template's (the study's copy of its series
+sits under both).
 }
 \examples{
 tfl_param("population", "SAF", doc = "the analysis set's id")

@@ -69,14 +69,17 @@ ne_study <- function(where = 'SEX != "F"', where2 = "AGE != 0") {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "NE-1")
-  o <- tfl_output("T-NE", "table", common = list(population = "SAF"), label = "Age",
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- spec_output("table", "T-NE", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF",
                                                  where = where)),
                analyses = list(list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE"),
                                list(id = "AGE2", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE", where = where2))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    # (a continuous cell: the study style's cells are categorical only)
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")),
+                   tfl_item("plan_cells", list(continuous = "{mean:.1f}"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-NE.yml"))
   d
 }

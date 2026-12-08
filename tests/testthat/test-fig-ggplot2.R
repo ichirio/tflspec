@@ -121,7 +121,7 @@ test_that("the catalog's new cards: labelled, their shown arguments typed, each 
 })
 
 test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colours, theme_bw", {
-  o <- tfl_output("F-1", "figure",
+  o <- spec_output("figure", "F-1",
     data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
     content = list(
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGEGR1", y = "TRTDURD", colour = "TRT01A",
@@ -136,7 +136,7 @@ test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colo
       tfl_item("theme_bw", list(base_size = 9)),
       tfl_item("theme", list(legend.position = "bottom",
                              panel.grid.minor = tfl_call("element_blank", list()))),
-      tfl_item("tfl_image", list())))
+      tfl_item("rtfplot", list())))
   for (it in o$content) {
     p <- tfl_schema_check(it)
     expect_identical(nrow(p), 0L, info = paste(it$fn, paste(p$message, collapse = "; ")))
@@ -613,7 +613,7 @@ test_that("a function of named ones (function<rev>): a discrete scale's limits =
   d <- data.frame(x = 1:3, y = c("a", "b", "c"))
   p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_point() +
     eval(.fig_item_lang(tfl_item("scale_y_discrete", list(limits = "rev"))), asNamespace("ggplot2"))
-  expect_identical(as.numeric(ggplot2::get_layer_data(p)$y), c(3, 2, 1))
+  expect_identical(as.numeric(ggplot2::layer_data(p)$y), c(3, 2, 1))
 })
 
 test_that("a labeller by its name is written bare, in a facet and in labeller()", {
@@ -651,7 +651,7 @@ test_that("a layer's data as a formula of the plot's: ~ subset(.x, censored)", {
   expect_identical(it$args$data, "~subset(.x, censored)")
   d <- data.frame(x = 1:4, y = 1:4, censored = c(TRUE, FALSE, TRUE, FALSE))
   p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + eval(.fig_item_lang(tfl_item("geom_point", a)), asNamespace("ggplot2"))
-  expect_identical(nrow(ggplot2::get_layer_data(p)), 2L)
+  expect_identical(nrow(ggplot2::layer_data(p)), 2L)
 })
 
 test_that("a function written out (lambda): a summary's fun.min, a scale's labels, a bin width", {
@@ -702,7 +702,7 @@ test_that("a function written out (lambda): a summary's fun.min, a scale's label
     eval(.fig_item_lang(tfl_item("stat_summary", a)), asNamespace("ggplot2")) +
     eval(.fig_item_lang(tfl_item("scale_y_continuous", list(labels = "function(x) paste0(x, \"%\")"))),
          asNamespace("ggplot2"))
-  ld <- ggplot2::get_layer_data(p)
+  ld <- ggplot2::layer_data(p)
   expect_equal(ld$ymin, c(2.5 - stats::sd(1:4), 5 - stats::sd(c(2, 4, 6, 8))))
   b <- ggplot2::ggplot_build(p)
   expect_true(all(grepl("%$", stats::na.omit(b$layout$panel_scales_y[[1L]]$get_labels()))))
@@ -871,10 +871,10 @@ test_that("legend.justification by its sides' names; a theme's margin as a unit"
 
 test_that("a mapping's label by scales, a factor's order by forcats: of a mapping's form", {
   for (e in list(quote(geom_text(aes(label = scales::percent(pct, accuracy = 1)))),
-                 quote(geom_point(aes(x = hr, y = forcats::fct_rev(level)))),
+                 str2lang("geom_point(aes(x = hr, y = forcats::fct_rev(level)))"),
                  quote(geom_point(aes(y = fct_reorder(level, hr)))),
                  quote(geom_text(aes(label = formatC(est, format = "f", digits = 2)))),
-                 quote(geom_text(aes(label = stringr::str_wrap(term, 20)))))) {
+                 str2lang("geom_text(aes(label = stringr::str_wrap(term, 20)))"))) {
     it <- .fig_lang_item(e)
     expect_false(any(vapply(it$args$mapping, inherits, NA, "tfl_r")), info = deparse(e))
     expect_identical(nrow(tfl_schema_check(it)), 0L, info = deparse(e))

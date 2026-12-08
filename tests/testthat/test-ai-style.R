@@ -412,3 +412,15 @@ test_that("one-cell rows after the table are its footnotes; a one-column table a
   expect_identical(t["one.rtf", "n_cols"], 1L)
   expect_identical(t["one.rtf", "body_rows"], 1L)
 })
+
+test_that("an answer that names a style only the study's copy has is read as report SPEC (spec-v3 review item 11)", {
+  st <- local_study_with_style()
+  o <- list(id = "T-1", kind = "table", template = list(name = "tflspec_v1/compact"))
+  expect_null(tflspec:::.ai_answer_template(o, st))
+  expect_identical(tflspec:::.ai_answer_template(o)$name, "tflspec_v1/compact")
+  # a figure answer: its own design, no template figure
+  txt <- c("```yaml", "tflspec_ai: {task: figure, version: 1, output_id: F-1}",
+           "template: {name: tflspec_v1/compact}", "layers: []", "```")
+  expect_null(tflspec:::.ai_parse(txt, "figure", st)$design$template)
+  expect_identical(tflspec:::.ai_parse(txt, "figure")$design$template$name, "tflspec_v1/compact")
+})

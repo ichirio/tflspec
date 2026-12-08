@@ -726,9 +726,12 @@
   }
   # the keyword's own arguments, each unless the row's args gives it
   dflt <- if (!is.na(k) && nzchar(keys$defaults[k])) {
-    d <- trimws(strsplit(gsub("<id>", subj, keys$defaults[k], fixed = TRUE),
-                         ",")[[1L]])
+    # (call arguments: a nested list(...) keeps its commas)
+    d <- .split_args(gsub("<id>", subj, keys$defaults[k], fixed = TRUE))
     d <- d[!vapply(sub("\\s*=.*$", "", d), has, NA)]
+    # a model written in `x` (x = survival::survfit(...)) is the author's own
+    # R call: the method's model arguments are not added to it
+    if (has("x")) d <- d[!grepl("^method\\.args\\s*=", d)]
     gsub("\\bpopulation\\b", population, d, perl = TRUE)
   }
   first <- .data_arg(fn, has)
@@ -1403,6 +1406,9 @@
       r <- a[i, ]
       kids <- which(!is.na(par) & par == r$analysis_id &
                       a$output_id == r$output_id)
+      # (a series function as the method, with a key tflspec reads written
+      # for it at the row's top level: stops, #1103)
+      .series_row_check_in(x, r)
       cond <- .item_conditions(r)
       dname <- data_name[[as.character(i)]]
       pre <- character()

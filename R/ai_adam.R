@@ -52,21 +52,6 @@
   x
 }
 
-# The ADaM files of a folder, one a dataset: of a dataset in several forms
-# (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
-# first of .sas7bdat, .xpt, .rds, .parquet (#523)
-.ai_adam_exts <- c("sas7bdat", "xpt", "rds", "parquet")
-.ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = "[.](xpt|sas7bdat|rds|parquet)$", ignore.case = TRUE,
-                      full.names = full)
-  if (!length(files)) return(files)
-  nm <- toupper(tools::file_path_sans_ext(basename(files)))
-  rank <- match(tolower(tools::file_ext(files)), .ai_adam_exts)
-  o <- order(nm, rank)
-  files <- files[o][!duplicated(nm[o])]
-  files[order(toupper(tools::file_path_sans_ext(basename(files))))]
-}
-
 .ai_adam_read_one <- function(f, fn) {
   ext <- tolower(tools::file_ext(f))
   if (ext == "rds") return(as.data.frame(readRDS(f)))
@@ -390,11 +375,19 @@ print.tfl_ai_adam <- function(x, ...) {
 #' `spec/data.yml` (each ADaM file as a dataset, and an analysis set for
 #' each population flag of ADSL -- `SAFFL`, `FASFL`, `ITTFL`, `PPROTFL` ...
 #' -- as `<flag> == "Y"`), `spec/options.yml` (the study's rounding, `sas`,
-#' which every report uses) and `spec/defaults.yml` (the page every report
-#' starts from: the running header and footer, and the cell of a count).
-#' Each report file then says `extends: [defaults]` and only what differs.
-#' Check the analysis sets' ids and labels: the table prompt gives them to
-#' the AI.
+#' which every report uses) and `spec/defaults.yml` (the whole study's
+#' code lists and metadata, none at first).  Check the analysis sets' ids
+#' and labels: the table prompt gives them to the AI.
+#'
+#' The folder has no copy of a series yet.  The page and the cards every
+#' report starts from are the study's copy of a series
+#' (`spec/series/<series>/`), and each report file names its template
+#' (`template: {name: <series>/<name>}`).  Copy the series as the next
+#' step, with `tflplanner::tfl_copy_templates()`; this function makes no
+#' copy.  A study made in tflplanner already has its copy.  Edit the
+#' copy if the study needs it (the page in `standard.yml` `page:`, the
+#' cards every table starts from in `standard_table.yml` `content:`), and
+#' then let the AI make the reports.
 #'
 #' @param dir The study folder (made if need be).
 #' @param adam The ADaM folder, as the study's programs reach it from `dir`
@@ -444,8 +437,7 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
   pops <- .ai_adam_populations(file.path(adam_dir, files[nm == "ADSL"]), fn)
   study <- list(spec_version = .spec_version, study_id = study_id, title = title %||% study_id,
                 settings = list(output_path = "output/tfl",
-                                program_dir = "programs/tfl", file = "{output_id}.rtf",
-                                style = "standard"),
+                                program_dir = "programs/tfl", file = "{output_id}.rtf"),
                 keys = list(id = "USUBJID"))
   data <- list(
     datasets = lapply(seq_along(nm), function(i) list(dataset = nm[i], level = "ADaM",
@@ -504,30 +496,10 @@ tfl_ai_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title =
 }
 
 .ai_defaults_yml <- function() {
-  c("# What every report starts from, step by step (each step's defaults:); a",
-    "# report file says only what differs (extends: [defaults]).",
-    "content:",
-    "  defaults:",
-    "    - normalize_ard: {}",
-    "    - plan_cells: {categorical: [!r \"n == 0 ~ '0'\", \"{n} ({p:.1f%})\"], na: \"-\"}",
-    "    - plan_stub: {name: row_label, heading: \"\", before: true}",
-    "    - plan_blanks: {where: between_groups}",
-    "# the study's page set (study.yml settings: style), complete; the first",
-    "# lines of the header, the last lines of the footer",
-    "styles:",
-    "  standard:",
-    "    page:",
-    "      header:",
-    "        '1': {left: \"{STUDY_ID}\", right: \"Page {PAGE} of {TOTAL_PAGES}\"}",
-    "      footer:",
-    "        last:",
-    "          '1': {left: \"{PROGRAM}\", right: \"{DATETIME}\"}")
-}
-
-# A data frame's factors as character (as an XPT file holds them).
-.ai_chr <- function(d) {
-  lab <- lapply(d, attr, "label", exact = TRUE)
-  d[] <- lapply(d, function(v) if (is.factor(v)) as.character(v) else v)
-  for (n in names(d)) attr(d[[n]], "label") <- lab[[n]]
-  d
+  c("# The whole study's code lists (codelists:), ADaM metadata (adam_meta:),",
+    "# figure style (figure_style:) and ARD statistics (ard_statistics:).  The",
+    "# page and the cards every report starts from are the study's copy of a",
+    "# series: spec/series/<series>/templates/standard*.yml.  This study has",
+    "# no copy yet; copy its series as the next step, with",
+    "# tflplanner::tfl_copy_templates().")
 }

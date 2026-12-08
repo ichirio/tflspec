@@ -537,30 +537,6 @@ print.tfl_ai_shell <- function(x, ...) {
 
 # ---- report numbers ---------------------------------------------------------
 
-# A report number inside a text: an optional kind (Table, Figure, Listing,
-# T, F, L, or the Japanese words), then two numbers or more.
-.ai_id_regex <- paste0(
-  "(?i)(?<![A-Za-z0-9])(?:(table|figure|listing|tab|fig|lst|t|f|l|",
-  "\u8868|\u56f3|\u4e00\u89a7)[ ._-]?)?",
-  # (a part's letter: as written, t15.1.5.1a, t15.1.5.1.a, -a or _a; one
-  # letter, no word after it)
-  "([0-9]{1,3}(?:[._-][0-9]{1,3}){1,5}(?:[._-]?[a-z](?![a-z]))?)(?![0-9])")
-
-# Full-width letters, digits and punctuation (\uff01-\uff5e, as Japanese
-# workbooks may write a number: \uff14.1.1) as their ASCII ones; the
-# ideographic space as a space.
-.ai_half_width <- function(x) {
-  if (!length(x) || !any(grepl("[\uff01-\uff5e\u3000]", x, perl = TRUE))) return(x)
-  vapply(x, function(z) {
-    if (is.na(z)) return(z)
-    u <- utf8ToInt(z)
-    w <- u >= 0xff01L & u <= 0xff5eL
-    u[w] <- u[w] - 0xfee0L
-    u[u == 0x3000L] <- 32L
-    intToUtf8(u)
-  }, "", USE.NAMES = FALSE)
-}
-
 # The report numbers a text names: the text as written, their key and kind.
 .ai_ids_in <- function(text) {
   if (!length(text)) return(list())
@@ -587,37 +563,6 @@ print.tfl_ai_shell <- function(x, ...) {
 .ai_ids_memo <- new.env(hash = TRUE, parent = emptyenv())
 .ai_ids_none <- data.frame(id = character(), key = character(), type = character(),
                            stringsAsFactors = FALSE)
-
-# A report number's key: the kind's letter (T, F, L; none when not said),
-# then its numbers joined with dots.
-.ai_id_key <- function(x) {
-  x <- trimws(.ai_half_width(x))
-  out <- rep(NA_character_, length(x))
-  ok <- grepl(.ai_id_regex, x, perl = TRUE)
-  num <- vapply(x, function(z) {
-    if (!grepl(.ai_id_regex, z, perl = TRUE)) return(NA_character_)
-    n <- sub(paste0("(?s)^.*?", .ai_id_regex, ".*$"), "\\2", z, perl = TRUE)
-    # (a part's letter after a separator is the letter written straight on:
-    # 15.1.5.1.a, 15.1.5.1-a and 15.1.5.1a are one key, 15.1.5.1A)
-    sub("[.]([A-Z])$", "\\1", toupper(gsub("[._-]", ".", n)))
-  }, "", USE.NAMES = FALSE)
-  tp <- .ai_id_type(x)
-  letter <- c(table = "T", figure = "F", listing = "L")[tp]
-  out[ok] <- paste0(ifelse(is.na(letter[ok]), "", letter[ok]), num[ok])
-  out
-}
-
-.ai_id_type <- function(x) {
-  k <- tolower(vapply(x, function(z) {
-    if (!grepl(.ai_id_regex, z, perl = TRUE)) return("")
-    sub(paste0("(?s)^.*?", .ai_id_regex, ".*$"), "\\1", z, perl = TRUE)
-  }, "", USE.NAMES = FALSE))
-  out <- rep(NA_character_, length(k))
-  out[k %in% c("table", "tab", "t", "\u8868")] <- "table"
-  out[k %in% c("figure", "fig", "f", "\u56f3")] <- "figure"
-  out[k %in% c("listing", "lst", "l", "\u4e00\u89a7")] <- "listing"
-  out
-}
 
 # Do two keys name one report?  The same key; or the same numbers when
 # one of them does not say its kind.
@@ -979,6 +924,26 @@ print.tfl_ai_shell <- function(x, ...) {
 
 # ---- what is kept ------------------------------------------------------------
 
+# The TOC rows of report numbers, as the workbook or a TOC writes them
+# (T-14-1-1, Table 14.1.1, 14.1.1): a number that is none, or that the TOC
+# does not have, stops
+.ai_toc_rows <- function(toc, outputs, fn) {
+  keys <- .ai_id_key(outputs)
+  if (anyNA(keys)) {
+    .ard_stop(sprintf("%s: %s is not a report number (T-14-1-1, Table 14.1.1, 14.1.1).",
+                      fn, paste(sQuote(outputs[is.na(keys)], FALSE), collapse = ", ")))
+  }
+  at <- lapply(keys, function(k) .ai_id_match(k, toc$key))
+  miss <- outputs[!lengths(at)]
+  if (length(miss)) {
+    .ard_stop(sprintf("%s: the TOC has no report %s; it has %s.", fn,
+                      paste(sQuote(miss, FALSE), collapse = ", "),
+                      if (nrow(toc)) paste(utils::head(toc$output_id, 30L), collapse = ", ")
+                      else "none (give `toc_sheet`)"))
+  }
+  unique(unlist(lapply(at, `[`, 1L)))
+}
+
 .ai_shell_keep <- function(cells, info, toc, toc_name, outputs, sheets, fn) {
   if (!is.null(sheets)) {
     if (is.numeric(sheets)) sheets <- info$sheet[sheets[sheets <= nrow(info)]]
@@ -993,20 +958,7 @@ print.tfl_ai_shell <- function(x, ...) {
     keep <- if (is.null(sheets)) cells else cells[cells$sheet %in% sheets, , drop = FALSE]
     return(list(cells = keep, outputs = character()))
   }
-  keys <- .ai_id_key(outputs)
-  if (anyNA(keys)) {
-    .ard_stop(sprintf("%s: %s is not a report number (T-14-1-1, Table 14.1.1, 14.1.1).",
-                      fn, paste(sQuote(outputs[is.na(keys)], FALSE), collapse = ", ")))
-  }
-  at <- lapply(keys, function(k) .ai_id_match(k, toc$key))
-  miss <- outputs[!lengths(at)]
-  if (length(miss)) {
-    .ard_stop(sprintf("%s: the TOC has no report %s; it has %s.", fn,
-                      paste(sQuote(miss, FALSE), collapse = ", "),
-                      if (nrow(toc)) paste(utils::head(toc$output_id, 30L), collapse = ", ")
-                      else "none (give `toc_sheet`)"))
-  }
-  rows <- toc[unique(unlist(lapply(at, `[`, 1L))), , drop = FALSE]
+  rows <- toc[.ai_toc_rows(toc, outputs, fn), , drop = FALSE]
   parts <- list()
   if (length(toc_name)) {
     d <- cells[cells$sheet %in% toc_name, , drop = FALSE]
@@ -1130,20 +1082,6 @@ print.tfl_ai_shell <- function(x, ...) {
   long <- nchar(x) > .ai_shell_max_cell
   x[long] <- paste0(substr(x[long], 1L, .ai_shell_max_cell), "...")
   x
-}
-
-# Text (one string, or lines) to a file as UTF-8 bytes whatever the
-# session's locale (a Japanese Windows R in CP932 too), "\n" line ends.
-.ai_write_text <- function(text, file) {
-  text <- paste(enc2utf8(as.character(text)), collapse = "\n")
-  # a file the agent reads: its paths from ai/, the agent's folder (#528)
-  if (.ai_for_agent(file)) text <- .ai_paths_from_ai(text)
-  # its folder made if need be (file = "ai/toc_shell.md" in a new study)
-  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  con <- file(file, open = "wb")
-  on.exit(close(con), add = TRUE)
-  writeBin(charToRaw(enc2utf8(paste0(text, "\n"))), con)
-  invisible(file)
 }
 
 # ---- batches -------------------------------------------------------------------

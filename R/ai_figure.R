@@ -25,10 +25,15 @@
     tfl_item(l$layer %||% "layer", l[setdiff(names(l), "layer")])
   })
   ttl <- ctx$titles %||% character()
+  # (its template: the design's when it names one of the series, else its
+  # kind's style of the study's series; a design's preset name is not a
+  # report's template -- as tfl_convert_book() writes it, plan 23 P10, P11)
+  tpl <- if (.conv_is_tpl_spec(y$template)) y$template else
+    list(name = paste0(ctx$series %||% .style_series_default, "/standard_figure"))
   o <- tfl_output(id, kind = "figure", label = if (length(ttl)) ttl[1L] else NA_character_,
-                  data = data, content = content,
+                  data = data, content = content, template = tpl,
                   page = if (length(ttl)) list(titles = as.list(ttl)) else list())
-  for (k in c("template", "ggplot2_version", "plot", "plots", "compose")) {
+  for (k in c("ggplot2_version", "plot", "plots", "compose")) {
     if (length(y[[k]])) o[[k]] <- y[[k]]
   }
   o
@@ -137,39 +142,4 @@
       "parameter, the analysis set, a filter keeps no record): check them"), id))
   }
   invisible(TRUE)
-}
-
-# A dataset file as a data frame: .xpt / .sas7bdat (haven), .rds, .parquet (arrow).
-# A figure's dataset as its program reads it: study$adam's, the blanks as
-# NA (blank_as_na(), the study helper: a character column's "" and a
-# factor's "" level), then the levels of the code lists the study's
-# adam_meta maps to `dataset`'s variables (adam_levels: define_xml | define_spec)
-.ai_read_adam <- function(path, dataset = NULL, study = NULL) {
-  d <- .ai_read_dataset(path)
-  for (v in names(d)) {
-    x <- d[[v]]
-    if (is.character(x)) {
-      x[!is.na(x) & x == ""] <- NA
-    } else if (is.factor(x) && any(levels(x) == "")) {
-      x <- factor(as.character(x), levels = setdiff(levels(x), ""), ordered = is.ordered(x))
-    } else {
-      next
-    }
-    d[[v]] <- x
-  }
-  .adam_meta_levels(d, dataset, study)
-}
-
-.ai_read_dataset <- function(path) {
-  ext <- tolower(tools::file_ext(path))
-  if (ext == "rds") return(readRDS(path))
-  if (ext == "parquet") {
-    .ard_need("arrow", "reading a .parquet file")
-    return(as.data.frame(arrow::read_parquet(path)))
-  }
-  if (!requireNamespace("haven", quietly = TRUE)) {
-    .ard_stop(sprintf("reading %s needs the haven package.", basename(path)))
-  }
-  d <- if (ext == "xpt") haven::read_xpt(path) else haven::read_sas(path)
-  as.data.frame(d)
 }

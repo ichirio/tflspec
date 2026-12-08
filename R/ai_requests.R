@@ -47,11 +47,11 @@
 #'   ...), the index listing all of them, each request's `book` the
 #'   workbook its reports' shells are in.
 #' @param templates `TRUE` (default): each request asks the AI to write a
-#'   report with a template (`template: {name, args}`) where one fits --
+#'   report with a template (`template: {name, <argument>: <value>}`) where one fits --
 #'   the templates registered when the requests are written listed in
 #'   `ai/templates.md`, each request naming the ones likely for its reports,
-#'   a line near its top, `<!-- templates: TRUE -->` -- else as a code SPEC.
-#'   `FALSE`: the code SPEC only.
+#'   a line near its top, `<!-- templates: TRUE -->` -- else as a report SPEC.
+#'   `FALSE`: the report SPEC only.
 #' @param progress `NULL`, or a function(step, i, n) called as the requests
 #'   are made: `step` `"request"`, `i` of `n` written (0 first) -- for a
 #'   progress bar (shiny's `setProgress()`).  Each request is written as
@@ -63,6 +63,10 @@
 #'   its reports: their ids are not held to a list (one that is no TOC
 #'   item's is a warning), and a sheet that is no shell is answered with no
 #'   report (a warning).
+#' @param outputs `NULL` (default): every report of the TOC; else the
+#'   reports to ask for, by their numbers (`c("14.1.1", "T-14-3-1")`, as
+#'   the TOC writes them or not): a shell sheet that makes one of them is
+#'   asked for whole.  A number the TOC does not have stops.
 #'
 #' @return A data frame, one row a request: `request` (the file's name,
 #'   `ae-1`), `family`, `outputs` (the report ids, comma-separated), `n`,
@@ -89,7 +93,8 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
                                   types = c("table", "listing", "figure"), language = NULL,
                                   examples = NULL, workbook = c("text", "file"),
                                   overwrite = FALSE, add = FALSE, templates = TRUE,
-                                  progress = NULL, unit = c("sheet", "toc")) {
+                                  progress = NULL, unit = c("sheet", "toc"),
+                                  outputs = NULL) {
   fn <- "tfl_ai_write_requests()"
   if (!is.null(progress) && !is.function(progress)) {
     .ard_stop(sprintf("%s: `progress` is a function(step, i, n), or NULL.", fn))
@@ -143,6 +148,12 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     b <- data.frame(output_id = character(), family = character(), batch = character())
     figs <- character()
   }
+  # (the reports asked for, as the TOC names them)
+  only <- if (!is.null(outputs)) shell$toc$output_id[.ai_toc_rows(shell$toc, outputs, fn)]
+  if (!is.null(only)) {
+    b <- b[b$output_id %in% only, , drop = FALSE]
+    figs <- intersect(figs, only)
+  }
   if (!nrow(b) && !length(figs) && !(sheet_mode && nrow(shell$shells) + nrow(shell$toc) > 0L)) {
     .ard_stop(sprintf(paste0("%s: none of the TOC's %d reports is a %s (shell$toc$type); ",
                              "pass `types` or `families` that pick them."), fn, nrow(shell$toc),
@@ -168,8 +179,9 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
       sn <- shell$sheet_numbers
       made <- if (is.null(sn) || !any(sn$make %in% TRUE)) character() else
         .ai_sheet_number_id(sn[sn$make %in% TRUE, , drop = FALSE])
-      unique(c(shell$toc$output_id, vapply(shell$shells$sheet, .ai_file_id, "", USE.NAMES = FALSE),
-               made))
+      ask <- unique(c(shell$toc$output_id, vapply(shell$shells$sheet, .ai_file_id, "", USE.NAMES = FALSE),
+                      made))
+      if (is.null(only)) ask else intersect(ask, only)
     } else c(b$output_id, figs)
     again <- intersect(asking, had)
     if (length(again) && !isTRUE(overwrite)) {
@@ -368,7 +380,7 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     }
   }
   if (sheet_mode) {
-    plan <- .ai_sheet_plan(shell, size, types, families, taken)
+    plan <- .ai_sheet_plan(shell, size, types, families, taken, only)
     ub <- plan$ub
     noshell <- plan$noshell
     fig_names <- names(plan$figs)
@@ -432,7 +444,7 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     stopifnot(length(sys) == 1L)
     .ai_write_text(sys, file.path(study_dir, .ai_instructions_file(task)))
   }
-  if (templates) .ai_write_text(.ai_templates_file_text(), file.path(study_dir, "ai", "templates.md"))
+  if (templates) .ai_write_text(.ai_templates_file_text(study_dir), file.path(study_dir, "ai", "templates.md"))
   # each request's workbook: its reports' shells'
   book_of <- function(ids) {
     bk <- shell$toc$book[match(ids, shell$toc$output_id)]
@@ -462,7 +474,9 @@ tfl_ai_write_requests <- function(study_dir, shell, adam, size = NULL,
     sprintf("| %s | %d | %d | %s |", idx$request, idx$n, idx$chars, idx$outputs)),
     collapse = "\n"), file.path(out_dir, "index.md"))
   message(sprintf(paste0("%d requests (%d reports) in %s; the longest %d characters.\n",
-                         "Next: give the agent %s (ai/agent_prompt.md); when its drafts are ",
+                         "Next: the study's copy of a series (made with the study in tflplanner; for ",
+                         "a study made here, tflplanner::tfl_copy_templates()), edited if the study ",
+                         "needs it; then give the agent %s (ai/agent_prompt.md); when its drafts are ",
                          "written, run tfl_ai_collect_answers()."),
                   nrow(idx), sum(idx$n), dir, max(idx$chars), idx$file[1L]))
   idx
@@ -641,7 +655,7 @@ tfl_ai_collect_answers <- function(study_dir, requests = file.path("ai", "reques
       next
     }
     task <- ctxs[[nm]]$context$task %||% "table"
-    a <- tryCatch(tfl_ai_parse(.ai_read_lines(f, fn), task),
+    a <- tryCatch(.ai_parse(.ai_read_lines(f, fn), task, study_dir),
                   error = function(e) e)
     if (inherits(a, "error")) {
       rows[[nm]] <- row(nm, ids, "error", 1L, conditionMessage(a))

@@ -27,10 +27,16 @@ each row is matched by its key (\code{toc}: \code{id}; \code{datasets}: \code{da
 \code{populations}: \code{id}; \code{analysis_data} and \code{analyses}: \code{output_id} + \code{id};
 \code{codelists}: \code{output_id} + \code{variable} + \code{value} (every row names its report); \code{tokens}: \code{output_id} +
 \code{name}; \code{header} / \code{footer} / \code{titles} / \code{footnotes}: \code{output_id} +
-\code{line}; \code{page} / \code{report}: \code{output_id}; \code{listing_cols}: \code{output_id} +
+\code{line} (a line number, or \verb{first 4} / \verb{last 1} for an entry of the
+\verb{first:} / \verb{last:} block, \code{first} with \code{(none)} for the block's own
+\code{!unset}; any other line stops); \code{page} / \code{report}: \code{output_id}; \code{listing_cols}: \code{output_id} +
 \code{vars}) and the item it names is updated with the row's cells; a row
 with a new key is added; an item the workbook no longer has is reported
 (\code{missing}), not removed.  Cells read as the converter reads sheets: \code{a | b} a list, \code{(none)} an \code{!unset}, the columns that hold R as \code{!r}.
+The workbook holds reports only: a row with no \code{output_id} on the page and
+table sheets (a study-wide look row) is an old form that stops -- a look
+is edited per series, in that series' copy; no series copy is written.  (The
+\code{tokens} sheet's rows with no report are \code{study.yml}'s \verb{tokens:}: read back.)
 Nothing else of the YAML files changes: a line's height
 (\code{row_height_twips}), which the workbook has no column for, stays as it
 is.  The \code{records} and \code{objects} sheets are written but not read back; a

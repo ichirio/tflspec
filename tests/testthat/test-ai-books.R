@@ -77,6 +77,7 @@ test_that("tfl_ai_prepare(shells = , add = TRUE): one workbook at a time, the re
   d <- file.path(root, "study")
   ad <- books_adam(root)
   f <- split_books(root)
+  copy_series_templates(d, series = "tflspec_v1")
   r <- tfl_ai_prepare(unit = "toc", d, f[1L], shells = f[2L], adam = ad, quiet = TRUE, size = 3L,
                       agent_reads = "workbook")
   expect_identical(unique(r$requests$book), "shells.xlsx")
@@ -87,9 +88,10 @@ test_that("tfl_ai_prepare(shells = , add = TRUE): one workbook at a time, the re
   expect_match(txt, "shells.xlsx`.", fixed = TRUE)
   # an answer saved before the next workbook is added
   dir.create(file.path(d, "ai", "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("T-14-3-1", kind = "table", label = "x"),
+  tfl_write_output(spec_output("table", "T-14-3-1", label = "x"),
                    file.path(d, "ai", "spec", "outputs", "T-14-3-1.yml"))
   m <- more_book(root)
+  copy_series_templates(d, series = "tflspec_v1")
   r2 <- tfl_ai_prepare(unit = "toc", d, m, adam = ad, quiet = TRUE, size = 3L, add = TRUE,
                        agent_reads = "workbook")
   expect_identical(r2$requests$request, c(r$requests$request, "ae-2"))
@@ -113,11 +115,13 @@ test_that("tfl_ai_prepare(shells = , add = TRUE): one workbook at a time, the re
   keep <- c("study.yml", "spec/data.yml", "spec/defaults.yml", "AGENTS.md")
   for (f in file.path(d, keep)) cat("# the study's own line\n", file = f, append = TRUE)
   before <- lapply(file.path(d, keep), readLines)
+  copy_series_templates(d, series = "tflspec_v1")
   r3 <- tfl_ai_prepare(unit = "toc", d, m, adam = ad, quiet = TRUE, size = 3L, add = TRUE, overwrite = TRUE)
   expect_identical(lapply(file.path(d, keep), readLines), before)
   expect_identical(sum(r3$requests$outputs == "T-14-3-2"), 1L)
   expect_identical(nrow(r3$requests), nrow(r2$requests))
   # without add, the requests are written anew (as before)
+  copy_series_templates(d, series = "tflspec_v1")
   r4 <- tfl_ai_prepare(unit = "toc", d, m, adam = ad, quiet = TRUE, size = 3L)
   expect_identical(r4$requests$request, "ae-1")
 })

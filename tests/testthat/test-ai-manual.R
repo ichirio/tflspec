@@ -41,7 +41,13 @@ test_that("its API list is exactly the package's exports", {
   block <- lines[seq(from + 1L, to - 1L)]
   listed <- gsub("`", "", unique(unlist(regmatches(
     block, gregexpr("`[A-Za-z_][A-Za-z0-9_.]*`", block)))), fixed = TRUE)
-  exported <- getNamespaceExports("tflspec")
+  # (the internal names exported for tflplanner, the kit's new home, are
+  # not the API: the aliases of their one help page, tflspec-for-tflplanner)
+  rd <- tools::Rd_db("tflspec")[["tflspec-for-tflplanner.Rd"]]
+  for_planner <- unlist(lapply(Filter(function(x) identical(attr(x, "Rd_tag"), "\\alias"), rd),
+                               as.character))
+  expect_true(length(for_planner) > 0L)
+  exported <- setdiff(getNamespaceExports("tflspec"), for_planner)
   expect_identical(setdiff(exported, listed), character(0),
                    info = "exported but not in the manual's API list")
   expect_identical(setdiff(listed, exported), character(0),
@@ -61,9 +67,7 @@ test_that("every tflspec function the manual names exists", {
                             "tfl_stats",   # a generated program's list
                             # a figure's content items tflspec writes the code of
                             "tfl_ard_number", "tfl_risk_panel", "tfl_text_column",
-                            "tfl_n_panel", "tfl_image",
-                            # the built-in page configurations' names, not functions
-                            "tfl_standard", "tfl_small"))
+                            "tfl_n_panel"))
   named <- named[!startsWith(named, "tfl_plan_")]
   # (the series' templates, tflspec_v1/tflspec_shift: names, not functions)
   tpl <- list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")
@@ -193,7 +197,8 @@ test_that("the manual's survival and model rows run as written, to the hand-writ
                         USUBJID %in% dplyr::filter(adam$ADSL, SAFFL == "Y")$USUBJID)
   hand <- list(
     KM = cardx::ard_survival_survfit(data, y = "survival::Surv(AVAL, CNSR == 0)",
-                                     variables = TRTA, times = c(30, 90)),
+                                     variables = TRTA, times = c(30, 90),
+                                     method.args = list(conf.type = "log-log")),
     HR = cardx::ard_regression(data, formula = survival::Surv(AVAL, CNSR == 0) ~ TRTA,
                                method = "coxph", package = "survival"))
   for (r in list(e$km, e$cox)) {

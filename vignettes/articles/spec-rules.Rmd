@@ -18,7 +18,8 @@ it. The data is the package's fictional example data (`adsl`, `adae`,
 
 The examples run in one small study. `tfl_ai_study_init()` writes its
 `study.yml` (the datasets and the populations) and
-`spec/defaults.yml`.
+`spec/defaults.yml`. It makes no copy of a series; the next paragraph
+copies one.
 
 ```{r, message = FALSE}
 library(tflspec)
@@ -33,9 +34,11 @@ outputs <- file.path(study, "spec", "outputs")
 ```
 
 Most examples name a template of the `tflspec_v1` series. A study reads
-its own copy of a template, so the study copies the ones it uses first
-(tflplanner's `tflplanner::tfl_copy_templates()`, into
-`spec/series/tflspec_v1/`), or the whole series (its `series = "tflspec_v1"`).
+its own copy of a template. A study made in tflplanner has the copy of
+its series from the start. For a study made another way, as here,
+`tflplanner::tfl_copy_templates()` copies the series, whole, into
+`spec/series/tflspec_v1/`. A template extends the series' styles
+(`standard_table` and the others), so the copy holds them too.
 tflspec reads only the layout of the copy, and the short helper below
 makes the same layout.
 
@@ -52,20 +55,19 @@ copy_series <- function(study, series, templates = NULL) {
   invisible(sub("[.]yml$", "", files))
 }
 
-invisible(copy_series(study, "tflspec_v1",
-  c("tflspec_summary", "tflspec_shift", "tflspec_hierarchy", "km_simple", "forest_hr")))
+invisible(copy_series(study, "tflspec_v1"))
 ```
  One helper
-does the same steps for each report. It fills the template in
-(`tfl_template_resolve()`), saves the report in the study, and returns
+does the same steps for each report. It saves the report in the study,
+fills its template in (`tfl_resolve_output()`), and returns
 the ARD program (`tfl_ard_code()`) and the ARD it makes
 (`tfl_build_ard()`). A second helper prints one section of a program.
 
 ```{r}
 ard_program <- function(file) {
-  out <- tfl_template_resolve(file, study = file.path(study, "study.yml"))
-  tfl_write_output(out, file.path(outputs, basename(file)))
+  file.copy(file, file.path(outputs, basename(file)), overwrite = TRUE)
   st <- tfl_read_study_spec(study)
+  out <- tfl_resolve_output(tfl_read_output(file.path(outputs, basename(file))), st)
   list(spec = out,
        code = tfl_ard_code(st, output_id = out$id, save = FALSE, part = "body"),
        ard = tfl_build_ard(st, dir = study, output_id = out$id, save = FALSE))
@@ -85,7 +87,7 @@ section <- function(code, name) {
 
 A report's `data:` is a list of data lines. Each line makes one named
 data set in the ARD program (`adsl_sub`, `adlb_sub` ...). Its keys run in
-a fixed order: `from`, the subjects (`population` or `subjects`), the
+a fixed order: `from`, the subjects (`population` or `subjects_in`), the
 records `where` keeps, the columns `add` brings from the subjects' data,
 `derive`, `keep` and `distinct`.
 
@@ -377,7 +379,7 @@ ARD outdated. Under `none`, a report's own levels and labels still work.
 ## 4. Figures: `figure: {name, args}`
 
 A figure report may name its content as a figure content function. The
-code SPEC key is `figure:`, with the function's `name` and its `args`.
+report SPEC key is `figure:`, with the function's `name` and its `args`.
 There are two functions:
 
 - `km_curves`: Kaplan-Meier curves. Its `args` are the model's `by`,
@@ -392,6 +394,7 @@ model argument, stops with a message.
 ```{cat, engine.opts = list(file = file.path(outputs, "F-1.yml"), lang = "yaml")}
 id: F-1
 kind: figure
+template: {name: tflspec_v1/standard_figure}
 label: Overall survival
 data:
   - id: adsl_sub
@@ -399,7 +402,7 @@ data:
     population: ITT
   - id: adtte_sub
     from: ADTTE
-    subjects: adsl_sub
+    subjects_in: adsl_sub
     add: [TRT01A]
     where: !r PARAMCD == "OS"
     then: !r tte_time("months")

@@ -36,7 +36,8 @@ tfl_ai_prepare(
   agent_max_reads = 3L,
   define = NULL,
   adam_spec = NULL,
-  ars = FALSE
+  ars = FALSE,
+  outputs = NULL
 )
 }
 \arguments{
@@ -98,7 +99,7 @@ end, and the workbook's text is \verb{ai/toc_shell-<workbook>.md}.  With
 files are kept as they are.}
 
 \item{templates}{\code{TRUE} (default): the agent writes a report with one of
-the study's templates where it fits (\verb{template: \{name, args\}}, and the
+the study's templates where it fits (\verb{template: \{name, <argument>: <value>\}}, and the
 report's own content items for what it does not cover), else as a code
 SPEC; the requests (and \code{AGENTS.md}) list the templates registered now
 -- tflspec's, a company's, the study's variants.  \code{FALSE}: the code
@@ -189,6 +190,11 @@ each object carries; a simple data subset, and a compound one -- a
 \code{ai/ars/example-reporting-event.json} (a fictional reporting event
 that passes \code{\link[=tfl_check_ars]{tfl_check_ars()}}); \code{ai/AGENTS.md} names them.  Written
 again at each call.  \code{FALSE} (default): no \verb{ai/ars/} folder.}
+
+\item{outputs}{\code{NULL} (default): a request for every report of the TOC;
+else the reports to try, by their numbers (\code{c("14.1.1", "14.3.1.1", "16.2.7.1")}), as \code{\link[=tfl_ai_write_requests]{tfl_ai_write_requests()}}: only theirs are asked
+for.  The study's TOC (\code{spec/toc.yml}) has every report all the same;
+\code{ai/prepare.yml} does not keep it (the call's, not the study's).}
 }
 \value{
 A \code{tfl_ai_prepared}: a list with \code{requests} (one row a request:

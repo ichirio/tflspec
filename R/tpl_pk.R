@@ -159,7 +159,7 @@
 tpl_pk_conc <- function(data, ard, population, ..., codelists = NULL) {
   x <- tfl_template_expand("pk_conc", c(list(population = population), list(...)),
                            codelists = codelists)
-  o <- tfl_output("tpl-pk_conc", kind = "table", extends = "none", data = x$data,
+  o <- tfl_output("tpl-pk_conc", kind = "table", template = NULL, data = x$data,
                   content = x$content)
   tfl_content_run(o, list(data = data, ard = ard))
 }

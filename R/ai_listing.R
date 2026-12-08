@@ -10,18 +10,10 @@
 #  them it is no report, an error (10/24).
 # ============================================================================
 
-# The functions a listing's content may call
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks")
-
 .ai_check_listing_output <- function(o, at, context, vars, from_template = FALSE) {
   p <- .ai_problems()
   add <- function(where, what, severity = "error") {
     p <<- .ai_problem(p, paste(at, where), what, severity)
-  }
-  # (every file it names, a map's steps' too)
-  for (e in unique(as.character(unlist(o[["extends"]])))) {
-    # (a pattern is an old form: R/spec_old_forms.R)
-    if (!e %in% c("defaults", "none")) add("extends", sprintf("%s is not defaults or none", sQuote(e, FALSE)))
   }
   pops <- context$populations
   chk_pop <- function(where, x) {
@@ -40,8 +32,8 @@
   says_par <- function(x) any(grepl(par_rx, unlist(lapply(x, as.character))))
   d <- o[["data"]]
   if (!is.list(d) || !length(d)) {
-    add("data", paste("says no records: `{source: dataset, dataset: <ADaM>, population: <analysis set>,",
-                      "where: ..., sort: [...]}`"))
+    add("data", paste("says no records: a flat list of definitions, the listing printing the last:",
+                      "`- {id: <id>, from: <ADaM>, population: <analysis set>, where: ..., arrange: [...]}`"))
     d <- list()
   } else if (!identical(.ai_scalar_text(d[["source"]]), "dataset")) {
     add("data source", "is `dataset` for a listing (its records, read from a dataset or an analysis data)")
@@ -151,7 +143,6 @@
       "(where: PARAMCD == \"...\"), or show PARAM in a column for a listing of them all;",
       "if the shell does not say which, ask it in a question -- do not guess"), ds))
   }
-  if (!length(o[["page"]]$titles)) add("page", "has no titles", "warning")
   p$where <- trimws(p$where)
   p
 }

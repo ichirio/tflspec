@@ -266,7 +266,9 @@
 #' @param spec An ARD definition: an [tfl_ard_spec()], or a list of the sheets.
 #' @param path The workbook to write.
 #' @param statistics,methods The catalogs ([tfl_ard_statistics()],
-#'   [tfl_ard_methods()]) to use instead of the current ones.
+#'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
+#'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
+#'   [tfl_read_ard_methods()]), the whole catalog.
 #' @param catalogs `TRUE` also writes the catalogs the spec is checked
 #'   against, as the sheets `_methods` and `_statistics` (for reference: the
 #'   reader passes over sheets whose name starts with `_`).
@@ -1197,7 +1199,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   part <- match.arg(part)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
+  fns_by <- NULL
   if (inherits(spec, "tfl_study_spec")) {
+    # (each report's template's series functions, for the writer's check of
+    # a row's keys: .series_row_check_in())
+    fns_by <- .series_fns_by_output(spec)
     st <- .ard_spec_of_study(spec, output_id = output_id)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
@@ -1210,6 +1216,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   old <- .set_catalogs(statistics, methods)
   on.exit(options(old), add = TRUE)
   x <- .as_spec(spec, "ard", "tfl_ard_code")
+  if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .records_expand(x, x$analyses)
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
@@ -1269,9 +1276,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
-    defs <- paste0("  ", encodeString(ids, quote = "`"), " = ",
-                   encodeString(unname(hashes), quote = "\""),
-                   c(rep(",", length(ids) - 1L), ""))
+    # (a study of no analysis: no definitions)
+    defs <- if (length(ids)) {
+      paste0("  ", encodeString(ids, quote = "`"), " = ", encodeString(unname(hashes), quote = "\""),
+             c(rep(",", length(ids) - 1L), ""))
+    }
     code <- c(code,
               "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
               "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
@@ -1438,9 +1447,39 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   owd <- setwd(dir)
   on.exit(setwd(owd), add = TRUE)
   e <- new.env(parent = globalenv())
-  .eval_study_code(code, e, spec, ".", output_id = output_id)
+  # (a stop in an analysis's call names the analysis: the cards or model
+  # message alone does not say which of the report's analyses to fix)
+  tryCatch(.eval_study_code(code, e, spec, ".", output_id = output_id), error = function(err) {
+    at <- if (!inherits(err, "tflspec_empty_data")) .ard_stopped_at(code, e)
+    if (is.null(at)) stop(err)
+    .ard_stop(sprintf(paste0("analysis %s: %s\n  (its call in the ARD program stopped: look at the ",
+                             "analysis's `method`, `by`, `variables` and `args`)"),
+                      at, conditionMessage(err)))
+  })
   .ard_optional_note(ard, e, output_id)
   invisible(e$ard)
+}
+
+# The analysis an ARD program stopped in, by its `# <id>` line, or NULL: the
+# first top-level object of the program not made is the one it stopped
+# making; an analysis's is `.ard_<id>` (a data step's, a dataset read:
+# none, NULL)
+.ard_stopped_at <- function(code, env) {
+  lines <- unlist(strsplit(paste(as.character(code), collapse = "\n"), "\n", fixed = TRUE))
+  id <- NA_character_
+  for (ln in lines) {
+    if (grepl("^# [^ (]", ln)) {
+      id <- sub("^# ([^:]+)(:.*)?$", "\\1", ln)
+      next
+    }
+    m <- regmatches(ln, regexec("^([A-Za-z.][A-Za-z0-9._]*) <-", ln))[[1L]]
+    if (!length(m)) next
+    if (!exists(m[2L], envir = env, inherits = FALSE)) {
+      return(if (startsWith(m[2L], ".ard_") && !is.na(id)) trimws(id))
+    }
+    id <- NA_character_
+  }
+  NULL
 }
 
 # The optional variables (analyses' `optional: TRUE`) the data did not
@@ -1880,17 +1919,33 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
 # groups' N), a `custom` one, one inside another (its parent's by), the
 # study's N (total_n), one whose method takes no by (its arms in a model),
 # and `by: []` -- no columns, said so ("(none)").
+# And the other way: an analysis whose method takes no `by` and writes one
+# (the program would hand it to the function, which stops: cards'
+# "`...` must be empty", a model's "duplicate names") -- in any report.
 # `tables`: the table sheets' `tables` (output_id, cols); `ards` the ards
 # sheet: an item whose calls say their own `by` (a shift table's cells,
 # Total row ...) is not one either.
 .by_needed_problems <- function(a, tables, ards = NULL) {
   out <- .spec_problems_empty()
-  if (is.null(a) || !nrow(a) || is.null(tables) || !nrow(tables) || is.null(tables$cols)) {
-    return(out)
+  if (is.null(a) || !nrow(a)) return(out)
+  if (is.null(tables) || !nrow(tables) || is.null(tables$cols)) {
+    tables <- data.frame(output_id = character(), cols = character(), stringsAsFactors = FALSE)
   }
   pr <- list(out)
   par <- a$parent %||% rep(NA_character_, nrow(a))
   for (i in seq_len(nrow(a))) {
+    by <- if (!is.null(a$by)) trimws(a$by[i]) else NA_character_
+    if (!is.na(by) && nzchar(by) && !identical(by, "(none)") && is.na(par[i]) &&
+        !identical(a$method[i], "custom") && isFALSE(.method_takes_by(a$method[i]))) {
+      pr[[length(pr) + 1L]] <- .spec_problem(sprintf(paste(
+        "%s / %s: `by: [%s]`, but its method %s (%s()) takes no `by` -- its groups are",
+        "the terms of its model or test (`args:`): write by: [] (the table's columns",
+        "read the statistics by their own keys)"),
+        a$output_id[i], a$analysis_id[i], paste(.split_bar(by), collapse = ", "),
+        a$method[i], .method_call(a$method[i])),
+        "analyses", a$output_id[i], a$analysis_id[i], "by")
+      next
+    }
     k <- match(a$output_id[i], tables$output_id)
     if (is.na(k) || is.na(tables$cols[k]) || !nzchar(trimws(tables$cols[k]))) next
     if (!is.na(a$by[i]) || !is.na(par[i]) || identical(a$method[i], "custom")) next
@@ -1901,10 +1956,9 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     if (length(v) && all(v %in% cols)) next
     # (the study's N: no by)
     if (grepl("total_n", a$method[i], fixed = TRUE)) next
-    # a method that takes no by (its arms in a model: cardx's emmeans);
-    # a generic's arguments (cards::ard_tabulate(data, ...)) cannot say it
-    f <- .method_fun(a$method[i])
-    if (!is.null(f) && !any(c("by", ".by", "...") %in% names(formals(f)))) next
+    # a method that takes no by (its arms in a model: cardx's emmeans,
+    # car_anova, stats_aov; cards' total_n)
+    if (isFALSE(.method_takes_by(a$method[i]))) next
     pr[[length(pr) + 1L]] <- .spec_problem(sprintf(paste(
       "%s / %s: no `by`, in a table whose columns are %s (table_plan(cols = %s)): write",
       "by: [%s] -- or by: [] for an analysis that has no columns"),
@@ -1913,6 +1967,37 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
       "analyses", a$output_id[i], a$analysis_id[i], "by")
   }
   do.call(rbind, pr)
+}
+
+# The function a method calls, as text (`cardx::ard_car_anova`); the method
+# itself when it is no key of tfl_ard_methods() (a function named)
+.method_call <- function(m) {
+  keys <- tfl_ard_methods()
+  k <- .method_key(m, keys)
+  if (is.na(k)) m else keys$call[k]
+}
+
+# Does method `m`'s function take a `by`?  TRUE when it has a `by` (`.by`)
+# argument -- a generic (cards::ard_tabulate(data, ...)) by its data frame
+# method's; FALSE when it has none, its `...` included (cardx's
+# ard_car_anova(x, ...) hands `...` to its model, cards::ard_total_n()
+# checks it empty); NA when the function is not known (not installed, R
+# code).
+.method_takes_by <- function(m) {
+  f <- .method_fun(m)
+  if (is.null(f)) return(NA)
+  has <- function(f) any(c("by", ".by") %in% names(formals(f)))
+  if (has(f)) return(TRUE)
+  call <- .method_call(m)
+  if (any(grepl("UseMethod", deparse(body(f)), fixed = TRUE)) && grepl("::", call, fixed = TRUE)) {
+    pkg <- sub("::.*$", "", call)
+    g <- tryCatch(utils::getS3method(sub("^.*::", "", call), "data.frame", optional = TRUE,
+                                     envir = asNamespace(pkg)),
+                  error = function(e) NULL)
+    if (is.function(g)) return(has(g))
+    return(NA)
+  }
+  FALSE
 }
 
 # Has item i calls (ards:) of its own that say a `by`?  Its rows' list

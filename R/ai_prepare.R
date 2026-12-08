@@ -151,12 +151,17 @@
 #'   `add`, `overwrite` is about the requests alone: the study's
 #'   `study.yml`, `spec/data.yml`, `spec/defaults.yml` and the agent's
 #'   files are kept as they are.
+#' @param outputs `NULL` (default): a request for every report of the TOC;
+#'   else the reports to try, by their numbers (`c("14.1.1", "14.3.1.1",
+#'   "16.2.7.1")`), as [tfl_ai_write_requests()]: only theirs are asked
+#'   for.  The study's TOC (`spec/toc.yml`) has every report all the same;
+#'   `ai/prepare.yml` does not keep it (the call's, not the study's).
 #' @param progress `NULL`, or a function(step, i, n) called as the work goes:
 #'   `step` `"adam"` (the ADaM's summary), `"workbook"` (the TOC / SHELL
 #'   read), then `"request"`, `i` of `n` requests written -- for a progress
 #'   bar (shiny's `setProgress()`); see [tfl_ai_write_requests()].
 #' @param templates `TRUE` (default): the agent writes a report with one of
-#'   the study's templates where it fits (`template: {name, args}`, and the
+#'   the study's templates where it fits (`template: {name, <argument>: <value>}`, and the
 #'   report's own content items for what it does not cover), else as a code
 #'   SPEC; the requests (and `AGENTS.md`) list the templates registered now
 #'   -- tflspec's, a company's, the study's variants.  `FALSE`: the code
@@ -279,7 +284,7 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
                            sheet_roles = NULL, unit = c("sheet", "toc"), area = TRUE,
                            numbers = NULL, agent_reads = character(),
                            docs = NULL, agent_max_reads = 3L,
-                           define = NULL, adam_spec = NULL, ars = FALSE) {
+                           define = NULL, adam_spec = NULL, ars = FALSE, outputs = NULL) {
   if (missing(toc)) {
     return(.ai_prepare_repeat(dir, match.call(), parent.frame(), "tfl_ai_prepare()"))
   }
@@ -391,7 +396,8 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
   if (dry && identical(unit, "sheet") && !is.null(shell$shells)) {
     # the shell sheets' requests (as written)
     sz <- size %||% 1L
-    req <- .ai_sheet_plan_table(.ai_sheet_plan(shell, sz, c("table", "listing", "figure")))
+    only <- if (!is.null(outputs)) shell$toc$output_id[.ai_toc_rows(shell$toc, outputs, fn)]
+    req <- .ai_sheet_plan_table(.ai_sheet_plan(shell, sz, c("table", "listing", "figure"), only = only))
     rownames(req) <- NULL
     nxt <- "look at the TOC and the requests; then run again with dry_run = FALSE to write them"
   } else if (dry) {
@@ -400,6 +406,11 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
     b <- if (nrow(shell$toc)) tfl_ai_batches(shell, size = size, types = c("table", "listing")) else
       data.frame(output_id = character(), family = character(), batch = character())
     figs <- shell$toc$output_id[shell$toc$type %in% "figure"]
+    if (!is.null(outputs)) {
+      only <- shell$toc$output_id[.ai_toc_rows(shell$toc, outputs, fn)]
+      b <- b[b$output_id %in% only, , drop = FALSE]
+      figs <- intersect(figs, only)
+    }
     if (length(figs)) {
       b <- b[!b$output_id %in% figs, , drop = FALSE]
       b <- rbind(b[c("output_id", "family", "batch")],
@@ -435,7 +446,8 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
     req <- tfl_ai_write_requests(dir, shell, ad, size = size, language = language,
                                  max_chars = max_chars, workbook = workbook,
                                  overwrite = if (isTRUE(add)) overwrite else TRUE, add = add,
-                                 templates = templates, progress = progress, unit = unit)
+                                 templates = templates, progress = progress, unit = unit,
+                                 outputs = outputs)
     rq <- file.path(dir, "ai", "requests")
     # what a draft holds (the skeleton, the footnotes' place), after the
     # instructions every request shares
@@ -492,6 +504,9 @@ tfl_ai_prepare <- function(dir, toc, adam = "adam", study_id = "STUDY-01", title
     }
     files <- c(files, list.files(rq, "[.](md|rds)$", full.names = TRUE))
     nxt <- c(
+      paste0("the study's copy of a series (a study made in tflplanner has it; for a study made here, ",
+             "copy its series with tflplanner::tfl_copy_templates()); edit the copy if the study ",
+             "needs it: the page in standard.yml, the cards in standard_table.yml"),
       sprintf("open %s in VS Code (the ai folder alone: the agent reads its AGENTS.md)",
               file.path(normalizePath(dir, winslash = "/"), "ai",
                         paste0(.ai_file_id(basename(normalizePath(dir, mustWork = FALSE))),

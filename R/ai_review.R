@@ -556,7 +556,7 @@
     for (id in names(b$figures)) {
       # a figure of items is checked item by item against the schema (K16-K18)
       if (!is.null(b$figures[[id]]$content)) next
-      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]]), adam = adam),
+      pr <- tryCatch(tfl_check_fig_design(.fig_design_from_list(b$figures[[id]], dir), adam = adam),
                      error = function(e) NULL)
       for (i in seq_len(NROW(pr))) {
         add(.ai_rv("S01", output_id = id, sheet = file.path("spec", "outputs", paste0(id, ".yml")),
@@ -587,7 +587,7 @@
            layout = "content", columns = "content: plan_columns", style = "content: plan_style",
            cell_styles = "content: plan_cell_style", col_header = "content: plan_col_header",
            report = "page", page = "page", header = "page.header", footer = "page.footer",
-           titles = "page.titles", footnotes = "page.footnotes", tokens = "page.tokens",
+           titles = "page.titles", footnotes = "page.footnotes", tokens = "tokens",
            listings = "data", listing_cols = "content: plan_listing", study = "")
   k <- if (!is.na(sheet) && sheet %in% names(key)) key[[sheet]] else sheet %||% ""
   own <- !is.na(output_id) && nzchar(output_id)
@@ -596,45 +596,6 @@
           else if (sheet %in% c("study", "")) "study.yml"
           else "spec/defaults.yml"
   if (nzchar(k)) paste0(file, ": ", k) else file
-}
-
-# spec/_assumptions.yml as the review's frame: output_id, sheet (where),
-# item, assumption, value, question; `all`: also each row's id and kind (R/ai_assumptions.R),
-# its status (`fixed` once the agent applied the person's answer) and note
-.ai_folder_assumptions <- function(dir, all = FALSE) {
-  extra <- c("id", "kind", "status", "note")
-  empty <- data.frame(output_id = character(), sheet = character(), item = character(),
-                      assumption = character(), value = character(),
-                      question = character(), stringsAsFactors = FALSE)
-  if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
-  f <- file.path(dir, "spec", "_assumptions.yml")
-  if (!file.exists(f)) return(empty)
-  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
-  if (!is.list(y) || !length(y)) return(empty)
-  if (!is.null(y$assumptions)) y <- y$assumptions
-  cell <- function(e, k) {
-    v <- e[[k]]
-    if (is.null(v) || !length(v)) NA_character_ else as.character(v[[1L]])
-  }
-  # `all`: every other key an item carries too (a field this version does
-  # not know, a person's own), so that writing the file back keeps it
-  known <- c("output_id", "where", "item", "assumption", "value", "question", extra)
-  others <- if (isTRUE(all)) {
-    unique(unlist(lapply(y, function(e) if (is.list(e)) setdiff(names(e), known))))
-  } else character()
-  others <- others[!is.na(others) & nzchar(others)]
-  for (k in others) empty[[k]] <- character()
-  rows <- lapply(y, function(e) {
-    if (is.character(e)) e <- list(assumption = e)
-    r <- data.frame(output_id = cell(e, "output_id"), sheet = cell(e, "where"),
-                    item = cell(e, "item"), assumption = cell(e, "assumption"),
-                    value = .ai_assumption_value(e$value),
-                    question = cell(e, "question"), stringsAsFactors = FALSE)
-    if (isTRUE(all)) for (k in extra) r[[k]] <- cell(e, k)
-    for (k in others) r[[k]] <- .ai_assumption_value(e[[k]])
-    r
-  })
-  do.call(rbind, c(list(empty), rows))
 }
 
 # ---- the two prompts -----------------------------------------------------------------

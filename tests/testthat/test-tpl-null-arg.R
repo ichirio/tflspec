@@ -39,8 +39,6 @@ test_that("an argument written `~` is the same as one left out: heading, sort_co
   absent <- na_resolve()
   na_same(absent, na_resolve("  heading: ~"), "heading: ~")
   na_same(absent, na_resolve("  sort_column: ~"), "sort_column: ~")
-  # (a step section reads the same)
-  na_same(absent, na_resolve(c("  content:", "    heading: ~", "    sort_column: ~")), "content:")
   # given as R, NULL: the same
   r <- .series_read_yaml(na_file())
   r$template["heading"] <- list(NULL)

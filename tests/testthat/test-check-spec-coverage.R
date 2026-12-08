@@ -7,6 +7,8 @@ cv_study <- function(env = parent.frame()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CV-1"))
+  # (its copy of the series, until the AI's study init copies one: plan 22.5)
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d
 }
 
@@ -24,7 +26,7 @@ cv_table <- function() {
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(list(id = "A1", method = "categorical", data = "adsl_sub",
                                     by = "TRT01A", variables = "SEX"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_table"))
 }
 
 cv_rows <- function(p, part, item = NULL) {
@@ -49,13 +51,13 @@ test_that("a report that cannot be resolved: a content error with no item; a kno
   expect_identical(e$level, "error")
   expect_match(e$message, "no template 'no_such_template'", fixed = TRUE)
   expect_identical(tfl_check_reports(p)$level, "ERROR")
-  # an `extends` that names no layer
+  # a template of the series the study's copy has not got
   o <- cv_table()
-  o$extends <- "no_such_layer"
+  o$template <- list(name = "tflspec_v1/no_such_style")
   cv_put(d, o)
   e <- cv_rows(tfl_check_spec(d, adam = FALSE), "content", "")
   expect_identical(e$level, "error")
-  expect_match(e$message, "not 'no_such_layer'", fixed = TRUE)
+  expect_match(e$message, "no_such_style", fixed = TRUE)
   # the case next to them: a known template, a known layer
   cv_put(d, tfl_output("T-1", "table", common = list(population = "SAF"),
                        template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE",
@@ -86,7 +88,7 @@ test_that("an ARD program that cannot be written: a program warning; the code in
 
 test_that("a figure content key with a name the table does not have: a figure error; km_curves: none", {
   d <- cv_study()
-  o <- tfl_output("F-1", "figure", common = list(population = "SAF"))
+  o <- tfl_output("F-1", "figure", common = list(population = "SAF"), template = list(name = "tflspec_v1/standard_figure"))
   o$figure <- list(name = "waterfall", args = list())
   cv_put(d, o)
   e <- cv_rows(tfl_check_spec(d, adam = FALSE), "figure", "figure")

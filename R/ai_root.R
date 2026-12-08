@@ -22,7 +22,8 @@
             if (is.null(p$where)) "every subject" else paste0("`", as.character(p$where), "`"))
   }, "")
   ds <- vapply(st$data$datasets %||% list(), function(d) d$dataset %||% "", "")
-  tok <- .page_output_tokens_used(.page_config_flat(list(page = .study_default_page(st))))
+  ser <- .ai_facts_series(st)
+  tok <- .page_output_tokens_used(.page_config_flat(list(page = .style_def_page("standard", ser, st$dir))))
   cls <- names(st$codelists %||% list())
   c("# This study's facts",
     "",
@@ -51,7 +52,8 @@
     "",
     "## The study's cells and column header",
     "",
-    .ai_facts_cells(st$defaults$content),
+    .ai_facts_cells(.series_style_below(st, paste0(ser, "/standard_table"),
+                                        "table")$content),
     "",
     "## The study's code lists",
     "",
@@ -187,27 +189,6 @@
         function(cur) startsWith(cur, "<!-- tflspec:")),
     one(file.path(".claude", "settings.json"), .ai_json(.ai_claude_settings()),
         .ai_claude_settings_is_kit))
-}
-
-# Whether a file in ai/ is one the agent reads (its instructions, requests,
-# first message, repairs): their paths are from ai/.  The person's files
-# (status.md, questions.md) keep theirs from the study folder.
-.ai_for_agent <- function(file) {
-  f <- gsub("[\\]", "/", file)
-  b <- basename(f)
-  in_ai <- grepl("(^|/)ai/", f)
-  in_ai && (b %in% c("AGENTS.md", "agent_prompt.md", "templates.md") ||
-              grepl("^instructions-.*[.]md$", b) ||
-              grepl("(^|/)ai/(requests|repairs|ars)/[^/]+[.]md$", f) ||
-              grepl("(^|/)ai/[.]github/", f))
-}
-
-# A text's paths from ai/: `ai/requests/x.md` is `requests/x.md`, and what
-# the agent read from spec/ is ai/study_facts.md
-.ai_paths_from_ai <- function(x) {
-  x <- gsub("(?<![A-Za-z0-9_./-])ai/(?=[A-Za-z_.{<*])", "", x, perl = TRUE)
-  x <- gsub("`spec/data[.]yml`,\\s+`spec/defaults[.]yml`", "`study_facts.md`", x, perl = TRUE)
-  gsub("(?<![A-Za-z0-9_./-])spec/(data|defaults)[.]yml", "study_facts.md", x, perl = TRUE)
 }
 
 # A file's path from the study folder (NULL for none)

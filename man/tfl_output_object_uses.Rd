@@ -24,7 +24,7 @@ that names it and each piece of R code that reads it.  No row: nothing
 uses it, it can be deleted.
 }
 \examples{
-out <- tfl_output("F-1", "figure", content = list(
+out <- tfl_output("F-1", "figure", template = NULL, content = list(
   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
   tfl_item("wrap_plots", list(plots = list("km", "risk")))))

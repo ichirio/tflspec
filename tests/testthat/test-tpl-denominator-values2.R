@@ -298,6 +298,7 @@ d2_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
   tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001")
+  copy_series_templates(d, series = "tflspec_v1")
   list(dir = d, adsl = sl, adae = a0, adrs = r0)
 }
 d2_skip <- function() {
@@ -316,8 +317,8 @@ d2_report <- function(s, name, args, own = NULL) {
   # (`by` is required, no default; disposition's status variable too)
   if (name %in% c("summary", "disposition", "ae_overview") && is.null(args$by)) args$by <- "TRT01A"
   if (name == "disposition" && is.null(args$categorical)) args$categorical <- "EOSSTT"
-  tfl_write_output(tfl_output("T-DV", "table", common = list(population = pop), extends = "defaults",
-                              template = list(name = name, args = c(
+  tfl_write_output(tfl_output("T-DV", "table", common = list(population = pop),
+                              template = c(list(name = name), c(
                                 # (demog, summary and disposition take the analysis set from the
                                 # report's `population:`)
                                 if (!name %in% c("demog", "stf_t02_demog", "summary", "disposition")) {
@@ -354,8 +355,8 @@ test_that("an analysis data the report does not have stops, naming what it has",
   st <- tfl_read_study_spec(s$dir)
   have <- list(summary = "adsl_sub, adsl_miss", ae_overview = "adsl_sub, adae_sub")
   for (tpl in names(have)) {
-    o <- tfl_output("T-DV", "table", common = list(population = "SAF"), extends = "defaults",
-                    template = list(name = tpl, args = c(
+    o <- tfl_output("T-DV", "table", common = list(population = "SAF"),
+                    template = c(list(name = tpl), c(
                       if (tpl != "summary") list(population = "SAF"),
                       list(by = "TRT01A", denominator = "adsl_zzz"),
                       if (tpl == "summary") list(categorical = "SEX"))))

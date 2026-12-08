@@ -4,8 +4,10 @@
 #  Which methods an analysis may name (tfl_ard_methods()) and which statistics it
 #  may ask for (tfl_ard_statistics()).  The built-in ones below are the default;
 #  a company's own are passed as `methods =` / `statistics =` to the
-#  functions that use them (tflplanner passes its company standards), or set
-#  site-wide with options(tflspec.ard_methods =, tflspec.ard_statistics =).
+#  functions that use them (a data frame, or the path of its part file,
+#  ard_methods.yml / ard_statistics.yml: R/ard_parts.R, R/part_files.R).  The options
+#  tflspec.ard_methods / tflspec.ard_statistics carry them inside a call
+#  (.set_catalogs(), .with_code_context()); nothing new reads them.
 # ============================================================================
 
 # The statistics an ARD analysis may ask for.  `kind` says which methods
@@ -189,7 +191,7 @@
       "difference in proportions between the two `by` groups, with its CI; variables = a logical / 0-1 response",
       "LS means of a model by arm, e.g. ANCOVA (args: formula = CHG ~ TRT01P + BASE, method = \"lm\", response_type = \"continuous\"); by and variables blank",
       "differences in LS means between arms, with CI and p-value (args as for lsmeans); by and variables blank",
-      sprintf("Kaplan-Meier survival at times, or quantiles of the time to event (args: y = \"%s\", times = c(6, 12) or probs = 0.5); variables = the arm", s),
+      sprintf("Kaplan-Meier survival at times, or quantiles of the time to event (args: y = \"%s\", times = c(6, 12) or probs = 0.5); variables = the arm; the interval's transformation is method.args = list(conf.type = ) of the defaults column: log-log (SAS PROC LIFETEST's default, which differs from survfit's own default, log) unless args gives method.args; a company's ARD methods may say another", s),
       sprintf("log-rank test between arms (args: formula = %s ~ TRT01P); by and variables blank", s),
       "subjects with an abnormal post-baseline value, by baseline (args: postbaseline = ANRIND, baseline = BNRIND, id = USUBJID); variables blank",
       "events per person-time with CI (args: time = <person-time column>, count = <events column>, id = USUBJID); variables blank",
@@ -199,9 +201,14 @@
       "paired t test between the two `by` levels (e.g. two visits) of each subject (args: id = USUBJID)",
       "Wilcoxon signed-rank test between the two `by` levels of each subject (args: id = USUBJID)",
       "McNemar's test of variables x by, paired data (one record a subject, e.g. a baseline and a post-baseline response)",
-      sprintf("differences in Kaplan-Meier survival between the arms at times, with CI (args: x = survival::survfit(%s ~ TRTA, data = data), times = c(6, 12)); by and variables blank", s),
+      sprintf("differences in Kaplan-Meier survival between the arms at times, with CI (args: x = survival::survfit(%s ~ TRTA, data = data), times = c(6, 12)); by and variables blank; x is your own survfit() call and gets nothing added: write conf.type = in it (the sample standard's default for the interval is log-log, SAS PROC LIFETEST's default, while survfit's own is log; a company's ARD methods may say another)", s),
       "any R code in `code`; data and population are bound"),
     stringsAsFactors = FALSE)
+  # the Kaplan-Meier interval's transformation: the sample standard's is
+  # log-log (SAS PROC LIFETEST's default), not survfit's own, log.  The one
+  # place a figure reads it too (.km_conf_type_default()); a company's
+  # catalog says its own.
+  d$defaults[d$method %in% c("km", "km_diff")] <- 'method.args = list(conf.type = "log-log")'
   # since 2026-11-03: AE event counts and the one-sample, balance, rate and
   # one-way tests clinical tables use, each its function by another name
   more <- data.frame(
@@ -308,6 +315,18 @@
 #' population's subjects.  `args` is read as the arguments of a call, in
 #' any order.
 #'
+#' The `defaults` are read as the arguments of a call too (a nested
+#' `list(...)` is one argument).  A row's `args` that gives the same name
+#' replaces the default whole: `method.args = list(...)` of a row replaces
+#' the default's `method.args`.  The Kaplan-Meier interval's transformation
+#' is one: the `defaults` of `km` and `km_diff` are `method.args =
+#' list(conf.type = "log-log")` in the sample standard, which is SAS PROC
+#' LIFETEST's default and differs from survfit's own default, log.  A
+#' company's methods (`methods =`, `options(tflspec.ard_methods = )`) may say
+#' another.  The Kaplan-Meier figures read it when their own `conf_type` is
+#' not given.  A row that writes the model itself (`x =
+#' survival::survfit(...)`) is the author's own R call and gets nothing added.
+#'
 #' Each keyword has a `label` -- the name a person reads, for a GUI's choice
 #' or a heading -- and a one-line `note`, and names its function (`(subjects)` and `(code)` are the two
 #' built into the engine), its `kind` -- how its `statistics` are passed:
@@ -315,9 +334,9 @@
 #' `args` gives them (`<id>` stands for the subject key), its default
 #' statistics and formats.
 #'
-#' The catalog is the built-in one unless `options(tflspec.ard_methods = )`
-#' holds another, or a function that uses it is given `methods =` (as
-#' tflplanner does with its company standards).
+#' The catalog is the built-in one unless a function that uses it is given
+#' `methods =`: a data frame, or the path of its part file
+#' (`ard_methods.yml`, [tfl_read_ard_methods()]).
 #'
 #' A catalog without a `label` column (one written before it was added)
 #' gets the method's own name as its label.
@@ -333,6 +352,21 @@ tfl_ard_methods <- function() {
   if (!"label" %in% names(m)) m$label <- ""
   m$label[!nzchar(m$label)] <- m$method[!nzchar(m$label)]
   m[c("method", "label", setdiff(names(m), c("method", "label")))]
+}
+
+# The default transformation of the Kaplan-Meier interval: the `conf.type` of
+# the `method.args = list(...)` in the `defaults` of the `km` method of the
+# ARD methods catalog in use (tfl_ard_methods()).  NULL when the catalog
+# says none (survfit's own default, log, then applies).  The figures' KM fit
+# reads it when their own conf type is not given.
+.km_conf_type_default <- function(keys = tfl_ard_methods()) {
+  k <- match("km", keys$method)
+  d <- if (!is.na(k)) keys$defaults[k]
+  if (!length(d) || is.na(d) || !nzchar(d)) return(NULL)
+  a <- tryCatch(.args_list(d), error = function(e) list())
+  ma <- a[["method.args"]]
+  ct <- if (is.call(ma)) as.list(ma)[-1L][["conf.type"]]
+  if (is.character(ct) && length(ct) == 1L && !is.na(ct) && nzchar(ct)) ct else NULL
 }
 
 #' The statistics an ARD analysis may ask for
@@ -352,9 +386,9 @@ tfl_ard_methods <- function() {
 #' rate per person-year), a number of decimals, or `pvalue` (`<0.001`, else
 #' 3 decimals).
 #'
-#' The catalog is the built-in one unless
-#' `options(tflspec.ard_statistics = )` holds another, or a function that
-#' uses it is given `statistics =`.
+#' The catalog is the built-in one unless a function that uses it is given
+#' `statistics =`: a data frame, or the path of its part file
+#' (`ard_statistics.yml`, [tfl_read_ard_statistics()]).
 #'
 #' @param kind Only the statistics of these kinds; `NULL` for all.
 #' @return A data frame: `statistic`, `kind`, `group`, `label`, `fmt`,
@@ -367,11 +401,12 @@ tfl_ard_statistics <- function(kind = NULL) {
   d
 }
 
-# Use `statistics` / `methods` (when given) for the rest of the CALLER:
+# Use `statistics` / `methods` (when given: a data frame, or the path of its
+# part file, .spec_part_file()) for the rest of the CALLER:
 #   old <- .set_catalogs(statistics, methods); on.exit(options(old), add = TRUE)
 .set_catalogs <- function(statistics = NULL, methods = NULL) {
-  new <- list(tflspec.ard_statistics = statistics,
-              tflspec.ard_methods = methods)
+  new <- list(tflspec.ard_statistics = .spec_part_file(statistics, "statistics"),
+              tflspec.ard_methods = .spec_part_file(methods, "methods"))
   new <- new[!vapply(new, is.null, NA)]
   if (length(new)) options(new) else list()
 }

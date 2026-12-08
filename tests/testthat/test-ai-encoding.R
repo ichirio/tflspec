@@ -55,7 +55,7 @@ test_that("a draft under a name that is no request's is pointed out", {
   s <- enc_study()
   area <- file.path(s$dir, "ai", "spec", "outputs")
   dir.create(area, recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("AE-answer", kind = "table", label = "x"),
+  tfl_write_output(spec_output("table", "AE-answer", label = "x"),
                    file.path(area, "AE-answer.yml"))
   res <- tfl_ai_collect_answers(s$dir)
   expect_identical(unique(res$reports$status), "no answer")

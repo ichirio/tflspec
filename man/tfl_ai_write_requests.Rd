@@ -20,7 +20,8 @@ tfl_ai_write_requests(
   add = FALSE,
   templates = TRUE,
   progress = NULL,
-  unit = c("sheet", "toc")
+  unit = c("sheet", "toc"),
+  outputs = NULL
 )
 }
 \arguments{
@@ -68,11 +69,11 @@ new ones named after them (\code{ae-2} when \code{ae-1} is there, \code{figure-3
 workbook its reports' shells are in.}
 
 \item{templates}{\code{TRUE} (default): each request asks the AI to write a
-report with a template (\verb{template: \{name, args\}}) where one fits --
+report with a template (\verb{template: \{name, <argument>: <value>\}}) where one fits --
 the templates registered when the requests are written listed in
 \code{ai/templates.md}, each request naming the ones likely for its reports,
-a line near its top, \verb{<!-- templates: TRUE -->} -- else as a code SPEC.
-\code{FALSE}: the code SPEC only.}
+a line near its top, \verb{<!-- templates: TRUE -->} -- else as a report SPEC.
+\code{FALSE}: the report SPEC only.}
 
 \item{progress}{\code{NULL}, or a function(step, i, n) called as the requests
 are made: \code{step} \code{"request"}, \code{i} of \code{n} written (0 first) -- for a
@@ -86,6 +87,11 @@ items no sheet chose; \code{"toc"} the TOC's reports in batches
 its reports: their ids are not held to a list (one that is no TOC
 item's is a warning), and a sheet that is no shell is answered with no
 report (a warning).}
+
+\item{outputs}{\code{NULL} (default): every report of the TOC; else the
+reports to ask for, by their numbers (\code{c("14.1.1", "T-14-3-1")}, as
+the TOC writes them or not): a shell sheet that makes one of them is
+asked for whole.  A number the TOC does not have stops.}
 }
 \value{
 A data frame, one row a request: \code{request} (the file's name,

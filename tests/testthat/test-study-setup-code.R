@@ -46,9 +46,9 @@ test_that("tflspec.study_setup leaves the rounding out of the report setup", {
   expect_false(any(grepl("rounding|round_type", setup)))
   # the other options stay
   st <- ssc_study("sas")
-  st$defaults_options <- list(rtfreporter.font = "Arial")
+  st$options$options <- list(rtfreporter.png_device = "ragg")
   setup <- tfl_report_setup_code(st)
-  expect_true(any(grepl("rtfreporter.font", setup, fixed = TRUE)))
+  expect_true(any(grepl("rtfreporter.png_device", setup, fixed = TRUE)))
   expect_false(any(grepl("rounding|round_type", setup)))
   # the workbook's route
   sp <- tfl_table_spec(
@@ -56,7 +56,7 @@ test_that("tflspec.study_setup leaves the rounding out of the report setup", {
     study = data.frame(key = "rounding", value = "sas", stringsAsFactors = FALSE))
   expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(sp))))
   # a report's rounding that is the study's stays out of its program
-  out <- tfl_output("T-9", "table", common = list(population = "SAF"), content = list(
+  out <- spec_output("table", "T-9", common = list(population = "SAF"), content = list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_digits", list(AGE = 0))))
   code <- tfl_content_code(tfl_resolve_output(out, ssc_study("sas")))
@@ -92,7 +92,7 @@ test_that("without the option, or FALSE, the code is as it was", {
 
 # ---- the study's input data (#782 step 2) -----------------------------------
 
-ssc_yaml_study <- function(data_lines, defaults = "content: []") {
+ssc_yaml_study <- function(data_lines, defaults = "codelists: {}") {
   d <- tempfile("ssc")
   dir.create(d)
   file.copy(system.file("extdata", "spec-yaml", package = "tflspec"), d, recursive = TRUE)
@@ -100,6 +100,7 @@ ssc_yaml_study <- function(data_lines, defaults = "content: []") {
   writeLines(data_lines, file.path(sp, "data.yml"))
   # (no code lists and no ADaM metadata, unless a test gives its own)
   writeLines(defaults, file.path(sp, "defaults.yml"))
+  drop_series_codelists(sp)
   tfl_read_study_spec(sp)
 }
 ssc_data_yaml <- c("datasets:",
@@ -134,7 +135,7 @@ ssc_has <- function(code, lines) {
 ssc_no_lists <- function(...) {
   c("# ADaM levels: define_xml", "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",
-    "# the study's code lists, by name (spec/defaults.yml codelists:)",
+    "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
     "study$codelists <- list()", "",
     "# the study's ADaM metadata: each variable's code list, and the code lists",
     "# (spec/defaults.yml adam_meta:)",
@@ -293,7 +294,7 @@ test_that("the setup writes study$codelists, study$adam_meta and both environmen
   expect_identical(code[1:9], c(
     "# ADaM levels: define_xml", "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",
-    "# the study's code lists, by name (spec/defaults.yml codelists:)",
+    "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
     "study$codelists <- list(",
     "  SEX = c(F = \"Female\", M = \"Male\"),",
     "  RACE = c(\"WHITE\", \"ASIAN\")",
@@ -423,7 +424,7 @@ test_that("study$adam has the blanks as NA, study$adam_org as read (with and wit
             "  codelists: [{codelist: CL.SEX, value: F}, {codelist: CL.SEX, value: M}]")
   for (lists in c(TRUE, FALSE)) {
     st <- ssc_yaml_study(c("datasets:", "  - dataset: ADSL", "    path: data/adam/adsl.rds"),
-                         if (lists) meta else "content: []")
+                         if (lists) meta else "codelists: {}")
     old <- options(tflspec.paths = c(path_adam = "data/adam"))
     code <- tfl_study_setup_code(st)
     options(old)
@@ -572,7 +573,7 @@ test_that("adam_levels and adam_meta are part of the ARD's fingerprint", {
   expect_error(tfl_ard_spec_hash(with_key("x"), "T"), "define_xml or define_spec or none")
   expect_error(tfl_ard_spec_hash(with_key("codelists"), "T"), "no longer applies levels")
   # the ARD's study sheet of a YAML study says the file, not none
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+  o <- spec_output("table", "T-9", common = list(population = "SAF"),
                   content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   outs <- list(`T-9` = o)
   ard_key <- function(st) {
@@ -611,12 +612,12 @@ test_that("adam_levels: none -- a report's own levels work, and so does a study 
   st <- ssc_levels_study("none")
   item <- function(...) tfl_item("table_plan", list(cols = "TRT01A"))
   # levels written as values, and the report's own list: fine
-  own <- tfl_output("T-1", "table", common = list(population = "SAF"),
+  own <- spec_output("table", "T-1", common = list(population = "SAF"),
                     data = list(list(id = "adsl_sub", from = "ADSL",
                                      derive = list(SEXF = "factor(SEX, levels = c(\"F\", \"M\"))"))),
                     content = list(item()))
   expect_no_error(tfl_resolve_output(own, st))
-  mine <- tfl_output("T-2", "table", common = list(population = "SAF"),
+  mine <- spec_output("table", "T-2", common = list(population = "SAF"),
                      codelists = list(SEX = c("F", "M")),
                      data = list(list(id = "adsl_sub", from = "ADSL",
                                       derive = list(SEXF = "factor(SEX, levels = cl_sex)"))),
@@ -624,7 +625,7 @@ test_that("adam_levels: none -- a report's own levels work, and so does a study 
   expect_no_error(tfl_resolve_output(mine, st))
   # the study's list by name (study$codelists$SEX): no error, and the setup
   # writes study$codelists under none too
-  named <- tfl_output("T-3", "table", common = list(population = "SAF"),
+  named <- spec_output("table", "T-3", common = list(population = "SAF"),
                       data = list(list(id = "adsl_sub", from = "ADSL",
                                        derive = list(SEXF = "factor(SEX, levels = names(study$codelists$SEX))"))),
                       content = list(item()))

@@ -64,12 +64,15 @@ test_that("tfl_check_spec() gives the note, not an error", {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
-  o <- tfl_output("T-AGE", "table", common = list(population = "SAF"), label = "Age",
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- spec_output("table", "T-AGE", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF",
                                          where = "TRT01A != \"\"")),
                analyses = list(list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    # (a continuous cell: the study style's cells are categorical only)
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")),
+                   tfl_item("plan_cells", list(continuous = "{mean:.1f}"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   w <- p[p$part == "ard" & grepl("a blank is NA", p$message), ]
@@ -85,10 +88,11 @@ test_that("a template's own code (!nzchar(chr)) is no note; the report's own row
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  copy_series_templates(d, series = "tflspec_v1")
   for (id in c("T-D", "T-S", "T-DI")) {
     tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
       template = list(name = c("T-D" = "demog", "T-S" = "summary", "T-DI" = "disposition")[[id]],
-                      args = list(by = "TRT01A", continuous = "AGE", categorical = "EOSSTT"))),
+                      by = "TRT01A", continuous = "AGE", categorical = "EOSSTT")),
       file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   expect_true(any(grepl("nzchar", unlist(lapply(c("T-D", "T-S", "T-DI"), function(id)

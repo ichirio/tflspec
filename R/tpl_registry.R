@@ -1,5 +1,5 @@
 # Template SPEC: a report kind's items from a few parameters.  One
-# definition (an R function of declared parameters that builds code-spec
+# definition (an R function of declared parameters that builds report-SPEC
 # items) gives both uses: (A) the object, tpl_<name>(), and (B) the items,
 # tfl_template_expand(), saved into a report's YAML.  Prototype (10/18):
 # the registry and `demog`; see _archive/template-preset-spec-design.
@@ -12,8 +12,8 @@
 #' what it is.  What the template's purpose and scope decide is fixed; the
 #' rest is a parameter with a default, the look too (the style, the
 #' widths, the rows a page): a report changes it with an argument, or with
-#' a card appended after the template's (the study's styles and defaults
-#' sit under both).
+#' a card appended after the template's (the study's copy of its series
+#' sits under both).
 #'
 #' @param name The parameter's name.
 #' @param default Its default value; `NULL` for none.  With `study`, the
@@ -29,22 +29,20 @@
 #' @param study A reference to the study standard: where the study's value
 #'   of this parameter is, taken when the report's template SPEC does not
 #'   give it.  The study standard is the study's own copy of the company
-#'   standard (`study.yml`'s `settings:` and `spec/defaults.yml`), never
-#'   the company's.  One reader resolves any key, so a new one needs no
-#'   code:
+#'   standard (`study.yml`'s `settings:`, its copy of the series and
+#'   `spec/defaults.yml`), never the company's.  One reader resolves any
+#'   key, so a new one needs no code:
 #'   * `"settings.<name>"`: `study.yml`'s `settings: <name>:`
 #'     (`"settings.sd_missing"`);
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
-#'     `spec/defaults.yml`'s `content: defaults:` (`"plan_cells.continuous"`; a
-#'     named-dots argument's own name as the last part); for a template
-#'     whose set holds its `extends` ([tfl_template()]), of the layers the
-#'     report's `extends` and style lay, nearest first, when its content
-#'     step lays any ([tfl_study_value()]); otherwise patterns and a style
-#'     set are not read;
+#'     the cards of the report's style chain in the study's copy of the
+#'     series (`"plan_cells.continuous"`; a named-dots argument's own name
+#'     as the last part); with no report, the series' `standard_table.yml`
+#'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
 #'     figure style;
-#'   * `"output.<field>"`: the report's own field (`"output.style"`).
+#'   * `"output.<field>"`: the report's own field (`"output.kind"`).
 #'
 #'   A character vector names several keys one setting can be written under
 #'   (`c("plan_cells.categorical", "plan_cells.default")`): read in order, the
@@ -261,7 +259,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     k("formats", "list", fields = nv, merge = TRUE),
     # demog's: a step, the values shown, a heading text, a style set's name, a rule's edges
     k("missing_row", "flag"),
-    k("categorical_levels", "list", fields = c("variable", "values")),
+    k("categorical_levels", "list", fields = c("name", "values")),
     k(c("col_header", "style"), "text"),
     k(c("border_header", "border_group"), "list", fields = c("edge", "line")),
     k("flags", "list", TRUE, fields = c("id", "label", "where")),
@@ -356,11 +354,16 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tfl_template <- function(name, kind, layout, params, body, label = NULL, call = NULL,
                           package = "tflspec", example = NULL, ai = FALSE, parts = NULL,
                           extends = NULL, extends_fixed = character()) {
-  extends <- .extends_value(extends, sprintf("template %s", name))
-  if (!is.character(extends_fixed) || !all(extends_fixed %in% .extends_steps) ||
+  # (`extends`: the template's items lie over its reports' style, canon
+  # 1.27 -- the layered order; NULL: a template not yet migrated)
+  steps <- c("data", "analysis", "content")
+  if (!is.null(extends) && !(is.character(extends) || is.list(extends))) {
+    .ard_stop(sprintf("template %s: `extends` is the files its reports lay (\"defaults\"), or NULL.", name))
+  }
+  if (!is.character(extends_fixed) || !all(extends_fixed %in% steps) ||
         (length(extends_fixed) && is.null(extends))) {
     .ard_stop(sprintf("template %s: `extends_fixed` names steps (%s) of its `extends`.", name,
-                      paste(.extends_steps, collapse = ", ")))
+                      paste(steps, collapse = ", ")))
   }
   params <- lapply(params, .tpl_param_typed)
   names(params) <- vapply(params, `[[`, "", "name")
@@ -396,29 +399,39 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
   if (is.character(default)) unlist(m) else m
 }
 
-# A parameter that is a map of name to text (type list, fields name and text,
-# not several): `param_labels: {ALT: "..."}`
-.tpl_is_name_text <- function(p) {
-  identical(p$type, "list") && !isTRUE(p$multiple) && setequal(p$fields, c("name", "text"))
+# A parameter that is a map by name (type list, two fields, the first
+# `name`, not several): its value field, else NULL.  `param_labels:
+# {ALT: "..."}` (fields name and text), `categorical_levels: {RACE: [ASIAN,
+# WHITE]}` (fields name and values).  One rule for every such parameter:
+# the kit prints it as a mapping, and a list of {name, <field>} is read as
+# the mapping (.tpl_name_text_map()).
+.tpl_map_field <- function(p) {
+  f <- p$fields
+  if (identical(p$type, "list") && !isTRUE(p$multiple) && length(f) == 2L && identical(f[[1L]], "name")) {
+    f[[2L]]
+  }
 }
+.tpl_is_name_text <- function(p) !is.null(.tpl_map_field(p))
 
-# A map's value written as a list of {name, text} (the type the kit prints),
-# as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A value
-# that is not such a list (a mapping, a vector, NULL, a tfl_r) stays as it
-# is; a list that cannot be read as a mapping stops, naming the parameter.
-.tpl_name_text_map <- function(v, tname, pname, fn) {
+# A map's value written as a list of {name, <field>} (the type the kit
+# prints), as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A
+# value that is not such a list (a mapping, a vector, NULL, a tfl_r) stays
+# as it is; a list that cannot be read as a mapping stops, naming the
+# parameter.
+.tpl_name_text_map <- function(v, tname, pname, fn, field = "text") {
   if (!is.list(v) || inherits(v, "tfl_r") || !length(v) || !is.null(names(v))) return(v)
+  eg <- if (identical(field, "text")) "{ALT: \"...\"}" else "{RACE: [ASIAN, WHITE]}"
   bad <- function(why) {
     .ard_stop(sprintf(paste0("%s: template %s, parameter %s: %s. Write the mapping, ",
-                             "`%s: {ALT: \"...\"}`."), fn, tname, sQuote(pname, FALSE), why, pname))
+                             "`%s: %s`."), fn, tname, sQuote(pname, FALSE), why, pname, eg))
   }
-  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", "text")) &&
+  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", field)) &&
                  length(names(e)) == 2L, NA)
-  if (!all(ok)) bad("a list takes items of `name` and `text` only")
+  if (!all(ok)) bad(sprintf("a list takes items of `name` and `%s` only", field))
   nm <- vapply(v, function(e) if (is.character(e$name) && length(e$name) == 1L) e$name else NA_character_, "")
   if (anyNA(nm) || !all(nzchar(nm))) bad("each `name` is a text")
   if (anyDuplicated(nm)) bad(sprintf("`name` %s is given twice", sQuote(nm[duplicated(nm)][1L], FALSE)))
-  stats::setNames(lapply(v, `[[`, "text"), nm)
+  stats::setNames(lapply(v, `[[`, field), nm)
 }
 
 # The arguments as the body sees them: given (NULL too) > the template's default.
@@ -435,7 +448,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     if (!p$name %in% names(args)) return(p$default)
     v <- args[[p$name]]
     if (inherits(v, "tfl_unset")) return(v)
-    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn)
+    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn, .tpl_map_field(p))
     if (isTRUE(p$merge) && length(p$default) && length(v) && !is.null(names(v))) {
       # (formats: a set the report names takes the place of the default's
       # keys it covers, R/format_sets.R)
@@ -797,7 +810,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
     .listing_by_in_data(x, list(...)$by, fn)
     # `x` is the data as the program made it (its subjects kept already)
     it$data$steps <- NULL
-    o <- tfl_output(paste0("tpl-", name), kind = "listing", extends = "none",
+    o <- tfl_output(paste0("tpl-", name), kind = "listing", template = NULL,
                     data = it$data, content = .tpl_study_under(study, it$content))
     return(tfl_content_run(o, x))
   }
@@ -866,12 +879,9 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   x <- tfl_template_expand(name, args, codelists = codelists, population = population)
   t <- .tpl_get(name, "tpl")
   # (the ARD is normalized first, as a report's content with no step of its
-  # own: normalize_ard() with its defaults)
-  content <- .tpl_study_under(study, x$content)
-  if (!any(vapply(content, function(it) identical(it$fn, "normalize_ard"), NA))) {
-    content <- c(list(tfl_item("normalize_ard", list())), content)
-  }
-  o <- tfl_output(paste0("tpl-", name), kind = t$kind, extends = "none",
+  # own: the table's making card, canon 12-01)
+  content <- .making_cards_first(.tpl_study_under(study, x$content))
+  o <- tfl_output(paste0("tpl-", name), kind = t$kind, template = NULL,
                   data = x$data, content = content)
   tfl_content_run(o, ard)
 }
@@ -2173,7 +2183,7 @@ tpl_listing <- function(x, ...) {
   .listing_by_in_data(x, a$by, "tpl_listing()")
   # `x` is the data as the program made it (its subjects kept already)
   it$data$steps <- NULL
-  o <- tfl_output("tpl-listing", kind = "listing", extends = "none",
+  o <- tfl_output("tpl-listing", kind = "listing", template = NULL,
                   data = it$data, content = it$content)
   tfl_content_run(o, x)
 }
