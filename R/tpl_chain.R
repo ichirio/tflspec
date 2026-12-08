@@ -82,10 +82,20 @@
 # "arg" (each tag a tfl_tagged value, .arg_yaml_handlers(): tfl_arg_defs()).
 .tpl_def <- function(template, study_dir = NULL, tags = c("series", "arg")) {
   tags <- match.arg(tags)
+  template <- .tpl_name_in(template)
   leaf <- .template_file(template, study_dir)
   handlers <- if (identical(tags, "arg")) .arg_yaml_handlers() else .series_handlers()
-  lin <- .tpl_chain_read(sub("[.]yml$", "", basename(leaf)), leaf, dirname(leaf), handlers,
-                         template, study_dir)
+  parts <- .tpl_name_parts(template)
+  lin <- if (length(parts) > 1L) {
+    # (a report's several templates, canon 12-08: the chain of a definition
+    # that extends them and writes nothing of its own)
+    stem <- sub("^[^/]*/", "", template)
+    .tpl_chain_read(stem, leaf, dirname(leaf), handlers, template, study_dir,
+                    y = list(name = stem, extends = as.list(sub("^[^/]*/", "", parts))))
+  } else {
+    .tpl_chain_read(sub("[.]yml$", "", basename(leaf)), leaf, dirname(leaf), handlers,
+                    template, study_dir)
+  }
   defs <- lin$defs
   files <- lin$files
   chain <- lin$names
@@ -134,13 +144,18 @@
 # a definition two parents share once (where it first comes), then the
 # definition.  `path`: the definitions being read, the leaf first (a name
 # met again goes round).  list(defs, names, files), root first.
-.tpl_chain_read <- function(nm, f, dir, handlers, template, study_dir, path = character()) {
+.tpl_chain_read <- function(nm, f, dir, handlers, template, study_dir, path = character(),
+                            y = NULL) {
   if (nm %in% path) {
     stop(sprintf("template %s: extends: goes round: %s.", template,
                  paste(c(path, nm), collapse = " -> ")), call. = FALSE)
   }
-  y <- .tpl_def_read(f, handlers)
-  .tpl_def_check(y, nm, f, study_dir, template)
+  # (`y` given: a report's several templates, no file of its own)
+  several <- !is.null(y)
+  if (!several) {
+    y <- .tpl_def_read(f, handlers)
+    .tpl_def_check(y, nm, f, study_dir, template)
+  }
   subs <- lapply(.tpl_extends_names(y[["extends"]]), function(p) {
     pf <- file.path(dir, paste0(p, ".yml"))
     # (the file by its exact name: on a file system that does not tell the
@@ -158,7 +173,7 @@
     }
     c(.tpl_chain_read(p, pf, dir, handlers, template, study_dir, c(path, nm)), list(parent = p))
   })
-  if (length(subs) > 1L) .tpl_extends_overlap_check(subs, nm, template)
+  if (length(subs) > 1L) .tpl_extends_overlap_check(subs, nm, template, report = several)
   defs <- list()
   names <- character()
   files <- character()
@@ -194,11 +209,17 @@
 # Several parents (`subs`, .tpl_chain_read()'s for each, with `parent`)
 # of the definition `nm`: each parent's whole chain counted, no step in two
 # of them (canon 12-07); stops naming the step and the two parents
-.tpl_extends_overlap_check <- function(subs, nm, template) {
+.tpl_extends_overlap_check <- function(subs, nm, template, report = FALSE) {
   steps <- lapply(subs, function(s) unique(unlist(lapply(s$defs, .tpl_def_steps))))
   for (i in seq_along(subs)[-length(subs)]) {
     for (j in seq(i + 1L, length(subs))) {
       both <- intersect(steps[[i]], steps[[j]])
+      if (length(both) && report) {
+        stop(sprintf(paste0("template %s: the report names %s and %s, and both set the %s step (%s); ",
+                            "a report names several templates only when their steps do not overlap."),
+                     paste(.tpl_name_parts(template), collapse = ", "), subs[[i]]$parent,
+                     subs[[j]]$parent, both[[1L]], paste(both, collapse = ", ")), call. = FALSE)
+      }
       if (length(both)) {
         stop(sprintf(paste0("template %s: %s extends %s and %s, and both set the %s step (%s); ",
                             "a definition extends several only when their steps do not overlap."),

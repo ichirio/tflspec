@@ -50,7 +50,50 @@
 
 # Is a template's name a template file's (`<series>/<template>`), not a
 # registered template's?
+# A report's several templates (canon 12-08: `template: name:` a list of
+# definitions of one series whose steps do not overlap, as several
+# `extends:`) kept as one name, "<series>/<a>+<b>": every reader of a
+# report's template name reads one; the file writes the list again
+# (.tpl_name_out()).  `x` as read: one name, or a list or vector of names.
+.tpl_name_in <- function(x, who = "template: name:") {
+  if (is.list(x) && !is.object(x) && is.null(names(x)) && length(x) &&
+      all(vapply(x, function(e) is.character(e) && length(e) == 1L, NA))) {
+    x <- unlist(x, use.names = FALSE)
+  }
+  if (!is.character(x) || length(x) < 2L) return(x)
+  if (anyNA(x) || !all(grepl("^[^/+]+/[A-Za-z][A-Za-z0-9_]*$", x)) || anyDuplicated(x)) {
+    stop(sprintf(paste0("%s: `template: name:` lists the definitions the report folds on, each ",
+                        "<series>/<definition> once ([<series>/<page style>, ",
+                        "<series>/<look style>]), not %s."),
+                 who, paste(x, collapse = ", ")), call. = FALSE)
+  }
+  s <- unique(sub("/.*$", "", x))
+  if (length(s) != 1L) {
+    stop(sprintf(paste0("%s: `template: name:` lists definitions of one series (a series is ",
+                        "closed); it names %s."), who, paste(s, collapse = " and ")), call. = FALSE)
+  }
+  paste0(s, "/", paste(sub("^[^/]*/", "", x), collapse = "+"))
+}
+
+# The definitions a template name names: itself, or each of a report's
+# several (.tpl_name_in()), "<series>/<definition>"
+.tpl_name_parts <- function(name) {
+  name <- .tpl_name_in(name)
+  if (!is.character(name) || length(name) != 1L || is.na(name) || !grepl("+", name, fixed = TRUE)) {
+    return(name)
+  }
+  paste0(sub("/.*$", "", name), "/", strsplit(sub("^[^/]*/", "", name), "+", fixed = TRUE)[[1L]])
+}
+
+# A template name as the report's file writes it: one name, or the list
+.tpl_name_out <- function(name) {
+  p <- .tpl_name_parts(name)
+  if (length(p) > 1L) as.list(p) else name
+}
+
 .tpl_is_file_name <- function(name) {
+  # (a report's several, as written: a list of names)
+  if (is.list(name) || length(name) > 1L) name <- tryCatch(.tpl_name_in(name), error = function(e) NA)
   is.character(name) && length(name) == 1L && !is.na(name) && grepl("/", name, fixed = TRUE)
 }
 

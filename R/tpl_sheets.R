@@ -44,9 +44,17 @@
     cd <- .tpl_cond_rows_in(conds, id)
     if (length(cd)) args$conditions <- cd
     out[[id]] <- list(id = id, kind = val(t$kind[i]) %||% "table", label = val(t$label[i]),
-                      extends = NULL, template = list(name = val(t$template[i]), args = args))
+                      extends = NULL, template = list(name = .tpl_sheet_name_in(val(t$template[i]), id),
+                                                       args = args))
   }
   out
+}
+
+# A `template` cell as read: one name, or several by " | " (canon 12-08)
+# kept as one (.tpl_name_in()); NULL for none
+.tpl_sheet_name_in <- function(x, who) {
+  if (is.null(x) || is.na(x) || !nzchar(trimws(x))) return(NULL)
+  .tpl_name_in(trimws(strsplit(x, "|", fixed = TRUE)[[1L]]), who)
 }
 
 # A report's template SPEC as its rows of the two sheets: the form
@@ -113,13 +121,15 @@
     for (x in labels) if (identical(x$param, p) && identical(x$value, v)) { l <- x$label; break }
     rws[[length(rws) + 1L]] <- list(output_id = id, param = p, value = v, label = l)
   }
+  # (several templates, canon 12-08: one cell, the names by " | ")
+  tcell <- paste(.tpl_name_parts(spec$name), collapse = " | ")
   row <- list(output_id = id, kind = kind, label = label, population = cols$population,
-              template = spec$name, by = cols$by, where = cols$where,
+              template = tcell, by = cols$by, where = cols$where,
               args = if (length(cells)) paste(cells, collapse = "; "))
   # read back: what is not the same is named
   f <- function(x) if (is.null(x) || is.na(x)) NA_character_ else x
   t1 <- data.frame(output_id = id, kind = f(kind), label = f(label), population = f(row$population),
-                   template = f(spec$name), by = f(row$by), where = f(row$where),
+                   template = f(tcell), by = f(row$by), where = f(row$where),
                    args = f(row$args), stringsAsFactors = FALSE)
   r1 <- if (length(rws)) data.frame(output_id = vapply(rws, `[[`, "", "output_id"),
                                     param = vapply(rws, `[[`, "", "param"),

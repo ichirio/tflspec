@@ -598,6 +598,12 @@
 # the first series folder that has it (the option tflspec.series_dir,
 # tflplanner's home standards/series/, the package's own series).
 .template_file <- function(template, study_dir = NULL) {
+  # (a report's several templates: each one's file, the first's given --
+  # they are of one series folder)
+  parts <- .tpl_name_parts(template)
+  if (length(parts) > 1L) {
+    return(vapply(parts, .template_file, "", study_dir = study_dir, USE.NAMES = FALSE)[[1L]])
+  }
   # (an old built-in style name, bare or after a series: it is never read)
   old <- sub("^.*/", "", as.character(template)[1L])
   if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
