@@ -530,9 +530,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 .merge_content_layers <- function(base, over) {
   # the content as R code (one !r): the later one wins whole
   if (inherits(over, "tfl_r")) return(over)
-  if (inherits(base, "tfl_r")) return(if (length(over)) .table_plan_first(over) else base)
-  if (!length(over)) return(.table_plan_first(base))
-  if (!length(base)) return(.table_plan_first(over))
+  if (inherits(base, "tfl_r")) return(if (length(over)) .content_ends(over) else base)
+  if (!length(over)) return(.content_ends(base))
+  if (!length(base)) return(.content_ends(over))
   fns_over <- unique(vapply(over, `[[`, "", "fn"))
   n_base <- table(vapply(base, `[[`, "", "fn"))
   out <- list()
@@ -585,7 +585,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   }
   rest <- Filter(function(o) !o$fn %in% placed, over)
   for (o in rest) out <- .insert_by_rank(out, o)
-  .table_plan_first(out)
+  .content_ends(out)
 }
 
 # the report's item of a stacking verb that is the layers' `it` again: a
@@ -694,10 +694,21 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   append(items, list(it), after = at)
 }
 
-# table_plan is the table itself, not a layer: first, wherever a file put it
-.table_plan_first <- function(items) {
+# table_plan is the table itself, not a layer: first, wherever a file put
+# it; and a figure's image last (.fig_image_last())
+.content_ends <- function(items) {
+  items <- .fig_image_last(items)
   is_tp <- vapply(items, function(it) identical(it$fn, "table_plan"), NA)
   c(items[is_tp], items[!is_tp])
+}
+
+# A figure's image (rtfplot, .fig_image_fn: what lays the plot out) is its
+# last item, wherever a file or a merge put it: a report's own item merged
+# under its template's or style's content goes before it
+.fig_image_last <- function(items) {
+  if (inherits(items, "tfl_r") || !is.list(items) || !length(items)) return(items)
+  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn), NA)
+  c(items[!is_img], items[is_img])
 }
 
 # -- the spec's version --------------------------------------------------------
