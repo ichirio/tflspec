@@ -160,9 +160,10 @@ mention them in the assumptions only when they change what you write
   `last:`), and the page itself when the shells say it (`rtf_page:
   {orientation: landscape}`).  Write the file only when the shells differ
   from what the copy has.  A look only some reports have (smaller,
-  landscape) is another definition in the copy, `templates/<name>.yml`
-  with its `page:` and `extends: standard`, which a report names as its
-  template (`template: {name: <series>/<name>}`).  `spec/defaults.yml`
+  landscape) is another page style in the copy, `templates/<name>.yml`
+  with its whole `page:` (as `small_letter.yml` writes it), which a report
+  names with its look (`template: {name: [<series>/<name>,
+  <series>/standard_table_style]}`).  `spec/defaults.yml`
   holds no page.
 - `study.yml`'s `settings:` `program` / `file` only when the TOC names the
   programs or the files by a rule (`{output_id}.R`); else leave them out.

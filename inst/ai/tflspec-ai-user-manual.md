@@ -363,8 +363,9 @@ writes (`tfl_page_origins()` says which layer gave each field).  The study
 changes its page, or the cards every table starts from, by editing its
 copy: the page in `standard_letter.yml` `page:`, the cards in `standard_table_style.yml`
 `content:`, each card with an `id:`; a style the study needs besides them is
-a definition of its own in the copy (`templates/<name>.yml`, `extends:
-standard`), which a report names as its template.  `tfl_styles()` lists the
+a definition of its own in the copy (`templates/<name>.yml`, a page style
+written whole, or `extends: [standard_letter, standard_table_style]`), which
+a report names as its template.  `tfl_styles()` lists the
 styles.  The study's tokens are `study.yml`'s `tokens:`; a report's are its
 top-level `tokens:`.  `defaults.yml` holds the study's code lists and
 metadata only (`codelists`, `adam_meta`, `figure_style`, `ard_statistics`).
