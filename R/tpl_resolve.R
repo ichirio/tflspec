@@ -133,8 +133,12 @@
 #' item has two keys: `fail:` (one `derive:` operation, as above) and
 #' `message:` (text, `"{name}"` filled in).  The items are worked out in
 #' order once `derive:` is; when an item's `fail` is something (the `if:`
-#' rule), resolving stops with `<template>: <message>`.  An unknown key, a
-#' missing `fail` or `message`, or a `check:` that is not a list stops too.
+#' rule), resolving stops with `<template>: <message>`.  An item may also
+#' list `args:`, the params the rule asks for (one of them is enough): it
+#' then stops with the error of a required argument left empty (class
+#' `tflspec_template_args_missing`, the one a screen shows as a note).  An
+#' unknown key, a missing `fail` or `message`, or a `check:` that is not a
+#' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
 #' and write `"{name}"`.
 #'
@@ -501,9 +505,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.list(it) || is.null(names(it))) {
       stop(at, " is a map with fail: and message:.", call. = FALSE)
     }
-    bad <- setdiff(names(it), c("fail", "message"))
+    bad <- setdiff(names(it), c("fail", "message", "args"))
     if (length(bad)) {
-      stop(at, ": ", paste(bad, collapse = ", "), " is not a key of a check item (its keys: fail, message).",
+      stop(at, ": ", paste(bad, collapse = ", "), " is not a key of a check item (its keys: fail, ",
+           "message, args).", call. = FALSE)
+    }
+    args <- unlist(it[["args"]], use.names = FALSE)
+    if (!is.null(it[["args"]]) && (!is.character(args) || !length(args) || !all(args %in% params))) {
+      stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
            call. = FALSE)
     }
     miss <- setdiff(c("fail", "message"), names(it))
@@ -513,7 +522,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins)
     if (.tr_is_something(x)) {
-      stop(who, ": ", template, ": ", .tr_fill(it$message, env), call. = FALSE)
+      msg <- paste0(who, ": ", template, ": ", .tr_fill(it$message, env))
+      # (`args`: the arguments the rule asks for, one of them enough -- the
+      # error a GUI reads as a note on them, as a required argument's)
+      if (length(args)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
+      stop(msg, call. = FALSE)
     }
   }
   invisible(NULL)

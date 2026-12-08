@@ -238,6 +238,7 @@ derive:
 check:
   - fail: {if: "{any_vars}", else: true}
     message: "Give continuous or categorical (or both): the variables of the rows."
+    args: [continuous, categorical]
 data:
   - id: adsl_sub
     from: ADSL
