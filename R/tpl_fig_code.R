@@ -279,7 +279,8 @@
              c(rep(",", length(given) - 1L), "")),
       "  )")
   }
-  fn <- paste0("tflspec::", e$fn)
+  # (fig_setup.R defines it: the program runs without tflspec, 6-2-7)
+  fn <- e$fn
   call_args <- c(if (!is.null(e$model)) paste0("  ", e$model$arg, " = ", e$model$arg),
                  "  ard = ard")
   # (a comma after each argument but the last)
