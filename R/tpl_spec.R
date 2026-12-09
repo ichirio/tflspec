@@ -327,8 +327,7 @@
 # A template whose set holds its `extends` (tfl_template(extends = )): one
 # layer order, the study's layers under the template's items (canon 1.27,
 # .tpl_layers_below()).  A template not yet migrated (`extends` NULL) keeps
-# the old order until its batch.  An alias is its template; a variant is
-# not migrated.
+# the old order until its batch.  A variant is not migrated.
 .tpl_layered <- function(name) {
   t <- tryCatch(.tpl_get(name, ".tpl_layered()"), error = function(e) NULL)
   !is.null(t$extends)

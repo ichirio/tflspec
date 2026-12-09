@@ -289,13 +289,6 @@
     if (!short && !is.null(.ai_tpl_notes[[tt$name[i]]])) {
       out <- c(out, paste0("  - note: ", .ai_tpl_notes[[tt$name[i]]]))
     }
-    # (its catalog aliases: the same template, by another collection's name)
-    al <- .tpl_aliases_of(tt$name[i])
-    if (nrow(al)) {
-      out <- c(out, paste0("  - aliases (the same template): ",
-                           paste(sprintf("`%s` (%s %s)", al$alias, al$source, al$item),
-                                 collapse = ", ")))
-    }
     if (short) {
       if (length(p)) {
         out <- c(out, paste0("  - ", paste(vapply(p, function(x) {
@@ -512,10 +505,7 @@
   }
   have <- tfl_templates()
   if (!is.null(kinds)) have <- have[have$kind %in% kinds, , drop = FALSE]
-  # (an alias of the catalog's is its template, as itself)
-  real <- if (!is.null(nm) && !nm %in% have$name) {
-    tryCatch(.tpl_alias_target(nm, "tfl_ai_check()"), error = function(e) NULL)
-  } else nm
+  real <- nm
   if (is.null(nm) || is.null(real) || !real %in% have$name) {
     add("template name", sprintf("%s is not a template; the templates are %s",
                                  sQuote(nm %||% "", FALSE),
@@ -629,8 +619,7 @@
   if (is.null(nm) || is.null(vars) || !all(c("dataset", "variable", "levels") %in% names(vars))) {
     return(p)
   }
-  real <- if (nm %in% tfl_templates()$name) nm else
-    tryCatch(.tpl_alias_target(nm, "tfl_ai_check()"), error = function(e) NULL)
+  real <- if (nm %in% tfl_templates()$name) nm
   if (is.null(real) || !real %in% c("shift", "lab_shift")) return(p)
   args <- tp$args %||% list()
   pp <- tfl_template_params(real)
