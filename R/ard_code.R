@@ -2166,11 +2166,12 @@
   if (is.na(t)) "ard" else t
 }
 
-# A value or a model item made by its `code` (`code: !r <expr>`): the
-# expression is the object (no method, or `custom`)
+# A value or a model item made by its `code` (`code: !r <expr>`, no
+# method): the expression is the object (with `method: custom` it stops,
+# .ard_spec_problems())
 .item_by_code <- function(r) {
   .item_type(r) %in% c("value", "model") && !is.na(.item_cell(r, "code")) &&
-    (is.na(.item_cell(r, "method")) || identical(.item_cell(r, "method"), "custom"))
+    is.na(.item_cell(r, "method"))
 }
 
 # Its lines: `name <- <expr>`, the expression's `data` the item's data and

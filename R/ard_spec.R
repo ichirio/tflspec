@@ -670,6 +670,15 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   pr <- c(pr, list(.fmtset_var_problems(a, x, keys)))
   cust <- which(a$method %in% "custom" & is.na(a$code))
   if (length(cust)) add(cust[1L], "code", "a `custom` analysis needs its `code`")
+  # a value or a model is not an ARD: `method: custom` (an ARD its code
+  # makes) is not one of them (SR0886)
+  for (i in which(a$method %in% "custom")) {
+    ty <- .item_type(a[i, ])
+    if (ty %in% c("value", "model")) add(i, "method", sprintf(paste(
+      "item `%s`: a `type: %s` item cannot have `method: custom`.",
+      "To make an object, delete `method:`; to make an ARD, delete `type:`."),
+      a$analysis_id[i], ty))
+  }
   pr <- c(pr, list(.objects_problems(x), .old_pop_names_problems(x), .records_problems(x)))
   p <- do.call(rbind, pr)
   rownames(p) <- NULL
