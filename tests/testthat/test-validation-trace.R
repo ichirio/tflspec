@@ -16,18 +16,44 @@
 # - an internal function of a fully traced file (.tr_full) that no
 #   requirement names: fr "none" -- no requirement of its own, a part of
 #   its callers', which are all named or "none" themselves.
+#
+# The checks of the source (R/, man/, articles) need the source tree: in the
+# quick-check (TFLSPEC_TRACE_SOURCE=true) a missing tree fails; elsewhere
+# (R CMD check of the built package) they skip.
 
-.tr_read <- function(f) {
-  p <- system.file("validation", f, package = "tflspec")
-  if (!nzchar(p)) p <- test_path("..", "..", "inst", "validation", f)
-  utils::read.csv(p, colClasses = "character", na.strings = "", stringsAsFactors = FALSE,
-                  check.names = FALSE, encoding = "UTF-8")
+# The source tree: this checkout's, when the tests run in it
+.tr_root <- function() {
+  p <- test_path("..", "..")
+  d <- file.path(p, "DESCRIPTION")
+  if (file.exists(d) && identical(unname(read.dcf(d, "Package")[1L, 1L]), "tflspec") &&
+      dir.exists(file.path(p, "R"))) {
+    return(normalizePath(p, winslash = "/"))
+  }
+  NA_character_
 }
 
-# The source tree, when the tests run in it (not in R CMD check)
-.tr_root <- function() {
-  p <- test_path("..", "..", "DESCRIPTION")
-  if (file.exists(p)) dirname(p) else NA_character_
+.tr_need_root <- function() {
+  root <- .tr_root()
+  if (is.na(root)) {
+    if (identical(Sys.getenv("TFLSPEC_TRACE_SOURCE"), "true")) {
+      stop("TFLSPEC_TRACE_SOURCE=true but the tests do not run in tflspec's source tree")
+    }
+    skip("not in the source tree")
+  }
+  root
+}
+
+# The kit's files: the checkout's when in the source tree (one coherent
+# checkout), else the installed package's
+.tr_path <- function(f) {
+  root <- .tr_root()
+  if (!is.na(root)) return(file.path(root, "inst", "validation", f))
+  system.file("validation", f, package = "tflspec")
+}
+
+.tr_read <- function(f) {
+  utils::read.csv(.tr_path(f), colClasses = "character", na.strings = "", stringsAsFactors = FALSE,
+                  check.names = FALSE, encoding = "UTF-8")
 }
 
 .tr_none <- "\u306a\u3057"  # "none"
@@ -41,57 +67,80 @@
 .tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "keep_min_pct", "rtf_figures",
                    "rtf_tables")
 
-# The names of the test_that() blocks of the given test files
+# A deviation whose requirement has a test that asserts only part of it
+.tr_partial <- "^Partial test: "
+
+# The test blocks of the given test files: test_that() or testthat::test_that()
+# at the top level, with a literal title
 .tr_test_names <- function(files) {
+  is_tt <- function(f) {
+    identical(f, as.name("test_that")) ||
+      (is.call(f) && identical(f[[1L]], as.name("::")) && identical(f[[3L]], as.name("test_that")))
+  }
   out <- lapply(file.path(test_path(), unique(files)), function(f) {
     ex <- parse(f, keep.source = FALSE, encoding = "UTF-8")
     nm <- unlist(lapply(ex, function(e) {
-      if (is.call(e) && identical(e[[1L]], as.name("test_that")) && is.character(e[[2L]])) e[[2L]]
+      if (is.call(e) && is_tt(e[[1L]]) && is.character(e[[2L]])) e[[2L]]
     }))
     if (length(nm)) data.frame(file = basename(f), test = nm, stringsAsFactors = FALSE)
   })
   do.call(rbind, out)
 }
 
-# An implementation entry: a file, its function, its help ("/ man/x.Rd",
-# "/ vignettes/articles/x.Rmd")
-.tr_entry <- paste0("^((R|inst)/[^ :;]+)(: ([A-Za-z.][A-Za-z0-9._]*)\\(\\))?",
-                    "((?: / (?:man/[^ ;]+[.]Rd|vignettes/[^ ;]+[.]Rmd))*)$")
+# An implementation entry: a file, its function, its help pages and articles
+.tr_entry <- "^((?:R|inst)/[^ :;]+)(?:: ([A-Za-z.][A-Za-z0-9._]*)\\(\\))?((?: / [^ ;]+)*)$"
 
 .tr_impl <- function(x) {
   e <- trimws(unlist(strsplit(x[!is.na(x)], ";", fixed = TRUE)))
   e <- e[nzchar(e)]
   ok <- grepl(.tr_entry, e, perl = TRUE)
-  help <- sub(.tr_entry, "\\5", e, perl = TRUE)
-  data.frame(entry = e, ok = ok,
-             file = ifelse(ok, sub(.tr_entry, "\\1", e, perl = TRUE), NA),
-             fn = ifelse(ok & grepl(": ", e, fixed = TRUE), sub(.tr_entry, "\\4", e, perl = TRUE),
-                         NA),
-             help = ifelse(ok & nzchar(help), help, NA), stringsAsFactors = FALSE)
+  fn <- ifelse(ok, sub(.tr_entry, "\\2", e, perl = TRUE), "")
+  help <- ifelse(ok, sub(.tr_entry, "\\3", e, perl = TRUE), "")
+  data.frame(entry = e, ok = ok, file = ifelse(ok, sub(.tr_entry, "\\1", e, perl = TRUE), NA),
+             fn = ifelse(nzchar(fn), fn, NA), help = help, stringsAsFactors = FALSE)
 }
 
-# The top-level functions of the package's R files: file, name, and the body
-# without its comments (to see whom it calls)
-.tr_defs <- function(root) {
-  out <- lapply(list.files(file.path(root, "R"), "[.]R$"), function(b) {
-    src <- readLines(file.path(root, "R", b), encoding = "UTF-8", warn = FALSE)
-    at <- grep("^[A-Za-z.][A-Za-z0-9._]*\\s*<-\\s*function\\b", src, perl = TRUE)
-    if (!length(at)) return(NULL)
-    end <- c(at[-1L] - 1L, length(src))
-    body <- vapply(seq_along(at), function(i) {
-      x <- src[at[i]:end[i]]
-      paste(x[!grepl("^\\s*#", x)], collapse = "\n")
-    }, character(1))
-    data.frame(file = paste0("R/", b), fn = sub("^([A-Za-z.][A-Za-z0-9._]*).*$", "\\1", src[at]),
-               body = body, stringsAsFactors = FALSE)
+# Each help reference of the entries, one row each: entry's file and function, path
+.tr_helps <- function(im) {
+  out <- lapply(seq_len(nrow(im)), function(i) {
+    h <- trimws(strsplit(im$help[i], " / ", fixed = TRUE)[[1L]])
+    h <- h[nzchar(h)]
+    if (length(h)) data.frame(file = im$file[i], fn = im$fn[i], path = h, stringsAsFactors = FALSE)
   })
-  do.call(rbind, out)
+  do.call(rbind, c(list(data.frame(file = character(), fn = character(), path = character())), out))
 }
 
-.tr_callers <- function(defs, fn) {
+# The package's R code by top-level expression: file, the function it defines
+# (NA for other top-level code), and its text without comment lines; and the
+# R files under inst/ (scripts and helpers the package runs or writes out)
+.tr_code <- function(root) {
+  one <- function(path, rel) {
+    ex <- parse(path, keep.source = TRUE, encoding = "UTF-8")
+    src <- attr(ex, "srcref")
+    lapply(seq_along(ex), function(i) {
+      e <- ex[[i]]
+      txt <- as.character(src[[i]])
+      txt <- paste(txt[!grepl("^\\s*#", txt)], collapse = "\n")
+      def <- is.call(e) && (identical(e[[1L]], as.name("<-")) || identical(e[[1L]], as.name("="))) &&
+        is.name(e[[2L]]) && is.call(e[[3L]]) && identical(e[[3L]][[1L]], as.name("function"))
+      data.frame(file = rel, fn = if (def) as.character(e[[2L]]) else NA_character_, body = txt,
+                 stringsAsFactors = FALSE)
+    })
+  }
+  r <- list.files(file.path(root, "R"), "[.]R$")
+  inst <- list.files(file.path(root, "inst"), "[.]R$", recursive = TRUE)
+  do.call(rbind, c(unlist(lapply(r, function(b) one(file.path(root, "R", b), paste0("R/", b))),
+                          recursive = FALSE),
+                   unlist(lapply(inst, function(b) {
+                     one(file.path(root, "inst", b), paste0("inst/", b))
+                   }), recursive = FALSE)))
+}
+
+# Who calls a function: "file fn" for a function, "file <top level>" for other code
+.tr_callers <- function(code, fn) {
   rx <- paste0("(?<![A-Za-z0-9._])", gsub(".", "\\.", fn, fixed = TRUE), "(?![A-Za-z0-9._])")
-  hit <- grepl(rx, defs$body, perl = TRUE) & defs$fn != fn
-  paste(defs$file[hit], defs$fn[hit])
+  hit <- grepl(rx, code$body, perl = TRUE) & !(code$fn %in% fn)
+  unique(paste(code$file[hit], ifelse(is.na(code$fn[hit]), "<top level>", code$fn[hit])))
 }
 
 test_that("the requirements: unique ids, a parent that is there, a kind and a status", {
@@ -118,18 +167,16 @@ test_that("the kit's CSV files are strict CSV, every record whole", {
   field <- "(\"(?:[^\"]|\"\")*+\"|[^,\"]*+)"
   record <- paste0("^", field, "(?:,", field, ")*+$")
   for (f in c("requirements.csv", "traceability_matrix.csv", "deviations.csv",
-              "exports_not_traced.csv")) {
-    path <- system.file("validation", f, package = "tflspec")
-    if (!nzchar(path)) path <- test_path("..", "..", "inst", "validation", f)
-    lines <- readLines(path, encoding = "UTF-8", warn = FALSE)
+              "exports_not_traced.csv", "traceability_review.csv")) {
+    lines <- readLines(.tr_path(f), encoding = "UTF-8", warn = FALSE)
     expect_identical(which(!grepl(record, lines, perl = TRUE)), integer(0),
                      label = paste(f, "lines that are not strict CSV"))
-    n <- utils::count.fields(path, sep = ",", quote = "\"")
+    n <- utils::count.fields(.tr_path(f), sep = ",", quote = "\"")
     expect_true(all(n == n[1L]), label = paste(f, "has the same number of fields in every record"))
   }
 })
 
-test_that("the matrix: its tests are there, one ft each, to implemented requirements", {
+test_that("the matrix: its tests are there, once, one ft each, to implemented requirements", {
   skip_on_cran()
   fr <- .tr_read("requirements.csv")
   map <- .tr_read("traceability_matrix.csv")
@@ -144,24 +191,31 @@ test_that("the matrix: its tests are there, one ft each, to implemented requirem
   expect(all(ids %in% active), paste("Tests mapped to requirements that are not implemented:",
                                      paste(setdiff(ids, active), collapse = " ")))
   tb <- .tr_test_names(tst$file)
-  gone <- !paste(tst$file, tst$test, sep = "\r") %in% paste(tb$file, tb$test, sep = "\r")
+  key <- paste(tst$file, tst$test, sep = "\r")
+  have <- paste(tb$file, tb$test, sep = "\r")
+  gone <- !key %in% have
   expect(!any(gone), paste0("traceability_matrix.csv names tests that are not there (renamed?):\n",
                             paste(tst$file[gone], tst$test[gone], sep = ": ", collapse = "\n")))
+  twice <- intersect(key, have[duplicated(have)])
+  expect(!length(twice), paste("Two test blocks of the same title in a file, one mapped:",
+                               paste(sub("\r", ": ", twice, fixed = TRUE), collapse = "; ")))
   # the other rows: a requirement's or a function's, with no test
   oth <- map[is.na(map$test), ]
   expect_true(all(is.na(oth$file) & is.na(oth$ft) & !is.na(oth$implementation)))
   expect_true(all(oth$fr %in% c(active, .tr_none)))
-  # one row a requirement, for every implemented one, with an entry a user reads
   rq <- oth[oth$fr != .tr_none, ]
   expect_false(anyDuplicated(rq$fr) > 0L)
   expect(all(active %in% rq$fr), paste(
     "Implemented requirements with no row (its implementation) in traceability_matrix.csv:",
     paste(setdiff(active, rq$fr), collapse = " ")))
-  no_help <- rq$fr[!vapply(rq$implementation, function(x) any(!is.na(.tr_impl(x)$help)),
-                           logical(1))]
-  expect(!length(no_help), paste(
-    "Requirements with no help page or article in their implementation:",
-    paste(no_help, collapse = " ")))
+  # a requirement's row: at least one function, and one help page or article
+  short <- rq$fr[!vapply(rq$implementation, function(x) {
+    im <- .tr_impl(x)
+    any(!is.na(im$fn)) && nrow(.tr_helps(im)) > 0L
+  }, logical(1))]
+  expect(!length(short), paste(
+    "Requirements whose implementation names no function, or no help page or article:",
+    paste(short, collapse = " ")))
   # a "none" function is in no requirement's row
   fun <- .tr_impl(oth$implementation[oth$fr == .tr_none])
   req_im <- .tr_impl(rq$implementation)
@@ -175,87 +229,120 @@ test_that("the implementation column: entries in form, functions in their files,
   im <- .tr_impl(map$implementation)
   expect(all(im$ok), paste("Entries not in the form \"R/a.R: f() / man/f.Rd\":",
                            paste(unique(im$entry[!im$ok]), collapse = " | ")))
-  im <- unique(im[im$ok, c("file", "fn", "help")])
+  im <- unique(im[im$ok, ])
+  # an R file's entry names its function; a help page belongs to a function
+  bare <- im$entry[is.na(im$fn) & (grepl("[.]R$", im$file) | nzchar(im$help))]
+  expect(!length(bare), paste("Entries with no function:", paste(bare, collapse = " | ")))
+  hp <- .tr_helps(im)
+  bad_path <- hp$path[!grepl("^(man/[^/ ]+[.]Rd|vignettes/articles/[^/ ]+[.]Rmd)$", hp$path)]
+  expect(!length(bad_path), paste("Help that is not man/<topic>.Rd or vignettes/articles/<name>.Rmd:",
+                                  paste(unique(bad_path), collapse = " ")))
   ns <- asNamespace("tflspec")
   r <- startsWith(im$file, "R/") & !is.na(im$fn)
   miss <- im$fn[r][!vapply(im$fn[r], exists, logical(1), envir = ns, inherits = FALSE)]
   expect(!length(miss), paste("Functions not in tflspec:", paste(unique(miss), collapse = " ")))
   # an exported function's help page is named (not the dot ones tflplanner uses)
   ex <- grep("^[^.]", getNamespaceExports("tflspec"), value = TRUE)
-  no_rd <- unique(im$fn[r & im$fn %in% ex & is.na(im$help)])
+  no_rd <- unique(im$fn[r & im$fn %in% ex &
+                          !vapply(im$help, function(h) grepl("man/", h, fixed = TRUE), logical(1))])
   expect(!length(no_rd), paste("Exported functions with no help page named:",
                                paste(no_rd, collapse = " ")))
-  # (in the source tree) each function is defined in its file, each file and
-  # help page is there, and a help page is the function's
-  root <- .tr_root()
-  skip_if(is.na(root), "not in the source tree")
-  paths <- unique(c(im$file, unlist(strsplit(sub("^ / ", "", stats::na.omit(im$help)), " / ",
-                                             fixed = TRUE))))
+  # (in the source tree) each function is defined in its file, each file
+  # and help is there, and each help page is its function's
+  root <- .tr_need_root()
+  paths <- unique(c(im$file, hp$path))
   there <- file.exists(file.path(root, paths))
   expect(all(there), paste("Not there:", paste(paths[!there], collapse = " ")))
-  fn <- im[!is.na(im$fn) & grepl("[.]R$", im$file) & file.exists(file.path(root, im$file)), ]
-  defined <- vapply(seq_len(nrow(fn)), function(i) {
-    src <- readLines(file.path(root, fn$file[i]), encoding = "UTF-8", warn = FALSE)
-    any(grepl(paste0("^", gsub(".", "\\.", fn$fn[i], fixed = TRUE), "\\s*<-\\s*function\\b"),
-              src, perl = TRUE))
-  }, logical(1))
+  code <- .tr_code(root)
+  fn <- unique(im[!is.na(im$fn) & grepl("[.]R$", im$file), c("file", "fn")])
+  defined <- paste(fn$file, fn$fn) %in% paste(code$file, code$fn)
   expect(all(defined), paste("Functions not defined in the file named:",
                              paste(fn$file[!defined], fn$fn[!defined], sep = ": ", collapse = " ")))
-  rd <- fn[!is.na(fn$help) & grepl("man/", fn$help, fixed = TRUE), ]
+  rd <- hp[startsWith(hp$path, "man/") & file.exists(file.path(root, hp$path)), ]
   alias <- vapply(seq_len(nrow(rd)), function(i) {
-    p <- file.path(root, sub("^.*(man/[^ ]+[.]Rd).*$", "\\1", rd$help[i]))
-    any(grepl(paste0("\\alias{", rd$fn[i], "}"), readLines(p, warn = FALSE), fixed = TRUE))
+    any(grepl(paste0("\\alias{", rd$fn[i], "}"), readLines(file.path(root, rd$path[i]), warn = FALSE),
+              fixed = TRUE))
   }, logical(1))
   expect(all(alias), paste("Help pages that are not the function's:",
-                           paste(rd$fn[!alias], rd$help[!alias], collapse = " ")))
+                           paste(rd$fn[!alias], rd$path[!alias], collapse = " ")))
 })
 
-test_that("no new gap: an implemented requirement has a test or a deviation with its risk", {
+test_that("the deviations: one whole record per requirement, each with its risk", {
+  skip_on_cran()
+  fr <- .tr_read("requirements.csv")
+  dev <- .tr_read("deviations.csv")
+  expect_named(dev, c("ids", "item", "risk", "risk_basis", "reason", "action"))
+  blank <- function(x) is.na(x) | !nzchar(trimws(x))
+  whole <- !blank(dev$ids) & !blank(dev$item) & dev$risk %in% c("low", "medium", "high") &
+    !blank(dev$risk_basis) & !blank(dev$reason) & !blank(dev$action)
+  expect(all(whole), paste("Deviation records not whole (risk low, medium or high; basis, reason",
+                           "and action written):", paste(which(!whole), collapse = " ")))
+  ids <- unlist(strsplit(dev$ids, " ", fixed = TRUE))
+  expect(!anyDuplicated(ids), paste("Requirements in two deviation records:",
+                                    paste(unique(ids[duplicated(ids)]), collapse = " ")))
+  active <- fr$id[fr$status == "active"]
+  expect(all(ids %in% active), paste("Deviations for requirements that are not implemented:",
+                                     paste(setdiff(ids, active), collapse = " ")))
+})
+
+test_that("no new gap: an implemented requirement is tested, or a deviation with its risk", {
   skip_on_cran()
   fr <- .tr_read("requirements.csv")
   map <- .tr_read("traceability_matrix.csv")
   dev <- .tr_read("deviations.csv")
-  expect_named(dev, c("ids", "item", "risk", "risk_basis", "reason", "action"))
   active <- fr$id[fr$status == "active"]
-  tested <- unlist(strsplit(map$fr[!is.na(map$test)], " ", fixed = TRUE))
-  assessed <- unlist(strsplit(dev$ids[!is.na(dev$risk)], " ", fixed = TRUE))
-  miss <- setdiff(active, c(tested, assessed))
+  tested <- unique(unlist(strsplit(map$fr[!is.na(map$test)], " ", fixed = TRUE)))
+  ids <- strsplit(dev$ids, " ", fixed = TRUE)
+  devs <- unlist(ids)
+  partial <- unlist(ids[grepl(.tr_partial, dev$reason)])
+  # a requirement is covered when tested and none below it deviates (a
+  # parent rolls up its children's deviations)
+  below <- function(id) {
+    kids <- fr$id[fr$parent %in% id]
+    if (length(kids)) c(kids, below(kids)) else character()
+  }
+  rolls <- vapply(active, function(id) any(below(id) %in% devs), logical(1))
+  covered <- active[active %in% tested & !rolls]
+  miss <- setdiff(active, c(covered, devs))
   expect(!length(miss), paste0(
-    "Implemented requirements with no test and no deviation; link a test in ",
-    "traceability_matrix.csv or add a deviations.csv row with its risk:\n",
+    "Implemented requirements not covered (no test, or a part below them deviates) and with no ",
+    "deviation; link a test in traceability_matrix.csv or add a deviations.csv record:\n",
     paste(miss, collapse = " ")))
-  devs <- unlist(strsplit(dev$ids, " ", fixed = TRUE))
-  expect(all(devs %in% active), paste("Deviations for requirements that are not implemented:",
-                                      paste(setdiff(devs, active), collapse = " ")))
-  stale <- intersect(devs, tested)
-  expect(!length(stale), paste("These deviations have a test now; take them off deviations.csv:",
+  stale <- setdiff(intersect(devs, covered), partial)
+  expect(!length(stale), paste("These deviations are covered by tests now; take them off:",
                                paste(stale, collapse = " ")))
+  lone <- setdiff(partial, tested)
+  expect(!length(lone), paste("\"Partial test\" deviations with no test linked:",
+                              paste(lone, collapse = " ")))
 })
 
 test_that("no new gap: the fully traced files' functions, and \"none\" only from traced code", {
   skip_on_cran()
   map <- .tr_read("traceability_matrix.csv")
-  root <- .tr_root()
-  skip_if(is.na(root), "not in the source tree")
-  defs <- .tr_defs(root)
+  root <- .tr_need_root()
+  code <- .tr_code(root)
+  defs <- code[!is.na(code$fn) & startsWith(code$file, "R/"), ]
   ex <- getNamespaceExports("tflspec")
   req_im <- .tr_impl(map$implementation[map$fr != .tr_none])
   named <- unique(paste(req_im$file, req_im$fn))
   fun <- .tr_impl(map$implementation[map$fr == .tr_none])
   none <- paste(fun$file, fun$fn)
-  # every function of a fully traced file is a requirement's or "none"
-  full <- defs[defs$file %in% .tr_full & !defs$fn %in% ex, ]
+  # every function of a fully traced file is a requirement's, or "none" when internal
+  full <- defs[defs$file %in% .tr_full, ]
   new <- setdiff(paste(full$file, full$fn), c(named, none))
   expect(!length(new), paste0(
     "Functions of fully traced files that traceability_matrix.csv does not list; name them in ",
-    "their requirement's row, or add a row with fr \"", .tr_none, "\":\n",
+    "their requirement's row, or (internal ones) add a row with fr \"", .tr_none, "\":\n",
     paste(new, collapse = "\n")))
   expect(all(fun$file %in% .tr_full), "A \"none\" row is for a function of a fully traced file.")
+  expect(!any(fun$fn %in% ex), paste("Exported functions cannot be \"none\":",
+                                     paste(fun$fn[fun$fn %in% ex], collapse = " ")))
   gone <- setdiff(none, paste(defs$file, defs$fn))
   expect(!length(gone), paste("Rows for functions that are gone:", paste(gone, collapse = " ")))
-  # a "none" function is called only by named or "none" functions
-  wrong <- unlist(lapply(fun$fn, function(fn) {
-    by <- setdiff(.tr_callers(defs, fn), c(named, none))
+  # a "none" function is called only by named or "none" functions (any R
+  # code of the package, top-level code and inst/ scripts included)
+  wrong <- unlist(lapply(unique(fun$fn), function(fn) {
+    by <- setdiff(.tr_callers(code, fn), c(named, none))
     if (length(by)) paste0(fn, " <- ", paste(by, collapse = ", "))
   }))
   expect(!length(wrong), paste0(
@@ -268,14 +355,19 @@ test_that("no new gap: an exported function of a traced file is traced or listed
   map <- .tr_read("traceability_matrix.csv")
   later <- .tr_read("exports_not_traced.csv")
   expect_named(later, c("file", "function"))
-  root <- .tr_root()
-  skip_if(is.na(root), "not in the source tree")
-  defs <- .tr_defs(root)
+  ex <- getNamespaceExports("tflspec")
+  listed <- paste(later$file, later[["function"]])
+  expect(all(later[["function"]] %in% ex), paste(
+    "exports_not_traced.csv lists functions that are not exported:",
+    paste(listed[!later[["function"]] %in% ex], collapse = " ")))
+  expect(!any(later$file %in% .tr_full), "A fully traced file has no untraced export.")
+  root <- .tr_need_root()
+  code <- .tr_code(root)
+  defs <- code[!is.na(code$fn) & startsWith(code$file, "R/"), ]
   req_im <- .tr_impl(map$implementation[map$fr != .tr_none])
   named <- unique(paste(req_im$file, req_im$fn))
   files <- unique(req_im$file[startsWith(req_im$file, "R/")])
-  exp <- defs[defs$file %in% files & defs$fn %in% getNamespaceExports("tflspec"), ]
-  listed <- paste(later$file, later[["function"]])
+  exp <- defs[defs$file %in% files & defs$fn %in% ex, ]
   new <- setdiff(paste(exp$file, exp$fn), c(named, listed))
   expect(!length(new), paste0(
     "Exported functions of traced files in no requirement's row; name them in their ",
