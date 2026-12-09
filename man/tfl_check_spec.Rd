@@ -96,7 +96,7 @@ installed cards / cardx does not know, a version to look at.
 
 A report with no \code{error} and no \code{warning} row is OK: its code is
 written (whether the report is right is another matter).  What the AI
-marked to confirm (\code{ai: confirm}, \code{\link[=tfl_ai_confirm]{tfl_ai_confirm()}}) is a row of level
+marked to confirm (\code{ai: confirm}, \code{tflplanner::tfl_ai_confirm()}) is a row of level
 \code{check}, apart from the three: it does not keep a report from being
 adopted.  \code{\link[=tfl_check_reports]{tfl_check_reports()}} gives the three levels a report at a
 time, with its confirms; \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}} writes, for a report at
@@ -163,7 +163,16 @@ if (requireNamespace("haven", quietly = TRUE)) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+  writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+             "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+             "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+  writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
+             "populations:", "  - id: SAF", "    dataset: ADSL",
+             "    where: !r SAFFL == \"Y\""),
+             file.path(d, "spec", "data.yml"))
+  writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+             file.path(d, "spec", "options.yml"))
   tfl_write_output(
     tfl_output("T-DM", "table", common = list(population = "SAF"),
                template = list(name = "demog", args = list(population = "SAF"))),

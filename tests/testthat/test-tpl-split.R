@@ -61,7 +61,7 @@ test_that("split on hierarchical changes the breaks of the table", {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-1")
+  .test_study_init(d, adam = "adam", study_id = "SP-1")
   copy_init_series(d)
   run <- function(id, args) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))

@@ -9,7 +9,7 @@ pk_study <- function(root) {
   for (x in list(list("adsl", sl), list("adpc", pc))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "PK-1")
+  .test_study_init(d, adam = "adam", study_id = "PK-1")
   copy_series_templates(d, series = "tflspec_v1")
   list(dir = d, adpc = pc)
 }
@@ -117,49 +117,19 @@ test_that("pk_conc builds through the study's program to an RTF, a page an arm",
   expect_match(rtf, "Drug X (ng/mL)", fixed = TRUE)
 })
 
-test_that("an AI draft with pk_conc builds in tfl_ai_run(): the parts' objects, its widths", {
+test_that("a pk_conc report's widths are the style's: its plan_columns is in the resolved report", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   skip_if_not_installed("rtfreporter")
   skip_if_not(exists(tflspec:::.spec_part$fn, envir = asNamespace("rtfreporter")),
               "rtfreporter without the parts verb")
-  root <- withr::local_tempdir()
-  ad <- file.path(root, "adam")
-  dir.create(ad)
-  for (x in c("adsl", "adae", "adrs", "adlb", "adtte")) {
-    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(ad, paste0(x, ".xpt")))
-  }
-  haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(ad, "adpc.xpt"))
-  d <- file.path(root, "study")
-  book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
-  copy_series_templates(d, series = "tflspec_v1")
-  tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
-  # (the labs request answered with the template, as an agent would)
-  ai_drafts_from_answer(d, paste(c("```yaml",
-    "tflspec_ai: {task: table, version: 1, outputs: [T-14-3-5]}",
-    "outputs:",
-    "  - id: T-14-3-5",
-    "    kind: table",
-    "    label: Drug X Plasma Concentrations by Subject",
-    "    common: {population: SAF}",
-"    template: {name: pk_conc, blq: BLQFL == \"Y\", split_at: 4 hr}",
-    "    page: {titles: {\"1\": {center: Table 14.3.5}}}",
-    "assumptions: []", "```"), collapse = "\n"), "table")
-  res <- suppressMessages(tfl_ai_run(d, requests = "labs-1"))
-  rp <- res$reports[res$reports$output_id == "T-14-3-5", ]
-  expect_identical(rp$status, "ok", info = rp$first)
-  expect_true(file.exists(file.path(d, rp$rtf)))
-  rtf <- paste(readLines(file.path(d, rp$rtf), warn = FALSE), collapse = "\n")
-  expect_match(rtf, "Summary Statistics", fixed = TRUE)
-  # its widths are the style's: standard_table's plan_columns (40 / 18,
-  # canon 12-06) is in the resolved report, so the AI writes none of its
-  # own into its file (the style's fixed widths win over "auto")
-  f <- file.path(d, "ai", "spec", "outputs", "T-14-3-5.yml")
-  y <- yaml::read_yaml(f)
-  expect_length(Filter(function(it) "plan_columns" %in% names(it), y$content), 0L)
-  ro <- tfl_resolve_output(tfl_read_output(f), tfl_read_study_spec(d))
-  pc <- Filter(function(it) identical(it$fn, "plan_columns"), ro$content)
+  s <- pk_study(withr::local_tempdir())
+  r <- pk_report(s$dir, list(population = "SAF", blq = "BLQFL == \"Y\"", split_at = "4 hr"))
+  # standard_table's plan_columns (40 / 18, canon 12-06) is in the resolved
+  # report, so a report writes none of its own (the style's fixed widths win
+  # over "auto")
+  pc <- Filter(function(it) identical(it$fn, "plan_columns"), r$ro$content)
   expect_length(pc, 1L)
   expect_equal(pc[[1L]]$args$widths, list(row_label = 40, .values = 18))
 })

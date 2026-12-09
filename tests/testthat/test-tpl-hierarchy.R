@@ -17,7 +17,7 @@ hier_study <- function(d) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "HIER-1")
+  .test_study_init(d, adam = "adam", study_id = "HIER-1")
   copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }

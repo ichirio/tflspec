@@ -73,18 +73,27 @@ defs[, c("name", "step", "required")]
 
 ## A study to work in
 
-The examples run in one small study. `tfl_ai_study_init()` writes its
+The examples run in one small study. The chunk below writes its
 `study.yml`, `spec/data.yml` (the datasets and the analysis sets) and
-`spec/defaults.yml`. It makes no copy of a series; the next section
-copies one.
+`spec/options.yml` (the rounding and the company's tokens). It makes no
+copy of a series; the next section copies one.
 
 ```{r, message = FALSE}
 study <- file.path(tempdir(), "series-study")
 dir.create(file.path(study, "adam"), recursive = TRUE, showWarnings = FALSE)
-for (x in c("adsl", "adae")) {
+sets <- c("adsl", "adae")
+for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
-invisible(tfl_ai_study_init(study, adam = "adam", study_id = "SERIES-1"))
+dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+writeLines(c("spec_version: 2", "study_id: SERIES-1", "keys: {id: USUBJID}"),
+           file.path(study, "study.yml"))
+writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
+             "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
+             "  - id: ITT", "    dataset: ADSL", "    where: !r ITTFL == \"Y\""),
+           file.path(study, "spec", "data.yml"))
+writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+           file.path(study, "spec", "options.yml"))
 outputs <- file.path(study, "spec", "outputs")
 ```
 

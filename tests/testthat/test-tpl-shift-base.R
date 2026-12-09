@@ -25,7 +25,7 @@ shb_study <- function(d) {
   for (x in list(list("adsl", tflspec::adsl), list("adlb", shb_adlb()))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SHB-1")
+  .test_study_init(d, adam = "adam", study_id = "SHB-1")
   copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
