@@ -66,7 +66,7 @@ test_that("a forest_hr report sets each look param and the call carries it", {
     "  n_by_arm: [Drug X, Control]")), study = sp_study)
   code <- tfl_content_code(o)
   expect_identical(code[-1L], c(
-    "content <- tflspec::forest_hr(", "  ard = ard,", "  params = list(",
+    "content <- forest_hr(", "  ard = ard,", "  params = list(",
     "    comparison = \"Drug X\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",

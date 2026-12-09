@@ -595,9 +595,15 @@
 
 # The template file of "<series>/<template>": with `study_dir`, the study's
 # copy (spec/series/<series>/templates/<template>.yml) and nothing else; else
-# the first series folder that has it (the option tflspec.series_dir,
-# tflplanner's home standards/series/, the package's own series).
+# the first series folder that has it (the option tflspec.series_dir, the
+# company packages' series, the package's own series: .series_search()).
 .template_file <- function(template, study_dir = NULL) {
+  # (a report's several templates: each one's file, the first's given --
+  # they are of one series folder)
+  parts <- .tpl_name_parts(template)
+  if (length(parts) > 1L) {
+    return(vapply(parts, .template_file, "", study_dir = study_dir, USE.NAMES = FALSE)[[1L]])
+  }
   # (an old built-in style name, bare or after a series: it is never read)
   old <- sub("^.*/", "", as.character(template)[1L])
   if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
@@ -658,8 +664,9 @@
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/tflspec_summary"`).
-#'   Its file is found in the series folders: the option `tflspec.series_dir`,
-#'   tflplanner's home `standards/series/`, the series tflspec ships.
+#'   Its file is found in the series folders: the option `tflspec.series_dir`
+#'   (tflplanner sets it to its home's `standards/series/`), the company
+#'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
 #'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
 #'   (copied with `as`) too.  `NULL` (default) for the series folders.

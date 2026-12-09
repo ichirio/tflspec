@@ -144,6 +144,12 @@ test_that("tfl_ai_style_prompt(): the numbers, the tables and the files to open 
   expect_identical(unname(attr(p3, "files")["result"]), file.path(d, "opt", "company_hints.yml"))
   expect_error(tfl_ai_style_prompt(file.path(d, "nowhere")), "a folder of RTF files")
   expect_error(tfl_ai_style_prompt(), "a folder of RTF files")
+  # no option and no folder given: it stops, naming the option (tflspec reads
+  # no home of its own, PRINCIPLES 1.43)
+  withr::local_options(tflspec.ai_home = NULL)
+  expect_error(tfl_ai_style_prompt(sas_dir()), "tflspec.ai_home", fixed = TRUE)
+  expect_error(tfl_ai_style_read(), "tflspec.ai_home", fixed = TRUE)
+  expect_null(.ai_reference_copy(d))
 })
 
 learned_lines <- c(

@@ -515,6 +515,11 @@ tfl_read_output <- function(path) {
 
 # the plain list of a report file as a tfl_output
 .output_from_list <- function(y, path = "", template = TRUE, study_dir = .study_dir_of_file(path)) {
+  # (several templates, canon 12-08: one name kept, "<series>/<a>+<b>")
+  if (is.list(y[["template"]]) && !is.null(y[["template"]][["name"]])) {
+    y$template$name <- .tpl_name_in(y$template$name, paste0(
+      "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
+  }
   if (!is.null(y[["analysis"]])) {
     y[["analysis"]] <- .analysis_list_in(y[["analysis"]], paste0(
       "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
@@ -1158,7 +1163,7 @@ tfl_write_output <- function(x, path) {
   # preset too: #1085)
   if (is.list(y$template) && !is.null(y$template$name)) {
     t <- .named_as_map(y$template)
-    y$template <- c(list(name = t$name), t[["args"]], t[setdiff(names(t), c("name", "args"))])
+    y$template <- c(list(name = .tpl_name_out(t$name)), t[["args"]], t[setdiff(names(t), c("name", "args"))])
   }
   # (in the list's order, canon 11-28 CANON-3: who it is, the layers it
   # picks, the named things several steps use -- codelists before data --,
