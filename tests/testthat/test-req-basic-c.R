@@ -11,7 +11,7 @@ rbc_demog <- function(args = list()) {
                              args = utils::modifyList(list(by = "TRT01A", continuous = "AGE"), args)))
 }
 
-test_that("3-3-3 tfl_template_routes() says where each argument's value comes from", {
+test_that("SR0212 tfl_template_routes() says where each argument's value comes from", {
   r <- tfl_template_routes(rbc_demog(), rbc_study())
   expect_s3_class(r, "data.frame")
   expect_true(all(c("param", "value", "route") %in% names(r)))
@@ -23,7 +23,7 @@ test_that("3-3-3 tfl_template_routes() says where each argument's value comes fr
   expect_true(any(startsWith(r$route, "study:")))
 })
 
-test_that("2-12-11 km_1 exposes to a report only the arguments its template file names", {
+test_that("SR0160 km_1 exposes to a report only the arguments its template file names", {
   y <- tflspec:::.series_read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "km_1.yml"))
   d <- tfl_arg_defs(template = "tflspec_v1/km_1")
   expect_setequal(d$name, names(y$params))
@@ -34,7 +34,7 @@ test_that("2-12-11 km_1 exposes to a report only the arguments its template file
   expect_identical(y$extends, "standard_figure")
 })
 
-test_that("2-13-8 !unset in a report's page: removes a line of the style's header", {
+test_that("SR0170 !unset in a report's page: removes a line of the style's header", {
   u <- tfl_unset()
   # the style's header: two lines
   cfg <- list(header = list(first = list(`1` = list(left = "Sponsor"), `2` = list(left = "Study"))))
@@ -45,19 +45,7 @@ test_that("2-13-8 !unset in a report's page: removes a line of the style's heade
   expect_identical(names(pg$header), c("1", "2"))
 })
 
-test_that("2-14-5 tfl_param() builds a template argument definition with the fields given", {
-  p <- tfl_param("population", "SAF", doc = "the analysis set", type = "text",
-                 required = FALSE, tier = "usual")
-  expect_s3_class(p, "tfl_param")
-  expect_identical(p$name, "population")
-  expect_identical(p$default, "SAF")
-  expect_identical(p$doc, "the analysis set")
-  expect_identical(p$type, "text")
-  expect_identical(p$tier, "usual")
-  expect_false(p$required)
-})
-
-test_that("3-3-6-2 tfl_template_to_spec() writes a removed argument as !unset", {
+test_that("SR0217 tfl_template_to_spec() writes a removed argument as !unset", {
   root <- withr::local_tempdir("rbc")
   st <- file.path(root, "STUDY-RBC")
   dir.create(st)

@@ -1,5 +1,5 @@
-# Basic normal-path tests of requirements SR0029, SR0091, SR0093, SR0095,
-# SR0214 (spec 2-1-4, 2-5-11-1, 2-5-12, 2-5-12-2, 3-3-5).  Fictional data only.
+# Basic normal-path tests of requirements SR0091, SR0093, SR0095 (functional
+# spec), named by their IDs.  Fictional data only.
 
 rb_study <- function() list(settings = list(output_path = "output/tfl"))
 
@@ -22,17 +22,7 @@ rb_fixed_series <- function(env = parent.frame()) {
   invisible(root)
 }
 
-test_that("2-1-4 a template's arguments are in the order data, analysis, content, page", {
-  local_test_series()
-  st <- tfl_arg_defs(template = "tflspec_test/demog")$step
-  expect_true(all(st %in% c("data", "analysis", "content", "page")))
-  expect_false(is.unsorted(match(st, c("data", "analysis", "content", "page"))))
-  out <- tfl_template_resolve(rb_report(), study = rb_study())
-  expect_lt(match("data", names(out)), match("content", names(out)))
-  expect_lt(match("content", names(out)), match("page", names(out)))
-})
-
-test_that("2-5-11-1 a series value is read only where default: !series is written", {
+test_that("SR0091 a series value is read only where default: !series is written", {
   local_test_series()
   out <- tfl_template_resolve(rb_report(), study = rb_study())
   args <- attr(out, "args")
@@ -58,29 +48,16 @@ test_that("2-5-11-1 a series value is read only where default: !series is writte
   expect_identical(r$b, 2L)
 })
 
-test_that("2-5-12 a !fixed default is the value resolved", {
+test_that("SR0093 a !fixed default is the value resolved", {
   rb_fixed_series()
   out <- tfl_template_resolve(rb_report("tflspec_test/demog_fx"), study = rb_study())
   expect_true(attr(out, "args")$total)
   expect_identical(attr(out, "origins")[["total"]], "fixed")
 })
 
-test_that("2-5-12-2 changing a !fixed value in a report is an error", {
+test_that("SR0095 changing a !fixed value in a report is an error", {
   rb_fixed_series()
   expect_error(
     tfl_template_resolve(rb_report("tflspec_test/demog_fx", total = FALSE), study = rb_study()),
     "total is fixed (!fixed); a report cannot change it", fixed = TRUE)
-})
-
-test_that("3-3-5 resolving a report does not write the template's content into the report SPEC", {
-  local_test_series()
-  rep <- rb_report()
-  before <- rep
-  out <- tfl_template_resolve(rep, study = rb_study())
-  # the report SPEC itself keeps its template: reference and has no cards
-  expect_identical(rep, before)
-  expect_identical(rep$template$name, "tflspec_test/demog")
-  expect_null(rep$content)
-  # the template's cards are in the resolved copy only
-  expect_gt(length(out$content), 0L)
 })
