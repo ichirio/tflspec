@@ -73,6 +73,7 @@
 # is a template report.
 .tpl_is_style_name <- function(name, study_dir = NULL) {
   if (!.tpl_is_file_name(name)) return(FALSE)
+  name <- .tpl_name_in(name)
   sd <- .report_fold_dir(list(dir = study_dir), sub("/.*$", "", name))
   def <- tryCatch(.tpl_def(name, sd), error = function(e) NULL)
   !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))

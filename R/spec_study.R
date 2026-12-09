@@ -915,7 +915,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' @param series The series; `NULL` (default): the study's one copied
 #'   series (a study with none, or several, stops).
 #' @return A data frame, one row a style: `name`; `series`; `extends` (the
-#'   definition it extends, `NA` for none); `page_keys` (the keys of its
+#'   definition it extends, several comma joined, `NA` for none); `page_keys` (the keys of its
 #'   folded page, comma joined, empty for none).
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
@@ -940,8 +940,9 @@ tfl_styles <- function(study, series = NULL) {
     sd <- if (!is.null(study$dir) &&
               file.exists(file.path(.study_series_root(study$dir), series, "templates",
                                     paste0(n, ".yml")))) study$dir
-    e <- .tpl_def_read(.template_file(paste0(series, "/", n), sd), .series_handlers())$extends
-    if (is.character(e) && length(e) == 1L) e else NA_character_
+    e <- .tpl_extends_names(.tpl_def_read(.template_file(paste0(series, "/", n), sd),
+                                          .series_handlers())$extends)
+    if (is.character(e) && length(e)) paste(e, collapse = ", ") else NA_character_
   }, "", USE.NAMES = FALSE)
   data.frame(
     name = nm,

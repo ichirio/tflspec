@@ -379,11 +379,6 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 
 .tpl_get <- function(name, fn) {
   t <- get0(name, envir = .tpl_registry, inherits = FALSE)
-  # an alias of the catalog's (stf_t14_ae_soc_pt): its template, as itself
-  if (is.null(t)) {
-    to <- .tpl_alias_target(name, fn)
-    if (!is.null(to)) t <- get0(to, envir = .tpl_registry, inherits = FALSE)
-  }
   if (is.null(t)) {
     .ard_stop(sprintf("%s: no template %s; the templates: %s.", fn, sQuote(name, FALSE),
                       paste(sort(ls(.tpl_registry)), collapse = ", ")))
@@ -1075,10 +1070,8 @@ tpl_summary <- function(ard, population, continuous = NULL, ..., codelists = NUL
 #'
 #' A template is one program; the items of a published collection -- FDA's
 #' Standard Safety Tables and Figures IG v2, PhUSE CSS's white papers,
-#' CDISC ARS's examples -- are in the templates' catalog, each with an
-#' alias (`stf_t14_ae_soc_pt`) that runs its template wherever a template's
-#' name is taken ([tfl_tpl()], a report's `template: {name: }`, the
-#' template sheet), as itself.  `source` lists a collection's every item,
+#' CDISC ARS's examples -- are in the templates' catalog, each with the
+#' template that writes it.  `source` lists a collection's every item,
 #' whichever template writes it, and those none writes yet.  The catalog
 #' keeps each item's number and a short title of our own, not the
 #' publications' text; the templates are tflspec's, not endorsed or
@@ -1091,9 +1084,8 @@ tpl_summary <- function(ard, population, continuous = NULL, ..., codelists = NUL
 #'   `kind`, `layout`, `params` (its parameters, comma-separated),
 #'   `package` (the package that registered it: tflspec, or a company's,
 #'   [tfl_template()]), `call` (the function its program calls, the A use),
-#'   `label`, `ai` and `aliases` (its catalog aliases,
-#'   comma-separated, or `NA`).  With `source`, one row an item: `source`,
-#'   `item` (its number there), `title`, `alias`, `template` (the template
+#'   `label` and `ai`.  With `source`, one row an item: `source`,
+#'   `item` (its number there), `title`, `template` (the template
 #'   that writes it, `NA` when none does yet), `status` (`"same"`: the
 #'   template writes it; `"close"`: the template writes it, other defaults
 #'   or a column it lacks would match the collection exactly; `"missing"`;
@@ -1111,12 +1103,7 @@ tfl_templates <- function(source = NULL) {
     }
     return(.tpl_catalog_rows(source))
   }
-  tt <- .tpl_registry_table()
-  tt$aliases <- vapply(tt$name, function(n) {
-    a <- .tpl_aliases_of(n)$alias
-    if (length(a)) paste(a, collapse = ", ") else NA_character_
-  }, "", USE.NAMES = FALSE)
-  tt
+  .tpl_registry_table()
 }
 
 # The registry, one row a template

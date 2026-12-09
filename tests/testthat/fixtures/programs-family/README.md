@@ -222,3 +222,15 @@ checked identical when rewritten).  No program's text in
   (km_simple's figure): the `survfit2()` line gains `, conf.type = "log-log"`;
   no other byte changed.  `out/*/ard/T-14-2-2.R` and the other KM figure
   programs (F-14-2-2: its own survfit) did not change.
+- 2026-12-08 (tflspec#1157, several `extends:`, canon 12-07): tflspec_v1
+  gains the styles `standard_letter`, `standard_table_style` and the
+  template `standard_summary`, copied into `study/sample/` and
+  `study/sample-company/` (`spec/series/tflspec_v1/templates/`) and the
+  setup-family's study.  `standard_letter` writes its own header and
+  footer, so the setup writes their objects too (P3, unchanged): written
+  again by `prog_fx_setup()` of `test-report-programs.R` and
+  `setup_fx_programs()` of `test-setup-programs.R`, `out/sample/`,
+  `out/sample-company/` and `setup-family/out/` `study_setup.R` gain
+  `header_standard_letter` / `footer_standard_letter` (12 lines each).
+  No other byte changed.  Unchanged: `in/*.rds`, `out/edited/`,
+  `out/sheets/` and `_snaps/golden-rtf.md`.
