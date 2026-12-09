@@ -421,6 +421,7 @@
   tp <- attr(output, "template")
   if (is.list(tp)) tp <- tp$name
   if (is.null(tp) && is.list(output) && is.list(output$template)) tp <- output$template$name
+  tp <- tryCatch(.tpl_name_in(tp), error = function(e) NULL)
   if (is.character(tp) && length(tp) == 1L && grepl("/", tp, fixed = TRUE)) sub("/.*$", "", tp)
 }
 

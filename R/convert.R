@@ -933,6 +933,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # (a template report's name is the templates sheet's: no series is looked
   # for, review 2026-12-06 C, L2)
   tname <- cell1("template") %||% if (!isTRUE(template)) paste0(series, "/standard_", kind)
+  # (several templates, one cell by " | ", canon 12-08: one name kept)
+  tname <- .tpl_sheet_name_in(tname, sprintf("report %s", sQuote(id)))
   # (the `extends` cell is an old form: a report names its template)
   if (nrow(rrow) && !is.null(rrow$extends) && !is.na(rrow$extends[1L]) && nzchar(trimws(rrow$extends[1L]))) {
     .old_form_stop("report_extends", sprintf("report %s", sQuote(id)))
