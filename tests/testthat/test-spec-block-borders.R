@@ -31,18 +31,18 @@ test_that("the schema takes the block borders and the header rows", {
 })
 
 test_that("page.rtf_titles.border is rtf_titles(border = ) in the report's call", {
-  o <- tfl_output("T-1", "table", page = bb_page(list(
+  o <- tfl_output("T-1", "table", template = NULL, page = bb_page(list(
     rtf_style = list(title_format = "table"),
     rtf_titles = list(border = tfl_call("rtf_border", list(bottom = TRUE))))))
   code <- paste(tfl_report_code(o, content = "content"), collapse = "\n")
   expect_match(code, "rtf_titles\\([^|]*border = rtf_border\\(bottom = TRUE\\)")
-  plain <- paste(tfl_report_code(tfl_output("T-1", "table", page = bb_page()),
+  plain <- paste(tfl_report_code(tfl_output("T-1", "table", template = NULL, page = bb_page()),
                                  content = "content"), collapse = "\n")
   expect_false(grepl("border", plain, fixed = TRUE))
 })
 
 test_that("plan_titles / plan_footnotes(border =) and plan_cell_style(row =) are written", {
-  out <- tfl_output("T-1", "table", content = list(
+  out <- tfl_output("T-1", "table", template = NULL, content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cell_style", list(header = TRUE, row = list(1L), bold = TRUE)),
     tfl_item("plan_titles", list(titles = list("Table 14.1.1"),

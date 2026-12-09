@@ -42,7 +42,7 @@ sc_ard_spec <- function(by = c("PARAM | tox_dir | BTOXGRL", "PARAM | tox_dir | B
 }
 
 sc_output <- function(combine = sc_combine) {
-  tfl_output("T", "table", content = list(
+  tfl_output("T", "table", template = NULL, content = list(
     tfl_item("normalize_ard", list(combine = combine)),
     tfl_item("table_plan", list(cols = "base_gr",
                                 rows = list(PARAM = "PARAM", tox_dir = "tox_dir"))),

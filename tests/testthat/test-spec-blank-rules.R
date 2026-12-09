@@ -34,7 +34,7 @@ test_that("the schema takes a blank-row rule, and a list of them, in plan_blanks
 })
 
 test_that("a blank-row rule is written as rtfreporter's call", {
-  out <- tfl_output("T-1", "table", content = list(
+  out <- tfl_output("T-1", "table", template = NULL, content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_blanks", list(where = tfl_call("blank_rows_by_rule", list(
       col = "Characteristic", pattern = "^[^ ]", where = "before"))))))
@@ -43,7 +43,7 @@ test_that("a blank-row rule is written as rtfreporter's call", {
   code <- flat(out)
   expect_match(code, paste0("plan_blanks\\(where = blank_rows_by_rule\\(col = \"Characteristic\", ",
                             "pattern = \"\\^\\[\\^ \\]\", where = \"before\"\\)\\)"))
-  two <- tfl_output("T-1", "table", content = list(
+  two <- tfl_output("T-1", "table", template = NULL, content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_blanks", list(where = list(
       tfl_call("blank_rows_by_change", list(cols = "AEBODSYS")),
@@ -82,7 +82,7 @@ test_that("a rule puts the blank rows rtfreporter puts for the same call (ADSL)"
   # the variables' heading rows (the stub's indent is a format, not text)
   rule <- tfl_call("blank_rows_by_rule", list(col = "Characteristic",
                                               pattern = "^(AGE|SEX|RACE)$", where = "before"))
-  out <- tfl_output("T-1", "table", content = list(
+  out <- tfl_output("T-1", "table", template = NULL, content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
     tfl_item("plan_cells", list(continuous = list(`Mean (SD)` = "{mean:.1f} ({sd:.2f})"),
                                 categorical = "{n}")),
