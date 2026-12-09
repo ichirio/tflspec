@@ -317,6 +317,9 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
   risk
 }
 
+# ---- tflspec's functions the programs call: km_curves(), forest_hr()
+<masked>
+# ---- (the end of tflspec's functions)
 
 # ---- a figure at its size on the page (the report's, step 3): drawn so,
 # its text the size its theme says (a ggplot; anything else as it is)
