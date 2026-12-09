@@ -11,16 +11,6 @@
 #  with one double click.
 # ============================================================================
 
-# The series whose style the facts read: the study's one copy; a study that
-# has copied none yet (prepare runs before tflplanner::tfl_copy_templates())
-# reads the package's series the AI kit names, as the check's copy does
-# (.ai_check_table_run()); several stop, as a report's fold does
-.ai_facts_series <- function(st) {
-  root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(file.path(root, "*", "series.yml")))) return(.style_series_default)
-  .report_fold_series(st)
-}
-
 # The study's facts an agent needs, as markdown: from spec/data.yml and
 # spec/defaults.yml as they are now
 .ai_study_facts <- function(dir) {
@@ -199,27 +189,6 @@
         function(cur) startsWith(cur, "<!-- tflspec:")),
     one(file.path(".claude", "settings.json"), .ai_json(.ai_claude_settings()),
         .ai_claude_settings_is_kit))
-}
-
-# Whether a file in ai/ is one the agent reads (its instructions, requests,
-# first message, repairs): their paths are from ai/.  The person's files
-# (status.md, questions.md) keep theirs from the study folder.
-.ai_for_agent <- function(file) {
-  f <- gsub("[\\]", "/", file)
-  b <- basename(f)
-  in_ai <- grepl("(^|/)ai/", f)
-  in_ai && (b %in% c("AGENTS.md", "agent_prompt.md", "templates.md") ||
-              grepl("^instructions-.*[.]md$", b) ||
-              grepl("(^|/)ai/(requests|repairs|ars)/[^/]+[.]md$", f) ||
-              grepl("(^|/)ai/[.]github/", f))
-}
-
-# A text's paths from ai/: `ai/requests/x.md` is `requests/x.md`, and what
-# the agent read from spec/ is ai/study_facts.md
-.ai_paths_from_ai <- function(x) {
-  x <- gsub("(?<![A-Za-z0-9_./-])ai/(?=[A-Za-z_.{<*])", "", x, perl = TRUE)
-  x <- gsub("`spec/data[.]yml`,\\s+`spec/defaults[.]yml`", "`study_facts.md`", x, perl = TRUE)
-  gsub("(?<![A-Za-z0-9_./-])spec/(data|defaults)[.]yml", "study_facts.md", x, perl = TRUE)
 }
 
 # A file's path from the study folder (NULL for none)

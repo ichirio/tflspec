@@ -40,12 +40,31 @@ su_output <- function() {
              page = list(titles = list(`1` = list(center = "Demographics"))))
 }
 
+# the bands of the series' own standard_letter (canon 12-07): a style whose
+# page writes its header and footer, so the setup writes their objects for
+# every study of the series (P3), whatever its `standard` says
+su_letter <- c(
+  "header_standard_letter <- rtf_header(",
+  "  list(",
+  "    c(l = \"{COMPANY}\", r = \"{STATUS}\"),",
+  "    c(l = \"PROTOCOL: {STUDY_ID}\", r = \"Page {PAGE} of {TOTAL_PAGES}\"),",
+  "    c(c = \"\"),",
+  "    c(c = \"{OUTPUT_LABEL}\"),",
+  "    c(c = \"{OUTPUT_TITLE}\"),",
+  "    c(c = \"({OUTPUT_POPULATION})\")",
+  "  ),",
+  "  drop_empty_rows = TRUE",
+  ")",
+  "footer_standard_letter <- rtf_footer(list(c(l = \"{PROGRAM}       Generated on: {DATETIME}\")))"
+)
+
 test_that("a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
   yaml <- tfl_report_setup_code(su_study())
   sheets <- tfl_report_setup_code(su_sheets())
   # (the sheets' default rows are the configuration "standard": both routes
-  # write the same setup, header_standard / footer_standard)
-  expect_identical(yaml, sheets)
+  # write the same setup, header_standard / footer_standard; the YAML route
+  # also the series' other styles that write their bands, standard_letter)
+  expect_identical(yaml, c(sheets, su_letter))
   txt <- paste(yaml, collapse = "\n")
   expect_match(txt, "rtfreporter.font = \"Arial\"", fixed = TRUE)
   expect_match(txt, "rtfreporter.font_size_half_points = 16", fixed = TRUE)
@@ -59,13 +78,13 @@ test_that("a study's setup code from its configuration is what its sheets write:
 test_that("a configuration that says nothing of the page has no setup code but the study's tokens", {
   # (the study's fields are its tokens, canon 12-01 :521)
   tok <- "options(rtfreporter.tokens = list(STUDY_ID = \"ABC-123\"))"
-  expect_identical(tfl_report_setup_code(su_study(list(), list())), tok)
+  expect_identical(tfl_report_setup_code(su_study(list(), list())), c(tok, su_letter))
   pg <- su_page()
   pg$header <- tfl_unset()
   pg$footer <- NULL
   pg$rtf_document <- NULL
   code <- tfl_report_setup_code(su_study(pg, list()))
-  expect_identical(setdiff(code, tok), "options(rtfreporter.font_size_half_points = 16)")
+  expect_identical(code, c("options(rtfreporter.font_size_half_points = 16)", tok, su_letter))
 })
 
 test_that("a report's program after the setup refers to the setup's names", {

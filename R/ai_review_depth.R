@@ -10,39 +10,6 @@
 #  reads them, never the RTF.
 # ============================================================================
 
-.ai_review_kinds <- c("figure", "table", "listing")
-
-# The levels, one a kind (figure, table, listing): 0 to 3, or NA where the
-# agent does not build that kind ("none": the person's check).  One value
-# is every kind's; a kind not said keeps the default.
-.ai_review_levels <- function(x) {
-  d <- .ai_spec_defaults$review
-  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(.ai_review_kinds)), .ai_review_kinds)
-  bad <- setdiff(names(x), .ai_review_kinds)
-  if (length(bad)) {
-    .ard_stop(sprintf("study.yml ai: review: the kinds are %s; not %s.",
-                      paste(.ai_review_kinds, collapse = ", "), paste(bad, collapse = ", ")))
-  }
-  vapply(.ai_review_kinds, function(k) {
-    vs <- unlist(if (is.null(x[[k]])) d[[k]] else x[[k]])
-    if (length(vs) > 1L) {
-      .ard_stop(sprintf("study.yml ai: review: %s is one value, 0 to 3 or none; not a list (%s).",
-                        k, paste(format(vs), collapse = ", ")))
-    }
-    v <- vs[1L]
-    # (YAML reads `yes` as TRUE: no level, and `no` as FALSE: none)
-    if (isTRUE(v)) {
-      .ard_stop(sprintf("study.yml ai: review: %s is 0 to 3, or none; not yes / true.", k))
-    }
-    if (isFALSE(v) || (is.character(v) && tolower(v) %in% c("none", "off", "no"))) return(NA_integer_)
-    n <- suppressWarnings(as.integer(v))
-    if (is.na(n) || !n %in% 0:3) {
-      .ard_stop(sprintf("study.yml ai: review: %s is 0 to 3, or none; not %s.", k, format(v)))
-    }
-    n
-  }, 1L)
-}
-
 # ---- the program (level 1) -------------------------------------------------------
 
 # A report's program, for the agent to read: the steps that make its data

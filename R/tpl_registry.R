@@ -259,7 +259,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     k("formats", "list", fields = nv, merge = TRUE),
     # demog's: a step, the values shown, a heading text, a style set's name, a rule's edges
     k("missing_row", "flag"),
-    k("categorical_levels", "list", fields = c("variable", "values")),
+    k("categorical_levels", "list", fields = c("name", "values")),
     k(c("col_header", "style"), "text"),
     k(c("border_header", "border_group"), "list", fields = c("edge", "line")),
     k("flags", "list", TRUE, fields = c("id", "label", "where")),
@@ -399,29 +399,39 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
   if (is.character(default)) unlist(m) else m
 }
 
-# A parameter that is a map of name to text (type list, fields name and text,
-# not several): `param_labels: {ALT: "..."}`
-.tpl_is_name_text <- function(p) {
-  identical(p$type, "list") && !isTRUE(p$multiple) && setequal(p$fields, c("name", "text"))
+# A parameter that is a map by name (type list, two fields, the first
+# `name`, not several): its value field, else NULL.  `param_labels:
+# {ALT: "..."}` (fields name and text), `categorical_levels: {RACE: [ASIAN,
+# WHITE]}` (fields name and values).  One rule for every such parameter:
+# the kit prints it as a mapping, and a list of {name, <field>} is read as
+# the mapping (.tpl_name_text_map()).
+.tpl_map_field <- function(p) {
+  f <- p$fields
+  if (identical(p$type, "list") && !isTRUE(p$multiple) && length(f) == 2L && identical(f[[1L]], "name")) {
+    f[[2L]]
+  }
 }
+.tpl_is_name_text <- function(p) !is.null(.tpl_map_field(p))
 
-# A map's value written as a list of {name, text} (the type the kit prints),
-# as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A value
-# that is not such a list (a mapping, a vector, NULL, a tfl_r) stays as it
-# is; a list that cannot be read as a mapping stops, naming the parameter.
-.tpl_name_text_map <- function(v, tname, pname, fn) {
+# A map's value written as a list of {name, <field>} (the type the kit
+# prints), as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A
+# value that is not such a list (a mapping, a vector, NULL, a tfl_r) stays
+# as it is; a list that cannot be read as a mapping stops, naming the
+# parameter.
+.tpl_name_text_map <- function(v, tname, pname, fn, field = "text") {
   if (!is.list(v) || inherits(v, "tfl_r") || !length(v) || !is.null(names(v))) return(v)
+  eg <- if (identical(field, "text")) "{ALT: \"...\"}" else "{RACE: [ASIAN, WHITE]}"
   bad <- function(why) {
     .ard_stop(sprintf(paste0("%s: template %s, parameter %s: %s. Write the mapping, ",
-                             "`%s: {ALT: \"...\"}`."), fn, tname, sQuote(pname, FALSE), why, pname))
+                             "`%s: %s`."), fn, tname, sQuote(pname, FALSE), why, pname, eg))
   }
-  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", "text")) &&
+  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", field)) &&
                  length(names(e)) == 2L, NA)
-  if (!all(ok)) bad("a list takes items of `name` and `text` only")
+  if (!all(ok)) bad(sprintf("a list takes items of `name` and `%s` only", field))
   nm <- vapply(v, function(e) if (is.character(e$name) && length(e$name) == 1L) e$name else NA_character_, "")
   if (anyNA(nm) || !all(nzchar(nm))) bad("each `name` is a text")
   if (anyDuplicated(nm)) bad(sprintf("`name` %s is given twice", sQuote(nm[duplicated(nm)][1L], FALSE)))
-  stats::setNames(lapply(v, `[[`, "text"), nm)
+  stats::setNames(lapply(v, `[[`, field), nm)
 }
 
 # The arguments as the body sees them: given (NULL too) > the template's default.
@@ -438,7 +448,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     if (!p$name %in% names(args)) return(p$default)
     v <- args[[p$name]]
     if (inherits(v, "tfl_unset")) return(v)
-    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn)
+    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn, .tpl_map_field(p))
     if (isTRUE(p$merge) && length(p$default) && length(v) && !is.null(names(v))) {
       # (formats: a set the report names takes the place of the default's
       # keys it covers, R/format_sets.R)

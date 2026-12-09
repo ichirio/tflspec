@@ -64,7 +64,7 @@ options(rtfreporter.rounding = "sas", cards.round_type = "round-half-up")
 
 study <- list(adam_org = new.env(), adam = new.env())
 
-# the study's code lists, by name (spec/defaults.yml codelists:)
+# the study's code lists, by name (spec/defaults.yml codelists:, then its series')
 study$codelists <- list(
   SEX = c(F = "Female", M = "Male"),
   AGEGR1 = c(`<65` = "<65 years", `>=65` = ">=65 years"),
@@ -284,6 +284,18 @@ footer_standard <- rtf_footer(
     c(l = "{PROGRAM}       Generated on: {DATETIME}")
   )
 )
+header_standard_letter <- rtf_header(
+  list(
+    c(l = "{COMPANY}", r = "{STATUS}"),
+    c(l = "PROTOCOL: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_letter <- rtf_footer(list(c(l = "{PROGRAM}       Generated on: {DATETIME}")))
 
 # what was made, with which study setup, and -- a figure printing an
 # ARD's numbers -- from which definition of that ARD (tflplanner reads it);

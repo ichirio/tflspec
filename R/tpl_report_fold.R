@@ -159,6 +159,8 @@
   # when no layer writes one -- canon 12-01, one per report, always first)
   out$content <- .cards_apply(out$content, out$kind,
                               .making_cards_first)
+  # (a figure's image item last: the report's own layers go before it)
+  out$content <- .cards_apply(out$content, out$kind, .fig_image_last)
   # (a table's or a listing's verbs by rank; a figure's layers stay in their
   # order, which draws them)
   if ((out$kind %||% "table") %in% c("table", "listing")) {

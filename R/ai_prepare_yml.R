@@ -2,7 +2,7 @@
 # requests, kept with the study; tfl_ai_prepare(dir) repeats them.
 
 # The arguments kept, in the file's order.  Not kept: dir, overwrite, dry_run,
-# quiet, progress and add (they describe the call, not the settings),
+# quiet, progress, add and outputs (they describe the call, not the settings),
 # adam_summary (an R object; `datasets` and the ADaM say it again) and
 # numbers (a data frame; ai/sheet_numbers.csv keeps the result).
 .ai_prepare_keys <- c("toc", "toc_sheet", "sheets", "shells", "toc_cols", "sheet_roles",
@@ -119,7 +119,7 @@
     "# reads this file); the arguments of a call win over them.",
     "# A path inside the study is from its folder (forward slashes); one outside is absolute.",
     "# A key that is missing is the argument's default.",
-    "# Not kept: dir, overwrite, dry_run, quiet, progress, add (they describe the call, not",
+    "# Not kept: dir, overwrite, dry_run, quiet, progress, add, outputs (they describe the call, not",
     "# the settings), adam_summary (an R object) and numbers (ai/sheet_numbers.csv holds them).",
     if (length(new$left)) paste0("# Left out, not plain text: ", paste(new$left, collapse = ", "), "."),
     if (isTRUE(add)) paste0("# Added to the study (add = TRUE): the workbook's own keys (toc, toc_sheet, sheets, ",

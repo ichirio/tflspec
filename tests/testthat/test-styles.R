@@ -60,7 +60,8 @@ test_that("tfl_styles() lists the style definitions of the study's series (P9)",
   # (plan 21: the styles are definitions of the series; the study's copy of
   # tflspec_v1, its standard_table holding the study's cards, P4)
   expect_identical(ts$name, c("small_listing", "small_table", "standard", "standard_figure",
-                              "standard_listing", "standard_table"))
+                              "standard_letter", "standard_listing", "standard_table",
+                              "standard_table_style"))
   expect_true(all(ts$series == "tflspec_v1"))
   expect_identical(ts$extends[ts$name == "standard"], NA_character_)
   expect_identical(ts$extends[ts$name == "small_table"], "standard_table")

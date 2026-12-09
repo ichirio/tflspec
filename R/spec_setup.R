@@ -219,7 +219,7 @@ tfl_study_setup_code <- function(study) {
       "# its datasets to a code list)")
   }
   code <- c("study <- list(adam_org = new.env(), adam = new.env())", "",
-            "# the study's code lists, by name (spec/defaults.yml codelists:)",
+            "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
             .study_codelists_lines(codelists), "",
             "# the study's ADaM metadata: each variable's code list, and the code lists",
             "# (spec/defaults.yml adam_meta:)",

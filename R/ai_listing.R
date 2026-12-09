@@ -10,9 +10,6 @@
 #  them it is no report, an error (10/24).
 # ============================================================================
 
-# The functions a listing's content may call
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks")
-
 .ai_check_listing_output <- function(o, at, context, vars, from_template = FALSE) {
   p <- .ai_problems()
   add <- function(where, what, severity = "error") {
@@ -35,8 +32,8 @@
   says_par <- function(x) any(grepl(par_rx, unlist(lapply(x, as.character))))
   d <- o[["data"]]
   if (!is.list(d) || !length(d)) {
-    add("data", paste("says no records: `{source: dataset, dataset: <ADaM>, population: <analysis set>,",
-                      "where: ..., sort: [...]}`"))
+    add("data", paste("says no records: a flat list of definitions, the listing printing the last:",
+                      "`- {id: <id>, from: <ADaM>, population: <analysis set>, where: ..., arrange: [...]}`"))
     d <- list()
   } else if (!identical(.ai_scalar_text(d[["source"]]), "dataset")) {
     add("data source", "is `dataset` for a listing (its records, read from a dataset or an analysis data)")

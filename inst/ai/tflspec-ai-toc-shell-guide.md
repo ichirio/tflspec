@@ -515,11 +515,12 @@ AEs (`AREL`), AEs leading to discontinuation (`AEACN`), by severity
 
 ## 5. A listing shell → its report file
 
-`data:` says the records: `source: dataset`, `dataset` (ADAE for an AE
-listing, ADSL for a disposition listing, ADCM ...), `where` (`!r AESER ==
-"Y"` for a serious AE listing), `sort` (the shell's order, usually
-subject then date: `[USUBJID, ASTDY]`; `-` before a variable for
-descending).
+`data:` says the records: a flat list of definitions, the listing
+printing the last one, each with its `id`, `from` (ADAE for an AE
+listing, ADSL for a disposition listing, ADCM ...), `population` (the
+report's analysis set), `where` (`!r AESER == "Y"` for a serious AE
+listing) and `arrange` (the shell's order, usually subject then date:
+`[USUBJID, ASTDY]`; `-` before a variable for descending).
 
 `content:` is one `plan_listing` item, its `cols` one `listing_col` call
 per printed column, in the shell's order:
@@ -845,8 +846,8 @@ xxxx-xx-xxxx  xxxxxxxx    XXXXXXXX /             xx      xxxxxx     xxxxxxxx
 ```
 
 "Sorted by subject and start day; the subject printed once."
-→ `data: {source: dataset, dataset: ADAE, population: SAF, where: !r AESER
-== "Y", sort: [USUBJID, ASTDY]}`: the safety set is the report's, on its
+→ `data: [{id: ae_ser, from: ADAE, population: SAF, where: !r AESER == "Y",
+arrange: [USUBJID, ASTDY]}]`: the safety set is the report's, on its
 data (its subjects from ADSL, the records joined to them), never a
 condition on the records' own `SAFFL`.
 → `plan_listing`, `type: multiline`, its columns in order: `USUBJID`

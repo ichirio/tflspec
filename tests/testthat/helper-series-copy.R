@@ -66,8 +66,9 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
     stopifnot(file.exists(src))
     dest <- file.path(root, s, "templates", f)
     if (!file.exists(dest)) stopifnot(file.copy(src, dest))
-    p <- sub("^extends:[ ]*", "", grep("^extends:", readLines(src, warn = FALSE), value = TRUE))
-    if (length(p)) todo <- c(todo, paste0(s, "/", trimws(p[1L])))
+    # (`extends:` one name, or a list of them, canon 12-07: every parent)
+    p <- tflspec:::.tpl_extends_names(tflspec:::.series_read_yaml(src)[["extends"]])
+    if (length(p)) todo <- c(todo, paste0(s, "/", p))
   }
   invisible(ids)
 }
@@ -277,4 +278,21 @@ local_study_with_style <- function(env = parent.frame()) {
                "page:", "  rtf_style: {font_size_half_points: 14}"),
              file.path(tflspec:::.study_series_root(st), "tflspec_v1", "templates", "compact.yml"))
   st
+}
+
+# Takes the top-level `codelists:` out of a study's copies of the series
+# (<dir>/spec/series/*/series.yml, or <dir>/series/*/series.yml for a spec
+# folder): for a test of a study whose lists are its own only (the series'
+# lists are test-series-codelists.R's).
+drop_series_codelists <- function(dir) {
+  root <- tflspec:::.study_series_root(dir)
+  for (f in Sys.glob(file.path(root, "*", "series.yml"))) {
+    y <- readLines(f)
+    i <- grep("^codelists:", y)
+    if (!length(i)) next
+    top <- grep("^[A-Za-z_]", y)
+    j <- c(top[top > i], length(y) + 1L)[1L]
+    writeLines(y[-seq(i, j - 1L)], f)
+  }
+  invisible(dir)
 }

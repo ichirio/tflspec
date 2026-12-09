@@ -25,7 +25,8 @@ series_templates <- function(dir = series_dir(), layered = FALSE) {
   # (a layout that extends another layout -- sample_dm_rows over
   # tflspec_summary -- writes only what it changes: its file is not a whole
   # template; `layered = TRUE` for those alone)
-  on_layout <- vapply(ys, function(y) paste0(y$extends %||% "", ".yml") %in% names(ys), NA)
+  # (`extends:` one name or several, canon 12-07)
+  on_layout <- vapply(ys, function(y) any(paste0(unlist(y$extends) %||% "", ".yml") %in% names(ys)), NA)
   ys[if (layered) on_layout else !on_layout]
 }
 
@@ -40,8 +41,14 @@ series_styles <- function(dir = series_dir()) {
 test_that("the series' styles: six definitions, a page or a figure style each, each extending standard", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   st <- series_styles()
+  # (and the two parents of several `extends:`, canon 12-07 prototype:
+  # standard_letter a page, standard_table_style cards, neither extending)
   expect_setequal(names(st), paste0(c("standard", "standard_table", "standard_listing", "standard_figure",
-                                      "small_table", "small_listing"), ".yml"))
+                                      "small_table", "small_listing", "standard_letter",
+                                      "standard_table_style"), ".yml"))
+  expect_null(st[["standard_letter.yml"]]$extends)
+  expect_null(st[["standard_table_style.yml"]]$extends)
+  expect_null(st[["standard_table_style.yml"]]$page)
   ext <- vapply(st, function(y) y$extends %||% "", "")
   expect_identical(ext[c("standard.yml", "standard_table.yml", "standard_listing.yml", "standard_figure.yml",
                          "small_table.yml", "small_listing.yml")],
@@ -54,7 +61,7 @@ test_that("the series' styles: six definitions, a page or a figure style each, e
   expect_false(is.null(st[["standard_figure.yml"]]$figure_style))
   expect_setequal(names(st[["small_table.yml"]]$page), c("rtf_page", "rtf_style"))
   # each layout extends one of them
-  lay <- vapply(series_templates(), function(y) y$extends %||% "", "")
+  lay <- unlist(lapply(series_templates(), function(y) unlist(y$extends) %||% ""))
   expect_true(all(paste0(lay, ".yml") %in% names(st)))
 })
 
@@ -101,8 +108,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
-  # the 2 that extend a layout below)
-  expect_length(ts, 10L)
+  # the 2 that extend a layout below; and standard_summary, the prototype
+  # of several `extends:`, canon 12-07)
+  expect_length(ts, 11L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
   # do km_1 and its samples, their figure drawn from the data's steps)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
@@ -129,7 +137,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 15L)
+  expect_length(ts, 16L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -159,7 +167,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   tsh <- ts[["tflspec_shift.yml"]]
   expect_true(isTRUE(tsh$params$by$required))
   expect_identical(tsh$params$from$default, "ADLB")
-  expect_null(tsh$params$count_cell$default)
+  expect_identical(as.character(unlist(tsh$params$count_cell$default)), "count_cell")
   expect_identical(tsh$analysis[[2]]$analyses$per, "{param_var}")
   expect_null(shift$analysis_id)
   ts_ae <- ts[["ae_soc_pt.yml"]]$analysis[[2]]

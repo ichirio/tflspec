@@ -93,21 +93,6 @@
   a
 }
 
-# spec/_assumptions.yml written from its rows: each a mapping, its id and
-# kind first, an empty field left out; the path
-.ai_asm_write <- function(d, rows) {
-  f <- file.path(d, "spec", "_assumptions.yml")
-  ord <- c("id", "kind", "output_id", "where", "item", "assumption", "value", "question",
-           "status", "note")
-  ord <- c(intersect(ord, names(rows)), setdiff(names(rows), ord))
-  lst <- lapply(seq_len(nrow(rows)), function(i) {
-    r <- as.list(rows[i, ord, drop = FALSE])
-    r[!vapply(r, function(z) is.null(z) || is.na(z[1L]), NA)]
-  })
-  .ai_write_text(yaml::as.yaml(lst, indent.mapping.sequence = TRUE), f)
-  f
-}
-
 # A report's assumptions from its answer (`new`), collected again: one the
 # agent fixed (`old`, `status: fixed`, the same key) stays as the agent
 # left it -- the answer may still say the old text -- with a note when the
