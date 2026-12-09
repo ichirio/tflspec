@@ -483,6 +483,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   for (k in c("output_id", "analysis_id", "method")) {
     i <- which(is.na(a[[k]]))
+    # (no method: a value or a model its code makes)
+    if (k == "method") i <- i[!vapply(i, function(j) .item_by_code(a[j, ]), TRUE)]
     if (length(i)) add(i[1L], k, sprintf("`analyses$%s` is blank in row(s) %s",
                                          k, paste(i, collapse = ", ")))
   }
@@ -1015,7 +1017,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   keys <- tfl_ard_methods()
   k <- .method_key(m, keys)
   fn <- if (is.na(k)) m else keys$call[k]
-  if (startsWith(fn, "(")) return(NULL)
+  # (no method: a value or a model its code makes)
+  if (is.na(fn) || startsWith(fn, "(")) return(NULL)
   f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
   if (is.function(f)) f else NULL
 }
@@ -1949,6 +1952,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     k <- match(a$output_id[i], tables$output_id)
     if (is.na(k) || is.na(tables$cols[k]) || !nzchar(trimws(tables$cols[k]))) next
     if (!is.na(a$by[i]) || !is.na(par[i]) || identical(a$method[i], "custom")) next
+    # (a value or a model: not in the ARD, the table's columns do not read it)
+    if (.item_type(a[i, ]) != "ard") next
     if (.item_calls_by(a, ards, i)) next
     cols <- trimws(strsplit(tables$cols[k], "[,|]")[[1L]])
     cols <- cols[nzchar(cols)]

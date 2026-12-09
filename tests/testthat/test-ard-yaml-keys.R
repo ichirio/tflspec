@@ -84,3 +84,25 @@ test_that("a data row's subjects_in: none keeps all, as a blank does (#927)", {
   expect_false(startsWith(none, "ERROR:"))
   expect_identical(none, yk_code(d, data = list(id = "adae_x", from = "ADAE")))
 })
+
+test_that("SR0865: a value or a model item's code: !r is the object, under its name, not in the ARD", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  val <- yk_code(d, list(id = "NSUBJ", type = "value", data = "adsl_sub",
+                         code = tfl_r("nrow(data)")))
+  expect_false(startsWith(val, "ERROR:"))
+  nm <- tflspec:::.ard_item_names("NSUBJ")
+  expect_match(val, sprintf("# NSUBJ: a value, kept as %s (not in the ARD)\n%s <- nrow(adsl_sub)",
+                            nm, nm), fixed = TRUE)
+  mod <- yk_code(d, list(id = "FIT", type = "model", data = "adsl_sub",
+                         code = tfl_r("stats::lm(AGE ~ SEX, data = data)")))
+  expect_false(startsWith(mod, "ERROR:"))
+  expect_match(mod, paste0("# FIT: a model, kept as fit \\(not in the ARD\\)\n",
+                           "fit <- (stats::)?lm\\(AGE ~ SEX, data = adsl_sub\\)"))
+  # (neither is bound into the report's ARD)
+  bound <- function(txt) regmatches(txt, regexpr("ard <- bind_items\\([^)]*\\)", txt))
+  expect_false(grepl(nm, bound(val), fixed = TRUE))
+  expect_false(grepl("\\bfit\\b", bound(mod)))
+})
