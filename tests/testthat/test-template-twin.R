@@ -24,7 +24,7 @@ twin_study <- function(d, from) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "TWIN-1")
+  .test_study_init(d, adam = "adam", study_id = "TWIN-1")
   if (file.exists(file.path(from, "defaults.yml"))) {
     file.copy(file.path(from, "defaults.yml"), file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
   }
@@ -39,7 +39,7 @@ twin_study <- function(d, from) {
     tl <- if (is.na(at)) c(tl, "content:", "  - normalize_ard: {}") else
       append(tl, "  - normalize_ard: {}", after = at)
   }
-  # (the study's rounding is options.yml's, as tfl_ai_study_init() writes it)
+  # (the study's rounding is options.yml's, as tflplanner::tfl_ai_study_init() writes it)
   writeLines(tl, tf)
   # (the sample defaults.yml's adam_meta levels apply as in the sample
   # study.yml: settings: {adam_levels: define_xml}; none, the default, applies none)

@@ -12,7 +12,7 @@ sn_study <- function(root) {
                  list("adpc", pk_adpc(sl)))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SN-1")
+  .test_study_init(d, adam = "adam", study_id = "SN-1")
   copy_init_series(d)
   list(dir = d, adsl = sl)
 }

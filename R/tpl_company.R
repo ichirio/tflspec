@@ -42,7 +42,7 @@
 #' @param example Its parameters for a try (a named list): what
 #'   [tfl_test_templates()] runs it with, beside the defaults; `NULL` none.
 #' @param ai `TRUE` to list it in the AI requests that answer with
-#'   templates ([tfl_ai_prepare()]`(templates = TRUE)`).
+#'   templates (`tflplanner::tfl_ai_prepare(templates = TRUE)`).
 #' @param extends The `extends` its reports take when they write none:
 #'   files for every step, `"none"`, or a list by step (`list(content =
 #'   "none")`); `NULL`: a template not yet migrated.

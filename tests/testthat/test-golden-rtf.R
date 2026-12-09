@@ -7,7 +7,7 @@
 # review the diff and accept it: testthat::snapshot_accept("golden-rtf").
 #
 # The studies:
-#   shipped  the study as tfl_ai_study_init() writes it, with its copy of
+#   shipped  the study as tflplanner::tfl_ai_study_init() writes it, with its copy of
 #            the series (fixtures/ai-init: its page and its cards)
 #   plain    no cards in the copy's standard_table.yml: no digits, header or
 #            stub settings (only the shipped page, and the shipped study's

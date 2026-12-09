@@ -49,16 +49,6 @@ test_that("tfl_templates(): the templates with their aliases; a collection's ite
   expect_error(tfl_templates(source = "FDA"), "one of")
 })
 
-test_that("the AI's list names a template once, its aliases on a line; an alias answers", {
-  l <- tflspec:::.ai_templates_list("table")
-  expect_identical(sum(grepl("^- `ae_pt_freq`", l)), 1L)
-  expect_false(any(grepl("^- `stf_t15_ae_common`", l)))
-  expect_true(any(grepl("aliases (the same template): `stf_t15_ae_common`", l, fixed = TRUE)))
-  p <- tflspec:::.ai_check_template(list(name = "stf_t15_ae_common",
-                                         args = list(population = "SAF")), "T-1")
-  expect_false(any(p$severity == "error"))
-})
-
 test_that("a template's help page lists its aliases, and says FDA endorses none", {
   rd <- paste(tflspec:::.tpl_rd("ae_pt_freq"), collapse = "\n")
   expect_match(rd, "@section Aliases:", fixed = TRUE)

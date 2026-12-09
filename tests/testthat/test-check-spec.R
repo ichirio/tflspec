@@ -5,7 +5,7 @@ cs_study <- function() {
   d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d
@@ -163,15 +163,10 @@ test_that("page: titles under a study header that prints the label, title and po
   o$page <- NULL
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   expect_false("page" %in% tfl_check_spec(d)$part)
-  # the agent's instructions say so (the study's page, its copied series'
+  # the study's settings name them (the study's page, its copied series'
   # style `standard`, prints them)
   s <- tflspec:::.ai_spec_settings(d)
   expect_identical(s$titles_in_header, c("OUTPUT_LABEL", "OUTPUT_TITLE", "OUTPUT_POPULATION"))
-  expect_match(tflspec:::.ai_titles_text(s$titles_in_header), "no `page: titles`", fixed = TRUE)
-  expect_match(tflspec:::.ai_titles_text(character()), "`page: titles`, from the shell", fixed = TRUE)
-  expect_match(tflspec:::.ai_titles_text(character()), "the TOC's title only when none", fixed = TRUE)
-  # a line the general conventions ask of every output is written when a shell leaves it out (#960)
-  expect_match(tflspec:::.ai_titles_text(character()), "general conventions ask of every output", fixed = TRUE)
 })
 
 test_that("a report with no template, a report with old keys (extends, style, last_step): a row each, the others checked (plan 23 P1)", {

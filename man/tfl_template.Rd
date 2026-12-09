@@ -45,7 +45,7 @@ them make.}
 \code{\link[=tfl_test_templates]{tfl_test_templates()}} runs it with, beside the defaults; \code{NULL} none.}
 
 \item{ai}{\code{TRUE} to list it in the AI requests that answer with
-templates (\code{\link[=tfl_ai_prepare]{tfl_ai_prepare()}}\code{(templates = TRUE)}).}
+templates (\code{tflplanner::tfl_ai_prepare(templates = TRUE)}).}
 
 \item{extends}{The \code{extends} its reports take when they write none:
 files for every step, \code{"none"}, or a list by step (\code{list(content = "none")}); \code{NULL}: a template not yet migrated.}

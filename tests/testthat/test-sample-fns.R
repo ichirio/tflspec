@@ -17,6 +17,21 @@ sf_report <- function(d, id, template, kind = "table", lines = character(), more
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
 
+# A figure report with a template, drawn in the study folder (the working
+# folder): the datasets its steps read or its data rows (and its ARD when it
+# has analyses), the template's design run, the PNG under `out_dir`
+sf_fig_draw <- function(st, o, out_dir) {
+  data <- tflspec:::.contents_fig_data(o, st, ".")
+  if (length(o$ard$analyses %||% list())) {
+    data$ard <- suppressMessages(tfl_build_ard(st, dir = ".", output_id = o$id, save = FALSE))
+  }
+  fig <- suppressMessages(suppressWarnings(tfl_content_run(o, data, study = st)))
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  png <- file.path(out_dir, paste0(o$id, ".png"))
+  ggplot2::ggsave(png, fig, width = 9, height = 5, dpi = 72)
+  list(plot = fig, png = png)
+}
+
 # Reports built in process, as a study's programs build them: the study's
 # helpers and the copy's R/ loaded (study_setup.R's), then each report's ARD,
 # its content and its RTF (a figure's PNG and ggplot_build() data too)
@@ -37,7 +52,7 @@ sf_build <- function(d, ids) {
     o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
     f <- file.path(out, paste0(id, ".rtf"))
     if (identical(o$kind, "figure")) {
-      fig <- suppressMessages(tflspec:::.ai_tpl_fig_draw(st, o, out))
+      fig <- suppressMessages(sf_fig_draw(st, o, out))
       png <- file.path(out, paste0(id, ".png"))
       file.rename(fig$png, png)
       built <- ggplot2::ggplot_build(fig$plot)$data

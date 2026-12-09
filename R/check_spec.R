@@ -20,7 +20,7 @@
 #'
 #' A report with no `error` and no `warning` row is OK: its code is
 #' written (whether the report is right is another matter).  What the AI
-#' marked to confirm (`ai: confirm`, [tfl_ai_confirm()]) is a row of level
+#' marked to confirm (`ai: confirm`, `tflplanner::tfl_ai_confirm()`) is a row of level
 #' `check`, apart from the three: it does not keep a report from being
 #' adopted.  [tfl_check_reports()] gives the three levels a report at a
 #' time, with its confirms; [tfl_check_fix_text()] writes, for a report at
@@ -140,7 +140,16 @@
 #'   dir.create(file.path(d, "adam"), recursive = TRUE)
 #'   chr <- function(x) if (is.factor(x)) as.character(x) else x
 #'   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-#'   tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+#'   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+#'   writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+#'              "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+#'   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
+#'              "populations:", "  - id: SAF", "    dataset: ADSL",
+#'              "    where: !r SAFFL == \"Y\""),
+#'              file.path(d, "spec", "data.yml"))
+#'   writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+#'              file.path(d, "spec", "options.yml"))
 #'   tfl_write_output(
 #'     tfl_output("T-DM", "table", common = list(population = "SAF"),
 #'                template = list(name = "demog", args = list(population = "SAF"))),
@@ -577,7 +586,7 @@ tfl_check_build <- function(study, output_id = NULL) {
 #' [tfl_check_spec()]'s rows summed up by report: its level -- `ERROR`
 #' (it cannot be copied into the study), `WARNING` (its program cannot be
 #' written), `OK` (its code is written) -- with the counts behind it, and
-#' apart from the level, what the AI marked to confirm ([tfl_ai_confirm()]).
+#' apart from the level, what the AI marked to confirm (`tflplanner::tfl_ai_confirm()`).
 #' A problem of the study's ARD definition as a whole (no report) counts
 #' for every report.
 #'

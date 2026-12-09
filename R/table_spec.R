@@ -2469,7 +2469,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' number fill it: `{type}` (`t`, `f`, `l`), `{num}` (`15.1.5.1`), `{num:N}`
 #' (its first N levels joined: `{num:2}` is `151`), `{part}` (`a`),
 #' `{part_no}` (`1`); and `{shell_code}`, the id written at the top of the
-#' report's shell (its TOC entry's `shell_code`, which [tfl_ai_prepare()]
+#' report's shell (its TOC entry's `shell_code`, which `tflplanner::tfl_ai_prepare()`
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
 #' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
 #' expression).  A part's entry is its number's.  `[ ... ]` is left out
