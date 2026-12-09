@@ -15,9 +15,13 @@
 setup_fx <- function(...) test_path("fixtures", "setup-family", ...)
 
 # a program's text as it is written (writeLines(): a line an element), its
-# Generated line masked
+# Generated line masked, and tflspec's own functions it ends with (6-2-7:
+# deparse()'s text, which depends on the R that writes it) one line
 setup_fx_text <- function(code) {
   code <- sub("^(#  Generated  :).*$", "\\1 <masked>", code)
+  i <- grep("^# ---- tflspec's functions the programs call", code)[1L]
+  j <- grep("^# ---- [(]the end of tflspec's functions[)]", code)[1L]
+  if (!is.na(i) && !is.na(j)) code <- c(code[seq_len(i)], "<masked>", code[j:length(code)])
   paste0(paste(enc2utf8(code), collapse = "\n"), "\n")
 }
 
