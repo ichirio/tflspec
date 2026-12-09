@@ -15,9 +15,13 @@
 setup_fx <- function(...) test_path("fixtures", "setup-family", ...)
 
 # a program's text as it is written (writeLines(): a line an element), its
-# Generated line masked
+# Generated line masked, and tflspec's own functions it ends with (6-2-7:
+# deparse()'s text, which depends on the R that writes it) one line
 setup_fx_text <- function(code) {
   code <- sub("^(#  Generated  :).*$", "\\1 <masked>", code)
+  i <- grep("^# ---- tflspec's functions the programs call", code)[1L]
+  j <- grep("^# ---- [(]the end of tflspec's functions[)]", code)[1L]
+  if (!is.na(i) && !is.na(j)) code <- c(code[seq_len(i)], "<masked>", code[j:length(code)])
   paste0(paste(enc2utf8(code), collapse = "\n"), "\n")
 }
 
@@ -126,16 +130,49 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
   expect_error(tfl_setup_program("study_setup", layout = c(adam = "a")), "`layout`")
 })
 
-test_that("while a program is made, the series are not looked for in the tflplanner home", {
-  home <- .series_home_dir()
-  expect_true(home %in% .series_search_dirs())
+test_that("tflspec looks for series in no home folder; while a program is made, the context's folder first (PRINCIPLES 1.43)", {
+  home <- file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
+  withr::local_options(tflspec.series_dir = NULL, tflspec.series_packages = NULL)
+  expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
   d <- tempfile("series")
   inside <- .with_code_context(.series_search_dirs(), list(series_dir = d))
-  expect_false(home %in% inside)
   expect_identical(inside[1L], d)
-  # (and the home again afterwards, an error too)
-  try(.with_code_context(stop("x")), silent = TRUE)
-  expect_true(home %in% .series_search_dirs())
+  expect_false(home %in% inside)
+  # (the option given back afterwards, an error too)
+  try(.with_code_context(stop("x"), list(series_dir = d)), silent = TRUE)
+  expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
+})
+
+test_that("series folders with no package: the option tflspec.series_dir holds several, each a source of its own (PRINCIPLES 1.43)", {
+  d1 <- tempfile("series1")
+  d2 <- tempfile("series2")
+  dir.create(file.path(d2, "site_v1"), recursive = TRUE)
+  writeLines(c("name: site_v1", "label: Site"), file.path(d2, "site_v1", "series.yml"))
+  on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
+  withr::local_options(tflspec.series_dir = c(d1, d2), tflspec.series_packages = NULL)
+  s <- .series_search()
+  expect_identical(s$source, c("option", "option", "package"))
+  expect_identical(tfl_series_dir("site_v1"),
+                   normalizePath(file.path(d2, "site_v1"), winslash = "/"))
+  l <- tfl_series_list()
+  expect_identical(l$source[l$name == "site_v1"], "option")
+  # (`dir` first, the same way)
+  expect_identical(.series_search(d1)$source, c("dir", "option", "option", "package"))
+})
+
+test_that("a company package's series: the option tflspec.series_packages names it (PRINCIPLES 1.43)", {
+  withr::local_options(tflspec.series_dir = NULL,
+                       tflspec.series_packages = c("tflspec", "no.such.package.x"))
+  s <- .series_search()
+  # (a package not installed adds no folder)
+  expect_identical(s$source, c("company", "package"))
+  expect_identical(s$dirs[1L], system.file("series", package = "tflspec"))
+  l <- tfl_series_list()
+  expect_true(nrow(l) > 0L)
+  expect_true(all(l$source == "company"))
+  expect_identical(tfl_series_dir("tflspec_v1"),
+                   normalizePath(file.path(system.file("series", package = "tflspec"), "tflspec_v1"),
+                                 winslash = "/"))
 })
 
 # ---- one study setup (tflspec#1038) ------------------------------------------
@@ -160,7 +197,9 @@ test_that("study_setup.R is written in its sections, the rounding once in its co
   # checks of a report's own code
   page <- ss[at[["page"]]:length(ss)]
   expect_true(any(startsWith(page, "options(rtfreporter.font = \"Arial\"")))
-  expect_true(any(startsWith(page, "header_house <- rtf_header(")))
+  # (the study's page is its copied series' `standard`, which writes the
+  # fixed lines: header_standard, P3)
+  expect_true(any(startsWith(page, "header_standard <- rtf_header(")))
   expect_true(any(startsWith(page, "record_report <- function(")))
   expect_true(any(startsWith(page, "report_content <- function(")))
   expect_true(any(startsWith(page, "report_data <- function(")))

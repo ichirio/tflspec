@@ -18,7 +18,7 @@ hd_shell <- function(mark = list(left = "{PAGE_HEADING}")) list(
 
 test_that("the mark's row is written as the row list rtfreporter reads, its alignment kept", {
   code <- function(mark, ...) {
-    o <- tfl_output("T-1", "table", extends = "none",
+    o <- spec_output("table", "T-1",
                     page = list(titles = hd_shell(mark)))
     paste(tfl_report_code(o), collapse = "\n")
   }
@@ -32,13 +32,13 @@ test_that("the mark's row is written as the row list rtfreporter reads, its alig
   expect_match(code(list(left = "{PAGE_HEADING}")),
                'c(c = "(Safety Analysis Set)")', fixed = TRUE)
   # a row of its own height: the same list, the height in it
-  o <- tfl_output("T-1", "table", extends = "none", page = list(titles = hd_shell(
+  o <- spec_output("table", "T-1", page = list(titles = hd_shell(
     list(left = "{PAGE_HEADING}", row_height_twips = 600L))))
   expect_match(paste(tfl_report_code(o), collapse = "\n"),
                'list(text = "{PAGE_HEADING}", align = "left", row_height_twips = 600)',
                fixed = TRUE)
   # a title without the mark: the code it was
-  o <- tfl_output("T-1", "table", extends = "none", page = list(titles = hd_shell(
+  o <- spec_output("table", "T-1", page = list(titles = hd_shell(
     list(center = "Parameter: x"))))
   expect_match(paste(tfl_report_code(o), collapse = "\n"),
                'c(c = "Parameter: x")', fixed = TRUE)
@@ -90,7 +90,8 @@ hd_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "HD-1")
+  .test_study_init(d, adam = "adam", study_id = "HD-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
@@ -103,8 +104,8 @@ hd_args <- list(
   demog = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")))
 
 hd_write <- function(d, id, tpl, titles = NULL, args = list()) {
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = tpl, args = utils::modifyList(hd_args[[tpl]], args)),
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                              template = c(list(name = tpl), utils::modifyList(hd_args[[tpl]], args)),
                               page = if (!is.null(titles)) list(titles = titles) else list()),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
@@ -189,12 +190,13 @@ test_that("no heading to place: the mark's row is dropped (no parameter pages; d
   hd_write(d, "T-DM", "demog", hd_shell())
   t <- hd_page1(d, "T-DM")
   expect_identical(t$text, hd_shell_texts)
-  # the mark in the study's defaults: a report with a heading has it there, one without drops it
-  df <- file.path(d, "spec", "defaults.yml")
-  writeLines(c(readLines(df), "      titles:", "        '1': {center: Table 14.3.4.2}",
-               "        '2': {center: Shift Table of Laboratory Values}",
-               "        '3': {left: \"{PAGE_HEADING}\"}",
-               "        '4': {center: (Safety Analysis Set)}"), df)
+  # the mark in the study's page (its copy's `standard`, canon 12-01 :516): a
+  # report with a heading has it there, one without drops it
+  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  pg <- tflspec:::.series_read_yaml(std)$page
+  pg$titles <- list(`1` = list(center = "Table 14.3.4.2"), `2` = list(center = "Shift Table of Laboratory Values"),
+                    `3` = list(left = "{PAGE_HEADING}"), `4` = list(center = "(Safety Analysis Set)"))
+  set_series_page(d, pg)
   hd_write(d, "T-SHD", "shift")
   hd_write(d, "T-DMD", "demog")
   t <- hd_page1(d, "T-SHD")
@@ -234,7 +236,10 @@ test_that("the mark goes through the sheets and back, and the workbook", {
   expect_identical(tt$left[tt$output_id == "T-SH" & tt$line == "3"], "{PAGE_HEADING}")
   expect_identical(tt$right[tt$output_id == "T-PC" & tt$line == "3"], "{PAGE_HEADING}")
   d2 <- withr::local_tempdir()
-  tfl_yaml_from_sheets(sh, d2)
+  copy_series_templates(d2, series = "tflspec_v1")
+  # (the company's tokens: the study's spec/options.yml, already in `to`)
+  file.copy(file.path(d, "spec", "options.yml"), file.path(d2, "spec"))
+  tfl_yaml_from_sheets(sh, d2, overwrite = TRUE)
   back <- tfl_read_outputs(d2)
   expect_identical(back[["T-SH"]]$page$titles, hd_shell())
   expect_identical(back[["T-PC"]]$page$titles, hd_shell(list(right = "{PAGE_HEADING}")))
@@ -255,5 +260,8 @@ test_that("the mark goes through the sheets and back, and the workbook", {
   expect_true(all(c("T-SH / 3", "T-PC / 3") %in% res$changes$key))
   expect_identical(tfl_read_outputs(d)[["T-SH"]]$page$titles, hd_shell())
   expect_identical(hd_page1(d, "T-SH"), before)
-  expect_identical(nrow(tfl_check_spec(d)), 0L)
+  # (no error; the series' standard header prints the label and title the
+  # shell's titles repeat, a warning of the shell's own)
+  r <- tfl_check_spec(d)
+  expect_identical(nrow(r[r$level == "error", ]), 0L)
 })

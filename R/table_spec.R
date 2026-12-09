@@ -92,7 +92,9 @@
     border_bottom = "text"),
   # the report half
   report = c(
-    type = "text", file = "text", program = "text", auto_section = "bool",
+    # (template: the template a report written as its own items names, a
+    # style of the study's series; tfl_yaml_from_sheets() writes it back)
+    type = "text", template = "text", file = "text", program = "text", auto_section = "bool",
     section_align = "text", auto_title = "bool", title_align = "text",
     table_font_size_half_points = "int", title_font_size_half_points = "int",
     footnote_font_size_half_points = "int", page_header = "bool",
@@ -313,6 +315,20 @@
 # never applies -- except `note`, which is there for people.
 .ard_spec_sheet <- function(d, sheet) {
   allowed <- .ard_spec_schema()[[sheet]]
+  # (an empty sheet, as it always reads: made once a session)
+  if (is.null(d) || (is.data.frame(d) && !nrow(d) && all(names(d) %in% allowed))) {
+    key <- paste(c(sheet, allowed), collapse = "\r")
+    got <- .ard_spec_sheet_empty[[key]]
+    if (is.null(got)) {
+      got <- .ard_spec_sheet_read(NULL, sheet, allowed)
+      assign(key, got, envir = .ard_spec_sheet_empty)
+    }
+    return(got)
+  }
+  .ard_spec_sheet_read(d, sheet, allowed)
+}
+.ard_spec_sheet_empty <- new.env(parent = emptyenv())
+.ard_spec_sheet_read <- function(d, sheet, allowed) {
   if (is.null(d)) d <- data.frame()
   d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
   names(d) <- trimws(names(d))
@@ -912,7 +928,8 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
 # what its column takes is one problem.
 .table_spec_problems <- function(args) {
   pr <- list()
-  put <- function(p) pr[[length(pr) + 1L]] <<- p
+  # (a check with no problem adds no rows)
+  put <- function(p) if (NROW(p)) pr[[length(pr) + 1L]] <<- p
   keyed <- function(p, d, sheet) put(.spec_problems_keyed(p, d, sheet))
   sheets <- c("study", names(.ard_spec_schema()))
   bad <- setdiff(names(args), sheets)
@@ -2108,10 +2125,12 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 # The names follow rtfreporter's rule: upper case, a letter then letters,
 # digits or _, never one of rtfreporter's own tokens.
 .ard_spec_own_rx <- "^[A-Z][A-Z0-9_]*$"
-.ard_spec_rtf_tokens <- c("PAGE", "TOTAL_PAGES", "BOOK_PAGE", "AUTO_PAGE",
-                          "AUTO_TOTAL_PAGES", "SECTION_PAGES", "PROGRAM",
-                          "PROGRAM_FULL", "PROGRAM_NAME", "PROGRAM_DIR",
-                          "DATETIME", "PAGE_HEADING")
+# (rtfreporter's own tokens, as the installed rtfreporter lists them: rtf_text_tokens(),
+# its own ones, not a session's `own` ones; no list of ours)
+.rtf_own_tokens <- function() {
+  d <- rtfreporter::rtf_text_tokens()
+  gsub("[{}]", "", d$token[d$kind != "own"])
+}
 
 .ard_spec_check_tokens <- function(d) {
   .pb_stop_first(.ard_spec_token_problems(d))
@@ -2128,7 +2147,7 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
     "`tokens$name` is upper case -- a letter, then letters, digits or _ ",
     "(STUDY, DATA_CUTOFF): not %s."), sQuote(nm[bad])), bad,
     rep("name", length(bad))))
-  own <- which(nm %in% .ard_spec_rtf_tokens)
+  own <- which(nm %in% .rtf_own_tokens())
   rbind(out, .pb(sprintf(paste0(
     "`tokens`: {%s} is rtfreporter's own token; give yours ",
     "another name."), nm[own]), own, rep("name", length(own))))
@@ -2136,11 +2155,13 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 
 # The report's own tokens, there for any report: its ID, its label as
 # printed ("Table 14.1.1"), and what a TOC says of it (title, analysis set,
-# section) and the study's ID -- the last four written by whoever keeps
-# the report list (tflplanner) in the tokens sheet, "" when not.  A row of
-# the sheet with the same name wins.
+# section) -- the last three written by whoever keeps the report list
+# (tflplanner) in the tokens sheet, "" when not.  A row of the sheet with
+# the same name wins.  (STUDY_ID is the study's: .study_field_tokens().)
+# ({OUTPUT_SECTION} is an ordinary token: its value is given, `tokens:` or
+# `tokens =`)
 .ard_spec_output_tokens <- c("OUTPUT_ID", "OUTPUT_LABEL", "OUTPUT_TITLE",
-                             "OUTPUT_POPULATION", "OUTPUT_SECTION", "STUDY_ID")
+                             "OUTPUT_POPULATION")
 # the kinds' words in OUTPUT_LABEL; the tokens sheet's rows of these names
 # (a study's or the company's: Table -> a Japanese word) say others
 .ard_spec_kind_words <- c(table = "Table", listing = "Listing", figure = "Figure")
@@ -2378,8 +2399,8 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   ([tfl_output()], resolved: [tfl_resolve_output()]), its `page:` the
 #'   calls -- `rtf_page`, `rtf_style` (an old `rtf_default_format`: its shared level), `rtf_document`,
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
-#'   arguments, and the lines of `header`, `footer`, `titles`, `footnotes`
-#'   and the `tokens`.
+#'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
+#'   (the report's `tokens` are its top-level `tokens:`, not part of `page:`).
 #' @param output_id The report, when `spec` is a path or still defines
 #'   several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
@@ -2394,6 +2415,13 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   below it, `page: header` / `page: footer` in the running header and
 #'   footer (canon 11-12: no setting moves them).
 #'
+#' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
+#'   tokens of a YAML report's own layer, the same layer as its top-level
+#'   `tokens:` (the two together are the report's tokens, over study.yml's
+#'   and options.yml's).  A name in both the report's `tokens:` and `tokens =`
+#'   stops, naming the token and the report.  For a YAML report
+#'   ([tfl_output()]) only.
+#'
 #' @return An [rtfreporter::rtf_document()].
 #'
 #' @section The table engine:
@@ -2402,7 +2430,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'
 #' @seealso [tfl_read_report_spec()], [tfl_report_path()]
 #' @export
-tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
+tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = NULL) {
   if (!is.null(output_id) && !(is.character(output_id) &&
                                length(output_id) == 1L)) {
     .ard_stop(paste0(
@@ -2419,6 +2447,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
   # objects by name, tfl_content_run(); each placed one checked before
   # anything is rendered, R/page_objects.R)
   cname <- "content"
+  spec <- .tokens_for_spec(spec, tokens, "tfl_report()")
   if (inherits(spec, "tfl_output") && !isTRUE(attr(spec, "resolved")) && !is.null(study)) {
     spec <- tfl_resolve_output(spec, study)
   }
@@ -2455,7 +2484,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL) {
 #' number fill it: `{type}` (`t`, `f`, `l`), `{num}` (`15.1.5.1`), `{num:N}`
 #' (its first N levels joined: `{num:2}` is `151`), `{part}` (`a`),
 #' `{part_no}` (`1`); and `{shell_code}`, the id written at the top of the
-#' report's shell (its TOC entry's `shell_code`, which [tfl_ai_prepare()]
+#' report's shell (its TOC entry's `shell_code`, which `tflplanner::tfl_ai_prepare()`
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
 #' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
 #' expression).  A part's entry is its number's.  `[ ... ]` is left out

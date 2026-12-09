@@ -1,6 +1,6 @@
 # A2-2 (canon 11-15): a figure's subjects are its report's analysis set,
 # written on its data as `population:`.  forest_hr and km_simple take it as
-# the argument `population` (as km_cards and the table templates), its
+# the argument `population` (as km_1 and the table templates), its
 # default the series' efficacy set; the report's own set -- its data map
 # `data: {population: SAF}`, `common:` until it goes, or a data row of the
 # subjects' id -- goes over it.  Fictional data only.
@@ -17,16 +17,16 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-    "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-    "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "  by: TRT01A", "  comparison: Drug X",
+    "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 fp_km <- function() {
   fp_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
     "template:", "  name: tflspec_v1/km_simple",
-    "  analysis:", "    by: TRT01A"))
+    "  by: TRT01A"))
 }
 
 fp_subjects_row <- function(o) {
@@ -47,7 +47,7 @@ test_that("forest_hr and km_simple: the argument population, given as an argumen
   for (mk in list(fp_forest, fp_km)) {
     # the template's argument (its data step)
     rep <- mk()
-    rep$template$data$population <- "SAF"
+    rep$template$population <- "SAF"
     o <- tfl_template_resolve(rep, study = fp_study)
     expect_identical(fp_subjects_row(o)$population, "SAF")
     expect_identical(attr(o, "origins")[["population"]], "report")

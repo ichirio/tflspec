@@ -9,6 +9,16 @@
 # tfl_schema() returns and tfl_schema_check() checks; the GUI's `?` and the
 # AI kit's schema are read from it too.
 #
+# A template's content card, data row or analysis row, and a report's own
+# content card on a template, may carry the key `when:` beside its function
+# (a card: `- add_risktable: {...}` and `when: "{risk_table}"` under it).
+# It is not an argument of the function: tfl_template_resolve() reads it
+# and takes it off before anything is checked here.  Two forms: `when:
+# "{x}"` (the logical param x is true) and `when: {x: value}` (x equals the
+# value, or one of a list of values); x is a param of the template.  An item
+# whose condition fails is not placed and is listed in the resolved
+# output's attribute "not_placed".
+#
 # Types (a short notation):
 #   string, integer, number, logical, enum[a|b]
 #   column (a column name), stat (a statistic name), template (a cell
@@ -110,7 +120,7 @@ plan_digits:
   label: {en: "Decimals and rounding", ja: "桁と丸め"}
   tier: usual
   description: The digits of each statistic, as a house rule.
-  dots: {editor: digits, input: table, style: named, type: "number|string|vec<stat, number|string>|map<string, number|string|vec<stat, number|string>>", description: "By variable, kind (continuous / categorical) or `default`: one number for every statistic, or one a statistic; \"3s\" for three significant digits. By a row key's value (a lab table's parameter): the key, then each value's digits -- one number, or one a statistic (`PARAM: {\"Alanine Aminotransferase (U/L)\": 1, \"Bilirubin (umol/L)\": {mean: 2, sd: 3}}`); on the `param_change` template the key is `PARAM`, the parameter's label (the name `ai/adam_summary.md` lists), as the table prints it, not `PARAMCD`, which matches nothing there; a value no row has is ignored.", example: {continuous: {mean: 1, sd: 2}, AGE: 0, PARAM: {"Alanine Aminotransferase (U/L)": 1, "Bilirubin (umol/L)": {mean: 2, sd: 3}}}}
+  dots: {editor: digits, input: table, style: named, type: "number|string|vec<stat, number|string>|map<string, number|string|vec<stat, number|string>>", description: "By variable, kind (continuous / categorical) or `default`: one number for every statistic, or one a statistic; \"3s\" for three significant digits. By a row key's value (a lab table's parameter): the variable the analyses' `by` names, then each value's digits -- one number, or one a statistic (`PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}`). The value is as the ARD holds it, the data's code (`ALT`), not the label a code list or `param_labels` prints; a variable no analysis has in its `by` matches nothing (the templates `param_change` and `shift` group by `PARAMCD`, so `PARAM` there stops the build). A value no row has is ignored.", example: {continuous: {mean: 1, sd: 2}, AGE: 0, PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}}}
   args:
     rounding: {label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): a table's own value that differs is warned of and takes the study's; the study's content may not hold it."}
     .rows: {label: {en: "Decimals by row", ja: "行ごとの桁"}, type: "vec<string, integer|string>", description: "The digits of a statistic row (a table with stats = rows), by its label."}
@@ -236,7 +246,7 @@ plan_paginate_group:
   label: {en: "A page per group", ja: "群ごとに 1 ページ"}
   tier: other
   args:
-    col: {main: true, label: {en: "Column", ja: "列"}, help: "The column whose value starts a new page, a page a value however long. Blank: the outermost row key. e.g. \"PARAM\"", type: column, choices: columns}
+    col: {main: true, page_value: true, label: {en: "Column", ja: "列"}, help: "The column whose value starts a new page, a page a value however long. Blank: the outermost row key. e.g. \"PARAM\"", type: column, choices: columns}
     keep: {main: true, label: {en: "Keep the column", ja: "列を残す"}, help: "FALSE: the page column is not printed (each page's name says its value). Blank (TRUE): it is printed. e.g. FALSE", type: logical, default: true}
     heading: {main: true, label: {en: "Heading", ja: "見出し"}, help: "Each page's name as a template, {value} the page's value and {n} its subjects. Blank: the value. e.g. Parameter: {value}", type: string}
     heading_at: {label: {en: "Where the heading prints", ja: "見出しを出す場所"}, help: "Where a page's name (its heading) prints: \"section\" the section header, \"title\" under the titles, \"none\" nowhere. Blank: the report's. e.g. \"title\"", type: "enum[section|title|none]"}
@@ -289,7 +299,7 @@ plan_paginate_rows:
     break_before: {label: {en: "Break before rows", ja: "この行の前で改ページ"}, help: "The row numbers a page starts at, for the split rule \"rows\". Used for breaks by hand. e.g. c(20, 40): pages 1-19, 20-39, 40-", type: "list<integer>"}
     min_group_rows: {label: {en: "Fewest rows of a group on a page", ja: "1 ページに残すグループの最少行数"}, help: "The fewest rows of a group a page may end with: a group with fewer moves whole to the next page, so its heading is not left alone at the foot. Blank: 2; 0 turns it off. e.g. 3", type: integer}
     cont_label: {label: {en: "Continued label", ja: "続きのマーク"}, help: "The text after a group's heading on the pages it continues onto. Blank: \" (Cont.)\". e.g. \" (continued)\"", type: string}
-    page_by: {main: true, label: {en: "Page by", ja: "ページを分ける変数"}, help: "The columns whose value starts a new page first, each page named after it; the most rows a page applies within each. e.g. \"PARAM\"", type: "list<column>", choices: columns}
+    page_by: {main: true, page_value: true, label: {en: "Page by", ja: "ページを分ける変数"}, help: "The columns whose value starts a new page first, each page named after it; the most rows a page applies within each. e.g. \"PARAM\"", type: "list<column>", choices: columns}
     heading: {label: {en: "Heading", ja: "見出し"}, help: "With page by one column: each page's name as a template, {value} the page's value and {n} its subjects. e.g. Treatment: {value} (N={n})", type: string}
     heading_at: {label: {en: "Where the heading prints", ja: "見出しを出す場所"}, help: "Where a page's name (its heading) prints: \"section\" the section header, \"title\" under the titles, \"none\" nowhere. Blank: the report's. e.g. \"title\"", type: "enum[section|title|none]"}
     na_label: {label: {en: "Blank value's text", ja: "空欄の値の文字"}, help: "With page by: the text a blank or missing page value prints as, in the page's heading ({value}) and its name. Blank: nothing, so \"Severity: {value}\" prints \"Severity: \". e.g. \"(Missing)\"", type: string}
@@ -696,7 +706,7 @@ ard_stats_oneway_test:
 # ---- a report's page: the document's calls -----------------------------------
 # A report's `page:` says each of these by its name, its arguments a map
 # (`rtf_page: {orientation: portrait}`); the lines of `header`, `footer`,
-# `titles` and `footnotes` and the `tokens` are page:'s own keys.
+# `titles` and `footnotes` are page:'s own keys (a report's tokens are its top-level `tokens:`).
 
 rtf_page:
   package: rtfreporter
@@ -878,9 +888,12 @@ rtf_footer:
       comment and by tfl_spec_columns().'
     columns:
       - column: output_id
-        description: 'The report a row belongs to. Blank: a study-wide default; a
-          row naming a report replaces the default row with the same key (ARD analyses:
-          the report the analysis serves).'
+        description: 'The report a row belongs to (ARD analyses: the report the
+          analysis serves). The sheets hold reports only: a blank output_id on the
+          page and table sheets (a study-wide look row) is an old form; a look is
+          edited per series, in that series'' copy (spec/series/<series>/templates/).
+          The tokens sheet''s blank-output_id rows are the study''s own tokens
+          (study.yml).'
         example: T-14-1-1
       - column: note
         description: A column for people, on any sheet; never read. Any other column
@@ -895,7 +908,7 @@ rtf_footer:
           {DATETIME} {DATETIME:%Y-%m-%d} (the run), the report''s own: {OUTPUT_ID},
           {OUTPUT_LABEL} (Table 14.1.1, made from the ID; the tokens rows OUTPUT_KIND_TABLE
           / _LISTING / _FIGURE change the words), {OUTPUT_TITLE} {OUTPUT_POPULATION}
-          {OUTPUT_SECTION} {STUDY_ID} (blank unless the tokens sheet says them; a
+          (blank unless the tokens sheet says them; {OUTPUT_SECTION} is an ordinary token: give it in the report''s top-level `tokens:` or `tokens =`; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
           line left with nothing but them is not printed), and your own from the tokens
           sheet ({STUDY} ...). A titles line whose whole text is {PAGE_HEADING} is where
           the page''s heading goes (a table with a page a parameter: "Parameter: ALT"),
@@ -1845,7 +1858,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows replace the default rows whole.'
+      own rows are its own cell styles (the series'' `standard_table` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1918,12 +1931,16 @@ rtf_footer:
         description: The cell's bottom rule, as border_top.
         example: single
   - sheet: report
-    description: 'Report: one row a report; blank output_id: the study''s default.'
+    description: 'Report: one row a report. A blank output_id holds only the study''s
+      file and program settings, never a look.'
     columns:
       - column: type
         description: 'table / listing / figure; blank: table. A step of the report
           may be its own code instead (data_code, content_code).'
         example: listing
+      - column: template
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's style, for example tflspec_v1/standard_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_table
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'
@@ -2151,9 +2168,9 @@ rtf_footer:
         example: '{rtf_header: {font_size_half_points: 16}}'
   - sheet: header
     description: 'Report: the running page header, one row a line; the line is the
-      key (the study''s lines on blank output_id, a report''s own on its rows). A
-      line with no text is a blank line; a report''s line that says (none) takes the
-      study''s line of that number out.'
+      key (a report''s own on its rows; the series'' lines are its copy''s `standard`
+      page). A line with no text is a blank line; a report''s line that says (none)
+      takes the series'' line of that number out.'
     columns:
       - column: line
         description: The line number, a whole number (1 = the top).
@@ -2173,7 +2190,7 @@ rtf_footer:
         example: '400'
   - sheet: footer
     description: 'Report: the running page footer, one row a line, as header. A line
-      99 on blank output_id closes every report.'
+      99 in the series'' `standard` page closes every report.'
     columns:
       - column: line
         description: The line number.
@@ -2226,8 +2243,8 @@ rtf_footer:
           row_height_twips; blank: the band''s. The footnotes in their table form.'
         example: '300'
   - sheet: tokens
-    description: 'Report: tokens of your own for the header, footer, titles and footnotes,
-      one row a token, written {NAME} there; a report''s row replaces the default
+    description: 'Report: tokens of your own for the header, footer, titles and footnotes
+      (a report''s rows are its top-level `tokens:`, with `tokens =`), one row a token, written {NAME} there; a report''s row replaces the default
       of the same name, (none) takes it out.'
     columns:
       - column: name
@@ -2350,7 +2367,7 @@ ggplot:
   layers: [layer]
   visible: [data, mapping]
   args:
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
     mapping: {type: "map<string, column|r>", label: {en: Mapping shared by the layers, ja: レイヤー共通のマッピング}}
 
 ggsurvfit:
@@ -2446,8 +2463,8 @@ geom_line:
   visible: [mapping, linewidth, alpha, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_point:
   package: ggplot2
@@ -2459,8 +2476,8 @@ geom_point:
   visible: [mapping, shape, size, alpha, na.rm, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_errorbar:
   package: ggplot2
@@ -2473,8 +2490,8 @@ geom_errorbar:
   visible: [mapping, width, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_pointrange:
   package: ggplot2
@@ -2487,8 +2504,8 @@ geom_pointrange:
   visible: [mapping, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_col:
   package: ggplot2
@@ -2501,8 +2518,8 @@ geom_col:
   visible: [mapping, width, position, colour, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_text:
   package: ggplot2
@@ -2514,8 +2531,8 @@ geom_text:
   visible: [mapping, size, position, vjust, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_label:
   package: ggplot2
@@ -2527,8 +2544,8 @@ geom_label:
   visible: [mapping, size, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_step:
   package: ggplot2
@@ -2540,7 +2557,7 @@ geom_step:
   visible: [mapping]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_area:
   package: ggplot2
@@ -2552,7 +2569,7 @@ geom_area:
   visible: [mapping, alpha]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_ribbon:
   package: ggplot2
@@ -2565,7 +2582,7 @@ geom_ribbon:
   visible: [mapping, alpha]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_segment:
   package: ggplot2
@@ -2578,7 +2595,7 @@ geom_segment:
   visible: [mapping, linewidth, arrow, alpha]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_tile:
   package: ggplot2
@@ -2591,7 +2608,7 @@ geom_tile:
   visible: [mapping]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_boxplot:
   package: ggplot2
@@ -2603,8 +2620,8 @@ geom_boxplot:
   visible: [mapping, width, outlier.shape, alpha, position, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_violin:
   package: ggplot2
@@ -2616,8 +2633,8 @@ geom_violin:
   visible: [mapping, position]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
-    position: {type: "call|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
+    position: {type: "call|call<position_*>|string|r", label: {en: Position, ja: 位置}, values: [{value: dodge, label: {en: Side by side, ja: "横に並べる"}}, {value: dodge2, label: {en: Side by side (with padding), ja: "横に並べる（間隔付き）"}}, {value: stack, label: {en: Stacked, ja: "積み上げ"}}, {value: fill, label: {en: Stacked to 100%, ja: "100% 積み上げ"}}, {value: identity, label: {en: As they are, ja: "そのまま"}}, {value: jitter, label: {en: Jittered, ja: "ばらす"}}, {value: jitterdodge, label: {en: Jittered side by side, ja: "横に並べてばらす"}}, {value: nudge, label: {en: Nudged, ja: "ずらす"}}]}
 
 geom_histogram:
   package: ggplot2
@@ -2629,7 +2646,7 @@ geom_histogram:
   visible: [mapping, bins]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_density:
   package: ggplot2
@@ -2641,7 +2658,7 @@ geom_density:
   visible: [mapping]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_jitter:
   package: ggplot2
@@ -2653,7 +2670,7 @@ geom_jitter:
   visible: [mapping, width, height, alpha, size]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_smooth:
   package: ggplot2
@@ -2666,7 +2683,7 @@ geom_smooth:
   visible: [mapping, method, se]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_hline:
   package: ggplot2
@@ -2678,8 +2695,12 @@ geom_hline:
   aes: {yintercept: {required: true}}
   visible: [mapping, yintercept, linetype, colour, linewidth]
   args:
+    linetype: {type: "string|number|list<string|number>", label: {en: Line type, ja: 線種}, description: "One for all, or one a line in their order (yintercept: [-30, 0, 20], linetype: [dashed, solid, dashed])."}
+    colour: {type: "string|call<alpha>|list<string>|r", label: {en: Colour, ja: 色}, description: "One for all, or one a line in their order."}
+    linewidth: {type: "number|list<number>", label: {en: Line width, ja: 線の太さ}, description: "One for all, or one a line in their order."}
+    alpha: {type: "number|list<number>", label: {en: Transparency, ja: 透明度}, description: "One for all, or one a line in their order."}
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_vline:
   package: ggplot2
@@ -2690,8 +2711,12 @@ geom_vline:
   aes: {xintercept: {required: true}}
   visible: [mapping, xintercept, linetype, colour, linewidth]
   args:
+    linetype: {type: "string|number|list<string|number>", label: {en: Line type, ja: 線種}, description: "One for all, or one a line in their order (yintercept: [-30, 0, 20], linetype: [dashed, solid, dashed])."}
+    colour: {type: "string|call<alpha>|list<string>|r", label: {en: Colour, ja: 色}, description: "One for all, or one a line in their order."}
+    linewidth: {type: "number|list<number>", label: {en: Line width, ja: 線の太さ}, description: "One for all, or one a line in their order."}
+    alpha: {type: "number|list<number>", label: {en: Transparency, ja: 透明度}, description: "One for all, or one a line in their order."}
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_abline:
   package: ggplot2
@@ -2702,8 +2727,12 @@ geom_abline:
   aes: {slope: {required: true}, intercept: {required: true}}
   visible: [mapping, intercept, slope, linetype, colour]
   args:
+    linetype: {type: "string|number|list<string|number>", label: {en: Line type, ja: 線種}, description: "One for all, or one a line in their order (yintercept: [-30, 0, 20], linetype: [dashed, solid, dashed])."}
+    colour: {type: "string|call<alpha>|list<string>|r", label: {en: Colour, ja: 色}, description: "One for all, or one a line in their order."}
+    linewidth: {type: "number|list<number>", label: {en: Line width, ja: 線の太さ}, description: "One for all, or one a line in their order."}
+    alpha: {type: "number|list<number>", label: {en: Transparency, ja: 透明度}, description: "One for all, or one a line in their order."}
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 geom_text_repel:
   package: ggrepel
@@ -2716,7 +2745,7 @@ geom_text_repel:
   visible: [mapping, size]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
     direction: {type: "enum[both|y|x]", label: {en: Moved along, ja: 動かす向き}}
 
 geom_sina:
@@ -2730,7 +2759,7 @@ geom_sina:
   visible: [mapping, size, alpha]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 
 # -- layers beyond the geoms --
@@ -2858,8 +2887,8 @@ scale_x_continuous:
     - {id: range, label: {en: Range and breaks, ja: 範囲と刻み}}
   args:
     limits: {type: "list<number>|r", group: range, label: {en: Range, ja: 範囲}}
-    breaks: {type: "list<number>|call<seq, breaks_*, extended_breaks, pretty_breaks>|r", group: range, label: {en: Breaks, ja: 目盛り}}
-    labels: {type: "list<string>|call<label_*, *_format>|r", label: {en: Tick labels, ja: 目盛りのラベル}}
+    breaks: {type: "list<number>|call<seq, breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", group: range, label: {en: Breaks, ja: 目盛り}}
+    labels: {type: "function<abs, toupper, tolower, format, percent, comma, scientific, dollar, number, pvalue>|list<string>|call<label_*, *_format>|tilde|lambda|r", label: {en: Tick labels, ja: 目盛りのラベル}}
     expand: {type: "call<expansion, expand_scale, waiver>|list<number>|r", label: {en: Expansion, ja: 余白}}
 
 scale_y_continuous:
@@ -2873,8 +2902,8 @@ scale_y_continuous:
     - {id: range, label: {en: Range and breaks, ja: 範囲と刻み}}
   args:
     limits: {type: "list<number>|r", group: range, label: {en: Range, ja: 範囲}}
-    breaks: {type: "list<number>|call<seq, breaks_*, extended_breaks, pretty_breaks>|r", group: range, label: {en: Breaks, ja: 目盛り}}
-    labels: {type: "list<string>|call<label_*, *_format>|r", label: {en: Tick labels, ja: 目盛りのラベル}}
+    breaks: {type: "list<number>|call<seq, breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", group: range, label: {en: Breaks, ja: 目盛り}}
+    labels: {type: "function<abs, toupper, tolower, format, percent, comma, scientific, dollar, number, pvalue>|list<string>|call<label_*, *_format>|tilde|lambda|r", label: {en: Tick labels, ja: 目盛りのラベル}}
     expand: {type: "call<expansion, expand_scale, waiver>|list<number>|r", label: {en: Expansion, ja: 余白}}
 
 scale_x_log10:
@@ -2900,6 +2929,8 @@ scale_x_discrete:
   stage: finishing
   label: {en: X axis (groups), ja: x 軸（群）}
   visible: [limits, labels]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_tfl:
   package: tflspec
@@ -2934,7 +2965,8 @@ scale_colour_manual:
   label: {en: Colours, ja: 色の割り当て}
   visible: [values, breaks]
   args:
-    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors>|r", label: {en: Colours, ja: 色}}
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
+    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo>|r", label: {en: Colours, ja: 色}}
 
 scale_fill_manual:
   package: ggplot2
@@ -2944,7 +2976,8 @@ scale_fill_manual:
   label: {en: Fill colours, ja: 塗りの割り当て}
   visible: [values, breaks]
   args:
-    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors>|r", label: {en: Colours, ja: 色}}
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
+    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo>|r", label: {en: Colours, ja: 色}}
 
 scale_shape_manual:
   package: ggplot2
@@ -2953,6 +2986,8 @@ scale_shape_manual:
   stage: finishing
   label: {en: Shapes, ja: 形の割り当て}
   visible: [values, breaks]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_linetype_manual:
   package: ggplot2
@@ -2961,6 +2996,8 @@ scale_linetype_manual:
   stage: finishing
   label: {en: Line types, ja: 線種の割り当て}
   visible: [values, breaks]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 coord_cartesian:
   package: ggplot2
@@ -2970,8 +3007,8 @@ coord_cartesian:
   label: {en: Visible range, ja: 表示の範囲}
   visible: [xlim, ylim, clip]
   args:
-    xlim: {type: "list<number>|r", label: {en: X range, ja: x の範囲}}
-    ylim: {type: "list<number>|r", label: {en: Y range, ja: y の範囲}}
+    xlim: {type: "list<number|date>|r", label: {en: X range, ja: x の範囲}, help: "Two numbers, or two dates on a date axis, 2024-01-01 (NA: the data's)."}
+    ylim: {type: "list<number|date>|r", label: {en: Y range, ja: y の範囲}}
     clip: {type: "enum[on|off]", label: {en: Clip, ja: はみ出し}}
 
 coord_equal:
@@ -3018,11 +3055,11 @@ labs:
   stage: finishing
   label: {en: Labels, ja: ラベル}
   visible: [x, "y", title, colour]
-  dots: {style: named, type: "string|r", description: "The labels by aesthetic (x, y, colour, fill ...); !r NULL for none."}
+  dots: {style: named, type: "string|call<expression, quote, bquote>|r", description: "The labels by aesthetic (x, y, colour, fill ...); !r NULL for none."}
   args:
-    title: {type: "string|r", label: {en: Title, ja: 題}}
-    subtitle: {type: "string|r", label: {en: Subtitle, ja: 副題}}
-    caption: {type: "string|r", label: {en: Caption, ja: 注}}
+    title: {type: "string|call<expression, quote, bquote>|r", label: {en: Title, ja: 題}}
+    subtitle: {type: "string|call<expression, quote, bquote>|r", label: {en: Subtitle, ja: 副題}}
+    caption: {type: "string|call<expression, quote, bquote>|r", label: {en: Caption, ja: 注}}
 
 theme_tfl:
   package: tflspec
@@ -3327,6 +3364,9 @@ geom_bin_2d:
   description: "Counts in rectangles of (x, y), filled by the count."
   aes: {x: {required: true}, "y": {required: true}, fill: {}}
   visible: [mapping, bins, binwidth]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 geom_function:
   package: ggplot2
@@ -3524,6 +3564,8 @@ scale_y_discrete:
   stage: finishing
   label: {en: Y axis (groups), ja: y 軸（群）}
   visible: [limits, labels]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_x_reverse:
   package: ggplot2
@@ -3566,7 +3608,7 @@ scale_x_date:
   visible: [date_breaks, date_labels, limits]
   args:
     limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
 
 scale_y_date:
   package: ggplot2
@@ -3577,7 +3619,7 @@ scale_y_date:
   visible: [date_breaks, date_labels, limits]
   args:
     limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
 
 scale_x_datetime:
   package: ggplot2
@@ -3594,6 +3636,8 @@ scale_colour_brewer:
   stage: finishing
   label: {en: Colours (ColorBrewer), ja: 色（ColorBrewer）}
   visible: [palette, type, direction]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_fill_brewer:
   package: ggplot2
@@ -3602,6 +3646,8 @@ scale_fill_brewer:
   stage: finishing
   label: {en: Fill colours (ColorBrewer), ja: 塗り（ColorBrewer）}
   visible: [palette, type, direction]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_distiller:
   package: ggplot2
@@ -3676,6 +3722,8 @@ scale_colour_viridis_d:
   stage: finishing
   label: {en: Colours (viridis), ja: 色（viridis）}
   visible: [option, begin, end]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_fill_viridis_d:
   package: ggplot2
@@ -3684,6 +3732,8 @@ scale_fill_viridis_d:
   stage: finishing
   label: {en: Fill colours (viridis), ja: 塗り（viridis）}
   visible: [option, begin, end]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_viridis_c:
   package: ggplot2
@@ -3708,6 +3758,8 @@ scale_colour_grey:
   stage: finishing
   label: {en: Colours (greys), ja: 色（灰色）}
   visible: [start, end]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_fill_grey:
   package: ggplot2
@@ -3716,6 +3768,8 @@ scale_fill_grey:
   stage: finishing
   label: {en: Fill colours (greys), ja: 塗り（灰色）}
   visible: [start, end]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_hue:
   package: ggplot2
@@ -3724,6 +3778,8 @@ scale_colour_hue:
   stage: finishing
   label: {en: Colours (hues), ja: 色（色相）}
   visible: [l, c, h.start]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_fill_hue:
   package: ggplot2
@@ -3732,6 +3788,8 @@ scale_fill_hue:
   stage: finishing
   label: {en: Fill colours (hues), ja: 塗り（色相）}
   visible: [l, c, h.start]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_identity:
   package: ggplot2
@@ -3756,6 +3814,8 @@ scale_shape:
   stage: finishing
   label: {en: Shapes (default), ja: 形（既定）}
   visible: [solid, name]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_linetype:
   package: ggplot2
@@ -3764,6 +3824,8 @@ scale_linetype:
   stage: finishing
   label: {en: Line types (default), ja: 線種（既定）}
   visible: [name]
+  args:
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_size:
   package: ggplot2
@@ -3828,6 +3890,9 @@ scale_colour_discrete:
   stage: finishing
   label: {en: Colours (discrete default), ja: 色（離散の既定）}
   visible: [name, labels, limits]
+  args:
+    type: {type: "list<string>|function|r", label: {en: Colours, ja: 色}, description: "The colours in the order of the levels ([grey40, \"#1F78B4\"]), or a palette function by its name; ggplot2 3.3."}
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_fill_discrete:
   package: ggplot2
@@ -3836,6 +3901,9 @@ scale_fill_discrete:
   stage: finishing
   label: {en: Fills (discrete default), ja: 塗り（離散の既定）}
   visible: [name, labels, limits]
+  args:
+    type: {type: "list<string>|function|r", label: {en: Colours, ja: 色}, description: "The colours in the order of the levels ([grey40, \"#1F78B4\"]), or a palette function by its name; ggplot2 3.3."}
+    limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
 
 scale_colour_continuous:
   package: ggplot2
@@ -3844,6 +3912,8 @@ scale_colour_continuous:
   stage: finishing
   label: {en: Colours (continuous default), ja: 色（連続の既定）}
   visible: [name, type, limits]
+  args:
+    type: {type: "enum[gradient|viridis]|function|r", label: {en: Palette type, ja: パレットの種類}, description: "gradient (scale_*_gradient()) or viridis (scale_*_viridis_c()), or a scale function by its name."}
 
 scale_fill_continuous:
   package: ggplot2
@@ -3852,6 +3922,8 @@ scale_fill_continuous:
   stage: finishing
   label: {en: Fills (continuous default), ja: 塗り（連続の既定）}
   visible: [name, type, limits]
+  args:
+    type: {type: "enum[gradient|viridis]|function|r", label: {en: Palette type, ja: パレットの種類}, description: "gradient (scale_*_gradient()) or viridis (scale_*_viridis_c()), or a scale function by its name."}
 
 scale_x_binned:
   package: ggplot2
@@ -4195,6 +4267,7 @@ guide_axis_stack:
   label: {en: Stacked axes, ja: 重ねた軸}
   description: "Two axis guides on one side (first, then the others)."
   visible: [first, spacing]
+  dots: {style: positional, key: guides, type: "list<string|call<guide_axis, guide_axis_logticks, guide_axis_theta, guide_none>>|r", description: "The axes stacked after the first, outwards: [axis, {fn: guide_axis_logticks}] (written guide_axis_stack(\"axis\", \"axis\", guide_axis_logticks()), by position)."}
 
 
 # -- round 3 of the figure SPEC coverage: the rest of ggplot2's functions of a plot --
@@ -4210,6 +4283,9 @@ geom_hex:
   description: "Counts in hexagons of (x, y), filled by the count (needs the hexbin package)."
   aes: {x: {required: true}, "y": {required: true}, fill: {}}
   visible: [mapping, bins, binwidth]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 stat_bin_2d:
   package: ggplot2
@@ -4219,6 +4295,9 @@ stat_bin_2d:
   label: {en: 2-d bins (stat), ja: "2 次元の区間（stat）"}
   aes: {x: {required: true}, "y": {required: true}, fill: {}}
   visible: [mapping, bins, binwidth, geom]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 stat_bin_hex:
   package: ggplot2
@@ -4228,6 +4307,9 @@ stat_bin_hex:
   label: {en: Hexagonal bins (stat), ja: "六角形の区間（stat）"}
   aes: {x: {required: true}, "y": {required: true}, fill: {}}
   visible: [mapping, bins, binwidth, geom]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 stat_contour:
   package: ggplot2
@@ -4274,6 +4356,9 @@ stat_summary_2d:
   description: "A summary of z (fun, by default the mean) in rectangles of (x, y): a heat map of a value."
   aes: {x: {required: true}, "y": {required: true}, z: {required: true}, fill: {}}
   visible: [mapping, fun, bins, binwidth]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 stat_summary_hex:
   package: ggplot2
@@ -4283,6 +4368,9 @@ stat_summary_hex:
   label: {en: Summary in hexagons, ja: "六角形の区間ごとの要約"}
   aes: {x: {required: true}, "y": {required: true}, z: {required: true}, fill: {}}
   visible: [mapping, fun, bins, binwidth]
+  args:
+    bins: {type: "integer|list<integer>|map<string, integer>|r", label: {en: Number of bins, ja: ビンの数}, description: "One number for both axes, or one an axis: [30, 10] or {x: 30, y: 10}, written list(x = 30, y = 10)."}
+    binwidth: {type: "number|list<number>|map<string, number>|lambda|tilde|r", label: {en: Bin width, ja: ビンの幅}, description: "One width for both axes, or one an axis: [0.5, 2] or {x: 0.5, y: 2}, written list(x = 0.5, y = 2)."}
 
 stat_quantile:
   package: ggplot2
@@ -4351,7 +4439,7 @@ annotation_custom:
   description: "A grid grob (a table, a logo, a text block) drawn in a box of the data's coordinates (-Inf / Inf: the whole panel)."
   visible: [grob, xmin, xmax, ymin, ymax]
   args:
-    grob: {type: r, label: {en: Grob, ja: グロブ}, description: "!r grid::textGrob(\"Favours drug\") or a ggplotGrob()."}
+    grob: {type: "call<textGrob, rectGrob, roundrectGrob, circleGrob, linesGrob, polylineGrob, segmentsGrob, pointsGrob, polygonGrob, nullGrob>|r", label: {en: Grob, ja: グロブ}, description: "One of grid's grobs, {fn: grid::textGrob, args: {label: Favours drug, x: 0.25, gp: {fn: grid::gpar, args: {fontsize: 9}}}} (written grid::textGrob(\"Favours drug\", x = 0.25, gp = grid::gpar(fontsize = 9))): textGrob, rectGrob, roundrectGrob, circleGrob, linesGrob, polylineGrob, segmentsGrob, pointsGrob, polygonGrob, nullGrob; or !r for another (a table's grob, a ggplotGrob())."}
     xmin: {type: number|r, label: {en: Left, ja: 左}}
     xmax: {type: number|r, label: {en: Right, ja: 右}}
     ymin: {type: number|r, label: {en: Bottom, ja: 下}}
@@ -4786,15 +4874,15 @@ labeller:
   rank: 509
   stage: finishing
   label: {en: Strip labels by variable, ja: 変数ごとのストリップのラベル}
-  description: "A facet's labeller: each variable its own (PARAMCD: !r label_wrap_gen(20), TRTA: !r label_both), or a lookup table."
+  description: "A facet's labeller: each variable its own (PARAMCD: {fn: label_wrap_gen, args: {width: 20}}, TRTA: label_both), or a lookup table."
   visible: [.default, .multi_line]
-  dots: {style: named, type: "r|call|vec<string, string>", description: "Variable: a labeller (!r label_both) or a lookup {code: label}.", values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
+  dots: {style: named, type: "call|function<label_value, label_both, label_context, label_parsed>|call<label_wrap_gen, label_bquote, as_labeller, label_value, label_both, label_context, label_parsed>|vec<string, string>|r", description: "Variable: a labeller by its name (label_both, written bare), a labeller's call ({fn: label_wrap_gen, args: {width: 20}}) or a lookup {code: label}.", values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
   args:
-    .rows: {type: "r|call|string", label: {en: Labeller of the rows, ja: 行のラベル}, values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
-    .cols: {type: "r|call|string", label: {en: Labeller of the columns, ja: 列のラベル}, values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
+    .rows: {type: "call|function<label_value, label_both, label_context, label_parsed>|call<label_wrap_gen, label_bquote, as_labeller, label_value, label_both, label_context, label_parsed>|r|string", label: {en: Labeller of the rows, ja: 行のラベル}, values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
+    .cols: {type: "call|function<label_value, label_both, label_context, label_parsed>|call<label_wrap_gen, label_bquote, as_labeller, label_value, label_both, label_context, label_parsed>|r|string", label: {en: Labeller of the columns, ja: 列のラベル}, values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
     keep.as.numeric: {type: logical, label: {en: Keep numbers, ja: 数値のまま}}
     .multi_line: {type: logical, label: {en: One line a variable, ja: 変数ごとに 1 行}}
-    .default: {type: "r|call|string", label: {en: Labeller of the others, ja: そのほかのラベル}, description: "!r label_value (the default).", values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
+    .default: {type: "call|function<label_value, label_both, label_context, label_parsed>|call<label_wrap_gen, label_bquote, as_labeller, label_value, label_both, label_context, label_parsed>|r|string", label: {en: Labeller of the others, ja: そのほかのラベル}, description: "label_value (the default).", values: [{value: label_value, label: {en: Values, ja: 値}}, {value: label_both, label: {en: Variable and value, ja: 変数と値}}, {value: label_context, label: {en: By the number of variables, ja: 変数の数による}}, {value: label_parsed, label: {en: Plotmath, ja: 数式}}, {value: label_wrap_gen, label: {en: Wrapped, ja: 折り返し}}, {value: label_bquote, label: {en: An expression, ja: 式}}]}
 
 label_value:
   package: ggplot2
@@ -4864,12 +4952,12 @@ label_bquote:
   rank: 515
   stage: finishing
   label: {en: "Strip labels: an expression", ja: "ストリップ：式"}
-  description: "Strip labels made by an expression of the value: rows: !r alpha ^ .(AVISITN)."
+  description: "Strip labels made by a plotmath expression of the value, written bare: rows: alpha^.(AVISITN)."
   visible: [rows, cols]
   args:
-    rows: {type: r, label: {en: Rows, ja: 行}}
-    cols: {type: r, label: {en: Columns, ja: 列}}
-    default: {type: r, label: {en: Default, ja: 既定}}
+    rows: {type: "math|tilde|r", label: {en: Rows, ja: 行}, description: "A plotmath expression of the rows' value in .(), written bare: alpha^.(vs)."}
+    cols: {type: "math|tilde|r", label: {en: Columns, ja: 列}, description: "As rows: .(am) ~ transmission."}
+    default: {type: "math|tilde|r", label: {en: Default, ja: 既定}}
 
 # a theme of its own, the parts of theme() by ggplot2 4.0's theme_sub_*()
 
@@ -5082,7 +5170,7 @@ guide_custom:
   description: "A legend of a grob of its own (a key to the marks of a swimmer plot drawn by hand)."
   visible: [grob, title, width, height]
   args:
-    grob: {type: r, label: {en: Grob, ja: グロブ}}
+    grob: {type: "call<textGrob, rectGrob, roundrectGrob, circleGrob, linesGrob, polylineGrob, segmentsGrob, pointsGrob, polygonGrob, nullGrob>|r", label: {en: Grob, ja: グロブ}, description: "One of grid's grobs ({fn: grid::pointsGrob, args: {x: 0.5, y: 0.5, pch: 17}}), or !r for another."}
     width: {type: "call<unit>|r", label: {en: Width, ja: 幅}}
     height: {type: "call<unit>|r", label: {en: Height, ja: 高さ}}
     theme: {type: "call<theme>|r", label: {en: Theme, ja: テーマ}}
@@ -5101,7 +5189,7 @@ geom_label_repel:
   visible: [mapping, size, max.overlaps, box.padding]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
     max.overlaps: {type: number, label: {en: Overlaps allowed, ja: 許す重なりの数}}
     direction: {type: "enum[both|y|x]", label: {en: Moved along, ja: 動かす向き}}
 
@@ -5116,7 +5204,7 @@ geom_richtext:
   visible: [mapping, size, label.padding]
   args:
     mapping: {type: "map<string, column|r>", label: {en: Mapping, ja: マッピング}}
-    data: {type: "object|r", label: {en: Data, ja: データ}}
+    data: {type: "object|tilde|lambda|call<data.frame, subset>|r", label: {en: Data, ja: データ}, description: "The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored), or as a function of it written out, function(d) subset(d, censored); or a table of constants, {fn: data.frame, args: {y: [-30, 20]}}; or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}."}
 
 new_scale_fill:
   package: ggnewscale
@@ -5147,7 +5235,7 @@ facet_nested_wrap:
   label: {en: Nested panels (wrapped), ja: 入れ子の面（折り返し）}
   visible: [facets, ncol, scales]
   args:
-    facets: {type: r, label: {en: Variables (vars()), ja: 変数（vars()）}}
+    facets: {type: "r|call<vars>|list<column>|column", label: {en: Variables (vars()), ja: 変数（vars()）}, description: "!r vars(SOC, PT), or the columns [SOC, PT] (SOC)."}
     scales: {type: "enum[fixed|free|free_x|free_y]", label: {en: Axes, ja: 軸}}
 
 facetted_pos_scales:
@@ -5159,8 +5247,8 @@ facetted_pos_scales:
   description: "A different x or y scale for each panel: y = list(scale_y_continuous(...), ...)."
   visible: [x, "y"]
   args:
-    x: {type: r, label: {en: X scales, ja: x の軸}}
-    "y": {type: r, label: {en: Y scales, ja: y の軸}}
+    x: {type: "list<call<scale_x_*>|r>|r", label: {en: X scales, ja: x の軸}, description: "A scale a panel, in the panels' order, !r NULL for a panel of the plot's own: [!r NULL, {fn: scale_x_continuous, args: {trans: reverse}}] (written list(NULL, scale_x_continuous(trans = \"reverse\"))); or !r for scales by a condition (a formula)."}
+    "y": {type: "list<call<scale_y_*>|r>|r", label: {en: Y scales, ja: y の軸}, description: "A scale a panel, in the panels' order, !r NULL for a panel of the plot's own: [!r NULL, {fn: scale_y_continuous, args: {trans: reverse}}] (written list(NULL, scale_y_continuous(trans = \"reverse\"))); or !r for scales by a condition (a formula)."}
 
 element_markdown:
   package: ggtext
@@ -5181,6 +5269,8 @@ element_textbox_simple:
   label: {en: Markdown text box, ja: "Markdown の文字の箱"}
   description: "A title or caption that wraps inside a box: {fn: element_textbox_simple} as a theme setting's value."
   visible: [size, width, padding]
+  args:
+    r: {type: "call<unit>|r", label: {en: Rounded corners, ja: 角の丸み}, description: "{fn: unit, args: {x: 8, units: pt}}."}
 
 stat_stepribbon:
   package: ggsurvfit
@@ -5307,7 +5397,7 @@ elem_list_text:
   stage: finishing
   label: {en: Texts by strip, ja: ストリップごとの文字}
   description: "element_text()'s arguments, each a list a strip: {colour: [red, blue]}."
-  dots: {style: named, type: "string|number|logical|list<number|string|logical>|call|r", description: "element_text()'s arguments, a value a strip."}
+  dots: {style: named, type: "string|number|logical|list<number|string|logical>|list<call<margin, margin_auto, margin_part, unit>|r>|call|r", description: "element_text()'s arguments, a value a strip; margins a strip each, [!r NULL, {fn: margin, args: {t: 5}}] (written list(NULL, margin(t = 5)))."}
 
 elem_list_rect:
   package: ggh4x
@@ -5372,7 +5462,7 @@ wrap_plots:
   label: {en: Arrangement, ja: 配置}
   visible: [plots, ncol, nrow, heights, widths, guides]
   args:
-    plots: {type: "list<string>", label: {en: Plots (by name), ja: plot（名前）}}
+    plots: {type: "list<string>|map<string, string>|string", label: {en: Plots (by name), ja: plot（名前）}, description: "The plots by name, in order ([km, risk], written wrap_plots(p_km, p_risk)); by a design's letters, {A: km, B: risk} with design: AAB (written A = p_km, B = p_risk); or one list of plots by its name."}
     ncol: {type: integer, label: {en: Columns, ja: 列の数}}
     nrow: {type: integer, label: {en: Rows, ja: 行の数}}
     heights: {type: "list<number>", label: {en: Heights, ja: 高さ}}
@@ -5446,18 +5536,20 @@ free:
   label: {en: Not aligned, ja: 揃えない}
   description: "A plot left out of the alignment of the others (its long axis labels)."
   visible: [type, side]
+  args:
+    x: {type: "object|r", label: {en: Plot (by name), ja: plot（名前）}, description: "The plot left out of the alignment, by its name."}
 
-tfl_image:
-  package: tflspec
+rtfplot:
+  package: rtfreporter
   figure: image
   rank: 900
   stage: output
   label: {en: Image, ja: 画像}
-  description: "The image the figure is written as -- its size on the page, resolution, format and file; always the content's last item."
-  visible: [width_in, height_in, dpi, format, file]
+  description: "The rtfplot() rtf_figures() takes -- the size the plot is drawn at (its size on the page), its resolution; and the file it is saved as, in its format; always the content's last item."
+  visible: [render_width, render_height, render_dpi, format, file]
   args:
-    width_in: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
-    height_in: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
-    dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
+    render_width: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
+    render_height: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
+    render_dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
     format: {type: "enum[png|svg|pdf]", label: {en: Format, ja: 形式}}
     file: {type: string, label: {en: File, ja: ファイル}}

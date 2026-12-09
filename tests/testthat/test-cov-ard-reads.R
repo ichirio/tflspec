@@ -10,7 +10,7 @@ cov_an <- function(id) list(list(id = id, method = "cards::ard_tabulate", data =
 
 cov_fig <- function(id, source = NULL, ...) {
   page <- if (!is.null(source)) list(report = list(ard_source = source)) else list()
-  tfl_output(id, "figure", page = page, ...)
+  spec_output("figure", id, page = page, ...)
 }
 
 # a row has a read or a reason (NA when worked out), never both, never neither
@@ -39,7 +39,7 @@ test_that("reason \"source not understood\": a value that is none of own, table:
 })
 
 test_that("reason \"source not in analyses\": the source report has no analyses of its own", {
-  outs <- list(T1 = tfl_output("T1", "table", ard = list(analyses = list())),
+  outs <- list(T1 = spec_output("table", "T1", ard = list(analyses = list())),
                F1 = cov_fig("F1", "table:T1"))
   r <- tfl_ard_reads(cov_reads_study(), outs)
   expect_identical(r$report, "F1")
@@ -65,7 +65,7 @@ test_that("reason \"source lookup failed\": the source report's analyses could n
 test_that("reason \"ref analysis\": every ref named once, in one row", {
   an <- list(list(id = "A", ref = "T2"), list(id = "B", ref = "T3"), list(id = "C", ref = "T2"))
   r <- tfl_ard_reads(cov_reads_study(),
-                     list(T1 = tfl_output("T1", "table", ard = list(analyses = an))))
+                     list(T1 = spec_output("table", "T1", ard = list(analyses = an))))
   expect_identical(r$reason, "ref analysis: T2, T3")
   expect_identical(r$kind, "own")
   cov_invariant(r)
@@ -99,7 +99,7 @@ test_that("reason \"lookup failed\": a report whose rows cannot be made is one r
   # (a ref that cannot be written as text: the refs' names cannot be made)
   an <- list(list(id = "A", ref = new.env()))
   r <- tfl_ard_reads(cov_reads_study(),
-                     list(T1 = tfl_output("T1", "table", ard = list(analyses = an))))
+                     list(T1 = spec_output("table", "T1", ard = list(analyses = an))))
   expect_identical(nrow(r), 1L)
   expect_match(r$reason, "^lookup failed: ")
   cov_invariant(r)
@@ -125,7 +125,7 @@ test_that("a source of NA or an empty vector is no source", {
 })
 
 test_that("a source with spaces around it, or given as a list, is read", {
-  outs <- list(T1 = tfl_output("T1", "table", ard = list(analyses = cov_an("N"))),
+  outs <- list(T1 = spec_output("table", "T1", ard = list(analyses = cov_an("N"))),
                F1 = cov_fig("F1", "  table: T1 "),
                F2 = cov_fig("F2", list("own"), ard = list(analyses = cov_an("HR"))),
                F3 = cov_fig("F3", " import: cro.json "))
@@ -137,7 +137,7 @@ test_that("a source with spaces around it, or given as a list, is read", {
 })
 
 test_that("a source that is case-different (Own, TABLE:T1) is not understood", {
-  outs <- list(T1 = tfl_output("T1", "table", ard = list(analyses = cov_an("N"))),
+  outs <- list(T1 = spec_output("table", "T1", ard = list(analyses = cov_an("N"))),
                F1 = cov_fig("F1", "Own"), F2 = cov_fig("F2", "TABLE:T1"))
   r <- tfl_ard_reads(cov_reads_study(), outs)
   expect_identical(cov_row(r, "F1")$reason, "source not understood: Own")
@@ -146,8 +146,8 @@ test_that("a source that is case-different (Own, TABLE:T1) is not understood", {
 })
 
 test_that("a table's or a listing's ard_source is not looked at", {
-  outs <- list(T1 = tfl_output("T1", "table", page = list(report = list(ard_source = "nonsense"))),
-               L1 = tfl_output("L1", "listing", page = list(report = list(ard_source = "table:T9"))))
+  outs <- list(T1 = spec_output("table", "T1", page = list(report = list(ard_source = "nonsense"))),
+               L1 = spec_output("listing", "L1", page = list(report = list(ard_source = "table:T9"))))
   r <- tfl_ard_reads(cov_reads_study(), outs)
   expect_identical(nrow(r), 0L)
 })
@@ -170,7 +170,7 @@ test_that("a study read without its folder and no outputs stops", {
 })
 
 test_that("outputs without names, or a data frame, stop", {
-  t1 <- tfl_output("T1", "table")
+  t1 <- spec_output("table", "T1")
   expect_error(tfl_ard_reads(cov_reads_study(), list(t1)), "named list of tfl_output")
   expect_error(tfl_ard_reads(cov_reads_study(), data.frame(id = "T1")), "named list of tfl_output")
   expect_error(tfl_ard_reads(cov_reads_study(), list(T1 = t1, T2 = NULL)), "named list of tfl_output")

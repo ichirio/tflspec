@@ -56,8 +56,7 @@
 }
 
 # The study's own `!r` values, `output_id` NA and `part` "study": study.yml
-# (its `setup` code block), defaults.yml (its content, page, styles,
-# figure style and options) and data.yml (populations, records and
+# (its `setup` code block), defaults.yml (its figure style) and data.yml (populations, records and
 # datasets, by their fields of R).  `item` the place after the file's name
 # (`data.yml: populations$SAF$where`).
 .r_walk_study <- function(study) {
@@ -72,9 +71,8 @@
         lf
       })
     }),
-    list("defaults.yml", function() .r_leaves(unclass(s$defaults), character(), NULL)),
-    list("defaults.yml", function() .r_leaves(list(styles = s$styles), character(), NULL)),
-    list("defaults.yml", function() .r_leaves(s[c("figure_style", "options")], character(), NULL)),
+    list("defaults.yml", function() .r_leaves(s["figure_style"], character(), NULL)),
+    list("options.yml", function() .r_leaves(list(options = s$options$options), character(), NULL)),
     list("data.yml", function() .r_entry_leaves(dd$populations, "populations")),
     list("data.yml", function() .r_entry_leaves(dd$records, "records")),
     list("data.yml", function() .r_entry_leaves(dd$datasets, "datasets", "dataset")))

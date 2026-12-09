@@ -726,9 +726,12 @@
   }
   # the keyword's own arguments, each unless the row's args gives it
   dflt <- if (!is.na(k) && nzchar(keys$defaults[k])) {
-    d <- trimws(strsplit(gsub("<id>", subj, keys$defaults[k], fixed = TRUE),
-                         ",")[[1L]])
+    # (call arguments: a nested list(...) keeps its commas)
+    d <- .split_args(gsub("<id>", subj, keys$defaults[k], fixed = TRUE))
     d <- d[!vapply(sub("\\s*=.*$", "", d), has, NA)]
+    # a model written in `x` (x = survival::survfit(...)) is the author's own
+    # R call: the method's model arguments are not added to it
+    if (has("x")) d <- d[!grepl("^method\\.args\\s*=", d)]
     gsub("\\bpopulation\\b", population, d, perl = TRUE)
   }
   first <- .data_arg(fn, has)
@@ -1403,6 +1406,9 @@
       r <- a[i, ]
       kids <- which(!is.na(par) & par == r$analysis_id &
                       a$output_id == r$output_id)
+      # (a series function as the method, with a key tflspec reads written
+      # for it at the row's top level: stops, #1103)
+      .series_row_check_in(x, r)
       cond <- .item_conditions(r)
       dname <- data_name[[as.character(i)]]
       pre <- character()
@@ -1414,7 +1420,17 @@
         pre <- .make_code(nm, dname, .item_steps(r))
         dname <- nm
       }
-      lines <- if (.item_type(r) == "model") {
+      lines <- if (.item_by_code(r)) {
+        # a value or a model its code makes: the expression under its name
+        # (a model's name as a model's)
+        nm <- ard_names[j]
+        if (.item_type(r) == "model") {
+          nm <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
+          avoid <- c(avoid, nm)
+        }
+        .item_code_lines(r, dname, nm,
+                         if (is.na(r$population_id)) "NULL" else paste0("pop_", .r_name(r$population_id)))
+      } else if (.item_type(r) == "model") {
         # a model: its call under its own name, not an ARD's
         mn <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
         avoid <- c(avoid, mn)
@@ -2148,6 +2164,22 @@
 .item_type <- function(r) {
   t <- .item_cell(r, "type")
   if (is.na(t)) "ard" else t
+}
+
+# A value or a model item made by its `code` (`code: !r <expr>`, no
+# method): the expression is the object (with `method: custom` it stops,
+# .ard_spec_problems())
+.item_by_code <- function(r) {
+  .item_type(r) %in% c("value", "model") && !is.na(.item_cell(r, "code")) &&
+    is.na(.item_cell(r, "method"))
+}
+
+# Its lines: `name <- <expr>`, the expression's `data` the item's data and
+# `population` the analysis set's (as a custom analysis's code), nothing
+# after it (not an ARD: not formatted, not tagged)
+.item_code_lines <- function(r, data, name, pop_name) {
+  c(sprintf("# %s: a %s, kept as %s (not in the ARD)", r$analysis_id, .item_type(r), name),
+    .code_piece(r$code, name, "last", binds = c(data = data, population = pop_name)))
 }
 
 # The item's params: its condition rows' columns

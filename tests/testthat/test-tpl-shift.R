@@ -11,14 +11,15 @@ sh_study <- function(root) {
   for (x in list(list("adsl", tflspec::adsl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SH-1")
+  .test_study_init(d, adam = "adam", study_id = "SH-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 sh_report <- function(d, args, codelists = list()) {
   f <- file.path(d, "spec", "outputs", "T-SH.yml")
-  tfl_write_output(tfl_output("T-SH", "table", common = list(population = "SAF"), extends = "defaults",
-                              codelists = codelists, template = list(name = "shift", args = args)), f)
+  tfl_write_output(tfl_output("T-SH", "table", common = list(population = "SAF"),
+                              codelists = codelists, template = c(list(name = "shift"), args)), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-SH", dir = d, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)
@@ -175,15 +176,15 @@ sn_study <- function(root, drop = TRUE) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SN-1")
+  .test_study_init(d, adam = "adam", study_id = "SN-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 sn_report <- function(d, args) {
   f <- file.path(d, "spec", "outputs", "T-SN.yml")
-  tfl_write_output(tfl_output("T-SN", "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "lab_shift",
-                                              args = c(list(population = "SAF",
+  tfl_write_output(tfl_output("T-SN", "table", common = list(population = "SAF"),
+                              template = c(list(name = "lab_shift"), c(list(population = "SAF",
                                                             visit = "CYCLE 2 DAY 1",
                                                             params = c("ALT", "AST"),
                                                             cell = "{n} ({p:.1f%})"), args))),
@@ -408,8 +409,8 @@ ph_report <- function(d, name, args, codelists = list()) {
             else list(where = 'PARAMCD == "HGB" & AVISIT == "CYCLE 2 DAY 1"'),
             args)
   f <- file.path(d, "spec", "outputs", "T-PH.yml")
-  tfl_write_output(tfl_output("T-PH", "table", common = list(population = "SAF"), extends = "defaults",
-                              codelists = codelists, template = list(name = name, args = args)), f)
+  tfl_write_output(tfl_output("T-PH", "table", common = list(population = "SAF"),
+                              codelists = codelists, template = c(list(name = name), args)), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-PH", dir = d, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)
@@ -546,7 +547,7 @@ test_that("a heading of two lines: one header text with a line break, as the hie
   code_of <- function(name, args) {
     x <- tfl_template_expand(name, c(list(population = "SAF"),
                                      if (name == "ae_overview") list(by = "TRT01A"), args))
-    o <- tfl_output("T-1", "table", data = x$data, content = x$content)
+    o <- spec_output("table", "T-1", data = x$data, content = x$content)
     suppressMessages(tfl_content_code(o, pipe = "|>"))
   }
   for (nm in c("ae_overview", "lab_abnormal", "orr", "shift")) {
@@ -580,7 +581,8 @@ sb_study <- function(root, how = c("blank", "drop")) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SB-1")
+  .test_study_init(d, adam = "adam", study_id = "SB-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
@@ -628,15 +630,15 @@ sd_study <- function(root) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SD-1")
+  .test_study_init(d, adam = "adam", study_id = "SD-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 
 sd_report <- function(d, args) {
   f <- file.path(d, "spec", "outputs", "T-SD.yml")
-  tfl_write_output(tfl_output("T-SD", "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "shift",
-                                              args = c(list(population = "SAF",
+  tfl_write_output(tfl_output("T-SD", "table", common = list(population = "SAF"),
+                              template = c(list(name = "shift"), c(list(population = "SAF",
                                                             cell = "{n} ({p:.1f%})"), args))),
                    f)
   st <- tfl_read_study_spec(d)

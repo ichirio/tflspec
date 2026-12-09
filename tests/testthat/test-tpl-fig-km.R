@@ -212,7 +212,8 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tplkm_ttdisc(adsl)), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "KMD-1")
+  .test_study_init(d, adam = "adam", study_id = "KMD-1")
+  copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
   own <- list(tfl_item("labs", list(caption = "Log-rank test.")))
@@ -274,13 +275,13 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
                    vapply(built$layers, function(l) class(l$geom)[1L], ""))
   expect_identical(tplfig_png(env3$content), tplfig_png(built))
   # ADSL: no parameter, the event, the time
-  o2 <- tfl_output("F-9-adsl", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
+  o2 <- tfl_output("F-9-adsl", "figure", common = list(population = "SAF"), label = "KM",
                    data = list(steps = list(
                      list(step = "read", dataset = "ADSL"),
                      list(step = "filter", expr = "SAFFL == \"Y\""),
                      list(step = "derive", variable = "CNSR",
                           expr = "as.integer(!(EOTSTT == \"DISCONTINUED\"))"))),
-                   template = list(name = "km", args = km_cumulative_args(
+                   template = c(list(name = "km"), km_cumulative_args(
                      by = "TRT01A", time = "TRTDURD", time_unit = "weeks")))
   y <- tplfig_check(o2, d, data)
   txt <- paste(y$a, collapse = "\n")
@@ -309,8 +310,8 @@ test_that("the study's figure style: a km parameter's study value, in the call",
   on.exit(options(op))
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
+  o <- tfl_output("F-9", "figure",
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
   ro <- tfl_resolve_output(o, s)
   tp <- attr(ro, "template")
   expect_true("censor_shape" %in% tp$study)
@@ -338,7 +339,8 @@ test_that("FDA STF Figures 1, 4 and 13: report definitions on km, built in a stu
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tt), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "STF-KM")
+  .test_study_init(d, adam = "adam", study_id = "STF-KM")
+  copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
   rd <- system.file("extdata", "report-definitions", package = "tflspec")
@@ -365,8 +367,8 @@ test_that("km keeps the data stage as arguments", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
   # the layout km keeps them as arguments
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = list(by = "TRT01A", param = "PFS")))
+  o <- tfl_output("F-9", "figure",
+                  template = list(name = "km", by = "TRT01A", param = "PFS"))
   expect_true(attr(tfl_resolve_output(o, s), "template")$ok)
 })
 

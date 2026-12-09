@@ -43,7 +43,7 @@
     "The study's format sets (the values of `formats`); none listed until format sets are built.",
     "The study's styles.",
     "The study's figure style's colours in their order, or its marker shapes (figure_style(<palette|marker>)).",
-    "The values to insert ({STUDY} ...).",
+    "The tokens to insert: the study's fields ({STUDY_ID}, {STUDY_TITLE} ...), then study.yml's and options.yml's `tokens:`.",
     "The definition's values: (or its enum's).",
     "The values of the card's other arguments (from_args(<arg>, ...))."),
   stringsAsFactors = FALSE)
@@ -69,7 +69,7 @@
 #' The closed list of choice sources
 #'
 #' The 14 words a definition's `choices:` may use (an argument of a template
-#' or of the code SPEC's schema, [tfl_arg_defs()]' `choices` column): where
+#' or of the function dictionary, [tfl_arg_defs()]' `choices` column): where
 #' a pick's choices come from.  This is the one list; tflplanner and the AI
 #' kit read it here.
 #'

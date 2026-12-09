@@ -4,7 +4,7 @@
 \alias{tfl_report_tokens}
 \title{A report's tokens}
 \usage{
-tfl_report_tokens(spec, output_id = NULL, study = NULL)
+tfl_report_tokens(spec, output_id = NULL, study = NULL, tokens = NULL)
 }
 \arguments{
 \item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
@@ -15,7 +15,14 @@ report, or the path(s) to read it from; or a report of the YAML spec
 several.}
 
 \item{study}{For a YAML report as read: the study
-(\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), its defaults and patterns.}
+(\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), its tokens and fields.}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of a YAML report's own layer, the same layer as its top-level
+\verb{tokens:} (the two together are the report's tokens, over study.yml's
+and options.yml's).  A name in both the report's \verb{tokens:} and \verb{tokens =}
+stops, naming the token and the report.  For a YAML report
+(\code{\link[=tfl_output]{tfl_output()}}) only.}
 }
 \value{
 A named character vector (none: empty).
@@ -26,6 +33,15 @@ The values a report's header, footer, titles and footnotes fill their
 own tokens it says (\code{OUTPUT_LABEL} "Table 14.1.1" ...) -- as
 \code{\link[=tfl_report_code]{tfl_report_code()}} gives them to \code{rtf_document(tokens = )}: for a
 preview of the page.
+}
+\details{
+For a YAML report with its \code{study}, the set is the full resolved one: the
+study's \verb{tokens:} over options.yml's, and the study's fields as the tokens
+\verb{STUDY_<FIELD>} (\code{study_id} gives \code{{STUDY_ID}}, \code{title} \code{{STUDY_TITLE}}, and
+so on): the fields marked \code{token: true} in \code{inst/spec/study_fields.yml}
+(\code{\link[=tfl_study_fields]{tfl_study_fields()}}).  Only a marked field is a token; file bookkeeping
+fields (\code{spec_version}, \code{created}, \code{updated}) are not study facts and are
+not marked.  A \verb{tokens:} name of study.yml that equals one of these stops.
 }
 \examples{
 sp <- tfl_table_spec(

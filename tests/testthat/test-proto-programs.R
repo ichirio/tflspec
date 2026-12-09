@@ -108,7 +108,7 @@ test_that("an imported ARD is read as today and not saved", {
   x <- pp_fx_in("edited")
   x$ard$codelists <- NULL
   l <- pp_lines(pp_prog(x, "T-93", "full"))
-  expect_true("ard <- tflspec::tfl_read_ard(\"input/ard/t93.rds\")" %in% l)
+  expect_true("ard <- tfl_read_ard(\"input/ard/t93.rds\")" %in% l)
   expect_false(any(startsWith(l, "save_report_ard(ard")))
 })
 

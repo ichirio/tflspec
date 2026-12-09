@@ -13,7 +13,7 @@ tfl_figure_fn(name)
 The function: \code{\link[=km_curves]{km_curves()}} or \code{\link[=forest_hr]{forest_hr()}}.
 }
 \description{
-A figure template in code-SPEC form names its content -- the ggplot
+A YAML figure template names its content -- the ggplot
 drawn from what its analysis step makes -- in its \verb{figure:} key:
 \code{km_simple} names \code{km_curves}, \code{forest_hr} names \code{forest_hr}.  This
 returns the R function of that name, as \code{tfl_definition()} returns a

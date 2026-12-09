@@ -34,11 +34,41 @@
   vapply(cl, function(r) as.character(r$value), "")
 }
 
+# A report whose data part makes its data (the program's, attr "data_made"):
+# the ARD's order (its code lists, applied when it is made) is not known to
+# reach `data`, so its plan says each of the report's code lists, in the
+# report's order, that its plan_levels() does not -- as its sheets' plan
+# did (their levels).  One plan_levels(): the report's, else a new one in
+# the schema's order (before the first verb ranked after it).
+.levels_from_codelists <- function(content, codelists) {
+  if (!length(codelists) || inherits(content, "tfl_r") || !length(content)) return(content)
+  fns <- vapply(content, function(it) .schema_fn_name(it$fn), "")
+  i <- match("plan_levels", fns)
+  said <- if (!is.na(i)) names(content[[i]]$args) else character()
+  add <- setdiff(names(codelists), c(said, "variable"))
+  if (!length(add)) return(content)
+  vals <- stats::setNames(lapply(add, function(k) .cl_values(codelists[[k]])), add)
+  if (!is.na(i)) {
+    content[[i]]$args <- c(content[[i]]$args, vals)
+    return(content)
+  }
+  rank <- function(fn) as.numeric(tryCatch(tfl_schema(fn)$rank, error = function(e) NULL) %||% 1000)
+  later <- which(vapply(fns, rank, 0) > rank("plan_levels"))
+  at <- later[later > 1L][1L]
+  if (is.na(at)) at <- length(content) + 1L
+  it <- tfl_item("plan_levels", vals)
+  it["from"] <- list(NULL)
+  append(content, list(it), after = at - 1L)
+}
+
 # `keys`: only these keys may go (NULL: any); `variables = FALSE`: the
 # variables' order stays (a report's own items, written back to its sheets)
 .levels_prune <- function(content, output, keys = NULL, variables = TRUE) {
   ard <- output$ard
-  if (inherits(content, "tfl_r") || !length(ard$analyses) || length(.content_r_steps(output))) {
+  # (a report whose data steps make its data, here or in its program's data
+  # part -- attr "data_made" -- keeps them all)
+  if (inherits(content, "tfl_r") || !length(ard$analyses) || length(.content_r_steps(output)) ||
+      isTRUE(attr(output, "data_made"))) {
     return(content)
   }
   an <- ard$analyses

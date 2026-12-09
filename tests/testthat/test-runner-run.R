@@ -67,9 +67,20 @@ rr_write_batch <- function(s, m) {
 rr_rscript <- function(wd, script, args = character(), env = character()) {
   old <- setwd(wd)
   on.exit(setwd(old))
+  # `env` (NAME=value) is set around the call: system2(env = ) puts the
+  # words in front of the command line, which Windows runs as the command
+  if (length(env)) {
+    nm <- sub("=.*$", "", env)
+    val <- sub("^[^=]*=", "", env)
+    was <- Sys.getenv(nm, unset = NA)
+    do.call(Sys.setenv, as.list(stats::setNames(val, nm)))
+    on.exit(for (i in seq_along(nm)) {
+      if (is.na(was[[i]])) Sys.unsetenv(nm[[i]]) else do.call(Sys.setenv, as.list(stats::setNames(was[[i]], nm[[i]])))
+    }, add = TRUE)
+  }
   out <- suppressWarnings(system2(
     file.path(R.home("bin"), "Rscript"), c(script, shQuote(args)),
-    stdout = TRUE, stderr = TRUE, env = env))
+    stdout = TRUE, stderr = TRUE))
   st <- attr(out, "status")
   list(status = if (is.null(st)) 0L else st, text = paste(out, collapse = "\n"))
 }

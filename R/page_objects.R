@@ -35,9 +35,10 @@
 # ============================================================================
 
 # The keys of a layout row: the object's name and rtf_tables() /
-# rtf_figures()'s items
+# rtf_figures()'s items.  No size: a figure's size is its content's
+# (rtfplot()'s render_width / render_height; canon 11-29)
 .layout_keys <- c("object", "page_break", "space_before", "first_rows", "cont_title",
-                  "titles", "footnotes", "width_in", "height_in")
+                  "titles", "footnotes")
 
 # A stop of the page layout (class `tfl_page_layout`, and `cls` before it)
 .layout_stop <- function(id, msg, cls = NULL) {

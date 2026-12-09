@@ -30,14 +30,18 @@ test_that("a template SPEC is read and written back: the template's name and arg
   tfl_write_output(o, f)
   txt <- readLines(f)
   expect_true(any(grepl("^template:", txt)))
-  expect_true(any(grepl("^      AGE: Age \\(years\\)", txt)))
+  # (its arguments directly under `template:`, beside `name:`)
+  expect_true(any(grepl("^    AGE: Age \\(years\\)", txt)))
+  expect_false(any(grepl("^  args:", txt)))
   back <- tfl_read_output(f)
   expect_identical(back$template$name, "demog")
   expect_identical(back$template$args$labels$SEX, "Sex, n (%)")
   expect_identical(back$template$args$categorical, c("AGEGR1", "SEX"))
   expect_output(print(back), "template: demog")
-  # a figure designer's `template: km_simple` (a name) is no template SPEC
-  expect_null(.tpl_spec_of(tfl_output("F-1", "figure", template = "km_simple")))
+  # a figure designer's `template: km_simple` (a bare name) is an old form (P11)
+  e <- tryCatch(tfl_output("F-1", "figure", template = "km_simple"), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "template_preset")
   expect_s3_class(tfl_item("plan_cells", list(), from = "template:demog"), "tfl_item")
 })
 
@@ -91,7 +95,9 @@ test_that("A (the template's call) = B (its items) = the items written out, as t
   expect_identical(tab(e$plan), tab(b))
   # B written out: a code SPEC, the same table
   w <- tfl_template_to_spec(o, s)
-  expect_null(w$template)
+  # (B names its style, a definition of the study's series, plan 23 STOP 2)
+  expect_true(.tpl_is_style_name(w$template$name, s$dir))
+  expect_null(w$template$args)
   expect_true("template:demog" %in% vapply(w$content, `[[`, "", "from"))
   expect_identical(tab(suppressMessages(tfl_content_run(tfl_resolve_output(w, s), ard))), tab(b))
   # the items, by asking for them
@@ -101,10 +107,16 @@ test_that("A (the template's call) = B (its items) = the items written out, as t
 })
 
 test_that("a study's default for a parameter that says where it is: taken, and a SPEC's other value says so", {
-  s <- ts_study()
+  # (the study's default cards: its copied series' standard_table, plan 23 P4)
+  d <- withr::local_tempdir()
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard_table.yml")
+  l <- readLines(f)
+  l <- sub('na: "-"}', 'na: "-", continuous: {n: "{N:.0f}", Median: "{median:.1f}"}}', l, fixed = TRUE)
+  writeLines(l, f)
+  s <- tfl_read_study_spec(d)
   rows <- list(n = "{N:.0f}", Median = "{median:.1f}")
-  k <- which(vapply(s$defaults$content, `[[`, "", "fn") == "plan_cells")
-  s$defaults$content[[k]]$args$continuous <- rows
   ro <- tfl_resolve_output(ts_output(), s)
   expect_true("cells" %in% attr(ro, "template")$study)
   expect_identical(attr(ro, "template")$args$cells, rows)
@@ -156,10 +168,23 @@ test_that("every template as a template SPEC: resolved as its items written out 
                     template = list(name = nm, args = ex), data = own)
     ro <- tfl_resolve_output(o, s)
     w <- tfl_template_to_spec(o, s)
-    # (B writes the `extends` and `style:` A has: a template with an `extends`
-    # in its set, demog's {content: none}, resolves as its code SPEC does)
+    # (B names the style A folds on and writes what differs from it, plan 23
+    # STOP 2: it resolves to A's calls)
     rb <- tfl_resolve_output(w, s)
-    expect_identical(lapply(ro$content, unclass), lapply(rb$content, unclass), info = nm)
+    # (the same calls: each card's function and arguments; where an argument
+    # came from is A's template and B's own, by design)
+    # (an empty argument list compares as list(), named or not; a sequence
+    # of single values, c() or list(), as the one vector the program writes;
+    # an argument NULL as one not given)
+    norm <- function(x) {
+      if (!is.list(x) || inherits(x, "tfl_r")) return(x)
+      x <- Filter(Negate(is.null), lapply(unclass(x), norm))
+      if (!length(x)) return(list())
+      one <- vapply(x, function(v) is.atomic(v) && length(v) == 1L, NA)
+      if (is.null(names(x)) && all(one)) unlist(x) else x
+    }
+    calls <- function(r) lapply(r$content, function(it) list(fn = it$fn, args = norm(it$args)))
+    expect_identical(calls(rb), calls(ro), info = nm)
   }
 })
 
@@ -183,7 +208,7 @@ hs_output <- function(header = NULL, template = "ae_soc_pt") {
              content = if (!is.null(header)) list(tfl_item("plan_col_header", list(header = header))) else
                list(tfl_item("plan_paginate_rows", list(max_rows = 24L))),
              template = list(name = if (template %in% names(hs_form)) "hierarchical" else template,
-                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE") else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
+                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE", col_header = tfl_unset()) else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
 }
 hs_header <- function(o, s = ts_study()) {
   ro <- tfl_resolve_output(o, s)
@@ -226,13 +251,13 @@ test_that("a header-less report is not changed, and a template with no header of
   h <- hs_header(hs_output(NULL))
   expect_length(h, 4L)
   expect_match(hs_cell(h, "2", "row_label")[[1L]]$text, "System Organ Class", fixed = TRUE)
-  # demog's own header has no stub cell: only the report's cell
+  # demog with its header unset (none of its own): only the report's cell
   expect_no_condition(h <- hs_header(hs_output(hs_n, "demog")))
   expect_identical(h, hs_n)
 })
 
 test_that("a study layer's header below (the template has none) is not brought back as a stub", {
-  # the study's defaults head the stub "Characteristic"; demog makes no header, so the
+  # the study's defaults head the stub "Characteristic"; demog (header unset) makes none, so the
   # item below the report's is the study's, not the template's: only the report's cell
   o <- hs_output(hs_n, "demog")
   o$extends <- "defaults"

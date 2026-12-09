@@ -106,7 +106,7 @@ test_that("a template's params: are read the same way, tags kept", {
   old <- options(tflspec.series_dir = dir)
   on.exit(options(old), add = TRUE)
   writeLines(c(
-    "template: demog",
+    "name: demog",
     "label: Demographics",
     "params:",
     "  by:",
@@ -213,7 +213,7 @@ test_that("a union's input: the first member that is not r, the exceptions writt
     c("plan_columns", "row_title", "pick"),       # list<column>|list<integer>
     c("rtf_border", "top", "pick"),               # logical|enum[..]|call<..>
     c("plan_listing", "wrap", "pick"),            # logical|string
-    c("tfl_image", "width_in", "text"),           # number|enum[fit]
+    c("rtfplot", "render_width", "text"),         # number|enum[fit]
     c("rtf_figures", "width_twips", "text"),      # integer|enum[fit]
     c("plan_sort", "keys", "text"),               # list<string>|logical (the dots' type)
     c("scale_x_continuous", "breaks", "text"),    # list<number>|call<..>|r
@@ -241,7 +241,7 @@ test_that("a union's input: the first member that is not r, the exceptions writt
     expect_identical(row(k[1L], k[2L])$input, k[3L], label = paste(k[1L], k[2L]))
   }
   # the other members' fixed values join the field's
-  expect_identical(row("tfl_image", "width_in")$values[[1L]], "fit")
+  expect_identical(row("rtfplot", "render_width")$values[[1L]], "fit")
   expect_identical(row("rtf_border", "top")$values[[1L]],
                    c("TRUE", "FALSE", "single", "double", "thick", "dash", "dot", "none"))
   expect_identical(row("plan_cell_style", "bold")$values[[1L]], c("TRUE", "FALSE"))

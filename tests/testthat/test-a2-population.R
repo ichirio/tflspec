@@ -91,8 +91,9 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   ae <- tflspec:::.ai_chr(tflspec::adae)
   haven::write_xpt(sl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(ae, file.path(d, "adam", "adae.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "N-1")
-  o <- tfl_output("T-N", "table", common = list(population = "SAF"), label = "AE days",
+  .test_study_init(d, adam = "adam", study_id = "N-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- spec_output("table", "T-N", common = list(population = "SAF"), label = "AE days",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"),
                                     list(id = "adae_sub", from = "ADAE", subjects_in = "adsl_sub")),
                analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_sub",
@@ -116,18 +117,19 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   expect_match(w$message, "they differ for 1 subject of the data", fixed = TRUE)
   expect_identical(nrow(p), nrow(off) + 1L)
   # (Codex review 2026-11-26, decided by the coordinator 11-26) an N the
-  # header does not show: not looked at
-  o$content <- o$content[1L]
+  # header does not show: not looked at (a header of its own without {n}:
+  # since tflspec#1117 the series' standard_table shows "(N={n})")
+  o$content[[2L]] <- tfl_item("plan_col_header", list(header = "{col}"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-N.yml"))
   p <- tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae))
   expect_false(any(grepl("the header N", p$message, fixed = TRUE)))
 })
 
 test_that("a listing's analysis set: its own, else the report's -- the sheets and the YAML alike (Q7)", {
-  o <- tfl_output("L-1", "listing", common = list(population = "SAF"))
+  o <- spec_output("listing", "L-1", common = list(population = "SAF"))
   expect_identical(.data_population(list(dataset = "ADAE"), o), "SAF")
   expect_identical(.data_population(list(dataset = "ADAE", population = "ENR"), o), "ENR")
-  expect_true(is.na(.data_population(list(dataset = "ADAE"), tfl_output("L-2", "listing"))))
+  expect_true(is.na(.data_population(list(dataset = "ADAE"), spec_output("listing", "L-2"))))
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADSL", "    path: data/adsl.rds",
@@ -136,13 +138,14 @@ test_that("a listing's analysis set: its own, else the report's -- the sheets an
              file.path(d, "spec", "data.yml"))
   cols <- list(tfl_item("plan_listing", list(cols = list(tfl_call("listing_col", list(vars = "USUBJID"))))))
   put <- function(id, common, data) {
-    l <- tfl_output(id, "listing", common = common, content = cols)
+    l <- spec_output("listing", id, common = common, content = cols)
     l$data <- data
     tfl_write_output(l, file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   put("L-1", list(population = "SAF"), list(source = "dataset", dataset = "ADAE"))
   put("L-2", list(), list(source = "dataset", dataset = "ADAE", population = "SAF"))
   put("L-3", list(), list(source = "dataset", dataset = "ADAE"))
+  copy_series_templates(d, series = "tflspec_v1")
   b <- tfl_sheets_from_yaml(d)
   ls <- b$listing$listings
   expect_identical(ls$population_id[match(c("L-1", "L-2"), ls$output_id)], c("SAF", "SAF"))
@@ -153,6 +156,7 @@ test_that("a listing's analysis set: its own, else the report's -- the sheets an
   expect_false(identical(pl$population[match("L-3", pl$output_id)], "SAF"))
   # back to YAML: the set is on the data, not in `common` (canon 11-15)
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   expect_identical(back[["L-1"]]$data$population, "SAF")
@@ -258,16 +262,18 @@ test_that("a figure's set on its data and on its subjects row: the sheets write 
   writeLines(c("datasets:", "  - dataset: ADSL", "    path: data/adsl.rds",
                "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
              file.path(d, "spec", "data.yml"))
-  f <- tfl_output("F-1", "figure", content = tfl_r("df <- adsl_saf"))
+  f <- spec_output("figure", "F-1", content = tfl_r("df <- adsl_saf"))
   f$data <- list(source = "code", population = "SAF")
   f$ard <- list(analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
                 analyses = list(list(id = "N", method = "categorical", data = "adsl_saf",
                                      variables = list("TRT01A"))))
   tfl_write_output(f, file.path(d, "spec", "outputs", "F-1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   b <- tfl_sheets_from_yaml(d)
   # the ARD program reads the row's set: the sheets' row has it
   expect_identical(b$ard$analysis_data$population_id[b$ard$analysis_data$data_id == "adsl_saf"], "SAF")
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)[["F-1"]]
   # (the review of 2026-11-26, M1) back in YAML the set is the data's alone,
@@ -280,7 +286,7 @@ test_that("a figure's set on its data and on its subjects row: the sheets write 
 })
 
 test_that("a report with only a population text has no analysis set (no `$` partial match)", {
-  o <- tfl_output("L-1", "listing", common = list(population_label = "All subjects"))
+  o <- spec_output("listing", "L-1", common = list(population_label = "All subjects"))
   expect_true(is.na(.out_population(o)))
   expect_true(is.na(.data_population(list(source = "dataset", dataset = "ADAE"), o)))
   d <- withr::local_tempdir()
@@ -289,10 +295,12 @@ test_that("a report with only a population text has no analysis set (no `$` part
   o$content <- list(tfl_item("plan_listing", list(cols = list(tfl_call("listing_col", list(vars = "USUBJID"))))))
   o$data <- list(source = "dataset", dataset = "ADAE")
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   b <- tfl_sheets_from_yaml(d)
   expect_true(is.na(b$listing$listings$population_id[b$listing$listings$output_id == "L-1"]))
   expect_false(identical(b$planner$population[match("L-1", b$planner$output_id)], "All subjects"))
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_null(back$data[["population"]])
@@ -335,24 +343,26 @@ a2_dir <- function(outs, toc = NULL) {
 }
 # The study's sheets, and its reports written back from them into `back`
 a2_back <- function(d) {
+  copy_series_templates(d, series = "tflspec_v1")
   b <- suppressWarnings(tfl_sheets_from_yaml(d))
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   list(sheets = b, back = tfl_read_outputs(to))
 }
 
 test_that("a figure's set written in one place comes back in that place (Codex 4)", {
   # on its data map only
-  f1 <- tfl_output("F-1", "figure", content = tfl_r("df <- adsl"))
+  f1 <- spec_output("figure", "F-1", content = tfl_r("df <- adsl"))
   f1$data <- list(source = "code", population = "SAF")
   # on its subjects row only (F-14-2-4's form)
-  f2 <- tfl_output("F-2", "figure", content = tfl_r("df <- adsl_saf"))
+  f2 <- spec_output("figure", "F-2", content = tfl_r("df <- adsl_saf"))
   f2$data <- list(source = "code")
   f2$ard <- list(analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
                  analyses = list(list(id = "N", method = "categorical", data = "adsl_saf",
                                       variables = list("TRT01A"))))
   # a figure of items (its sheet keeps no `source`): on its data, not in `common`
-  f3 <- tfl_output("F-3", "figure",
+  f3 <- spec_output("figure", "F-3",
                    data = list(source = "code", population = "SAF",
                                steps = list(list(step = "read", dataset = "ADSL"))),
                    content = list(tfl_item("ggplot", list(data = "df",
@@ -370,7 +380,7 @@ test_that("a figure's set written in one place comes back in that place (Codex 4
 
 test_that("a template report keeps its set through the sheets, as its template's set argument (Codex 4, A2-T)", {
   l <- tfl_output("L-9", "listing", label = "Records", common = list(population = "SAF"),
-                  template = list(name = "tflspec_v1/tflspec_listing", args = list(from = "ADVS")))
+                  template = list(name = "tflspec_v1/tflspec_listing", from = "ADVS"))
   r <- a2_back(a2_dir(list(l)))
   expect_identical(r$sheets$planner$population[match("L-9", r$sheets$planner$output_id)], "SAF")
   back <- r$back[["L-9"]]
@@ -380,7 +390,7 @@ test_that("a template report keeps its set through the sheets, as its template's
 })
 
 test_that("the sheets take the data's set over the TOC's line; the check says the TOC's (Codex 3A)", {
-  f <- tfl_output("F-1", "figure", content = tfl_r("df <- adsl"))
+  f <- spec_output("figure", "F-1", content = tfl_r("df <- adsl"))
   f$data <- list(source = "code", population = "SAF")
   toc <- c("outputs:", "  - id: F-1", "    kind: figure", "    population: SCRF")
   r <- a2_back(a2_dir(list(f), toc))
@@ -398,7 +408,7 @@ test_that("the sheets take the data's set over the TOC's line; the check says th
 test_that("a data of one of the report's analysis data has that data's set; a set beside it is an error (Codex 2)", {
   rows <- list(list(id = "adsl_saf", from = "ADSL", population = "SAF"),
                list(id = "ae_all", from = "ADAE", subjects_in = "adsl_saf"))
-  o <- tfl_output("L-1", "listing", common = list(population = "SCRF"))
+  o <- spec_output("listing", "L-1", common = list(population = "SCRF"))
   o$ard <- list(analysis_data = rows)
   # the analysis data's set (of the subjects it keeps), not `common`'s, not the map's
   expect_identical(.data_population(list(source = "dataset", data = "ae_all"), o), "SAF")
@@ -514,7 +524,7 @@ test_that("an N the header shows: {n} in a column header that gives no values (Q
 # A figure whose set is on its data map; its subjects row (`from: ADSL`) and
 # a records row joined to it name none
 a2_fig_rows <- function(id = "F-1", set = "SAF") {
-  f <- tfl_output(id, "figure", content = tfl_r("df <- advs_sub"))
+  f <- spec_output("figure", id, content = tfl_r("df <- advs_sub"))
   f$data <- list(source = "code", population = set)
   f$ard <- list(analysis_data = list(list(id = "adsl_sub", from = "ADSL"),
                                      list(id = "advs_sub", from = "ADVS", subjects_in = "adsl_sub")),
@@ -570,11 +580,11 @@ test_that("the page's set is one the report's rows carry, else a warning (M1)", 
 })
 
 test_that("a TOC set the report does not name: the sheets keep the data as it is, and say so (S2)", {
-  l <- tfl_output("L-1", "listing", content = list(tfl_item("plan_listing", list(
+  l <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(
     cols = list(tfl_call("listing_col", list(vars = "USUBJID")))))))
   l$data <- list(source = "dataset", dataset = "ADVS")
   # its set on its subjects row only (SAMPLE-01's F-14-2-4): the TOC's line is the report's
-  f <- tfl_output("F-4", "figure", content = tfl_r("df <- adsl_saf"))
+  f <- spec_output("figure", "F-4", content = tfl_r("df <- adsl_saf"))
   f$data <- list(source = "code")
   f$ard <- list(analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
                 analyses = list(list(id = "N", method = "categorical", data = "adsl_saf",
@@ -583,6 +593,7 @@ test_that("a TOC set the report does not name: the sheets keep the data as it is
            "  - id: F-4", "    kind: figure", "    population: SAF")
   d <- a2_dir(list(l, f), toc)
   w <- character()
+  copy_series_templates(d, series = "tflspec_v1")
   b <- withCallingHandlers(tfl_sheets_from_yaml(d), warning = function(c) {
     w <<- c(w, conditionMessage(c))
     invokeRestart("muffleWarning")
@@ -594,6 +605,7 @@ test_that("a TOC set the report does not name: the sheets keep the data as it is
   expect_true(is.na(pl$population[match("L-1", pl$output_id)]))
   expect_identical(pl$population[match("F-4", pl$output_id)], "SAF")
   to <- file.path(d, "back")
+  copy_series_templates(to, series = "tflspec_v1")
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   # nothing added to the listing's data: it reads all subjects, as written
@@ -630,15 +642,16 @@ test_that("tfl_check_spec() says a report's set rows: the TOC's line, an unknown
                    file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(data.frame(STUDYID = "EX-1", USUBJID = ids, PARAMCD = "SYSBP", AVAL = 120,
                               stringsAsFactors = FALSE), file.path(d, "adam", "advs.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  .test_study_init(d, adam = "adam", study_id = "EX-1")
+  copy_series_templates(d, series = "tflspec_v1")
   put <- function(o) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
-  f <- tfl_output("F-1", "figure", label = "Ages", content = tfl_r("df <- adsl"))
+  f <- spec_output("figure", "F-1", label = "Ages", content = tfl_r("df <- adsl"))
   f$data <- list(source = "code", population = "SAF")
   put(f)
-  f2 <- tfl_output("F-2", "figure", label = "Ages", content = tfl_r("df <- adsl"))
+  f2 <- spec_output("figure", "F-2", label = "Ages", content = tfl_r("df <- adsl"))
   f2$data <- list(source = "code", population = "flag:SAFFL")
   put(f2)
-  l <- tfl_output("L-1", "listing", label = "Records", content = list(tfl_item("plan_listing", list(
+  l <- spec_output("listing", "L-1", label = "Records", content = list(tfl_item("plan_listing", list(
     cols = list(tfl_call("listing_col", list(vars = "USUBJID")))))))
   l$ard <- list(analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"),
                                      list(id = "advs_all", from = "ADVS", subjects_in = "adsl_saf")))
@@ -662,19 +675,8 @@ test_that("tfl_check_spec() says a report's set rows: the TOC's line, an unknown
                         p$message[p$output_id %in% "L-1" & p$level %in% "error"], fixed = TRUE)))
 })
 
-test_that("the AI's TOC lines and draft rows read the report's set where its data keeps it (S3)", {
-  l <- tfl_output("L-1", "listing", label = "Records", content = list(tfl_item("plan_listing", list(
-    cols = list(tfl_call("listing_col", list(vars = "USUBJID")))))))
-  l$data <- list(source = "dataset", dataset = "ADVS", population = "SAF")
-  d <- a2_dir(list(l))
-  expect_identical(.ai_draft_rows(d)$population, "SAF")
-  expect_identical(.ai_toc_add(d, "L-1"), "L-1")
-  toc <- yaml::read_yaml(file.path(d, "spec", "toc.yml"))$outputs
-  expect_identical(toc[[1L]]$population, "SAF")
-})
-
 test_that("an analysis item of `from:` and a `dataset`: no `data:` read into it (S7)", {
-  o <- tfl_output("T-1", "table",
+  o <- spec_output("table", "T-1",
                   ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE")),
                              analyses = list(list(id = "X", method = "categorical", from = "adae_sub",
                                                   dataset = "ADAE", variables = list("AESOC")))))
