@@ -2,260 +2,457 @@
 
 This guide takes you from nothing to a template in a pull request. A person
 or an agent can follow it step by step. Read `CONTRIBUTING.md` first for the
-workflow and the rules (branch from `main` and open the pull request against
-`main`, no `Version:` or `NEWS.md` change, fictional data only, ASCII-only R
+workflow and the rules (branch from `next` and open the pull request against
+`next`, no `Version:` or `NEWS.md` change, fictional data only, ASCII-only R
 source). `AGENTS.md` has the git steps.
 
 Commands run from the package root. Where a step names a function, find it
 by name: line numbers move.
 
-## 0. Set up once
+A template is a YAML file in a series. The series that ships with tflspec is
+`inst/series/tflspec_v1/`. The old R registry (`tfl_tpl()`, the 29 R
+templates and the FDA STF alias catalog) is frozen. YAML templates replace
+it one by one, and it is not described here.
 
-The library needs these packages: cards, rtfreporter (`DESCRIPTION` asks for
-0.8.2.9100 or later and takes it from `ichirio/rtfreporter@next`), testthat,
-devtools, lintr, haven and withr. The template tests skip without cards and
-haven, and test files call withr. Some tests (`tpl-lab-abnormal`, for one)
-also use dplyr; `DESCRIPTION` lists the rest under Suggests.
+The code that reads a template file is `R/tpl_chain.R` (the `extends:` chain
+and how its files merge) and `R/tpl_resolve.R` (a report's values over the
+template). Its keys are in `R/spec_keys.R`, part "template".
 
-```r
-install.packages(".", repos = NULL, type = "source")   # or devtools::install()
-Sys.setenv(NOT_CRAN = "true")   # run the tests CRAN would skip
+## 1. What a template is
+
+Every file in `templates/` is a **definition**. A definition may write
+`extends: <name>`, the name of one other definition of the same series.
+The chain can be any depth. The code reads the chain and merges it from the
+root down (section 5 has the merge rules). There are three roles.
+
+- A **style definition** holds the page and the look: `standard` and the
+  definitions that extend it. It has no processing.
+- A **layout template** is a processing definition and its parameter
+  definitions. It extends a style (`extends: standard_table`). The
+  processing has up to four steps: `data`, `analysis`, `content` and `page`.
+  The parameters are the arguments of that processing.
+- A **report template** extends a layout template and gives defaults for its
+  parameters and for its data rows. It adds no processing.
+
+A report template is not a variant switch. It is its own template, with its
+own file and name, and a report calls it as it calls a layout template.
+
+What each step does:
+
+- `data` makes the data rows the analysis reads (population, filters).
+- `analysis` makes the ARD. The object that joins the study ARD is the one
+  named `ard`. A report has one ARD.
+- `content` makes what rtfreporter places. For a table it is a table plan
+  that goes to `rtf_tables()`. For a figure it is an `rtfplot` object, the
+  last item of the figure's content.
+- `page` only places: which object goes where, and titles, footnotes, page
+  breaks. It holds no drawing size. The size of a figure is in the style's
+  `figure_style:` (`width`, `height` in `standard_figure.yml`).
+
+A figure layout such as `km_simple` has `figure: km_curves`, which names the
+drawing, and has no `content` cards of its own.
+
+What the template fixes and what it opens up follows from what the template
+is for. Anything that would make it a different table is fixed. Everything
+else is a parameter with a default. Style, borders, column widths and rows
+per page are always parameters with defaults. The mapping of variables and
+the analysis variables have no default, so they are required parameters.
+
+The percentage denominator is written out in the layout template. Two
+parameters set it: `col_header_n_data` (default `adsl_sub`), the data row
+the `BIGN` item counts for the column headers, and `denominator`, the data
+row the percentages divide by. When `denominator` is empty, the percentages
+use `col_header_n_data`. A derived name, `denominator_row`, holds the
+result (see `tflspec_summary.yml`).
+
+## 2. Shipped layout templates
+
+Seven layout templates ship in `inst/series/tflspec_v1/templates/`.
+
+| File | Makes |
+|------|-------|
+| `tflspec_summary.yml` | continuous and categorical summary tables |
+| `tflspec_hierarchy.yml` | records counted in a hierarchy (such as SOC and PT) |
+| `tflspec_shift.yml` | shift tables |
+| `tflspec_listing.yml` | listings |
+| `km_1.yml` | Kaplan-Meier figure, drawn from the data's steps |
+| `km_simple.yml` | Kaplan-Meier figure |
+| `forest_hr.yml` | forest plot of hazard ratios |
+
+The other files are not layout templates. The style definitions are
+`standard`, `standard_table`, `standard_listing`, `standard_figure`,
+`small_table` and `small_listing`. The `sample_*` files show how a series
+function is called (and `sample_dm_rows` and `sample_shift_fn` extend a
+layout). A company may delete the samples from its copy.
+
+The examples below use `tflspec_summary` (a table) and `km_simple` (a figure).
+Read one of them next to this guide.
+
+`series.yml` in the same folder holds the series' shared values (`values:`)
+and a one-line description of each (`descriptions:`). A template reads one of
+them with `!series <key>`, for example `default: !series population_safety`.
+
+## 3. The files to add
+
+1. `inst/series/tflspec_v1/templates/<name>.yml`. Its `name:` key and the
+   file name are the same name. A report calls it `tflspec_v1/<name>`.
+2. Only if the template needs a new shared value: the value under `values:` in
+   `series.yml`, and its line under `descriptions:`. A description must belong
+   to a key of `values:` (`test-series-files.R` checks it).
+3. `tests/testthat/test-tpl-<name>.R` (section 7).
+4. The same file, byte for byte, in each copy of the series:
+   `inst/extdata/spec-yaml/series/tflspec_v1/templates/` and the test
+   fixtures' `series/tflspec_v1/templates/` folders (`ai-init`, `twin`,
+   `setup-family/study/spec`, `programs-family/study/sample/spec` and
+   `programs-family/study/sample-company/spec`), in each folder's line
+   endings. `test-series-copies.R` fails when a copy misses it or differs.
+
+Nothing is registered anywhere else. The series folder is read as it is.
+
+A definition file has these top-level keys. They are a closed list, the part
+"template" of `R/spec_keys.R`: `name`, `label`, `extends`, `params`,
+`groups`, `derive`, `check`, `data`, `analysis`, `content`, `page`, `figure`
+and `figure_style`. A key that is not in the list stops with a message. This
+is the start of `tflspec_summary.yml`:
+
+```yaml
+name: tflspec_summary
+label: Summary
+extends: standard_table
+params:    # section 4
+  ...
+data:      # the steps, with "{param}" spots
+  ...
+analysis:
+  ...
+content:
+  ...
+page:
+  titles: ~
+  footnotes: ~
 ```
 
-Install again after you change code in `R/`: the tests run against the
-installed package.
+The `name:` is the file's name, and `extends:` names a definition of the
+same series (the same folder). The series is closed: a name is never looked
+for in another series.
 
-## 1. Choose: a variant or a new template
+A `"{name}"` in the steps is replaced by the value of the param `name`.
+`derive:` and `check:` blocks (as in `tflspec_hierarchy.yml`) compute helper
+values and stop with a message when parameters do not fit together.
 
-- A **variant** is an existing template with other defaults: another filter,
-  other labels, a different set of variables. It is one call to
-  `tfl_template_variant()` in `R/tpl_registry.R`. Use it when the layout
-  (summary, hierarchical, listing ...) already does what you need.
-  Examples: `ae_ser_soc_pt` (serious events: a `where` and a label) and
-  `stf_t02_demog` (demographics with a Total column and its own row order).
-- A **new template** has its own program: parameters and a body that builds
-  the items. Use it when no existing layout can produce the table by
-  changing defaults. Example: `lab_abnormal` in `R/tpl_lab_abnormal.R`.
+## 4. Params
 
-Start with a variant if you can. The signature is
+Each param is an argument definition under `params:`. These are the keys, as
+in `tflspec_summary.yml`:
 
-```r
-tfl_template_variant(name, from, defaults = list(), label = NULL,
-                     example = NULL, ai = NULL, hide = NULL)
+```yaml
+params:
+  population:
+    type: string
+    input: pick
+    choices: populations
+    default: !series population_safety
+    step: data
+    tier: usual
+    description: The analysis set adsl_sub keeps (data.yml's populations).
+  by:
+    type: list<column>
+    input: pick
+    choices: vars(adsl_sub)
+    required: true
+    step: analysis
+    tier: required
+    description: The column variable(s); the groups across.
 ```
 
-`from` is a template in `tfl_templates()$name`. Each name in `defaults` must
-be one of `from`'s parameters: `names(tfl_template_params("ae_soc_pt"))`.
+- `type`: what the value is (`string`, `number`, `logical`, `column`,
+  `list<column>`, `map<string,string>`, `enum[a|b]`, `rows<...>` and so on).
+- `input`: how a screen asks for it (`pick`, `text`, `table` or
+  `condition`).
+- `choices`: where the choices come from, for a `pick` or a `table`
+  (`populations`, `vars(adsl_sub)`, `objects(data)`, `stats`, `fixed`, ...).
+  The words are a closed list, `tfl_choice_sources()`; `test-series-files.R`
+  checks them.
+- `default`: the template's default. A required param has none and says
+  `required: true`. A default that is the same in every report of the series
+  is `!series <key>`. `default: ~` means "not given". A definition that
+  extends this one and gives a required param a default must also write
+  `required: false`, `tier: usual` and `unset: stop` (section 5).
+- `step`: a tag, one of `data`, `analysis`, `content`, `page`. It says which
+  step uses the param, and a screen groups the params by it. A report does
+  not write the step.
+- `tier`: `required`, `key`, `usual` or `other`; a screen shows the first
+  ones first. `key` has a default but stays on top.
+- `description`: one short sentence.
 
-## 2. The variant path
+Rules for the params:
 
-The example below makes a fictional variant, `ae_severe_soc_pt`: treatment-
-emergent adverse events graded severe. Replace the names
-with yours.
+- Keep them few. The template has far fewer params than the functions it
+  calls, because most of what those functions take is fixed by the
+  template's purpose.
+- Do not make the rounding or the fonts a param. They come from the study's
+  setup.
+- Do not put a variable list in a default when the variables depend on the
+  study's data. Make it a required param.
+- Write the denominator as params, as the shipped templates do:
+  `col_header_n_data` with an explicit default (`adsl_sub`) and `denominator`
+  (empty means the same row). Every analysis item that counts a percentage
+  has `denominator: "{denominator_row}"`. A `BIGN` item counts
+  `col_header_n_data`.
 
-1. **Define it** in `R/tpl_registry.R`, next to the variants of the same
-   `from`. For `ae_soc_pt` that is below the block that defines `ae_soc_pt`,
-   `ae_ser_soc_pt` and `ae_disc_soc_pt`. For a variant of `summary`, copy the
-   shape of `stf_t02_demog`, below `demog`.
+## 5. Defaults, and how a report uses a template
 
-   ```r
-   tfl_template_variant("ae_severe_soc_pt", from = "ae_soc_pt",
-     label = "Severe adverse events by SOC and PT", ai = FALSE,
-     defaults = list(where = "TRTEMFL == \"Y\" & AESEV == \"SEVERE\"",
-                     any_row_label = "Any severe TEAE"))
-   ```
+A default is written in the layout template as `default:`. A report
+overrides it. The report writes the template's name and the values it
+changes, flat under `template:`. It has no step sections (`analysis:`,
+`content:`) and no `args:`:
 
-   Keep every string ASCII. Check the names and values you filter on against
-   the bundled data first, for example `table(adae$AESEV)`. Filter on a whole
-   value with `==`, never on part of a string (`grepl()`): a value like
-   "NOT SEVERE" contains "SEVERE".
-
-   The definition has no `example =`. A variant uses the example of the
-   template it comes from; give it an `example =` only when its help page
-   should show other parameters (`stf_t02_demog` does).
-
-2. **Set `ai`.** See "The `ai` trap" below. A first contribution sets
-   `ai = FALSE`.
-
-3. **Add its example** to `.tpl_examples` in `R/tpl_company.R`: one line,
-   the parameters a test run uses. Every variant needs this line, whether or
-   not its definition has an `example =`: `test-template-company.R` fails if a
-   registered template has no entry (it compares `tfl_templates()$name` with
-   `names(.tpl_examples)`), and `test-template-spec.R` and
-   `test-template-to-spec-run.R` read the example from `.tpl_examples` only.
-
-   ```r
-   ae_severe_soc_pt = list(population = "SAF"),
-   ```
-
-   Put it next to the template it comes from. Mind the comma at the end of
-   the list when the entry is last.
-
-4. **Add its help page block** to `R/tpl_docs.R`, in alphabetical order:
-
-   ```r
-   #' @eval .tpl_rd("ae_severe_soc_pt")
-   NULL
-   ```
-
-5. **Make the help page.** Run `devtools::document()`. It writes
-   `man/tfl_tpl_ae_severe_soc_pt.Rd`, and `test-tpl-docs.R` checks that it
-   exists and has a row for each parameter. `document()` may print that
-   roxygen2 is older or newer than the `RoxygenNote` in `DESCRIPTION`, and it
-   may rewrite Rd files you did not touch. Revert those
-   (`git checkout -- man/<file>.Rd`, and `DESCRIPTION` if it changed); stage
-   only your own.
-
-6. **Write its tests** in `tests/testthat/test-tpl-<name>.R`, with the name's
-   underscores written as hyphens: `test-tpl-ae-severe-soc-pt.R`. Model the file
-   on `tests/testthat/test-tpl-ae-pt-freq.R`: a test of the expanded items
-   (`tfl_template_expand()`), then a test of the table against the key
-   (see "Computing the key"). A variant has no `tpl_<name>()` function;
-   call it with `tfl_tpl(ard, "<name>", population = "SAF")`.
-
-7. **Optional: a catalog row** in `inst/templates/catalog.csv`, only when the
-   template writes an item of a published collection (FDA STF IG v2, PhUSE
-   CSS, CDISC ARS). The columns are `source,item,title,alias,template,status,note`;
-   `status` is one of `same`, `close`, `missing`, `not_output`. A row
-   makes the item's `alias` run your template. Skip it for a template of
-   your own.
-
-`test-template-to-spec-run.R` and `test-template-spec.R` take your example
-from `.tpl_examples` by themselves and check that the template runs as a
-template report and as the code SPEC. You write nothing for them. If your
-example cannot be built from the bundled studies, tell the maintainers in the
-pull request.
-
-## 3. The `ai` trap
-
-A new template starts at `ai = FALSE` and is switched on (`ai = TRUE`) after
-its review; only then does the agent see it. The AI requests that answer with
-templates (`tfl_ai_prepare(templates = TRUE)`) list only the templates whose
-`ai` is `TRUE`, in `ai/templates.md` and in the likely ones.
-
-A variant takes `ai` from the template it comes from when you leave it
-`NULL`. `ae_soc_pt` has `ai = TRUE`, so `ae_ser_soc_pt` and `ae_disc_soc_pt`
-are listed too. If you do not set `ai`, your variant joins that list without
-anyone choosing it, and `tests/testthat/test-tfl-tpl.R` fails: it compares
-`sort(t$name[t$ai])` with a fixed list of names.
-
-You have two ways out:
-
-- Set `ai = FALSE` in the definition. The agent does not see the template.
-  **A first contribution should do this.** What the AI is offered is the
-  maintainers' decision, and they can switch it on in a later change.
-- Set `ai = TRUE` (or leave it inherited) and add your name to the sorted
-  list in `test-tfl-tpl.R`, in the test "tfl_tpl(): the same plan as the
-  template's own function; its errors". Do this only if the maintainers
-  asked for it.
-
-`stf_t02_demog` is the example of the first way.
-
-## 4. The new-template path
-
-1. **Write `R/tpl_<name>.R`.** Model it on `R/tpl_lab_abnormal.R`. It has
-   four parts: the parameters (a list of `tfl_param()`), the body
-   `function(args, ctx)` that returns the ARD analyses, the data and the
-   content items, a `.tpl_<x>_register()` function that calls
-   `.tfl_template()` (and, if the template needs an example or parameter
-   kinds of its own, `.tpl_extend(examples = , param_kinds = )`), and an
-   exported `tpl_<name>()` wrapper with its roxygen text.
-2. **Register it.** R reads `R/` in file-name order and the registry file is
-   read after your file, so the template is registered at the end of
-   `R/tpl_registry.R`, in the block of `.tpl_*_register()` calls under the
-   comment "the templates in files of their own". Add your call there. Name
-   your file so that it sorts before `tpl_registry.R`.
-3. **Its example.** Either put it in `.tpl_extend(examples = list(<name> =
-   ...))` in your register function (as `R/tpl_pk.R` does), or add a line
-   to `.tpl_examples` in `R/tpl_company.R` (as `lab_abnormal` does).
-4. **Its help page.** Add the `@eval .tpl_rd("<name>")` block to
-   `R/tpl_docs.R` as in step 4 of the variant path. A table or listing
-   template gets `man/tfl_tpl_<name>.Rd` from it. `devtools::document()`
-   also exports `tpl_<name>()` (the `NAMESPACE` is generated) and writes its
-   page. List `tpl_<name>` in `_pkgdown.yml`, in the section with
-   `tpl_lab_abnormal`, so the reference index stays complete.
-5. **Its tests.** Model `tests/testthat/test-tpl-lab-abnormal.R`: the
-   expanded items, the table against a key, the call equal to the report's
-   items, the RTF.
-6. **Set `ai`.** `.tfl_template()` defaults to `ai = FALSE`: the agent does not
-   see the template until its review switches `ai` on. Leave it.
-
-## 5. Computing the key
-
-A test of a table must not use the template to get its expected numbers.
-Count them from the bundled data in plain R, then expect those numbers.
-
-```r
-test_that("the table: the any-event row is the key", {
-  skip_if_not_installed("cards")
-  saf <- adsl[adsl$SAFFL == "Y", ]
-  ae <- adae[adae$SAFFL == "Y" & adae$TRTEMFL == "Y" & adae$AESEV == "SEVERE", ]
-  # the key: the subjects with at least one such event, by arm
-  key <- tapply(ae$USUBJID, ae$TRT01A, function(u) length(unique(u)))
-  ard <- cards::ard_stack_hierarchical(ae, variables = c(AEBODSYS, AEDECOD),
-                                       by = TRT01A, denominator = saf,
-                                       id = USUBJID, over_variables = TRUE)
-  p <- tfl_tpl(ard, "ae_severe_soc_pt", population = "SAF")
-  tab <- as.data.frame(suppressMessages(rtfreporter::plan_apply(p, "table")))
-  expect_identical(tab$group1[1L], "Any severe TEAE")
-  expect_identical(as.integer(sub(" .*", "", tab[["Drug X"]][1L])),
-                   as.integer(key[["Drug X"]]))
-})
+```yaml
+id: T-14-1-1
+kind: table
+template:
+  name: tflspec_v1/tflspec_summary
+  by: [TRT01A]
+  continuous: [AGE]
+  categorical: [SEX]
 ```
 
-Do not copy the numbers out of the table you are testing. Compute them from
-`adsl`, `adae` and the other bundled datasets with the filter you wrote in
-the definition, and give the key a comment that says what it counts.
+This is the report that `tests/testthat/test-every-param-yaml.R` uses for
+`tflspec_summary` (`ep_reports`). For a figure, `km_simple`:
 
-## 6. Run the tests
+```yaml
+id: F-14-2-1
+kind: figure
+template:
+  name: tflspec_v1/km_simple
+  by: TRT01A
+```
 
-Install again, then run these (each is a `filter` of
-`testthat::test_dir("tests/testthat", filter = ...)`). In a filter too, the
-name's underscores become hyphens: `tpl-ae-severe-soc-pt`.
+The report's values go over the template's defaults. For a map such as
+`formats`, the report's names go over the series' names, and `!unset` removes
+one. `~` means the param is not given, and the value above stays.
 
-| Filter | What it checks |
-|--------|----------------|
-| `tpl-<name>` (hyphens) | your own test file |
-| `template-company` | the example exists and expands |
-| `tfl-tpl` | the registry and the `ai` list |
-| `tpl-docs` | the help page exists, a row for each parameter |
-| `tpl-help` | the help text of the templates |
-| `tpl-catalog` | the catalog, if you added a row |
-| `template-spec` | every template as a template SPEC |
-| `template-to-spec-run` | every template built to an RTF (needs `haven`; takes about 10 minutes: run it last) |
+`tfl_template_resolve()` fills the `"{name}"` spots and returns a plain code
+SPEC. `tfl_template_to_spec()` does it for a report in a study.
+
+### How a chain of definitions merges
+
+A definition that `extends:` another one is merged over it, key by key. The
+rules are the header comment of `R/tpl_chain.R`. In short:
+
+- Scalars (`label`, `figure`): the later definition replaces.
+- `params`: by name. One param's definition is merged key by key, so
+  `total: {default: true}` changes the default and keeps the type.
+  `params: {x: !unset}` removes the param `x`.
+- `data`, `analysis`, `groups`: rows by `id:`. A row with the same id is
+  rewritten key by key. A new id is appended. `!unset {id: x}` removes the
+  row `x`. A row with `code:` replaces the row whole.
+- `content`: the cards. A card with an `id:` replaces the card of that id
+  above it. The other cards are appended.
+- `page`: the arguments of each call by name.
+- `<key>: !unset` removes the key. `<key>: ~` is "not written": the value
+  above stays.
+
+A report is merged over its template the same way: its values over the
+params' defaults, and its `data:` rows over the template's by `id:`.
+
+### A report template
+
+A **report template** is a definition that `extends:` a layout template and
+gives defaults. It has two kinds of content and nothing else:
+
+- `params:`: for a param of the layout, the key `default:` (and `required`
+  and `tier`, see below). Give no `type:`. A param that no definition above
+  types is an error in `tfl_check_spec()`.
+- `data:`: rows by `id:`, to set a key of a data row of the layout (the
+  records kept, a filter).
+
+It has no `analysis`, `content` or `page` of its own. They are the layout's.
+
+A layout marks a param that has no default with `required: true`. Writing
+only `default:` in the report template is not enough for the param's
+definition. The key `required: true` stays, and the param's definition still
+says required (`tfl_arg_defs()`, and so a screen). The report still builds,
+because the default fills the value. To make the definition say it, write
+`required: false` and `tier: usual` with the `default:`, and `unset: stop`:
+a param that is not required is left out when a report unsets it, so
+without `unset: stop` the layout's stop on a blank value is lost.
+
+### Worked example: related TEAEs by SOC and PT
+
+This table counts the related treatment-emergent events (`TRTEMFL == "Y"`
+and `AEREL == "RELATED"`) by SOC and PT. It is `tflspec_hierarchy` with
+other defaults (read its header and its `rec_sub` row). The layout takes
+the dataset (`from`, default `ADAE`), the levels (`hierarchy`, default
+`[AEBODSYS, AEDECOD]`), the label of the first row (`any_row_label`) and
+the records that are kept (`where`, the data row `rec_sub`'s `where:`;
+none by default, canon 12-07) as params. The dataset and the levels are
+already the ones this table needs, so the report template sets two
+defaults.
+
+`inst/series/tflspec_v1/templates/ae_rel_soc_pt.yml`:
+
+```yaml
+name: ae_rel_soc_pt
+label: Related TEAEs by SOC and PT
+extends: tflspec_hierarchy
+params:
+  where: {default: !r TRTEMFL == "Y" & AEREL == "RELATED"}
+  any_row_label: {default: "Any related TEAE"}
+```
+
+`by` has no default, so a report gives it. A report that uses the template:
+
+```yaml
+id: T-14-3-2
+kind: table
+label: Related TEAEs by SOC and PT
+codelists:
+  TRT01A:
+    - value: Drug X
+    - value: Control
+template:
+  name: tflspec_v1/ae_rel_soc_pt
+  population: SAF
+  by: [TRT01A]
+```
+
+On the bundled `adsl` and `adae`, the ARD of this report holds these
+numbers (the key is counted in plain R):
+
+| | Drug X | Control |
+|---|---|---|
+| Subjects in the analysis set (SAF), the `BIGN` item | 80 | 78 |
+| Subjects with a related TEAE, the `ANY` item | 76 (95.0) | 65 (83.3) |
+
+There are 12 SOCs (the `L1` item). The ARD counts subjects, not records.
+The related TEAE records (256 and 185) are a check of the filter in the key
+only. The key in plain R:
 
 ```r
-for (f in c("tpl-<name>", "template-company", "tfl-tpl", "tpl-docs", "tpl-help",
-            "template-spec", "template-to-spec-run")) {
+saf <- adsl[adsl$SAFFL == "Y", ]
+k <- adae[adae$TRTEMFL == "Y" & adae$AEREL == "RELATED" &
+            adae$USUBJID %in% saf$USUBJID, ]
+k$TRT01A <- saf$TRT01A[match(k$USUBJID, saf$USUBJID)]
+tapply(k$USUBJID, k$TRT01A, function(x) length(unique(x)))   # 76, 65
+table(k$TRT01A)                                              # 256, 185
+length(unique(k$AEBODSYS))                                   # 12
+```
+
+Match `AEREL` exactly. Its values are `RELATED` and `NOT RELATED`, so
+`grepl("RELATED", AEREL)` keeps both.
+
+This example is the shape of a report template. This guide does not ship the
+file. A pull request adds the file `ae_rel_soc_pt.yml` and its test (sections
+3 and 7).
+
+## 6. Choosing the template's size
+
+Make a new layout template when no existing layout can make the output by
+changing its params. If an existing layout does it with other defaults or
+other data rows, write a report template that extends it, as in the example
+above. Do not copy the layout file.
+
+A definition that extends a layout and also changes its processing (an
+analysis row, a card, a param's type) is a layout template that extends
+another layout. `sample_dm_rows.yml` and `sample_shift_fn.yml` are two. Use
+it only when the processing has to change.
+
+## 7. Tests to add
+
+The tests that already cover every shipped template are:
+
+- `test-series-files.R`: every file in the series parses, every layout
+  template has its keys, a `BIGN` item and ids on its items, every param is a
+  closed argument definition, and every `"{x}"` in the data and analysis steps
+  names a param.
+- `test-every-param-yaml.R`: every param of every template is written to YAML,
+  read back, and changes the generated code.
+
+Add your template to them:
+
+1. In `test-series-files.R`:
+   - A layout template that does not extend another layout: raise the count
+     in `expect_length(ts, 10L)`, and add the file to `no_analysis` if the
+     template has no `analysis` step.
+   - A definition that extends a layout (a report template, such as
+     `ae_rel_soc_pt`): add the file to the `expect_setequal(names(lay), ...)`
+     of "a layout that extends a layout". The count does not change.
+2. In `test-every-param-yaml.R`, add a line to `ep_reports`: the report of
+   your template with its required params. If a param changes nothing in the
+   code, say why in `ep_allow`. If a param needs a value the sample maker
+   cannot make, add it to `helper-arg-samples.R` as `<name>.<param>`. A
+   report template needs them for the params it gives a default (another
+   value than the default, as `ae_rel_soc_pt.from`) and for those its
+   layout has there already (copy `tflspec_hierarchy.hierarchy` and
+   `tflspec_hierarchy.analysis_ids` under the new name).
+3. Write `tests/testthat/test-tpl-<name>.R`. Model it on
+   `test-tpl-hierarchy.R` (a table; its helpers `hier_study()`,
+   `hier_report()` and `hier_run()` are the steps below) or `test-tpl-km-1.R`
+   (a figure):
+   - build a study of the bundled sample data (the file has the helpers),
+   - write a report of the template, copy the series into the study
+     (`copy_series_templates()`, in `helper-series-copy.R`), resolve it
+     (`tfl_template_to_spec()`),
+   - build the ARD (`tfl_build_ard()`) and, for the table or figure itself,
+     run it (`tfl_run_output()`),
+   - compare the numbers with a key counted in plain R from the bundled data
+     (`adsl`, `adae` and so on). Never take the expected numbers from the
+     template's own output.
+
+   The test skips without `haven`, `cards` and `rtfreporter`, as the
+   existing files do.
+
+Use the fictional sample data only (Example Pharma, the bundled studies).
+
+## 8. How to check it
+
+Install the package again after you change anything under `R/` or `inst/`
+(the new template's YAML too), because the tests read the installed copy.
+
+```r
+devtools::install()
+Sys.setenv(NOT_CRAN = "true")
+for (f in c("series-files", "series", "every-param-yaml", "tpl-<name>")) {
   testthat::test_dir("tests/testthat", filter = f,
                      package = "tflspec", load_package = "installed")
 }
 lintr::lint_package()
 ```
 
-`package` and `load_package` run the tests against the installed package. A
-plain `test_dir()` fails `tpl-docs` and `tpl-help` with `could not find
-function ".tpl_rd"`.
+To look at the template by hand:
 
-Then open the pull request against `main` as `CONTRIBUTING.md` describes, and
-fill the "User-visible change (for NEWS)" field of the template. A pull request
-against `main` runs the full R-CMD-check and builds the pkgdown site; lint is
-not in CI, so run it yourself.
+- `tfl_series_read("tflspec_v1")` reads `series.yml`.
+- `tfl_template_resolve(report, study = study_dir)` shows the code SPEC the
+  report becomes.
+- `tfl_check_spec(study_dir)` checks the study's SPEC, and
+  `tfl_check_spec(study_dir, output_id = "<id>", build = TRUE)` builds the
+  ARD of one report.
+- `tfl_run_output("<id>", dir = study_dir)` runs the report to its RTF.
 
-## 7. What the Shiny app needs
+If you changed roxygen text, run `devtools::document()` and stage only the
+files you touched. Do not stage an Rd file that `document()` rewrote without
+a change of yours.
 
-Nothing. tflplanner reads the registry live (`tflspec::tfl_templates()`),
-so your template shows up as soon as the package with it is installed.
-tflplanner has an optional map of one-line descriptions, `.tpl_desc` in its
-`R/template_report.R`. A template missing from it is listed without a
-description. You do not need to change tflplanner for your pull request.
+Then open the pull request against `next` as `CONTRIBUTING.md` describes.
+
+## 9. What the Shiny app needs
+
+Nothing. tflplanner reads the series. A template shows up as soon as the
+package with it is installed.
 
 ## Checklist
 
-- The definition, with `ai` set.
-- The example in `.tpl_examples` (or `.tpl_extend(examples = )`).
-- The `@eval .tpl_rd(...)` block in `R/tpl_docs.R`.
-- `devtools::document()` run; only your Rd files staged.
-- A test file with a key counted in plain R.
-- The tests of step 6 pass; `lintr::lint_package()` is clean.
-- No change to `Version:`, `NEWS.md` or the AI manuals' version line.
+- `templates/<name>.yml` with `name:` the same as the file name, and
+  `extends:` a definition of the same series.
+- Every param of a layout has `type`, `input`, `step`, `tier` and
+  `description`; a required param has no default. A report template gives a
+  default with `required: false`, `tier: usual` and `unset: stop`, and no
+  `type:`.
+- The denominator is an explicit param (`col_header_n_data`, `denominator`).
+- A new shared value is in `series.yml` under `values:` and `descriptions:`.
+- The template is in `ep_reports` and in the lists of `test-series-files.R`,
+  and its file is in every copy of the series (section 3).
+- A test file with a key counted in plain R, on fictional data.
+- The tests of section 8 pass and `lintr::lint_package()` is clean.
+- No change to `Version:` or `NEWS.md`.

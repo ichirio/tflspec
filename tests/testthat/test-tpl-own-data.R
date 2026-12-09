@@ -20,22 +20,23 @@ test_that("own data steps come before the template's call steps; the same figure
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(owndata_ttdisc(adsl)), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "OWN-1")
+  .test_study_init(d, adam = "adam", study_id = "OWN-1")
+  copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
   st <- tfl_read_study_spec(d)
   args <- list(by = "TRT01A", time_unit = "weeks", x_max = 52, x_step = 4, y_type = "risk")
   # the template's own data step (the layout km's; its types take the report's)
-  o1 <- tfl_output("F-9-tpl", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
-                   template = list(name = "km", args = c(args, list(param = "TTDISC"))))
+  o1 <- tfl_output("F-9-tpl", "figure", common = list(population = "SAF"), label = "KM",
+                   template = c(list(name = "km"), c(args, list(param = "TTDISC"))))
   r1 <- tfl_resolve_output(o1, st)
   n_call <- attr(r1, "template")$call_steps
   expect_gt(n_call, 0L)
   steps <- r1$data$steps
   own_steps <- utils::head(steps, length(steps) - n_call)
   # the same data stage, said by the report
-  o2 <- tfl_output("F-9-own", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
-                   template = list(name = "km", args = args),
+  o2 <- tfl_output("F-9-own", "figure", common = list(population = "SAF"), label = "KM",
+                   template = c(list(name = "km"), args),
                    data = list(steps = own_steps))
   r2 <- tfl_resolve_output(o2, st)
   expect_identical(length(r2$data$steps), length(steps))
@@ -55,8 +56,8 @@ test_that("a report's own steps other than the template's: theirs, then the call
   s <- tfl_read_study_spec(d)
   own <- list(list(step = "read", dataset = "ADTTE"),
               list(step = "param", value = "PFS"))
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = km_cumulative_args(by = "TRT01A")),
+  o <- tfl_output("F-9", "figure",
+                  template = c(list(name = "km"), km_cumulative_args(by = "TRT01A")),
                   data = list(steps = own))
   ro <- tfl_resolve_output(o, s)
   n <- attr(ro, "template")$call_steps
@@ -71,8 +72,8 @@ test_that("a report's own steps other than the template's: theirs, then the call
 test_that("no own steps (the layout km), or a table template: as before", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = list(by = "TRT01A")))
+  o <- tfl_output("F-9", "figure",
+                  template = list(name = "km", by = "TRT01A"))
   ro <- tfl_resolve_output(o, s)
   ex <- tfl_template_expand("km", list(by = "TRT01A"))
   expect_identical(length(ro$data$steps), length(ex$data$steps))
@@ -86,8 +87,8 @@ test_that("a report's own step of the template's call (a survfit): a clear stop 
   own <- list(list(step = "read", dataset = "ADTTE"),
               list(step = "param", value = "PFS"),
               list(step = "survfit", name = "fit", time = "AVAL", censor = "CNSR", by = "TRT01A"))
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
+  o <- tfl_output("F-9", "figure",
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")),
                   data = list(steps = own))
   expect_error(tfl_resolve_output(o, s),
                "F-9 uses template km, which makes its own survfit step", fixed = TRUE)
@@ -98,8 +99,8 @@ test_that("tfl_content_run(): a dataset the figure reads and the data do not hol
   skip_if_not_installed("ggsurvfit")
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
+  o <- tfl_output("F-9", "figure",
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")),
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))))
   ro <- tfl_resolve_output(o, s)

@@ -3,7 +3,7 @@
 # the listing_spec() a workbook's listing makes.
 
 lst_out <- function() {
-  tfl_output("L-1", "listing", content = list(
+  spec_output("listing", "L-1", content = list(
     tfl_item("plan_listing", list(cols = list(
       tfl_call("listing_col", list(vars = "TRTA", width = 22, label = "Treatment")),
       tfl_call("listing_col", list(vars = "USUBJID", width = 14, label = "Subject",

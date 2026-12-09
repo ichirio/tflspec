@@ -31,7 +31,7 @@ test_that("an untagged neutral condition is read as tfl_r and written untagged",
   dir.create(d)
   on.exit(unlink(d, recursive = TRUE))
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "content:",
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
                "  - plan_filter:",
                "      where: AVISIT == \"CYCLE 2 DAY 1\" & PARAMCD %in% c(\"ALT\", \"AST\")",
                "      any: true",
@@ -49,7 +49,7 @@ test_that("an untagged neutral condition is read as tfl_r and written untagged",
 })
 
 test_that("`!r` of a neutral condition is written untagged, of other R it stays", {
-  mk <- function(w) tfl_output("T-1", "table", content = list(
+  mk <- function(w) spec_output("table", "T-1", content = list(
     tfl_item("plan_filter", list(where = w))))
   g <- tempfile(fileext = ".yml")
   on.exit(unlink(g))
@@ -90,7 +90,7 @@ test_that("tfl_schema_check() says what a string in a slot of only R is", {
 })
 
 test_that("tfl_content_code() writes a neutral string as an expression", {
-  mk <- function(w) tfl_output("T-1", "table", data = list(source = "ard"), content = list(
+  mk <- function(w) spec_output("table", "T-1", data = list(source = "ard"), content = list(
     tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
     tfl_item("plan_filter", list(where = w))))
   code <- function(w) paste(tfl_content_code(mk(w)), collapse = "\n")
@@ -118,7 +118,7 @@ test_that("only a slot of only R is written untagged; a mixed slot keeps `!r`", 
   g <- tempfile(fileext = ".yml")
   on.exit(unlink(g))
   rt <- function(items, ...) {
-    tfl_write_output(tfl_output("T-1", "table", content = items, ...), g)
+    tfl_write_output(spec_output("table", "T-1", content = items, ...), g)
     tfl_read_output(g)
   }
   # enum|list<integer>|r
@@ -134,14 +134,14 @@ test_that("only a slot of only R is written untagged; a mixed slot keeps `!r`", 
   back <- rt(list(it))$content[[1]]$args$mapping$colour
   expect_identical(back, tfl_r("x == 1"))
   # the data steps and a report's own R keep what they had
-  o <- tfl_output("T-1", "table", data = list(source = "code", steps = list(tfl_r("x > 1"))),
+  o <- spec_output("table", "T-1", data = list(source = "code", steps = list(tfl_r("x > 1"))),
                   content = list(tfl_item("plan_filter", list(where = tfl_r("n > 0")))))
   tfl_write_output(o, g)
   txt <- readLines(g)
   expect_true(any(grepl("!r x > 1", txt, fixed = TRUE)))
   expect_true(any(grepl("where: n > 0", txt, fixed = TRUE)))
   # a slot of only R: untagged
-  tfl_write_output(tfl_output("T-1", "table", content = list(
+  tfl_write_output(spec_output("table", "T-1", content = list(
     tfl_item("plan_cell_style", list(where = tfl_r("p > 0.5"))))), g)
   expect_false(any(grepl("!r", readLines(g), fixed = TRUE)))
 })

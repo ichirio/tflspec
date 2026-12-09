@@ -263,11 +263,12 @@ test_that("a figure made in a session applies its report's set: tfl_content_code
   expect_true(any(!unique(adtte$USUBJID[adtte$PARAMCD == "OS"]) %in% saf))
   haven::write_xpt(.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
+  copy_series_templates(d, series = "tflspec_v1")
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   # a designed figure of ADTTE's OS records, its analysis set on its data
-  f <- tfl_output("F-1", "figure",
+  f <- spec_output("figure", "F-1",
                   content = list(tfl_item("point", list(data = "df", x = "AVAL", y = "AVAL"))))
   f$data <- list(source = "code", population = "SAF",
                  steps = list(list(step = "read", dataset = "ADTTE"),
@@ -322,4 +323,32 @@ test_that("a figure made in a session applies its report's set: tfl_content_code
   ro <- tfl_resolve_output(tfl_read_outputs(d)[["F-1"]], st)
   expect_false(identical(tfl_content_code(ro)[[1L]], a2f_head))
   expect_true(any(!ids_of(tfl_content_run(ro, data)) %in% saf))
+})
+
+test_that("figure own code: layer_code with statements is written; an item argument's !r is one expression", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(.ai_chr(tflspec::adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "OWN-1"))
+  copy_series_templates(d, series = "tflspec_v1")
+  out <- file.path(d, "spec", "outputs")
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  st <- tfl_read_study_spec(d)
+  km <- function(item) {
+    writeLines(c("id: F-1", "kind: figure", "label: KM",
+                 "template: {name: tflspec_v1/km_1, by: TRT01A}",
+                 "data: {population: SAF}", "content:", item), file.path(out, "F-1.yml"))
+    tfl_resolve_output(tfl_read_outputs(d)[["F-1"]], st)
+  }
+  # (layer_code: the statements on `p`, several in one)
+  ro <- km("  - layer_code: {label: inset, code: !r 'a <- 1; b <- 2; p <- p + ggplot2::labs(caption = \"x\")'}")
+  code <- tfl_content_code(ro, study = st)
+  expect_match(paste(code, collapse = "\n"), "p <- p + ggplot2::labs", fixed = TRUE)
+  # (an item's argument: one expression)
+  ro <- km("  - labs: {caption: !r 'a <- 1; \"x\"'}")
+  expect_error(tfl_content_code(ro, study = st),
+               "is 2 R expressions; an argument's `!r` is one expression", fixed = TRUE)
 })

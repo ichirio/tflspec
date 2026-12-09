@@ -11,15 +11,17 @@ tplfig_png <- function(p) {
   unname(tools::md5sum(f))
 }
 
-# a study of the package's datasets as XPT files (tfl_ai_study_init()); the
-# datasets as the study reads them
-tplfig_study <- function(d, datasets, id = "FIG-1") {
+# a study of the package's datasets as XPT files (tflplanner::tfl_ai_study_init()); the
+# datasets as the study reads them.  `series`: the series it copies (NULL:
+# none yet, the caller copies the one it names)
+tplfig_study <- function(d, datasets, id = "FIG-1", series = "tflspec_v1") {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in datasets) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = id)
+  .test_study_init(d, adam = "adam", study_id = id)
+  if (length(series)) copy_series_templates(d, series = series)
   lapply(stats::setNames(nm = datasets), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
 }

@@ -257,6 +257,14 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
     id <- own[match(as.character(ard$variable), unlist(analyses))]
     analysis_id <- ifelse(is.na(id), analysis_id, id)
   }
+  # (the ids a method gave its own rows -- one that runs several analyses
+  # from a definition table, tflspec_v1's sample_dm_ard_rows(): kept, the
+  # rest this one's)
+  if ("analysis_id" %in% names(ard)) {
+    given <- as.character(ard$analysis_id)
+    analysis_id <- ifelse(is.na(given) | !nzchar(given), analysis_id, given)
+    ard$analysis_id <- NULL
+  }
   if (inherits(ard, "card")) {
     return(dplyr::mutate(ard, output_id = report_id, analysis_id = analysis_id,
                          population_id = population, .before = 1L))
@@ -940,3 +948,7 @@ collect_ard <- function(ids = NULL) {
               length(files), nrow(ard)))
   invisible(ard)
 }
+
+# ---- tflspec's functions the programs call: tfl_read_ard()
+<masked>
+# ---- (the end of tflspec's functions)

@@ -5,10 +5,10 @@ test_that("a table with no widths gets them written, with an assumption; one wit
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
   mk <- function(id, extra = list()) {
-    o <- tfl_output(id, "table", common = list(population = "SAF"))
-    o$extends <- list("defaults")
+    o <- spec_output("table", id, common = list(population = "SAF"))
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                        population = "SAF", by = list("TRT01A"),
                                        variables = list("AGE"))))
@@ -46,14 +46,11 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-  # the defaults give every table its widths
-  f <- file.path(d, "spec", "defaults.yml")
-  y <- readLines(f, encoding = "UTF-8")
-  at <- grep("^    - plan_blanks:", y)
-  writeLines(append(y, "    - plan_columns: {widths: {row_label: 2, .values: 1}}", after = at), f)
-  o <- tfl_output("T-3", "table", common = list(population = "SAF"))
-  o$extends <- list("defaults")
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
+  # the study's style gives every table its widths (its copy of the series, canon 12-01 :515)
+  set_series_cards(d, "  - plan_columns: {widths: {row_label: 2, .values: 1}}")
+  o <- spec_output("table", "T-3", common = list(population = "SAF"))
   o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AGE"))))
@@ -63,8 +60,9 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   p <- file.path(d, "spec", "outputs", "T-3.yml")
   tfl_write_output(o, p)
   before <- readLines(p)
-  # its file says no widths, the resolved report has them: nothing to do, no message
-  expect_no_message(set <- tfl_fill_widths(d, output_id = "T-3"))
+  # its file says no widths, the resolved report has them: nothing to do, no
+  # message of widths (its plan_cells over its style's is put together, P6)
+  expect_no_message(set <- tfl_fill_widths(d, output_id = "T-3"), message = "width")
   expect_length(set, 0L)
   expect_identical(readLines(p), before)
   expect_false(file.exists(file.path(d, "spec", "_assumptions.yml")) &&
@@ -83,7 +81,8 @@ fw_study <- function(adam = TRUE, env = parent.frame()) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
   d
 }
 fw_col <- function(v, label, ...) {
@@ -96,16 +95,14 @@ fw_cols <- function(...) {
        fw_col("AEREL", "Relationship to study drug"))
 }
 fw_code <- function(id, cols, var = "USUBJID") {
-  tfl_output(id, "listing", label = id, extends = "defaults",
+  spec_output("listing", id, label = id,
              data = list(source = "dataset", dataset = "ADAE", population = "SAF",
                          where = tfl_r("AESER == \"Y\""), sort = list("TRT01A", var)),
              content = list(tfl_item("plan_listing", list(type = "multiline", cols = cols))))
 }
 fw_tpl <- function(id, columns) {
-  tfl_output(id, "listing", label = id, extends = "defaults", common = list(population = "SAF"),
-             template = list(name = "listing", args = list(
-               data = "ADAE", columns = columns, where = "AESER == \"Y\"",
-               sort = c("TRT01A", "USUBJID"))))
+  tfl_output(id, "listing", label = id, common = list(population = "SAF"),
+             template = list(name = "listing", columns = columns, where = "AESER == \"Y\"", sort = c("TRT01A", "USUBJID"), data = "ADAE"))
 }
 fw_tpl_cols <- function(width = NULL) {
   cl <- function(v, label, ...) list(vars = v, label = label, ...)
@@ -163,7 +160,8 @@ test_that("a code listing's and the listing template's widths are fitted to the 
   y <- yaml::read_yaml(fw_file(d, "L-2"))
   expect_identical(y$template$name, "listing")
   expect_length(y$content, 0L)
-  expect_type(y$template$args$columns[[1L]]$width, "integer")
+  # (the arguments beside `name:` in the file)
+  expect_type(y$template$columns[[1L]]$width, "integer")
   # the assumption says which: fitted
   ass <- yaml::read_yaml(file.path(d, "spec", "_assumptions.yml"))
   wa <- Filter(function(x) identical(x$item, "widths"), ass)
@@ -292,10 +290,10 @@ fw_tables <- function(ids, bad = character(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "adam"))
   saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
   for (id in ids) {
-    o <- tfl_output(id, "table", common = list(population = "SAF"))
-    o$extends <- list("defaults")
+    o <- spec_output("table", id, common = list(population = "SAF"))
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous",
                                        dataset = if (id %in% bad) "NOSUCH" else "ADSL",
                                        population = "SAF", by = list("TRT01A"),

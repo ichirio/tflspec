@@ -71,6 +71,14 @@
 #' @name tflspec_code_options
 NULL
 
+# A report's program in the study's program folder (settings: program_dir),
+# as .path_code() writes it: a backslash is a slash, so the document
+# tfl_report() makes and the one its code makes print the same {PROGRAM}
+.program_in_dir <- function(dir, p) {
+  if (is.null(p) || is.na(dir)) return(p)
+  paste(sub("/+$", "", gsub("\\\\", "/", dir)), gsub("\\\\", "/", p), sep = "/")
+}
+
 # A path as the program writes it: through the variable of the folder that
 # holds it (option tflspec.paths), else as it is
 .path_code <- function(path) {

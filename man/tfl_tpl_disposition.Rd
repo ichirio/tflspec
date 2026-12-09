@@ -28,7 +28,7 @@ The table template \code{disposition}, layout \code{summary}. Its program is one
    \code{count_cell} \tab other \tab call \tab study: plan_cells.categorical, plan_cells.default, no fallback \tab plan_cells.categorical, plan_cells.default \tab a categorical value's cell, n (\%); NULL: the study standard's \cr
    \code{total_label} \tab other \tab call \tab Total \tab  \tab the Total column's heading \cr
    \code{header_n} \tab other \tab call \tab denominator \tab  \tab the arm headings' N: "denominator" or "set": the arm's subjects in the analysis set (\code{denominator} does not move it); "none" no N; unset: no N. It acts on the heading \code{col_header} gives as a text \cr
-   \code{col_header} \tab other \tab call \tab study: plan_col_header.lines, plan_col_header.header, no fallback \tab plan_col_header.lines, plan_col_header.header \tab the arm heading: a text (\{col\} and \{n\}, a line a line), the lines of plan_col_header(lines = ), or its cells (header = ); NULL: none \cr
+   \code{col_header} \tab other \tab call \tab (line = 1; cols = row_label); (line = 1; cols = .values; ... \tab plan_col_header.lines \tab the arm heading: a text (\{col\} and \{n\}, a line a line), the lines of plan_col_header(lines = ), or its cells (header = ); default: the arm names, then Characteristic over the row titles and (N=\{n\}) under each arm; NULL or unset: none \cr
    \code{heading} \tab other \tab call \tab  \tab plan_stub.heading \tab the row-title (stub) column's heading, a line a line.  Given, it is the stub's (plan_stub(heading = ), the stub being row_label, first) \cr
    \code{stub_name} \tab other \tab call \tab study: plan_stub.name, no fallback \tab plan_stub.name \tab the row-title column's name (plan_stub(name = )) \cr
    \code{stub_before} \tab other \tab call \tab study: plan_stub.before, no fallback \tab plan_stub.before \tab TRUE: the row-title column before the row keys (plan_stub(before = )) \cr
@@ -41,22 +41,6 @@ The table template \code{disposition}, layout \code{summary}. Its program is one
    \code{border_header} \tab other \tab call \tab study: plan_style.border_header, no fallback \tab plan_style.border_header \tab the rule round the column heading (plan_style(border_header = )) \cr
    \code{border_group} \tab other \tab call \tab  \tab plan_style.border_group \tab a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE)); NULL: none \cr
 }
-}
-
-\section{Aliases}{
-
-The same template by the names of other collections' items: each runs it as itself (\code{tfl_tpl(x, "stf_t05_disc_reasons", ...)}).\tabular{llll}{
-   Alias \tab Collection \tab Item \tab Title \cr
-   \code{stf_t05_disc_reasons} \tab FDA STF IG v2 \tab T05 \tab Treatment and study discontinuation reasons \cr
-}
-
-
-Sources:
-\itemize{
-\item FDA STF IG v2: U.S. Food and Drug Administration, CDER. Standard Safety Tables and Figures: Integrated Guide, Version 2.0, April 2025. \url{https://www.fda.gov/media/187065/download} (accessed 2026-10-28). A U.S. Government work; FDA's website content is in the public domain unless noted (https://www.fda.gov/about-fda/about-website/website-policies).
-}
-
-The aliases follow the numbering of these publications, and the titles are short descriptions of our own, not their text. The templates are tflspec's, not endorsed or recommended by FDA.
 }
 
 \section{Example}{
