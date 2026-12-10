@@ -1017,14 +1017,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # the items the columns cannot say (content_more, YAML): plan_listing()'s
       # other arguments joined to its own, the rest after the sheet's items
       if ("content_more" %in% names(lr)) more_items <- .sheet_more_in(lr$content_more[1L], items = TRUE)
-      for (it in Filter(function(it) identical(it$fn, "plan_listing"), more_items)) {
+      for (it in Filter(function(it) .card_is_head(it$fn, "listing"), more_items)) {
         args <- c(args, it$args[setdiff(names(it$args), names(args))])
       }
-      more_items <- Filter(function(it) !identical(it$fn, "plan_listing"), more_items)
+      more_items <- Filter(function(it) !.card_is_head(it$fn, "listing"), more_items)
       # (steps that are not all R: kept whole in content_more, not in process_code)
-      st <- Filter(function(it) identical(it$fn, "rework"), more_items)
+      st <- Filter(function(it) identical(it$fn, .more_steps_fn), more_items)
       if (length(st) && is.null(data$steps)) data$steps <- st[[1L]]$args$steps
-      more_items <- Filter(function(it) !identical(it$fn, "rework"), more_items)
+      more_items <- Filter(function(it) !identical(it$fn, .more_steps_fn), more_items)
     }
     content <- list(tfl_item("plan_listing", args))
     # its font size (the report sheet's, on the style sheet): the plan's
@@ -1068,16 +1068,16 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
         # (a normalize_ard() the sheets could not say, in content_more, is the
         # table's: not another from its hierarchical analysis as well; at
         # the head, where the derived one goes)
-        is_nz <- vapply(content, function(it) identical(it$fn, "normalize_ard"), NA)
+        is_nz <- vapply(content, function(it) .card_is_data_step(it$fn), NA)
         if (any(is_nz)) content <- c(content[is_nz], content[!is_nz])
         else if (length(nz)) content <- c(list(tfl_item("normalize_ard", nz)), content)
         # a records table (table_plan(value = ), its parts by plan_append()):
         # its data the planner row's dataset, not the ARD
-        if (any(vapply(content, function(it) identical(it$fn, "table_plan") && !is.null(it$args$value), NA)) &&
+        if (any(vapply(content, function(it) .card_is_head(it$fn, "table") && !is.null(it$args$value), NA)) &&
             !is.null(prow) && nrow(prow) && !is.na(prow$datasets[1L])) {
           data <- list(source = "dataset", dataset = .conv_split(prow$datasets[1L])[1L])
           if (!is.na(prow$population[1L])) data$population <- prow$population[1L]
-          content <- Filter(function(it) !identical(it$fn, "normalize_ard"), content)
+          content <- Filter(function(it) !.card_is_data_step(it$fn), content)
         }
       }
       else if (any(vapply(c("tables", "variables", "cells", "digits", "layout", "columns", "style", "col_header", "cell_styles"),
