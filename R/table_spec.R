@@ -1,6 +1,6 @@
 # ============================================================================
 #  The table and report definition: the workbook, read, written, checked,
-#  and turned into a plan (tfl_table_plan(), R/spec_code.R) or written from
+#  and turned into a plan (tfl_table_plan(), R/spec_code_content.R) or written from
 #  one (tfl_as_table_spec()).  This is the spec side of tflspec: it reaches
 #  the plan only through table_plan() and its verbs, plan_apply() and
 #  plan_layers() -- never through the plan's own fields.
@@ -2441,7 +2441,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
   if (missing(content)) {
     .ard_stop("tfl_report(): give the report's `content` (a plan, pages or figures).")
   }
-  # the rtfreporter calls the definition stands for (R/spec_code.R): run
+  # the rtfreporter calls the definition stands for (R/spec_code_report.R): run
   # here, written out by tfl_report_code() -- one list, so the two agree
   # (a report that places several objects, `page: layout:`: its content the
   # objects by name, tfl_content_run(); each placed one checked before
