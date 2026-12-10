@@ -516,17 +516,6 @@ tfl_page_origins <- function(output, study) {
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)
 
-# The series of a report's template (`series/template`; a series report
-# resolved, its attribute "series"), NULL for a report on no series
-# template: the series whose styles it reads (closed)
-.output_series <- function(output) {
-  s <- attr(output, "series", exact = TRUE)
-  if (is.character(s) && length(s) == 1L && !is.na(s)) return(s)
-  ts <- .tpl_spec_of(output)
-  if (is.null(ts) || !is.character(ts$name) || !grepl("/", ts$name, fixed = TRUE)) return(NULL)
-  sub("/.*$", "", ts$name)
-}
-
 # The page the sheets' default rows hold: the study's `standard` page
 
 # The study's page: the style `standard` of its one series (the study's

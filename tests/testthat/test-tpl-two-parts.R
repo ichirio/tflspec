@@ -14,7 +14,12 @@ tp_output <- function(template, population = "SAF", id = "T-9") {
 # (every other name, so both parts are used)
 # (a template that declares its parts: each name in its own part)
 tp_split <- function(ex, t) {
-  part <- vapply(names(ex), function(n) tflspec:::.tpl_part_of(t, n), "")
+  parts <- tryCatch(tflspec:::.tpl_get(t, "template:")$parts, error = function(e) NULL)
+  keys <- tflspec:::.tpl_part_keys
+  part <- vapply(names(ex), function(n) {
+    for (p in names(keys)) if (n %in% parts[[p]]) return(keys[[p]])
+    NA_character_
+  }, "")
   i <- if (anyNA(part)) seq_along(ex) %% 2L == 1L else part == "analysis"
   list(analysis = ex[i], content = ex[!i])
 }

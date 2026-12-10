@@ -1590,21 +1590,6 @@ tfl_args_from_r <- function(fn, text) {
   is.null(ent) && grepl("^(geom|stat|scale|coord|facet|theme|guide|position|element)_", nm)
 }
 
-# A figure report of the designer's pieces as one of function calls: its
-# design (the data steps, the layers, `plot:`) converted, the rest of the
-# report as it is (its page, code lists, ARD)
-.fig_output_to_items <- function(output, study_dir = NULL) {
-  if (.fig_new_content(output$content) || inherits(output$content, "tfl_r")) return(output)
-  x <- tfl_fig_content_from_design(.fig_design_of_output(output, study_dir))
-  output$data <- c(x$data, output$data[setdiff(names(output$data), c("source", "steps", "stats"))])
-  output$content <- x$content
-  output$plot <- NULL
-  output$plots <- NULL
-  output$compose <- NULL
-  if (!is.null(x$template)) output$template <- x$template
-  output
-}
-
 # The image saved, when its rtfplot item names a file: at its size on the page
 # and its resolution, in its format (`{output_id}` filled)
 .fig_image_save <- function(output, img, name = "content") {

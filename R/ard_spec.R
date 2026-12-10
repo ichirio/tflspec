@@ -977,14 +977,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 
 .r_name <- function(x) make.names(tolower(x))
 
-# A condition and another: the second in brackets only when it needs them
-# (an "or", or R that does not read)
-.cond_and <- function(a, b) {
-  e <- tryCatch(str2lang(b), error = function(err) NULL)
-  low <- is.call(e) && as.character(e[[1L]]) %in% c("|", "||")
-  sprintf(if (is.null(e) || low) "%s & (%s)" else "%s & %s", a, b)
-}
-
 # `NAME = expr | NAME = expr` as a transform() call on `obj`
 .derive_code <- function(obj, derive) {
   d <- .split_bar(derive)
@@ -1048,13 +1040,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .computed_stats <- function() {
   d <- tfl_ard_statistics("continuous")
   d$statistic[!is.na(d$fun)]
-}
-
-# the kinds of statistic a method's analysis may ask for
-.stat_kinds <- function(kind) {
-  switch(kind %||% "",
-         continuous = "continuous", categorical = "categorical",
-         missing = "missing", "result")
 }
 
 .fmt_ok <- function(f) {
@@ -1721,15 +1706,6 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 # the sheet, in shape (none: no rows)
 .objects_sheet <- function(x) {
   .normalize_ard_sheet(x$objects %||% data.frame(), "objects")
-}
-
-# A report's named values, the study's (blank output_id) first: the rows
-# its program makes, in order
-.objects_of <- function(x, output_id = NULL) {
-  ob <- .objects_sheet(x)
-  keep <- is.na(ob$output_id) | (!is.null(output_id) & ob$output_id %in% output_id)
-  ob <- ob[keep, , drop = FALSE]
-  ob[order(!is.na(ob$output_id)), , drop = FALSE]
 }
 
 # The lines that make named values: `id <- code`, its label a comment above

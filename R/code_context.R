@@ -53,17 +53,6 @@
   names(set) <- unname(.code_context_options)
   for (k in nm) set[.code_context_options[[k]]] <- list(context[[k]])
   old <- options(c(set, .code_context_base))
-  was <- .code_context_state$active
-  .code_context_state$active <- TRUE
-  on.exit({
-    options(old)
-    .code_context_state$active <- was
-  }, add = TRUE)
+  on.exit(options(old), add = TRUE)
   expr
 }
-
-# Inside a context: a program's text is being made.  The template series are
-# then looked for where the context says (its `series_dir`, as the option),
-# in the company packages and in tflspec's own (.series_search_dirs()).
-.code_context_state <- new.env(parent = emptyenv())
-.in_code_context <- function() isTRUE(.code_context_state$active)

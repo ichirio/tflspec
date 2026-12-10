@@ -233,23 +233,6 @@
   if (!is.null(nm) && nzchar(nm[1L])) nm[1L] else as.character(unlist(r[1L]))[1L]
 }
 
-# The label column's name the roles give, as the plan will call it: one
-# column is itself, several coalesce into `label` (or the name given).
-.spec_label_name <- function(roles) {
-  lb <- roles[["label"]]
-  if (is.null(lb)) return("label")
-  if (length(lb) == 1L && !is.list(lb) && is.na(lb)) return(character(0))
-  nm <- names(lb)
-  if (is.list(lb)) {
-    if (length(lb) == 1L && is.character(lb[[1L]]) && length(lb[[1L]]) >= 2L) {
-      return(if (is.null(nm) || !nzchar(nm[1L])) "label" else nm[1L])
-    }
-  } else if (is.character(lb) && length(lb) >= 2L) {
-    return(if (is.null(nm) || !any(nzchar(nm))) "label" else nm[nzchar(nm)][1L])
-  }
-  if (!is.null(nm) && nzchar(nm[1L])) nm[1L] else "label"
-}
-
 # Digits as plan_digits() takes them: numbers when every entry is a count
 # of decimals, text when any is "<k>s" (significant digits).
 .spec_digit_values <- function(x) {
