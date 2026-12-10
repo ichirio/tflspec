@@ -59,7 +59,6 @@
   subj <- .tpl_subj_id()
   set <- .tpl_set_id(a)
   tm <- a$time
-  q <- function(x) sprintf("\"%s\"", gsub("\"", "\\\"", x, fixed = TRUE))
   order <- if (length(a$time_order)) sprintf("%s = reorder_by(%s, %s)", tm, tm, a$time_order)
   # a BLQ record is -Inf in the listing's value (its cell prints blq_label;
   # the test is TRUE only: a blank flag is NA in study$adam);

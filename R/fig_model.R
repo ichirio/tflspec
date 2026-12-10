@@ -3000,7 +3000,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   lab <- .forest_sub_labels(subgroups, subgroup_labels)
   sub <- if (length(subgroups)) c(
     "    subgroup = case_when(",
-    paste0(sprintf("      !is.na(%s) ~ \"%s\"", subgroups, subgroups), ","),
+    paste0(sprintf("      !is.na(%s) ~ %s", subgroups, q(subgroups)), ","),
     "      TRUE ~ \"All subjects\"",
     "    ),") else "    subgroup = \"All subjects\","
   lvl <- if (length(subgroups)) sprintf("coalesce(%s, \"All subjects\")",
@@ -3011,7 +3011,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
     # the arm to show is an arm the model compared with the reference (the
     # reference has an estimate but no interval)
     if (!is.null(comparison)) c(
-      sprintf("if (!%s %%in%% est[[\"%s\"]][!is.na(est$conf.low)]) {", q(comparison), group),
+      sprintf("if (!%s %%in%% est[[%s]][!is.na(est$conf.low)]) {", q(comparison), q(group)),
       sprintf("  stop(\"forest_hr: `comparison` (%s) is the reference arm or not an arm of the data\",",
               comparison),
       "       call. = FALSE)",
