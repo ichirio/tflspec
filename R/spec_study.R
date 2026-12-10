@@ -784,7 +784,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   if (is.null(fs)) return(output)
   output$page$rtf_tables$font_size_half_points <- NULL
   if (!length(output$page$rtf_tables)) output$page$rtf_tables <- NULL
-  if (inherits(output$content, "tfl_r") || !output$kind %in% c("table", "listing")) {
+  if (inherits(output$content, "tfl_r") || !output$kind %in% .kind_tabular()) {
     return(output)
   }
   k <- which(vapply(output$content, function(it) identical(it$fn, "plan_style"), NA))

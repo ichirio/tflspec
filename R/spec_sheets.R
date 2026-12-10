@@ -355,7 +355,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     tpl <- if (!isTRUE(attr(o, "expanded")) && is.null(sty)) .tpl_spec_of(o)
     # (a table's or listing's steps: R in process_code; a step that is not
     # R, all of them as YAML in its content_more, the cell blank)
-    tl <- o$kind %in% c("table", "listing")
+    tl <- o$kind %in% .kind_tabular()
     pcode <- if (tl) .steps_cell(o$data$steps) else .first_r_step(o$data$steps)
     if (tl && is.na(pcode) && length(o$data$steps)) {
       steps_more[[id]] <- tfl_item("rework", list(steps = .data_steps_in(o$data)$steps))
