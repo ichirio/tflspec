@@ -17,7 +17,7 @@ ep_study <- function(root, datasets) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "EP-1")
+  .test_study_init(d, adam = "adam", study_id = "EP-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }

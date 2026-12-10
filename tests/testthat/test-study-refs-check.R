@@ -14,7 +14,7 @@ srf_study <- function(codelists, labels = NULL, env = parent.frame()) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SRF-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "SRF-1"))
   copy_series_templates(d, series = "tflspec_v1")
   drop_series_codelists(d)
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",

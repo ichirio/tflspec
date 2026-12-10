@@ -63,7 +63,7 @@ test_that("tfl_check_spec() gives the note, not an error", {
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   copy_series_templates(d, series = "tflspec_v1")
   o <- spec_output("table", "T-AGE", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF",
@@ -87,7 +87,7 @@ test_that("a template's own code (!nzchar(chr)) is no note; the report's own row
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   copy_series_templates(d, series = "tflspec_v1")
   for (id in c("T-D", "T-S", "T-DI")) {
     tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),

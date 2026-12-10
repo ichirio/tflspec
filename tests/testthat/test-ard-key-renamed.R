@@ -82,15 +82,7 @@ test_that("the sheets and the workbook write `analysis:`", {
   expect_identical(tfl_read_outputs(d)[["T-14-1-1"]]$ard$analyses[[3L]]$variables, c("AGEGR1", "SEX"))
 })
 
-test_that("the readers of the plain lists see `analysis:`: the AI check, the check's item paths", {
-  r <- tflspec:::.ai_read_table(list(outputs = list(list(id = "T-1", kind = "table",
-    ard = list(analyses = list(list(id = "A", method = "categorical")))))))
-  expect_true(any(grepl("write `analysis:`", r$problems$problem, fixed = TRUE)))
-  r <- tflspec:::.ai_read_table(list(outputs = list(list(id = "T-1", kind = "table",
-    template = list(name = "tflspec_v1/standard_table"),
-    analysis = list(analyses = list(list(id = "A", method = "categorical")))))))
-  expect_identical(nrow(r$problems), 0L)
-  expect_identical(r$outputs[["T-1"]]$ard$analyses[[1L]]$id, "A")
+test_that("the readers of the plain lists see `analysis:`: the check's item paths", {
   # the check's path is the file's: `analysis$analyses$<id>$<field>`, its part the ARD's
   w <- tflspec:::.r_walk(NULL, list(`T-1` = spec_output("table", "T-1", ard = list(
     analyses = list(list(id = "A", method = "custom", where = tfl_r("x >")))))), "T-1")

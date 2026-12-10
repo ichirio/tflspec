@@ -176,7 +176,6 @@
 "test-check-spec.R","an analysis item that is not a map: one error row for the report, not a silent drop (#1000)","ST0202","SR0264",""
 "test-cov-1124-objects.R","a data row or an objects sheet row that is not a map: the same message, its own words","ST0203","SR0264",""
 "test-cov-1124-objects.R","an analysis item that is not a map stops the objects list with a plain message (#1000)","ST0204","SR0264",""
-"test-ai-route-spec.R","prepare(): AGENTS.md asks and writes the drafts; the requests carry the decisions; the check reads the drafts","ST0205","SR0189",""
 "test-req-basic-a.R","SR0091 a series value is read only where default: !series is written","ST0207","SR0091",""
 "test-req-basic-a.R","SR0093 a !fixed default is the value resolved","ST0208","SR0093",""
 "test-req-basic-a.R","SR0095 changing a !fixed value in a report is an error","ST0209","SR0095",""
