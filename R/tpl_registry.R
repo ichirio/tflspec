@@ -654,12 +654,6 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
 
 # ---- demog: demographics, on the summary layout --------------------------------
 
-.tpl_set_label <- function(pop, population) {
-  p <- Filter(function(x) identical(x$id, pop), population %||% list())
-  lab <- if (length(p)) p[[1L]]$label %||% pop else pop
-  sub(" Analysis Set$", " set", lab)
-}
-
 # A code list's codes in its order, as the ARD holds them: from a report's
 # code lists as the YAML holds them (rows of value / label), or from a list
 # of the values themselves (`list(TRT01A = c("Drug X", "Control"))`, what a
@@ -940,14 +934,6 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
   }
   if (identical(cells, default)) cells[["Mean (SD)"]] <- .tpl_mean_sd(mean, sd, sd_missing)
   cells
-}
-
-# `sd_missing`: one parameter for the templates with a Mean (SD) cell
-.tpl_sd_missing_param <- function() {
-  tfl_param("sd_missing", "-", type = "text", study = "settings.sd_missing",
-            doc = paste("what prints in place of the SD when a group has no SD (n = 1):",
-                        "{mean} (<sd_missing>); \"\" in study.yml or a report's YAML prints the mean alone;",
-                        "no effect when `cells` is given"))
 }
 
 # Is a template `demog` or a variant made from it (stf_t02_demog, a company's)?

@@ -739,12 +739,6 @@ tfl_read_fig_design <- function(path) {
   parts <- parts[grepl("=", parts, fixed = TRUE)]
   stats::setNames(trimws(sub("^[^=]*=", "", parts)), trimws(sub("=.*$", "", parts)))
 }
-.args_code <- function(x) {
-  x <- x[!vapply(x, is.null, logical(1))]
-  if (!length(x)) return("")
-  paste(paste(names(x), "=", unlist(x)), collapse = ", ")
-}
-
 # the data part: the steps, in order, as pipes -- one an object: `df` from
 # a read, or the object a named step makes (a fit, summary statistics ...),
 # which the steps after it change; and the datasets it reads.  The
@@ -1328,14 +1322,6 @@ tfl_read_fig_design <- function(path) {
   }
   # several numbers: one a line
   paste0("paste0(\n    ", paste(pieces, collapse = ",\n    "), "\n  )")
-}
-
-# aes(...) of a layer: its variable fields (NULL ones left out)
-.aes <- function(...) {
-  a <- list(...)
-  a <- a[!vapply(a, is.null, logical(1))]
-  if (!length(a)) return(NULL)
-  sprintf("aes(%s)", paste(names(a), "=", unlist(a), collapse = ", "))
 }
 
 .fig_layer_code <- function(l, i, plot, ggplot2_version = NULL) {

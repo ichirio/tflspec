@@ -381,14 +381,6 @@
                    sep = "\r"))
 }
 
-# Two rows for one key in one scope.  In `cells` that is a chain (the rows
-# are tried in sheet order), so only `tables` and `variables` can clash.
-.ard_spec_dupes <- function(sp) {
-  p <- .ard_spec_dupe_problems(sp)
-  if (nrow(p)) .ard_stop(p$message[1L])
-  invisible(NULL)
-}
-
 # every repeated key, one row each (keyed as the sheet is)
 .ard_spec_dupe_problems <- function(sp) {
   out <- list()
@@ -420,14 +412,6 @@
     }
   }
   if (length(out)) do.call(rbind, out) else .spec_problems_empty()
-}
-
-# The `cell_styles` rows as plan_cell_style() takes them: something to
-# style, a `where` that is an R condition, no `where` on the header, and
-# -- as rtfreporter keeps one conditional rule per look -- one `where` row
-# per look and report.
-.ard_spec_check_cell_styles <- function(d) {
-  .pb_stop_first(.ard_spec_cell_style_problems(d))
 }
 
 .ard_spec_cell_style_problems <- function(d) {
@@ -1803,10 +1787,6 @@ print.tfl_table_spec <- function(x, ...) {
   r
 }
 
-.ard_spec_check_digits <- function(d) {
-  .pb_stop_first(.ard_spec_digit_problems(d))
-}
-
 .ard_spec_digit_problems <- function(d) {
   if (is.null(d) || !nrow(d)) return(.pb_none())
   blank <- which(is.na(d$statistic) | !nzchar(trimws(d$statistic)))
@@ -2130,10 +2110,6 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
 .rtf_own_tokens <- function() {
   d <- rtfreporter::rtf_text_tokens()
   gsub("[{}]", "", d$token[d$kind != "own"])
-}
-
-.ard_spec_check_tokens <- function(d) {
-  .pb_stop_first(.ard_spec_token_problems(d))
 }
 
 .ard_spec_token_problems <- function(d) {
