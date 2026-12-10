@@ -3,8 +3,8 @@
 # spec/tflspec/, IDs SR0001..; requirements.csv is tfl_dev
 # spec/tools/spec_ids.py's output for the traced parts, spec/traced.txt), the
 # tests that assert them and the code that does them.  The rules are in tfl_dev
-# spec/tools/README.md.  Traced so far: chapters 1-3 and 5-1-20 with its
-# static check rules.  Until tflspec's pre-CRAN release this is a
+# spec/tools/README.md.  Traced so far: the parts spec/traced.txt lists
+# (chapter 1 whole, parts of 3, 5 and 9).  Until tflspec's pre-CRAN release this is a
 # development aid that holds two things: the files are consistent (C0) and no
 # new gap opens.
 #
@@ -63,9 +63,10 @@
               "R/plan_repeats.R")
 
 # Functions a requirement's statement names that are not tflspec's: other
-# packages' (cards, ggsurvfit), page keys written as calls, the study helpers
-.tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "keep_min_pct", "rtf_figures",
-                   "rtf_tables")
+# packages' (cards, ggsurvfit) and base R's (print), page keys written as
+# calls, the study helpers
+.tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "keep_min_pct", "print",
+                   "rtf_figures", "rtf_tables")
 
 # A deviation whose requirement has a test that asserts only part of it
 .tr_partial <- "^Partial test: "
