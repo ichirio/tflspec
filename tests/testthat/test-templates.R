@@ -469,8 +469,8 @@ lby_run <- function(args, rows = seq_len(12L), extends = "none", env = parent.fr
   dir.create(file.path(d, "adam"))
   haven::write_xpt(lby_data()[rows, ], file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
-  # (the page tfl_ai_study_init() wrote, fixtures/ai-init: what is checked is
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "XYZ"))
+  # (the page tflplanner::tfl_ai_study_init() wrote, fixtures/ai-init: what is checked is
   # the listing's pages and their heading, not the page's bands)
   copy_init_series(d)
   o <- tfl_output("L-1", "listing", label = "AEs",
@@ -555,7 +555,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
   dir.create(file.path(d, "adam"))
   haven::write_xpt(lby_data(), file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   # (a single-item list and a text are the same in a file)
@@ -779,31 +779,6 @@ test_that("a map given as a list that is not {name, text} stops, naming the para
   x <- tfl_template_expand("ae_overview", list(population = "SAF", by = "TRT01A",
     flags = list(list(id = "SER", label = "Serious", where = 'AESER == "Y"'))))
   expect_true(length(x$ard$analyses) > 0L)
-})
-
-test_that("the kit prints a map of name and text as a mapping, and checks the list form", {
-  txt <- strsplit(tflspec:::.ai_templates_file_text(), "
-", fixed = TRUE)[[1L]]   # (ai/templates.md)
-  expect_true(any(grepl("`param_labels` (mapping, name: text) = ~", txt, fixed = TRUE)))
-  expect_true(any(grepl("`subgroup_labels` (mapping, name: text) = ~", txt, fixed = TRUE)))
-  expect_true(any(grepl("`worst_by` (mapping, name: text)", txt, fixed = TRUE)))
-  expect_false(any(grepl("list {name, text}", txt, fixed = TRUE)))
-  expect_true(any(grepl("`flags` (list, several {id, label, where})", txt, fixed = TRUE)))
-  expect_true(any(grepl("`cells` (list {label, template})", txt, fixed = TRUE)))
-  chk <- function(args) {
-    a <- tfl_ai_parse(paste(c("```yaml", "tflspec_ai: {task: table, version: 1, outputs: [T-1]}",
-      "outputs:", "  - id: T-1", "    kind: table",
-      # (the arguments beside `name:`, the one form)
-      paste0("    template: {name: shift, ", substring(args, 2L)), "assumptions: []", "```"),
-      collapse = "\n"), "table")
-    tfl_ai_check(a, tfl_ai_context("table", outputs = "T-1"))
-  }
-  p <- chk("{population: SAF, param_labels: [{name: ALT, text: Alanine Aminotransferase (U/L)}]}")
-  expect_false(any(grepl("plan_labels|param_labels", p$problem)), info = paste(p$problem, collapse = "; "))
-  p <- chk("{population: SAF, param_labels: [{name: ALT}]}")
-  expect_true(any(grepl("param_labels", p$problem, fixed = TRUE) & p$severity == "error"))
-  expect_false(any(grepl("plan_labels", p$problem, fixed = TRUE)))
-  expect_true(any(grepl("mapping", p$problem, fixed = TRUE)))
 })
 
 test_that("the templates sheet: the population column (or the args cell's) is the template's set argument (A2-T)", {

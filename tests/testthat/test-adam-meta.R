@@ -114,13 +114,13 @@ test_that("the package's sample keeps code lists by name and an adam_meta", {
 
 # A study on the package's ADSL (factors as text) whose adam_meta maps ADSL.SEX
 # to a list with a code no subject has (U); a report counts SEX by ARM
-# (levels: define_xml, the file applied; tfl_ai_study_init() writes none)
+# (levels: define_xml, the file applied; tflplanner::tfl_ai_study_init() writes none)
 amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
   skip_if_not_installed("haven")
   d <- withr_tempdir(env)
   dir.create(file.path(d, "adam"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "AM-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "AM-1"))
   copy_series_templates(d, series = "tflspec_v1")
   if (!is.null(levels)) {
     st <- yaml::read_yaml(file.path(d, "study.yml"))

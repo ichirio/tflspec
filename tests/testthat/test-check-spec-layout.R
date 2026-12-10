@@ -5,7 +5,7 @@ lay_study <- function() {
   d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "LAY-1")
+  .test_study_init(d, adam = "adam", study_id = "LAY-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }

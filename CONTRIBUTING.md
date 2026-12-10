@@ -22,8 +22,8 @@ fork's `main` up to date the same way ("Update the fork's main" there).
 
 ## Rules
 
-- Do not change `Version:` in `DESCRIPTION`, `NEWS.md` or the version line of
-  the AI manuals. The maintainers set the version.
+- Do not change `Version:` in `DESCRIPTION` or `NEWS.md`. The maintainers set
+  the version.
 - One change per pull request. Do not stack pull requests.
 - When sheet columns, template arguments or the generated code change,
   tflplanner may need a follow-up (a new column needs a translation there).
