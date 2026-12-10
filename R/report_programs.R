@@ -706,7 +706,7 @@
 # taken from it by its name (the report part places them by name,
 # R/page_objects.R)
 .rp_content_check_line <- function(type, ctx = NULL) {
-  y <- if (!is.null(ctx) && type %in% c("table", "listing")) .rp_y(ctx)
+  y <- if (!is.null(ctx) && type %in% .kind_tabular()) .rp_y(ctx)
   if (!is.null(y)) {
     ro <- .rp_code_content(y)
     if (.has_layout(ro)) {
@@ -1251,7 +1251,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(tokens)
   part <- match.arg(part)
   if (!is.list(report) || !is.character(report$id) || length(report$id) != 1L ||
-      !isTRUE(report$type %in% c("table", "listing", "figure")) ||
+      !isTRUE(report$type %in% .kinds()) ||
       !is.character(report$program) || length(report$program) != 1L) {
     stop(fn, ": `report` is a list with `id`, `type` (table, listing or figure) and `program`.",
          call. = FALSE)
