@@ -525,8 +525,8 @@
     code <- paste0("digset_", n)
     if (length(over)) {
       code <- sprintf("replace(%s, %s, %s)", code,
-                      if (length(over) > 1L) sprintf("c(%s)", paste0("\"", over, "\"", collapse = ", ")) else
-                        paste0("\"", over, "\""),
+                      if (length(over) > 1L) sprintf("c(%s)", paste(q(over), collapse = ", ")) else
+                        q(over),
                       if (length(over) > 1L) sprintf("c(%s)", paste(format(v[over]), collapse = ", ")) else
                         format(v[[over]]))
     }

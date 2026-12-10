@@ -963,7 +963,7 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
 # become a factor of their values and a last level "Missing"; the others
 # stay as they are
 .tpl_missing_level_code <- function(set, vars) {
-  v <- paste0("c(", paste0("\"", vars, "\"", collapse = ", "), ")")
+  v <- paste0("c(", paste(q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {
 ",
@@ -1499,7 +1499,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   lv <- a$grade_levels %||% .tpl_levels(g, ctx$codelists)[[g]]
   # a record's rank: its grade among the levels (lowest first)
   rank <- if (length(lv)) {
-    sprintf("match(%s, c(%s))", g, paste0("\"", lv, "\"", collapse = ", "))
+    sprintf("match(%s, c(%s))", g, paste(q(lv), collapse = ", "))
   } else sprintf("xtfrm(%s)", g)
   # the grades as the ARD holds them (the codes), in their
   # order on the table: a data step's factor order does not reach it --
@@ -1515,8 +1515,8 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   maxes <- list(top("", character()), top("_soc", h[1L]), top("_pt", h))
   # the overall maximum counted as one more SOC, the overall row's own
   # value: its grades join that row, as rows or as columns
-  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = \"%s\")", maxes[[1L]]$code, h[1L],
-                              a$overall)
+  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = %s)", maxes[[1L]]$code, h[1L],
+                              q(a$overall))
   d <- list(id = set, from = a$data, subjects_in = subj,
             where = if (!is.null(a$where)) tfl_r(a$where))
   an <- function(id, data, vars, over = FALSE) Filter(Negate(is.null), list(
@@ -1701,7 +1701,6 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # the body's own variable) is an object of its own after it,
 # .tpl_shift_total_code().
 .tpl_shift_code <- function(a, subj) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
   # (a transport file holds "" for no value: not a category)
   keep <- c("!ABLFL %in% \"Y\"", sprintf("!%s %%in%% c(NA, \"\")", a$post),
             # (no `missing_label`: a subject with no baseline category is out
@@ -1710,8 +1709,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
             a$where)
   # (a blank category is missing too: a transport file holds "" for NA)
   miss <- if (length(a$missing_label)) sprintf(
-    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), \"%s\"))",
-    a$baseline, a$baseline, a$missing_label)
+    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), %s))",
+    a$baseline, a$baseline, q(a$missing_label))
   paste(c(
     sprintf("%s |>", tolower(a$data)),
     sprintf("  dplyr::select(-dplyr::any_of(%s)) |>", .lay(.c_str(a$by), width = Inf)),
@@ -1731,15 +1730,14 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # The Total row of the shift family's records `set`: every subject once more,
 # under the baseline's Total
 .tpl_shift_total_code <- function(a, set) {
-  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = \"%s\"))", set, set, a$baseline,
-          a$total_label)
+  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = %s))", set, set, a$baseline,
+          q(a$total_label))
 }
 
 # The order from the worst, the R a records' sort takes: `worst`, or a
 # parameter's own (`worst_by`, by its value)
 .tpl_shift_rank <- function(a) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
-  m <- function(o) sprintf("match(%s, c(%s))", a$post, q(o))
+  m <- function(o) sprintf("match(%s, c(%s))", a$post, paste(q(o), collapse = ", "))
   by <- a$worst_by
   if (!length(by)) return(m(a$worst))
   ord <- lapply(by, function(o) {
@@ -1747,7 +1745,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     if (length(o) == 1L) trimws(strsplit(o, ",", fixed = TRUE)[[1L]]) else o
   })
   paste0("dplyr::case_when(", paste(c(
-    sprintf("%s == \"%s\" ~ %s", a$param, names(ord), vapply(ord, m, "")),
+    sprintf("%s == %s ~ %s", a$param, q(names(ord)), vapply(ord, m, "")),
     sprintf("TRUE ~ %s", m(a$worst))), collapse = ", "), ")")
 }
 
@@ -1909,8 +1907,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     b <- lapply(.tpl_shift_params, `[[`, "default")
     for (k in intersect(names(a), names(b))) b[k] <- list(a[[k]])
     attr(b, "unset") <- attr(a, "unset")
-    b$where <- .tpl_and(sprintf("AVISIT == \"%s\" & PARAMCD %%in%% c(%s)", a$visit,
-                                paste(sprintf("\"%s\"", a$params), collapse = ", ")),
+    b$where <- .tpl_and(sprintf("AVISIT == %s & PARAMCD %%in%% c(%s)", q(a$visit),
+                                paste(q(a$params), collapse = ", ")),
                         a$where)
     .tpl_shift_body(b, ctx)
   })
@@ -2181,9 +2179,9 @@ tpl_listing <- function(x, ...) {
       sprintf("# row labels: the median, and the event-free probability by %s%s",
               tolower(a$time_prefix), if (isTRUE(a$drop_time_0)) " (day 0 left out)" else ""),
       "is_time <- data$variable == \"time\"",
-      sprintf("data$.label[data$variable == \"prob\"] <- \"%s\"", a$median_label),
-      sprintf("data$.label[is_time] <- paste(\"%s\", as.character(data$variable_level[is_time]))",
-              a$time_prefix),
+      sprintf("data$.label[data$variable == \"prob\"] <- %s", q(a$median_label)),
+      sprintf("data$.label[is_time] <- paste(%s, as.character(data$variable_level[is_time]))",
+              q(a$time_prefix)),
       if (isTRUE(a$drop_time_0))
         "data <- data[!(is_time & as.character(data$variable_level) == \"0\"), ]"),
       collapse = "\n")
@@ -2322,7 +2320,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   subj <- .tpl_subj_id()
   set <- .tpl_set_id(a)
   inn <- function(v, x) if (length(x)) {
-    sprintf("%s %%in%% c(%s)", v, paste0("\"", x, "\"", collapse = ", "))
+    sprintf("%s %%in%% c(%s)", v, paste(q(x), collapse = ", "))
   }
   where <- c(a$where, inn("PARAMCD", a$params), inn("AVISIT", a$visits))
   # the parameters and visits as factors in their order: the ARD keeps it
@@ -2567,8 +2565,8 @@ tpl_param_change <- function(ard, population, ..., codelists = NULL) {
   multi <- dir == "cols" && any(lengths(cells) > 1L)
   cell_of <- function(x) {
     if (inherits(x, "tfl_r") || (length(x) == 1L && !multi)) return(x)
-    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = \"%s\"", seq_along(x),
-                                                 gsub("\"", "\\\\\"", x)), collapse = ", ")))
+    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = %s", seq_along(x), q(x)),
+                                         collapse = ", ")))
   }
   by_lv <- a$by_levels
   list(
@@ -2669,7 +2667,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     resp <- paste(a$responders, collapse = " + ")
     lvl <- as.numeric(a$conf_level %||% 0.95)
     ci_lab <- sprintf("%s%% CI", format(lvl * 100))
-    ci_args <- sprintf("method = \"%s\"%s", a$ci_method,
+    ci_args <- sprintf("method = %s%s", q(a$ci_method),
                        if (isTRUE(all.equal(lvl, 0.95))) "" else sprintf(", conf.level = %s", format(lvl)))
     # every subject of the analysis set is a row: one with no record of the
     # parameter is no responder, in the N and the rate's denominator (a
@@ -2678,16 +2676,16 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     rec <- paste0(tolower(a$data), "_sub")
     code <- paste0(
       sprintf("dplyr::left_join(\n  dplyr::select(%s, USUBJID, %s),\n", subj, a$by),
-      sprintf("  dplyr::select(%s, -dplyr::any_of(\"%s\")),\n", rec, a$by),
+      sprintf("  dplyr::select(%s, -dplyr::any_of(%s)),\n", rec, q(a$by)),
       "  by = \"USUBJID\") |>\n",
       sprintf("  dplyr::mutate(RESP = %s %%in%% c(%s))", a$category,
-              paste(sprintf("\"%s\"", a$responders), collapse = ", ")))
+              paste(q(a$responders), collapse = ", ")))
     ard <- list(
       analysis_data = list(
         list(id = subj, from = "ADSL", population = a$population),
         list(id = rec,
              from = a$data, subjects_in = subj,
-             where = tfl_r(.tpl_and(sprintf("PARAMCD == \"%s\"", a$param), a$where))),
+             where = tfl_r(.tpl_and(sprintf("PARAMCD == %s", q(a$param)), a$where))),
         list(id = set, from = rec, code = tfl_r(code))),
       analyses = c(
         list(list(id = a$param, method = "categorical", data = set, by = a$by,
