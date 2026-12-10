@@ -38,7 +38,7 @@
 .bign_header_items <- function(content, value) {
   used <- FALSE
   out <- lapply(content, function(it) {
-    if (!identical(.schema_fn_name(it$fn), "plan_col_header")) return(it)
+    if (!.card_has_editor(.schema_fn_name(it$fn), "header_lines")) return(it)
     v <- it$args$values
     if (!is.null(v) && !(is.list(v) && !is.object(v) && length(v) &&
                          !is.null(names(v)) && all(nzchar(names(v))) && !"n" %in% names(v))) {
@@ -66,7 +66,7 @@
 # columns the header's N goes under; NULL when the content has none
 .bign_var <- function(content) {
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "table_plan")) next
+    if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     v <- trimws(unlist(strsplit(v, "|", fixed = TRUE)))
     v <- v[nzchar(v)]
@@ -598,7 +598,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     a
   }
   lapply(content, function(it) {
-    if (!identical(.schema_fn_name(it$fn), "plan_listing")) return(it)
+    if (!.card_is_head(.schema_fn_name(it$fn), "listing")) return(it)
     it$args$cols <- lapply(it$args$cols, function(cl) {
       if (is.list(cl) && is.list(cl$args)) cl$args <- fix(cl$args)
       cl
@@ -808,8 +808,8 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
   # normalized
   base <- .plan_content_items(sp)
   items <- .plan_content_more(base, sp$tables)
-  items <- Filter(function(it) !identical(it$fn, "normalize_ard"), items)
-  if (length(items) && identical(items[[1L]]$fn, "table_plan")) {
+  items <- Filter(function(it) !.card_is_data_step(it$fn), items)
+  if (length(items) && .card_is_head(items[[1L]]$fn, "table")) {
     # (a table_plan() the tables row cannot say, whole in content_more: its roles)
     if (!identical(items[[1L]], base[[1L]])) {
       roles <- lapply(.content_calls(items[1L])[[1L]]$args, .spec_eval, env = emptyenv())

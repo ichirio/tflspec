@@ -453,7 +453,7 @@
                              where = "plan_digits") {
   if (inherits(content, "tfl_r") || !length(content)) return(content)
   is_dg <- vapply(content, function(it) {
-    inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits")
+    inherits(it, "tfl_item") && .card_has_editor(.schema_fn_name(it$fn %||% ""), "digits")
   }, NA)
   if (!any(is_dg) && !length(pfmt)) return(content)
   check <- function(v, key) {
@@ -534,7 +534,7 @@
   }
   if (inherits(content, "tfl_r")) return(content)
   out <- lapply(content, function(it) {
-    if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_digits")) return(it)
+    if (!inherits(it, "tfl_item") || !.card_has_editor(.schema_fn_name(it$fn %||% ""), "digits")) return(it)
     for (k in names(it$args)) {
       if (identical(k, "PARAMCD") && is.list(it$args[[k]]) && !inherits(it$args[[k]], "tfl_r")) {
         it$args[[k]] <- lapply(it$args[[k]], one)
@@ -568,7 +568,7 @@
 .fmtset_cells_clash <- function(content, set_stats, where) {
   if (!length(set_stats) || inherits(content, "tfl_r")) return(invisible())
   for (it in content) {
-    if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_cells")) next
+    if (!inherits(it, "tfl_item") || !.card_has_editor(.schema_fn_name(it$fn %||% ""), "cells")) next
     txt <- .cell_templates(it$args)
     for (t in txt) {
       for (tk in .cell_tokens(t)) {
@@ -631,7 +631,7 @@
   }
   if (!inherits(output$content, "tfl_r")) {
     for (it in output$content) {
-      if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_digits")) next
+      if (!inherits(it, "tfl_item") || !.card_has_editor(.schema_fn_name(it$fn %||% ""), "digits")) next
       vals <- c(it$args[setdiff(names(it$args), "PARAMCD")], it$args$PARAMCD)
       for (v in vals) {
         n <- attr(v, "tfl_digset")
