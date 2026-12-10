@@ -566,7 +566,7 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   }
   read <- lapply(series_fns, function(s) {
     path <- file.path(root, s)
-    if (!file.exists(file.path(path, "series.yml"))) {
+    if (!file.exists(.series_spec_file(path))) {
       stop(fn, ": the study has no copy of series \"", s, "\" (", path, ").", call. = FALSE)
     }
     .series_read_at(path, s, fn)

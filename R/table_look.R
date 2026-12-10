@@ -14,7 +14,7 @@
 
 .table_look <- function() {
   if (is.null(.table_look_cache$look)) {
-    f <- system.file("series", "tflspec_v1", "templates", "standard_table.yml", package = "tflspec")
+    f <- .series_template_file(system.file("series", "tflspec_v1", package = "tflspec"), "standard_table")
     cards <- .yaml_read(f)$content
     card <- function(id, fn) {
       for (cd in cards) if (identical(cd$id, id)) return(cd[[fn]])

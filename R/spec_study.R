@@ -149,7 +149,7 @@ tfl_read_study_spec <- function(dir) {
     y <- .yaml_read(f, handlers = .yaml_handlers())
     if (is.null(y)) list() else y
   }
-  study <- rd(file.path(dir, "study.yml"))
+  study <- rd(.study_path("study", dir))
   if (!is.null(study$tokens) && !.is_map(study$tokens)) {
     stop("tfl_read_study_spec(): study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
   }
@@ -157,7 +157,7 @@ tfl_read_study_spec <- function(dir) {
   # (what the spec holds: study.yml without the keys it does not take)
   if (!is.null(study)) {
     study <- .study_yml_form_check(study, normalizePath(dir, "/", mustWork = FALSE),
-                                   file.path(dir, "study.yml"))
+                                   .study_path("study", dir))
   }
   # (a pattern file is an old form: canon 11-12 :380, :433)
   pat_files <- list.files(file.path(spec, "patterns"), "\\.ya?ml$")
@@ -165,7 +165,7 @@ tfl_read_study_spec <- function(dir) {
     .old_form_stop("patterns_dir", "tfl_read_study_spec(): spec/patterns/",
                    was = sprintf("%s (a pattern file)", paste(pat_files, collapse = ", ")))
   }
-  dflt <- rd(file.path(spec, "defaults.yml"))
+  dflt <- rd(file.path(spec, .study_file("defaults")))
   # (its keys a closed list, an old form among them: every one it does not
   # take raised, the rest read; R/spec_keys.R)
   p <- .defaults_yml_key_problems(dflt)
@@ -178,7 +178,7 @@ tfl_read_study_spec <- function(dir) {
   # a study defines reports, not templates (a report's own args and cards
   # say what differs); the templates its reports use are copied, whole, into
   # spec/series/<series>/ (tflplanner::tfl_copy_templates())
-  if (dir.exists(file.path(spec, "templates"))) {
+  if (dir.exists(.series_templates_dir(spec))) {
     stop("tfl_read_study_spec(): spec/templates/ is not read: a study defines reports, not ",
          "templates. A report that differs from a template changes its arguments or adds ",
          "cards after the template's; remove the folder. The templates a study uses are ",
@@ -186,7 +186,7 @@ tfl_read_study_spec <- function(dir) {
   }
   out <- structure(list(
     study = study,
-    data = .calls_in(rd(file.path(spec, "data.yml")) %||% list()),
+    data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
     # (the study's page and content defaults are its copy of the series,
     # spec/series/<series>/templates/standard*.yml: plan 23, P4)
     # the study's options (spec/options.yml: the rounding every report uses
@@ -195,10 +195,10 @@ tfl_read_study_spec <- function(dir) {
     # (its own lists, then the names only its series copies have: their
     # series.yml `codelists:`, R/series_codelists.R)
     codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
-    adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
+    adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, "toc.yml")) %||% list(),
+    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out
@@ -207,7 +207,8 @@ tfl_read_study_spec <- function(dir) {
 # spec/ of a study folder, or the folder itself when it is a spec folder
 # (the fixtures: defaults.yml beside outputs/)
 .spec_dir <- function(dir) {
-  if (dir.exists(file.path(dir, "spec"))) file.path(dir, "spec") else dir
+  sp <- file.path(dir, tfl_study_layout()[["spec"]])
+  if (dir.exists(sp)) sp else dir
 }
 
 # a set's parts as a layer (a registry template's own style set,
@@ -895,7 +896,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 # `tflspec.outputs_dir` names (relative to the study folder)
 .outputs_dir <- function(dir) {
   o <- getOption("tflspec.outputs_dir")
-  if (is.null(o)) return(file.path(.spec_dir(dir), "outputs"))
+  if (is.null(o)) return(file.path(.spec_dir(dir), .study_file("outputs")))
   if (grepl("^([A-Za-z]:)?[/\\]", o)) o else file.path(dir, o)
 }
 
@@ -938,8 +939,8 @@ tfl_styles <- function(study, series = NULL) {
   nm <- .style_def_names(series, study$dir)
   ext <- vapply(nm, function(n) {
     sd <- if (!is.null(study$dir) &&
-              file.exists(file.path(.study_series_root(study$dir), series, "templates",
-                                    paste0(n, ".yml")))) study$dir
+              file.exists(.series_template_file(file.path(.study_series_root(study$dir), series),
+                                                 n))) study$dir
     e <- .tpl_extends_names(.tpl_def_read(.template_file(paste0(series, "/", n), sd),
                                           .series_handlers())$extends)
     if (is.character(e) && length(e)) paste(e, collapse = ", ") else NA_character_

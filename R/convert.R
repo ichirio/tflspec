@@ -268,7 +268,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
             where = if (!is.na(d$where[k])) tfl_r(d$where[k]))))))
       })
     }
-    put("spec/data.yml", data)
+    put(.study_path("data"), data)
   }
 
   # the report-half sheets by scope: each report's rows.  A row with no
@@ -310,7 +310,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       if (is.null(v) && !is.na(d$name[i]) && nzchar(trimws(d$name[i]))) v <- ""
       if (!is.null(v)) tk[[d$name[i]]] <- v
     }
-    tk <- .tokens_not_company(tk, file.path(to, "spec"), sheets$study_options$tokens)
+    tk <- .tokens_not_company(tk, file.path(to, tfl_study_layout()[["spec"]]), sheets$study_options$tokens)
     # (sheets from tfl_sheets_from_spec() -- they carry `study_options` --
     # hold all of the study's own tokens: their rows are the study's tokens,
     # none left is none, a value set back to the company's is the
@@ -321,7 +321,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       study$tokens <- tk
     }
   }
-  put("study.yml", study)
+  put(.study_path("study"), study)
   defaults <- list()
   # the study's code lists (the study_codelists sheet), each in its order;
   # sheets without that element (made by hand, an older caller): the lists
@@ -329,7 +329,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # `list` cells name are said (a warning and a note), not lost in silence
   scl <- .conv_study_codelists(sheets$study_codelists)
   if (!"study_codelists" %in% names(sheets)) {
-    old <- file.path(to, "spec", "defaults.yml")
+    old <- .study_path("defaults", to)
     scl <- if (file.exists(old)) {
       tryCatch(.yaml_read(old, handlers = .yaml_handlers())$codelists, error = function(e) NULL)
     }
@@ -348,18 +348,18 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     }
   }
   if (length(scl)) defaults$codelists <- scl
-  put("spec/defaults.yml", if (length(defaults)) defaults else .conv_empty_map)
+  put(.study_path("defaults"), if (length(defaults)) defaults else .conv_empty_map)
   # spec/options.yml: the study sheet's rounding.  Only `rounding:` is
   # written; a file there keeps its `tokens:` (the sheets have none)
   if (!is.null(sp)) {
-    of <- .options_yml_set_rounding(file.path(to, "spec"), .study_rounding(sp))
+    of <- .options_yml_set_rounding(file.path(to, tfl_study_layout()[["spec"]]), .study_rounding(sp))
     if (!is.null(of)) files <- c(files, of)
   }
   # (the reports read below: a reference's rows are the study's lists')
   if (!is.null(sp)) {
     # (with the names only its series copies have, as the study's read)
     attr(sp, "study_codelists") <- tryCatch(suppressWarnings(
-      .study_codelists_with_series(.study_codelists_read(scl), file.path(to, "spec"))), error = function(e) {
+      .study_codelists_with_series(.study_codelists_read(scl), file.path(to, tfl_study_layout()[["spec"]]))), error = function(e) {
       # (said, not passed over: the reports' references are then not made
       # into the study's rows, and the study's read will stop on the same)
       note(NA_character_, "study_codelists", NA, NA, paste0(
@@ -415,12 +415,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # written over gives them back, else they are said)
       tm <- sheets$template_maps
       maps <- if (is.data.frame(tm) && nrow(tm)) tm$param[tm$output_id %in% id] else character()
-      out$template <- .tpl_maps_back(out$template, file.path(to, "spec", "outputs", paste0(id, ".yml")),
+      out$template <- .tpl_maps_back(out$template, file.path(.study_path("outputs", to), paste0(id, ".yml")),
                                      maps, id, note)
       # (its own cards, analysis rows and data, which the sheets do not hold
       # either: the report's file being written over gives them back, as
       # tfl_sheets_from_spec() says they stay in YAML)
-      out <- .tpl_own_back(out, file.path(to, "spec", "outputs", paste0(id, ".yml")))
+      out <- .tpl_own_back(out, file.path(.study_path("outputs", to), paste0(id, ".yml")))
       # (the planner's set and the template report's set -- its argument,
       # else the template's default: .report_set() -- one, A2-T)
       ta <- .report_set(out)
@@ -434,11 +434,11 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # (a row with a fixed line's number changes that line of the report's
     # style: under `first:` / `last:` again, as the sheets wrote it)
     out$page <- .conv_page_blocks(out, to, note)
-    f <- file.path(to, "spec", "outputs", paste0(id, ".yml"))
+    f <- file.path(.study_path("outputs", to), paste0(id, ".yml"))
     tfl_write_output(out, f)
     files <- c(files, f)
   }
-  put("spec/toc.yml", list(outputs = toc))
+  put(.study_path("toc"), list(outputs = toc))
 
   # what tfl_sheets_from_yaml() could not hold (its `not_converted`: output,
   # part, reason) is listed with the rest, and said once; a study that lost
@@ -452,21 +452,21 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                     if (nrow(sh_nc) == 1L) "is" else "are"))
   }
   nc_df <- .nc_frame(nc)
-  put("spec/_not_converted.yml", list(not_converted = lapply(seq_len(nrow(nc_df)), function(i) as.list(nc_df[i, ]))))
+  put(file.path(tfl_study_layout()[["spec"]], "_not_converted.yml"), list(not_converted = lapply(seq_len(nrow(nc_df)), function(i) as.list(nc_df[i, ]))))
   invisible(list(to = to, files = files, not_converted = nc_df))
 }
 
 # -- sources ------------------------------------------------------------------
 
 .conv_sources <- function(from) {
-  sp <- if (dir.exists(file.path(from, "spec"))) file.path(from, "spec") else from
+  sp <- if (dir.exists(file.path(from, tfl_study_layout()[["spec"]]))) file.path(from, tfl_study_layout()[["spec"]]) else from
   books <- file.path(sp, c("table_spec.xlsx", "report_spec.xlsx"))
   books <- books[file.exists(books)]
   ard <- c(file.path(sp, "ard_definition.json"), file.path(sp, "ard_spec.xlsx"))
   ard <- ard[file.exists(ard)]
   lf <- file.path(sp, "listing_figure_spec.xlsx")
   figs <- list.files(file.path(sp, "figures"), "\\.ya?ml$", full.names = TRUE)
-  study <- file.path(from, "study.yml")
+  study <- .study_path("study", from)
   list(books = books, ard = if (length(ard)) ard[1L],
        lf = if (file.exists(lf)) lf,
        figs = stats::setNames(as.list(figs), tools::file_path_sans_ext(basename(figs))),
@@ -612,7 +612,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   # (the folder has no copy of the series: the fixed lines are numbered by
   # the installed series, which a study's copy may not match)
-  if (!dir.exists(file.path(to, "spec", "series"))) {
+  if (!dir.exists(.study_path("series", to))) {
     note(out$id, rows[[1L]], NA, "line", paste0(
       "the folder written to has no copy of the series: the rows on the fixed lines' numbers ",
       "are read against the installed series' style (copy the series first to read them ",
@@ -717,7 +717,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   root <- .study_series_root(to)
   have <- if (dir.exists(root)) list.dirs(root, full.names = FALSE, recursive = FALSE) else character()
-  have <- sort(have[file.exists(file.path(root, have, "series.yml"))])
+  have <- sort(have[file.exists(.series_spec_file(file.path(root, have)))])
   if (!length(have)) {
     stop(sprintf(paste0("%s: %s copies no series (spec/series/<series>/): name the series whose styles the ",
                         "reports name, `series = `, or copy one into the study with ",

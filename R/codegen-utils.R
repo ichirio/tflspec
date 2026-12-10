@@ -2,8 +2,11 @@
 # Not `%or%`: the ARD / plan code needs base R's NULL-only meaning of that.
 `%or%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
 
-# File name of a plot id: keeps letters, digits, '-', '_' and '.' (F-14.2.1 stays as is).
-pp_file_name <- function(x) gsub("[^A-Za-z0-9._-]", "_", x)
+# A name made safe as a file name: any character but a letter, a digit, '.',
+# '_' or '-' becomes '_' (F-14.2.1 stays as is).  The one rule: the ARD
+# writer and its reader, a plot's files, an ARD program's name.  Internal;
+# tflplanner reads it (R/tflplanner_exports.R).
+.file_safe <- function(x) gsub("[^A-Za-z0-9._-]", "_", x)
 
 # Quote a string as R code.
 q <- function(x) encodeString(as.character(x), quote = '"')

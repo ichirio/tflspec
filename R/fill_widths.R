@@ -91,7 +91,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
     if (length(bad)) {
       .ard_stop(sprintf("tfl_fill_widths(): no report %s in %s.",
                         paste(sprintf("'%s'", bad), collapse = ", "),
-                        file.path(study_dir, "spec", "outputs")))
+                        .study_path("outputs", study_dir)))
     }
     outs <- outs[output_id]
   }

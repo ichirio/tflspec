@@ -1,0 +1,17 @@
+# A study's SPEC files and folders, one definition (read by
+# R/study_files.R, .study_files()).  tflspec and tflplanner take the names
+# from here, not from names of their own.
+
+# In the study folder
+study:
+  study: study.yml
+
+# In the study's SPEC folder (tfl_study_layout()["spec"])
+spec:
+  data: data.yml
+  defaults: defaults.yml
+  options: options.yml
+  toc: toc.yml
+  assumptions: _assumptions.yml
+  outputs: outputs
+  series: series

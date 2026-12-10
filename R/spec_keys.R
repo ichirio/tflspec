@@ -298,7 +298,7 @@
     t <- get0(nm, envir = .tpl_registry, inherits = FALSE)
     for (p in t$params %||% list()) out <- c(out, as.character(unlist(p$study)))
   }
-  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), "series"),
+  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
           as.character(unlist(getOption("tflspec.series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
     for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
@@ -316,7 +316,7 @@
 # known; `file` its name in the lines): the keys it, its `settings:`, `ai:`
 # and `keys:` do not take.  With no folder the settings its series declare
 # are not known: only the old `settings:` keys stop there.
-.study_yml_key_problems <- function(study, dir = NULL, file = "study.yml") {
+.study_yml_key_problems <- function(study, dir = NULL, file = .study_file("study")) {
   if (!is.list(study)) return(.spec_keys_rows())
   p <- .spec_keys_find(study, "study", file, dir = dir)
   st <- study[["settings"]]
@@ -333,7 +333,7 @@
 
 # The `tokens:` names of study.yml that equal a STUDY_* token the study's
 # own fields make: a problem row each (a field is its token; no alias)
-.study_token_shadows <- function(study, file = "study.yml") {
+.study_token_shadows <- function(study, file = .study_file("study")) {
   tk <- study[["tokens"]]
   if (!.is_map(tk)) return(.spec_keys_rows())
   fld <- .study_field_tokens(study)

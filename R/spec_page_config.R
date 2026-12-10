@@ -200,8 +200,8 @@
 .style_def_names <- function(series = NULL, study_dir = NULL) {
   series <- series %||% .style_series_default
   dirs <- c(if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir))
-              file.path(.study_series_root(study_dir), series, "templates"),
-            file.path(.series_search_dirs(), series, "templates"))
+              .series_templates_dir(file.path(.study_series_root(study_dir), series)),
+            .series_templates_dir(file.path(.series_search_dirs(), series)))
   files <- unlist(lapply(dirs[nzchar(dirs) & dir.exists(dirs)], list.files, pattern = "[.]yml$",
                          full.names = TRUE))
   files <- files[!duplicated(basename(files))]

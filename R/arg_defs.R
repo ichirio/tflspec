@@ -617,7 +617,7 @@
                  encodeString(parts[1L], quote = "\"")), call. = FALSE)
   }
   if (!is.null(study_dir)) {
-    f <- file.path(.study_series_root(study_dir), parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(.study_series_root(study_dir), parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
     # (a retired template: its replacement, not a copy that cannot be made)
     note <- .series_retired_note(template)
@@ -627,12 +627,12 @@
   dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]
   for (d in dirs) {
-    f <- file.path(d, parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(d, parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
   }
   note <- .series_retired_note(template)
   stop(sprintf("template %s: no file %s in the series folders (%s).%s", template,
-               file.path(parts[1L], "templates", paste0(parts[2L], ".yml")),
+               .series_template_file(parts[1L], parts[2L]),
                paste(dirs, collapse = ", "), if (nzchar(note)) paste0(" ", note, ".") else ""),
        call. = FALSE)
 }
@@ -640,7 +640,7 @@
 # The `groups:` of the series a template file belongs to (its folder's
 # series.yml, next to templates/); NULL when it writes none
 .arg_series_groups <- function(file) {
-  f <- file.path(dirname(dirname(file)), "series.yml")
+  f <- .series_spec_file(dirname(dirname(file)))
   if (!file.exists(f)) return(NULL)
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }

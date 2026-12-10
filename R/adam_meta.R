@@ -28,7 +28,7 @@
                             value_level = c("dataset", "variable"))
 
 # A study with no adam_meta: the define's shape, no rows
-.adam_meta_empty <- function(source = list(file = NA_character_, kind = "defaults.yml",
+.adam_meta_empty <- function(source = list(file = NA_character_, kind = .study_file("defaults"),
                                            version = NA_character_)) {
   p <- .adam_meta_parts()
   .define_new(.define_study_empty(), p$datasets, p$variables, p$codelists, p$external,
@@ -41,8 +41,8 @@
 # part, or a column, the define does not have stops; so does a row without
 # the columns its part needs, two rows of one variable or of one code, and a
 # variable's code list that `codelists:` (or `external:`) does not have.
-.adam_meta_read <- function(x, where = "defaults.yml") {
-  src <- list(file = where, kind = "defaults.yml", version = NA_character_)
+.adam_meta_read <- function(x, where = .study_file("defaults")) {
+  src <- list(file = where, kind = .study_file("defaults"), version = NA_character_)
   if (is.null(x) || !length(x)) return(.adam_meta_empty(src))
   bad <- function(...) stop(where, ": adam_meta: ", ..., call. = FALSE)
   if (!.is_map(x)) bad("is a map of tables (variables:, codelists:), each a list of rows.")
