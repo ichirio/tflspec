@@ -528,6 +528,13 @@ tfl_read_output <- function(path) {
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
     sprintf("report %s", y$id %||% "?")))
+  # (the file's form, spec SR0011: written, it is checked as a part file's is
+  # -- older or newer than this tflspec's stops; the report does not hold it)
+  if (!is.null(y[["spec_version"]])) {
+    .spec_part_version(y[["spec_version"]], if (nzchar(path)) basename(path) else
+      sprintf("report %s", y$id %||% "?"))
+    y[["spec_version"]] <- NULL
+  }
   .rows_id_check(y, if (nzchar(path)) basename(path) else sprintf("report %s", y$id %||% "?"))
   need <- c("id", "kind")
   miss <- need[!need %in% names(y)]
