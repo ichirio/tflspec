@@ -1546,7 +1546,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   if (identical(r$method, "custom")) {
     return(list(code = r$code, formats = r$formats, method = "custom"))
   }
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   x$analysis_data <- .adata_of(.adata_sheet(x), output_id)
   d <- .data_col(r)
   if (!is.na(d)) r$population_id <- .adata_pop(x$analysis_data, d)

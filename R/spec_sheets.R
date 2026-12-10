@@ -149,7 +149,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   table_rows <- function(items, id) {
     # normalize_ard() is the tables row's overall_label / stack columns (its
     # hierarchy is the ARD's analysis): taken out before the bridge
-    is_nz <- vapply(items, function(it) identical(it$fn, "normalize_ard"), NA)
+    is_nz <- vapply(items, function(it) .card_is_data_step(it$fn), NA)
     nz <- items[is_nz]
     items <- items[!is_nz]
     # the defaults have no tables row to read the arguments from, and a
@@ -355,10 +355,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     tpl <- if (!isTRUE(attr(o, "expanded")) && is.null(sty)) .tpl_spec_of(o)
     # (a table's or listing's steps: R in process_code; a step that is not
     # R, all of them as YAML in its content_more, the cell blank)
-    tl <- o$kind %in% c("table", "listing")
+    tl <- o$kind %in% .kind_tabular()
     pcode <- if (tl) .steps_cell(o$data$steps) else .first_r_step(o$data$steps)
     if (tl && is.na(pcode) && length(o$data$steps)) {
-      steps_more[[id]] <- tfl_item("rework", list(steps = .data_steps_in(o$data)$steps))
+      steps_more[[id]] <- tfl_item(.more_steps_fn, list(steps = .data_steps_in(o$data)$steps))
       note(id, "data", paste0("data.steps: a step that is not R, which process_code (R) cannot hold: ",
                               "the steps are kept whole in content_more (YAML)"))
     }
@@ -526,7 +526,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       said <- character()
       for (it in if (code_content) list() else o$content) {
         a <- it$args
-        if (identical(it$fn, "plan_listing") && !"plan_listing" %in% said) {
+        if (.card_is_head(it$fn, "listing") && !it$fn %in% said) {
           said <- c(said, it$fn)
           for (cl in a$cols %||% list()) {
             # (a column written as a plain list, as R code or the xlsx import
@@ -543,7 +543,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
           ks <- setdiff(names(a), "cols")
           for (k in intersect(ks, .listing_row_said)) lr[[k]] <- cell(a[[k]])
           if (length(setdiff(ks, .listing_row_said))) {
-            more <- c(more, list(tfl_item("plan_listing", a[setdiff(ks, .listing_row_said)])))
+            more <- c(more, list(tfl_item(it$fn, a[setdiff(ks, .listing_row_said)])))
           }
         } else if (identical(it$fn, "plan_blanks") && identical(names(a), "where") &&
                    identical(a$where, "records") && is.null(lr$blank_row)) {
@@ -937,7 +937,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 # tables rows (the first is read).  With none or two such items, `items` as
 # they are (a second normalize_ard() is whole, with no row).
 .nz_with_row <- function(items, tables) {
-  is_nz <- vapply(items, function(it) identical(it$fn, "normalize_ard"), NA)
+  is_nz <- vapply(items, function(it) .card_is_data_step(it$fn), NA)
   if (sum(is_nz) != 1L || !is.data.frame(tables) || !nrow(tables)) return(items)
   # (a table's own row, not the defaults' blank one)
   t <- tables
@@ -980,11 +980,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   st <- lapply(split(l[!at], k[!at]), function(x) paste(x, collapse = "\n"))
   unname(lapply(Filter(function(x) nzchar(trimws(x)), st), tfl_r))
 }
-# The steps content_more keeps (`- rework: {steps: [...]}`), NULL when none
+# The entry of content_more that keeps a report's data steps the planner
+# row cannot hold (`- rework: {steps: [...]}`): no card, the sheets' own
+.more_steps_fn <- "rework"
+# The steps content_more keeps, NULL when none
 .steps_from_more <- function(txt) {
   if (!length(txt)) return(NULL)
   more <- do.call(c, c(list(list()), lapply(txt, .sheet_more_in, items = TRUE)))
-  for (it in more) if (identical(it$fn, "rework") && length(it$args$steps)) return(it$args$steps)
+  for (it in more) if (identical(it$fn, .more_steps_fn) && length(it$args$steps)) return(it$args$steps)
   NULL
 }
 

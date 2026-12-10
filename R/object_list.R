@@ -469,7 +469,7 @@
     (objects$name_source == "spec" & objects$stage == "analysis") |
     objects$kind == "ard" |
     (objects$kind == "plot" & (!wrapped | objects$code_name == "content")) |
-    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[c("table", "listing")]) |
+    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[.kind_tabular()]) |
     (identical(output$kind, "listing") & seq_len(nrow(objects)) %in% last_data)
   rownames(objects) <- NULL
   rownames(uses) <- NULL

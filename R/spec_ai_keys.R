@@ -57,20 +57,21 @@
   do.call(rbind, c(list(empty), rows))
 }
 
-.ai_review_kinds <- c("figure", "table", "listing")
-
 # The levels, one a kind (figure, table, listing): 0 to 3, or NA where the
 # agent does not build that kind ("none": the person's check).  One value
-# is every kind's; a kind not said keeps the default.
+# is every kind's; a kind not said keeps the default.  The kinds are the
+# defaults' (.ai_spec_defaults$review: the kinds.yml kinds, highest level
+# first).
 .ai_review_levels <- function(x) {
   d <- .ai_spec_defaults$review
-  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(.ai_review_kinds)), .ai_review_kinds)
-  bad <- setdiff(names(x), .ai_review_kinds)
+  kinds <- names(d)
+  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(kinds)), kinds)
+  bad <- setdiff(names(x), kinds)
   if (length(bad)) {
     .ard_stop(sprintf("study.yml ai: review: the kinds are %s; not %s.",
-                      paste(.ai_review_kinds, collapse = ", "), paste(bad, collapse = ", ")))
+                      paste(kinds, collapse = ", "), paste(bad, collapse = ", ")))
   }
-  vapply(.ai_review_kinds, function(k) {
+  vapply(kinds, function(k) {
     vs <- unlist(if (is.null(x[[k]])) d[[k]] else x[[k]])
     if (length(vs) > 1L) {
       .ard_stop(sprintf("study.yml ai: review: %s is one value, 0 to 3 or none; not a list (%s).",

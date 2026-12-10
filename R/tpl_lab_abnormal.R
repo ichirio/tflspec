@@ -41,13 +41,13 @@
     .ard_stop(paste("template lab_abnormal: cumulative = TRUE needs `levels`",
                     "(or a code list of the category)."))
   }
-  q <- function(x) paste0("c(", paste0("\"", x, "\"", collapse = ", "), ")")
+  q <- function(x) paste0("c(", paste(.q(x), collapse = ", "), ")")
   # (the cells' N differs by parameter: no "denominator" for the header)
   hn <- .tpl_header_n(a, ctx, c("set", "tested", "none"), paste0(
     "is not one N: the percentages' denominator differs by parameter; ",
     "use header_n = \"set\", \"tested\" or \"none\"."))
   where <- c(a$where, if (length(a$params)) sprintf("PARAMCD %%in%% %s", q(a$params)),
-             if (isTRUE(a$baseline_normal)) sprintf("%s == \"%s\"", a$baseline, a$baseline_value))
+             if (isTRUE(a$baseline_normal)) sprintf("%s == %s", a$baseline, .q(a$baseline_value)))
   keys <- paste(c("USUBJID", a$by, "PARAM"), collapse = ", ")
   per <- function(suffix, ..., from = set) Filter(Negate(is.null), list(
     id = .tpl_noun_id(a, sub("^_", "", suffix)), from = from, ...))
@@ -100,7 +100,7 @@
     list(tfl_item("plan_stub", list(vars = c("group", "label"), name = "row_label")),
          tfl_item("plan_col_header", list(header = list(
            list(line = "1", cols = "row_label", text = .tpl_lines(a$heading)),
-           list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}" else "{col}\n(N={n})")))),
+           list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}" else paste0("{col}\n", .table_look()$n))))),
          tfl_item("plan_paginate_rows", list(
            max_rows = 30L, split = .tpl_choice(a, "split", .tpl_split_choices, "lab_abnormal")))))
   list(ard = list(analysis_data = sets, analyses = analyses),

@@ -1066,15 +1066,15 @@
   code <- character()
   cats <- .ard_category_vars(a, levels)
   # (ADSL first: the other datasets' arms are ordered by its)
-  has_adsl <- "ADSL" %in% toupper(used_ds)
-  used_ds <- used_ds[order(toupper(used_ds) != "ADSL")]
+  has_adsl <- .subject_data() %in% toupper(used_ds)
+  used_ds <- used_ds[order(toupper(used_ds) != .subject_data())]
   for (ds in used_ds) {
     r <- x$datasets[x$datasets$dataset == ds, ]
     obj <- .r_name(ds)
     d <- .split_bar(r$derive[1L])
     # (no code lists here: they go on each analysis set and each analysis
     # data, after its filter)
-    steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != "ADSL") "adsl"))
+    steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != .subject_data()) .r_name(.subject_data())))
     if (isTRUE(getOption("tflspec.study_setup"))) {
       # the study's setup file has read it, with its derive: the object is
       # study$adam's (blanks NA, the study's code lists' levels: a column
@@ -1111,7 +1111,7 @@
 # starts with, its own steps reading them by name
 .ard_data_part <- function(x, o, data = NULL, population_id = NULL,
                            dataset = NULL, levels = NULL) {
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   ad_o <- .adata_of(.adata_sheet(x), o)
   miss <- setdiff(data, ad_o$data_id)
   if (length(miss)) {
@@ -1172,7 +1172,7 @@
 # `save`: one report's `ard` then saved (save_ard()): its arguments after
 # output_id (`args`, a named list of R), and a comment above.
 .ard_body_lines <- function(x, a, levels = NULL, save = NULL) {
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   # (an item's condition rows and calls, from their sheets; an item's
   # `where` that is one of its params: each condition's own)
   a <- .item_bign(.item_param_where(.item_attach(x, a)))
