@@ -8,10 +8,11 @@
 
 # The parts of a report that are its steps (what is not one: its id, kind,
 # label, page, the lists themselves, the layers it extends ...)
-# (the report keys marked `step` in R/spec_keys.R)
+# (the report keys marked `step` in R/spec_keys.R, by the name the read
+# report object holds them under)
 .cl_step_parts <- function() {
   k <- .spec_keys[.spec_keys$part == "report" & .spec_keys$step, ]
-  unique(k$key)
+  unique(k$obj)
 }
 
 # Every name a value says: the names of its lists, the words of its text

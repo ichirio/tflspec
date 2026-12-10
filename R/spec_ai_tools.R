@@ -7,12 +7,15 @@
 # The ADaM files of a folder, one a dataset: of a dataset in several forms
 # (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
 # first of .sas7bdat, .xpt, .rds, .parquet (#523)
+# (not .csv: tflplanner's AI reader has no csv branch, and a csv in the folder
+# may be a define or a spec, not a dataset; #1183)
+.ai_adam_exts <- setdiff(.data_exts, "csv")
 .ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = .data_pattern(.data_exts), ignore.case = TRUE,
+  files <- list.files(dir, pattern = .data_pattern(.ai_adam_exts), ignore.case = TRUE,
                       full.names = full)
   if (!length(files)) return(files)
   nm <- toupper(tools::file_path_sans_ext(basename(files)))
-  rank <- match(tolower(tools::file_ext(files)), .data_exts)
+  rank <- match(tolower(tools::file_ext(files)), .ai_adam_exts)
   o <- order(nm, rank)
   files <- files[o][!duplicated(nm[o])]
   files[order(toupper(tools::file_path_sans_ext(basename(files))))]

@@ -27,10 +27,11 @@
 # content, page), the rest, the run control (last_step).  `common` until
 # it goes (A2-T T4); `last_step` takes only `page` until the steps are
 # built (canon 11-10 :338).  `step`: a report key that is one of its steps
-# (what a report's code list is used in: .cl_step_parts()).
+# (what a report's code list is used in: .cl_step_parts()); `obj`, the name
+# the read tfl_output() object holds it under (`analysis:` is `$ard`).
 .spec_keys <- local({
-  part <- function(p, keys, kinds = "", field = FALSE, step = FALSE) {
-    data.frame(part = p, key = keys, kinds = kinds, field = field, step = step,
+  part <- function(p, keys, kinds = "", field = FALSE, step = FALSE, obj = keys) {
+    data.frame(part = p, key = keys, kinds = kinds, field = field, step = step, obj = obj,
                stringsAsFactors = FALSE)
   }
   rbind(
@@ -45,7 +46,8 @@
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", "template", step = TRUE),
     part("report", "codelists", field = TRUE),
-    part("report", c("common", "data", "analysis", "content"), field = TRUE, step = TRUE),
+    part("report", c("common", "data", "content"), field = TRUE, step = TRUE),
+    part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
     part("report", c("tokens", "page"), field = TRUE),
     part("report", c("plot", "figure", "plots", "compose"), kinds = "figure", step = TRUE),
     part("report", "ggplot2_version", kinds = "figure"),
@@ -70,7 +72,7 @@
 .spec_keys_all <- function() {
   s <- .study_fields_table()
   study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, step = FALSE,
-                      stringsAsFactors = FALSE)
+                      obj = s$key, stringsAsFactors = FALSE)
   rbind(study, .spec_keys)
 }
 

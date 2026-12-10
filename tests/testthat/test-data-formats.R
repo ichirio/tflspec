@@ -33,7 +33,7 @@ test_that("the generated reader code per extension is as it was", {
   expect_match(code("RDA"), "^local[(][{] e <- new.env[(][)]; load[(]'a'")
 })
 
-test_that("the AI tools read the same extensions as the data paths, in the table's order", {
+test_that("the AI tools read the table's formats but csv, in its order", {
   dir <- tempfile("fmt")
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE))
@@ -43,7 +43,7 @@ test_that("the AI tools read the same extensions as the data paths, in the table
   utils::write.csv(d, file.path(dir, "adae.csv"), row.names = FALSE)
   writeLines("x", file.path(dir, "notes.txt"))
   got <- basename(tflspec:::.ai_adam_files(dir))
-  expect_identical(got, c("adae.csv", "adsl.rds"))
+  expect_identical(got, "adsl.rds")
 })
 
 test_that("a part file and study.yml share the spec_version rule", {
@@ -69,6 +69,6 @@ test_that("a part file and study.yml share the spec_version rule", {
 
 test_that("a report's step keys are the keys marked step in .spec_keys", {
   expect_setequal(tflspec:::.cl_step_parts(),
-                  c("common", "data", "analysis", "content", "template",
+                  c("common", "data", "ard", "content", "template",
                     "plot", "plots", "figure", "compose"))
 })
