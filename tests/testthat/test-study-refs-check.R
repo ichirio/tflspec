@@ -182,9 +182,9 @@ test_that("the xlsx import refuses a change that names a list the study has not 
   x$list[x$variable == "SEX"] <- "GENDER"
   put(x)
   expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
-               "nothing written: the workbook's changes name the study's code lists wrongly", fixed = TRUE)
+               "nothing written: the workbook's changes add errors that tfl_check_spec() reports", fixed = TRUE)
   expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
-               "T-14-1-1, SEX: the code list of SEX refers to the study's list GENDER", fixed = TRUE)
+               "T-14-1-1, codelists SEX: the code list of SEX refers to the study's list GENDER", fixed = TRUE)
   expect_identical(readLines(rf), before)
   # (a code the list has not got: refused the same way)
   x$list[x$variable == "SEX"] <- "SEX: F | U"

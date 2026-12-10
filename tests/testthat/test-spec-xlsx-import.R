@@ -183,3 +183,66 @@ test_that("a band line the flat workbook does not know stops, both ways: no holl
   xi_edit(f, "titles", function(x) xi_row(x, line = "first", center = "X"))
   expect_error(tfl_import_spec_xlsx(d, f), "alone is the block's \\(none\\)")
 })
+
+# ---- the import runs tfl_check_spec() on the converted result before it writes (SR0610) ----
+
+xic_study <- function(env = parent.frame()) {
+  skip_if_not_installed("openxlsx")
+  src <- system.file("extdata", "spec-yaml", package = "tflspec")
+  d <- tempfile("xic-")
+  dir.create(d)
+  withr::defer(unlink(d, recursive = TRUE), envir = env)
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  d
+}
+xic_files <- function(d) {
+  f <- list.files(d, recursive = TRUE, full.names = TRUE)
+  f <- f[basename(f) != "view.xlsx"]
+  stats::setNames(unname(tools::md5sum(f)), f)
+}
+
+test_that("a clean import is checked with tfl_check_spec() and saved", {
+  d <- xic_study()
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  xi_edit(f, "titles", function(x) { x$center[x$line == "2"] <- "Demographics (checked)"; x })
+  r <- tfl_import_spec_xlsx(d, f)
+  expect_true(length(r$files) > 0L)
+  expect_identical(tfl_read_outputs(d)[["T-14-1-1"]]$page$titles[["2"]]$center, "Demographics (checked)")
+})
+
+test_that("an import that adds an error the check reports writes nothing and says so", {
+  d <- xic_study()
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  # a code list the study has not got
+  xi_edit(f, "codelists", function(x) {
+    x$list <- x$list %||% NA_character_
+    x$list[x$variable == "TRT01A"] <- "NOPE"
+    x
+  })
+  before <- xic_files(d)
+  e <- tryCatch(suppressMessages(tfl_import_spec_xlsx(d, f)), error = conditionMessage)
+  expect_match(e, "nothing written: the workbook's changes add errors that tfl_check_spec() reports", fixed = TRUE)
+  expect_match(e, "NOPE", fixed = TRUE)
+  expect_identical(xic_files(d), before)
+})
+
+test_that("an error the files already had does not stop an import with no new error", {
+  d <- xic_study()
+  # (an old error: a report file that cannot be read, which the workbook
+  # does not change)
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  old <- function() tfl_check_spec(d, adam = FALSE)
+  # make an error exist before the import: a report file that cannot be read
+  bad <- file.path(.spec_dir(d), "outputs", "T-OLD.yml")
+  writeLines(c("id: T-OLD", "kind: table", "content: [", ""), bad)
+  p0 <- suppressWarnings(suppressMessages(old()))
+  expect_true(any(p0$level == "error"))
+  xi_edit(f, "titles", function(x) { x$center[x$line == "2"] <- "Demographics (old error)"; x })
+  r <- suppressMessages(tfl_import_spec_xlsx(d, f))
+  expect_true(length(r$files) > 0L)
+  o <- tfl_read_output(file.path(.spec_dir(d), "outputs", "T-14-1-1.yml"))
+  expect_identical(o$page$titles[["2"]]$center, "Demographics (old error)")
+})
