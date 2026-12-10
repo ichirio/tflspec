@@ -275,11 +275,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # `output_id` is a study-wide look row, which the sheets no longer hold: a
   # look is edited per series (an old form, stopped)
   .conv_study_rows_stop(sp, "tfl_yaml_from_sheets()")
-  scope <- function(d, id) {
-    if (is.null(d) || !nrow(d)) return(d[0, , drop = FALSE])
-    oid <- d$output_id
-    d[!is.na(oid) & oid == id, , drop = FALSE]
-  }
+  scope <- .conv_scope
   # the `@<name>` rows (a page configuration of the sheets) are an old form:
   # a study's other style is a definition of its copied series (Q-C)
   pats <- unique(unlist(lapply(.ard_spec_pattern_sheets, function(s) {
@@ -777,10 +773,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     oid <- d$output_id
     oid[!is.na(oid) & startsWith(oid, "@")]
   })))
-  scope <- function(d, id) {
-    if (is.null(d) || !nrow(d)) return(d[0, , drop = FALSE])
-    d[!is.na(d$output_id) & d$output_id == id, , drop = FALSE]
-  }
+  scope <- .conv_scope
   keep <- vapply(ids, function(p) {
     pg <- .conv_page(sp, p, scope, function(...) NULL)
     length(pg[intersect(names(pg), .page_config_keys)]) > 0L
@@ -1241,6 +1234,15 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # A figure design's `template:` that is a report's (`{name: <series>/<name>}`);
 # a design's preset name (`template: mean_se`) is not one, so the report
 # names its `template` cell's or its kind's style (plan 23 P10, P11)
+# The rows of one sheet that belong to an output. A sheet the workbooks do not
+# have (NULL) has no rows: a zero-row data frame, never NULL, so that
+# `nrow(rows) && ...` is always a number (nrow(NULL) is NULL, and
+# `NULL && x` stops with "invalid 'x' type in 'x && y'").
+.conv_scope <- function(d, id) {
+  if (!is.data.frame(d) || !nrow(d)) return(if (is.data.frame(d)) d[0, , drop = FALSE] else data.frame())
+  d[!is.na(d$output_id) & d$output_id == id, , drop = FALSE]
+}
+
 .conv_is_tpl_spec <- function(t) is.list(t) && .tpl_is_file_name(t$name)
 
 # -- the record of what was not converted -------------------------------------
