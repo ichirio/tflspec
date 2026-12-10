@@ -520,7 +520,6 @@
 "","","","SR0608","R/spec_xlsx_import.R: tfl_import_spec_xlsx() / man/tfl_import_spec_xlsx.Rd"
 "","","","SR0609","R/convert.R: tfl_yaml_from_sheets() / man/tfl_convert_sheets_to_yaml.Rd"
 "","","","SR0611","R/spec_xlsx_import.R: tfl_import_spec_xlsx() / man/tfl_import_spec_xlsx.Rd"
-"","","","SR0612","R/convert.R: tfl_yaml_from_sheets() / man/tfl_convert_sheets_to_yaml.Rd"
 "","","","SR0884","R/spec_xlsx_import.R: tfl_import_spec_xlsx() / man/tfl_import_spec_xlsx.Rd"
 "","","","SR0613","R/spec_book.R: tfl_spec_columns() / man/tfl_spec_columns.Rd"
 "","","","SR0614","R/convert.R: tfl_convert_sheets_to_yaml() / man/tfl_convert_sheets_to_yaml.Rd; R/convert.R: tfl_yaml_from_sheets() / man/tfl_convert_sheets_to_yaml.Rd"
