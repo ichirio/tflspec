@@ -18,7 +18,7 @@ tfl_item(fn, args = list(), from = "own", when = NULL)
 
 tfl_output(
   id,
-  kind = c("table", "figure", "listing"),
+  kind = "table",
   label = NA_character_,
   common = list(),
   data = NULL,
@@ -53,7 +53,8 @@ placed when the template's param holds.  \code{"{x}"} or a named list of one
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}
 
-\item{kind}{\code{"table"}, \code{"figure"} or \code{"listing"}.}
+\item{kind}{\code{"table"} (the default), \code{"listing"} or \code{"figure"}: a kind
+of tflspec's \code{spec/kinds.yml}.}
 
 \item{label}{The report's label (\code{NA}: none).}
 

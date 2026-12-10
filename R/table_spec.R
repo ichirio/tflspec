@@ -970,7 +970,7 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
   # (data_code, content_code), not a type
   rp <- sp$report
   ty <- tolower(trimws(rp$type %||% rep(NA_character_, nrow(rp))))
-  i <- which(!is.na(ty) & nzchar(ty) & !ty %in% c("table", "listing", "figure"))
+  i <- which(!is.na(ty) & nzchar(ty) & !ty %in% .kinds())
   keyed(.pb(as.character(ifelse(ty[i] == "user",
                    paste0("`report$type` user is no longer a type: the report's own code ",
                           "is its `content_code` (or `data_code`), and its type table, ",

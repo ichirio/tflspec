@@ -1343,7 +1343,7 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
     # (the layout's column header, its counts' line: the study standard's wins)
     list(tfl_item("plan_col_header", list(header = list(
       list(line = "1", cols = "row_label"),
-      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else "{col}\n(N={n})\nn (%)"),
+      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else paste0("{col}\n", .table_look()$n, "\nn (%)")),
       list(line = "2", cols = "row_label", text = paste(a$heading, collapse = "\n")),
       list(line = "2", cols = ".values"))))),
     list(tfl_item("plan_paginate_rows", list(
@@ -1560,7 +1560,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   # the total adds, are under the arm -- `{n1}`, the arm's N, is the one
   # number the ARD gives all of them)
   head_n <- if (identical(hn, "none")) "{col}\nn (%)" else if (rows_in)
-    "{col}\n(N={n})\nn (%)" else "{col}\n(N={n1})\nn (%)"
+    paste0("{col}\n", .table_look()$n, "\nn (%)") else paste0("{col}\n", sub("{n}", "{n1}", .table_look()$n, fixed = TRUE), "\nn (%)")
   content <- c(
     list(tfl_item("normalize_ard", list(hierarchy = c(h, g))),
          # the overall block first, whatever the order of the others
@@ -1871,7 +1871,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
                                     before = TRUE)),
          tfl_item("plan_col_header", c(list(header = list(
            list(line = "1", cols = ".values", span = a$by,
-                text = if (page_n || set_n) "{col1} (N={n})" else "{col1}"),
+                text = if (page_n || set_n) paste("{col1}", .table_look()$n) else "{col1}"),
            list(line = "2", cols = "row_label", text = .tpl_lines(a$heading)),
            list(line = "2", cols = ".values", span = "each", text = a$post_header))),
            if (page_n) list(values = list(n = TRUE))))),
@@ -2204,7 +2204,7 @@ tpl_listing <- function(x, ...) {
         list(line = "1", cols = "row_label"),
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label"),
-        list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))
+        list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))
     list(data = list(source = "ard", object = "ard", steps = list(tfl_r(step))),
          content = content)
   })
@@ -2361,7 +2361,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   # (`cells` unset: no plan_cells() item, its own default)
   cells_item <- if (length(a$cells)) list(tfl_item("plan_cells", list(continuous = as.list(a$cells))))
   # (`header_n` none or unset: no N line)
-  nline <- if (identical(hn, "none")) "" else "\n(N={n})"
+  nline <- if (identical(hn, "none")) "" else paste0("\n", .table_look()$n)
   plan <- if (rows_in) {
     c(list(tfl_item("table_plan", list(cols = a$by, rows = list(
         group1 = "PARAMCD", group2 = "AVISIT", group3 = "variable")))),
@@ -2714,7 +2714,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         cells = stats::setNames(list("{n} ({estimate:.1f%})", "[{conf.low:.1f%}, {conf.high:.1f%}]"),
                                 c("n (%)", ci_lab))), ctx, others = "n (%)", header = FALSE, levels = TRUE))
       fn <- vapply(blk, `[[`, "", "fn")
-      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), "{n} ({p:.1f%})")
+      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), .table_look()$count)
       blk[[match("plan_cells", fn)]]$args$na <- "-"
       # (the rate's row: its block's heading says it, its level is no label;
       # the arm's N over its two columns, rtfreporter#709)
@@ -2736,7 +2736,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label", text = .tpl_lines(a$heading))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})"))))))
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n))))))
     list(ard = ard, data = list(source = "ard"), content = content, codelists = own)
   })
 
@@ -2868,7 +2868,7 @@ tpl_orr <- function(ard, population = "ITT", ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         Filter(Negate(is.null), list(line = "2", cols = "group", text = .tpl_lines(a$heading)))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))),
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))),
       # the look: the template's defaults, the study's where they refer to it
       unname(Filter(Negate(is.null), lk[.tpl_look_order(tn)])))
     list(ard = ard, data = list(source = "ard", object = "ard"), content = content)

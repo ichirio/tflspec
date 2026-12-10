@@ -16,6 +16,10 @@
 
 kinds: [table, listing, figure]
 
+# The kinds whose content is a table plan (a table's or a listing's cards on
+# one plan; read by R/kinds.R, .kind_tabular())
+tabular: [table, listing]
+
 # The creator cards: first in the content, in this order, one each; no
 # `id:`, no `!unset`; a definition below changes only their arguments.
 creators:

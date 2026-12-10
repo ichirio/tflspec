@@ -214,3 +214,9 @@ test_that("a card a later definition removes binds no kind", {
   expect_identical(ki$definition, "k1")
   expect_identical(ki$item, "content: plan_listing")
 })
+
+test_that("the kinds and the tabular kinds come from kinds.yml", {
+  y <- yaml::read_yaml(system.file("spec", "kinds.yml", package = "tflspec"))
+  expect_identical(tflspec:::.kinds(), unlist(y$kinds))
+  expect_identical(tflspec:::.kind_tabular(), c("table", "listing"))
+})
