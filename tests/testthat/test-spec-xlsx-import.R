@@ -241,8 +241,36 @@ test_that("an error the files already had does not stop an import with no new er
   p0 <- suppressWarnings(suppressMessages(old()))
   expect_true(any(p0$level == "error"))
   xi_edit(f, "titles", function(x) { x$center[x$line == "2"] <- "Demographics (old error)"; x })
-  r <- suppressMessages(tfl_import_spec_xlsx(d, f))
+  # (the messages are kept: the check ran, it was not skipped)
+  msgs <- character()
+  r <- withCallingHandlers(tfl_import_spec_xlsx(d, f),
+                           message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_false(any(grepl("not checked", msgs, fixed = TRUE)))
   expect_true(length(r$files) > 0L)
   o <- tfl_read_output(file.path(.spec_dir(d), "outputs", "T-14-1-1.yml"))
   expect_identical(o$page$titles[["2"]]$center, "Demographics (old error)")
+})
+
+test_that("an old error and a different new error at the same place: the new one stops the import", {
+  d <- xic_study()
+  rf <- file.path(.spec_dir(d), "outputs", "T-14-1-1.yml")
+  y <- readLines(rf)
+  i <- grep("^codelists:", y)
+  # (an old error: TRT01A refers to a study list the study has not got)
+  writeLines(c(y[seq_len(i)], "  TRT01A: {list: GENDER}", y[(i + 4L):length(y)]), rf)
+  old <- tfl_check_spec(d, adam = FALSE)
+  expect_true(any(old$level == "error" & old$output_id %in% "T-14-1-1" & grepl("GENDER", old$message, fixed = TRUE)))
+  f <- file.path(d, "view.xlsx")
+  tfl_write_spec_xlsx(d, f)
+  # (the workbook names another missing list at that place)
+  xi_edit(f, "codelists", function(x) {
+    x$list <- x$list %||% NA_character_
+    x$list[x$variable == "TRT01A"] <- "NOPE"
+    x
+  })
+  before <- xic_files(d)
+  e <- tryCatch(suppressMessages(tfl_import_spec_xlsx(d, f)), error = conditionMessage)
+  expect_match(e, "nothing written", fixed = TRUE)
+  expect_match(e, "NOPE", fixed = TRUE)
+  expect_identical(xic_files(d), before)
 })

@@ -433,8 +433,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 # is checked with tfl_check_spec() (no build, no data), and an `error` row
 # the new text has and the old has not stops, nothing written.  Both checks
 # run on a copy, so a path the check resolves is the same for both.  A study
-# the check cannot read at all, before or after, is said in a message (the
-# check is not made), not passed over in silence.
+# the check cannot read before the import has no old errors: every error of
+# the converted result is new.  One it cannot read after stops.
 .imp_check_new <- function(dir, files) {
   if (!length(files)) return(invisible())
   spec <- .spec_dir(dir)
@@ -458,17 +458,20 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     .imp_write_yaml(files[[rel]]$y, f)
   }
   new <- chk()
-  if (inherits(old, "error")) {
-    message("tfl_import_spec_xlsx(): the changed reports are not checked: the study cannot be read (",
-            .ai_one_line(conditionMessage(old)), ").")
-    return(invisible())
-  }
   if (inherits(new, "error")) {
     stop("tfl_import_spec_xlsx(): nothing written: the study cannot be read after the workbook's changes (",
          .ai_one_line(conditionMessage(new)), ")", call. = FALSE)
   }
   err <- function(d) d[d$level %in% "error", , drop = FALSE]
-  add <- .check_rows_new(err(new), err(old))
+  add <- err(new)
+  # (an error is the same as an old one when its report, part, item and
+  # message are: both checks ran on copies at one path, so messages compare;
+  # a study the check cannot read before the import has no old error, every
+  # error of the converted result is new)
+  if (!inherits(old, "error")) {
+    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "")
+    add <- add[!key(add) %in% key(err(old)), , drop = FALSE]
+  }
   if (nrow(add)) {
     stop("tfl_import_spec_xlsx(): nothing written: the workbook's changes add errors that tfl_check_spec() reports:
   ",
