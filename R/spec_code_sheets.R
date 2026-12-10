@@ -78,14 +78,14 @@
   # (a report's data steps the planner row cannot hold are the converter's,
   # not an item; an argument marked `!sheet` is the sheets' item's, read in
   # its own form, .sheet_marks_take())
-  more <- Filter(function(it) !identical(it$fn, "rework"), more)
+  more <- Filter(function(it) !identical(it$fn, .more_steps_fn), more)
   if (!length(more)) return(items)
   mk <- .sheet_marks_take(items, more)
   items <- mk$items
   more <- mk$more
   if (!length(more)) return(items)
-  if (any(vapply(more, function(it) identical(it$fn, "table_plan"), NA))) {
-    items <- Filter(function(it) !identical(it$fn, "table_plan"), items)
+  if (any(vapply(more, function(it) .card_is_head(it$fn, "table"), NA))) {
+    items <- Filter(function(it) !.card_is_head(it$fn, "table"), items)
   }
   # (a verb's rest -- what its columns could not say -- is put with the
   # sheets' item of that verb: one item, as it was written.  Not a verb
@@ -95,7 +95,7 @@
   said <- character()
   named <- function(a) length(a) && !is.null(names(a)) && all(nzchar(names(a)))
   fns <- unique(vapply(more, function(it) it$fn, ""))
-  for (fn in setdiff(fns, c(.plan_repeat_kept, "table_plan", "normalize_ard"))) {
+  for (fn in setdiff(fns, c(.plan_repeat_kept, .tpl_kinds_table()$creators$table))) {
     im <- which(vapply(more, function(it) identical(it$fn, fn), NA))
     ix <- which(vapply(items, function(it) identical(it$fn, fn), NA))
     if (length(im) != 1L || length(ix) != 1L) next
@@ -348,10 +348,10 @@
   # the key columns the plan makes (a stack's pair, the statistics' groups):
   # their values' labels are the report's code list rows
   own <- ".stat_group"
-  for (it in items) if (identical(it$fn, "normalize_ard") && length(it$args[["stack"]])) {
+  for (it in items) if (.card_is_data_step(it$fn) && length(it$args[["stack"]])) {
     own <- c(own, names(it$args[["stack"]]), paste0(names(it$args[["stack"]]), "_level"))
   }
-  items <- Filter(function(it) !identical(it$fn, "normalize_ard"), items)
+  items <- Filter(function(it) !.card_is_data_step(it$fn), items)
   codes <- list()
   seen <- character()
   # the variables' rows as the sheet had them: the code writes
@@ -362,8 +362,9 @@
   at <- seq_along(calls)
   fns <- vapply(calls, function(cl) cl$fun, "")
   first <- match("plan_labels", fns)
-  if (!is.na(first) && any(fns[-seq_len(first)] == "plan_levels")) {
-    lv <- which(fns == "plan_levels" & seq_along(fns) > first)
+  is_lv <- fns %in% .card_editor_fns("levels")
+  if (!is.na(first) && any(is_lv[-seq_len(first)])) {
+    lv <- which(is_lv & seq_along(fns) > first)
     calls <- append(calls[-lv], calls[lv], after = first - 1L)
     at <- append(at[-lv], at[lv], after = first - 1L)
   }

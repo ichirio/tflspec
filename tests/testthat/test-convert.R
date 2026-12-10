@@ -563,3 +563,17 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
   expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
   expect_identical(conv_series_files(to), before)
 })
+
+test_that("a study without a report workbook converts: a sheet that is not there has no rows (not NULL)", {
+  # the shipped onco example's workbooks have no report sheet in the table
+  # workbooks the converter reads (the sheet is NULL there)
+  from <- system.file("examples", "onco", "spec", package = "tflspec")
+  to <- withr::local_tempdir()
+  expect_no_error(suppressMessages(suppressWarnings(
+    tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1"))))
+  expect_true(file.exists(file.path(to, "study.yml")))
+  # the rule: an absent sheet is a zero-row data frame, so nrow(rows) && ... is a number
+  expect_identical(nrow(tflspec:::.conv_scope(NULL, "T-1")), 0L)
+  expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = "T-2"), "T-1")), 0L)
+  expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = c("T-1", NA)), "T-1")), 1L)
+})
