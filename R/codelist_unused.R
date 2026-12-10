@@ -8,8 +8,11 @@
 
 # The parts of a report that are its steps (what is not one: its id, kind,
 # label, page, the lists themselves, the layers it extends ...)
-.cl_step_parts <- c("common", "data", "ard", "analysis", "content", "contents",
-                    "template", "plot", "plots", "figure", "compose")
+# (the report keys marked `step` in R/spec_keys.R)
+.cl_step_parts <- function() {
+  k <- .spec_keys[.spec_keys$part == "report" & .spec_keys$step, ]
+  unique(k$key)
+}
 
 # Every name a value says: the names of its lists, the words of its text
 # (R, a glue string, a variable's name alike), the names of its R.  A
@@ -51,7 +54,7 @@
 .cl_unused <- function(output, study = NULL) {
   vars <- names(output$codelists)
   if (!length(vars)) return(character())
-  parts <- unclass(output)[intersect(names(unclass(output)), .cl_step_parts)]
+  parts <- unclass(output)[intersect(names(unclass(output)), .cl_step_parts())]
   # (a template's items, when the study has put them on the report)
   said <- c(.cl_said_names(parts), .cl_said_names(attr(output, "template")))
   tp <- output$template

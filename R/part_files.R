@@ -115,16 +115,17 @@
 # (one count with study.yml's, .spec_version), a newer one asks for a newer
 # tflspec
 .spec_part_version <- function(v, where) {
-  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
-  if ((!is.null(v) && length(v) != 1L) || is.na(n)) {
+  chk <- .spec_version_check(v)
+  n <- chk$n
+  if (chk$state == "bad") {
     .ard_stop(sprintf("%s has a spec_version that is not a number.", where))
   }
-  if (n < .spec_version) {
+  if (chk$state == "old") {
     .ard_stop(sprintf("%s: %s: write `spec_version: %d` at its top (the SPEC's form this tflspec reads).",
                       where, if (is.null(v)) "no `spec_version`" else sprintf("spec_version %d", n),
                       .spec_version))
   }
-  if (n > .spec_version) {
+  if (chk$state == "new") {
     .ard_stop(sprintf("%s is of spec_version %d; this tflspec reads up to %d. Update tflspec.",
                       where, n, .spec_version))
   }
