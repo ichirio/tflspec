@@ -100,7 +100,7 @@
     list(tfl_item("plan_stub", list(vars = c("group", "label"), name = "row_label")),
          tfl_item("plan_col_header", list(header = list(
            list(line = "1", cols = "row_label", text = .tpl_lines(a$heading)),
-           list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}" else "{col}\n(N={n})")))),
+           list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}" else paste0("{col}\n", .table_look()$n))))),
          tfl_item("plan_paginate_rows", list(
            max_rows = 30L, split = .tpl_choice(a, "split", .tpl_split_choices, "lab_abnormal")))))
   list(ard = list(analysis_data = sets, analyses = analyses),

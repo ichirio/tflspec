@@ -116,7 +116,7 @@
       LSMEAN = sprintf("%s: LS mean", a$response),
       DIFF = sprintf("Difference in LS means (vs %s)", a$ref %||% "the reference arm")))),
     tfl_item("plan_col_header", list(header = list(
-      list(line = "1", cols = ".values", span = "each", text = "{col}\n(N={n})")))))
+      list(line = "1", cols = ".values", span = "each", text = paste0("{col}\n", .table_look()$n))))))
   list(ard = ard, data = list(source = "ard", object = "ard"), content = content)
 }
 
