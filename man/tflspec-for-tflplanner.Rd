@@ -67,6 +67,7 @@
 \alias{.page_output_tokens_used}
 \alias{.parts_objects}
 \alias{.pop_unknown_text}
+\alias{.population_flags}
 \alias{.report_fold_series}
 \alias{.report_set}
 \alias{.review_empty}
@@ -90,6 +91,8 @@
 \alias{.study_spec_or_null}
 \alias{.style_def_page}
 \alias{.style_series_default}
+\alias{.subject_data}
+\alias{.subject_key}
 \alias{.toc_fields}
 \alias{.tpl_alias_target}
 \alias{.tpl_aliases_of}

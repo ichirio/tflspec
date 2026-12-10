@@ -59,7 +59,7 @@
                   population_id = txt(d[["population"]]), where = txt(d[["where"]]),
                   sort = txt(d[["sort"]]),
                   stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
+  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard)), check = FALSE)
   old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
   on.exit(options(old), add = TRUE)
   if (is.null(ard)) {

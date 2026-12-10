@@ -21,12 +21,14 @@
 #'   .listing_data_of .method_variables .na_or .na_scalar .old_form_text
 #'   .output_from_list .outputs_dir .own_content_data .page_config_flat
 #'   .page_known .page_output_tokens_used .parts_objects .pop_unknown_text
+#'   .population_flags
 #'   .report_fold_series .report_set .review_empty .review_levels
 #'   .rounding_lines .rv .schema_formals .schema_split .series_style_below
 #'   .series_template_rows .series_templates .shell_code_of .spec_dir
 #'   .spec_kind_sheets .spec_version .step_keeps_population
 #'   .step_keeps_population_text .study_rounding_option .study_series_root
 #'   .study_set_ids .study_spec_or_null .style_def_page .style_series_default
+#'   .subject_data .subject_key
 #'   .toc_fields .tpl_alias_target .tpl_aliases_of .tpl_args_placed .tpl_cl_rows
 #'   .tpl_get .tpl_is_file_name .tpl_is_name_text .tpl_is_style_name
 #'   .tpl_km_look .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
@@ -100,6 +102,7 @@
 #' @rawNamespace export(.page_output_tokens_used)
 #' @rawNamespace export(.parts_objects)
 #' @rawNamespace export(.pop_unknown_text)
+#' @rawNamespace export(.population_flags)
 #' @rawNamespace export(.report_fold_series)
 #' @rawNamespace export(.report_set)
 #' @rawNamespace export(.review_empty)
@@ -123,6 +126,8 @@
 #' @rawNamespace export(.study_spec_or_null)
 #' @rawNamespace export(.style_def_page)
 #' @rawNamespace export(.style_series_default)
+#' @rawNamespace export(.subject_data)
+#' @rawNamespace export(.subject_key)
 #' @rawNamespace export(.toc_fields)
 #' @rawNamespace export(.tpl_alias_target)
 #' @rawNamespace export(.tpl_aliases_of)

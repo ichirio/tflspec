@@ -168,7 +168,7 @@ tfl_study_setup_code <- function(study) {
   if (is.null(ds) || !nrow(ds)) return(data.frame(dataset = character(), path = character(),
                                                  derive = character(), stringsAsFactors = FALSE))
   ds <- ds[!is.na(ds$dataset) & nzchar(ds$dataset) & !is.na(ds$path) & nzchar(ds$path), , drop = FALSE]
-  ds[order(toupper(ds$dataset) != "ADSL"), , drop = FALSE]
+  ds[order(toupper(ds$dataset) != .subject_data()), , drop = FALSE]
 }
 
 # The study's lists and input data: `study`, with its code lists by name

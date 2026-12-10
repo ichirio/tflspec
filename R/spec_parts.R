@@ -251,7 +251,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
   l <- data.frame(output_id = o$id, dataset = txt(data[["dataset"]]), data = txt(data[["data"]]),
                   population_id = txt(pop),
                   where = txt(data[["where"]]), sort = txt(data[["sort"]]), stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
+  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard_spec)), check = FALSE)
   code <- tfl_listing_code(sp, o$id, ard = ard_spec, part = "data",
                            rework = .records_rework(data), codelists = codelists)
   at <- grep("^data <- ", code)
