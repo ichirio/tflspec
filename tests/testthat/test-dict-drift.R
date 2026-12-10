@@ -28,6 +28,19 @@ test_that("two environments alike make no row; a difference makes one", {
   expect_identical(nrow(d(old, old[old$package == "p", ])), 0L)
 })
 
+test_that("the oldest environment takes each package from the one with its lowest version", {
+  row <- function(pkg, ver, arg) {
+    data.frame(package = pkg, version = ver, fn = "f", arg = arg, pos = seq_along(arg), default = "",
+               required = FALSE, has_dots = FALSE, stringsAsFactors = FALSE)
+  }
+  a <- rbind(row("p", "3.5.2", c("x", "old")), row("q", "0.9.0", "x"))
+  b <- rbind(row("p", "4.0.3", "x"), row("q", "0.8.0", c("x", "old")))
+  o <- tflspec:::.dict_oldest(list(a, b))
+  expect_identical(o$version, c("3.5.2", "3.5.2", "0.8.0", "0.8.0"))
+  expect_identical(o$arg, c("x", "old", "x", "old"))
+  expect_named(o, names(a))
+})
+
 test_that("each recorded difference holds in this environment", {
   skip_on_cran()
   ch <- tflspec:::.dict_arg_changes_file()

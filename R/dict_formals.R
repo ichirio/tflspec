@@ -89,6 +89,22 @@
              stringsAsFactors = FALSE)
 }
 
+# The oldest environment from several (data-raw/dict/diff.R): each
+# package's rows from the environment that has its lowest version.  The
+# oldest versions cannot always be installed together (ggsurvfit 1.1.0
+# needs a cards newer than 0.8.0 through gtsummary), so CI writes them in
+# more than one environment.
+.dict_oldest <- function(snaps) {
+  all <- do.call(rbind, Map(function(d, i) cbind(d, .env = i), snaps, seq_along(snaps)))
+  pick <- vapply(split(all, all$package), function(d) {
+    v <- tapply(d$version, d$.env, `[`, 1L)
+    as.integer(names(v)[order(numeric_version(v))[1L]])
+  }, 0L)
+  out <- all[all$.env == pick[all$package], setdiff(names(all), ".env"), drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
 # The difference of two environments' formals (`old`, the oldest supported
 # versions; `new`, the latest): one row an argument one has and the other
 # does not (`change`: added or removed), or a function one has and the

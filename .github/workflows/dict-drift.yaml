@@ -6,9 +6,12 @@
 # argument (commit the file this run uploads), or a recorded difference is
 # gone.  A release that changes no argument changes nothing.
 #
-# The minimum environment pins the packages whose oldest version tflspec
-# supports and tests (DESCRIPTION's minimums, and ggsurvfit 1.1.0, the one
-# ggplot2 3.5.2 takes: R-CMD-check.yaml).  The latest takes CRAN as it is.
+# The oldest versions tflspec supports and tests come from two environments,
+# as in R-CMD-check.yaml's rows: ggplot2 3.5.2 with ggsurvfit 1.1.0 (the one
+# it takes), and DESCRIPTION's minimum cards / cardx (ggsurvfit 1.1.0 needs a
+# newer cards through gtsummary, so they cannot be installed together); diff.R
+# takes each package from the one with its lowest version.  The latest takes
+# CRAN as it is.
 on:
   schedule:
     - cron: '0 3 * * 1'
@@ -35,7 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {name: min, pins: 'ggplot2@3.5.2 ggsurvfit@1.1.0 cards@0.8.0 cardx@0.3.1'}
+          - {name: min-gg, pins: 'ggplot2@3.5.2 ggsurvfit@1.1.0'}
+          - {name: min-cards, pins: 'cards@0.8.0 cardx@0.3.1'}
           - {name: latest, pins: 'any::ggplot2 any::ggsurvfit any::cards any::cardx'}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -78,7 +82,7 @@ jobs:
           merge-multiple: true
 
       - name: The differences, written again
-        run: Rscript data-raw/dict/diff.R formals-min.csv formals-latest.csv
+        run: Rscript data-raw/dict/diff.R formals-latest.csv formals-min-gg.csv formals-min-cards.csv
 
       - uses: actions/upload-artifact@v4
         with:
