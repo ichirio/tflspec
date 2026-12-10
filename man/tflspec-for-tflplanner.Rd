@@ -67,6 +67,7 @@
 \alias{.page_output_tokens_used}
 \alias{.parts_objects}
 \alias{.pop_unknown_text}
+\alias{.population_flags}
 \alias{.report_fold_series}
 \alias{.report_set}
 \alias{.review_empty}

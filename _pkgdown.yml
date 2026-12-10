@@ -171,7 +171,6 @@ reference:
       - tfl_write_study_part
       - tfl_study_rounding
       - tfl_study_fields
-      - tfl_population_flags
       - tfl_study_value
       - tfl_item_code
       - tfl_schema

@@ -21,6 +21,7 @@
 #'   .listing_data_of .method_variables .na_or .na_scalar .old_form_text
 #'   .output_from_list .outputs_dir .own_content_data .page_config_flat
 #'   .page_known .page_output_tokens_used .parts_objects .pop_unknown_text
+#'   .population_flags
 #'   .report_fold_series .report_set .review_empty .review_levels
 #'   .rounding_lines .rv .schema_formals .schema_split .series_style_below
 #'   .series_template_rows .series_templates .shell_code_of .spec_dir
@@ -101,6 +102,7 @@
 #' @rawNamespace export(.page_output_tokens_used)
 #' @rawNamespace export(.parts_objects)
 #' @rawNamespace export(.pop_unknown_text)
+#' @rawNamespace export(.population_flags)
 #' @rawNamespace export(.report_fold_series)
 #' @rawNamespace export(.report_set)
 #' @rawNamespace export(.review_empty)

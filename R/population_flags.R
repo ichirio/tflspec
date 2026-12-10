@@ -10,26 +10,17 @@
 #  does not write the names.
 # ============================================================================
 
-#' ADaM's population flags
-#'
-#' The population flags tflspec and tflplanner know, with the analysis set
-#' each one makes: one table (`inst/spec/population_flags.csv`) that every
-#' place reads, so a flag gets the same set id whichever way the study is
-#' set up.  The set ids are internal names, not ones a standard defines.
-#' A flag the table does not have makes the set named by the flag without
-#' its `FL` (`EVALFL` makes `EVAL`); when a study has two flags of one set
-#' id (`PPROTFL` and `PPSFL`), the second one's id gets a number (`PPS2`).
-#'
-#' @return A data frame, a row a flag: `flag` (`"SAFFL"` ...), `set_id`
-#'   (`"SAF"` ...), `label` (the set's name, `"Safety Analysis Set"`),
-#'   `toc_words` (a list column: the lower-case words a TOC may call the
-#'   set by; empty when none) and `order` (where a form lists the flag
-#'   among the population flags; `NA`: after those, as the data has it).
-#' @examples
-#' f <- tfl_population_flags()
-#' f[, c("flag", "set_id", "label")]
-#' @export
-tfl_population_flags <- function() {
+# ADaM's population flags: one table (inst/spec/population_flags.csv)
+# that every place reads, so a flag gets the same set id whichever way the
+# study is set up.  The set ids are internal names, not ones a standard
+# defines.  A flag the table does not have makes the set named by the flag
+# without its `FL` (`EVALFL` makes `EVAL`); when a study has two flags of
+# one set id (`PPROTFL` and `PPSFL`), the second one's id gets a number
+# (`PPS2`).  A data frame, a row a flag: `flag`, `set_id`, `label`,
+# `toc_words` (a list column: the lower-case words a TOC may call the set
+# by) and `order` (where a form lists the flag; NA: after those).
+# Internal; tflplanner reads it (R/tflplanner_exports.R).
+.population_flags <- function() {
   if (!is.null(.pop_flags_cache$table)) return(.pop_flags_cache$table)
   f <- system.file("spec", "population_flags.csv", package = "tflspec")
   if (!nzchar(f)) stop("tflspec: inst/spec/population_flags.csv is missing.", call. = FALSE)

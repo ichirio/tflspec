@@ -1,5 +1,5 @@
 test_that("the population flags table gives each flag its set id", {
-  f <- tfl_population_flags()
+  f <- .population_flags()
   expect_identical(f$set_id[match(c("SAFFL", "FASFL", "ITTFL", "PPROTFL", "PPSFL", "MITTFL",
                                     "ENRLFL", "RANDFL", "COMPLFL", "EFFFL", "PKFL"), f$flag)],
                    c("SAF", "FAS", "ITT", "PPS", "PPS", "MITT", "ENRL", "RAND", "COMPL", "EFF", "PK"))
