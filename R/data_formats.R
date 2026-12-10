@@ -22,8 +22,8 @@
                  cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names),
   csv = list(pkg = NULL, what = "reading a .csv file",
              code = "utils::read.csv(%s)",
-             read = function(p) utils::read.csv(p),
-             cols = function(p) names(utils::read.csv(p, nrows = 1L))),
+             read = function(p) .csv_read(p),
+             cols = function(p) names(.csv_read(p, nrows = 1L))),
   # an .rda / .RData file holds one dataset: the object it has
   rda = list(pkg = NULL, what = "reading an .rda file",
              code = "local({ e <- new.env(); load(%s, envir = e); e[[ls(e)[1L]]] })",
