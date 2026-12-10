@@ -58,6 +58,47 @@ writes the rows it uses as \code{study$adam_meta} first).  The functions that wr
 \code{\link[=tfl_read_data_code]{tfl_read_data_code()}}, \code{\link[=tfl_fig_design_code]{tfl_fig_design_code()}} and
 \code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}}.
 }
+\section{All the options tflspec reads}{
+
+The table is the one list (\code{.tflspec_options} in the package source); a
+test keeps it, the code and this page in step.  "Context" marks the options
+the code makers set from their own arguments, and unset otherwise, while
+they write a program (a program's text never depends on what a session
+has set).  Nothing is read from an environment variable: the batch runner
+sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
+   Option \tab Context \tab Default \tab What it is \cr
+   \code{tflspec.paths} \tab yes \tab unset: literal paths \tab Variables for the study's folders, so a path is written through one. \cr
+   \code{tflspec.attached} \tab yes \tab unset: \verb{pkg::} on every call \tab Packages the study's setup attaches; their calls lose the \verb{pkg::}. \cr
+   \code{tflspec.study_setup} \tab yes \tab unset (FALSE): each program sets and reads its own \tab The study's setup file sets the rounding and reads the data. \cr
+   \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own. \cr
+   \code{tflspec.series_packages} \tab  \tab unset: no company package \tab Company packages whose \code{inst/series} is searched; a package adds itself in \code{.onLoad()}. \cr
+   \code{tflspec.series_fns} \tab yes \tab unset: no series functions \tab The functions of a report's template series; set per report, read by \code{tfl_schema()}. \cr
+   \code{tflspec.fig_style} \tab yes \tab unset: the built-in figure style \tab The company's figure style (\code{tfl_read_fig_style()}). \cr
+   \code{tflspec.ard_methods} \tab yes \tab unset: the built-in ARD methods \tab The company's ARD methods, on top of the built-in ones. \cr
+   \code{tflspec.ard_statistics} \tab yes \tab unset: the built-in ARD statistics \tab The company's ARD statistics, on top of the built-in ones. \cr
+   \code{tflspec.ard_args} \tab yes \tab unset: the built-in argument catalog \tab The company's hints for ARD function arguments. \cr
+   \code{tflspec.ard_functions} \tab  \tab unset: the built-in function catalog \tab The company's rows of the ARD function catalog. \cr
+   \code{tflspec.ard_passed_args} \tab  \tab unset: the built-in passed-argument catalog \tab The company's rows of the passed-argument catalog. \cr
+   \code{tflspec.ard_model_args} \tab  \tab unset: the built-in model-argument catalog \tab The company's rows of the model-argument catalog. \cr
+   \code{tflspec.ard_sources} \tab  \tab unset: no source files recorded \tab The setup files an ARD is built with (written by the study's setup, read by \code{save_ard()}). \cr
+   \code{tflspec.ggplot2_version} \tab yes \tab unset: the installed ggplot2's major.minor \tab The ggplot2 version the figure code targets. \cr
+   \code{tflspec.outputs_dir} \tab yes \tab unset: \code{spec/outputs} \tab The folder of the report files, relative to the study folder (the AI drafts). \cr
+   \code{tflspec.data_expr} \tab yes \tab \code{{ds}} \tab The dataset expression in quick figure code (\code{{ds}}, \code{{DS}}). \cr
+   \code{tflspec.fig_path} \tab yes \tab unset: the quick figures' default \code{fig_path} \tab Where quick figure code saves a plot (\code{{plot_id}}). \cr
+   \code{tflspec.plain_ns} \tab yes \tab unset (FALSE) \tab Internal: tflspec's own in-memory run, code with plain \verb{pkg::} names. \cr
+   \code{tflspec.user_attached} \tab yes \tab unset \tab Internal: the packages a program's own code attaches, set while code is made. \cr
+   \code{tflspec.template_source} \tab yes \tab unset \tab Internal: set for a moment while a template file is read. \cr
+   \code{tflspec.fig_in_program} \tab  \tab unset (FALSE) \tab Internal: a figure's code is made as part of a program. \cr
+   \code{rtfreporter.ard_pipe} \tab yes \tab \verb{\|>} \tab The pipe the generated ARD code is written with (\verb{\%>\%}, \verb{\|>}, \code{rstudio}). \cr
+   \code{rtfreporter.font_size_half_points} \tab yes \tab 18 \tab The font size a figure's page size is measured in. \cr
+   \code{rtfreporter.font} \tab  \tab unset: rtfreporter's default font \tab The report font; the study's setup code sets it from the page sheet (\code{.page_options}). \cr
+   \code{rtfreporter.font_lang} \tab  \tab unset \tab The language of each font slot; the study's setup code sets it from the page sheet. \cr
+   \code{rtfreporter.rounding} \tab  \tab unset \tab The study's rounding; the study's setup code sets it. \cr
+   \code{cards.round_type} \tab  \tab unset \tab The rounding of cards; the study's setup code sets it. \cr
+   \code{tflplanner.run} \tab  \tab unset: a program always runs \tab Set by tflplanner for a run; the free-code section of a setup program runs once per run. \cr
+}
+}
+
 \examples{
 sp <- tfl_ard_spec(list(
   study = data.frame(key = "id", value = "USUBJID"),
