@@ -455,4 +455,4 @@ package with it is installed.
   and its file is in every copy of the series (section 3).
 - A test file with a key counted in plain R, on fictional data.
 - The tests of section 8 pass and `lintr::lint_package()` is clean.
-- No change to `Version:`, `NEWS.md` or the AI manuals' version line.
+- No change to `Version:` or `NEWS.md`.

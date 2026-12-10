@@ -760,7 +760,7 @@ tfl_read_output <- function(path) {
 # dataset and its analysis set from it: the keys written beside it as well
 # (`keys`: the dataset's, the set's), character(0) when none.  One rule: an
 # analysis's and a listing's rows (R/ard_adata.R, R/listing_spec.R), the AI's
-# listing check (R/ai_listing.R) and tfl_check_spec() (.check_set_rows())
+# listing check (tflplanner's R/ai_listing.R) and tfl_check_spec() (.check_set_rows())
 .data_both <- function(data, dataset, population, keys = c("dataset", "population")) {
   given <- function(v) !is.na(.na_scalar(unlist(v)))
   if (!given(data)) return(character())

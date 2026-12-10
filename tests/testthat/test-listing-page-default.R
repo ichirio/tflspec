@@ -13,7 +13,7 @@
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   sp <- file.path(d, "spec")
   copy_series_templates(d, series = "tflspec_v1")
   # (the study's default cards are its copy's standard_table, a table's)

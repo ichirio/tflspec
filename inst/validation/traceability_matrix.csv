@@ -10,8 +10,12 @@
 "test-spec-keys.R","tfl_check_spec(): a report's keys are rows, not one unreadable file","ST0009","SR0010",""
 "test-ard-parts.R","each check of the reader stops, saying the row and what to write","ST0010","SR0011",""
 "test-spec-study.R","study.yml's spec_version: 2 is read; none, an older or a newer one stops","ST0011","SR0011",""
+<<<<<<< HEAD
 "test-spec-study.R","the writers of study.yml stamp the current spec_version","ST0012","SR0011",""
 "test-req-basic-spec-version.R","SR0011 a report SPEC file takes spec_version: as an integer","ST0220","SR0011",""
+=======
+"test-spec-study.R","the sample study's study.yml has the current spec_version","ST0012","SR0011",""
+>>>>>>> origin/next
 "test-spec-old-forms.R","an old form stops with a classed condition that names the form and the place","ST0013","SR0020",""
 "test-spec-old-forms.R","each old form stops where it is read, naming its form (or saying its line)","ST0014","SR0020 SR0021 SR0118 SR0139",""
 "test-spec-old-forms.R","the old forms' table: one row a form, each with what to write instead and the canon's line","ST0015","SR0021",""
@@ -201,7 +205,6 @@
 "test-check-spec.R","an analysis item that is not a map: one error row for the report, not a silent drop (#1000)","ST0202","SR0264",""
 "test-cov-1124-objects.R","a data row or an objects sheet row that is not a map: the same message, its own words","ST0203","SR0264",""
 "test-cov-1124-objects.R","an analysis item that is not a map stops the objects list with a plain message (#1000)","ST0204","SR0264",""
-"test-ai-route-spec.R","prepare(): AGENTS.md asks and writes the drafts; the requests carry the decisions; the check reads the drafts","ST0205","SR0189",""
 "","","","SR0002","R/spec_study.R: .read_study_spec(); R/series.R: .series_read_at(); R/spec_yaml.R: .yaml_read_file(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0003","R/spec_keys.R: .spec_keys_all(); R/spec_keys.R: .spec_keys_of(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0004","R/spec_keys.R: .spec_keys_find(); R/spec_keys.R: .spec_keys_stop(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"

@@ -18,7 +18,7 @@ fs_study <- function(outs = list(), settings = list(format_sets = fs_sets),
   dir.create(file.path(d, "adam"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adlb), file.path(d, "adam", "adlb.xpt"))
-  utils::capture.output(tfl_ai_study_init(d, adam = "adam", study_id = "FS-1"))
+  utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FS-1"))
   copy_init_series(d)
   sy <- yaml::read_yaml(file.path(d, "study.yml"))
   for (k in names(settings)) sy$settings[k] <- list(settings[[k]])

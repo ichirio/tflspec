@@ -37,15 +37,6 @@ test_that("a former alias is an unknown template; the tflplanner stubs are empty
   expect_identical(tflspec:::.tpl_aliases_of("ae_pt_freq"), a)
 })
 
-test_that("the AI's list names a template once, with no aliases line", {
-  l <- tflspec:::.ai_templates_list("table")
-  expect_identical(sum(grepl("^- `ae_pt_freq`", l)), 1L)
-  expect_false(any(grepl("aliases", l, fixed = TRUE)))
-  p <- tflspec:::.ai_check_template(list(name = "stf_t15_ae_common",
-                                         args = list(population = "SAF")), "T-1")
-  expect_true(any(p$severity == "error"))
-})
-
 test_that("every collection is cited: its publication, version, date, URL and terms", {
   src <- tflspec:::.tpl_sources_table()
   cat <- tflspec:::.tpl_catalog()

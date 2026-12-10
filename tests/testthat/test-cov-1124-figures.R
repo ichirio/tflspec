@@ -138,29 +138,3 @@ test_that("a population argument the same as the data's set is kept", {
   expect_null(r$data)
   expect_identical(r$given, list(population = "SAF"))
 })
-
-# ---- the AI's checks (R/ai_listing.R, R/ai_figure.R) ------------------------------
-
-test_that("the AI's listing check: an unknown report set and data with dataset and set are errors", {
-  # (A2-T: the report's set is its data's -- .report_set(); `common:` is not read)
-  o <- list(id = "L-1", kind = "listing", label = "L", common = list(population = "NOPE"),
-            data = list(source = "dataset", data = "adae_x", dataset = "ADAE", population = "SAF"),
-            ard = list(analysis_data = list(list(id = "adae_x", from = "ADAE"))),
-            content = list(tfl_item("plan_listing", list(cols = list()))))
-  p <- .ai_check_listing_output(o, "L-1", list(populations = "SAF"), NULL)
-  expect_false(any(grepl("'NOPE' is not an analysis set", p$problem)))
-  expect_true(any(p$where == "L-1 data" & grepl("not both", p$problem)))
-  # a set that only `common:` says is no set of the report: the check asks for one
-  o$data$population <- NULL
-  p <- .ai_check_listing_output(o, "L-1", list(populations = "SAF"), NULL)
-  expect_true(any(p$where == "L-1 data population" & grepl("names no analysis set", p$problem)))
-})
-
-test_that("the AI's figure draw of a report the folder has not got has no subjects", {
-  d <- tempfile("cov1124-fig")
-  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  wd <- setwd(d)
-  on.exit(setwd(wd), add = TRUE)
-  expect_null(.ai_fig_subjects(NULL, "F-404", NULL))
-})
