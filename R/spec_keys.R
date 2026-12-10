@@ -20,7 +20,8 @@
 # top level, and its "report_ai"); `key`; for a report, `kinds`, the kinds
 # that have it ("" every kind), and `field`, a part tfl_output() itself
 # holds (the rest ride on the report as they are).  A report's keys are in
-# the order the writer writes them (canon 11-28 CANON-3): who it is (id,
+# the order the writer writes them (canon 11-28 CANON-3): the file's form
+# (spec_version, spec SR0011: read and checked, not held), who it is (id,
 # kind, label), the layers it picks (template, style, extends), the named
 # things several steps use (codelists, common), the steps (data, analysis,
 # content, page), the rest, the run control (last_step).  `common` until
@@ -38,6 +39,7 @@
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
                  "shell_footnotes", "shell_code")),
     part("keys", c("id", "source", "study_id")),
+    part("report", "spec_version"),
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", "template"),
     part("report", c("codelists", "common", "data", "analysis", "content"), field = TRUE),

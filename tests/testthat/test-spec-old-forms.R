@@ -270,7 +270,7 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   expect_error(rd("kind: table", "lable: A table"),
                "T-1.yml: a key it does not take:\n  - `lable`: not a key: a typo? did you mean `label:`?",
                fixed = TRUE)
-  expect_error(rd("kind: table", "zzz: 1"), "a table report takes `id`, `kind`", fixed = TRUE)
+  expect_error(rd("kind: table", "zzz: 1"), "a table report takes `spec_version`, `id`, `kind`", fixed = TRUE)
   # `settings:` (a report's file) is an old form, as are `extends:`, `style:`
   # and `last_step:` (a report names its template and is made to its page)
   ks <- c(report_settings = "settings: {file: x.rtf}", report_extends = "extends: [defaults]",
