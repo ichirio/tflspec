@@ -1,0 +1,89 @@
+# The function dictionary's differences between the oldest supported
+# versions and the latest (tflspec#1075).  data-raw/dict/build.R writes the
+# dictionary's functions' formals in each environment; diff.R turns the two
+# into inst/dict/arg_changes.csv.  The run fails when that file, written
+# again, is not the committed one: a new release added or removed an
+# argument (commit the file this run uploads), or a recorded difference is
+# gone.  A release that changes no argument changes nothing.
+#
+# The minimum environment pins the packages whose oldest version tflspec
+# supports and tests (DESCRIPTION's minimums, and ggsurvfit 1.1.0, the one
+# ggplot2 3.5.2 takes: R-CMD-check.yaml).  The latest takes CRAN as it is.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  pull_request:
+    paths:
+      - 'R/dict_formals.R'
+      - 'data-raw/dict/**'
+      - 'inst/dict/**'
+      - 'inst/spec/schema.yml'
+      - 'inst/ard/*.csv'
+      - '.github/workflows/dict-drift.yaml'
+  workflow_dispatch:
+
+name: dict-drift
+
+permissions:
+  contents: read
+
+jobs:
+  formals:
+    runs-on: ubuntu-latest
+    name: formals (${{ matrix.config.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {name: min, pins: 'ggplot2@3.5.2 ggsurvfit@1.1.0 cards@0.8.0 cardx@0.3.1'}
+          - {name: latest, pins: 'any::ggplot2 any::ggsurvfit any::cards any::cardx'}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"all"'
+          extra-packages: |
+            any::pkgload
+            ${{ matrix.config.pins }}
+
+      - name: The dictionary's functions' formals
+        run: Rscript data-raw/dict/build.R formals-${{ matrix.config.name }}.csv
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formals-${{ matrix.config.name }}
+          path: formals-${{ matrix.config.name }}.csv
+
+  compare:
+    needs: formals
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: formals-*
+          merge-multiple: true
+
+      - name: The differences, written again
+        run: Rscript data-raw/dict/diff.R formals-min.csv formals-latest.csv
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arg_changes
+          path: inst/dict/arg_changes.csv
+
+      - name: The same as the committed file
+        run: git diff --exit-code inst/dict/arg_changes.csv
