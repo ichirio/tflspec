@@ -804,7 +804,7 @@ tfl_read_output <- function(path) {
 # set.  Written out in the sheets (the ARD's definition); a definition that
 # names its own set (a denominator of another set) keeps it.  A definition of
 # a record-level dataset takes its subjects from `subjects_in:`, not from here
-.entry_is_subjects <- function(a, from = "ADSL") {
+.entry_is_subjects <- function(a, from = .subject_data()) {
   is.list(a) && is.null(a$subjects_in) && is.null(a$code) &&
     toupper(as.character(a$from %||% "")) %in% from
 }
@@ -818,14 +818,14 @@ tfl_read_output <- function(path) {
       ds <- as.character(p$dataset)
     }
   }
-  unique(toupper(c("ADSL", stats::na.omit(ds))))
+  unique(toupper(c(.subject_data(), stats::na.omit(ds))))
 }
-.entry_pop_inject <- function(a, pop, from = "ADSL") {
+.entry_pop_inject <- function(a, pop, from = .subject_data()) {
   if (length(pop) == 1L && !is.na(pop) && is.null(a$population) && .entry_is_subjects(a, from)) a$population <- pop
   a
 }
 # ... and the file's form, where it is the report's set, says nothing of it
-.entry_pop_strip <- function(a, pop, from = "ADSL") {
+.entry_pop_strip <- function(a, pop, from = .subject_data()) {
   if (length(pop) == 1L && !is.na(pop) && identical(as.character(a$population), pop) &&
       .entry_is_subjects(a, from)) a$population <- NULL
   a

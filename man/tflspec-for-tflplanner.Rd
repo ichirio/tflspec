@@ -90,6 +90,8 @@
 \alias{.study_spec_or_null}
 \alias{.style_def_page}
 \alias{.style_series_default}
+\alias{.subject_data}
+\alias{.subject_key}
 \alias{.toc_fields}
 \alias{.tpl_alias_target}
 \alias{.tpl_aliases_of}
