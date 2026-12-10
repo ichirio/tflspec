@@ -1,8 +1,11 @@
 #' How the generated programs name folders and packages
 #'
-#' Three options make the code tflspec writes fit a study's setup file (such
-#' as tflplanner's `programs/study_setup.R`), which defines the study's
-#' folders as variables and attaches the packages every program uses.
+#' Three of the options the code makers read fit the code tflspec writes to a
+#' study's setup file (such as tflplanner's `programs/study_setup.R`), which
+#' defines the study's folders as variables and attaches the packages every
+#' program uses; they are described below.  A code context sets or unsets all
+#' the options marked "Context" in the table "All the options tflspec reads"
+#' at the end of this page, which lists every option with its default.
 #'
 #' * `tflspec.paths`: a named character vector, a variable for a folder,
 #'   relative to the study folder -- `c(path_adam = "data/adam", path_ard =
