@@ -11,7 +11,7 @@ rbd_ard_code <- function(lines, env = parent.frame()) {
   dir.create(file.path(d, "adam"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adae), file.path(d, "adam", "adae.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "RB-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "RB-1"))
   copy_series_templates(d, series = "tflspec_v1")
   writeLines(c("id: T-R", "kind: table", "template: {name: tflspec_v1/standard_table}", lines),
              file.path(d, "spec", "outputs", "T-R.yml"))
