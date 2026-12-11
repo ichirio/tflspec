@@ -4,7 +4,7 @@
 # spec/tools/spec_ids.py's output for the traced parts, spec/traced.txt), the
 # tests that assert them and the code that does them.  The rules are in tfl_dev
 # spec/tools/README.md.  Traced so far: the parts spec/traced.txt lists
-# (chapters 1 and 10 whole, parts of 3, 5 and 9).  Until tflspec's pre-CRAN release this is a
+# (chapters 1, 6, 7, 8 and 10 whole, parts of 3, 5 and 9).  Until tflspec's pre-CRAN release this is a
 # development aid that holds two things: the files are consistent (C0) and no
 # new gap opens.
 #
@@ -65,8 +65,8 @@
 # Functions a requirement's statement names that are not tflspec's: other
 # packages' (cards, ggsurvfit) and base R's (print), page keys written as
 # calls, the study helpers
-.tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "keep_min_pct", "print",
-                   "rtf_figures", "rtf_tables")
+.tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "collect_ard", "keep_min_pct",
+                   "print", "rtf_figures", "rtf_tables", "save_ard")
 
 # A deviation whose requirement has a test that asserts only part of it
 .tr_partial <- "^Partial test: "
