@@ -20,11 +20,11 @@ The B use of a report's template SPEC (\verb{template: \{name, args\}} in its
 YAML file): the report as a report SPEC that prints the same as the
 template report (A = B).  Its \verb{template:} names the style the template
 report folds on -- the style in its template's chain
-(\verb{<series>/standard_table}, \verb{<series>/small_listing} ...), or the style
-a registry template takes (its \code{style} argument, else its kind's
-\verb{<series>/standard_<kind>}; a registry template's own fixed set, as
-stf_t02_demog's, folds on no style of the series: its kind's
-\verb{standard_<kind>}).  The report then writes, as its own blocks in
+(\verb{<series>/standard_letter+standard_table_style}, \verb{<series>/small_letter}
+...), or the style a registry template takes (its \code{style} argument,
+else its kind's page and look; a registry template's own fixed set, as
+stf_t02_demog's, folds on no style of the series: its kind's page and
+look).  The report then writes, as its own blocks in
 positive form, everything where the template report's fold differs from
 that style's fold: each card the style's fold has not, or has with other
 arguments (with its \verb{id:}; a creator card, the arguments that differ,

@@ -47,7 +47,8 @@ its own copy of a template. A study made in tflplanner has the copy of
 its series from the start. For a study made another way, as here,
 `tflplanner::tfl_copy_templates()` copies the series, whole, into
 `spec/series/tflspec_v1/`. A template extends the series' styles
-(`standard_table` and the others), so the copy holds them too.
+(the page styles such as `standard_letter`, and the looks such as
+`standard_table_style`), so the copy holds them too.
 tflspec reads only the layout of the copy, and the short helper below
 makes the same layout.
 
@@ -403,7 +404,7 @@ model argument, stops with a message.
 ```{cat, engine.opts = list(file = file.path(outputs, "F-1.yml"), lang = "yaml")}
 id: F-1
 kind: figure
-template: {name: tflspec_v1/standard_figure}
+template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}
 label: Overall survival
 data:
   - id: adsl_sub

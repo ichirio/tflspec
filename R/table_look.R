@@ -1,5 +1,5 @@
 # The table look the R template builders take (tflspec#1183 B1): the
-# series' standard_table.yml, tflspec_v1's (inst/series), is its one
+# series' standard_table_style.yml, tflspec_v1's (inst/series), is its one
 # definition -- the builders do not write it again.  A builder's own header
 # keeps its shape (its lines, its stub's heading); the pieces of the look it
 # shares with every table come from here:
@@ -14,7 +14,7 @@
 
 .table_look <- function() {
   if (is.null(.table_look_cache$look)) {
-    f <- system.file("series", "tflspec_v1", "templates", "standard_table.yml", package = "tflspec")
+    f <- system.file("series", "tflspec_v1", "templates", "standard_table_style.yml", package = "tflspec")
     cards <- .yaml_read(f)$content
     card <- function(id, fn) {
       for (cd in cards) if (identical(cd$id, id)) return(cd[[fn]])

@@ -44,7 +44,7 @@ the report's \verb{page:}, a band printing its \code{first} lines, then the body
 content defaults are its copy of the series (\verb{spec/series/<series>/}).  A
 report on a template of the package's registry (\code{template: {name: demog}})
 folds on the style of the study's series its \code{style} names, else
-\verb{standard_<kind>}, the registry template's items between that style and the
+its kind's page and look, the registry template's items between that style and the
 report's own (each item's \code{from} says where it came from).  A report that
 names no template stops.  Over all of them, the study's rounding
 (\code{spec/options.yml} \verb{rounding:}): a table's \code{plan_digits(rounding = )} of

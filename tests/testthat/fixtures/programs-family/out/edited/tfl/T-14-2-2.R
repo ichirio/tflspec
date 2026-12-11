@@ -93,7 +93,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-2.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "Skin disorder: first treatment-emergent adverse event of the SOC Skin and subcutaneous tissue disorders; censored at the end of the treatment-emergent period (30 days after the last dose, death or the data cut-off)."),

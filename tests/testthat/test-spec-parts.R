@@ -5,7 +5,7 @@ sp_fn <- tflspec:::.spec_part$fn
 sp_yaml <- function() {
   f <- tempfile(fileext = ".yml")
   writeLines(c(
-    "id: T-PK", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: Concentrations",
+    "id: T-PK", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: Concentrations",
     "data: {source: dataset, dataset: ADPC}",
     "content:",
     "  - table_plan:",

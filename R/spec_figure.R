@@ -49,7 +49,7 @@
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
   # (a template SPEC, {name, args}: the design is its template's; its kind's
-  # style, `<series>/standard_figure`, is no template: the design its own)
+  # style, `<series>/standard_figure_style`, is no template: the design its own)
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }

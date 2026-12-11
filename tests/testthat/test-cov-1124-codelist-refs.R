@@ -154,7 +154,7 @@ test_that("the import's check with no changed file checks nothing", {
 
 test_that("the import's check of a new report file: its new error stops it", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
-  y <- list(id = "T-9", kind = "table", template = list(name = "tflspec_v1/standard_table"),
+  y <- list(id = "T-9", kind = "table", template = list(name = "tflspec_v1/standard_letter+standard_table_style"),
             codelists = list(SEX = list(list = "GENDER")))
   files <- list("outputs/T-9.yml" = list(y = y, y0 = NULL, path = "outputs/T-9.yml"))
   expect_error(.imp_check_new(d, files), "T-9, codelists SEX: the code list of SEX refers to the study's list GENDER",

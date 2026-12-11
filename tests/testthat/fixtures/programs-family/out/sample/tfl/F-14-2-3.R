@@ -111,7 +111,15 @@ plot <- fig_sized(plot, width_in = 8.33, height_in = 4.79, dpi = 300)
 # ---- report ----------------------------------------------------------------
 # the report, as spec/outputs/F-14-2-3.yml defines it
 doc <- rtf_document(
-  page = list(orientation = "landscape"),
+  page = list(
+    paper_size = "letter",
+    orientation = "landscape",
+    margin_top_in = 0.75,
+    margin_bottom_in = 0.75,
+    margin_left_in = 0.75,
+    margin_right_in = 0.75
+  ),
+  style = rtf_style(font = "Courier New"),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Figure 14.2.3",
@@ -121,7 +129,7 @@ doc <- rtf_document(
   file = "output/tfl/F-14-2-3.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "x = censored.  Dashed line: the median (probability 0.5).  The medians are those of Table 14.2.2; the hazard ratios (Cox model) are in its ARD."),

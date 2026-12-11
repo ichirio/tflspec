@@ -47,10 +47,7 @@ ep_reports <- list(
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  by: [TRT01A]"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]"),
-  # (tflspec_summary's definition on two parents, canon 12-07)
-  standard_summary = c("kind: table", "template:", "  name: tflspec_v1/standard_summary",
-                       "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
+                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,
@@ -61,7 +58,6 @@ ep_with <- list(
   km_1.legend_inside = list(list("content", "legend_position", "inside")),
   # (the Total column's heading: only with the column)
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
-  standard_summary.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE))
 )

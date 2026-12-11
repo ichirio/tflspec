@@ -1226,12 +1226,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # The definitions of a chain that are its style (root first, up to the
-# nearest style definition, attr(, "style"): standard, standard_<kind>)
+# last style definition, attr(, "style"): its page and look styles)
 .chain_styles <- function(def) {
   ch <- as.character(attr(def, "chain") %||% character())
   st <- attr(def, "style")
-  if (!is.character(st) || length(st) != 1L || is.na(st) || !st %in% ch) return(character())
-  ch[seq_len(match(st, ch))]
+  if (!is.character(st) || length(st) != 1L || is.na(st)) return(character())
+  # (several styles, "<a>+<b>" (.tpl_chain_style()): the chain up to the last)
+  at <- if (st %in% ch) match(st, ch) else match(strsplit(st, "+", fixed = TRUE)[[1L]], ch)
+  if (anyNA(at)) return(character())
+  ch[seq_len(max(at))]
 }
 
 # A page with the values the definitions `drop` set (by `from`, P13:

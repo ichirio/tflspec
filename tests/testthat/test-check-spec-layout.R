@@ -10,10 +10,10 @@ lay_study <- function() {
   d
 }
 
-# a table of the standard style, its analyses and content as given
+# a table of the standard styles (standard_letter + standard_table_style), its analyses and content as given
 lay_check <- function(d, analyses = list(), content = list(), id = "T-1") {
   o <- tfl_output(id, "table", label = "Layout", common = list(population = "SAF"),
-                  template = list(name = "tflspec_v1/standard_table"),
+                  template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")),
                   ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                              analyses = analyses),
                   content = content)

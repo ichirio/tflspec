@@ -52,7 +52,7 @@ test_that("SR0874 a report SPEC names its analyses' method and statistics by the
   d <- as_study(root)
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   writeLines(c("id: X-1", "kind: table", "label: Age",
-               "template: {name: tflspec_v1/standard_table}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
                "analysis:",
                "  - {id: AGE, method: my_summary, data: adsl_sub, by: [TRT01A], variables: [AGE],",

@@ -216,7 +216,7 @@ test_that("a content of objects: the study's rounding reaches each object's call
     writeLines(txt, f)
     tfl_read_output(f)
   }
-  obj <- rd(c("id: T-9", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
+  obj <- rd(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:",
               "  - name: plan", "    from: ard", "    calls:",
               "      - table_plan: {cols: TRT01A}",
               "      - plan_digits: {rounding: r}",
@@ -291,8 +291,8 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
   expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
-  # (the study's default cards, its copy's standard_table: no rounding card)
-  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "standard_table.yml"))
+  # (the study's default cards, its copy's standard_table_style: no rounding card)
+  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "standard_table_style.yml"))
   expect_false(any(grepl("rounding", unlist(y$content), fixed = TRUE)))
   # tfl_yaml_from_sheets() over a folder that has options.yml: only `rounding:`
   # is set, the file's `tokens:` stay
@@ -369,10 +369,14 @@ sr_ard_spec <- function(rounding = NULL) {
 }
 # the numbers cards formats under the options a setup's lines set
 sr_cards_under <- function(setup, x, digits = 1) {
-  # (a setup line may set rtfreporter's option too: both put back)
-  old <- options(cards.round_type = NULL, rtfreporter.rounding = NULL)
+  # (a setup call may set rtfreporter's options too: they are put back; a
+  # call may take several lines)
+  old <- options(cards.round_type = NULL, rtfreporter.rounding = NULL, rtfreporter.font = NULL,
+                 rtfreporter.font_size_half_points = NULL)
   on.exit(options(old), add = TRUE)
-  for (l in grep("cards.round_type", setup, value = TRUE, fixed = TRUE)) eval(str2lang(l))
+  for (e in as.list(parse(text = setup, keep.source = FALSE))) {
+    if (grepl("cards.round_type", paste(deparse(e), collapse = ""), fixed = TRUE)) eval(e)
+  }
   cards::label_round(digits)(x)
 }
 
@@ -422,7 +426,7 @@ test_that("a YAML study's ARD setup carries its rounding", {
                  "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
                file.path(dir, "spec", "data.yml"))
     writeLines(c("outputs:", "  - id: T-1", "    kind: table"), file.path(dir, "spec", "toc.yml"))
-    writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "analysis:", "  analyses:",
+    writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "analysis:", "  analyses:",
                  "    - id: AGE", "      method: continuous", "      population: SAF",
                  "      by: [ARM]", "      variables: [AGE]", "content:", "  - table_plan: {cols: ARM}"),
                file.path(dir, "spec", "outputs", "T-1.yml"))

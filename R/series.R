@@ -78,10 +78,12 @@
 #'
 #' A template's default may read the study first (`!study {key: ...,
 #' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
-#' series is the study's fallback).  A template's style is a definition of
-#' the series it extends (`extends: standard_table`; `standard`,
-#' `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
-#' `small_listing` in `tflspec_v1`).
+#' series is the study's fallback).  A template's styles are definitions of
+#' the series it extends, a page style and a look
+#' (`extends: [standard_letter, standard_table_style]`; in `tflspec_v1` the
+#' page styles `standard_letter`, `small_letter`, `standard_a4`,
+#' `small_a4` and the looks `standard_table_style`,
+#' `standard_figure_style`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's

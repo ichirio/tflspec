@@ -48,28 +48,28 @@ look_sheets <- function() {
     ard = list(), planner = data.frame(output_id = "T-1"))
 }
 
-test_that("the study-wide rows round-trip: a report on the series' standard_table folds to them", {
+test_that("the study-wide rows round-trip: a report on the series' page and table look folds to them", {
   d <- look_study()
   ser <- look_series(d)
   msgs <- testthat::capture_messages(r <- tfl_series_look_from_sheets(look_sheets(), ser))
   expect_match(msgs, "report row", fixed = TRUE)
-  expect_setequal(basename(r$paths), c("standard.yml", "standard_table.yml"))
+  expect_setequal(basename(r$paths), c("standard_letter.yml", "standard_table_style.yml"))
   # the files as a series holds them: the page complete, the cards with their ids
-  pg <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard.yml"))$page
+  pg <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard_letter.yml"))$page
   expect_identical(pg$rtf_style$font_size_half_points, 18L)
   expect_identical(pg$rtf_document$font_table[[1L]]$name, "Arial")
   expect_identical(pg$rtf_page$margin_left_in, 1.25)
   expect_length(pg$header$first, 3L)
   expect_null(pg$header$last)
   expect_null(pg$rtf_tables)          # the series' own page is replaced whole
-  st <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard_table.yml"))
-  expect_identical(st$extends, "standard")
+  st <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard_table_style.yml"))
+  expect_null(st$extends)
   ids <- vapply(st$content, function(it) it$id %||% "", "")
   expect_setequal(ids, c("cells", "stub"))
-  # a report of a study that copied this series, on its standard_table
+  # a report of a study that copied this series, on its page and table look
   o <- tfl_output("T-1", "table",
                   content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))),
-                  template = list(name = "tflspec_v1/standard_table"))
+                  template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   ro <- tfl_resolve_output(o, tfl_read_study_spec(d))
   expect_identical(ro$page$header[["1"]]$left, "Example Pharma")
   expect_identical(ro$page$header[["1"]]$right, "CONFIDENTIAL")
@@ -106,10 +106,14 @@ test_that("a workbook's study-wide rows give the program the old path gave", {
     d
   }
   old <- spec_copy()
-  for (f in c("standard", "standard_table")) {
-    file.copy(file.path(fx, paste0("old-", f, ".yml")),
-              file.path(tflspec:::.study_series_root(old), "tflspec_v1", "templates", paste0(f, ".yml")),
-              overwrite = TRUE)
+  # (the old files in the new names: standard's page is standard_letter's,
+  # standard_table's cards standard_table_style's, extending nothing)
+  for (k in c("standard", "standard_table")) {
+    f <- c(standard = "standard_letter", standard_table = "standard_table_style")[[k]]
+    l <- readLines(file.path(fx, paste0("old-", k, ".yml")), warn = FALSE)
+    l <- sub(paste0("^name: ", k, "$"), paste0("name: ", f), l)
+    l <- l[l != "extends: standard"]
+    writeLines(l, file.path(tflspec:::.study_series_root(old), "tflspec_v1", "templates", paste0(f, ".yml")))
   }
   new <- spec_copy()
   ser <- file.path(tflspec:::.study_series_root(new), "tflspec_v1")
@@ -122,16 +126,22 @@ test_that("a workbook's study-wide rows give the program the old path gave", {
     sh$table[[s]] <- look_rbind(x, rows[[s]])
   }
   r <- suppressMessages(tfl_series_look_from_sheets(sh, ser))
-  expect_setequal(basename(r$paths), c("standard.yml", "standard_table.yml"))
+  expect_setequal(basename(r$paths), c("standard_letter.yml", "standard_table_style.yml"))
   # the files the old converter wrote, but its bare normalize_ard() card
   # (every table's content takes one, canon 12-01)
   rd <- function(d, f) tflspec:::.series_read_yaml(file.path(tflspec:::.study_series_root(d), "tflspec_v1",
                                                              "templates", f))
-  expect_identical(rd(new, "standard.yml"), rd(old, "standard.yml"))
-  ot <- rd(old, "standard_table.yml")
+  # (but the label, the series' own)
+  rd <- function(d, f) {
+    y <- tflspec:::.series_read_yaml(file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", f))
+    y$label <- NULL
+    y
+  }
+  expect_identical(rd(new, "standard_letter.yml"), rd(old, "standard_letter.yml"))
+  ot <- rd(old, "standard_table_style.yml")
   expect_identical(names(ot$content[[1L]]), "normalize_ard")
   ot$content <- ot$content[-1L]
-  expect_identical(rd(new, "standard_table.yml"), ot)
+  expect_identical(rd(new, "standard_table_style.yml"), ot)
   code <- function(dir) {
     s <- tfl_read_study_spec(dir)
     o <- tfl_read_outputs(dir)[["T-14-1-1"]]
@@ -159,7 +169,7 @@ test_that("no series.yml stops; the report rows are ignored, said in one message
   nc2 <- suppressMessages(tfl_series_look_from_sheets(sh, ser))$not_converted
   expect_true(all(c("settings", "colour") %in% c(nc2$sheet, nc2$item)))
   # the report's own line went nowhere
-  pg <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard.yml"))$page
+  pg <- tflspec:::.series_read_yaml(file.path(ser, "templates", "standard_letter.yml"))$page
   expect_false("A report's own line" %in% unlist(pg))
   # (series.yml is not changed)
   expect_identical(unname(tools::md5sum(file.path(ser, "series.yml"))),
@@ -172,7 +182,7 @@ test_that("a second call with the same sheets changes no byte", {
   before <- look_md5(ser)
   suppressMessages(r <- tfl_series_look_from_sheets(look_sheets(), ser))
   expect_identical(look_md5(ser), before)
-  expect_setequal(basename(r$paths), c("standard.yml", "standard_table.yml"))
+  expect_setequal(basename(r$paths), c("standard_letter.yml", "standard_table_style.yml"))
 })
 
 test_that("tfl_yaml_from_sheets() still writes into no series copy", {
