@@ -12,7 +12,7 @@
   if (!is.null(.study_files_cache$v)) return(.study_files_cache$v)
   f <- system.file("spec", "study_files.yml", package = "tflspec")
   if (!nzchar(f)) stop("tflspec: inst/spec/study_files.yml is missing.", call. = FALSE)
-  y <- yaml::read_yaml(f)
+  y <- .yaml_read(f)
   v <- unlist(lapply(c("study", "spec"), function(w) vapply(y[[w]], as.character, "")))
   attr(v, "where") <- rep(c("study", "spec"), c(length(y$study), length(y$spec)))
   .study_files_cache$v <- v

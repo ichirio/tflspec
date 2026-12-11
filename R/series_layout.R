@@ -9,7 +9,7 @@
   if (!is.null(.series_layout_cache$v)) return(.series_layout_cache$v)
   f <- system.file("spec", "series_layout.yml", package = "tflspec")
   if (!nzchar(f)) stop("tflspec: inst/spec/series_layout.yml is missing.", call. = FALSE)
-  y <- yaml::read_yaml(f)
+  y <- .yaml_read(f)
   v <- vapply(y, as.character, "")
   .series_layout_cache$v <- v
   v
