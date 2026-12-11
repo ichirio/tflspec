@@ -703,12 +703,12 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   c(items[is_tp], items[!is_tp])
 }
 
-# A figure's image (rtfplot, .fig_image_fn: what lays the plot out) is its
+# A figure's image (rtfplot, .fig_image_fn(): what lays the plot out) is its
 # last item, wherever a file or a merge put it: a report's own item merged
 # under its template's or style's content goes before it
 .fig_image_last <- function(items) {
   if (inherits(items, "tfl_r") || !is.list(items) || !length(items)) return(items)
-  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn), NA)
+  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn()), NA)
   c(items[!is_img], items[is_img])
 }
 
