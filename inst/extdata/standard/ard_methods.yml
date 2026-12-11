@@ -10,6 +10,7 @@ methods:
     call: cards::ard_tabulate
     kind: categorical
     note: counts and percents of each level
+    blank_as_missing: 'true'
   - method: dichotomous
     label: Count of one level
     call: cards::ard_tabulate_value
@@ -38,6 +39,7 @@ methods:
     kind: categorical
     note: subjects with a record of the data (after where); variables = a name for
       the count
+    form: subjects
   - method: total_n
     label: Number of subjects
     call: cards::ard_total_n
@@ -317,3 +319,4 @@ methods:
     call: (code)
     kind: none
     note: any R code in `code`; data and population are bound
+    form: code

@@ -151,7 +151,7 @@
   # a spec/defaults.yml or not, which holds no page)
   st <- .study_spec_or_null(study_dir)
   pg <- if (!is.null(st)) {
-    .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
+    .page_config_flat(list(page = .style_def_page(.page_style_default, .ai_facts_series(st), st$dir)))
   }
   if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
   for (f in .study_path(c("defaults", "study"), study_dir)) {

@@ -39,7 +39,7 @@ rbe_study <- function(env = parent.frame()) {
              file.path(d, "spec", "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   writeLines(c("id: T-1", "kind: table", "label: One", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_table}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "codelists:", "  SEX: {list: SEX}",
                "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}"),
              file.path(d, "spec", "outputs", "T-1.yml"))
@@ -209,7 +209,7 @@ test_that("SR0616 what the sheets cannot move is written to spec/_not_converted.
 test_that("SR0617 a figure comes back as the designer's definition (design) or as its items (items)", {
   d <- rbe_study()
   writeLines(c("id: F-1", "kind: figure", "label: Fig one", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_figure}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
                "data:", "  steps:", "    - {step: read, dataset: ADSL}",
                "content:", "  - ggplot: {data: data, mapping: {x: AGE, y: AGE}}",
                "  - geom_point: {size: 2}"),
@@ -229,7 +229,7 @@ test_that("SR0618 a report with no template cell takes its kind's standard templ
   sh$table$report$template <- NA_character_
   to <- rbe_to_yaml(sh, series = "tflspec_v1")
   expect_identical(tfl_read_outputs(to)[["T-14-1-1"]]$template,
-                   list(name = "tflspec_v1/standard_table"))
+                   list(name = "tflspec_v1/standard_letter+standard_table_style"))
 })
 
 test_that("SR0619 with no series given, the one series copied into the study is used", {
@@ -238,7 +238,7 @@ test_that("SR0619 with no series given, the one series copied into the study is 
   sh$table$report$template <- NA_character_
   to <- rbe_to_yaml(sh)
   expect_identical(tfl_read_outputs(to)[["T-14-1-1"]]$template,
-                   list(name = "tflspec_v1/standard_table"))
+                   list(name = "tflspec_v1/standard_letter+standard_table_style"))
 })
 
 test_that("SR0620 with no series given and none or two copied into the study, the conversion stops", {
@@ -290,7 +290,7 @@ test_that("SR0623 the column of a table sheet for the column header's values is 
 test_that("SR0631 a table argument the sheets cannot write is kept as YAML in content_more", {
   d <- rbe_study()
   writeLines(c("id: T-2", "kind: table", "label: Two", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_table}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "content:",
                "  - normalize_ard: {keys: [TRT01A], drop_key_variables: true}",
                "  - table_plan: {cols: TRT01A, rows: {group: variable}}"),

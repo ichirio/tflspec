@@ -118,7 +118,7 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   expect_identical(nrow(p), nrow(off) + 1L)
   # (Codex review 2026-11-26, decided by the coordinator 11-26) an N the
   # header does not show: not looked at (a header of its own without {n}:
-  # since tflspec#1117 the series' standard_table shows "(N={n})")
+  # since tflspec#1117 the series' standard_table_style shows "(N={n})")
   o$content[[2L]] <- tfl_item("plan_col_header", list(header = "{col}"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-N.yml"))
   p <- tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae))

@@ -182,7 +182,7 @@ Three params change the content:
   table shows it.
 - `col_header`: the column header lines, each a map of cell texts.
   Empty (the default): the cards of the study's copy of
-  `standard_table.yml` apply.
+  `standard_table_style.yml` apply.
 
 ### Example: a demographics table
 
@@ -347,19 +347,22 @@ A template may read the study before the series (`!study {key: ...,
 fallback: !series ...}`). A series's `values:` hold no `!study`: the
 series is the study's fallback.
 
-A template's look is a definition of the series it extends: the listing
-template writes
+A template's page and look are definitions of the series it extends,
+side by side: a page style and its kind's look. The table templates
+write
 
 ```yaml
-extends: small_listing
+extends: [standard_letter, standard_table_style]
 ```
 
-and the table templates `extends: standard_table`, the figures
-`extends: standard_figure`. These styles hold the page only (and a
-figure's style): `standard` the page every style extends, `small_listing`
-only what differs from `standard_listing` (the margins and the font
-size). A study's own style is a definition in its copy of the series,
-`templates/<name>.yml` with `extends: standard`.
+the figures `extends: [standard_letter, standard_figure_style]`, and the
+listing template `extends: small_letter`. The page styles hold the page
+only, every value written: `standard_letter`, `small_letter` (0.5"
+left and right margins, 7 pt text), `standard_a4` and `small_a4`. The
+looks hold no page: `standard_table_style` the cards every table starts
+from, `standard_figure_style` the figure style. Two parents may not set
+the same step. A study's own style is a definition in its copy of the
+series, `templates/<name>.yml`.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the

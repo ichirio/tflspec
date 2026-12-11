@@ -461,6 +461,41 @@
   if (length(parts) == 1L) parts[[1L]] else .cl("list", parts)
 }
 
+# A method's column of the catalog `keys` (its row `k`): "" when `k` names
+# no row; a catalog with no such column (a company's older one) keeps the
+# built-in's value for its method
+.method_col <- function(keys, k, col) {
+  if (is.na(k)) return("")
+  v <- if (col %in% names(keys)) keys[[col]][k] else {
+    b <- .ard_methods_builtin()
+    b[[col]][match(keys$method[k], b$method)]
+  }
+  v <- as.character(v)
+  if (length(v) != 1L || is.na(v)) "" else trimws(v)
+}
+
+# Is a method's yes-or-no column (`blank_as_missing`, SR0923) yes?
+.method_says <- function(keys, k, col) toupper(.method_col(keys, k, col)) %in% c("TRUE", "YES")
+
+# A method's form (SR0924): its `form` -- "subjects" (the subjects with a
+# record), "code" (its row's R code) -- else the one a call written in
+# brackets names ("(subjects)"); "" a method that calls its function
+.method_form <- function(keys, k, fn) {
+  f <- .method_col(keys, k, "form")
+  if (nzchar(f)) return(f)
+  m <- regmatches(fn, regexec("^\\((.+)\\)$", fn))[[1L]]
+  if (length(m)) m[2L] else ""
+}
+
+# An ARD function's column of the function catalog (functions.csv:
+# `shape`, SR0921; `program_call`, the function a report program calls
+# instead, SR0922): "" when it has none
+.ard_fn_col <- function(fn, col) {
+  fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
+  v <- if (col %in% names(fns)) fns[[col]][match(fn, fns$call)]
+  if (length(v) != 1L || is.na(v)) "" else v
+}
+
 # An analysis's fmt_fun, or NULL when its formats go after the call: its
 # function takes no fmt_fun (cardx's tests and models, a study's own,
 # code), its `args` gives one itself, or `post` changes the ARD after it.
@@ -469,7 +504,7 @@
   fn <- if (is.na(k)) r$method else keys$call[k]
   if (!.takes_fmt_fun(fn) || any(c("fmt_fun", "fmt_fn") %in% given) ||
       !is.na(r$post)) return(NULL)
-  vars <- if (identical(fn, "(subjects)")) {
+  vars <- if (identical(.method_form(keys, k, fn), "subjects")) {
     if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
   } else if (fn %in% .fmt_fun_every) character() else .split_bar(r$variables)
@@ -702,7 +737,8 @@
     nzchar(keys$statistics[k])) keys$statistics[k] else NA
   map <- c(data = data %||% "data", population = population)
   own_r <- function(txt) .rename_symbols(txt, map)
-  if (identical(fn, "(code)")) return(own_r(r$code))
+  form <- .method_form(keys, k, fn)
+  if (identical(form, "code")) return(own_r(r$code))
   by <- .vars(r$by)
   vars <- .vars(r$variables)
   # optional: the variables the data has, of these (a template's default)
@@ -713,9 +749,9 @@
   user <- as.list(vapply(.split_args(r$args), own_r, ""))
   own <- c(if (!is.null(strata)) list(strata = strata),
            if (!is.null(den)) list(denominator = den))
-  st <- if (!has("statistic")) .stat_arg(if (identical(fn, "(subjects)"))
+  st <- if (!has("statistic")) .stat_arg(if (identical(form, "subjects"))
     "categorical" else kind, stats)
-  if (identical(fn, "(subjects)")) {
+  if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
     return(.cl("cards::ard_tabulate_value", c(
@@ -738,20 +774,19 @@
   # (a categorical analysis counts a blank text value as missing, not as a
   # category: the program only, the ARS model shows the call itself)
   # (not in a stack, whose children have no data of their own)
-  if (!is.null(first)) first <- if (isTRUE(program) && identical(fn, "cards::ard_tabulate") &&
+  if (!is.null(first)) first <- if (isTRUE(program) && .method_says(keys, k, "blank_as_missing") &&
                                      is.character(data) && length(data) == 1L && nzchar(data) &&
                                      !identical(data, "NULL")) {
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
   # a program's nested counts: through the study helper that makes the ARD
   # of no records too (cards stops on none); the call as ARS shows it: cards'
-  call_as <- if (isTRUE(program) && identical(fn, "cards::ard_stack_hierarchical")) {
-    "ard_hierarchical_or_none"
-  } else fn
+  instead <- .ard_fn_col(fn, "program_call")
+  call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
   .cl(call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
     if (!is.null(by)) list(by = by),
-    if (!identical(fn, "cards::ard_total_n") && !is.null(vars))
+    if (!identical(.ard_fn_col(fn, "shape"), "data") && !is.null(vars))
       list(variables = vars),
     own,
     if (!is.null(st)) list(statistic = st),

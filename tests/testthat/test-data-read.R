@@ -8,7 +8,7 @@ dr_write <- function(lines) {
 }
 
 dr_table <- c(
-  "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
   "common:", "  population: SAF", "  treatment: TRT01A", "  population_label: Safety set",
   "data:",
   "  - id: adsl_sub", "    from: ADSL", "    where: !r SEX == \"F\"",
@@ -23,7 +23,7 @@ test_that("common: is read as the report's common part, a report may have none",
   o <- tfl_read_output(f)
   expect_identical(o$common, list(population = "SAF", treatment = "TRT01A", population_label = "Safety set"))
   expect_identical(tflspec:::.out_population(o), "SAF")
-  g <- dr_write(c("id: T-2", "kind: table", "template: {name: tflspec_v1/standard_table}", "content: []"))
+  g <- dr_write(c("id: T-2", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content: []"))
   on.exit(unlink(g), add = TRUE)
   o2 <- tfl_read_output(g)
   expect_identical(o2$common, list())
@@ -51,15 +51,15 @@ test_that("the data: list is the report's definitions, written back as data:, no
 })
 
 test_that("each old place stops with a line saying where it went", {
-  old_pop <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "population: SAF", "content: []"))
+  old_pop <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "population: SAF", "content: []"))
   expect_error(tfl_read_output(old_pop), "`population:` is no longer read: the report's data", fixed = TRUE,
                class = "tflspec_spec_keys")
-  old_ard <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "analysis:", "  analysis_data:", "    - {id: adsl_sub, from: ADSL}",
+  old_ard <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "analysis:", "  analysis_data:", "    - {id: adsl_sub, from: ADSL}",
                         "  analyses: []", "content: []"))
   expect_error(tfl_read_output(old_ard), "`analysis: analysis_data:` moved to `data:`", fixed = TRUE)
-  old_map <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "data: {source: ard}", "content: []"))
+  old_map <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data: {source: ard}", "content: []"))
   expect_error(tfl_read_output(old_map), "a table reads its ARD", fixed = TRUE)
-  old_lst <- dr_write(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_listing}", "analysis:", "  analysis_data:", "    - {id: a, from: ADAE}", "content: []"))
+  old_lst <- dr_write(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_letter}", "analysis:", "  analysis_data:", "    - {id: a, from: ADAE}", "content: []"))
   expect_error(tfl_read_output(old_lst), "moved to `data:`", fixed = TRUE)
   expect_error(spec_output("table", "T-1", population = "SAF"), "`population:` is no longer read: the report's data",
                fixed = TRUE, class = "tflspec_old_form")
@@ -67,7 +67,7 @@ test_that("each old place stops with a line saying where it went", {
 })
 
 test_that("an unknown common: key stops, naming the keys; a value is one text", {
-  f <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "common:", "  population: SAF", "  arm: TRT01A", "content: []"))
+  f <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common:", "  population: SAF", "  arm: TRT01A", "content: []"))
   expect_error(tfl_read_output(f), "`common:` takes `population`, `treatment`, `population_label`.", fixed = TRUE,
                class = "tflspec_spec_keys")
   expect_error(spec_output("table", "T-1", common = list(set = "SAF")), "`common` takes", fixed = TRUE)
@@ -76,7 +76,7 @@ test_that("an unknown common: key stops, naming the keys; a value is one text", 
 })
 
 test_that("a listing with a data: list prints its last definition; written back it is the list", {
-  f <- dr_write(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_listing}", "common: {population: SAF}",
+  f <- dr_write(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_letter}", "common: {population: SAF}",
                   "data:", "  - {id: adsl_sub, from: ADSL}",
                   "  - {id: adae_sub, from: ADAE, subjects_in: adsl_sub, where: !r AESER == \"Y\"}",
                   "content: []"))
@@ -101,7 +101,7 @@ test_that("a listing with a data: list prints its last definition; written back 
 
 test_that("the subjects definition takes the report's analysis set; a definition of its own set keeps it", {
   o <- tfl_read_output(dr_write(c(
-    "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "common: {population: SAF}",
+    "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common: {population: SAF}",
     "data:", "  - {id: adsl_sub, from: ADSL}",
     "  - {id: adsl_den, from: ADSL, population: ITT}",
     "  - {id: adae_sub, from: ADAE, subjects_in: adsl_sub}", "content: []")))
@@ -129,7 +129,7 @@ test_that("the subjects definition of the population's own dataset (not only ADS
                "  - {id: SAFX, dataset: ADSLX, where: !r SAFFL == \"Y\"}"),
              file.path(d, "data.yml"))
   rep <- function(id, pop, from) {
-    writeLines(c(paste0("id: ", id), "kind: table", "template: {name: tflspec_v1/standard_table}", "common:", paste0("  population: ", pop),
+    writeLines(c(paste0("id: ", id), "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common:", paste0("  population: ", pop),
                  "data:", paste0("  - {id: sub, from: ", from, "}"),
                  "  - {id: ae, from: ADAE, subjects_in: sub}", "content: []"),
                file.path(d, "outputs", paste0(id, ".yml")))
@@ -224,7 +224,7 @@ test_that("common: population_label is the text {OUTPUT_POPULATION} prints", {
 
 # (DP-2: place pending, see S1)
 test_that("a table's rework steps are the content's rework: item; the old places stop", {
-  f <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "common: {population: SAF}",
+  f <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common: {population: SAF}",
                   "data:", "  - {id: adsl_sub, from: ADSL}",
                   "content:", "  - rework: {source: ard, object: ard, steps: [{step: code, code: !r 'data <- data'}]}",
                   "  - table_plan: {cols: TRT01A}"))
@@ -244,7 +244,7 @@ test_that("a table's rework steps are the content's rework: item; the old places
   for (ard in list(c("analysis:", "  data: {source: ard, object: ard, steps: []}"),
                    c("analysis:", "  analysis_data: {source: ard, object: x}"),
                    "data: {source: ard, object: x}")) {
-    g <- dr_write(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", ard, "content: []"))
+    g <- dr_write(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", ard, "content: []"))
     expect_error(tfl_read_output(g), "write them under `content: rework:`", fixed = TRUE)
     unlink(g)
   }

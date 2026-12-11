@@ -15,12 +15,13 @@
 #' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
 #' `output_id` on the page and table sheets (a study-wide look row) is an old
 #' form that stops -- a look is edited per series, in that series' copy
-#' (`standard.yml`, `standard_table.yml`).  (The `tokens` sheet's rows with no
+#' (`standard_letter.yml`, `standard_table_style.yml`).  (The `tokens` sheet's rows with no
 #' report are the study's own values, `study.yml`'s `tokens:`: kept.)  Each report names its template: its
-#' kind's style of a series (`template: {name: <series>/standard_table}`)
+#' kind's page and look of a series
+#' (`template: {name: [<series>/standard_letter, <series>/standard_table_style]}`)
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
-#' its row on the `report` sheet (`tflspec_v1/small_table`), written back as
+#' its row on the `report` sheet (`tflspec_v1/small_letter | tflspec_v1/standard_table_style`), written back as
 #' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
@@ -935,7 +936,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (!is.null(cell1("pattern"))) .conv_bare_pattern_stop(cell1("pattern"), sprintf("report %s", sQuote(id)))
   # (a template report's name is the templates sheet's: no series is looked
   # for, review 2026-12-06 C, L2)
-  tname <- cell1("template") %||% if (!isTRUE(template)) paste0(series, "/standard_", kind)
+  tname <- cell1("template") %||% if (!isTRUE(template)) paste0(series, "/", .kind_style(kind))
   # (several templates, one cell by " | ", canon 12-08: one name kept)
   tname <- .tpl_sheet_name_in(tname, sprintf("report %s", sQuote(id)))
   # (the `extends` cell is an old form: a report names its template)

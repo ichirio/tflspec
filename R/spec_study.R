@@ -40,9 +40,9 @@
 #' ```
 #'
 #' Every report and ARD program's setup sets the rounding
-#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
-#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
-#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
+#' `plan_digits(rounding = )`, or its `!unset`, is an error
+#' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
 #' `defaults.yml` until the style move).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
@@ -86,9 +86,10 @@
 #' `adam_meta:` and `figure_style:` (the study's ARD statistics are its copy
 #' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
 #' study's page and content defaults are its copy of the series
-#' (`spec/series/<series>/templates/standard*.yml`: the page in
-#' `standard.yml`, the table's cards, each with an `id:`, in
-#' `standard_table.yml`), which every report reaches through the template it
+#' (`spec/series/<series>/templates/`: the page in its page styles,
+#' `standard_letter.yml` and the others, the table's cards, each with an
+#' `id:`, in `standard_table_style.yml`), which every report reaches
+#' through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
 #' `defaults.yml`'s `styles:`, `data:`, `content:` and `page:` (the study's
@@ -277,13 +278,12 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' content defaults are its copy of the series (`spec/series/<series>/`).  A
 #' report on a template of the package's registry (`template: {name: demog}`)
 #' folds on the style of the study's series its `style` names, else
-#' `standard_<kind>`, the registry template's items between that style and the
+#' its kind's page and look, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  Over all of them, the study's rounding
-#' (`spec/options.yml` `rounding:`): a table's `plan_digits(rounding = )` of
-#' another value than the study's, or an `!unset` of it, is warned of (a
-#' warning of class `tflspec_force_over`, which [tfl_check_spec()] lists) and
-#' takes the study's value; a listing or a figure is left as it is.
+#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' (or an `!unset` of it) stops, whatever its value (class
+#' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
+#' `rounding:`.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).
@@ -848,7 +848,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
                              "and figure_style, which no builder writes here; the ",
                              "study's page and content defaults are its copy of the series ",
-                             "(spec/series/<series>/templates/standard*.yml)."), fn))
+                             "(spec/series/<series>/templates/standard_*.yml)."), fn))
   }
   y <- switch(part,
     data = .calls_out(study$data),
@@ -916,9 +916,9 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' The styles a report may name in `template:` (`<series>/<name>`): the
 #' style definitions of the study's copied series
 #' (`spec/series/<series>/templates/<name>.yml`, else the installed
-#' series'), such as `tflspec_v1`'s `standard`, `standard_table`,
-#' `standard_listing`, `standard_figure`, `small_table` and
-#' `small_listing`.  A style is a definition of a style's keys only
+#' series'), such as `tflspec_v1`'s page styles `standard_letter`,
+#' `small_letter`, `standard_a4`, `small_a4` and its looks
+#' `standard_table_style`, `standard_figure_style`.  A style is a definition of a style's keys only
 #' (`name`, `label`, `extends`, `page`, `content`, `figure_style`).  A
 #' study's extra style is a definition file added to its copy.
 #'

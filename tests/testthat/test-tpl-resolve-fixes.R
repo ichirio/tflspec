@@ -5,7 +5,7 @@
 
 cx_styles <- function() {
   file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
-            c("standard.yml", "standard_table.yml"))
+            c("standard_letter.yml", "standard_table_style.yml"))
 }
 cx_series <- function(root, name = "cxs", series_yml = TRUE, templates = list(), missing_label = NULL) {
   d <- file.path(root, name)
@@ -29,7 +29,7 @@ cx_base <- c(
   "    variables: [SEX, AGEGR1]", "    statistics: [n, N, p]",
   "  - id: CI", "    method: ard_categorical_ci", "    data: adsl_sub", "    by: [TRT01A]",
   "    variables: [SEX]")
-cx_two <- c("name: two", "label: Two labels", "extends: standard_table", cx_base,
+cx_two <- c("name: two", "label: Two labels", "extends: [standard_letter, standard_table_style]", cx_base,
             "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
             "  - id: labA", "    plan_labels: {AGE: Age A, SEX: Sex A}",
             "  - id: labB", "    plan_labels: {AGE: Age B}")
@@ -86,7 +86,7 @@ test_that("a report's card by id replaces or takes away one of the template's pl
 
 test_that("a template's `content: !r` stays when the report has no content, also through a tfl_output", {
   root <- withr::local_tempdir()
-  cx_series(root, templates = list(rscript = c("name: rscript", "label: R content", "extends: standard_table",
+  cx_series(root, templates = list(rscript = c("name: rscript", "label: R content", "extends: [standard_letter, standard_table_style]",
                                                cx_base, "content: !r list(tflspec::table_plan(cols = 'TRT01A'))")))
   withr::local_options(tflspec.series_dir = root)
   rp <- cx_rd(cx_head("T-6", "cxs/rscript"))
@@ -99,7 +99,7 @@ test_that("`!series` values come from the series.yml beside the template's own s
   rA <- withr::local_tempdir()
   rB <- withr::local_tempdir()
   cx_series(rA, name = "cxs2", missing_label = "FROM-A")
-  tB <- c("name: sev", "label: Series value", "extends: standard_table", cx_base,
+  tB <- c("name: sev", "label: Series value", "extends: [standard_letter, standard_table_style]", cx_base,
           "params:", "  ml: {type: string, input: text, default: !series missing_label, step: content, tier: other, description: x}",
           "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
           "  - plan_labels: {SEX: '{ml}'}")

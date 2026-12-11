@@ -16,7 +16,7 @@ su_sheets <- function() {
                         value = c("ABC-123", "Sample Pharma", "(none)")))
 }
 
-# the study: the page of its copy's `standard` style, its tokens study.yml's
+# the study: the page of its copy's `standard_letter` style, its tokens study.yml's
 # (its study_id is the token STUDY_ID, canon 12-01 :521)
 su_study <- function(page = su_page(), tokens = su_tokens, env = parent.frame()) {
   series_study(page, tokens, settings = list(program_dir = "programs/tfl"), env = env,
@@ -40,11 +40,11 @@ su_output <- function() {
              page = list(titles = list(`1` = list(center = "Demographics"))))
 }
 
-# the bands of the series' own standard_letter (canon 12-07): a style whose
-# page writes its header and footer, so the setup writes their objects for
-# every study of the series (P3), whatever its `standard` says
-su_letter <- c(
-  "header_standard_letter <- rtf_header(",
+# the bands of the series' own page style `nm` (canon 12-07): each page
+# style writes its header and footer, so the setup writes their objects for
+# every study of the series (P3); the study's page is its standard_letter
+su_pkg <- function(nm) c(
+  paste0("header_", nm, " <- rtf_header("),
   "  list(",
   "    c(l = \"{COMPANY}\", r = \"{STATUS}\"),",
   "    c(l = \"PROTOCOL: {STUDY_ID}\", r = \"Page {PAGE} of {TOTAL_PAGES}\"),",
@@ -55,36 +55,39 @@ su_letter <- c(
   "  ),",
   "  drop_empty_rows = TRUE",
   ")",
-  "footer_standard_letter <- rtf_footer(list(c(l = \"{PROGRAM}       Generated on: {DATETIME}\")))"
+  paste0("footer_", nm, " <- rtf_footer(list(c(l = \"{PROGRAM}       Generated on: {DATETIME}\")))")
 )
+su_others <- c(su_pkg("small_a4"), su_pkg("small_letter"), su_pkg("standard_a4"))
 
 test_that("a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
   yaml <- tfl_report_setup_code(su_study())
   sheets <- tfl_report_setup_code(su_sheets())
-  # (the sheets' default rows are the configuration "standard": both routes
-  # write the same setup, header_standard / footer_standard; the YAML route
-  # also the series' other styles that write their bands, standard_letter)
-  expect_identical(yaml, c(sheets, su_letter))
+  # (the sheets' default rows are the configuration "standard_letter": both
+  # routes write the same setup, header_standard_letter /
+  # footer_standard_letter; the YAML route also the series' other page
+  # styles, in their names' order)
+  at <- match("header_standard_letter <- rtf_header(", sheets)
+  expect_identical(yaml, c(sheets[seq_len(at - 1L)], su_others, sheets[at:length(sheets)]))
   txt <- paste(yaml, collapse = "\n")
   expect_match(txt, "rtfreporter.font = \"Arial\"", fixed = TRUE)
   expect_match(txt, "rtfreporter.font_size_half_points = 16", fixed = TRUE)
   expect_match(txt, "COMPANY = \"Sample Pharma\"", fixed = TRUE)
   expect_false(grepl("GONE", txt, fixed = TRUE))
-  expect_match(txt, "header_standard <- rtf_header(", fixed = TRUE)
+  expect_match(txt, "header_standard_letter <- rtf_header(", fixed = TRUE)
   expect_match(txt, "drop_empty_rows = TRUE", fixed = TRUE)
-  expect_match(txt, "footer_standard <- rtf_footer(", fixed = TRUE)
+  expect_match(txt, "footer_standard_letter <- rtf_footer(", fixed = TRUE)
 })
 
 test_that("a configuration that says nothing of the page has no setup code but the study's tokens", {
   # (the study's fields are its tokens, canon 12-01 :521)
   tok <- "options(rtfreporter.tokens = list(STUDY_ID = \"ABC-123\"))"
-  expect_identical(tfl_report_setup_code(su_study(list(), list())), c(tok, su_letter))
+  expect_identical(tfl_report_setup_code(su_study(list(), list())), c(tok, su_others))
   pg <- su_page()
   pg$header <- tfl_unset()
   pg$footer <- NULL
   pg$rtf_document <- NULL
   code <- tfl_report_setup_code(su_study(pg, list()))
-  expect_identical(code, c("options(rtfreporter.font_size_half_points = 16)", tok, su_letter))
+  expect_identical(code, c("options(rtfreporter.font_size_half_points = 16)", tok, su_others))
 })
 
 test_that("a report's program after the setup refers to the setup's names", {
@@ -93,8 +96,8 @@ test_that("a report's program after the setup refers to the setup's names", {
   setup <- tfl_report_setup_code(st)
   code <- tfl_report_code(su_output(), content = "plan", setup = TRUE, study = st)
   txt <- paste(code, collapse = "\n")
-  expect_match(txt, "header = header_standard", fixed = TRUE)
-  expect_match(txt, "footer = footer_standard", fixed = TRUE)
+  expect_match(txt, "header = header_standard_letter", fixed = TRUE)
+  expect_match(txt, "footer = footer_standard_letter", fixed = TRUE)
   expect_false(grepl("COMPANY", txt, fixed = TRUE))
   # the setup defines every name the report's code uses
   env <- new.env(parent = asNamespace("rtfreporter"))
@@ -102,7 +105,7 @@ test_that("a report's program after the setup refers to the setup's names", {
                  rtfreporter.font_size_half_points = NULL)
   on.exit(options(old), add = TRUE)
   eval(parse(text = setup), env)
-  expect_true(all(c("header_standard", "footer_standard") %in% ls(env)))
+  expect_true(all(c("header_standard_letter", "footer_standard_letter") %in% ls(env)))
   expect_identical(getOption("rtfreporter.tokens")$COMPANY, "Sample Pharma")
 })
 

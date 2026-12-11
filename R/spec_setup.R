@@ -3,7 +3,7 @@
 # tfl_report_setup_code(study) and tfl_report_tokens(output, study): what
 # the sheets' versions write from the default rows of the page, tokens,
 # header and footer sheets, written from the study's copy of its series
-# (spec/series/<series>/templates/standard.yml, its page) and from a
+# (spec/series/<series>/templates/standard_letter.yml and the other page styles) and from a
 # report of the YAML spec.  The
 # lines are the ones a report's program refers to after the setup
 # (tfl_report_code(output, setup = TRUE, study = ): header_<name> ...),
@@ -270,7 +270,7 @@ tfl_study_setup_code <- function(study) {
     opts[[k]] <- if (is.list(v) && !is.null(names(v))) unlist(v) else v
   }
   # the study's rounding, once for every report: options.yml's (a report's own
-  # plan_digits(rounding = ) takes it, .rounding_over())
+  # plan_digits(rounding = ) is an error, .rounding_over())
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
   if (!isTRUE(getOption("tflspec.study_setup"))) {
     rnd <- .study_rounding(study)

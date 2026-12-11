@@ -18,8 +18,8 @@ test_that("the study spec reads its files; missing ones are empty", {
 test_that("an id in two files stops the read", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "outputs", "sub"), recursive = TRUE)
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "T-1.yml"))
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "sub", "again.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}"), file.path(d, "outputs", "T-1.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}"), file.path(d, "outputs", "sub", "again.yml"))
   expect_error(tfl_read_outputs(d), "two files")
 })
 
@@ -69,7 +69,7 @@ test_that("a report's content as R code (one !r) is read, written and wins whole
   dir.create(file.path(d, "outputs"))
   writeLines("codelists: {}", file.path(d, "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "data: {source: code, code: !r 'data <- head(adsl)'}",
                "content: !r |", "  plan <- table_plan(data, cols = \"ARM\")"), file.path(d, "outputs", "T-1.yml"))
   o <- tfl_read_outputs(d)[["T-1"]]

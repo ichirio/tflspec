@@ -198,7 +198,7 @@
     km = .tpl_km_style_value(path[1L]),
     {
       # (the range is merged already: an `!unset` in it took the value away;
-      # no range given: the study's series' standard_table cards, P5 --
+      # no range given: the study's series' standard_table_style cards, P5 --
       # never defaults.yml)
       items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
       if (inherits(items, "tfl_r") || !length(items)) return(NULL)
@@ -601,11 +601,11 @@
 #' YAML file): the report as a report SPEC that prints the same as the
 #' template report (A = B).  Its `template:` names the style the template
 #' report folds on -- the style in its template's chain
-#' (`<series>/standard_table`, `<series>/small_listing` ...), or the style
-#' a registry template takes (its `style` argument, else its kind's
-#' `<series>/standard_<kind>`; a registry template's own fixed set, as
-#' stf_t02_demog's, folds on no style of the series: its kind's
-#' `standard_<kind>`).  The report then writes, as its own blocks in
+#' (`<series>/standard_letter+standard_table_style`, `<series>/small_letter`
+#' ...), or the style a registry template takes (its `style` argument,
+#' else its kind's page and look; a registry template's own fixed set, as
+#' stf_t02_demog's, folds on no style of the series: its kind's page and
+#' look).  The report then writes, as its own blocks in
 #' positive form, everything where the template report's fold differs from
 #' that style's fold: each card the style's fold has not, or has with other
 #' arguments (with its `id:`; a creator card, the arguments that differ,
@@ -656,7 +656,7 @@ tfl_template_to_spec <- function(output, study) {
   if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
   series <- sub("/.*$", "", output$template$name)
   style <- attr(.tpl_def(output$template$name, .report_fold_dir(study, series)), "style")
-  if (is.na(style)) style <- paste0("standard_", out$kind %||% "table")
+  if (is.na(style)) style <- .kind_style(out$kind)
   list(out = out, style = paste0(series, "/", style))
 }
 
@@ -714,7 +714,7 @@ tfl_template_to_spec <- function(output, study) {
     output$codelists <- add
   }
   output$page <- af$page
-  style <- if (isTRUE(lb$own)) paste0("standard_", output$kind %||% "table") else lb$style_name
+  style <- if (isTRUE(lb$own)) .kind_style(output$kind) else lb$style_name
   list(out = output, style = paste0(.report_fold_series(study, output$id), "/", style))
 }
 

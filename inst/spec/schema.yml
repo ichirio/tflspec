@@ -74,6 +74,10 @@
 # the field from its input and type.  The argument keeps its `input:` (the
 # value form, for the CUI and the AI kit).
 #
+# `offered: false` (an argument) keeps it out of tfl_arg_defs(): no card field, no kit line.
+# The schema still knows its type; a spec that writes it is an error where that is
+# the rule (plan_digits()' `rounding`: options.yml's, SR0359).
+#
 # An argument may also say its version, as a hint: `since: "rtfreporter
 # 0.8.2.9047"` (the first version that has it; tfl_content_code() warns for
 # an older one), and `renamed_to: <new name>` (tfl_schema_check() says the
@@ -122,7 +126,7 @@ plan_digits:
   description: The digits of each statistic, as a house rule.
   dots: {editor: digits, input: table, style: named, type: "number|string|vec<stat, number|string>|map<string, number|string|vec<stat, number|string>>", description: "By variable, kind (continuous / categorical) or `default`: one number for every statistic, or one a statistic; \"3s\" for three significant digits. By a row key's value (a lab table's parameter): the variable the analyses' `by` names, then each value's digits -- one number, or one a statistic (`PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}`). The value is as the ARD holds it, the data's code (`ALT`), not the label a code list or `param_labels` prints; a variable no analysis has in its `by` matches nothing (the templates `param_change` and `shift` group by `PARAMCD`, so `PARAM` there stops the build). A value no row has is ignored.", example: {continuous: {mean: 1, sd: 2}, AGE: 0, PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}}}
   args:
-    rounding: {label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): a table's own value that differs is warned of and takes the study's; the study's content may not hold it."}
+    rounding: {offered: false, label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): writing it in plan_digits() is an error (also in the study's content): remove the argument."}
     .rows: {label: {en: "Decimals by row", ja: "行ごとの桁"}, type: "vec<string, integer|string>", description: "The digits of a statistic row (a table with stats = rows), by its label."}
 
 plan_levels:
@@ -1858,7 +1862,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows are its own cell styles (the series'' `standard_table` holds the study''s).'
+      own rows are its own cell styles (the series'' `standard_table_style` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1939,8 +1943,8 @@ rtf_footer:
           may be its own code instead (data_code, content_code).'
         example: listing
       - column: template
-        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's style, for example tflspec_v1/standard_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
-        example: tflspec_v1/standard_table
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's page and look styles, separated by ' | ', for example tflspec_v1/standard_letter | tflspec_v1/standard_table_style. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_letter | tflspec_v1/standard_table_style
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'

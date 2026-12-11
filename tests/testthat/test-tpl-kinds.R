@@ -170,7 +170,7 @@ test_that("`style:` in a definition is an old form: a definition extends its sty
   local_kd_copy(list(oldstyle = c("name: oldstyle", "style: tfl_standard")))
   e <- tryCatch(tflspec:::.tpl_def("tflspec_chain/oldstyle"), error = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
-  expect_match(conditionMessage(e), "write `extends: <its style>`", fixed = TRUE)
+  expect_match(conditionMessage(e), "write `extends: [<its page style>, <its look>]`", fixed = TRUE)
 })
 
 test_that("cards: two of one `id:` in a definition stop; an `!unset` names the card's function too", {

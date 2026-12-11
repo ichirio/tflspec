@@ -1,11 +1,13 @@
-# tflspec_v1/templates/standard_letter.yml: a page style (canon 12-07, the
-# first level of the series' styles: Letter standard), the page only.  A
-# prototype of several `extends:` (canon 12-07): standard_summary extends
-# it for its page and standard_table_style for its table look.  The paper,
-# the margins and the font are written even where they are rtfreporter's
-# defaults (rtf_page(): landscape Letter, 0.75" margins; the font Courier
-# New, 9 pt), so that a company's series changes the values written here.
-# The header and footer are standard's (standard.yml), which stays as it is.
+# tflspec_v1/templates/standard_letter.yml: the standard page on Letter paper.
+# The series' page styles (canon 12-07) are four -- standard_letter,
+# small_letter, standard_a4, small_a4 -- the page only (paper, orientation,
+# margins, font, the fixed header and footer lines).  A layout template
+# names one in `extends:` beside its kind's look (standard_table_style,
+# standard_figure_style), and so does a report written as its own items
+# (`template: name: [<page>, <look>]`, canon 12-08).  Every value is
+# written, rtfreporter's defaults too (rtf_page(): landscape Letter, 0.75"
+# margins; the font Courier New, 9 pt), so that a company's series
+# changes the values written here.
 name: standard_letter
 label: Standard page, Letter
 page:
@@ -17,15 +19,25 @@ page:
     margin_left_in: 0.75
     margin_right_in: 0.75
   rtf_style: {font: Courier New, font_size_half_points: 18}
-  rtf_tables: {auto_section: true}
-  header:
-    first:
-      '1': {left: "{COMPANY}", right: "{STATUS}"}
-      '2': {left: "PROTOCOL: {STUDY_ID}", right: "Page {PAGE} of {TOTAL_PAGES}"}
-      '3': []
-      '4': {center: "{OUTPUT_LABEL}"}
-      '5': {center: "{OUTPUT_TITLE}"}
-      '6': {center: "({OUTPUT_POPULATION})"}
   footer:
     last:
-      - {left: "{PROGRAM}       Generated on: {DATETIME}"}
+      '98':
+        left: 'Source: tflspec''s oncology sample study XYZ-ONC-01 (simulated ADaM
+          data; not real patients).'
+      '99':
+        left: '{PROGRAM}       Generated on: {DATETIME}'
+  header:
+    first:
+      '1':
+        left: Sample Pharma (tflplanner sample)
+        right: DRAFT
+      '2':
+        left: 'Protocol: SAMPLE-01 (tflspec''s oncology sample data)'
+        right: Page {PAGE} of {TOTAL_PAGES}
+      '3': []
+      '4':
+        center: '{OUTPUT_LABEL}'
+      '5':
+        center: '{OUTPUT_TITLE}'
+      '6':
+        center: ({OUTPUT_POPULATION})
