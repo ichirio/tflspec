@@ -466,7 +466,7 @@
   study_args <- study[[length(study)]]$args
   stub <- c(own_args, study_args[setdiff(names(study_args), names(own_args))])
   name <- stub$name
-  tp <- Filter(is_fn("table_plan"), items)
+  tp <- Filter(function(it) .card_is_head(as.character(it$fn %||% ""), "table"), items)
   if (!length(tp) || !is.character(name) || length(name) != 1L) return(items)
   rows <- tp[[1L]]$args$rows
   # (a key is named by its name, else by its column)
@@ -484,7 +484,7 @@
     fn <- as.character(it$fn %||% "")
     if (identical(fn, "plan_row_group") && length(it$args$collapse)) {
       it$args$collapse <- swap(it$args$collapse)
-    } else if (identical(fn, "plan_col_header") && is.list(it$args$header)) {
+    } else if (.card_has_editor(fn, "header_lines") && is.list(it$args$header)) {
       it$args$header <- lapply(it$args$header, function(cell) {
         if (is.list(cell) && length(cell$cols)) cell$cols <- swap(cell$cols)
         cell
@@ -976,8 +976,8 @@ tfl_template_to_spec <- function(output, study) {
     af <- it$arg_from %||% character()
     keys <- names(it$args) %||% character()
     not_tpl <- if (length(keys)) keys[af[keys] != tag] else character()
-    if (it$fn %in% c("normalize_ard", "table_plan")) {
-      if (length(not_tpl) || (identical(it$fn, "table_plan") && !identical(it$from, tag))) ok <- FALSE
+    if (.card_is_data_step(it$fn) || .card_is_head(it$fn, "table")) {
+      if (length(not_tpl) || (.card_is_head(it$fn, "table") && !identical(it$from, tag))) ok <- FALSE
       next
     }
     if (.arg_keyed(it$fn, items) && length(keys)) {
@@ -1102,7 +1102,7 @@ tfl_template_to_spec <- function(output, study) {
   # an !r value (a guard in `count_cell`'s list) as the R it is
   args <- .tpl_r_code(args)
   # the code lists the template reads: those its plan_levels() item names
-  lv <- Filter(function(it) identical(it$fn, "plan_levels"), tp$items)
+  lv <- Filter(function(it) .card_has_editor(it$fn, "levels"), tp$items)
   vars <- setdiff(unlist(lapply(lv, function(it) names(it$args))), c("variable", ".drop_empty"))
   vars <- intersect(vars, names(output$codelists))
   # (each code in its order, named by its label when the list has labels:
