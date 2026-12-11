@@ -56,6 +56,9 @@ ep_with <- list(
   tflspec_listing.by_break = list(list("content", "by", "AESEV")),
   tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
   km_1.legend_inside = list(list("content", "legend_position", "inside")),
+  # (the summary table's corner and headings: only with the table, SR0937)
+  km_1.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
+  km_1.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the Total column's heading: only with the column)
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
