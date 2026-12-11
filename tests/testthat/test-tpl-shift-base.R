@@ -215,3 +215,40 @@ test_that("tflspec_shift: by is required", {
                                          template = list(name = "tflspec_v1/tflspec_shift"))),
                "needs by")
 })
+
+# the default header's cells of a report of the template with `by`
+shb_header <- function(by) {
+  r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/tflspec_shift", by = by)))
+  Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]$args$header
+}
+
+test_that("SR0918 tflspec_shift: one by keeps its two header lines; two by, a spanner line each", {
+  expect_identical(shb_header("TRT01A"), list(
+    list(line = "1", cols = "row_label"),
+    list(line = "1", cols = ".values", span = "TRT01A", text = "{col1} (N={n})"),
+    list(line = "2", cols = "row_label", text = "Baseline"),
+    list(line = "2", cols = ".values", span = "each", text = "{col}")))
+  h <- shb_header(list("TRT01A", "SEX"))
+  cell <- function(ln, cols) Filter(function(x) identical(x$line, ln) && identical(x$cols, cols), h)
+  expect_identical(cell("1", ".values")[[1L]][c("span", "text")], list(span = "TRT01A", text = "{col1} (N={n})"))
+  expect_identical(cell("2", ".values")[[1L]][c("span", "text")], list(span = "SEX", text = "{col2}"))
+  expect_identical(cell("3", "row_label")[[1L]]$text, "Baseline")
+  expect_identical(cell("3", ".values")[[1L]]$span, "each")
+})
+
+test_that("SR0918 tflspec_shift with by [TRT01A, SEX]: the RTF's header has the arms (N) over F and M; sep :: the same", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-by2"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- shb_run(d, "S-2", shb_report("S-2", "  by: [TRT01A, SEX]"))
+  txt <- readLines(r$rtf, warn = FALSE)
+  expect_true(any(grepl("(N=", txt, fixed = TRUE)))
+  expect_gte(sum(grepl("\\bF\\b", txt)), 1L)
+  expect_gte(sum(grepl("\\bM\\b", txt)), 1L)
+  r2 <- shb_run(d, "S-3", shb_report("S-3", "  by: [TRT01A, SEX]",
+                                     more = c("content:", "  - plan_columns: {sep: \"::\"}")))
+  txt2 <- readLines(r2$rtf, warn = FALSE)
+  expect_identical(sum(grepl("(N=", txt2, fixed = TRUE)), sum(grepl("(N=", txt, fixed = TRUE)))
+  expect_identical(sum(grepl("\\bF\\b", txt2)), sum(grepl("\\bF\\b", txt)))
+})
