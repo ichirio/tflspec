@@ -508,11 +508,13 @@ tfl_read_output <- function(path) {
 # A report's `analysis:` in the model's form, `{analyses: [...]}`.  The
 # file writes it as a template does, the list of the report's analyses
 # (spec 2-8, 3-1); the map `{analyses: [...]}` (and its other parts) is read
-# until the old forms stop it (tflspec#1156).  Any other value stops: a list
-# that is not of maps was dropped before, with no word
+# until the old forms stop it (tflspec#1156).  A row may be `!unset {id: x}`,
+# which removes the template's row x (spec 5-7-2, .rows_over()).  Any other
+# value stops: a list that is not of maps was dropped before, with no word
 .analysis_list_in <- function(an, who) {
   if (is.null(an) || .is_map(an) || (is.list(an) && !length(an))) return(an)
-  if (is.list(an) && is.null(names(an)) && all(vapply(an, .is_map, NA))) {
+  row_ok <- function(r) .is_map(r) || (.tpl_is_unset(r) && !is.na(.tpl_unset_id(r)))
+  if (is.list(an) && is.null(names(an)) && all(vapply(an, row_ok, NA))) {
     return(list(analyses = an))
   }
   stop(who, ": `analysis:` is the list of the report's analyses, each a map ",

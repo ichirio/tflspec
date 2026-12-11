@@ -40,9 +40,9 @@
 #' ```
 #'
 #' Every report and ARD program's setup sets the rounding
-#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
-#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
-#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
+#' `plan_digits(rounding = )`, or its `!unset`, is an error
+#' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
 #' `defaults.yml` until the style move).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
@@ -280,11 +280,10 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' folds on the style of the study's series its `style` names, else
 #' its kind's page and look, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  Over all of them, the study's rounding
-#' (`spec/options.yml` `rounding:`): a table's `plan_digits(rounding = )` of
-#' another value than the study's, or an `!unset` of it, is warned of (a
-#' warning of class `tflspec_force_over`, which [tfl_check_spec()] lists) and
-#' takes the study's value; a listing or a figure is left as it is.
+#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' (or an `!unset` of it) stops, whatever its value (class
+#' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
+#' `rounding:`.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).

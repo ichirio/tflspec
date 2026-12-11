@@ -23,7 +23,7 @@ bv_study <- function(root, data) {
 }
 
 bv_put <- function(d, id, name, args, population = "SAF") {
-  tfl_write_output(tfl_output(id, "table", common = list(population = population),
+  tfl_write_output(tfl_output(id, "table", common = list(population = population), label = id,
                               template = c(list(name = name), args)),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
@@ -295,7 +295,7 @@ test_that("tfl_check_spec() accepts orr's columns layout and stat_block's cells"
   bv_put(d, "T-O5", "orr", list(population = "ITT", stat_layout = "cols", conf_level = 0.9),
          population = "ITT")
   cells <- list(N = "{N}", "ORR(%) 95%CI" = c("{n} ({estimate:.1f%})", "{conf.low:.1f%}, {conf.high:.1f%}"))
-  tfl_write_output(tfl_output("T-SB", "table", common = list(population = "ITT"),
+  tfl_write_output(tfl_output("T-SB", "table", common = list(population = "ITT"), label = "ORR",
     ard = list(
       analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
                                 where = tfl_r("PARAMCD == \"BOR\""),
