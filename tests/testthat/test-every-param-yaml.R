@@ -70,10 +70,7 @@ ep_allow <- c(
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
-ep_issues <- c(
-  # (two group columns: the shift header's spanner takes one key)
-  sample_shift_fn.by = "#1130"
-)
+ep_issues <- character()
 
 # the issue a walk's row is held by, or NA
 ep_issue_of <- function(r) {

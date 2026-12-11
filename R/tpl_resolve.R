@@ -472,7 +472,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # `env` after the arguments, so later entries and the template's sections
 # read them as "{name}".  Nothing (NULL) stays a name whose value is nothing.
 .tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is"), last = character(),
-                       but_last = character(), join = "sep", keys = "prefix", each = "to",
+                       but_last = character(), first = character(), rest = character(),
+                       join = "sep", keys = "prefix", each = c("to", "from"),
                        given = character())
 
 .tr_derive <- function(derive, env, params, template, origins = character()) {
@@ -556,9 +557,20 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     "if" = .tr_fill(if (.tr_derive_test(x, d)) d$then else d[["else"]], env),
     last = if (n) x[[n]],
     but_last = if (n > 1L) x[-n],
+    first = if (n) x[[1L]],
+    rest = if (n > 1L) x[-1L],
     join = if (n) paste(as.character(unlist(x)), collapse = .tr_option(d$sep, ", ")),
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
-    each = if (n) .tr_derive_each(x, d$to, env, where))
+    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)))
+}
+
+# `each:`'s `from:` -- the first "{index}" (SR0920), a whole number; 1
+# when not given
+.tr_each_from <- function(v, env, where) {
+  if (is.null(v)) return(1L)
+  k <- suppressWarnings(as.integer(as.character(unlist(.tr_fill(v, env)))))
+  if (length(k) != 1L || is.na(k)) stop(where, ": each: from: is a whole number.", call. = FALSE)
+  k
 }
 
 # `given:` -- TRUE when the report itself set any of the named arguments
@@ -582,10 +594,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # `each:` -- `to` filled in once an element: a row (a map) lends its
-# columns, another element is "{item}"; none may be a name already known
-.tr_derive_each <- function(x, to, env, where) {
-  out <- lapply(x, function(e) {
+# columns, another element is "{item}"; "{index}" is its place (from 1,
+# or `from:`; SR0917, SR0920); none may be a name already known
+.tr_derive_each <- function(x, to, env, where, from = 1L) {
+  out <- lapply(seq_along(x), function(i) {
+    e <- x[[i]]
     own <- if (is.list(e) && !is.null(names(e))) e else list(item = e)
+    if (is.null(own$index)) own$index <- as.character(from + i - 1L)
     clash <- intersect(names(own), names(env))
     if (length(clash)) {
       stop(where, ": each: ", paste(clash, collapse = ", "),
@@ -1140,16 +1155,19 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # the "{name}" spots of a text (not the shadowed ones, not unknown names)
 .tr_text <- function(s, env, shadow = character()) {
-  s <- gsub("}}", "\002", gsub("{{", "\001", s, fixed = TRUE), fixed = TRUE)
-  m <- gregexpr(.tr_ref_re, s, perl = TRUE)
+  # (one pass from the left: "{{" and "}}" a brace each, "{name}" its
+  # value -- so "{{col{index}}}" is "{col2}")
+  m <- gregexpr(paste0("\\{\\{|\\}\\}|", .tr_ref_re), s, perl = TRUE)
   regmatches(s, m) <- lapply(regmatches(s, m), function(hits) {
     vapply(hits, function(h) {
+      if (identical(h, "{{")) return("{")
+      if (identical(h, "}}")) return("}")
       nm <- sub(paste0("^", .tr_ref_re, "$"), "\\1", h, perl = TRUE)
       if (!nm %in% names(env) || nm %in% shadow) return(h)
       .tr_as_text(env[[nm]])
     }, "", USE.NAMES = FALSE)
   })
-  gsub("\002", "}", gsub("\001", "{", s, fixed = TRUE), fixed = TRUE)
+  s
 }
 
 # a whole "{name}" value: list(hit = TRUE, value = ...) or list(hit = FALSE)
