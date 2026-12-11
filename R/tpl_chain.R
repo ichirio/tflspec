@@ -40,8 +40,8 @@
 # The result carries attributes: "chain" (the definitions' names, root
 # first; with several parents, the order above), "file" (the leaf's file), "files" (each definition's file, root
 # first), "from" (the definition each param, default, row and card came
-# from), "untyped" (the params a definition gives only a `default:` for
-# with no definition above typing them; tfl_check_spec() stops on them),
+# from), "untyped" (the params a definition adds with no `type:` and no
+# definition above typing them; tfl_check_spec() stops on them),
 # "kinds" (the report kinds the chain's kind-bound blocks and cards all
 # apply to, inst/spec/kinds.yml; none when it has none), "kind_items"
 # (those blocks and cards: definition, item, kinds) and "style" (the
@@ -360,8 +360,8 @@
 # A definition (`over`, named `nm`) over the fold so far (`base`); `from`
 # says where each param, default, row and card came from.  A key written
 # `~` is not written (canon 11-30): the value above stays; `!unset` removes
-# it.  list(def, from, untyped: the params `over` adds with only a
-# `default:`, typed: the names `over` types, removed: the names it removes)
+# it.  list(def, from, untyped: the params `over` adds with no `type:`,
+# typed: the names `over` types, removed: the names it removes)
 .tpl_def_over <- function(base, over, nm, from) {
   untyped <- character()
   typed <- character()
@@ -422,7 +422,8 @@
 
 # The params over the params above: by name, a definition key by key (`~`,
 # a param or a key, not written).  A new name with only `default:` has no
-# type (`untyped`); `removed`, the names `!unset` removes.
+# type (`untyped`), and so has one with other keys and no `type:` (spec
+# 5-11-15); `removed`, the names `!unset` removes.
 .tpl_params_over <- function(base, over, nm, from, defaults) {
   if (!is.list(over) || (length(over) && !.series_is_map(over))) {
     stop(sprintf("template %s: params: is a map of argument definitions.", nm), call. = FALSE)
@@ -451,7 +452,7 @@
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
     } else {
       out[p] <- list(d)
-      if (length(d) && all(names(d) == "default")) untyped <- c(untyped, p)
+      if (!"type" %in% names(d)) untyped <- c(untyped, p)
     }
     if ("type" %in% names(d)) typed <- c(typed, p)
     from[[p]] <- nm
@@ -727,8 +728,8 @@
 # ---- tfl_check_spec(): the chain's own rows --------------------------------------
 
 # The rows of a report's template definition (`o` a report as read, `id`
-# its id; `study` the study spec): a param a definition gives only a
-# `default:` for that no definition types (an error); a report kind its
+# its id; `study` the study spec): a param a definition adds with no
+# `type:` that no definition types (an error, spec 5-11-15); a report kind its
 # template's kinds exclude, or kind-bound content of no kind in common (an
 # error naming the definition and the block or card); a card's
 # `analysis_id` or an analysis row's `data:` naming no row of the merged
@@ -745,14 +746,14 @@
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
   if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
-  dflt <- attr(def, "from")$defaults
+  pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
       output_id = id, part = "template", item = paste0(ts$name, ": params: ", p), level = "error",
-      message = sprintf(paste0("%s gives `%s` only a `default:`, and no definition it extends ",
-                               "defines it (no type); write its definition (type:, input: ...) ",
+      message = sprintf(paste0("%s gives `%s` no `type:`, and no definition it extends ",
+                               "types it; write its definition (type:, input: ...) ",
                                "or extend the one that has it."),
-                        if (p %in% names(dflt)) dflt[[p]] else ts$name, p))
+                        if (p %in% names(pfrom)) pfrom[[p]] else ts$name, p))
   }
   if (length(chain) > .tpl_chain_note_depth) {
     rows[[length(rows) + 1L]] <- .check_rows(

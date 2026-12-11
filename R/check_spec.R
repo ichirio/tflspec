@@ -207,7 +207,24 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         next
       }
       if (inherits(r, "tfl_output")) r <- list(r)
-      for (o in r) outs[[o$id]] <- o
+      for (o in r) {
+        outs[[o$id]] <- o
+        # (a report file is `<id>.yml`, spec 5-1-4-1; every report has a
+        # label, 5-1-5-1-1: rows here, the read does not stop on them, so a
+        # draft still reads)
+        stem <- sub("[.]ya?ml$", "", basename(f))
+        if (!identical(stem, as.character(o$id))) {
+          add(output_id = o$id, part = "file", item = basename(f), level = "error",
+              message = sprintf(paste0("the file is %s and its `id:` is %s: a report file is named ",
+                                       "<id>.yml; rename the file or change its id."),
+                                basename(f), o$id))
+        }
+        lab <- unlist(o$label)
+        if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
+          add(output_id = o$id, part = "report", item = "label", level = "error",
+              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+        }
+      }
     }
   }
   ids <- output_id %||% c(names(outs), bad)

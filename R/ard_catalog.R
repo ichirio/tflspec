@@ -285,6 +285,12 @@
   last <- nrow(d)
   d <- rbind(d[-last, ], more, more2, more3, d[last, ])
   rownames(d) <- NULL
+  # a method that calls no function (SR0924): `subjects` counts the
+  # subjects with a record, `custom` is its row's R code; "" calls `call`
+  d$form <- ifelse(d$method == "subjects", "subjects", ifelse(d$method == "custom", "code", ""))
+  # a categorical method's program counts a blank text value as missing,
+  # not as a level (SR0923; a company's catalog may say otherwise)
+  d$blank_as_missing <- ifelse(d$method == "categorical", "true", "")
   d
 }
 
@@ -342,7 +348,10 @@
 #' gets the method's own name as its label.
 #'
 #' @return A data frame: `method`, `label`, `call`, `kind`, `defaults`,
-#'   `statistics`, `formats`, `note`.
+#'   `statistics`, `formats`, `note`, `form` (a method that calls no
+#'   function: `subjects`, `code`; blank: it calls `call`) and
+#'   `blank_as_missing` (`true`: the report program counts a blank text value
+#'   as missing, not as a level).
 #' @examples
 #' tfl_ard_methods()[, c("method", "label", "note")]
 #' @export
