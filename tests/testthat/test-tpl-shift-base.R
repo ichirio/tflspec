@@ -189,6 +189,71 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   expect_false(any(none$ard$variable == "ANRIND"))
 })
 
+test_that("tflspec_shift: the Total column across the groups (total), its counts the groups' summed over all the groups' N (#1147)", {
+  res <- function(...) {
+    tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/tflspec_shift", by = "TRT01A", ...)))
+  }
+  plan_total <- function(r) Filter(function(i) identical(i$fn, "plan_total"), r$content)
+  # off by default (the series' total): no overall, as before
+  r <- res()
+  expect_false(isTRUE(r$ard$analyses[[2L]]$overall))
+  # on: the item's overall, its by the groups; plan_total of the columns
+  # with total_label
+  r <- res(total = TRUE, baseline_total = FALSE, total_label = "All")
+  sh <- r$ard$analyses[[2L]]
+  expect_true(isTRUE(sh$overall))
+  expect_identical(unlist(sh$by), "TRT01A")
+  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label")],
+                   list(direction = "cols", label = "All"))
+  # not with post_total, nor yet with the Total row
+  expect_error(res(total = TRUE, baseline_total = FALSE, post_total = TRUE),
+               "Give total or post_total, not both", fixed = TRUE)
+  expect_error(res(total = TRUE), "Give baseline_total: false with total", fixed = TRUE)
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-all"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- shb_run(d, "S-6", shb_report("S-6", c(shb_tpl, "  total: true", "  baseline_total: false")))
+  a <- r$ard
+  # the overall rows: a parameter and a category after baseline, no group
+  ov <- a[a$analysis_id %in% c("ALT", "HGB") & shb_chr(a$group1) == "PARAMCD" &
+            a$variable == "BNRIND", ]
+  expect_gt(nrow(ov), 0L)
+  expect_identical(unique(as.character(ov$analysis_id)), c("ALT", "HGB"))
+  n <- ov[ov$stat_name == "n", ]
+  got <- stats::setNames(as.integer(unlist(n$stat)),
+                         paste(shb_chr(n$group1_level), shb_chr(n$group2_level),
+                               shb_chr(n$variable_level), sep = " / "))
+  # each the groups' cells summed
+  cells <- shb_cells(a)
+  summed <- tapply(cells, sub("^[^/]* / ", "", names(cells)), sum)
+  expect_identical(got[sort(names(got))], c(summed[sort(names(got))]))
+  expect_identical(sum(got), sum(cells))
+  # the denominator: all the groups' N, BIGN's subjects together
+  big <- tflspec::adsl[tflspec::adsl$SAFFL %in% "Y", ]
+  expect_true(all(as.numeric(unlist(ov$stat[ov$stat_name == "N"])) == nrow(big)))
+  p <- as.numeric(unlist(ov$stat[ov$stat_name == "p"]))
+  expect_equal(p, as.numeric(unlist(n$stat)) / nrow(big))
+  # the RTF: the Total column, last, its N all the groups'
+  x <- paste(readLines(r$rtf, warn = FALSE), collapse = "
+")
+  expect_true(grepl(sprintf("Total (N=%d)", nrow(big)), x, fixed = TRUE))
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  pages <- rtfreporter::plan_apply(tflspec:::.output_build_content(tfl_read_outputs(d)[["S-6"]],
+                                                                   tfl_read_study_spec(d)))
+  expect_length(pages, 2L)
+  cols <- grep("____", names(pages[[1L]]$data), value = TRUE)
+  expect_identical(unique(sub("____.*$", "", cols))[3L], "Total")
+  expect_true(all(startsWith(cols[seq.int(length(cols) - 2L, length(cols))], "Total____")))
+  # the same report without total: no overall row, no Total column
+  none <- shb_run(d, "S-7", shb_report("S-7", c(shb_tpl, "  baseline_total: false")))
+  expect_false(any(none$ard$analysis_id %in% c("ALT", "HGB") & shb_chr(none$ard$group1) == "PARAMCD"))
+  expect_false(grepl("Total (N=", paste(readLines(none$rtf, warn = FALSE), collapse = "
+"),
+                     fixed = TRUE))
+})
+
 test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code lists", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-opts"))

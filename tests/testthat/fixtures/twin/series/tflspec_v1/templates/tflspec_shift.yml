@@ -21,13 +21,19 @@
 #         dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'
 # The categories' order and their rows with no subject come from the
 # study's code lists (study$adam's levels), not from an argument.
-# There is no Total column across the groups in this version: it needs a
-# count without the group variable that the ARD does not make yet; a
-# report that needs it adds an analysis item.  A page a parameter is
+# The Total column across the groups (`total`, the series' total by
+# default) is the subjects of all the groups together, each category after
+# baseline under it, as percentages of all the groups' N: the item's
+# overall, its calls again without the groups
+# (tflspec#1147).  It is not with post_total's Total column under each
+# group (rtfreporter totals one column key of a table), nor yet with the
+# Total row (baseline_total; rtfreporter puts no Total row under a Total
+# column across the groups): check: stops both.  A page a parameter is
 # fixed (a page holds its few rows: no max_rows); a report that wants one
 # page appends a plan_paginate card.
 # Fixed by its purpose: the ARD (the cells, and the Total row, the Total
-# column and their corner when asked for: the calls of one item), a page a
+# column and their corner when asked for, and the Total column across the
+# groups: the calls of one item, and its overall), a page a
 # parameter (plan_paginate_group), BIGN's N in the group headings.  Its
 # content, in order: table_plan, plan_labels, plan_cells, plan_total,
 # plan_col_header, plan_paginate_group (each after table_plan has an `id:`:
@@ -138,6 +144,14 @@ params:
     tier: usual
     description: A Total column under each group, the subjects of all the
       categories after baseline.
+  total:
+    type: logical
+    input: pick
+    choices: fixed
+    default: !series total
+    step: analysis
+    tier: usual
+    description: A Total column from the overall rows.
   col_header_n_data:
     type: string
     input: pick
@@ -264,6 +278,13 @@ params:
     step: content
     tier: usual
     description: The label of the Total row (and of the Total column).
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: usual
+    description: The heading of the Total column.
   count_cell:
     type: string
     input: text
@@ -291,11 +312,14 @@ derive:
   shift_cols_call: {if: "{post_total}", then: {by: ["{by}", "{param_var}"], variables: ["{baseline}"]}}
   shift_both: {if: "{baseline_total}", then: "{post_total}"}
   shift_corner: {if: "{shift_both}", then: {by: ["{by}"], variables: ["{param_var}"]}}
-  # plan_total's arguments: rows, cols or both; nothing (no card) for none
+  # plan_total's arguments: rows, cols or both; nothing (no card) for none.
+  # The Total column across the groups (total) is cols, alone (check:)
   shift_dir_on: {if: "{post_total}", then: both, else: rows}
   shift_dir_off: {if: "{post_total}", then: cols}
-  shift_dir: {if: "{baseline_total}", then: "{shift_dir_on}", else: "{shift_dir_off}"}
-  shift_total: {if: "{shift_dir}", then: {direction: "{shift_dir}", label: "{baseline_total_label}", position: last}}
+  shift_dir_groups: {if: "{baseline_total}", then: "{shift_dir_on}", else: "{shift_dir_off}"}
+  shift_dir: {if: "{total}", then: cols, else: "{shift_dir_groups}"}
+  shift_label: {if: "{total}", then: "{total_label}", else: "{baseline_total_label}"}
+  shift_total: {if: "{shift_dir}", then: {direction: "{shift_dir}", label: "{shift_label}", position: last}}
   # the column header: col_header whole when the report gives it, else the
   # one heading, group_header and post_header make (the two ways a header
   # is made, canon 11-28: not both)
@@ -317,6 +341,12 @@ check:
     message: "col_header writes the whole header; post_header is a text inside the header the template makes. Give col_header or post_header, not both."
   - fail: {if: "{shift_header_given}", then: "{shift_group_header_given}"}
     message: "col_header writes the whole header; group_header is a text inside the header the template makes. Give col_header or group_header, not both."
+  # (rtfreporter totals one column key of a table, and puts no Total row
+  # under a Total column across the groups yet)
+  - fail: {if: "{total}", then: "{post_total}"}
+    message: "total puts a Total column across the groups and post_total one under each group; a table totals one of its column keys. Give total or post_total, not both."
+  - fail: {if: "{total}", then: "{baseline_total}"}
+    message: "total puts a Total column across the groups, and the Total row (baseline_total) is not made under it yet. Give baseline_total: false with total."
 data:
   - id: adsl_sub
     from: ADSL
@@ -339,8 +369,12 @@ analysis:
     label: Category at baseline by category after baseline
     method: categorical
     data: rec_sub
-    # (the item's variable: the rows, the one missing_row reads; each call
-    # below says its own by and variables)
+    # (the item's by: the groups, the ones its overall leaves out -- the
+    # Total column across them, each call again without them; the item's
+    # variable: the rows, the one missing_row reads; each call below says
+    # its own by and variables)
+    by: ["{by}"]
+    overall: "{total}"
     variables: ["{baseline}"]
     # (N, the analysis's own denominator, stays in the ARD: canon 2026-11-16)
     statistics: [n, N, p]
