@@ -461,6 +461,41 @@
   if (length(parts) == 1L) parts[[1L]] else .cl("list", parts)
 }
 
+# A method's column of the catalog `keys` (its row `k`): "" when `k` names
+# no row; a catalog with no such column (a company's older one) keeps the
+# built-in's value for its method
+.method_col <- function(keys, k, col) {
+  if (is.na(k)) return("")
+  v <- if (col %in% names(keys)) keys[[col]][k] else {
+    b <- .ard_methods_builtin()
+    b[[col]][match(keys$method[k], b$method)]
+  }
+  v <- as.character(v)
+  if (length(v) != 1L || is.na(v)) "" else trimws(v)
+}
+
+# Is a method's yes-or-no column (`blank_as_missing`, SR0923) yes?
+.method_says <- function(keys, k, col) toupper(.method_col(keys, k, col)) %in% c("TRUE", "YES")
+
+# A method's form (SR0924): its `form` -- "subjects" (the subjects with a
+# record), "code" (its row's R code) -- else the one a call written in
+# brackets names ("(subjects)"); "" a method that calls its function
+.method_form <- function(keys, k, fn) {
+  f <- .method_col(keys, k, "form")
+  if (nzchar(f)) return(f)
+  m <- regmatches(fn, regexec("^\\((.+)\\)$", fn))[[1L]]
+  if (length(m)) m[2L] else ""
+}
+
+# An ARD function's column of the function catalog (functions.csv:
+# `shape`, SR0921; `program_call`, the function a report program calls
+# instead, SR0922): "" when it has none
+.ard_fn_col <- function(fn, col) {
+  fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
+  v <- if (col %in% names(fns)) fns[[col]][match(fn, fns$call)]
+  if (length(v) != 1L || is.na(v)) "" else v
+}
+
 # An analysis's fmt_fun, or NULL when its formats go after the call: its
 # function takes no fmt_fun (cardx's tests and models, a study's own,
 # code), its `args` gives one itself, or `post` changes the ARD after it.
@@ -469,7 +504,7 @@
   fn <- if (is.na(k)) r$method else keys$call[k]
   if (!.takes_fmt_fun(fn) || any(c("fmt_fun", "fmt_fn") %in% given) ||
       !is.na(r$post)) return(NULL)
-  vars <- if (identical(fn, "(subjects)")) {
+  vars <- if (identical(.method_form(keys, k, fn), "subjects")) {
     if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
   } else if (fn %in% .fmt_fun_every) character() else .split_bar(r$variables)
@@ -702,7 +737,8 @@
     nzchar(keys$statistics[k])) keys$statistics[k] else NA
   map <- c(data = data %||% "data", population = population)
   own_r <- function(txt) .rename_symbols(txt, map)
-  if (identical(fn, "(code)")) return(own_r(r$code))
+  form <- .method_form(keys, k, fn)
+  if (identical(form, "code")) return(own_r(r$code))
   by <- .vars(r$by)
   vars <- .vars(r$variables)
   # optional: the variables the data has, of these (a template's default)
@@ -713,9 +749,9 @@
   user <- as.list(vapply(.split_args(r$args), own_r, ""))
   own <- c(if (!is.null(strata)) list(strata = strata),
            if (!is.null(den)) list(denominator = den))
-  st <- if (!has("statistic")) .stat_arg(if (identical(fn, "(subjects)"))
+  st <- if (!has("statistic")) .stat_arg(if (identical(form, "subjects"))
     "categorical" else kind, stats)
-  if (identical(fn, "(subjects)")) {
+  if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
     return(.cl("cards::ard_tabulate_value", c(
@@ -738,20 +774,19 @@
   # (a categorical analysis counts a blank text value as missing, not as a
   # category: the program only, the ARS model shows the call itself)
   # (not in a stack, whose children have no data of their own)
-  if (!is.null(first)) first <- if (isTRUE(program) && identical(fn, "cards::ard_tabulate") &&
+  if (!is.null(first)) first <- if (isTRUE(program) && .method_says(keys, k, "blank_as_missing") &&
                                      is.character(data) && length(data) == 1L && nzchar(data) &&
                                      !identical(data, "NULL")) {
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
   # a program's nested counts: through the study helper that makes the ARD
   # of no records too (cards stops on none); the call as ARS shows it: cards'
-  call_as <- if (isTRUE(program) && identical(fn, "cards::ard_stack_hierarchical")) {
-    "ard_hierarchical_or_none"
-  } else fn
+  instead <- .ard_fn_col(fn, "program_call")
+  call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
   .cl(call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
     if (!is.null(by)) list(by = by),
-    if (!identical(fn, "cards::ard_total_n") && !is.null(vars))
+    if (!identical(.ard_fn_col(fn, "shape"), "data") && !is.null(vars))
       list(variables = vars),
     own,
     if (!is.null(st)) list(statistic = st),
@@ -1684,16 +1719,17 @@
                          codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
   # overall: the same call without its by too, bound under it -- cards'
   # overall rows, no group, which a table reads as its Total column
-  if (isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
-      !call_fn %in% c("(code)", "(subjects)")) {
+  total <- isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
+    !identical(call_fn, "(code)")
+  if (total) {
     r0 <- r
     r0$by <- NA
-    total <- TRUE
-    node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(.analysis_node(
+    node0 <- .analysis_node(
       r0, keys, subj, has, den, data = data, population = pop_name,
-      fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r))), data)))
-  } else {
-    total <- FALSE
+      fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
+    if (!identical(call_fn, "(subjects)")) {
+      node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(node0, data)))
+    }
   }
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(call_fn, "(subjects)"))
@@ -1714,9 +1750,17 @@
     # (the subjects of the analysis set as the report's data keeps them --
     # its subset applied --, not the whole set)
     base <- .adata_subjects_of(x$analysis_data, .data_col(r)) %||% pop_name
-    return(c(comment, .pipe_code(name, base, c(
-      list(sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)),
-      list(node), steps))))
+    mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
+    if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
+    # with the Total column: the subjects flagged first, then counted by
+    # the groups and without them, bound
+    flagged <- paste0(name, "_subjects")
+    on <- function(n) {
+      n$args <- c(list(flagged), n$args)
+      .piped(n, flagged)
+    }
+    return(c(comment, .pipe_code(flagged, base, list(mark)),
+             .pipe_code(name, .cl("dplyr::bind_rows", list(on(node), on(node0))), steps)))
   }
   if (identical(call_fn, "(code)")) {
     # the SPEC's code, its `data` and `population` the program's
@@ -2373,6 +2417,27 @@
   lapply(ar, function(e) lapply(e, .sheet_cell))
 }
 
+# The overall of an item of calls (ards:) with `overall`: each call that
+# has a variable of the item's own by again, without the item's by (its
+# groups: the Total column), the call's other by kept -- a shift table's
+# cells by group, parameter and category after baseline become the cells
+# by parameter and category.  The same rule as an item of one call, whose
+# by is the item's: the call without its by (.ard_analysis_call()).  A
+# list of calls as .item_ards() gives them; none without `overall`.
+.item_overall_calls <- function(r, ar) {
+  grp <- .split_bar(r$by %||% NA)
+  if (!isTRUE(.ard_yes(r$overall %||% NA)) || !length(grp)) return(list())
+  out <- lapply(ar, function(e) {
+    # (a call without a by of its own has the item's)
+    b <- .split_bar(if ("by" %in% names(e)) e$by else r$by)
+    if (!any(b %in% grp)) return(NULL)
+    keep <- setdiff(b, grp)
+    e$by <- if (length(keep)) paste(keep, collapse = " | ") else NA_character_
+    e
+  })
+  Filter(Negate(is.null), out)
+}
+
 # An item's call, or its calls (ards:): each the item with the call's keys
 # over its own, under a name of its own, bound into the item's (one
 # analysis_id); in a condition row's function, into its `ard`
@@ -2382,18 +2447,28 @@
     return(c(.ard_analysis_lines(x, r, keys, subj, data, name),
              if (per_cols) .item_per_cols_lines(r, r, name)))
   }
+  # overall: each call again without the item's own by, its other by kept
+  # (.item_overall_calls()); a call says its by itself, so no call repeats
+  # itself without all of it
+  ov <- .item_overall_calls(r, ar)
+  ar <- c(ar, ov)
+  total <- c(rep(FALSE, length(ar) - length(ov)), rep(TRUE, length(ov)))
   nm <- paste0(if (identical(name, "ard")) ".ard" else name, "_", seq_along(ar))
   out <- character()
   for (k in seq_along(ar)) {
     rk <- r
     for (key in names(ar[[k]])) rk[[key]] <- ar[[k]][[key]]
+    rk$overall <- NA_character_
     # (a shift table's corner with each parameter's own denominator: a
     # value at a time, R/ard_corner.R)
     sl <- .item_corner_sliced(x, r, rk)
     one <- if (is.null(sl)) .ard_analysis_lines(x, rk, keys, subj, data, nm[k]) else
       .item_corner_lines(.ard_analysis_lines(x, rk, keys, subj, ".d", ".a"), sl, data, nm[k],
                          r$analysis_id)
-    out <- c(out, one,
+    out <- c(out,
+             if (total[k]) sprintf("# %s: the Total column, a call again without %s",
+                                   r$analysis_id, paste(.split_bar(r$by), collapse = ", ")),
+             one,
              if (per_cols) .item_per_cols_lines(r, rk, nm[k]))
   }
   c(out, sprintf("# %s: its %d calls, one analysis", r$analysis_id, length(ar)),
