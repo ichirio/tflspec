@@ -360,12 +360,12 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 .hdr_keep_stub <- function(own, below) {
   if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
   cell_cols <- function(h) unlist(lapply(h, function(c) as.character(unlist(c$cols))))
-  tpl <- Filter(function(it) identical(it$fn, "plan_col_header") &&
+  tpl <- Filter(function(it) .card_has_editor(it$fn, "header_lines") &&
                   startsWith(it$from %||% "", "template:"), below)
   th <- if (length(tpl)) tpl[[1L]]$args$header
   stub <- Filter(function(c) !all(as.character(unlist(c$cols)) == ".values"), th)
   if (!length(stub)) return(own)
-  for (i in which(vapply(own, function(it) identical(it$fn, "plan_col_header"), NA))) {
+  for (i in which(vapply(own, function(it) .card_has_editor(it$fn, "header_lines"), NA))) {
     h <- own[[i]]$args$header
     if (!length(h) || any(cell_cols(h) %in% cell_cols(stub))) next
     lines <- setdiff(vapply(stub, function(c) as.character(c$line), ""),
@@ -699,7 +699,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # it; and a figure's image last (.fig_image_last())
 .content_ends <- function(items) {
   items <- .fig_image_last(items)
-  is_tp <- vapply(items, function(it) identical(it$fn, "table_plan"), NA)
+  is_tp <- vapply(items, function(it) .card_is_head(it$fn, "table"), NA)
   c(items[is_tp], items[!is_tp])
 }
 
@@ -876,7 +876,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
   lab <- .records_any_label(rec, an[[1L]]$records)
   if (is.null(lab)) return(items)
   lapply(items, function(it) {
-    if (identical(it$fn, "normalize_ard") && is.null(it$args$overall) &&
+    if (.card_is_data_step(it$fn) && is.null(it$args$overall) &&
         length(it$args$hierarchy)) it$args$overall <- lab
     it
   })
