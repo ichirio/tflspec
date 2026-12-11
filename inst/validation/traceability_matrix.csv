@@ -241,7 +241,7 @@
 "test-req-basic-d.R","SR0601 a figure code function writes its R script to the file given","ST0272","SR0601",""
 "test-req-basic-d.R","SR0408 tflspec.data_expr and tflspec.fig_path set the code's data and where it saves","ST0273","SR0408",""
 "test-tpl-derive.R","derive: if gives then when the value is something, else else or nothing","ST0274","SR0875",""
-"test-tpl-derive.R","derive: each fills to once an element; a row's own name may not shadow one","ST0275","SR0875",""
+"test-tpl-derive.R","derive: each fills to once an element; a table's column before an argument, item may not shadow one","ST0275","SR0875",""
 "test-req-basic-d.R","SR0875 derive: given is TRUE when the report SPEC wrote one of the arguments","ST0276","SR0875",""
 "test-ard-items.R","SR0865: a value or a model its code makes runs, outside the ARD","ST0280","SR0865",""
 "test-ard-yaml-keys.R","SR0865: a value or a model item's code: !r is the object, under its name, not in the ARD","ST0281","SR0865",""

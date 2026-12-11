@@ -420,6 +420,7 @@ The operations:
 | `but_last: x` | all but the last (nothing for fewer than two) |
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
 | `keys: x, prefix: p` | a map `p1: x1, p2: x2, ...` |
+| `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
 
 Each gives nothing for an empty `x`. A value that is nothing drops its
 key. A content item left with no arguments is dropped, so a step goes
