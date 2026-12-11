@@ -62,7 +62,7 @@
 "spec_code_content.R","a card name in identical() on a call",2,"plan_labels / plan_total read by BIGN: no definition says which card labels values or totals yet (#1180 step 2 left it)"
 "spec_figure.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "spec_levels.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
-"spec_options.R","a card name in identical() on a call",3,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
+"spec_options.R","a card name in identical() on a call",2,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "spec_setup.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "spec_study.R","a card name in identical() on a call",2,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "spec_xlsx_import.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
