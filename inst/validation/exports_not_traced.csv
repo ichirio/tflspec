@@ -48,6 +48,7 @@
 "R/schema.R",".schema_formals"
 "R/schema.R",".schema_split"
 "R/series.R","tfl_series_dir"
+"R/setup_programs.R","tfl_builtin_standards"
 "R/spec_book.R",".spec_kind_sheets"
 "R/spec_keys.R",".study_spec_or_null"
 "R/spec_page_config.R",".page_config_flat"
