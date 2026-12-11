@@ -458,10 +458,10 @@
 # study's stub, names the keys.
 .tpl_stub_first <- function(items, base) {
   if (inherits(items, "tfl_r") || inherits(base, "tfl_r") || !length(items)) return(items)
-  is_fn <- function(fn) function(it) identical(as.character(it$fn %||% ""), fn)
-  study <- Filter(is_fn("plan_stub"), base)
+  is_stub <- function(it) .card_has_role(as.character(it$fn %||% ""), "stub")
+  study <- Filter(is_stub, base)
   if (!length(study) || !isTRUE(study[[length(study)]]$args$before)) return(items)
-  own <- Filter(is_fn("plan_stub"), items)
+  own <- Filter(is_stub, items)
   own_args <- if (length(own)) own[[length(own)]]$args else list()
   study_args <- study[[length(study)]]$args
   stub <- c(own_args, study_args[setdiff(names(study_args), names(own_args))])
@@ -482,7 +482,7 @@
   }
   lapply(items, function(it) {
     fn <- as.character(it$fn %||% "")
-    if (identical(fn, "plan_row_group") && length(it$args$collapse)) {
+    if (.card_has_role(fn, "row_groups") && length(it$args$collapse)) {
       it$args$collapse <- swap(it$args$collapse)
     } else if (.card_has_editor(fn, "header_lines") && is.list(it$args$header)) {
       it$args$header <- lapply(it$args$header, function(cell) {
@@ -985,7 +985,7 @@ tfl_template_to_spec <- function(output, study) {
         take <- af == s
         # (rtfreporter's plan_stub() always sets `before`, FALSE by default: a
         # second call would put it back, so the call says it again)
-        if (identical(it$fn, "plan_stub") && (!layered || identical(s, "own"))) {
+        if (.card_has_role(it$fn, "stub") && (!layered || identical(s, "own"))) {
           take <- take | keys == "before"
         }
         rest <- c(rest, list(tfl_item(it$fn, it$args[keys[take]], from = s)))
