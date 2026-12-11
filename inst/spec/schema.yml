@@ -63,6 +63,8 @@
 # `join:`, `first_arg_name:` and `returns:` say what tfl_fn_defs() derives
 # otherwise (the join `|>` or `+`, the argument the pipe fills, what the
 # function gives); written only where the rule is wrong for the function.
+# `follows:` (a figure's function) says what it may follow where `figure:`
+# does not settle it (see the figures' section below).
 #
 # `print: unnamed` writes an argument without its name in the code
 # (plan_col_header()'s header, as a person writes it); its value is the
@@ -2358,6 +2360,14 @@ rtf_footer:
 # written and checked by its formals.  The arguments a kind's functions
 # share (a layer's stat, a scale's breaks, theme()'s settings) are typed
 # once, in inst/fig/gg_args.csv.
+#
+# What may follow a plot (SR0543; R/fn_defs.R .fn_def_plot_place()) comes
+# from `figure:`: `plot` at the mapping stage makes it, a function joined
+# with `+` follows it, `compose` with `join: "|>"` and `returns: plot`
+# begins the arrangement of the plots, `image` is last.  `follows:` says it
+# where those do not: `plot` (follows one plot with `+`), `arrangement`
+# (follows the arrangement) or `none` (follows nothing: a value of another
+# item's argument).
 
 # -- the functions that make a plot (a plot's first item) --
 
@@ -5476,6 +5486,7 @@ wrap_plots:
 plot_layout:
   package: patchwork
   figure: compose
+  follows: arrangement
   rank: 851
   stage: output
   label: {en: Layout, ja: レイアウト}
@@ -5484,6 +5495,7 @@ plot_layout:
 plot_annotation:
   package: patchwork
   figure: compose
+  follows: arrangement
   rank: 852
   stage: output
   label: {en: Annotation of the whole, ja: 全体の注記}
@@ -5492,6 +5504,7 @@ plot_annotation:
 plot_spacer:
   package: patchwork
   figure: compose
+  follows: none
   rank: 853
   stage: output
   label: {en: Empty space, ja: 空き}
@@ -5500,6 +5513,7 @@ plot_spacer:
 wrap_elements:
   package: patchwork
   figure: compose
+  follows: none
   rank: 854
   stage: output
   label: {en: Wrapped plot, ja: 包んだ plot}
@@ -5509,6 +5523,7 @@ wrap_elements:
 inset_element:
   package: patchwork
   figure: compose
+  follows: plot
   rank: 855
   stage: output
   label: {en: Inset, ja: 差し込み}
@@ -5518,6 +5533,7 @@ inset_element:
 guide_area:
   package: patchwork
   figure: compose
+  follows: none
   rank: 856
   stage: output
   label: {en: Legend area, ja: 凡例の場所}
@@ -5526,6 +5542,7 @@ guide_area:
 area:
   package: patchwork
   figure: compose
+  follows: none
   rank: 857
   stage: output
   label: {en: Area of the design, ja: 配置図の区画}
@@ -5535,6 +5552,7 @@ area:
 free:
   package: patchwork
   figure: compose
+  follows: none
   rank: 858
   stage: output
   label: {en: Not aligned, ja: 揃えない}

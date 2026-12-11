@@ -46,7 +46,7 @@ The values come from rules, so few are written by hand: a function of
 function of a kind other than \code{plot} (a layer, a scale, a theme ...) is
 joined with \code{+}, every other with \verb{|>}; \code{first_arg_name} is the R
 function's first formal; \verb{plan_*()} and \code{table_plan()} give a \code{plan}, a
-plot, \code{tfl_arrange()} and a \code{+} layer a \code{plot}, an analysis method an
+plot and a \code{+} layer a \code{plot}, an analysis method an
 \code{ard}.  A schema entry's own \verb{join:}, \verb{first_arg_name:} or \verb{returns:}
 wins; an unknown \code{join} or \code{returns} word stops, naming the words.
 }
