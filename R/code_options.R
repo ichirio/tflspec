@@ -86,7 +86,6 @@
 #' | `tflspec.fig_path` | yes | unset: the quick figures' default `fig_path` | Where quick figure code saves a plot (`{plot_id}`). |
 #' | `tflspec.plain_ns` | yes | unset (FALSE) | Internal: tflspec's own in-memory run, code with plain `pkg::` names. |
 #' | `tflspec.user_attached` | yes | unset | Internal: the packages a program's own code attaches, set while code is made. |
-#' | `tflspec.template_source` | yes | unset | Internal: set for a moment while a template file is read. |
 #' | `tflspec.fig_in_program` |  | unset (FALSE) | Internal: a figure's code is made as part of a program. |
 #' | `rtfreporter.ard_pipe` | yes | `\|>` | The pipe the generated ARD code is written with (`%>%`, `\|>`, `rstudio`). |
 #' | `rtfreporter.font_size_half_points` | yes | 18 | The font size a figure's page size is measured in. |
@@ -130,7 +129,7 @@ NULL
   # a leading ./ goes)
   if (!is.na(path)) path <- sub("^(\\./+)+", "", gsub("\\\\", "/", path))
   q <- encodeString(path, quote = "\"")
-  pv <- getOption("tflspec.paths")
+  pv <- .ctx("paths")
   if (!length(pv) || is.null(names(pv)) || is.na(path)) return(q)
   dirs <- sub("/+$", "", as.character(pv))
   hit <- which(nzchar(dirs) & (startsWith(path, paste0(dirs, "/")) | path == dirs))
@@ -143,7 +142,7 @@ NULL
 
 # the packages the study's setup attaches (option tflspec.attached)
 .attached <- function() {
-  a <- getOption("tflspec.attached")
+  a <- .ctx("attached")
   if (is.null(a)) character() else as.character(a)
 }
 

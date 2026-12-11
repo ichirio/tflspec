@@ -141,8 +141,8 @@
 # same text.  (tfl_fig_design_code() called by itself, `setup = FALSE`, is a
 # script of its own and carries them.)
 .fig_design_content_code <- function(design, plot_id, codelists = NULL) {
-  old <- options(tflspec.fig_in_program = TRUE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(fig_in_program = TRUE))
+  on.exit(.ctx_set(old), add = TRUE)
   tfl_fig_design_code(design, plot_id = plot_id, save = FALSE, name = "content",
                       codelists = codelists, order_arms = TRUE)
 }
@@ -174,8 +174,8 @@
   # part makes them, the part's own reads of the study's files; the
   # datasets it reads joined to them (canon 11-15)
   sj <- local({
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old))
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old))
     .fig_session_subjects(output, study, "tfl_content_run()")
   })
   attr(output, "fig_subjects") <- sj$subjects
@@ -219,8 +219,8 @@
                                     c("output_id", .ard_spec_sheets$analysis_data))
   }
   x <- .ard_spec_of_study(study, output_id = output$id, sheets = b)
-  old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   code <- tfl_ard_code(x$spec, output$id, part = "data", data = ids, codelists = x$codelists,
                        save = FALSE)
   eval(parse(text = tfl_helpers_code()), env)

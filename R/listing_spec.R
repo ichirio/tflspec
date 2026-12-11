@@ -46,7 +46,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
                    dataset))
   }
   # (the study's setup file has read it, with its derive: tflspec.study_setup)
-  if (isTRUE(getOption("tflspec.study_setup"))) return(character())
+  if (isTRUE(.ctx("study_setup"))) return(character())
   obj <- .r_name(dataset)
   # (the blanks as NA after the derive, then adam_meta's levels, as
   # study$adam has them)

@@ -61,8 +61,6 @@
       "Internal: tflspec's own in-memory run, code with plain `pkg::` names."),
     o("tflspec.user_attached", "tflspec", TRUE, NULL, "unset",
       "Internal: the packages a program's own code attaches, set while code is made."),
-    o("tflspec.template_source", "tflspec", TRUE, NULL, "unset",
-      "Internal: set for a moment while a template file is read."),
     o("tflspec.fig_in_program", "tflspec", FALSE, NULL, "unset (FALSE)",
       "Internal: a figure's code is made as part of a program."),
     o("rtfreporter.ard_pipe", "rtfreporter", TRUE, "|>", "`|>`",

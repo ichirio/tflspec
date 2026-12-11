@@ -272,7 +272,7 @@ tfl_study_setup_code <- function(study) {
   # the study's rounding, once for every report: options.yml's (a report's own
   # plan_digits(rounding = ) is an error, .rounding_over())
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  if (!isTRUE(getOption("tflspec.study_setup"))) {
+  if (!isTRUE(.ctx("study_setup"))) {
     rnd <- .study_rounding(study)
     if (!is.null(rnd) && is.null(opts[["rtfreporter.rounding"]])) opts[["rtfreporter.rounding"]] <- rnd
     # (the same value for cards, which formats the ARD's numbers)

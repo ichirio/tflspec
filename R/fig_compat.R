@@ -102,7 +102,7 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
 .fig_target_version <- function(ggplot2_version = NULL, design = NULL) {
   from <- list(argument = ggplot2_version,
                design = if (!is.null(design)) design$ggplot2_version,
-               option = getOption("tflspec.ggplot2_version"))
+               option = .ctx("ggplot2_version"))
   for (src in names(from)) {
     x <- from[[src]]
     if (!is.null(x) && length(x) && !is.na(x[1L]) && nzchar(as.character(x[1L]))) {

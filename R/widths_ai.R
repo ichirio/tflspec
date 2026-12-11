@@ -61,7 +61,7 @@
   stub <- setdiff(cols$names, cols$spread)
   if (!length(stub)) return(NULL)
   fns <- vapply(resolved$content %||% list(), `[[`, "", "fn")
-  hier <- any(vapply(resolved$content[fns == "normalize_ard"], function(it) {
+  hier <- any(vapply(resolved$content[vapply(fns, .card_is_data_step, NA)], function(it) {
     length(it$args$hierarchy) > 0L
   }, NA))
   body <- tryCatch({
@@ -146,7 +146,7 @@
     items[[at[1L]]]$args$widths <- w
   } else {
     item <- tfl_item("plan_columns", list(widths = w))
-    tp <- which(vapply(items, function(it) identical(it$fn, "table_plan"), NA))
+    tp <- which(vapply(items, function(it) .card_is_head(it$fn, "table"), NA))
     pos <- if (length(tp)) tp[1L] else length(items)
     items <- append(items, list(item), after = pos)
   }
@@ -173,7 +173,7 @@
   }
   for (j in seq_along(o$content)) {
     it <- o$content[[j]]
-    if (!identical(it$fn, "plan_listing")) next
+    if (!.card_is_head(it$fn, "listing")) next
     cols <- it$args$cols %||% list()
     for (k in seq_along(cols)) {
       cl <- cols[[k]]
@@ -333,7 +333,7 @@
     if (identical(o$kind, "table")) return(!.ai_has_widths(o))
     if (!identical(o$kind, "listing")) return(FALSE)
     any(vapply(o$content %||% list(), function(it) {
-      identical(it$fn, "plan_listing") && any(vapply(it$args$cols %||% list(), function(cl) {
+      .card_is_head(it$fn, "listing") && any(vapply(it$args$cols %||% list(), function(cl) {
         inherits(cl, "tfl_call") && is.null(cl$args$width)
       }, NA))
     }, NA))

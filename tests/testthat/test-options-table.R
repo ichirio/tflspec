@@ -43,3 +43,14 @@ test_that("the help page lists every option", {
     expect_true(grepl(o, txt, fixed = TRUE), info = o)
   }
 })
+
+test_that("one accessor reads a code option by name, one sets it and gives the old values", {
+  withr::local_options(tflspec.study_setup = NULL, tflspec.plain_ns = TRUE)
+  old <- .ctx_set(list(study_setup = TRUE, plain_ns = NULL))
+  expect_true(.ctx("study_setup"))
+  expect_null(.ctx("plain_ns"))
+  .ctx_set(old)
+  expect_null(.ctx("study_setup"))
+  expect_true(.ctx("plain_ns"))
+  expect_error(.ctx_set(list(nope = 1)), "names only")
+})

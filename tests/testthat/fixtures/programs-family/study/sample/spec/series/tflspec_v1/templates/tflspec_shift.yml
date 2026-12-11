@@ -257,7 +257,7 @@ params:
     description: "The whole column header, one row a cell (line, cols, span,
       text), as the tables sheet's col_header; the default is the header
       heading, group_header and post_header make (span {by}: the group
-      variable's name).  Given, it replaces that header whole: not with
+      variable's name; with several by columns, a spanner line each).  Given, it replaces that header whole: not with
       heading, post_header or group_header."
   col_header_values:
     type: map<string,logical|string|r>
@@ -330,12 +330,24 @@ derive:
   # one heading, group_header and post_header make (the two ways a header
   # is made, canon 11-28: not both)
   shift_header_given: {given: [col_header]}
+  # (one spanner line a by column, from the column names split on the
+  # plan's sep (rtfreporter): the first's with group_header and its N, each
+  # other's below it with its own value; then the heading and the
+  # categories after baseline.  One by: the two lines as before, SR0918)
+  shift_by_first: {first: "{by}"}
+  shift_by_rest: {rest: "{by}"}
+  shift_header_inner_label: {each: "{shift_by_rest}", from: 2, to: {line: "{index}", cols: row_label}}
+  shift_header_inner: {each: "{shift_by_rest}", from: 2, to: {line: "{index}", cols: .values, span: "{item}", text: "{{col{index}}}"}}
+  shift_header_lines: {each: "{by}", from: 2, to: "{index}"}
+  shift_header_last: {last: "{shift_header_lines}"}
   shift_header_made:
     value:
       - {line: "1", cols: row_label}
-      - {line: "1", cols: .values, span: "{by}", text: "{group_header}"}
-      - {line: "2", cols: row_label, text: "{heading}"}
-      - {line: "2", cols: .values, span: each, text: "{post_header}"}
+      - {line: "1", cols: .values, span: "{shift_by_first}", text: "{group_header}"}
+      - "{shift_header_inner_label}"
+      - "{shift_header_inner}"
+      - {line: "{shift_header_last}", cols: row_label, text: "{heading}"}
+      - {line: "{shift_header_last}", cols: .values, span: each, text: "{post_header}"}
   shift_header: {if: "{shift_header_given}", then: "{col_header}", else: "{shift_header_made}"}
   shift_heading_given: {given: [heading]}
   shift_post_header_given: {given: [post_header]}

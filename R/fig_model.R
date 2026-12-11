@@ -1967,8 +1967,8 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
     # with the study's setup the script is the program's part, as a report's
     # content is: the same rule for its head and its needs line
     if (isTRUE(setup)) {
-      old <- options(tflspec.fig_in_program = TRUE)
-      on.exit(options(old), add = TRUE)
+      old <- .ctx_set(list(fig_in_program = TRUE))
+      on.exit(.ctx_set(old), add = TRUE)
     }
     fn <- getExportedValue("tflspec", .fig_fun(w$type))
     args <- lapply(w$args %||% list(), function(v) if (is.list(v)) unlist(v) else v)
