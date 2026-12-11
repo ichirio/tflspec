@@ -40,21 +40,24 @@
     given <- tryCatch(.args_given(a$args[i]), error = function(e) character())
     known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
                "denominator", "statistic")
-    if ("..." %in% names(fm) && !.dots_checked(call)) {
+    judge <- if ("..." %in% names(fm)) .dots_judge(call) else "names"
+    if (identical(judge, "any")) next
+    if (identical(judge, "passed")) {
       # (a name R matches by its beginning is the function's own argument)
       out <- c(out, .passed_args_unknown(
         tag, call, .args_not_matched(setdiff(given, known), names(fm)),
         a$args[i]))
       next
     }
+    if (identical(judge, "reads")) known <- c(known, .ard_catalog_arg_names(call))
     bad <- .args_not_matched(setdiff(given, known), names(fm))
     if (!length(bad)) next
     has <- setdiff(names(fm), c("...", if (isTRUE(attr(fm, "data_first"))) names(fm)[1L]))
     out <- c(out, sprintf(
-      "%s: %s %s's %s() has no argument %s (it has: %s); the program would stop on it",
+      "%s: %s %s's %s() has no argument %s (it has: %s); %s",
       tag, pkg, utils::packageVersion(pkg),
       sub("^.*::", "", call), paste0("`", bad, "`", collapse = ", "),
-      paste(has, collapse = ", ")))
+      paste(has, collapse = ", "), .dots_unknown_effect(call, fm)))
   }
   c(out, .post_args_unknown(a))
 }
@@ -367,12 +370,14 @@
   out <- if (length(given)) {
     c(.ard_arg_value_problems(tag, fn, args), .model_args_problems(tag, fn, args))
   } else character()
-  if ("..." %in% fm && !.dots_checked(fn)) return(out)
+  judge <- if ("..." %in% fm) .dots_judge(fn) else "names"
+  if (judge %in% c("any", "passed")) return(out)
+  if (identical(judge, "reads")) given <- setdiff(given, .ard_catalog_arg_names(fn))
   bad <- .args_not_matched(given, fm)
   if (length(bad)) out <- c(out, sprintf(
-    "%s: `%s` %s() has no argument %s (it has: %s); the program would stop on it",
+    "%s: `%s` %s() has no argument %s (it has: %s); %s",
     tag, where, sub("^.*::", "", fn), paste0("`", bad, "`", collapse = ", "),
-    paste(setdiff(fm, c("...", fm[1L])), collapse = ", ")))
+    paste(setdiff(fm, c("...", fm[1L])), collapse = ", "), .dots_unknown_effect(fn, fm)))
   out
 }
 
@@ -385,6 +390,34 @@
   hit <- vapply(given, function(g)
     g %in% fm || sum(startsWith(before, g)) == 1L, NA)
   given[!hit]
+}
+
+# How a function's other names are judged, by what its `...` is
+# (1-20-4-5): "any" (a confirmed `variadic`: a list of values, any name),
+# "names" (a confirmed `ignored`, or a `...` its code checks: only its
+# arguments), "reads" (a confirmed `reads`: its arguments and the names
+# the catalog describes), else "passed" (the names go on to the function
+# it reaches, .passed_args_unknown()).
+.dots_judge <- function(call) {
+  k <- .dots_kind(call, method = TRUE)
+  if (identical(k, "variadic")) return("any")
+  if (identical(k, "ignored")) return("names")
+  if (identical(k, "reads")) return("reads")
+  if (.dots_checked(call)) "names" else "passed"
+}
+
+# The names the catalog describes for a function (tfl_ard_args())
+.ard_catalog_arg_names <- function(call) {
+  d <- tryCatch(tfl_ard_args(call), error = function(e) NULL)
+  as.character(d$arg)
+}
+
+# What a name a function does not have does when the program runs: it
+# stops on it (no `...`, or one its code checks), or the function drops it
+# (a `...` it does not use)
+.dots_unknown_effect <- function(call, fm) {
+  nm <- if (is.character(fm)) fm else names(fm)
+  if (!"..." %in% nm || .dots_checked(call)) "the program would stop on it" else "the function would ignore it"
 }
 
 # Does the function check its `...` (rlang::check_dots_empty() /
