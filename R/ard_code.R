@@ -1720,16 +1720,17 @@
                          codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
   # overall: the same call without its by too, bound under it -- cards'
   # overall rows, no group, which a table reads as its Total column
-  if (isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
-      !nzchar(form)) {
+  total <- isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
+    !identical(form, "code")
+  if (total) {
     r0 <- r
     r0$by <- NA
-    total <- TRUE
-    node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(.analysis_node(
+    node0 <- .analysis_node(
       r0, keys, subj, has, den, data = data, population = pop_name,
-      fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r))), data)))
-  } else {
-    total <- FALSE
+      fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
+    if (!identical(form, "subjects")) {
+      node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(node0, data)))
+    }
   }
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))
@@ -1750,9 +1751,17 @@
     # (the subjects of the analysis set as the report's data keeps them --
     # its subset applied --, not the whole set)
     base <- .adata_subjects_of(x$analysis_data, .data_col(r)) %||% pop_name
-    return(c(comment, .pipe_code(name, base, c(
-      list(sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)),
-      list(node), steps))))
+    mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
+    if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
+    # with the Total column: the subjects flagged first, then counted by
+    # the groups and without them, bound
+    flagged <- paste0(name, "_subjects")
+    on <- function(n) {
+      n$args <- c(list(flagged), n$args)
+      .piped(n, flagged)
+    }
+    return(c(comment, .pipe_code(flagged, base, list(mark)),
+             .pipe_code(name, .cl("dplyr::bind_rows", list(on(node), on(node0))), steps)))
   }
   if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
@@ -2410,6 +2419,27 @@
   lapply(ar, function(e) lapply(e, .sheet_cell))
 }
 
+# The overall of an item of calls (ards:) with `overall`: each call that
+# has a variable of the item's own by again, without the item's by (its
+# groups: the Total column), the call's other by kept -- a shift table's
+# cells by group, parameter and category after baseline become the cells
+# by parameter and category.  The same rule as an item of one call, whose
+# by is the item's: the call without its by (.ard_analysis_call()).  A
+# list of calls as .item_ards() gives them; none without `overall`.
+.item_overall_calls <- function(r, ar) {
+  grp <- .split_bar(r$by %||% NA)
+  if (!isTRUE(.ard_yes(r$overall %||% NA)) || !length(grp)) return(list())
+  out <- lapply(ar, function(e) {
+    # (a call without a by of its own has the item's)
+    b <- .split_bar(if ("by" %in% names(e)) e$by else r$by)
+    if (!any(b %in% grp)) return(NULL)
+    keep <- setdiff(b, grp)
+    e$by <- if (length(keep)) paste(keep, collapse = " | ") else NA_character_
+    e
+  })
+  Filter(Negate(is.null), out)
+}
+
 # An item's call, or its calls (ards:): each the item with the call's keys
 # over its own, under a name of its own, bound into the item's (one
 # analysis_id); in a condition row's function, into its `ard`
@@ -2419,18 +2449,28 @@
     return(c(.ard_analysis_lines(x, r, keys, subj, data, name),
              if (per_cols) .item_per_cols_lines(r, r, name)))
   }
+  # overall: each call again without the item's own by, its other by kept
+  # (.item_overall_calls()); a call says its by itself, so no call repeats
+  # itself without all of it
+  ov <- .item_overall_calls(r, ar)
+  ar <- c(ar, ov)
+  total <- c(rep(FALSE, length(ar) - length(ov)), rep(TRUE, length(ov)))
   nm <- paste0(if (identical(name, "ard")) ".ard" else name, "_", seq_along(ar))
   out <- character()
   for (k in seq_along(ar)) {
     rk <- r
     for (key in names(ar[[k]])) rk[[key]] <- ar[[k]][[key]]
+    rk$overall <- NA_character_
     # (a shift table's corner with each parameter's own denominator: a
     # value at a time, R/ard_corner.R)
     sl <- .item_corner_sliced(x, r, rk)
     one <- if (is.null(sl)) .ard_analysis_lines(x, rk, keys, subj, data, nm[k]) else
       .item_corner_lines(.ard_analysis_lines(x, rk, keys, subj, ".d", ".a"), sl, data, nm[k],
                          r$analysis_id)
-    out <- c(out, one,
+    out <- c(out,
+             if (total[k]) sprintf("# %s: the Total column, a call again without %s",
+                                   r$analysis_id, paste(.split_bar(r$by), collapse = ", ")),
+             one,
              if (per_cols) .item_per_cols_lines(r, rk, nm[k]))
   }
   c(out, sprintf("# %s: its %d calls, one analysis", r$analysis_id, length(ar)),
