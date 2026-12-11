@@ -74,6 +74,13 @@
 # the field from its input and type.  The argument keeps its `input:` (the
 # value form, for the CUI and the AI kit).
 #
+# `role:` (a function) says what its card is for, one word of the closed
+# list in R/card_roles.R (`.card_roles`; SR0925): `labels` names variables
+# and values, `total` makes a Total column or row, `stub` folds the row keys
+# into one row label column, `added_columns` adds the columns its `...` names,
+# `columns` sets the columns (their widths ...), `stat_groups` makes columns
+# of groups of statistics.  Code finds a card by its role, not its name.
+
 # `offered: false` (an argument) keeps it out of tfl_arg_defs(): no card field, no kit line.
 # The schema still knows its type; a spec that writes it is an error where that is
 # the rule (plan_digits()' `rounding`: options.yml's, SR0359).
@@ -142,6 +149,7 @@ plan_levels:
 
 plan_labels:
   package: rtfreporter
+  role: labels
   rank: 90
   stage: finishing
   label: {en: "Display names", ja: "表示名"}
@@ -162,6 +170,7 @@ plan_nest:
 
 plan_total:
   package: rtfreporter
+  role: total
   rank: 50
   stage: mapping
   label: {en: "Total column", ja: "Total 列"}
@@ -174,6 +183,7 @@ plan_total:
 
 plan_stat_groups:
   package: rtfreporter
+  role: stat_groups
   rank: 40
   stage: mapping
   label: {en: "Groups of statistics", ja: "統計量のグループ"}
@@ -218,6 +228,7 @@ plan_filter:
 
 plan_compare:
   package: rtfreporter
+  role: added_columns
   rank: 60
   stage: mapping
   label: {en: "Comparison columns", ja: "比較列"}
@@ -231,6 +242,7 @@ plan_compare:
 
 plan_stub:
   package: rtfreporter
+  role: stub
   rank: 140
   stage: finishing
   label: {en: "Row label column", ja: "行ラベルの列"}
@@ -424,6 +436,7 @@ plan_col_header:
 
 plan_columns:
   package: rtfreporter
+  role: columns
   rank: 210
   stage: finishing
   label: {en: "Column widths and alignment", ja: "列の幅と揃え"}

@@ -28,3 +28,21 @@ test_that("a card's function is compared as written; no function is no card", {
     expect_false(.card_is_data_step(x))
   }
 })
+
+test_that("SR0925 SR0926 a card's role is a word of the closed list, read from the schema", {
+  expect_identical(tflspec:::.card_role_fns("labels"), "plan_labels")
+  expect_identical(tflspec:::.card_role_fns("total"), "plan_total")
+  expect_identical(tflspec:::.card_role_fns("columns"), "plan_columns")
+  expect_true(tflspec:::.card_has_role("plan_compare", "added_columns"))
+  expect_false(tflspec:::.card_has_role("plan_cells", "stub"))
+  roles <- unlist(lapply(yaml::read_yaml(system.file("spec", "schema.yml", package = "tflspec")),
+                         function(e) if (is.list(e)) e$role))
+  expect_true(all(roles %in% tflspec:::.card_roles))
+  cache <- tflspec:::.card_cache
+  old <- cache$roles
+  on.exit(assign("roles", old, envir = cache), add = TRUE)
+  cache$roles <- NULL
+  local_mocked_bindings(.schema_all = function(figure = TRUE) list(plan_total = list(role = "totals")),
+                        .package = "tflspec")
+  expect_error(tflspec:::.card_role_fns("total"), "role \"totals\" is not one of labels, total")
+})
