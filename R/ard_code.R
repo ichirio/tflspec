@@ -1317,8 +1317,10 @@
       on <- !is.na(dcol[rows]) & dcol[rows] == d
       den <- !is.na(rd$denominator) & rd$denominator == d
       # (a template item: not the columns it makes, but the ones its calls,
-      # conditions and derive read)
-      own <- lapply(which(on), function(i) .item_reads(rd[i, ]))
+      # conditions and derive read; an item whose condition rows run on d,
+      # SR0944, the columns those rows read)
+      by_rows <- vapply(seq_along(rows), function(k) d %in% .item_cond_data(rd[k, ]), NA)
+      own <- lapply(which(on | by_rows), function(i) .item_reads(rd[i, ], d))
       made <- unlist(lapply(own, attr, "made"))
       unique(c(setdiff(unlist(lapply(c(rd$by[on], rd$strata[on], rd$variables[on]), .split_bar)), made),
                unlist(own),
@@ -1749,8 +1751,9 @@
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
     # (the subjects of the analysis set as the report's data keeps them --
-    # its subset applied --, not the whole set)
-    base <- .adata_subjects_of(x$analysis_data, .data_col(r)) %||% pop_name
+    # its subset applied --, not the whole set; with no analysis set, a
+    # data of subjects is its own: SR0944's rows on the subjects)
+    base <- .adata_subjects_of(x$analysis_data, .data_col(r)) %||% pop %||% .data_col(r)
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
     # with the Total column: the subjects flagged first, then counted by
@@ -2383,13 +2386,24 @@
 # variables: its calls' (ards:), its conditions' `where`, its row_where and
 # its derive's; not its params, not the columns its derive makes (those:
 # attribute "made")
-.item_reads <- function(r) {
+.item_reads <- function(r, d = NULL) {
   p <- .item_params(r)
+  cd <- .item_conditions(r)
+  # (condition rows with a data of their own, SR0944: on `d`, those rows
+  # only; the item's calls read the item's own data)
+  if (!is.null(d) && !is.null(cd) && "data" %in% names(cd)) {
+    rd <- .cond_row_data(cd, .data_col(r))
+    cd <- cd[rd == d, , drop = FALSE]
+    if (!identical(d, .data_col(r))) {
+      ex <- if ("where" %in% names(cd)) as.character(unlist(cd$where)) else character()
+      cols <- unlist(lapply(ex[!is.na(ex) & nzchar(trimws(ex))], .expr_cols))
+      return(structure(setdiff(unique(as.character(cols)), c(p, "")), made = character()))
+    }
+  }
   der <- .split_bar(.item_cell(r, "derive"))
   made <- trimws(sub("=.*$", "", der))
   ar <- .item_ards(r)
   cols <- unlist(lapply(ar, function(e) unlist(lapply(e[intersect(c("by", "strata", "variables"), names(e))], .split_bar))))
-  cd <- .item_conditions(r)
   ex <- c(if (!is.null(cd) && "where" %in% names(cd)) as.character(unlist(cd$where)),
           .item_cell(r, "row_where"), sub("^[^=]*=", "", der))
   cols <- c(cols, unlist(lapply(ex[!is.na(ex)], .expr_cols)))
@@ -2547,7 +2561,9 @@
 # An item with condition rows: a tribble of them, a function of one row
 # (its params) making the item's data and its ARD, and purrr::pmap().  A
 # `where` param is the row's condition (blank: TRUE); the item's derive
-# reads the params as the function's arguments.
+# reads the params as the function's arguments.  A `data` column (SR0944):
+# each row's data (the item's for a blank one), the function's argument
+# `data`, the tribble's cell the data itself.
 .ard_cond_lines <- function(r, cond, inner, data, name) {
   p <- .item_params(r)
   if (!length(p)) p <- names(cond)
@@ -2555,6 +2571,11 @@
   if ("analysis_id" %in% names(cond)) {
     cond$analysis_id[is.na(cond$analysis_id)] <- ""
     p <- unique(c(p, "analysis_id"))
+  }
+  own_data <- "data" %in% names(cond)
+  if (own_data) {
+    cond$data <- .cond_row_data(cond, data)
+    p <- unique(c(p, "data"))
   }
   tab <- paste0(name, "_conditions")
   fun <- paste0(name, "_one")
@@ -2564,6 +2585,8 @@
       blank <- !length(v) || is.na(v[1L]) || !nzchar(trimws(v[1L]))
       # (a where the R condition itself, quote()d; blank: every record)
       if (q == "where") return(if (blank) "quote(TRUE)" else sprintf("quote(%s)", trimws(v[1L])))
+      # (a row's data: the data itself, by its name)
+      if (q == "data") return(trimws(v[1L]))
       .q(if (blank) "" else v[1L])
     }, "")
     one <- paste0("  ", paste(f, collapse = ", "), ",")
@@ -2574,10 +2597,11 @@
   steps <- c(if ("where" %in% p) "dplyr::filter(!!where)",
              if (!is.na(rw)) sprintf("dplyr::filter(%s)", .item_param_refs(rw, p)),
              .item_steps(r, p))
+  from <- if (own_data) "data" else data
   make <- if (length(steps)) {
-    c(sprintf("  data <- %s |>", data),
+    c(sprintf("  data <- %s |>", from),
       paste0("    ", steps, c(rep(" |>", length(steps) - 1L), "")))
-  } else sprintf("  data <- %s", data)
+  } else if (!own_data) sprintf("  data <- %s", data)
   inner <- unlist(strsplit(inner, "\n", fixed = TRUE))
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),
