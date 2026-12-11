@@ -150,6 +150,16 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     stop("tfl_yaml_from_sheets(): ", to, " is not empty (overwrite = TRUE to write over it).",
          call. = FALSE)
   }
+  # a list of the study's that a report refers to must not vanish: stops
+  # before anything is written (SR0612)
+  if ("study_codelists" %in% names(sheets)) {
+    old_file <- file.path(to, "spec", "defaults.yml")
+    old_cl <- if (file.exists(old_file)) {
+      tryCatch(names(.yaml_read(old_file, handlers = .yaml_handlers())$codelists), error = function(e) NULL)
+    }
+    .conv_codelists_gone_stop(old_cl, names(.conv_study_codelists(sheets$study_codelists)),
+                              sp$codelists)
+  }
   # the series whose styles the reports name (a name only: nothing is
   # written into its copy), looked for only when a report needs it -- a
   # blank `template` cell; a study of several series whose reports all

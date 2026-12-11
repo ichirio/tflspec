@@ -86,7 +86,7 @@ pp_q_legend <- function(legend, title_blank = TRUE) {
 }
 
 pp_q_data_expr <- function(data) {
-  expr <- getOption("tflspec.data_expr") %or% "{ds}"
+  expr <- getOption("tflspec.data_expr") %or% .option_default("tflspec.data_expr")
   gsub("{ds}", pp_ds_name(data), gsub("{DS}", data, expr, fixed = TRUE), fixed = TRUE)
 }
 

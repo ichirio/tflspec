@@ -19,7 +19,20 @@
 #  adds or renames a function is noticed.
 # ============================================================================
 
+# The built-in files, each read once in a session (tflspec#1075); a
+# company's rows (the options below) are read each time, so a change to the
+# option shows at once.
+.ard_catalog_store <- new.env(parent = emptyenv())
+
 .ard_catalog_csv <- function(file) {
+  hit <- .ard_catalog_store[[file]]
+  if (!is.null(hit)) return(if (identical(hit, FALSE)) NULL else hit)
+  d <- .ard_catalog_csv_read(file)
+  assign(file, if (is.null(d)) FALSE else d, envir = .ard_catalog_store)
+  d
+}
+
+.ard_catalog_csv_read <- function(file) {
   f <- system.file("ard", file, package = "tflspec")
   if (!nzchar(f)) return(NULL)
   d <- .csv_read(f, colClasses = "character", na.strings = "")

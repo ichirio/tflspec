@@ -411,8 +411,8 @@
 # The study's code lists named like an ADaM column that adam_meta does not
 # map, in any dataset (tfl_check_spec()'s study rows): a list's name is not
 # a mapping, so study$adam has no levels of that column.  The columns are
-# those of the datasets of data.yml whose files can be read (the header
-# only for .xpt), and adam_meta's variables.  None under adam_levels: none.
+# those of the datasets of data.yml whose files can be read (.data_cols()), and adam_meta's
+# variables.  None under adam_levels: none.
 # A list each: list(list = <name>, message = <text>).
 .study_list_unmapped <- function(study) {
   # (the study's own lists: a series' list is named for any study)
@@ -430,10 +430,8 @@
     nm <- tryCatch({
       if (!file.exists(p)) {
         NULL
-      } else if (grepl("[.]xpt$", p, ignore.case = TRUE) && requireNamespace("haven", quietly = TRUE)) {
-        names(haven::read_xpt(p, n_max = 0L))
-      } else if (grepl("[.]rds$", p, ignore.case = TRUE)) {
-        names(readRDS(p))
+      } else {
+        .data_cols(p)
       }
     }, error = function(err) NULL)
     for (v in nm) cols[[toupper(v)]] <- c(cols[[toupper(v)]], toupper(ds))
