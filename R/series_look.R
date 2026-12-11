@@ -100,7 +100,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
       !nzchar(series_dir)) {
     stop(fn, ": `series_dir` is the folder of one series.", call. = FALSE)
   }
-  if (!file.exists(file.path(series_dir, "series.yml"))) {
+  if (!file.exists(.series_spec_file(series_dir))) {
     stop(sprintf(paste0("%s: %s has no series.yml: give the folder of one series, a copy of a ",
                         "series (its series.yml and templates/)."), fn, series_dir), call. = FALSE)
   }
@@ -291,7 +291,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
 # `value`, the rest of the file as it is; the file's path.  A file that
 # would not change is not written.  A style the series has not got stops
 .look_put <- function(series_dir, style, key, value, fn) {
-  f <- file.path(series_dir, "templates", paste0(style, ".yml"))
+  f <- .series_template_file(series_dir, style)
   if (!file.exists(f)) {
     stop(sprintf("%s: the series %s has no %s (%s): the sheets' study-wide rows go there.",
                  fn, basename(series_dir), style, f), call. = FALSE)

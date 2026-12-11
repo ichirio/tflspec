@@ -156,7 +156,7 @@ tfl_series_dir <- function(series, dir = NULL) {
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
     if (!nzchar(d)) next
-    if (file.exists(file.path(d, series, "series.yml"))) {
+    if (file.exists(.series_spec_file(file.path(d, series)))) {
       return(list(path = normalizePath(file.path(d, series), winslash = "/", mustWork = TRUE),
                   source = src[[i]]))
     }
@@ -174,7 +174,7 @@ tfl_series_read <- function(series, dir = NULL) {
 # a series's series.yml read from the folder `path` (a source's, or a
 # study's copy), as tfl_series_read() gives it
 .series_read_at <- function(path, series, fn) {
-  file <- file.path(path, "series.yml")
+  file <- .series_spec_file(path)
   # (read with the `!study` tag, only to find one in values:; other tags are
   # not read here)
   y <- .yaml_read_file(file, handlers = c(.yaml_handlers(), list(study = .series_study_tag)))

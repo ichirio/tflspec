@@ -1,0 +1,13 @@
+# The folders and files of a series, one definition (read by
+# R/series_layout.R, .series_layout()).  The names are relative to the
+# series folder.  tflspec and tflplanner take a series' places from here
+# (reading, copying, saving), not from names of their own.
+
+# The series SPEC: the series' name, values and code lists
+spec: series.yml
+
+# The template definitions, one file a template: templates/<name>.yml
+templates: templates
+
+# The series' own R functions (a series used as a folder)
+functions: R

@@ -1892,7 +1892,7 @@ tfl_read_fig_design <- function(path) {
 .fig_save_code <- function(plot, plot_id, name = "fig", width_in = 7.5, height_in = 4.5) {
   n <- function(f) .pv(plot, f)
   c(section("saving the figure"),
-    sprintf("fig_path   <- file.path(\"output\", %s)", q(paste0(pp_file_name(plot_id), ".png"))),
+    sprintf("fig_path   <- file.path(\"output\", %s)", q(paste0(.file_safe(plot_id), ".png"))),
     sprintf("fig_width  <- %s", width_in),
     sprintf("fig_height <- %s", height_in),
     sprintf("fig_dpi    <- %s", n("dpi")),

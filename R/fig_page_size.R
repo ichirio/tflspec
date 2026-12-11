@@ -84,8 +84,9 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
   # a line: the page's font size (half-points; rtfreporter's 9 pt) and a
   # little leading; a line between the titles and the figure, and the
   # figure and the footnotes
-  # (18 is rtfreporter's factory font size; no public way reads it)
-  hp <- num(pg$font_size_half_points, getOption("rtfreporter.font_size_half_points", 18))
+  # (the fallback 18, rtfreporter's factory font size, is in the options table)
+  fs <- "rtfreporter.font_size_half_points"
+  hp <- num(pg$font_size_half_points, getOption(fs, .option_default(fs)))
   line_in <- hp / 2 * 1.2 / 72
   body <- c(pw - m("left") - m("right"),
             max(ph - m("top") - m("bottom") - (lines + 2L) * line_in, 1))

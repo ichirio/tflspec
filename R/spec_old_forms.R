@@ -47,9 +47,10 @@
 # .rounding_instead().)
 .old_forms <- function() {
   rows <- list(
-    c("spec_version", "a study.yml with no `spec_version`, or one below 2",
-      paste0("the SPEC's form changed (spec_version 2): change the old forms below that the study ",
-             "has, then write `spec_version: 2` in study.yml"),
+    c("spec_version",
+      sprintf("a study.yml with no `spec_version`, or one below %d", .spec_version),
+      paste0("the SPEC's form changed (spec_version ", .spec_version, "): change the old forms ",
+             "below that the study has, then write `spec_version: ", .spec_version, "` in study.yml"),
       "377"),
     c("patterns_dir", "spec/patterns/<name>.yml (a layer a report extends)",
       paste0("a pattern's page is a style of the study's copy of the series (",

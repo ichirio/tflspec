@@ -48,7 +48,7 @@
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(.style_series_default)
   root <- .study_series_root(dir)
   s <- if (dir.exists(root)) basename(list.dirs(root, full.names = TRUE, recursive = FALSE)) else character()
-  s <- s[file.exists(file.path(root, s, "series.yml"))]
+  s <- s[file.exists(.series_spec_file(file.path(root, s)))]
   who <- if (!is.null(id)) paste0(id, ": ") else if (!is.null(fn)) paste0(fn, ": ") else ""
   if (!length(s)) {
     stop(sprintf(paste0("%sthe study copies no series (spec/series/<series>/): a report's template ",
@@ -109,7 +109,7 @@
 .report_fold_dir <- function(study, series) {
   dir <- study$dir
   if (is.character(dir) && length(dir) == 1L && !is.na(dir) &&
-      file.exists(file.path(.study_series_root(dir), series, "series.yml"))) dir
+      file.exists(.series_spec_file(file.path(.study_series_root(dir), series)))) dir
 }
 
 # A report resolved by the fold: the same shape tfl_resolve_output() gives
@@ -641,8 +641,8 @@
                                                      "the report's setup with its template (`<series>/<template>`)"))
   }
   sdir <- .report_fold_dir(study, series)
-  dir <- if (!is.null(sdir)) file.path(.study_series_root(sdir), series, "templates") else
-    file.path(tfl_series_dir(series), "templates")
+  dir <- if (!is.null(sdir)) .series_templates_dir(file.path(.study_series_root(sdir), series)) else
+    .series_templates_dir(tfl_series_dir(series))
   out <- list(header = character(), footer = character())
   for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
     nm <- sub("[.]yml$", "", basename(f))

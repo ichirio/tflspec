@@ -155,13 +155,13 @@
 # does not take, and a value it does not take, is raised (.spec_keys_raise());
 # the study then reads without it.
 .options_yml_read <- function(spec) {
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   out <- list(rounding = NULL, tokens = list(), options = list())
   if (!file.exists(f)) return(out)
   y <- .yaml_read(f, handlers = .yaml_handlers())
   if (is.null(y)) return(out)
   if (!is.list(y) || (length(y) && is.null(names(y)))) {
-    .spec_keys_raise(.spec_keys_rows("spec/options.yml", "options.yml", "shape", paste0(
+    .spec_keys_raise(.spec_keys_rows(.study_path("options"), .study_file("options"), "shape", paste0(
       "is a map of `rounding`, `tokens` and `options`."), takes = "spec/options.yml takes `rounding`, `tokens` and `options`."))
     return(out)
   }
@@ -274,7 +274,7 @@ tfl_study_rounding <- function(study, value) {
 # file (a bridge converts into an empty folder); neither: all kept.
 .tokens_not_company <- function(tokens, spec, company = NULL) {
   if (!length(tokens)) return(tokens)
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   co <- if (!is.null(company)) company else if (file.exists(f))
     tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
   if (!length(co) || !is.list(co)) return(tokens)
@@ -289,7 +289,7 @@ tfl_study_rounding <- function(study, value) {
 # written back, so that its `tokens:` -- and any key it holds -- stay.  No
 # file and no rounding: nothing written.  The file is returned, invisibly.
 .options_yml_set_rounding <- function(spec, rounding) {
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) else NULL
   if (!is.list(y)) y <- list()
   r <- .rounding_of(rounding)

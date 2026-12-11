@@ -643,7 +643,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   if (!is.null(output_id)) rep <- rep[rep$output_id %in% output_id, , drop = FALSE]
   if (!nrow(rep)) return(stats::setNames(character(), character()))
   od <- attr(problems, "outputs_dir") %||% NA_character_
-  if (is.na(od)) od <- file.path("spec", "outputs")
+  if (is.na(od)) od <- .study_path("outputs")
   kinds <- attr(problems, "kinds") %||% character()
   out <- character()
   for (i in seq_len(nrow(rep))) {
