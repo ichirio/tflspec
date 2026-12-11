@@ -83,7 +83,7 @@
 .bign_labels <- function(content, var) {
   if (is.null(var) || is.na(var)) return(NULL)
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "plan_labels")) next
+    if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
     v <- it$args[[var]]
     if (inherits(v, "tfl_r")) return(v)
     v <- unlist(v)
@@ -106,7 +106,7 @@
   dir <- NULL
   val <- function(x) if (inherits(x, "tfl_unset")) NULL else unlist(x)
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "plan_total")) next
+    if (!.card_has_role(.schema_fn_name(it$fn), "total")) next
     hit <- TRUE
     if ("label" %in% names(it$args)) label <- val(it$args$label)
     if ("direction" %in% names(it$args)) dir <- val(it$args$direction)

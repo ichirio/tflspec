@@ -71,14 +71,16 @@ series_spots <- function(x) {
   unique(sub("^\\{([A-Za-z_][A-Za-z0-9_.]*).*$", "\\1", m))
 }
 
-test_that("a layout that extends a layout (the samples of series functions) folds and reads", {
+test_that("a definition that extends a layout (the samples of series functions, a report template) folds and reads", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   lay <- series_templates(layered = TRUE)
-  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml"))
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "demog_baseline.yml"))
   for (nm in names(lay)) {
     a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
     expect_true(nrow(a) > 0L, info = nm)
-    expect_false(any(c("analysis_ids", "continuous") %in% a$name), info = nm)
+    # (the samples change the processing: their own params for the analysis
+    # variables; the report template keeps its layout's)
+    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm == "demog_baseline.yml", info = nm)
   }
 })
 

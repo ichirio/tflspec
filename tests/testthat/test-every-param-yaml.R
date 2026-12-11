@@ -15,6 +15,10 @@
 # (the purpose templates left tflspec_v1, canon 2026-11-24: not shipped, not
 # walked here)
 ep_reports <- list(
+  # (a report template: tflspec_summary with other defaults; its analysis
+  # variables are the report's)
+  demog_baseline = c("kind: table", "template:", "  name: tflspec_v1/demog_baseline",
+                     "  continuous: [AGE]", "  categorical: [SEX]"),
   forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
                 "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
@@ -61,6 +65,7 @@ ep_with <- list(
   km_1.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the Total column's heading: only with the column)
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
+  demog_baseline.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_shift.total_label = list(list("analysis", "total", TRUE)),

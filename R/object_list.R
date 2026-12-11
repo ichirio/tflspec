@@ -643,7 +643,7 @@ tfl_output_object_uses <- function(output, name, study = NULL) {
 .obj_name_ok <- function(kind, name) {
   switch(kind,
     data = .adata_name_ok(name),
-    plot = grepl("^[A-Za-z][A-Za-z0-9_]*$", name) && !name %in% c(.fig_p_fns, .fig_compose_fns) &&
+    plot = grepl("^[A-Za-z][A-Za-z0-9_]*$", name) && !name %in% c(.fn_def_plot_fns("make"), .fn_def_plot_fns("arrangement")) &&
       !exists(name, envir = asNamespace("ggplot2"), inherits = FALSE),
     object = , plan = identical(make.names(name), name),
     nzchar(trimws(name)))
