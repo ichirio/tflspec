@@ -36,7 +36,7 @@
   lf <- function(d) {
     list.files(d, "[.](ya?ml|[Rr])$", recursive = TRUE, full.names = TRUE)
   }
-  files <- c(file.path(dir, "study.yml"), lf(spec))
+  files <- c(.study_path("study", dir), lf(spec))
   if (!startsWith(outs, paste0(spec, "/"))) files <- c(files, lf(outs))
   files <- sort(unique(normalizePath(files, "/", mustWork = FALSE)))
   op <- options()

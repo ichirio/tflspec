@@ -255,13 +255,14 @@
 }
 
 # a report whose ARD was made elsewhere and taken in (ard_source =
-# import:<file>) reads that file instead of the study ARD
-.rp_imported_ard_code <- function(file, output_id) {
-  p <- encodeString(file.path("input", "ard", file), quote = "\"")
+# import:<file>) reads that file, in the layout's `ard_import`, instead of
+# the study ARD
+.rp_imported_ard_code <- function(file, output_id, layout = tfl_study_layout()) {
+  p <- encodeString(file.path(layout[["ard_import"]], file), quote = "\"")
   id <- encodeString(output_id, quote = "\"")
   paste(
     sprintf("# ---- this output's ARD, made elsewhere and taken in (%s)",
-            file.path("input", "ard", file)),
+            file.path(layout[["ard_import"]], file)),
     sprintf("ard <- tfl_read_ard(%s)", p),
     sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
     "ard <- ard[setdiff(names(ard), c(\"output_id\", \"analysis_id\", \"population_id\"))]",
@@ -275,7 +276,7 @@
   r <- ctx$report
   if (!identical(r$type, "table")) return(NA_character_)
   if (is.null(r$ard_import)) .rp_fill_template(ctx, "table_data") else
-    .rp_imported_ard_code(r$ard_import, r$id)
+    .rp_imported_ard_code(r$ard_import, r$id, ctx$layout %||% tfl_study_layout())
 }
 
 # Is a table's normalization the built-in one, in its plan's pipe?  When
@@ -525,7 +526,7 @@
       p <- .rp_path_lit(file.path(lay[["ard_import"]], src$file))
       id <- encodeString(r$id, quote = "\"")
       c(sprintf("# this figure's ARD, made elsewhere and taken in (%s)",
-                file.path("input", "ard", src$file)),
+                file.path(lay[["ard_import"]], src$file)),
         sprintf("ard <- tfl_read_ard(%s)", p),
         sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
         "")
@@ -984,7 +985,7 @@
         if (!is.na(r$process)) .rp_rework_need_data(r$process)
       },
       paste0("# the ", if (tpl) "listing" else "table", ", as ",
-             file.path(lay[["spec"]], "outputs", paste0(id, ".yml")), " defines it"),
+             file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")), " defines it"),
       # the built-in normalization in its pipe; otherwise the data part
       # made `data`
       if (tpl || .rp_table_norm_builtin(ctx)) {
@@ -1006,7 +1007,7 @@
         tfl_table_code(sp, id, data = "data", pipe = "|>", normalize = FALSE)
       },
       ""),
-    paste0("# the report, as ", file.path(lay[["spec"]], "outputs", paste0(id, ".yml")),
+    paste0("# the report, as ", file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")),
            " defines it"),
     if (!is.null(y)) {
       c(.rp_report_id_code(tfl_report_code(y$output, content = content,
