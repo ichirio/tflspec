@@ -72,7 +72,7 @@
   # a column the plan hides (the `listing` template's `by` variable it does
   # not print, plan_hide()) prints nothing and needs no width: left out of
   # the fit, so the printed columns share the page, and NA for it
-  hidden <- unlist(lapply(Filter(function(cl) identical(cl$fun, "plan_hide"), pl$steps), function(cl) {
+  hidden <- unlist(lapply(Filter(function(cl) .card_has_role(.schema_fn_name(cl$fun), "hide"), pl$steps), function(cl) {
     unlist(lapply(cl$args, .spec_eval, env = emptyenv()))
   }))
   shown <- !vapply(cols, function(cl) length(cl$vars) > 0L && all(cl$vars %in% hidden), NA)
