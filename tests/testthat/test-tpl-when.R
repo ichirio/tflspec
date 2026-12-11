@@ -151,9 +151,14 @@ test_that("a bad form, a non-param and a non-logical param stop, naming the temp
   expect_error(bad("when: {mode: {a: 1}}"), "when: \\{mode: 1\\} is not a form")
   expect_error(bad("when: {nope: 1}"), "when: \\{nope: 1\\}: nope is not a param of the template")
   expect_error(bad("when: \"{nope}\""), "nope is not a param of the template")
-  expect_error(bad("when: \"{twice}\""), "twice is not a param of the template")
   expect_error(bad("when: \"{mode}\""), "when: \"\\{mode\\}\" needs a logical param")
   expect_error(bad("when: \"{name}\""), "needs a logical param")
+})
+
+test_that("when: names a derive: value too (SR0104): TRUE places the item, nothing leaves it out", {
+  tw_series(list(when_t = tw_table("when: \"{twice}\"")))
+  expect_true("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = TRUE))))
+  expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = FALSE))))
 })
 
 test_that("a data row and an analysis row's bad forms stop too; a report's data row has no `when:`", {

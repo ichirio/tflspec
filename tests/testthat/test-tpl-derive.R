@@ -94,6 +94,21 @@ test_that("derive: if with is compares one value", {
   expect_null(e$m)
 })
 
+test_that("SR0936 derive: if with has asks whether a list holds a value", {
+  env <- list(st = list("n", "events", "hr_ci"), none = list(), one = "pvalue")
+  e <- derive_run(list(
+    hr = list("if" = "{st}", has = "hr_ci", then = TRUE),
+    p = list("if" = "{st}", has = "pvalue", then = TRUE, "else" = FALSE),
+    e = list("if" = "{none}", has = "n", then = TRUE),
+    o = list("if" = "{one}", has = "pvalue", then = "yes")), env)
+  expect_true(e$hr)
+  expect_false(e$p)
+  expect_null(e$e)
+  expect_identical(e$o, "yes")
+  expect_error(derive_run(list(x = list("if" = "{one}", is = "a", has = "b", then = 1)), env),
+               "takes is: or has:, not both")
+})
+
 test_that("derive: each fills to once an element; a row's own name may not shadow one", {
   env <- list(columns = list(list(vars = "USUBJID", width = 14), list(vars = c("AEBODSYS", "AEDECOD"),
                                                                     label = "SOC/PT")),
