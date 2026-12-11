@@ -8,7 +8,10 @@ tfl_ard_methods()
 }
 \value{
 A data frame: \code{method}, \code{label}, \code{call}, \code{kind}, \code{defaults},
-\code{statistics}, \code{formats}, \code{note}.
+\code{statistics}, \code{formats}, \code{note}, \code{form} (a method that calls no
+function: \code{subjects}, \code{code}; blank: it calls \code{call}) and
+\code{blank_as_missing} (\code{true}: the report program counts a blank text value
+as missing, not as a level).
 }
 \description{
 An analysis's \code{method} is one of these keywords, or the name of any

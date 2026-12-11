@@ -587,7 +587,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       add(i, "overall", sprintf(paste(
         "%s: inside %s the overall is the parent's: set `overall` on its row"),
         tag, a$parent[i]))
-    } else if (.wrapper_call(a$method[i]) %in% c("custom", "subjects",
+    } else if (.wrapper_call(a$method[i]) %in% c("custom",
                                                  "cards::ard_strata",
                                                  "cards::ard_pairwise")) {
       add(i, "overall", sprintf("%s: a `%s` analysis takes no `overall`%s",
