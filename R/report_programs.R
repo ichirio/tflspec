@@ -1133,12 +1133,19 @@
 
 # the arguments every maker here checks alike
 .rp_check_common <- function(fn, standards, layout, keys) {
+  .rp_check_standards(fn, standards)
+  .layout_check(layout, keys, fn)
+}
+
+# `standards =` as the makers (and tfl_check_spec()) take it: a list with
+# any of .rp_standard_keys
+.rp_check_standards <- function(fn, standards) {
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .rp_standard_keys)))) {
     stop(fn, ": `standards` is a list with any of ",
          paste(.rp_standard_keys, collapse = ", "), ".", call. = FALSE)
   }
-  .layout_check(layout, keys, fn)
+  invisible(standards)
 }
 
 # ---- the exported makers ------------------------------------------------------

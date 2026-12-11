@@ -248,3 +248,60 @@
   .yaml_write(y, file, indent.mapping.sequence = TRUE)
   invisible(file)
 }
+
+# ---- the study's copied standard (tfl_check_spec(), spec 9-1-1-7) --------------
+
+# The `standards =` keys that are part SPEC files, and their parts
+.standards_parts <- c(ard_methods = "methods", ard_statistics = "statistics",
+                      code_templates = "code_templates")
+
+# The study's copied standard (canon 12-09): the part files of its series'
+# copy (spec/series/<series>/<file>, the first copy by name, as tflplanner
+# reads it), by path, as `standards =` takes them; list() when it has none
+# (tflspec's own).  `dir`, the study folder.
+.study_standards <- function(dir) {
+  if (is.null(dir)) return(list())
+  root <- .study_series_root(dir)
+  s <- .study_series_copies(dirname(root))
+  if (!length(s)) return(list())
+  f <- file.path(root, s[1L], vapply(.spec_part_files[.standards_parts], `[[`, "", "file"))
+  names(f) <- names(.standards_parts)
+  as.list(f[file.exists(f)])
+}
+
+# `standards` (as tfl_ard_program() takes it) for tfl_check_spec(): each
+# part file read and checked against its keys (.spec_part_file()); one that
+# does not read is an `error` row (part "file", its file's name) and the
+# part is tflspec's own.  The options.yml of the study's series copies
+# (`dir`, the study folder) against options.yml's keys too.  Gives
+# list(standards, rows).
+.check_standards_read <- function(standards, dir = NULL) {
+  rows <- list(.check_rows())
+  for (k in intersect(names(standards), names(.standards_parts))) {
+    x <- standards[[k]]
+    v <- tryCatch(.spec_part_file(x, .standards_parts[[k]]), error = function(e) e)
+    if (inherits(v, "error")) {
+      item <- if (is.character(x) && length(x) == 1L) basename(x) else k
+      rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = item,
+                                               level = "error", message = .ai_one_line(conditionMessage(v)))
+      standards[[k]] <- NULL
+    } else {
+      standards[[k]] <- v
+    }
+  }
+  if (!is.null(dir)) {
+    root <- .study_series_root(dir)
+    for (s in .study_series_copies(dirname(root))) {
+      f <- file.path(root, s, .study_file("options"))
+      if (!file.exists(f)) next
+      y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) e)
+      rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {
+        .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
+                    message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y))))
+      } else {
+        .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
+      }
+    }
+  }
+  list(standards = standards, rows = do.call(rbind, rows))
+}
