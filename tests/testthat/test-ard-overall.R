@@ -139,13 +139,11 @@ test_that("a subjects analysis's overall: the subjects with a record of all the 
     list(analysis_id = "SER", method = "subjects", dataset = "ADAE",
          population_id = "SAF", where = "AESER == \"Y\"", by = "TRT01A",
          variables = "ANYSER", overall = "TRUE")))
-  txt <- paste(tfl_ard_code(sp, part = "body"), collapse = "
-")
+  txt <- paste(tfl_ard_code(sp, part = "body"), collapse = "\n")
   # the subjects flagged once, then counted by the groups and without them
   expect_match(txt, "# (and the Total column: the same call without `by`)", fixed = TRUE)
   expect_match(txt, ".ard_ser_subjects <- ", fixed = TRUE)
-  expect_match(txt, ".ard_ser <- bind_rows(
-  .ard_ser_subjects |>", fixed = TRUE)
+  expect_match(txt, ".ard_ser <- bind_rows(\n  .ard_ser_subjects |>", fixed = TRUE)
   ard <- as.data.frame(suppressMessages(tfl_build_ard(sp, dir = dir, save = FALSE)))
   pop <- subset(adam$ADSL, SAFFL == "Y")
   ser <- unique(adam$ADAE$USUBJID[adam$ADAE$AESER %in% "Y"])
@@ -178,8 +176,7 @@ test_that("an item of calls: its overall is each call again without the item's b
               denominator = "population", overall = "TRUE")),
     list(list(analysis_id = "AG", row = "1", by = "ARM | SEX", variables = "AGEGR1"),
          list(analysis_id = "AG", row = "2", variables = "SEX")))
-  txt <- paste(tfl_ard_code(sp, part = "body"), collapse = "
-")
+  txt <- paste(tfl_ard_code(sp, part = "body"), collapse = "\n")
   # two calls and their two Totals, each a call of its own
   expect_identical(lengths(regmatches(txt, gregexpr("the Total column, a call again without ARM",
                                                     txt, fixed = TRUE))), 2L)

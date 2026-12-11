@@ -167,6 +167,8 @@ plan_total:
     label: {label: {en: "Heading", ja: "見出し"}, help: "The heading of the Total column. Its cells are the ARD's overall rows (the analyses run over all subjects, not split by the column key). Blank: \"Total\". e.g. \"All Subjects\"", type: string}
     position: {label: {en: "Place", ja: "位置"}, help: "Where the Total column goes among the column key's values: \"last\" or \"first\". Blank: last. e.g. \"first\"", type: "enum[last|first]"}
     direction: {label: {en: "Total of", ja: "合計の向き"}, help: "What the total adds: \"cols\" a Total column, \"rows\" a Total row (a shift table's margin), \"both\" both, with the corner. Blank: cols. e.g. \"rows\"", type: "enum[cols|rows|both]"}
+    row_label: {label: {en: "Total row label", ja: "Total 行のラベル"}, help: "The label of the Total row (direction rows or both). Blank: the heading (label). e.g. \"All categories\"", type: string}
+    over: {label: {en: "Total over", ja: "合計するキー"}, help: "The column keys totalled over, several at once: a shift table's [TRT01A, ANRIND] gives each arm its Total column and a Total group of the arms. Blank: the innermost column key with overall rows. e.g. [TRT01A, ANRIND]", type: "list<string>"}
 
 plan_stat_groups:
   package: rtfreporter

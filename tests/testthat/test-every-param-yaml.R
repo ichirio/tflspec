@@ -60,14 +60,8 @@ ep_with <- list(
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
-  # (a shift table's Total column across the groups: not with the Total
-  # row yet, tflspec#1147)
-  tflspec_shift.total = list(list("analysis", "baseline_total", FALSE)),
-  sample_shift_fn.total = list(list("analysis", "baseline_total", FALSE)),
-  tflspec_shift.total_label = list(list("analysis", "baseline_total", FALSE),
-                                   list("analysis", "total", TRUE)),
-  sample_shift_fn.total_label = list(list("analysis", "baseline_total", FALSE),
-                                     list("analysis", "total", TRUE))
+  tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
+  sample_shift_fn.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;

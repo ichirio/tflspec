@@ -204,12 +204,14 @@ test_that("tflspec_shift: the Total column across the groups (total), its counts
   sh <- r$ard$analyses[[2L]]
   expect_true(isTRUE(sh$overall))
   expect_identical(unlist(sh$by), "TRT01A")
-  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label")],
-                   list(direction = "cols", label = "All"))
-  # not with post_total, nor yet with the Total row
-  expect_error(res(total = TRUE, baseline_total = FALSE, post_total = TRUE),
-               "Give total or post_total, not both", fixed = TRUE)
-  expect_error(res(total = TRUE), "Give baseline_total: false with total", fixed = TRUE)
+  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label", "row_label", "over")],
+                   list(direction = "cols", label = "All", row_label = "Total", over = "TRT01A"))
+  # with the Total row and post_total's columns: both, over the groups and
+  # the categories after baseline, the Total row its own label
+  r <- res(total = TRUE, post_total = TRUE, baseline_total_label = "All rows")
+  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label", "row_label", "over")],
+                   list(direction = "both", label = "Total", row_label = "All rows",
+                        over = c("TRT01A", "ANRIND")))
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-all"))
   on.exit(unlink(d, recursive = TRUE))
@@ -235,8 +237,7 @@ test_that("tflspec_shift: the Total column across the groups (total), its counts
   p <- as.numeric(unlist(ov$stat[ov$stat_name == "p"]))
   expect_equal(p, as.numeric(unlist(n$stat)) / nrow(big))
   # the RTF: the Total column, last, its N all the groups'
-  x <- paste(readLines(r$rtf, warn = FALSE), collapse = "
-")
+  x <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
   expect_true(grepl(sprintf("Total (N=%d)", nrow(big)), x, fixed = TRUE))
   old <- setwd(d)
   on.exit(setwd(old), add = TRUE, after = FALSE)
@@ -249,9 +250,53 @@ test_that("tflspec_shift: the Total column across the groups (total), its counts
   # the same report without total: no overall row, no Total column
   none <- shb_run(d, "S-7", shb_report("S-7", c(shb_tpl, "  baseline_total: false")))
   expect_false(any(none$ard$analysis_id %in% c("ALT", "HGB") & shb_chr(none$ard$group1) == "PARAMCD"))
-  expect_false(grepl("Total (N=", paste(readLines(none$rtf, warn = FALSE), collapse = "
-"),
+  expect_false(grepl("Total (N=", paste(readLines(none$rtf, warn = FALSE), collapse = "\n"),
                      fixed = TRUE))
+})
+
+test_that("tflspec_shift: total with the Total row and post_total -- the Total group's own Total row and Total column, the row its own label (#1147)", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-all2"))
+  on.exit(unlink(d, recursive = TRUE))
+  big <- tflspec::adsl[tflspec::adsl$SAFFL %in% "Y", ]
+  for (post in c(FALSE, TRUE)) {
+    id <- if (post) "S-9" else "S-8"
+    r <- shb_run(d, id, shb_report(id, c(shb_tpl, "  total: true",
+                                          if (post) "  post_total: true",
+                                          "  baseline_total_label: All rows")))
+    a <- r$ard
+    # the Total row's overall: the categories after baseline by parameter
+    tr <- a[a$analysis_id %in% c("ALT", "HGB") & a$variable == "ANRIND" &
+              shb_chr(a$group1) == "PARAMCD" & a$stat_name == "n", ]
+    expect_gt(nrow(tr), 0L)
+    # the RTF: the Total group's N all the groups', the Total row's label
+    x <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+    expect_true(grepl(sprintf("Total (N=%d)", nrow(big)), x, fixed = TRUE), info = id)
+    expect_true(grepl("All rows", x, fixed = TRUE), info = id)
+    old <- setwd(d)
+    pages <- rtfreporter::plan_apply(tflspec:::.output_build_content(tfl_read_outputs(d)[[id]],
+                                                                     tfl_read_study_spec(d)))
+    setwd(old)
+    expect_length(pages, 2L)
+    tab <- pages[[1L]]$data
+    cols <- grep("____", names(tab), value = TRUE)
+    expect_identical(unique(sub("____.*$", "", cols))[3L], "Total", info = id)
+    # the Total row last, labelled baseline_total_label; under the Total
+    # group each count the groups' summed
+    expect_identical(tab$row_label[nrow(tab)], "All rows")
+    n <- function(k) as.integer(sub("\\s.*$", "", trimws(tab[[k]])))
+    for (v in c("HIGH", "LOW", "NORMAL")) {
+      expect_identical(n(paste0("Total____", v)),
+                       n(paste0("Drug X____", v)) + n(paste0("Control____", v)), info = v)
+    }
+    # with post_total: each group's Total column and the Total group's own
+    expect_identical("Total____Total" %in% cols, post, info = id)
+    if (post) {
+      inner <- n("Total____HIGH") + n("Total____LOW") + n("Total____NORMAL")
+      expect_identical(n("Total____Total"), inner)
+      expect_true(all(c("Drug X____Total", "Control____Total") %in% cols))
+    }
+  }
 })
 
 test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code lists", {

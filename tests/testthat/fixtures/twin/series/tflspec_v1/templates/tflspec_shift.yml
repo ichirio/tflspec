@@ -25,10 +25,8 @@
 # default) is the subjects of all the groups together, each category after
 # baseline under it, as percentages of all the groups' N: the item's
 # overall, its calls again without the groups
-# (tflspec#1147).  It is not with post_total's Total column under each
-# group (rtfreporter totals one column key of a table), nor yet with the
-# Total row (baseline_total; rtfreporter puts no Total row under a Total
-# column across the groups): check: stops both.  A page a parameter is
+# (tflspec#1147); with baseline_total its Total row too, and with
+# post_total its own Total column.  A page a parameter is
 # fixed (a page holds its few rows: no max_rows); a report that wants one
 # page appends a plan_paginate card.
 # Fixed by its purpose: the ARD (the cells, and the Total row, the Total
@@ -313,13 +311,21 @@ derive:
   shift_both: {if: "{baseline_total}", then: "{post_total}"}
   shift_corner: {if: "{shift_both}", then: {by: ["{by}"], variables: ["{param_var}"]}}
   # plan_total's arguments: rows, cols or both; nothing (no card) for none.
-  # The Total column across the groups (total) is cols, alone (check:)
+  # With the Total column across the groups (total): cols, both with the
+  # Total row (post_total's columns come from its calls); the columns'
+  # Total headed total_label, the Total row baseline_total_label
   shift_dir_on: {if: "{post_total}", then: both, else: rows}
   shift_dir_off: {if: "{post_total}", then: cols}
   shift_dir_groups: {if: "{baseline_total}", then: "{shift_dir_on}", else: "{shift_dir_off}"}
-  shift_dir: {if: "{total}", then: cols, else: "{shift_dir_groups}"}
+  shift_dir_all: {if: "{baseline_total}", then: both, else: cols}
+  shift_dir: {if: "{total}", then: "{shift_dir_all}", else: "{shift_dir_groups}"}
   shift_label: {if: "{total}", then: "{total_label}", else: "{baseline_total_label}"}
-  shift_total: {if: "{shift_dir}", then: {direction: "{shift_dir}", label: "{shift_label}", position: last}}
+  shift_row_label: {if: "{total}", then: "{baseline_total_label}"}
+  # the column keys totalled over: the groups, and with post_total the
+  # categories after baseline too
+  shift_over_all: {if: "{post_total}", then: ["{by}", "{post}"], else: ["{by}"]}
+  shift_over: {if: "{total}", then: "{shift_over_all}"}
+  shift_total: {if: "{shift_dir}", then: {direction: "{shift_dir}", label: "{shift_label}", row_label: "{shift_row_label}", over: "{shift_over}", position: last}}
   # the column header: col_header whole when the report gives it, else the
   # one heading, group_header and post_header make (the two ways a header
   # is made, canon 11-28: not both)
@@ -341,12 +347,6 @@ check:
     message: "col_header writes the whole header; post_header is a text inside the header the template makes. Give col_header or post_header, not both."
   - fail: {if: "{shift_header_given}", then: "{shift_group_header_given}"}
     message: "col_header writes the whole header; group_header is a text inside the header the template makes. Give col_header or group_header, not both."
-  # (rtfreporter totals one column key of a table, and puts no Total row
-  # under a Total column across the groups yet)
-  - fail: {if: "{total}", then: "{post_total}"}
-    message: "total puts a Total column across the groups and post_total one under each group; a table totals one of its column keys. Give total or post_total, not both."
-  - fail: {if: "{total}", then: "{baseline_total}"}
-    message: "total puts a Total column across the groups, and the Total row (baseline_total) is not made under it yet. Give baseline_total: false with total."
 data:
   - id: adsl_sub
     from: ADSL
