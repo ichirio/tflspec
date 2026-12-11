@@ -127,15 +127,6 @@
   out
 }
 
-# The key (`"analysis"` or `"content"`) of the part a template's parameter
-# acts in, from its registry entry; NA when the template declares no parts
-# or does not list it (a flat `args:` is read by name, so this is for writers)
-.tpl_part_of <- function(name, param) {
-  parts <- tryCatch(.tpl_get(name, "template:")$parts, error = function(e) NULL)
-  for (part in names(.tpl_part_keys)) if (param %in% parts[[part]]) return(.tpl_part_keys[[part]])
-  NA_character_
-}
-
 # Is a `template: {name: }` a figure design's preset (tfl_fig_templates():
 # box_by_visit, swimmer_full ...) rather than a template SPEC?  An agent
 # writes the preset instructions-figure.md lists in the template SPEC's
@@ -327,8 +318,7 @@
 # A template whose set holds its `extends` (tfl_template(extends = )): one
 # layer order, the study's layers under the template's items (canon 1.27,
 # .tpl_layers_below()).  A template not yet migrated (`extends` NULL) keeps
-# the old order until its batch.  An alias is its template; a variant is
-# not migrated.
+# the old order until its batch.  A variant is not migrated.
 .tpl_layered <- function(name) {
   t <- tryCatch(.tpl_get(name, ".tpl_layered()"), error = function(e) NULL)
   !is.null(t$extends)

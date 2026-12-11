@@ -426,7 +426,7 @@ tfl_ard_spec_template <- function() {
     as.data.frame(stats::setNames(replicate(length(cols), character(),
                                             simplify = FALSE), cols),
                   stringsAsFactors = FALSE))
-  out$study <- data.frame(key = "id", value = "USUBJID",
+  out$study <- data.frame(key = "id", value = .subject_key(),
                           stringsAsFactors = FALSE)
   out
 }

@@ -6,7 +6,7 @@ cv_study <- function(env = parent.frame()) {
   d <- file.path(withr::local_tempdir(.local_envir = env), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CV-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "CV-1"))
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d

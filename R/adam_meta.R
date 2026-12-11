@@ -273,7 +273,7 @@
   v <- meta$variables
   if (is.null(v) || !nrow(v)) return(levels)
   # (the analysis's dataset, and ADSL, whose columns a data adds)
-  if (length(datasets)) v <- v[toupper(v$dataset) %in% toupper(c(datasets, "ADSL")), , drop = FALSE]
+  if (length(datasets)) v <- v[toupper(v$dataset) %in% toupper(c(datasets, .subject_data())), , drop = FALSE]
   extra <- setdiff(unique(v$variable[!is.na(v$codelist)]), names(levels))
   if (!length(extra)) return(levels)
   c(levels, stats::setNames(rep(list(character()), length(extra)), extra))

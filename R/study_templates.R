@@ -31,7 +31,7 @@
 
 # the next step for a template the study has not copied
 .study_copy_hint <- function(study_dir, id) {
-  sprintf("tflplanner::tfl_copy_templates(\"%s\", \"%s\")", study_dir, id)
+  sprintf("tflplanner::tfl_copy_templates(%s, %s)", q(study_dir), q(id))
 }
 
 # the next step for a series the study copied before this tflspec (its copy
@@ -40,9 +40,9 @@
 # keys), copied again over the study's, the file as it was kept in spec/.backup/.
 .study_series_copy_hint <- function(study_dir, series, template = NULL) {
   call <- if (is.null(template)) {
-    sprintf("tflplanner::tfl_copy_templates(\"%s\", series = \"%s\")", study_dir, series)
+    sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(study_dir), q(series))
   } else {
-    sprintf("tflplanner::tfl_recopy_templates(\"%s\", \"%s/%s\")", study_dir, series, template)
+    sprintf("tflplanner::tfl_recopy_templates(%s, %s)", q(study_dir), q(paste0(series, "/", template)))
   }
   sprintf("the study's copy of series %s is older than this tflspec: copy the series again with %s",
           series, call)

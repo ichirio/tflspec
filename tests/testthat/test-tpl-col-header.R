@@ -172,7 +172,7 @@ test_that("a report of tflspec_summary (demog) from the package series has the N
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "NL-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "NL-1"))
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-NL.yml")
   tfl_write_output(tfl_output("T-NL", "table", common = list(population = "SAF"),

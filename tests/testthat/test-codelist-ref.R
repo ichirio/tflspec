@@ -13,7 +13,7 @@ clr_study <- function(codelists, env = parent.frame()) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CLR-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "CLR-1"))
   copy_series_templates(d, series = "tflspec_v1")
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),

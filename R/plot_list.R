@@ -84,7 +84,7 @@ tfl_fig_list_template <- function(adam = NULL, path, rows = NULL, n_rows = 300) 
   add_list("PP_LEGENDS", names(pp_quick_legends))
   if (!is.null(adam)) {
     params <- unique(unlist(lapply(adam, function(d) if ("PARAMCD" %in% names(d)) pp_values(d, "PARAMCD"))))
-    sl <- adam[["ADSL"]] %or% adam[[1]]
+    sl <- adam[[.subject_data()]] %or% adam[[1]]
     groups <- names(sl)[vapply(sl, function(v) (is.character(v) || is.factor(v)) &&
                                  length(unique(v)) %in% 2:15, logical(1))]
     pops <- grep("FL$", names(sl), value = TRUE)

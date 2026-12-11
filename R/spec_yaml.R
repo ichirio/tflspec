@@ -48,7 +48,8 @@
 #'   (`list(x = value)`), as written; `tfl_template_resolve()` checks it.
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
 #'   `spec/outputs/<id>.yml`.
-#' @param kind `"table"`, `"figure"` or `"listing"`.
+#' @param kind `"table"` (the default), `"listing"` or `"figure"`: a kind
+#'   of tflspec's `spec/kinds.yml`.
 #' @param label The report's label (`NA`: none).
 #' @param common What several steps of the report read, a list with the keys
 #'   `population` (an analysis set's id, the one filter of the report's
@@ -145,7 +146,7 @@ tfl_item <- function(fn, args = list(), from = "own", when = NULL) {
 
 #' @rdname tfl_r
 #' @export
-tfl_output <- function(id, kind = c("table", "figure", "listing"),
+tfl_output <- function(id, kind = "table",
                        label = NA_character_, common = list(),
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
@@ -163,7 +164,7 @@ tfl_output <- function(id, kind = c("table", "figure", "listing"),
                         "its kind's style, \"tflspec_v1/standard_<kind>\"); NULL for none."), id),
          call. = FALSE)
   }
-  kind <- match.arg(kind)
+  kind <- match.arg(kind, .kinds())
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
   extra <- names(list(...))
@@ -534,6 +535,13 @@ tfl_read_output <- function(path) {
   # old form among them, in one stop naming its file)
   .spec_keys_raise(.output_key_problems(y, if (nzchar(path)) basename(path) else
     sprintf("report %s", y$id %||% "?")))
+  # (the file's form, spec SR0011: written, it is checked as a part file's is
+  # -- older or newer than this tflspec's stops; the report does not hold it)
+  if (!is.null(y[["spec_version"]])) {
+    .spec_part_version(y[["spec_version"]], if (nzchar(path)) basename(path) else
+      sprintf("report %s", y$id %||% "?"))
+    y[["spec_version"]] <- NULL
+  }
   .rows_id_check(y, if (nzchar(path)) basename(path) else sprintf("report %s", y$id %||% "?"))
   need <- c("id", "kind")
   miss <- need[!need %in% names(y)]
@@ -575,7 +583,7 @@ tfl_read_output <- function(path) {
   # (a table's verb twice: one call, R/plan_repeats.R; a report SPEC file's own
   # cards of a verb that does not stack stop -- a report SPEC report's template
   # is its kind's style, `<series>/standard_<kind>`)
-  if (y$kind %in% c("table", "listing")) {
+  if (y$kind %in% .kind_tabular()) {
     own_file <- if (nzchar(path) && code_spec) path
     # (a resolved report, the fold's: its repeats are the layers' override)
     content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
@@ -759,7 +767,7 @@ tfl_read_output <- function(path) {
 # dataset and its analysis set from it: the keys written beside it as well
 # (`keys`: the dataset's, the set's), character(0) when none.  One rule: an
 # analysis's and a listing's rows (R/ard_adata.R, R/listing_spec.R), the AI's
-# listing check (R/ai_listing.R) and tfl_check_spec() (.check_set_rows())
+# listing check (tflplanner's R/ai_listing.R) and tfl_check_spec() (.check_set_rows())
 .data_both <- function(data, dataset, population, keys = c("dataset", "population")) {
   given <- function(v) !is.na(.na_scalar(unlist(v)))
   if (!given(data)) return(character())
@@ -803,7 +811,7 @@ tfl_read_output <- function(path) {
 # set.  Written out in the sheets (the ARD's definition); a definition that
 # names its own set (a denominator of another set) keeps it.  A definition of
 # a record-level dataset takes its subjects from `subjects_in:`, not from here
-.entry_is_subjects <- function(a, from = "ADSL") {
+.entry_is_subjects <- function(a, from = .subject_data()) {
   is.list(a) && is.null(a$subjects_in) && is.null(a$code) &&
     toupper(as.character(a$from %||% "")) %in% from
 }
@@ -817,14 +825,14 @@ tfl_read_output <- function(path) {
       ds <- as.character(p$dataset)
     }
   }
-  unique(toupper(c("ADSL", stats::na.omit(ds))))
+  unique(toupper(c(.subject_data(), stats::na.omit(ds))))
 }
-.entry_pop_inject <- function(a, pop, from = "ADSL") {
+.entry_pop_inject <- function(a, pop, from = .subject_data()) {
   if (length(pop) == 1L && !is.na(pop) && is.null(a$population) && .entry_is_subjects(a, from)) a$population <- pop
   a
 }
 # ... and the file's form, where it is the report's set, says nothing of it
-.entry_pop_strip <- function(a, pop, from = "ADSL") {
+.entry_pop_strip <- function(a, pop, from = .subject_data()) {
   if (length(pop) == 1L && !is.na(pop) && identical(as.character(a$population), pop) &&
       .entry_is_subjects(a, from)) a$population <- NULL
   a
@@ -845,7 +853,7 @@ tfl_read_output <- function(path) {
 # a listing printing the last one.  The old places stop: `analysis: analysis_data:`,
 # and a table's `data: {source: ard}` map (a table reads its ARD, said nowhere)
 .data_list_in <- function(y, who) {
-  if (!y$kind %in% c("table", "listing")) return(y)
+  if (!y$kind %in% .kind_tabular()) return(y)
   ad0 <- y[["analysis"]]$analysis_data
   if (is.list(ad0) && length(names(ad0)) && .data_map_is_rework(ad0) && identical(y$kind, "table")) {
     stop(who, ": ", .rework_old_line, call. = FALSE)
@@ -1161,7 +1169,7 @@ tfl_write_output <- function(x, path) {
   if (length(x$common)) y$common <- as.list(x$common)
   # a table's or listing's definitions are its `data:` list (a listing's map
   # then says only that it prints the last of them); the ARD keeps the analyses
-  defs <- if (x$kind %in% c("table", "listing")) x$ard$analysis_data
+  defs <- if (x$kind %in% .kind_tabular()) x$ard$analysis_data
   rw_out <- identical(x$kind, "table") && !inherits(x$content, "tfl_r") && .data_map_is_rework(x$data)
   ard <- x$ard
   if (length(defs)) {

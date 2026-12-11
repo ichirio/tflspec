@@ -13,7 +13,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CL-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "CL-1"))
   copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",

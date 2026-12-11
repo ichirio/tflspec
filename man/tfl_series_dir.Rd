@@ -53,11 +53,13 @@ page styles \code{standard_letter}, \code{small_letter}, \code{standard_a4},
 \code{standard_figure_style}).
 
 \code{tfl_series_dir()} finds the source folder of a series.  It looks in \code{dir}, then
-\code{getOption("tflspec.series_dir")}, then
-\code{file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")}
-(not while a study's program is made: its series are a value then),
-then the series that come with tflspec (\code{system.file("series", package = "tflspec")}); the first folder that holds \verb{<series>/series.yml} wins.
-\code{tfl_series_read()} reads its \code{series.yml}.
+\code{getOption("tflspec.series_dir")} (tflplanner sets it to its home's
+\code{standards/series}), then the \verb{series/} folder of each company package
+that \code{getOption("tflspec.series_packages")} names (a company package
+adds its name in its \code{.onLoad()}), then the series that come with
+tflspec (\code{system.file("series", package = "tflspec")}); the first folder
+that holds \verb{<series>/series.yml} wins.  tflspec reads no home folder of
+its own.  \code{tfl_series_read()} reads its \code{series.yml}.
 
 A series folder is an R package's source: its own R functions, which
 its templates' cards call, are in \verb{R/} beside \code{series.yml} (\code{../R} when

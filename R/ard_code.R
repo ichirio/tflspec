@@ -1066,15 +1066,15 @@
   code <- character()
   cats <- .ard_category_vars(a, levels)
   # (ADSL first: the other datasets' arms are ordered by its)
-  has_adsl <- "ADSL" %in% toupper(used_ds)
-  used_ds <- used_ds[order(toupper(used_ds) != "ADSL")]
+  has_adsl <- .subject_data() %in% toupper(used_ds)
+  used_ds <- used_ds[order(toupper(used_ds) != .subject_data())]
   for (ds in used_ds) {
     r <- x$datasets[x$datasets$dataset == ds, ]
     obj <- .r_name(ds)
     d <- .split_bar(r$derive[1L])
     # (no code lists here: they go on each analysis set and each analysis
     # data, after its filter)
-    steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != "ADSL") "adsl"))
+    steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != .subject_data()) .r_name(.subject_data())))
     if (isTRUE(getOption("tflspec.study_setup"))) {
       # the study's setup file has read it, with its derive: the object is
       # study$adam's (blanks NA, the study's code lists' levels: a column
@@ -1111,7 +1111,7 @@
 # starts with, its own steps reading them by name
 .ard_data_part <- function(x, o, data = NULL, population_id = NULL,
                            dataset = NULL, levels = NULL) {
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   ad_o <- .adata_of(.adata_sheet(x), o)
   miss <- setdiff(data, ad_o$data_id)
   if (length(miss)) {
@@ -1172,7 +1172,7 @@
 # `save`: one report's `ard` then saved (save_ard()): its arguments after
 # output_id (`args`, a named list of R), and a comment above.
 .ard_body_lines <- function(x, a, levels = NULL, save = NULL) {
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   # (an item's condition rows and calls, from their sheets; an item's
   # `where` that is one of its params: each condition's own)
   a <- .item_bign(.item_param_where(.item_attach(x, a)))
@@ -1420,7 +1420,17 @@
         pre <- .make_code(nm, dname, .item_steps(r))
         dname <- nm
       }
-      lines <- if (.item_type(r) == "model") {
+      lines <- if (.item_by_code(r)) {
+        # a value or a model its code makes: the expression under its name
+        # (a model's name as a model's)
+        nm <- ard_names[j]
+        if (.item_type(r) == "model") {
+          nm <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
+          avoid <- c(avoid, nm)
+        }
+        .item_code_lines(r, dname, nm,
+                         if (is.na(r$population_id)) "NULL" else paste0("pop_", .r_name(r$population_id)))
+      } else if (.item_type(r) == "model") {
         # a model: its call under its own name, not an ARD's
         mn <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
         avoid <- c(avoid, mn)
@@ -2154,6 +2164,22 @@
 .item_type <- function(r) {
   t <- .item_cell(r, "type")
   if (is.na(t)) "ard" else t
+}
+
+# A value or a model item made by its `code` (`code: !r <expr>`, no
+# method): the expression is the object (with `method: custom` it stops,
+# .ard_spec_problems())
+.item_by_code <- function(r) {
+  .item_type(r) %in% c("value", "model") && !is.na(.item_cell(r, "code")) &&
+    is.na(.item_cell(r, "method"))
+}
+
+# Its lines: `name <- <expr>`, the expression's `data` the item's data and
+# `population` the analysis set's (as a custom analysis's code), nothing
+# after it (not an ARD: not formatted, not tagged)
+.item_code_lines <- function(r, data, name, pop_name) {
+  c(sprintf("# %s: a %s, kept as %s (not in the ARD)", r$analysis_id, .item_type(r), name),
+    .code_piece(r$code, name, "last", binds = c(data = data, population = pop_name)))
 }
 
 # The item's params: its condition rows' columns

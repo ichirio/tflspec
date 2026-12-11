@@ -280,7 +280,7 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_match(m, "^T-1.yml: 9 keys it does not take:")
   expect_match(m, "`ggplot2_version`: a key of a figure report, not of a table one", fixed = TRUE)
   expect_match(m, "Your own memo: write it under `note:` or in a `#` comment", fixed = TRUE)
-  expect_match(m, "a table report takes `id`, `kind`, `label`", fixed = TRUE)
+  expect_match(m, "a table report takes `spec_version`, `id`, `kind`, `label`", fixed = TRUE)
   # last_step: page stops too (a report is made to its last step, always)
   writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "last_step: page"), f)
   expect_identical(keys_err(tfl_read_output(f))$keys, "last_step")
@@ -439,11 +439,11 @@ test_that("a function the schema does not know: its formals; one that cannot be 
 test_that("keys message: a table report's list leaves out `common`, which is still read", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "zzz: 1"), f)
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "zzz: 1"), f)
   m <- conditionMessage(keys_err(tfl_read_output(f)))
-  expect_match(m, "a table report takes `id`", fixed = TRUE)
+  expect_match(m, "a table report takes `spec_version`, `id`", fixed = TRUE)
   expect_false(grepl("`common`", m, fixed = TRUE))
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "common: {population: SAF}"), f)
   expect_s3_class(tfl_read_output(f), "tfl_output")
 })

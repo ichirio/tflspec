@@ -184,7 +184,7 @@
   if (!length(pairs)) return(.check_rows())
   get_df <- .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   rows <- list(.check_rows())
   for (pr in pairs) {
     dn <- get_df(pr$n_dataset)

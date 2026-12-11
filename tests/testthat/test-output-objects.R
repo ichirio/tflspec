@@ -311,11 +311,9 @@ test_that("a study's report: the program's own data, what reads it, the ARD prog
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   copy_series_templates(d, series = "tflspec_v1")
-  ans <- readLines(system.file("ai", "example", "onco-answer.md", package = "tflspec"),
-                   encoding = "UTF-8")
-  invisible(tfl_ai_unpack(ans, d))
+  .test_onco_reports(d)
   st <- tfl_read_study_spec(d)
   outs <- tfl_read_outputs(d)
   n <- tfl_output_objects(outs[["T-14-2-1"]], st)

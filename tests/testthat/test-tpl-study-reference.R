@@ -138,14 +138,6 @@ test_that("tfl_tpl_args(): the reference, its fallback and where the value is fr
   expect_true(any(grepl("[study: settings.sd_missing, else -]", out, fixed = TRUE)))
 })
 
-test_that("ai/templates.md: a parameter that refers to the study standard says so", {
-  txt <- paste(.ai_templates_list("table"), collapse = "\n")
-  expect_match(txt, "`sd_missing` (text) = study: settings.sd_missing, else -", fixed = TRUE)
-  expect_match(txt, "study: plan_cells.categorical, plan_cells.default, no fallback", fixed = TRUE)
-  expect_match(paste(.ai_templates_file_text(), collapse = "\n"),
-               "study: <key>, else <fallback>", fixed = TRUE)
-})
-
 test_that("the figure style the study keeps: defaults.yml's figure_style:, the built-in one behind it", {
   s0 <- sr_study()
   expect_identical(s0$figure_style, list())

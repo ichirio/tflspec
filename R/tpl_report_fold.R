@@ -139,7 +139,7 @@
   from <- attr(out, "from")
   # (a series template's report: where each item comes from, and with
   # `provenance` each argument, as a registry template's report says them)
-  if (!registry && !objects && (out$kind %||% "table") %in% c("table", "listing")) {
+  if (!registry && !objects && (out$kind %||% "table") %in% .kind_tabular()) {
     out$content <- .series_provenance(out$content, output, study, ts$name, provenance)
   }
   if (objects) {
@@ -164,7 +164,7 @@
   out$content <- .cards_apply(out$content, out$kind, .fig_image_last)
   # (a table's or a listing's verbs by rank; a figure's layers stay in their
   # order, which draws them)
-  if ((out$kind %||% "table") %in% c("table", "listing")) {
+  if ((out$kind %||% "table") %in% .kind_tabular()) {
     out$content <- .cards_apply(out$content, out$kind, .report_fold_rank)
   }
   out$content <- .cards_apply(out$content, out$kind,

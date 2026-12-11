@@ -739,12 +739,6 @@ tfl_read_fig_design <- function(path) {
   parts <- parts[grepl("=", parts, fixed = TRUE)]
   stats::setNames(trimws(sub("^[^=]*=", "", parts)), trimws(sub("=.*$", "", parts)))
 }
-.args_code <- function(x) {
-  x <- x[!vapply(x, is.null, logical(1))]
-  if (!length(x)) return("")
-  paste(paste(names(x), "=", unlist(x)), collapse = ", ")
-}
-
 # the data part: the steps, in order, as pipes -- one an object: `df` from
 # a read, or the object a named step makes (a fit, summary statistics ...),
 # which the steps after it change; and the datasets it reads.  The
@@ -797,7 +791,7 @@ tfl_read_fig_design <- function(path) {
   # the design joins ADSL: a dataset read is ordered by ADSL's arms where it
   # has no number of its own
   adsl_joined <- any(vapply(steps, function(z) {
-    identical(z$step, "join") && identical(toupper(.fv(z, "dataset", "join") %||% ""), "ADSL")
+    identical(z$step, "join") && identical(toupper(.fv(z, "dataset", "join") %||% ""), .subject_data())
   }, NA))
   for (i in seq_along(steps)) {
     s <- steps[[i]]
@@ -861,7 +855,7 @@ tfl_read_fig_design <- function(path) {
             # order_levels(); the code lists, set later, win); then, in a
             # report with an analysis set, its subjects' records only
             c(pp_ds_name(ds), if (order) .order_levels_step(
-              NULL, if (adsl_joined && ds != "ADSL") pp_ds_name("ADSL")),
+              NULL, if (adsl_joined && ds != .subject_data()) pp_ds_name(.subject_data())),
               if (!is.null(subjects)) .fig_subjects_join(subjects))
           }
         }
@@ -880,7 +874,7 @@ tfl_read_fig_design <- function(path) {
         semi <- identical(v("how"), "semi")
         sel <- paste(c(by, if (!semi) vars), collapse = ", ")
         # ADSL's arms it brings in their numeric order
-        ord <- order && !semi && ds == "ADSL" && any(grepl("^(TRT|ARM|ACTARM)", vars))
+        ord <- order && !semi && ds == .subject_data() && any(grepl("^(TRT|ARM|ACTARM)", vars))
         add(paste0(if (semi) "semi_join" else "left_join", "(\n    ", pp_ds_name(ds),
                    if (ord) " |> order_levels()",
                    if (!is.null(w)) paste0(" |> filter(", w, ")"),
@@ -1038,7 +1032,7 @@ tfl_read_fig_design <- function(path) {
                                       "subject."), output_id, pop))
   }
   list(code = .fig_subjects_lines(made), subjects = list(object = obj, dataset = ds,
-                                                         id = .study_value(x, "id", "USUBJID")))
+                                                         id = .subject_key(x)))
 }
 
 # The data part's lines as a figure's subjects part: its lines only, no
@@ -1328,14 +1322,6 @@ tfl_read_fig_design <- function(path) {
   }
   # several numbers: one a line
   paste0("paste0(\n    ", paste(pieces, collapse = ",\n    "), "\n  )")
-}
-
-# aes(...) of a layer: its variable fields (NULL ones left out)
-.aes <- function(...) {
-  a <- list(...)
-  a <- a[!vapply(a, is.null, logical(1))]
-  if (!length(a)) return(NULL)
-  sprintf("aes(%s)", paste(names(a), "=", unlist(a), collapse = ", "))
 }
 
 .fig_layer_code <- function(l, i, plot, ggplot2_version = NULL) {
@@ -2663,7 +2649,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   }
   read <- function(ds) list(step = "read", dataset = ds)
   keep_param <- function(p) list(step = "param", value = p)
-  join_step <- function(vars, ds = "ADSL") if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
+  join_step <- function(vars, ds = .subject_data()) if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
   bor_join <- function() list(step = "join", dataset = response_data,
                               where = sprintf("PARAMCD == %s", q(response)), vars = "BOR = AVALC")
   bor_levels <- function() list(step = "levels", variable = "BOR", levels = "CR | PR | SD | PD | NE")
@@ -2765,7 +2751,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
           list(layer = "ref_label", y = "20, -30", label = "{y}%")))
     },
     swimmer = {
-      data <- data %||% "ADSL"
+      data <- data %||% .subject_data()
       resp <- template != "swimmer_bar"
       assess <- template %in% c("swimmer_assessment", "swimmer_full")
       full <- template == "swimmer_full"
@@ -3014,7 +3000,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   lab <- .forest_sub_labels(subgroups, subgroup_labels)
   sub <- if (length(subgroups)) c(
     "    subgroup = case_when(",
-    paste0(sprintf("      !is.na(%s) ~ \"%s\"", subgroups, subgroups), ","),
+    paste0(sprintf("      !is.na(%s) ~ %s", subgroups, q(subgroups)), ","),
     "      TRUE ~ \"All subjects\"",
     "    ),") else "    subgroup = \"All subjects\","
   lvl <- if (length(subgroups)) sprintf("coalesce(%s, \"All subjects\")",
@@ -3025,7 +3011,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
     # the arm to show is an arm the model compared with the reference (the
     # reference has an estimate but no interval)
     if (!is.null(comparison)) c(
-      sprintf("if (!%s %%in%% est[[\"%s\"]][!is.na(est$conf.low)]) {", q(comparison), group),
+      sprintf("if (!%s %%in%% est[[%s]][!is.na(est$conf.low)]) {", q(comparison), q(group)),
       sprintf("  stop(\"forest_hr: `comparison` (%s) is the reference arm or not an arm of the data\",",
               comparison),
       "       call. = FALSE)",

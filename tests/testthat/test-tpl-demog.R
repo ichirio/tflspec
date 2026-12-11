@@ -32,8 +32,8 @@ b1_folder <- function(env = parent.frame(), na = TRUE, defaults = b1_defaults) {
     sl$SEX[which(sl$SAFFL == "Y")[4:5]] <- NA
   }
   haven::write_xpt(sl, file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "B1-01"))
-  # (the study's default configuration, `standard`, which tfl_ai_study_init() names, empty;
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "B1-01"))
+  # (the study's default configuration, `standard`, which tflplanner::tfl_ai_study_init() names, empty;
   # `defaults`, the content step's default cards, under `content: defaults:`)
   copy_series_templates(d, series = "tflspec_v1")
   set_series_cards(d, defaults[-1L])

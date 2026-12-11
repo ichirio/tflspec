@@ -1,6 +1,6 @@
 # ============================================================================
 #  The table and report definition: the workbook, read, written, checked,
-#  and turned into a plan (tfl_table_plan(), R/spec_code.R) or written from
+#  and turned into a plan (tfl_table_plan(), R/spec_code_content.R) or written from
 #  one (tfl_as_table_spec()).  This is the spec side of tflspec: it reaches
 #  the plan only through table_plan() and its verbs, plan_apply() and
 #  plan_layers() -- never through the plan's own fields.
@@ -381,14 +381,6 @@
                    sep = "\r"))
 }
 
-# Two rows for one key in one scope.  In `cells` that is a chain (the rows
-# are tried in sheet order), so only `tables` and `variables` can clash.
-.ard_spec_dupes <- function(sp) {
-  p <- .ard_spec_dupe_problems(sp)
-  if (nrow(p)) .ard_stop(p$message[1L])
-  invisible(NULL)
-}
-
 # every repeated key, one row each (keyed as the sheet is)
 .ard_spec_dupe_problems <- function(sp) {
   out <- list()
@@ -420,14 +412,6 @@
     }
   }
   if (length(out)) do.call(rbind, out) else .spec_problems_empty()
-}
-
-# The `cell_styles` rows as plan_cell_style() takes them: something to
-# style, a `where` that is an R condition, no `where` on the header, and
-# -- as rtfreporter keeps one conditional rule per look -- one `where` row
-# per look and report.
-.ard_spec_check_cell_styles <- function(d) {
-  .pb_stop_first(.ard_spec_cell_style_problems(d))
 }
 
 .ard_spec_cell_style_problems <- function(d) {
@@ -986,7 +970,7 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
   # (data_code, content_code), not a type
   rp <- sp$report
   ty <- tolower(trimws(rp$type %||% rep(NA_character_, nrow(rp))))
-  i <- which(!is.na(ty) & nzchar(ty) & !ty %in% c("table", "listing", "figure"))
+  i <- which(!is.na(ty) & nzchar(ty) & !ty %in% .kinds())
   keyed(.pb(as.character(ifelse(ty[i] == "user",
                    paste0("`report$type` user is no longer a type: the report's own code ",
                           "is its `content_code` (or `data_code`), and its type table, ",
@@ -1803,10 +1787,6 @@ print.tfl_table_spec <- function(x, ...) {
   r
 }
 
-.ard_spec_check_digits <- function(d) {
-  .pb_stop_first(.ard_spec_digit_problems(d))
-}
-
 .ard_spec_digit_problems <- function(d) {
   if (is.null(d) || !nrow(d)) return(.pb_none())
   blank <- which(is.na(d$statistic) | !nzchar(trimws(d$statistic)))
@@ -2132,10 +2112,6 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
   gsub("[{}]", "", d$token[d$kind != "own"])
 }
 
-.ard_spec_check_tokens <- function(d) {
-  .pb_stop_first(.ard_spec_token_problems(d))
-}
-
 .ard_spec_token_problems <- function(d) {
   if (is.null(d) || !nrow(d)) return(.pb_none())
   nm <- trimws(d$name)
@@ -2441,7 +2417,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
   if (missing(content)) {
     .ard_stop("tfl_report(): give the report's `content` (a plan, pages or figures).")
   }
-  # the rtfreporter calls the definition stands for (R/spec_code.R): run
+  # the rtfreporter calls the definition stands for (R/spec_code_report.R): run
   # here, written out by tfl_report_code() -- one list, so the two agree
   # (a report that places several objects, `page: layout:`: its content the
   # objects by name, tfl_content_run(); each placed one checked before
@@ -2484,7 +2460,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' number fill it: `{type}` (`t`, `f`, `l`), `{num}` (`15.1.5.1`), `{num:N}`
 #' (its first N levels joined: `{num:2}` is `151`), `{part}` (`a`),
 #' `{part_no}` (`1`); and `{shell_code}`, the id written at the top of the
-#' report's shell (its TOC entry's `shell_code`, which [tfl_ai_prepare()]
+#' report's shell (its TOC entry's `shell_code`, which `tflplanner::tfl_ai_prepare()`
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
 #' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
 #' expression).  A part's entry is its number's.  `[ ... ]` is left out

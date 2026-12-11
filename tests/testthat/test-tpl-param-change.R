@@ -346,7 +346,7 @@ test_that("in a study: the ARD program runs and the table is made from it", {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "PC-1")
+  .test_study_init(d, adam = "adam", study_id = "PC-1")
   copy_init_series(d)
   f <- file.path(d, "spec", "outputs", "T-9-3.yml")
   tfl_write_output(tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Liver tests",
@@ -383,7 +383,7 @@ test_that("vs_change's table (removed) from param_change: a baseline block, its 
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "VS-1")
+  .test_study_init(d, adam = "adam", study_id = "VS-1")
   copy_series_templates(d, series = "tflspec_v1")
   pc <- list(population = "SAF", data = "ADVS", params = "SYSBP", visits = "CYCLE 9 DAY 1",
              by = "TRT01A", layout = "rows", param_order = NULL, baseline = TRUE,

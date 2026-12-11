@@ -168,7 +168,7 @@ tfl_study_setup_code <- function(study) {
   if (is.null(ds) || !nrow(ds)) return(data.frame(dataset = character(), path = character(),
                                                  derive = character(), stringsAsFactors = FALSE))
   ds <- ds[!is.na(ds$dataset) & nzchar(ds$dataset) & !is.na(ds$path) & nzchar(ds$path), , drop = FALSE]
-  ds[order(toupper(ds$dataset) != "ADSL"), , drop = FALSE]
+  ds[order(toupper(ds$dataset) != .subject_data()), , drop = FALSE]
 }
 
 # The study's lists and input data: `study`, with its code lists by name
@@ -346,7 +346,7 @@ tfl_study_setup_code <- function(study) {
 
 # The study's rounding (.study_rounding(), its force) set as rtfreporter's
 # option for an in-process build
-# (tfl_run_output(), tfl_ai_run()), as the programs' setup sets it; the
+# (tfl_run_output(), tflplanner::tfl_ai_run()), as the programs' setup sets it; the
 # options as they were, to put back.  A study that says none leaves the
 # option as it is.
 .study_rounding_option <- function(study) {

@@ -417,7 +417,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # catalog: its program sets them for its content call, R/tpl_fig_code.R)
   fs <- .tpl_fig_style_diff(tpl$figure_style)
   if (length(fs)) attr(out, "figure_style") <- fs
-  # (its series: the one whose styles its `style:` names, .output_series())
+  # (its series: the one whose styles its `style:` names)
   attr(out, "series") <- sub("/.*$", "", template)
   attr(out, "origins") <- origins
   # (the items `when:` left out: kind, layer, id, position, fn, reason; and

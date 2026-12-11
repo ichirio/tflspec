@@ -483,6 +483,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   for (k in c("output_id", "analysis_id", "method")) {
     i <- which(is.na(a[[k]]))
+    # (no method: a value or a model its code makes)
+    if (k == "method") i <- i[!vapply(i, function(j) .item_by_code(a[j, ]), TRUE)]
     if (length(i)) add(i[1L], k, sprintf("`analyses$%s` is blank in row(s) %s",
                                          k, paste(i, collapse = ", ")))
   }
@@ -668,6 +670,15 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   pr <- c(pr, list(.fmtset_var_problems(a, x, keys)))
   cust <- which(a$method %in% "custom" & is.na(a$code))
   if (length(cust)) add(cust[1L], "code", "a `custom` analysis needs its `code`")
+  # a value or a model is not an ARD: `method: custom` (an ARD its code
+  # makes) is not one of them (SR0886)
+  for (i in which(a$method %in% "custom")) {
+    ty <- .item_type(a[i, ])
+    if (ty %in% c("value", "model")) add(i, "method", sprintf(paste(
+      "item `%s`: a `type: %s` item cannot have `method: custom`.",
+      "To make an object, delete `method:`; to make an ARD, delete `type:`."),
+      a$analysis_id[i], ty))
+  }
   pr <- c(pr, list(.objects_problems(x), .old_pop_names_problems(x), .records_problems(x)))
   p <- do.call(rbind, pr)
   rownames(p) <- NULL
@@ -966,14 +977,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 
 .r_name <- function(x) make.names(tolower(x))
 
-# A condition and another: the second in brackets only when it needs them
-# (an "or", or R that does not read)
-.cond_and <- function(a, b) {
-  e <- tryCatch(str2lang(b), error = function(err) NULL)
-  low <- is.call(e) && as.character(e[[1L]]) %in% c("|", "||")
-  sprintf(if (is.null(e) || low) "%s & (%s)" else "%s & %s", a, b)
-}
-
 # `NAME = expr | NAME = expr` as a transform() call on `obj`
 .derive_code <- function(obj, derive) {
   d <- .split_bar(derive)
@@ -1015,7 +1018,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   keys <- tfl_ard_methods()
   k <- .method_key(m, keys)
   fn <- if (is.na(k)) m else keys$call[k]
-  if (startsWith(fn, "(")) return(NULL)
+  # (no method: a value or a model its code makes)
+  if (is.na(fn) || startsWith(fn, "(")) return(NULL)
   f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
   if (is.function(f)) f else NULL
 }
@@ -1036,13 +1040,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .computed_stats <- function() {
   d <- tfl_ard_statistics("continuous")
   d$statistic[!is.na(d$fun)]
-}
-
-# the kinds of statistic a method's analysis may ask for
-.stat_kinds <- function(kind) {
-  switch(kind %||% "",
-         continuous = "continuous", categorical = "categorical",
-         missing = "missing", "result")
 }
 
 .fmt_ok <- function(f) {
@@ -1559,7 +1556,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   if (identical(r$method, "custom")) {
     return(list(code = r$code, formats = r$formats, method = "custom"))
   }
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   x$analysis_data <- .adata_of(.adata_sheet(x), output_id)
   d <- .data_col(r)
   if (!is.na(d)) r$population_id <- .adata_pop(x$analysis_data, d)
@@ -1709,15 +1706,6 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 # the sheet, in shape (none: no rows)
 .objects_sheet <- function(x) {
   .normalize_ard_sheet(x$objects %||% data.frame(), "objects")
-}
-
-# A report's named values, the study's (blank output_id) first: the rows
-# its program makes, in order
-.objects_of <- function(x, output_id = NULL) {
-  ob <- .objects_sheet(x)
-  keep <- is.na(ob$output_id) | (!is.null(output_id) & ob$output_id %in% output_id)
-  ob <- ob[keep, , drop = FALSE]
-  ob[order(!is.na(ob$output_id)), , drop = FALSE]
 }
 
 # The lines that make named values: `id <- code`, its label a comment above
@@ -1949,6 +1937,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     k <- match(a$output_id[i], tables$output_id)
     if (is.na(k) || is.na(tables$cols[k]) || !nzchar(trimws(tables$cols[k]))) next
     if (!is.na(a$by[i]) || !is.na(par[i]) || identical(a$method[i], "custom")) next
+    # (a value or a model: not in the ARD, the table's columns do not read it)
+    if (.item_type(a[i, ]) != "ard") next
     if (.item_calls_by(a, ards, i)) next
     cols <- trimws(strsplit(tables$cols[k], "[,|]")[[1L]])
     cols <- cols[nzchar(cols)]

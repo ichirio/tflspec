@@ -311,12 +311,12 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   # (and a token options.yml holds with the same text is not copied into
   # study.yml, where it would shadow the company's)
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY)
-  # tfl_ai_study_init(): the rounding in options.yml, not in study.yml
+  # tflplanner::tfl_ai_study_init(): the rounding in options.yml, not in study.yml
   ai <- tempfile("sr-ai")
   on.exit(unlink(ai, recursive = TRUE), add = TRUE)
   dir.create(file.path(ai, "adam"), recursive = TRUE)
   saveRDS(tflspec::adsl, file.path(ai, "adam", "adsl.rds"))
-  tfl_ai_study_init(ai, adam = "adam", study_id = "SR-AI")
+  .test_study_init(ai, adam = "adam", study_id = "SR-AI")
   copy_series_templates(ai, series = "tflspec_v1")
   expect_null(yaml::read_yaml(file.path(ai, "study.yml"))$settings$rounding)
   # (and the sample standard's tokens, inst/extdata/standard/options.yml)

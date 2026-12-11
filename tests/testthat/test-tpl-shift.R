@@ -11,7 +11,7 @@ sh_study <- function(root) {
   for (x in list(list("adsl", tflspec::adsl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SH-1")
+  .test_study_init(d, adam = "adam", study_id = "SH-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }
@@ -176,7 +176,7 @@ sn_study <- function(root, drop = TRUE) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SN-1")
+  .test_study_init(d, adam = "adam", study_id = "SN-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }
@@ -581,7 +581,7 @@ sb_study <- function(root, how = c("blank", "drop")) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SB-1")
+  .test_study_init(d, adam = "adam", study_id = "SB-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }
@@ -630,7 +630,7 @@ sd_study <- function(root) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SD-1")
+  .test_study_init(d, adam = "adam", study_id = "SD-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }

@@ -388,8 +388,8 @@
         # a table's or listing's content object (`{name, from, calls}`): its
         # name, made by its calls, and its `from:`; with no `page: layout:`
         # the last one is the plan the program reads, which the report
-        # cannot rename (a layout places objects by their own names, canon
-        # 11-28: each can be renamed, the layout following).  (A short
+        # cannot rename (a layout places objects by their own names; the
+        # report does not rename a template's objects, canon 12-06).  (A short
         # `- name: [items]` there is read as a figure's plot today, B-6.)
         if (is_plot[i] && !identical(p$kind, "figure")) {
           if (identical(it[["form"]], "map")) {
@@ -469,7 +469,7 @@
     (objects$name_source == "spec" & objects$stage == "analysis") |
     objects$kind == "ard" |
     (objects$kind == "plot" & (!wrapped | objects$code_name == "content")) |
-    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[c("table", "listing")]) |
+    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[.kind_tabular()]) |
     (identical(output$kind, "listing") & seq_len(nrow(objects)) %in% last_data)
   rownames(objects) <- NULL
   rownames(uses) <- NULL

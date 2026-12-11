@@ -257,7 +257,7 @@
 .tpl_demog_missing_code <- function(set, vars, label = "Missing") {
   if (identical(label, "Missing")) return(.tpl_missing_level_code(set, vars))
   q <- encodeString(label, quote = "\"")
-  v <- paste0("c(", paste0("\"", vars, "\"", collapse = ", "), ")")
+  v <- paste0("c(", paste(.q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {\n",
     "  chr <- trimws(as.character(x))\n",

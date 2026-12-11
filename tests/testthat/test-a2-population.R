@@ -91,7 +91,7 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   ae <- tflspec:::.ai_chr(tflspec::adae)
   haven::write_xpt(sl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(ae, file.path(d, "adam", "adae.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "N-1")
+  .test_study_init(d, adam = "adam", study_id = "N-1")
   copy_series_templates(d, series = "tflspec_v1")
   o <- spec_output("table", "T-N", common = list(population = "SAF"), label = "AE days",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"),
@@ -642,7 +642,7 @@ test_that("tfl_check_spec() says a report's set rows: the TOC's line, an unknown
                    file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(data.frame(STUDYID = "EX-1", USUBJID = ids, PARAMCD = "SYSBP", AVAL = 120,
                               stringsAsFactors = FALSE), file.path(d, "adam", "advs.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  .test_study_init(d, adam = "adam", study_id = "EX-1")
   copy_series_templates(d, series = "tflspec_v1")
   put <- function(o) tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
   f <- spec_output("figure", "F-1", label = "Ages", content = tfl_r("df <- adsl"))
@@ -673,17 +673,6 @@ test_that("tfl_check_spec() says a report's set rows: the TOC's line, an unknown
   # a set written beside the analysis data the listing reads: an error of L-1
   expect_true(any(grepl("reads its `data` or a `population`; not both",
                         p$message[p$output_id %in% "L-1" & p$level %in% "error"], fixed = TRUE)))
-})
-
-test_that("the AI's TOC lines and draft rows read the report's set where its data keeps it (S3)", {
-  l <- spec_output("listing", "L-1", label = "Records", content = list(tfl_item("plan_listing", list(
-    cols = list(tfl_call("listing_col", list(vars = "USUBJID")))))))
-  l$data <- list(source = "dataset", dataset = "ADVS", population = "SAF")
-  d <- a2_dir(list(l))
-  expect_identical(.ai_draft_rows(d)$population, "SAF")
-  expect_identical(.ai_toc_add(d, "L-1"), "L-1")
-  toc <- yaml::read_yaml(file.path(d, "spec", "toc.yml"))$outputs
-  expect_identical(toc[[1L]]$population, "SAF")
 })
 
 test_that("an analysis item of `from:` and a `dataset`: no `data:` read into it (S7)", {

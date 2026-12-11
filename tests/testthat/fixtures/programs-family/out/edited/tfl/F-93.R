@@ -20,7 +20,7 @@ source("programs/tfl/fig_setup.R")
 # the report's data: ADSL (data catalog)
 
 # this figure's ARD, made elsewhere and taken in (input/ard/f93.rds)
-ard <- tflspec::tfl_read_ard(file.path(path_ard_import, "f93.rds"))
+ard <- tfl_read_ard(file.path(path_ard_import, "f93.rds"))
 if ("output_id" %in% names(ard)) ard <- ard[ard$output_id == "F-93", , drop = FALSE]
 
 # ---- content: your code ----------------------------------------------------

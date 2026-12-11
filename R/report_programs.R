@@ -262,7 +262,7 @@
   paste(
     sprintf("# ---- this output's ARD, made elsewhere and taken in (%s)",
             file.path("input", "ard", file)),
-    sprintf("ard <- tflspec::tfl_read_ard(%s)", p),
+    sprintf("ard <- tfl_read_ard(%s)", p),
     sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
     "ard <- ard[setdiff(names(ard), c(\"output_id\", \"analysis_id\", \"population_id\"))]",
     sprintf("if (!nrow(ard)) stop(\"The ARD taken in has no rows for %s.\")", output_id),
@@ -342,7 +342,7 @@
   if (!is.null(y)) {
     o <- .rp_code_content(y)
     o$data <- list(source = "ard", object = "ard", steps = list(tfl_r(.rp_rework_mark)))
-    code <- tryCatch(tfl_content_code(o, pipe = "|>"), error = function(e) NULL)
+    code <- tryCatch(tfl_content_code(o, pipe = "|>", template = "items"), error = function(e) NULL)
     i <- match(.rp_rework_mark, code)
     if (!is.na(i) && i > 1L) return(code[seq_len(i - 1L)])
   }
@@ -526,7 +526,7 @@
       id <- encodeString(r$id, quote = "\"")
       c(sprintf("# this figure's ARD, made elsewhere and taken in (%s)",
                 file.path("input", "ard", src$file)),
-        sprintf("ard <- tflspec::tfl_read_ard(%s)", p),
+        sprintf("ard <- tfl_read_ard(%s)", p),
         sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
         "")
     })
@@ -566,7 +566,7 @@
 
 # A figure report with the content key `figure: {name, args}` (tflspec#835):
 # the report's datasets and analysis data (its ARD definition), its ARD
-# (`ard`), then `content <- tflspec::<fn>(...)`, written with the study as
+# (`ard`), then `content <- <fn>(...)` (fig_setup.R defines it), written with the study as
 # every figure runner writes it (its report's set, A2).  A key that does not
 # hold is a stop() line saying why.
 .rp_fig_key_lines <- function(ctx) {
@@ -706,7 +706,7 @@
 # taken from it by its name (the report part places them by name,
 # R/page_objects.R)
 .rp_content_check_line <- function(type, ctx = NULL) {
-  y <- if (!is.null(ctx) && type %in% c("table", "listing")) .rp_y(ctx)
+  y <- if (!is.null(ctx) && type %in% .kind_tabular()) .rp_y(ctx)
   if (!is.null(y)) {
     ro <- .rp_code_content(y)
     if (.has_layout(ro)) {
@@ -989,7 +989,9 @@
       # made `data`
       if (tpl || .rp_table_norm_builtin(ctx)) {
         if (!is.null(y)) {
-          tfl_content_code(.rp_code_content(y), pipe = "|>")
+          # (a template's items, not its tfl_tpl() call: the program runs
+          # without tflspec, 6-2-7)
+          tfl_content_code(.rp_code_content(y), pipe = "|>", template = "items")
         } else {
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))
@@ -1249,7 +1251,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(tokens)
   part <- match.arg(part)
   if (!is.list(report) || !is.character(report$id) || length(report$id) != 1L ||
-      !isTRUE(report$type %in% c("table", "listing", "figure")) ||
+      !isTRUE(report$type %in% .kinds()) ||
       !is.character(report$program) || length(report$program) != 1L) {
     stop(fn, ": `report` is a list with `id`, `type` (table, listing or figure) and `program`.",
          call. = FALSE)
