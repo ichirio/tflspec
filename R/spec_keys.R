@@ -79,30 +79,50 @@
 
 # The old keys, by the map they were keys of, and their old form
 # (.old_forms(): where each moved)
-.spec_keys_old <- data.frame(
-  part = c("study", "study", "settings", "settings", "settings", "settings", "settings", "ai", "ai",
-           "ai", "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
-           "report", "report", "report",
-           "defaults", "defaults", "defaults", "defaults", "defaults", "defaults", "defaults",
-           "defaults", "defaults", "defaults",
-           "report_page", "template", "template", "template", "template"),
-  key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code", "style",
-          "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
-          "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "extends", "style", "last_step",
-          "ai", "ard", "analysis", "force", "options", "styles", "data", "content", "page",
-          "ard_statistics",
-          "tokens", "defaults", "template", "kind", "style"),
-  form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
-           "settings_shell_code", "settings_style", "ai_ask_when", "ai_footnotes_at",
-           "ai_titles_in_header", "ard_study_rounding", "ard_study_output", "population",
-           "report_settings", "ard_key", "report_layers", "report_outputs", "report_outputs",
-           "contents", "report_extends", "report_style", "report_last_step",
-           "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
-           "defaults_options", "defaults_styles", "defaults_data", "defaults_content",
-           "defaults_page", "defaults_ard_statistics", "report_page_tokens", "template_defaults",
-           "template_template", "template_kind", "template_style"),
-  stringsAsFactors = FALSE)
+.spec_keys_old <- local({
+  # one line per old key: the map it was a key of, the key, its old form
+  rows <- list(
+    c("study", "series_settings", "series_settings"),
+    c("study", "series", "study_series"),
+    c("settings", "titles_at", "titles_at"),
+    c("settings", "footnotes_at", "footnotes_at"),
+    c("settings", "rounding", "settings_rounding"),
+    c("settings", "shell_code", "settings_shell_code"),
+    c("settings", "style", "settings_style"),
+    c("ai", "ask_when", "ai_ask_when"),
+    c("ai", "footnotes_at", "ai_footnotes_at"),
+    c("ai", "titles_in_header", "ai_titles_in_header"),
+    c("keys", "rounding", "ard_study_rounding"),
+    c("keys", "output", "ard_study_output"),
+    c("report", "population", "population"),
+    c("report", "settings", "report_settings"),
+    c("report", "ard", "ard_key"),
+    c("report", "layers", "report_layers"),
+    c("report", "outputs", "report_outputs"),
+    c("report", "base", "report_outputs"),
+    c("report", "contents", "contents"),
+    c("report", "extends", "report_extends"),
+    c("report", "style", "report_style"),
+    c("report", "last_step", "report_last_step"),
+    c("defaults", "ai", "defaults_ai"),
+    c("defaults", "ard", "defaults_analysis"),
+    c("defaults", "analysis", "defaults_analysis"),
+    c("defaults", "force", "defaults_force"),
+    c("defaults", "options", "defaults_options"),
+    c("defaults", "styles", "defaults_styles"),
+    c("defaults", "data", "defaults_data"),
+    c("defaults", "content", "defaults_content"),
+    c("defaults", "page", "defaults_page"),
+    c("defaults", "ard_statistics", "defaults_ard_statistics"),
+    c("report_page", "tokens", "report_page_tokens"),
+    c("template", "defaults", "template_defaults"),
+    c("template", "template", "template_template"),
+    c("template", "kind", "template_kind"),
+    c("template", "style", "template_style")
+  )
+  m <- do.call(rbind, rows)
+  data.frame(part = m[, 1L], key = m[, 2L], form = m[, 3L], stringsAsFactors = FALSE)
+})
 
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
 # study's templates add (`settings`: .settings_declared())
