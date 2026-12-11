@@ -101,7 +101,7 @@
     asked <- !is.null(x)
   }
   # the base R pipe unless asked otherwise: the same in every program
-  if (is.null(x)) x <- "|>"
+  if (is.null(x)) x <- .option_default("rtfreporter.ard_pipe")
   if (!is.character(x) || length(x) != 1L ||
         !x %in% c("%>%", "|>", "rstudio")) {
     .ard_stop(paste0(
