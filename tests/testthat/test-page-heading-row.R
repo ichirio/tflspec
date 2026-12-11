@@ -104,7 +104,7 @@ hd_args <- list(
   demog = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")))
 
 hd_write <- function(d, id, tpl, titles = NULL, args = list()) {
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), label = id,
                               template = c(list(name = tpl), utils::modifyList(hd_args[[tpl]], args)),
                               page = if (!is.null(titles)) list(titles = titles) else list()),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))

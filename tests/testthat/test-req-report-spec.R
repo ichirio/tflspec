@@ -151,3 +151,41 @@ test_that("SR0868 a report SPEC removes a template's analysis row with `!unset {
                              "analysis:", "  - !unset"))
   expect_error(tfl_read_output(f), "is the list of the report's analyses", fixed = TRUE)
 })
+
+test_that("SR0185 tfl_check_spec(): a report file of spec/outputs whose name is not its id is an error row", {
+  d <- rs_chain_study()
+  rs_report(d, "T-1", c("template:", "  name: tflspec_chain/base", "  by: TRT01A"))
+  f <- file.path(d, "spec", "outputs", "T-2.yml")
+  writeLines(c("id: T-X", "kind: table", "label: A table",
+               "template:", "  name: tflspec_chain/base", "  by: TRT01A"), f)
+  # (the file still reads: the check is where it shows)
+  expect_identical(tfl_read_output(f)$id, "T-X")
+  expect_length(tfl_read_outputs(d), 2L)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+  r <- p[p$part == "file" & p$item == "T-2.yml", , drop = FALSE]
+  expect_identical(nrow(r), 1L)
+  expect_identical(r$level, "error")
+  expect_identical(r$output_id, "T-X")
+  expect_match(r$message, "the file is T-2.yml and its `id:` is T-X", fixed = TRUE)
+  # the file named by its id: no row
+  expect_false(any(p$part == "file" & p$item == "T-1.yml"))
+})
+
+test_that("SR0238 tfl_check_spec(): a report with no label is an error row", {
+  d <- rs_chain_study()
+  rs_report(d, "T-1", c("template:", "  name: tflspec_chain/base", "  by: TRT01A"))
+  f <- file.path(d, "spec", "outputs", "T-2.yml")
+  writeLines(c("id: T-2", "kind: table", "template:", "  name: tflspec_chain/base", "  by: TRT01A"), f)
+  # (it still reads)
+  expect_true(is.na(tfl_read_output(f)$label %||% NA))
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+  r <- p[p$item == "label" & p$part == "report", , drop = FALSE]
+  expect_identical(r$output_id, "T-2")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "has no `label:`", fixed = TRUE)
+  # an empty label is none either
+  writeLines(c("id: T-2", "kind: table", "label: ''", "template:", "  name: tflspec_chain/base",
+               "  by: TRT01A"), f)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+  expect_identical(p$output_id[p$item == "label" & p$part == "report"], "T-2")
+})
