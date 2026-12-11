@@ -501,16 +501,14 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 # loop over reports sets each report's in its own step, then the one it
 # had back)
 .series_fns_scope <- function(fns) {
-  opt <- .code_context_options[["series_fns"]]
-  if (missing(fns)) return(getOption(opt))
-  options(stats::setNames(list(fns), opt))
+  if (missing(fns)) return(.ctx("series_fns"))
+  .ctx_set(list(series_fns = fns))
   invisible(fns)
 }
 
 .with_series_fns_value <- function(fns, expr) {
-  opt <- .code_context_options[["series_fns"]]
-  old <- options(stats::setNames(list(fns), opt))
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(series_fns = fns))
+  on.exit(.ctx_set(old), add = TRUE)
   expr
 }
 
@@ -529,7 +527,7 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 # `pkg::fn`); NULL when none.  A function of the series with no definition
 # stops.
 .series_fn_entry_in_context <- function(fn) {
-  fns <- getOption(.code_context_options[["series_fns"]])
+  fns <- .ctx("series_fns")
   if (is.null(fns)) return(NULL)
   nm <- .schema_fn_name(fn)
   hit <- if (grepl("::", fn, fixed = TRUE)) fns[[fn]] else {

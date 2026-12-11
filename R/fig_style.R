@@ -175,7 +175,7 @@
 #'   `tfl_fig_style_template()`: `path`, invisibly.
 #' @export
 tfl_fig_style <- function() {
-  s <- getOption("tflspec.fig_style")
+  s <- .ctx("fig_style")
   if (is.null(s)) return(.fig_style_builtin())
   b <- .fig_style_builtin()
   for (k in names(b)) if (is.null(s[[k]])) s[[k]] <- b[[k]]

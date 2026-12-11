@@ -114,8 +114,8 @@
   data <- if (identical(output$kind, "figure")) .contents_fig_data(output, study, dir) else list()
   ids <- setdiff(.own_adata_ids(output), names(data))
   if (length(ids)) {
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old), add = TRUE)
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old), add = TRUE)
     code <- tfl_ard_code(study, output$id, part = "data", data = ids)
     # the helpers and the code in one environment, as a program has them in
     # one (its global one): adam_codes() reads the `study$adam_meta` the
