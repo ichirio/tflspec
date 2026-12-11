@@ -985,17 +985,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 }
 
 .reader <- function(path) {
-  ext <- tolower(tools::file_ext(path))
-  # an .rda / .RData file holds one dataset: the object it has
-  if (ext %in% c("rda", "rdata")) {
-    return(sprintf("local({ e <- new.env(); load(%s, envir = e); e[[ls(e)[1L]]] })",
-                   .path_code(path)))
-  }
-  f <- switch(ext, rds = "readRDS", xpt = "haven::read_xpt",
-              sas7bdat = "haven::read_sas", csv = "utils::read.csv",
-              parquet = "arrow::read_parquet",
-              stop("No reader for .", ext, call. = FALSE))
-  sprintf("%s(%s)", f, .path_code(path))
+  .data_code(path, .path_code(path))
 }
 
 # Does the R a row writes itself (args, code) name `data` or `population`?

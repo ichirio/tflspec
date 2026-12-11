@@ -732,13 +732,24 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   out
 }
 
+# The one rule for a `spec_version` (study.yml's, a part file's): its number
+# (none is 0L) and whether it is "bad" (not one number), "old" (below
+# .spec_version), "new" (above) or "ok".  The callers word the stops.
+.spec_version_check <- function(v) {
+  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
+  state <- if (!is.null(v) && length(v) != 1L || is.na(n)) "bad" else
+    if (n < .spec_version) "old" else if (n > .spec_version) "new" else "ok"
+  list(n = n, state = state)
+}
+
 # study.yml's `spec_version` (`v`; `file` the study.yml): none or an older
 # one stops with every old form (an old study is changed by hand, by the
 # list), a newer one asks for a newer tflspec
 .check_spec_version <- function(v, file) {
-  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
-  if (is.na(n)) stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
-  if (n < .spec_version) {
+  chk <- .spec_version_check(v)
+  n <- chk$n
+  if (chk$state == "bad") stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
+  if (chk$state == "old") {
     f <- .old_forms()
     .old_form_stop("spec_version", file,
                    was = if (is.null(v)) "a study.yml with no `spec_version`" else
@@ -746,7 +757,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
                    instead = paste0(f$instead[f$id == "spec_version"], ":\n",
                                     paste(.old_form_lines(), collapse = "\n")))
   }
-  if (n > .spec_version) {
+  if (chk$state == "new") {
     stop("tfl_read_study_spec(): ", file, " is of spec_version ", n, "; this tflspec reads up to ",
          .spec_version, ". Update tflspec.", call. = FALSE)
   }
