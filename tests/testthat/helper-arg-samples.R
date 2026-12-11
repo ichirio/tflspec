@@ -221,6 +221,7 @@ as_special <- list(
   `tflspec_test/orr_subgroup.category` = function() list("AVALC", tfl_unset()),
   `tflspec_test/orr_subgroup.responder` = function() list("Non-response", tfl_unset()),
   `tflspec_v1/tflspec_hierarchy.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_event.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/tflspec_listing.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_listing.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),

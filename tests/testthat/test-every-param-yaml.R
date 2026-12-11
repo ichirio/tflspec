@@ -41,6 +41,10 @@ ep_reports <- list(
                       "  by: [TRT01A]", "  conditions:",
                       "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
                       "  where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
+  tflspec_event = c("kind: table", "template:", "  name: tflspec_v1/tflspec_event",
+                    "  from: ADAE", "  by: [TRT01A]", "  events:",
+                    "    - {id: ANY, label: Any TEAE}",
+                    "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
@@ -66,6 +70,7 @@ ep_with <- list(
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE))
 )
 
@@ -103,8 +108,9 @@ ep_study <- function(root) {
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   for (nm in names(ep_reports)) {
     txt <- ep_reports[[nm]]
-    # (a template with a denominator: a second data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name == "denominator")) {
+    # (a template with a denominator or a header N data: a second data row
+    # it may name)
+    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
       at <- grep("^data:$", txt)
       txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
         c("data:", "  - id: adsl_all", "    from: ADSL", txt)
