@@ -37,7 +37,7 @@
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
 #'     the cards of the report's style chain in the study's copy of the
 #'     series (`"plan_cells.continuous"`; a named-dots argument's own name
-#'     as the last part); with no report, the series' `standard_table.yml`
+#'     as the last part); with no report, the series' `standard_table_style.yml`
 #'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
@@ -433,8 +433,9 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tpl_args <- function(t, args, fn) {
   unknown <- setdiff(names(args), names(t$params))
   if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s.", fn, t$name,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
+    .ard_stop(sprintf("%s: template %s has no parameter %s.%s", fn, t$name,
+                      paste(sQuote(unknown, FALSE), collapse = ", "),
+                      if ("rounding" %in% unknown) paste0(" ", .rounding_set_once()) else ""))
   }
   # a parameter given, NULL too ("none"), else the template's default; a
   # map of headings given by name changes those names only (`RACE: ~`, a

@@ -44,7 +44,7 @@ to_run <- function(code, objects) {
 }
 
 test_that("a table's object in the map form is read, and written back as it was", {
-  txt <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
+  txt <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:",
            "  - name: ard2", "    from: ard", "    calls:", "      - normalize_ard: {}",
            "  - name: plan", "    from: ard2", "    calls:",
            "      - table_plan: {cols: ARM, rows: {group: variable}}",
@@ -63,7 +63,7 @@ test_that("a table's object in the map form is read, and written back as it was"
   # read -> write -> read: the same text again
   expect_identical(to_roundtrip(r$back)$lines, r$lines)
   # a listing's content too
-  lo <- to_read_text(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_listing}", "content:", "  - name: plan", "    from: adae",
+  lo <- to_read_text(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_letter}", "content:", "  - name: plan", "    from: adae",
                        "    calls:", "      - plan_paginate_rows: {max_rows: 22}"))
   expect_identical(lo$content[[1L]]$input, "adae")
   expect_identical(to_roundtrip(lo)$back$content, lo$content)
@@ -79,7 +79,7 @@ test_that("a content with no object is read and written as the flat list it is",
 })
 
 test_that("the read stops of a table's object are the figure's", {
-  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:", ...))
+  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", ...))
   expect_error(bad("  - {name: plan, calls: [], from_x: a}"), "from_x")
   expect_error(bad("  - {name: plan, from: ard}"), "calls")
   expect_error(bad("  - {name: plan, calls: []}"), "calls")

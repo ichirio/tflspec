@@ -40,7 +40,7 @@ The table template \code{demog}, layout \code{summary}. Its program is one call,
    \code{blanks_counted} \tab other \tab call \tab study: plan_blanks.counted, no fallback \tab plan_blanks.counted \tab blank rows count in a page's rows (plan_blanks(counted = )) \cr
    \code{border_header} \tab other \tab call \tab study: plan_style.border_header, no fallback \tab plan_style.border_header \tab the rule round the column heading (plan_style(border_header = )) \cr
    \code{border_group} \tab other \tab call \tab  \tab plan_style.border_group \tab a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE)); NULL: none \cr
-   \code{style} \tab other \tab call \tab standard \tab  \tab the style set (font, borders, page) the report starts from: a style of the study's copy of the series (standard, small_table, or one the study added); unset: none \cr
+   \code{style} \tab other \tab call \tab standard \tab  \tab the style set (font, borders, page) the report starts from: a style of the study's copy of the series (standard: its kind's, [standard_letter, standard_table_style]; small_letter+standard_table_style; or one the study added); unset: none \cr
 }
 }
 

@@ -2,7 +2,8 @@
 # rows with no `output_id` on the page and table sheets -- the study-wide
 # defaults a company standard used to copy into each study -- written into
 # one series' files.  The sheets hold reports only (da781b1, #1078): a look
-# is a series' (`standard.yml` `page:`, `standard_table.yml` `content:`),
+# is a series' (`standard_letter.yml` `page:`, `standard_table_style.yml`
+# `content:`, canon 12-07),
 # and tfl_yaml_from_sheets() writes into no series.  This is the converter's
 # old "P10" write (tflspec 6a6a3975e R/convert.R), now its own step, into
 # the one series folder it is given (a study may have several, 54f066e).
@@ -19,12 +20,13 @@
 #' files of one series:
 #'
 #' * the page rows (`page`, `report`, `header`, `footer`, `titles`,
-#'   `footnotes`) are the `page:` of `templates/standard.yml`, complete (the
-#'   page every style of the series extends).  A band's lines are its
+#'   `footnotes`) are the `page:` of `templates/standard_letter.yml`,
+#'   complete (the series' standard page style; its other page styles,
+#'   `small_letter`, `standard_a4`, `small_a4`, are left as they are).  A band's lines are its
 #'   `first` block, but the lines numbered above every report row's line of
 #'   that band in the sheets, which are its `last` block (a report's own
 #'   lines print between the two);
-#' * the table rows are the `content:` of `templates/standard_table.yml`,
+#' * the table rows are the `content:` of `templates/standard_table_style.yml`,
 #'   complete: the cards, each with its `id:` (`cells`, `stub` ...; a
 #'   report's card of the same id replaces it).  A table's making card
 #'   `normalize_ard()` is not written for it: every table's content starts
@@ -45,8 +47,7 @@
 #' not got, the `study` sheet's settings and
 #' the report sheet's `file` and `program` (a study's), the rows of a page
 #' configuration of the sheets (`@<name>`, an old form: a series' other
-#' style is a definition file of the series, `templates/<name>.yml`
-#' extending `standard`) and a page column that is no page setting.  One
+#' style is a definition file of the series, `templates/<name>.yml`) and a page column that is no page setting.  One
 #' message says what was written and what was left out.
 #'
 #' @param sheets The sheets list as [tfl_yaml_from_sheets()] takes it.  Only
@@ -86,7 +87,7 @@
 #'                     font_size_half_points = "18")))
 #' r <- tfl_series_look_from_sheets(sheets, file.path(d, "series", "tflspec_v1"))
 #' basename(r$paths)
-#' # a report on the series' standard_table takes that page
+#' # a report on the series' standard_letter takes that page
 #' o <- tfl_read_outputs(d)[["T-14-1-1"]]
 #' o$template$name
 #' pg <- tfl_resolve_output(o, tfl_read_study_spec(d))$page
@@ -99,7 +100,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
       !nzchar(series_dir)) {
     stop(fn, ": `series_dir` is the folder of one series.", call. = FALSE)
   }
-  if (!file.exists(file.path(series_dir, "series.yml"))) {
+  if (!file.exists(.series_spec_file(series_dir))) {
     stop(sprintf(paste0("%s: %s has no series.yml: give the folder of one series, a copy of a ",
                         "series (its series.yml and templates/)."), fn, series_dir), call. = FALSE)
   }
@@ -131,7 +132,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
       ignored <- ignored + sum(!startsWith(oid, "@"))
       for (p in unique(oid[startsWith(oid, "@")])) {
         note(s, p, paste0("a page configuration of the sheets (an old form): a series' other style is ",
-                          "a definition file of the series (templates/<name>.yml, extends: standard)"))
+                          "a definition file of the series (templates/<name>.yml)"))
       }
     }
     for (k in .look_study_keys(sp$study)) {
@@ -144,16 +145,16 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
       }
     }
 
-    # the table rows: standard_table's cards
+    # the table rows: standard_table_style's cards
     items <- tryCatch(.plan_content_from_sheets(sp, NA_character_), error = function(e) e)
     if (inherits(items, "error")) {
       note("table sheets", "content", paste0("not converted -- ", conditionMessage(items)))
     } else if (length(items)) {
-      files <- c(files, .look_put(series_dir, "standard_table", "content",
+      files <- c(files, .look_put(series_dir, .kind_look("table"), "content",
                                   .items_to_list(.look_card_ids(.look_making_first(items))), fn))
     }
 
-    # the page rows: standard's page, complete; their tokens a study's
+    # the page rows: standard_letter's page, complete; their tokens a study's
     pnote <- function(output, sheet, row, col, reason, value = NA) note(sheet, col, reason)
     pg <- .conv_page(sp, NA_character_, function(d, id) .look_rows(d), pnote)
     tokens <- pg$tokens %||% list()
@@ -167,7 +168,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
       note("page", k, sprintf("page.%s is not kept in a page configuration", k))
     }
     keep <- pg[intersect(names(pg), .page_config_keys)]
-    if (length(keep)) files <- c(files, .look_put(series_dir, "standard", "page", .calls_out(keep), fn))
+    if (length(keep)) files <- c(files, .look_put(series_dir, .page_style_default, "page", .calls_out(keep), fn))
   }
 
   # the tokens: a study's (its own in study.yml, a company's in its
@@ -290,7 +291,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
 # `value`, the rest of the file as it is; the file's path.  A file that
 # would not change is not written.  A style the series has not got stops
 .look_put <- function(series_dir, style, key, value, fn) {
-  f <- file.path(series_dir, "templates", paste0(style, ".yml"))
+  f <- .series_template_file(series_dir, style)
   if (!file.exists(f)) {
     stop(sprintf("%s: the series %s has no %s (%s): the sheets' study-wide rows go there.",
                  fn, basename(series_dir), style, f), call. = FALSE)

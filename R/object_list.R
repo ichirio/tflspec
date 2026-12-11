@@ -95,12 +95,17 @@
 # items), each a map, as every reader here walks them.  One that is not
 # stops with a plain message (class `tflspec_obj_not_map`, with `output_id`
 # and `item`): the report, the entry and what one looks like, not R's `$`
-# error (#1000).  `of`: the template the list is from, or NULL (the report's)
+# error (#1000).  `of`: the template the list is from, or NULL (the report's).
+# A row `!unset {id: x}` (it removes the row x of the template, spec 5-7-2)
+# is no entry: it is left out, its id kept in the attribute "unset"
+# (.obj_merge() removes that entry).
 .obj_entries <- function(l, what, output_id, of = NULL) {
   if (is.null(l)) return(list())
   if (!is.list(l)) l <- as.list(l)
+  gone <- vapply(l, function(e) if (.tpl_is_unset(e)) .tpl_unset_id(e) else NA_character_, "")
   for (i in seq_along(l)) {
     e <- l[[i]]
+    if (!is.na(gone[[i]])) next
     if (is.list(e) && (!length(e) || !is.null(names(e)))) next
     item <- sprintf("%s %d", what, i)
     shown <- if (is.list(e)) "a list with no keys" else
@@ -111,7 +116,8 @@
     stop(structure(class = c("tflspec_obj_not_map", "error", "condition"),
                    list(message = msg, call = NULL, output_id = output_id, item = item)))
   }
-  l
+  if (!any(!is.na(gone))) return(l)
+  structure(l[is.na(gone)], unset = gone[!is.na(gone)])
 }
 
 # A report's own lists of entries, each checked (.obj_entries())
@@ -142,6 +148,8 @@
 .obj_merge <- function(tpl, own) {
   ids <- function(l) vapply(l, function(e) .obj_chr(e$id), "")
   out <- lapply(tpl, function(e) c(e[setdiff(names(e), "fixed")], list(fixed = TRUE)))
+  # (the report's `!unset {id: x}` rows: .obj_entries())
+  if (length(attr(own, "unset"))) out <- out[!ids(out) %in% attr(own, "unset")]
   for (e in own %||% list()) {
     k <- match(.obj_chr(e$id), ids(out))
     if (is.na(k) || is.na(.obj_chr(e$id))) {

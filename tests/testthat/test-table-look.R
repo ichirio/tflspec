@@ -1,9 +1,9 @@
 # The R template builders take the table look from the series'
-# standard_table.yml (tflspec#1183 B1)
+# standard_table_style.yml (tflspec#1183 B1)
 
-test_that("the builders' N line and count cell are standard_table.yml's", {
+test_that("the builders' N line and count cell are standard_table_style.yml's", {
   lk <- tflspec:::.table_look()
-  y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", "standard_table.yml",
+  y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", "standard_table_style.yml",
                                    package = "tflspec"))
   hdr <- Filter(function(cd) identical(cd$id, "header"), y$content)[[1L]]$plan_col_header$header
   expect_identical(lk$n, hdr[[4L]]$text)

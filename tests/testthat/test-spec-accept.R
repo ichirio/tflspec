@@ -6,7 +6,7 @@ accept_yaml <- '
 id: T-1
 kind: table
 label: Demographics
-template: {name: tflspec_v1/standard_table}
+template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
 content:
   - normalize_ard: {}
   - table_plan: {cols: ARM, rows: {group: variable}}

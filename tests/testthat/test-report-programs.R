@@ -340,18 +340,19 @@ test_that("the sample studies' copied series: the running header and footer in s
       expect_false(any(startsWith(got, "ERROR:")), label = paste(study, id))
       expect_identical(got, prog_fx_report(x, id), label = paste(study, id))
     }
-    # the whole running header and footer: the copy's standard, through
-    # standard_listing; on small_listing the same lines in the small look
+    # the whole running header and footer: the copy's standard_letter; on
+    # small_letter the same lines in the study's small look (its old
+    # small_table's: 16 half-points)
     outs <- tfl_read_outputs(prog_fx("study", study))
     lst <- outs[["L-16-2-7"]]
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
     expect_identical(lines(pg$footer), foot_sample, info = study)
-    lst$template <- list(name = "tflspec_v1/small_listing")
+    lst$template <- list(name = "tflspec_v1/small_letter")
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)
     expect_identical(lines(pg$footer), foot_sample, info = study)
-    expect_identical(pg$rtf_style$font_size_half_points, 14L, info = study)
+    expect_identical(pg$rtf_style$font_size_half_points, 16L, info = study)
     expect_identical(pg$rtf_page$margin_left_in, 0.5, info = study)
   }
 })

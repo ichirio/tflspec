@@ -40,9 +40,9 @@
 #' ```
 #'
 #' Every report and ARD program's setup sets the rounding
-#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
-#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
-#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
+#' `plan_digits(rounding = )`, or its `!unset`, is an error
+#' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
 #' `defaults.yml` until the style move).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
@@ -86,9 +86,10 @@
 #' `adam_meta:` and `figure_style:` (the study's ARD statistics are its copy
 #' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
 #' study's page and content defaults are its copy of the series
-#' (`spec/series/<series>/templates/standard*.yml`: the page in
-#' `standard.yml`, the table's cards, each with an `id:`, in
-#' `standard_table.yml`), which every report reaches through the template it
+#' (`spec/series/<series>/templates/`: the page in its page styles,
+#' `standard_letter.yml` and the others, the table's cards, each with an
+#' `id:`, in `standard_table_style.yml`), which every report reaches
+#' through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
 #' `defaults.yml`'s `styles:`, `data:`, `content:` and `page:` (the study's
@@ -149,7 +150,7 @@ tfl_read_study_spec <- function(dir) {
     y <- .yaml_read(f, handlers = .yaml_handlers())
     if (is.null(y)) list() else y
   }
-  study <- rd(file.path(dir, "study.yml"))
+  study <- rd(.study_path("study", dir))
   if (!is.null(study$tokens) && !.is_map(study$tokens)) {
     stop("tfl_read_study_spec(): study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
   }
@@ -157,7 +158,7 @@ tfl_read_study_spec <- function(dir) {
   # (what the spec holds: study.yml without the keys it does not take)
   if (!is.null(study)) {
     study <- .study_yml_form_check(study, normalizePath(dir, "/", mustWork = FALSE),
-                                   file.path(dir, "study.yml"))
+                                   .study_path("study", dir))
   }
   # (a pattern file is an old form: canon 11-12 :380, :433)
   pat_files <- list.files(file.path(spec, "patterns"), "\\.ya?ml$")
@@ -165,7 +166,7 @@ tfl_read_study_spec <- function(dir) {
     .old_form_stop("patterns_dir", "tfl_read_study_spec(): spec/patterns/",
                    was = sprintf("%s (a pattern file)", paste(pat_files, collapse = ", ")))
   }
-  dflt <- rd(file.path(spec, "defaults.yml"))
+  dflt <- rd(file.path(spec, .study_file("defaults")))
   # (its keys a closed list, an old form among them: every one it does not
   # take raised, the rest read; R/spec_keys.R)
   p <- .defaults_yml_key_problems(dflt)
@@ -178,7 +179,7 @@ tfl_read_study_spec <- function(dir) {
   # a study defines reports, not templates (a report's own args and cards
   # say what differs); the templates its reports use are copied, whole, into
   # spec/series/<series>/ (tflplanner::tfl_copy_templates())
-  if (dir.exists(file.path(spec, "templates"))) {
+  if (dir.exists(.series_templates_dir(spec))) {
     stop("tfl_read_study_spec(): spec/templates/ is not read: a study defines reports, not ",
          "templates. A report that differs from a template changes its arguments or adds ",
          "cards after the template's; remove the folder. The templates a study uses are ",
@@ -186,7 +187,7 @@ tfl_read_study_spec <- function(dir) {
   }
   out <- structure(list(
     study = study,
-    data = .calls_in(rd(file.path(spec, "data.yml")) %||% list()),
+    data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
     # (the study's page and content defaults are its copy of the series,
     # spec/series/<series>/templates/standard*.yml: plan 23, P4)
     # the study's options (spec/options.yml: the rounding every report uses
@@ -195,10 +196,10 @@ tfl_read_study_spec <- function(dir) {
     # (its own lists, then the names only its series copies have: their
     # series.yml `codelists:`, R/series_codelists.R)
     codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
-    adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
+    adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, "toc.yml")) %||% list(),
+    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out
@@ -207,7 +208,8 @@ tfl_read_study_spec <- function(dir) {
 # spec/ of a study folder, or the folder itself when it is a spec folder
 # (the fixtures: defaults.yml beside outputs/)
 .spec_dir <- function(dir) {
-  if (dir.exists(file.path(dir, "spec"))) file.path(dir, "spec") else dir
+  sp <- file.path(dir, tfl_study_layout()[["spec"]])
+  if (dir.exists(sp)) sp else dir
 }
 
 # a set's parts as a layer (a registry template's own style set,
@@ -276,13 +278,12 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' content defaults are its copy of the series (`spec/series/<series>/`).  A
 #' report on a template of the package's registry (`template: {name: demog}`)
 #' folds on the style of the study's series its `style` names, else
-#' `standard_<kind>`, the registry template's items between that style and the
+#' its kind's page and look, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  Over all of them, the study's rounding
-#' (`spec/options.yml` `rounding:`): a table's `plan_digits(rounding = )` of
-#' another value than the study's, or an `!unset` of it, is warned of (a
-#' warning of class `tflspec_force_over`, which [tfl_check_spec()] lists) and
-#' takes the study's value; a listing or a figure is left as it is.
+#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' (or an `!unset` of it) stops, whatever its value (class
+#' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
+#' `rounding:`.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).
@@ -847,7 +848,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
                              "and figure_style, which no builder writes here; the ",
                              "study's page and content defaults are its copy of the series ",
-                             "(spec/series/<series>/templates/standard*.yml)."), fn))
+                             "(spec/series/<series>/templates/standard_*.yml)."), fn))
   }
   y <- switch(part,
     data = .calls_out(study$data),
@@ -906,7 +907,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 # `tflspec.outputs_dir` names (relative to the study folder)
 .outputs_dir <- function(dir) {
   o <- getOption("tflspec.outputs_dir")
-  if (is.null(o)) return(file.path(.spec_dir(dir), "outputs"))
+  if (is.null(o)) return(file.path(.spec_dir(dir), .study_file("outputs")))
   if (grepl("^([A-Za-z]:)?[/\\]", o)) o else file.path(dir, o)
 }
 
@@ -915,9 +916,9 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' The styles a report may name in `template:` (`<series>/<name>`): the
 #' style definitions of the study's copied series
 #' (`spec/series/<series>/templates/<name>.yml`, else the installed
-#' series'), such as `tflspec_v1`'s `standard`, `standard_table`,
-#' `standard_listing`, `standard_figure`, `small_table` and
-#' `small_listing`.  A style is a definition of a style's keys only
+#' series'), such as `tflspec_v1`'s page styles `standard_letter`,
+#' `small_letter`, `standard_a4`, `small_a4` and its looks
+#' `standard_table_style`, `standard_figure_style`.  A style is a definition of a style's keys only
 #' (`name`, `label`, `extends`, `page`, `content`, `figure_style`).  A
 #' study's extra style is a definition file added to its copy.
 #'
@@ -949,8 +950,8 @@ tfl_styles <- function(study, series = NULL) {
   nm <- .style_def_names(series, study$dir)
   ext <- vapply(nm, function(n) {
     sd <- if (!is.null(study$dir) &&
-              file.exists(file.path(.study_series_root(study$dir), series, "templates",
-                                    paste0(n, ".yml")))) study$dir
+              file.exists(.series_template_file(file.path(.study_series_root(study$dir), series),
+                                                 n))) study$dir
     e <- .tpl_extends_names(.tpl_def_read(.template_file(paste0(series, "/", n), sd),
                                           .series_handlers())$extends)
     if (is.character(e) && length(e)) paste(e, collapse = ", ") else NA_character_

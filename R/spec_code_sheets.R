@@ -24,7 +24,7 @@
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the cards of
-#'   the study's `standard_table.yml` (its copy of the series), with no
+#'   the study's `standard_table_style.yml` (its copy of the series), with no
 #'   table_plan() item.  The study's rounding
 #'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.

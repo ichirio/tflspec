@@ -177,6 +177,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     .ard_stop("tfl_check_spec(): `study` is a study read with tfl_read_study_spec(), or its folder.")
   }
   rows <- list(.check_rows(), key_rows)
+  if (is.null(output_id)) rows[[3L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -188,6 +189,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   if (!is.null(out_dir) && dir.exists(out_dir)) {
     for (f in list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
       r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      # (a value that is not of its key's type: a row, R/spec_key_types.R)
+      rows[[length(rows) + 1L]] <- .spec_key_type_rows(f, "report", sub("\\.ya?ml$", "", basename(f)))
       if (inherits(r, "error")) {
         id <- sub("\\.ya?ml$", "", basename(f))
         bad <- c(bad, id)
@@ -204,7 +207,24 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         next
       }
       if (inherits(r, "tfl_output")) r <- list(r)
-      for (o in r) outs[[o$id]] <- o
+      for (o in r) {
+        outs[[o$id]] <- o
+        # (a report file is `<id>.yml`, spec 5-1-4-1; every report has a
+        # label, 5-1-5-1-1: rows here, the read does not stop on them, so a
+        # draft still reads)
+        stem <- sub("[.]ya?ml$", "", basename(f))
+        if (!identical(stem, as.character(o$id))) {
+          add(output_id = o$id, part = "file", item = basename(f), level = "error",
+              message = sprintf(paste0("the file is %s and its `id:` is %s: a report file is named ",
+                                       "<id>.yml; rename the file or change its id."),
+                                basename(f), o$id))
+        }
+        lab <- unlist(o$label)
+        if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
+          add(output_id = o$id, part = "report", item = "label", level = "error",
+              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+        }
+      }
     }
   }
   ids <- output_id %||% c(names(outs), bad)
@@ -329,18 +349,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         })
     }
     # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding the study's force replaces, canon 11-10 :366: one too)
+    # a rounding argument is an error of it, SR0359)
     ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
       tfl_plot_key_unused = function(w) {
         add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
         invokeRestart("muffleWarning")
-      },
-      tflspec_force_over = function(w) {
-        add(output_id = id, part = "content", item = w$item, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
       }), error = function(e) e)
     if (inherits(ro, "error")) {
-      add(output_id = id, part = "content", item = "", level = "error", message = one(ro))
+      add(output_id = id, part = "content", item = if (inherits(ro, "tflspec_rounding_arg")) ro$item else "",
+          level = "error", message = one(ro))
       next
     }
     # (a token its page says that has no value: the code cannot be written)
@@ -643,7 +660,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   if (!is.null(output_id)) rep <- rep[rep$output_id %in% output_id, , drop = FALSE]
   if (!nrow(rep)) return(stats::setNames(character(), character()))
   od <- attr(problems, "outputs_dir") %||% NA_character_
-  if (is.na(od)) od <- file.path("spec", "outputs")
+  if (is.na(od)) od <- .study_path("outputs")
   kinds <- attr(problems, "kinds") %||% character()
   out <- character()
   for (i in seq_len(nrow(rep))) {

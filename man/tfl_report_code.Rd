@@ -41,7 +41,7 @@ tokens leave empty, a blank \verb{<\{OUTPUT_POPULATION\}>}, is left out when
 the file is written) -- unless the report has its own, written here
 as before.
 \code{FALSE} (default): the program stands alone.  For a YAML report, the
-study's are the page of its copy of the series (\code{standard.yml}), the
+study's are the page of its copy of the series (\code{standard_letter.yml}), the
 report's the page of its template's chain and its own: give the report
 as read (\code{\link[=tfl_read_output]{tfl_read_output()}}) and its \code{study}.}
 

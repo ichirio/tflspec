@@ -77,7 +77,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-3.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "CI = Confidence Interval.  95% CI and p-value: one-sample t-test of the change from baseline (H0: mean change = 0)."),

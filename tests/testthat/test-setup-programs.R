@@ -197,9 +197,9 @@ test_that("study_setup.R is written in its sections, the rounding once in its co
   # checks of a report's own code
   page <- ss[at[["page"]]:length(ss)]
   expect_true(any(startsWith(page, "options(rtfreporter.font = \"Arial\"")))
-  # (the study's page is its copied series' `standard`, which writes the
-  # fixed lines: header_standard, P3)
-  expect_true(any(startsWith(page, "header_standard <- rtf_header(")))
+  # (the study's page is its copied series' page styles, each writing the
+  # fixed lines: header_standard_letter, P3)
+  expect_true(any(startsWith(page, "header_standard_letter <- rtf_header(")))
   expect_true(any(startsWith(page, "record_report <- function(")))
   expect_true(any(startsWith(page, "report_content <- function(")))
   expect_true(any(startsWith(page, "report_data <- function(")))

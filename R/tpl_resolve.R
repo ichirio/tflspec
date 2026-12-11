@@ -640,7 +640,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": `study` is study.yml read as a list, the file or the study folder.", call. = FALSE)
   }
   is_dir <- dir.exists(study)
-  f <- if (is_dir) file.path(study, "study.yml") else study
+  f <- if (is_dir) .study_path("study", study) else study
   sd <- normalizePath(if (is_dir) study else dirname(study), winslash = "/", mustWork = FALSE)
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
@@ -662,14 +662,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (is.null(study_dir)) {
     # (the series.yml beside the template's own series folder: of two source
     # roots holding the series, the one the template was found in)
-    if (!file.exists(file.path(path, "series.yml"))) {
-      stop(who, ": series ", s, " has no series.yml beside ", template, " (", file.path(path, "series.yml"),
+    if (!file.exists(.series_spec_file(path))) {
+      stop(who, ": series ", s, " has no series.yml beside ", template, " (", .series_spec_file(path),
            ").", call. = FALSE)
     }
     return(.series_read_at(path, s, "tfl_series_read()"))
   }
-  if (!file.exists(file.path(path, "series.yml"))) {
-    stop(who, ": series ", s, " is not copied into the study (no ", file.path(path, "series.yml"),
+  if (!file.exists(.series_spec_file(path))) {
+    stop(who, ": series ", s, " is not copied into the study (no ", .series_spec_file(path),
          "): ", .study_copy_hint(study_dir, template), ".", call. = FALSE)
   }
   .series_read_at(path, s, who)
@@ -1226,12 +1226,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # The definitions of a chain that are its style (root first, up to the
-# nearest style definition, attr(, "style"): standard, standard_<kind>)
+# last style definition, attr(, "style"): its page and look styles)
 .chain_styles <- function(def) {
   ch <- as.character(attr(def, "chain") %||% character())
   st <- attr(def, "style")
-  if (!is.character(st) || length(st) != 1L || is.na(st) || !st %in% ch) return(character())
-  ch[seq_len(match(st, ch))]
+  if (!is.character(st) || length(st) != 1L || is.na(st)) return(character())
+  # (several styles, "<a>+<b>" (.tpl_chain_style()): the chain up to the last)
+  at <- if (st %in% ch) match(st, ch) else match(strsplit(st, "+", fixed = TRUE)[[1L]], ch)
+  if (anyNA(at)) return(character())
+  ch[seq_len(max(at))]
 }
 
 # A page with the values the definitions `drop` set (by `from`, P13:

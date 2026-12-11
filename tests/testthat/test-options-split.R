@@ -81,7 +81,7 @@ test_that("the look options come from the style's page: font and size in the set
   d <- os_dir(options = c("options:", "  rtfreporter.png_device: ragg"))
   copy_series_templates(d, series = "tflspec_v1")
   # (the style's page: the study's copy of the series, canon 12-01 :515)
-  f <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  f <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_letter.yml")
   pg <- tflspec:::.series_read_yaml(f)$page
   pg$rtf_style <- list(font = "Arial", font_size_half_points = 16L)
   pg$rtf_document <- list(font_lang = list(east_asian = "ja"))

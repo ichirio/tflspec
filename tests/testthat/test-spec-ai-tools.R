@@ -20,7 +20,7 @@ test_that("a design's preset written as a template is the design's preset, not a
 
 test_that("codelists written as plain values are read as {value, label} (E9)", {
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: KM", "codelists:",
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM", "codelists:",
                "  TRT01P: [Placebo, Drug A]",
                "  SEX:", "    - {value: F, label: Female}"), f)
   o <- tfl_read_output(f)

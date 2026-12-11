@@ -89,8 +89,9 @@ before any report (a list: \code{analyses}, and \code{analysis_data} for a figur
 
 \item{template}{The report's template, required:
 \verb{list(name = , <argument> = ...)}, its name a series' definition
-(\code{"tflspec_v1/standard_table"}, \verb{<series>/<name>}: a layout or a
-style) or a registered template's, its arguments beside the name (or
+(\code{"tflspec_v1/tflspec_summary"}, \verb{<series>/<name>}: a layout or a
+style; several definitions of one series as a vector, a page style
+and a look: \code{c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")}) or a registered template's, its arguments beside the name (or
 as \code{args = list(...)}).  The report is the
 template's chain folded with the report's own \code{data}, \code{analysis},
 \code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
@@ -141,6 +142,6 @@ arguments by name (\code{args}), and where it came from (\code{from}: \code{"own
 \examples{
 it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 out <- tfl_output("T-1", "table", content = list(it),
-                  template = list(name = "tflspec_v1/standard_table"))
+                  template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 out$content[[1]]$fn
 }

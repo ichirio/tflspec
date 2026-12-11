@@ -6,7 +6,7 @@
 al_write <- function(text) {
   f <- tempfile(fileext = ".yml")
   writeLines(c("id: T-1", "kind: table", "label: Demographics",
-               "template: {name: tflspec_v1/standard_table}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}", text), f)
   f
 }

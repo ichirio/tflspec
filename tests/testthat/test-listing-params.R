@@ -1,6 +1,6 @@
 # A listing's type and rows a page as tflspec_listing params (tflspec#1051
 # T1 step 2c): `type` (plan_listing's) beside `max_rows`.  The styles
-# (standard_listing, small_listing) hold the page only.  Fictional data only.
+# (standard_listing, small_letter) hold the page only.  Fictional data only.
 
 lp_report <- function(...) {
   c("id: X-LP", "label: a fictional listing", "kind: listing", "template:",
@@ -31,7 +31,7 @@ test_that("tflspec_listing defines max_rows, no type (one template a plan_listin
   p <- def$params
   expect_null(p$type)
   expect_identical(p$max_rows$type, "number")
-  expect_identical(attr(def, "style"), "small_listing")
+  expect_identical(attr(def, "style"), "small_letter")
   expect_false("type" %in% tfl_arg_defs(template = "tflspec_v1/tflspec_listing")$name)
 })
 

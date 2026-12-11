@@ -84,7 +84,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-1.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "SD = Standard Deviation; SE = Standard Error; CI = Confidence Interval (t distribution)."),

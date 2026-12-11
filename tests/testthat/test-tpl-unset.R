@@ -139,7 +139,7 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
             d, recursive = TRUE)
   # (the spec-yaml study's layout: its reports beside defaults.yml)
   yml <- file.path(d, "outputs")
-  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"), label = "Summary",
     template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
                                                   sd_missing = tfl_unset())),
     file.path(yml, "T-US.yml"))

@@ -78,10 +78,12 @@
 #'
 #' A template's default may read the study first (`!study {key: ...,
 #' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
-#' series is the study's fallback).  A template's style is a definition of
-#' the series it extends (`extends: standard_table`; `standard`,
-#' `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
-#' `small_listing` in `tflspec_v1`).
+#' series is the study's fallback).  A template's styles are definitions of
+#' the series it extends, a page style and a look
+#' (`extends: [standard_letter, standard_table_style]`; in `tflspec_v1` the
+#' page styles `standard_letter`, `small_letter`, `standard_a4`,
+#' `small_a4` and the looks `standard_table_style`,
+#' `standard_figure_style`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's
@@ -154,7 +156,7 @@ tfl_series_dir <- function(series, dir = NULL) {
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
     if (!nzchar(d)) next
-    if (file.exists(file.path(d, series, "series.yml"))) {
+    if (file.exists(.series_spec_file(file.path(d, series)))) {
       return(list(path = normalizePath(file.path(d, series), winslash = "/", mustWork = TRUE),
                   source = src[[i]]))
     }
@@ -172,7 +174,7 @@ tfl_series_read <- function(series, dir = NULL) {
 # a series's series.yml read from the folder `path` (a source's, or a
 # study's copy), as tfl_series_read() gives it
 .series_read_at <- function(path, series, fn) {
-  file <- file.path(path, "series.yml")
+  file <- .series_spec_file(path)
   # (read with the `!study` tag, only to find one in values:; other tags are
   # not read here)
   y <- .yaml_read_file(file, handlers = c(.yaml_handlers(), list(study = .series_study_tag)))

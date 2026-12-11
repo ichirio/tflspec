@@ -11,7 +11,7 @@ tn_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", p
 
 tn_code <- function() {
   tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_table"))
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
 }
 
 tn_demog <- function() {

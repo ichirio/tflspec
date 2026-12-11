@@ -82,8 +82,10 @@
 #'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
 #' @param template The report's template, required:
 #'   `list(name = , <argument> = ...)`, its name a series' definition
-#'   (`"tflspec_v1/standard_table"`, `<series>/<name>`: a layout or a
-#'   style) or a registered template's, its arguments beside the name (or
+#'   (`"tflspec_v1/tflspec_summary"`, `<series>/<name>`: a layout or a
+#'   style; several definitions of one series as a vector, a page style
+#'   and a look: `c("tflspec_v1/standard_letter",
+#'   "tflspec_v1/standard_table_style")`) or a registered template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
@@ -96,7 +98,7 @@
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 #' out <- tfl_output("T-1", "table", content = list(it),
-#'                   template = list(name = "tflspec_v1/standard_table"))
+#'                   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' out$content[[1]]$fn
 #' @export
 tfl_r <- function(code) {
@@ -210,7 +212,11 @@ tfl_output <- function(id, kind = "table",
   direct <- t[setdiff(names(t), c("name", "args"))]
   args <- c(as.list(t[["args"]] %||% list()), direct)
   .tpl_old_style_stop(args$style, who)
-  out <- list(name = t$name)
+  # (several names, as a report file lists them: one, "<series>/<a>+<b>",
+  # as tfl_read_output() keeps them)
+  nm <- t$name
+  if ((is.list(nm) || length(nm) > 1L) && !isTRUE(yaml)) nm <- .tpl_name_in(nm, paste0(who, ": template: name:"))
+  out <- list(name = nm)
   if (length(args)) out$args <- args
   out
 }
@@ -220,10 +226,10 @@ tfl_output <- function(id, kind = "table",
 # a style of the study's copy of the series now (spec 1-10-4, no alias)
 .tpl_old_style_names <- c(
   tfl_standard = paste0("the series' standard look is the template's default style ",
-                        "(standard: the copy's standard_<kind>); remove `style`"),
-  tfl_small = paste0("the small look is the series style small_table (small_listing for a ",
-                     "listing) of the study's copy, spec/series/<series>/templates/small_table.yml; ",
-                     "write `style: small_table`"))
+                        "(standard: the copy's standard_letter and the kind's look); remove `style`"),
+  tfl_small = paste0("the small look is the series page style small_letter of the study's copy ",
+                     "(spec/series/<series>/templates/small_letter.yml), with the kind's look; ",
+                     "write `style: small_letter+standard_table_style`"))
 .tpl_old_style_stop <- function(style, who) {
   if (!is.character(style) || length(style) != 1L || is.na(style) ||
       !style %in% names(.tpl_old_style_names)) return(invisible())
@@ -502,11 +508,13 @@ tfl_read_output <- function(path) {
 # A report's `analysis:` in the model's form, `{analyses: [...]}`.  The
 # file writes it as a template does, the list of the report's analyses
 # (spec 2-8, 3-1); the map `{analyses: [...]}` (and its other parts) is read
-# until the old forms stop it (tflspec#1156).  Any other value stops: a list
-# that is not of maps was dropped before, with no word
+# until the old forms stop it (tflspec#1156).  A row may be `!unset {id: x}`,
+# which removes the template's row x (spec 5-7-2, .rows_over()).  Any other
+# value stops: a list that is not of maps was dropped before, with no word
 .analysis_list_in <- function(an, who) {
   if (is.null(an) || .is_map(an) || (is.list(an) && !length(an))) return(an)
-  if (is.list(an) && is.null(names(an)) && all(vapply(an, .is_map, NA))) {
+  row_ok <- function(r) .is_map(r) || (.tpl_is_unset(r) && !is.na(.tpl_unset_id(r)))
+  if (is.list(an) && is.null(names(an)) && all(vapply(an, row_ok, NA))) {
     return(list(analyses = an))
   }
   stop(who, ": `analysis:` is the list of the report's analyses, each a map ",
@@ -1117,9 +1125,34 @@ tfl_write_output <- function(x, path) {
   if (is.list(x$content) && !inherits(x$content, "tfl_r")) x$content <- .neutral_out_items(x$content)
   y <- .output_to_list(x)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
+  txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   writeLines(txt, path, useBytes = TRUE)
   invisible(path)
+}
+
+# A report's several templates written as a report file writes them, on
+# one line: `template:` `name: [<series>/standard_letter,
+# <series>/standard_table_style]` (yaml writes the list a line a name)
+.tpl_name_flow <- function(txt) {
+  x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+  at <- which(x == "template:")
+  if (!length(at)) return(txt)
+  i <- at[[1L]] + 1L
+  while (i <= length(x) && startsWith(x[i], "  ")) {
+    if (x[i] == "  name:") {
+      j <- i + 1L
+      while (j <= length(x) && grepl("^    - [^ {\\[]", x[j])) j <- j + 1L
+      if (j > i + 1L) {
+        nm <- sub("^    - ", "", x[(i + 1L):(j - 1L)])
+        x <- c(x[seq_len(i - 1L)], paste0("  name: [", paste(nm, collapse = ", "), "]"),
+               x[-seq_len(j - 1L)])
+      }
+      break
+    }
+    i <- i + 1L
+  }
+  paste0(paste(x, collapse = "\n"), if (endsWith(txt, "\n")) "\n" else "")
 }
 
 # written: !r and !unset by their tags; a logical as true / false (not

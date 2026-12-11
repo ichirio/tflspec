@@ -1,6 +1,6 @@
 # What a report extends goes through the sheets as its template (plan 23
 # P10): the report row's `template` cell names the style of the study's
-# series it is written on (`tflspec_v1/small_table`), always filled, and
+# series it is written on (`tflspec_v1/small_letter | tflspec_v1/standard_table_style`), always filled, and
 # comes back as `template: {name: ...}`.  The row's `extends` and `pattern`
 # cells are old forms (canon 11-12 :380, 12-01 :516): a filled one stops the
 # conversion, naming its form.
@@ -15,13 +15,15 @@ ex_study <- function(styles) {
   ol <- readLines(file.path(src, "outputs", "T-14-1-1.yml"))
   for (id in names(styles)) {
     x <- sub("id: T-14-1-1", paste0("id: ", id), ol, fixed = TRUE)
-    x <- sub("tflspec_v1/standard_table", styles[[id]], x, fixed = TRUE)
+    x <- sub("^template: .*$", paste0("template: {name: [", gsub(" [|] ", ", ", styles[[id]]), "]}"), x)
     writeLines(x, file.path(d, "outputs", paste0(id, ".yml")))
   }
   d
 }
 
-ex_styles <- list("T-std" = "tflspec_v1/standard_table", "T-small" = "tflspec_v1/small_table")
+# (as the report sheet's cell writes them)
+ex_styles <- list("T-std" = "tflspec_v1/standard_letter | tflspec_v1/standard_table_style",
+                  "T-small" = "tflspec_v1/small_letter | tflspec_v1/standard_table_style")
 
 ex_tpl <- function(d, id) tfl_read_outputs(d)[[id]]$template
 
@@ -58,7 +60,7 @@ test_that("the template cells also go through the spec workbook", {
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   # the workbook holds the report sheet's cell
   rb <- tfl_read_report_spec(f)$report
-  expect_identical(rb$template[rb$output_id %in% "T-small"], "tflspec_v1/small_table")
+  expect_identical(rb$template[rb$output_id %in% "T-small"], ex_styles[["T-small"]])
   from <- withr::local_tempdir()
   file.copy(f, file.path(from, "table_spec.xlsx"))
   write_study_yml(from, c("study_id: EX-1", "title: A study", "phase: '2'"))
