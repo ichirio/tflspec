@@ -16,7 +16,8 @@
 # whose change is not missing and keeps no group with none, so the ARD has
 # no N = 0 change rows).  The visits' and the parameters' order come from
 # the study's code lists (study$adam's levels), not from an argument; the
-# parameters' text is value_labels'.
+# parameters' text is value_labels' (by default the study's code list
+# PARAMCD, canon 11-23 Q3).
 # The ARD is the one tflspec_trend reads (canon 12-11): an analysis a
 # parameter (its id the parameter's code), the value and the change by the
 # groups and the visit, with the statistics of `statistics` -- by default
@@ -183,11 +184,14 @@ params:
     input: table
     columns: {key: {label: {en: "Variable", ja: "変数"}}, value: {label: {en: "Value labels", ja: "値のラベル"}, columns: {key: {label: {en: "Code", ja: "コード"}}, value: {label: {en: "Label", ja: "ラベル"}}}}}
     choices: vars(rec_sub)
-    default: ~
+    default:
+      PARAMCD: !r study$codelists$PARAMCD
     step: content
     tier: other
-    description: The printed text of the values, a variable's codes to their
-      text (PARAMCD, the visits); empty for the codes.
+    description: "The printed text of the values, a variable's codes to their
+      text (PARAMCD, the visits).  By default PARAMCD takes the study's code
+      list of that name (canon 11-23 Q3); a list the study has not got is
+      left out, the codes printed."
   value_label:
     type: string
     input: text

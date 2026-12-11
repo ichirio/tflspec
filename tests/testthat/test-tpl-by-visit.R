@@ -1,7 +1,8 @@
 # tflspec_v1/tflspec_by_visit: a BDS summary by parameter and visit, the
 # columns each group's value and change from baseline, a page a parameter
-# (canon 11-18 V1-V6, 12-11).  The package's sample data (fictional) only;
-# the study: helper-tpl-bds.R.
+# (canon 11-18 V1-V6, 11-23 Q3, 12-11).  The package's sample data
+# (fictional) only; the study: helper-tpl-bds.R.
+# Spec: tfl_dev spec/tflspec/03-series-tflspec-v1.md 3-24, SR0964-SR0976.
 
 bv_report <- function(id, tpl) {
   c(paste0("id: ", id), "kind: table", "label: Vital signs by visit",
@@ -30,6 +31,27 @@ test_that("tflspec_by_visit resolves: its rows, its items, its cards", {
   r2 <- stats::setNames(o2$ard$analysis_data, vapply(o2$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r2$rec_sub$where),
                    "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & (ANL01FL == \"Y\")")
+})
+
+test_that("tflspec_by_visit's value_labels: the study's code list PARAMCD by default (SR0976)", {
+  dflt <- tfl_arg_defs(template = "tflspec_v1/tflspec_by_visit")
+  vl <- dflt$default[[match("value_labels", dflt$name)]]
+  expect_identical(names(vl), "PARAMCD")
+  expect_identical(vl$PARAMCD$value, "study$codelists$PARAMCD")
+})
+
+test_that("tflspec_by_visit prints a parameter's text from the study's code list PARAMCD", {
+  bds_skip()
+  d <- bds_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "defaults.yml")
+  writeLines(c(readLines(f), "codelists:",
+               "  PARAMCD: [{value: SYSBP, label: Systolic Blood Pressure}, {value: WEIGHT, label: Weight}]"), f)
+  r <- bds_run(d, "T-1", bv_report("T-1", bv_tpl))
+  txt <- readLines(r$rtf, warn = FALSE)
+  # (the page heading: the parameter's text; a study without the list
+  # prints the codes, as the other tests' studies)
+  expect_true(any(grepl("Parameter: Systolic Blood Pressure", txt, fixed = TRUE)))
+  expect_false(any(grepl("Parameter: SYSBP", txt, fixed = TRUE)))
 })
 
 test_that("tflspec_by_visit: population, from, param and by are required (canon 12-11)", {

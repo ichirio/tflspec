@@ -2,6 +2,7 @@
 # line a group, drawn from the ARD (never computed in the figure); the N
 # table under the x axis (canon 12-11).  The package's sample data
 # (fictional) only; the study: helper-tpl-bds.R.
+# Spec: tfl_dev spec/tflspec/03-series-tflspec-v1.md 3-25, SR0977-SR0987.
 
 tr_report <- function(id, tpl) {
   c(paste0("id: ", id), "kind: figure", "label: Vital signs, mean change",
