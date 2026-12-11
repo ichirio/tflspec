@@ -41,7 +41,7 @@
 # workflow tells it its folders.
 .series_search <- function(dir = NULL) {
   dir <- as.character(unlist(dir))
-  opt <- as.character(unlist(getOption("tflspec.series_dir")))
+  opt <- as.character(unlist(.ctx("series_dir")))
   pkg <- .series_package_dirs()
   list(dirs = c(dir, opt, pkg, system.file("series", package = "tflspec")),
        source = c(rep("dir", length(dir)), rep("option", length(opt)),

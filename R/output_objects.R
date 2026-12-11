@@ -29,8 +29,8 @@
     ids <- unique(c(ids, unlist(lapply(o$data, function(r) if (is.list(r)) r$id))))
   }
   if (length(ids)) {
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old), add = TRUE)
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old), add = TRUE)
     code <- tfl_ard_code(study, o$id, part = "data", data = ids)
     env <- new.env(parent = globalenv())
     eval(parse(text = tfl_helpers_code()), env)
@@ -60,8 +60,8 @@
                   sort = txt(d[["sort"]]),
                   stringsAsFactors = FALSE)
   sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard)), check = FALSE)
-  old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   if (is.null(ard)) {
     s <- .ard_spec_of_study(study, output_id = o$id)
     ard <- s$spec

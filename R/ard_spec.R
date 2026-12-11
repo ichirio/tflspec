@@ -1208,11 +1208,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
   # tfl_build_ard() runs it: every `pkg::` kept)
-  if (!isTRUE(getOption("tflspec.plain_ns"))) {
+  if (!isTRUE(.ctx("plain_ns"))) {
     user <- .attached()
-    old_att <- options(tflspec.user_attached = user,
-                       tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-    on.exit(options(old_att), add = TRUE)
+    old_att <- .ctx_set(list(user_attached = user,
+                             attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+    on.exit(.ctx_set(old_att), add = TRUE)
   }
   if (part == "setup") {
     # the statistics the analyses use (as the whole program's setup): a
@@ -1410,9 +1410,8 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
-  old <- options(tflspec.paths = NULL, tflspec.attached = NULL,
-                 tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   # (the program's setup sets cards' rounding; put back as it was)
   old_cr <- options("cards.round_type")
   on.exit(options(old_cr), add = TRUE)

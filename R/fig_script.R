@@ -77,7 +77,7 @@
 # the program around the code attaches and checks its packages: `needs` as is.
 .fig_script_needs <- function(code, needs = character(), libs = character(),
                               setup = FALSE) {
-  if (isTRUE(setup) || isTRUE(getOption("tflspec.fig_in_program"))) {
+  if (isTRUE(setup) || isTRUE(.ctx("fig_in_program"))) {
     return(unique(needs))
   }
   used <- .fig_helpers_carried(code)
@@ -93,6 +93,6 @@
 # (option tflspec.fig_in_program, set by .content_fig_code_out()): the code
 # is a study program's part, after the study's setup, which has them all: none.
 .fig_script_head <- function(code, setup = FALSE) {
-  if (isTRUE(setup) || isTRUE(getOption("tflspec.fig_in_program"))) return(character())
+  if (isTRUE(setup) || isTRUE(.ctx("fig_in_program"))) return(character())
   c(.fig_units_used(code), .fig_helper_used(code))
 }
