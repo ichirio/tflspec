@@ -14,7 +14,7 @@ cs_study <- function() {
 test_that("a clean report: no rows; the versions come with it", {
   skip_if_not_installed("haven")
   d <- cs_study()
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
                               template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"))),
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
@@ -73,11 +73,11 @@ test_that("build = TRUE: a report the checks pass is built; one that cannot be m
   skip_if_not_installed("cards")
   skip_if_not_installed("ggsurvfit")
   d <- cs_study()
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
                               template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"))),
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   # a KM of ADTTE, which the study does not have: read, it cannot be made
-  tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"), label = "KM",
                               template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                               data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                                        list(step = "param", value = "PFS")))),
