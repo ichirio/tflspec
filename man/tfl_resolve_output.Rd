@@ -46,11 +46,10 @@ report on a template of the package's registry (\code{template: {name: demog}})
 folds on the style of the study's series its \code{style} names, else
 \verb{standard_<kind>}, the registry template's items between that style and the
 report's own (each item's \code{from} says where it came from).  A report that
-names no template stops.  Over all of them, the study's rounding
-(\code{spec/options.yml} \verb{rounding:}): a table's \code{plan_digits(rounding = )} of
-another value than the study's, or an \code{!unset} of it, is warned of (a
-warning of class \code{tflspec_force_over}, which \code{\link[=tfl_check_spec]{tfl_check_spec()}} lists) and
-takes the study's value; a listing or a figure is left as it is.
+names no template stops.  A \code{plan_digits(rounding = )} in a report's content
+(or an \code{!unset} of it) stops, whatever its value (class
+\code{tflspec_rounding_arg}): the rounding is set once, in \code{spec/options.yml}
+\verb{rounding:}.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

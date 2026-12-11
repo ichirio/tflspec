@@ -329,18 +329,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         })
     }
     # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding the study's force replaces, canon 11-10 :366: one too)
+    # a rounding argument is an error of it, SR0359)
     ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
       tfl_plot_key_unused = function(w) {
         add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
         invokeRestart("muffleWarning")
-      },
-      tflspec_force_over = function(w) {
-        add(output_id = id, part = "content", item = w$item, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
       }), error = function(e) e)
     if (inherits(ro, "error")) {
-      add(output_id = id, part = "content", item = "", level = "error", message = one(ro))
+      add(output_id = id, part = "content", item = if (inherits(ro, "tflspec_rounding_arg")) ro$item else "",
+          level = "error", message = one(ro))
       next
     }
     # (a token its page says that has no value: the code cannot be written)

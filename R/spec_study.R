@@ -278,11 +278,10 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' folds on the style of the study's series its `style` names, else
 #' `standard_<kind>`, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  Over all of them, the study's rounding
-#' (`spec/options.yml` `rounding:`): a table's `plan_digits(rounding = )` of
-#' another value than the study's, or an `!unset` of it, is warned of (a
-#' warning of class `tflspec_force_over`, which [tfl_check_spec()] lists) and
-#' takes the study's value; a listing or a figure is left as it is.
+#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' (or an `!unset` of it) stops, whatever its value (class
+#' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
+#' `rounding:`.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).
