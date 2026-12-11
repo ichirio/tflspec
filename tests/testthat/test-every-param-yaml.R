@@ -64,7 +64,9 @@ ep_with <- list(
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
   demog_baseline.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
-  sample_dm_fn.total_label = list(list("analysis", "total", TRUE))
+  sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
+  sample_shift_fn.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
