@@ -6,7 +6,7 @@
 # spec/_assumptions.yml written from its rows: each a mapping, its id and
 # kind first, an empty field left out; the path
 .ai_asm_write <- function(d, rows) {
-  f <- file.path(d, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", d)
   ord <- c("id", "kind", "output_id", "where", "item", "assumption", "value", "question",
            "status", "note")
   ord <- c(intersect(ord, names(rows)), setdiff(names(rows), ord))
@@ -27,7 +27,7 @@
                       assumption = character(), value = character(),
                       question = character(), stringsAsFactors = FALSE)
   if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
-  f <- file.path(dir, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", dir)
   if (!file.exists(f)) return(empty)
   y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   if (!is.list(y) || !length(y)) return(empty)
@@ -97,7 +97,7 @@
 # (tflplanner:::.ai_check_table_run()); several stop, as a report's fold does
 .ai_facts_series <- function(st) {
   root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(file.path(root, "*", "series.yml")))) return(.style_series_default)
+  if (!is.null(root) && !length(Sys.glob(.series_spec_file(file.path(root, "*"))))) return(.style_series_default)
   .report_fold_series(st)
 }
 
@@ -154,9 +154,9 @@
     .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
   }
   if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
-  for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
+  for (f in .study_path(c("defaults", "study"), study_dir)) {
     y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
-    if (is.list(y) && identical(basename(f), "defaults.yml")) {
+    if (is.list(y) && identical(basename(f), .study_file("defaults"))) {
       # (its keys as the study's read stops on them: `ai:` among them)
       .spec_keys_raise(.defaults_yml_key_problems(y))
       next

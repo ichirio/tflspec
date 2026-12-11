@@ -12,12 +12,12 @@
 # The folder of a study's copied series: <study>/spec/series (a spec folder
 # given as the study, with defaults.yml or outputs/ in it: its series/)
 .study_series_root <- function(study_dir) {
-  spec <- file.path(study_dir, "spec")
-  if (!dir.exists(spec) && (file.exists(file.path(study_dir, "defaults.yml")) ||
-                            dir.exists(file.path(study_dir, "outputs")))) {
+  spec <- file.path(study_dir, tfl_study_layout()[["spec"]])
+  if (!dir.exists(spec) && (file.exists(file.path(study_dir, .study_file("defaults"))) ||
+                            dir.exists(file.path(study_dir, .study_file("outputs"))))) {
     spec <- study_dir
   }
-  file.path(spec, "series")
+  file.path(spec, .study_file("series"))
 }
 
 .study_check_dir <- function(study_dir, fn) {
@@ -65,7 +65,7 @@
   study_dir <- .study_check_dir(study_dir, fn)
   root <- .study_series_root(study_dir)
   series <- if (dir.exists(root)) sort(list.dirs(root, full.names = FALSE, recursive = FALSE)) else character()
-  series <- series[grepl(.series_name_re, series) & file.exists(file.path(root, series, "series.yml"))]
+  series <- series[grepl(.series_name_re, series) & file.exists(.series_spec_file(file.path(root, series)))]
   .series_template_rows(root, series, study_dir)
 }
 
@@ -75,9 +75,9 @@
 .series_template_rows <- function(root, series, study_dir = NULL) {
   rows <- list()
   for (s in series) {
-    tpl <- sort(sub("[.]yml$", "", list.files(file.path(root, s, "templates"), "[.]yml$")))
+    tpl <- sort(sub("[.]yml$", "", list.files(.series_templates_dir(file.path(root, s)), "[.]yml$")))
     for (t in tpl) {
-      f <- file.path(root, s, "templates", paste0(t, ".yml"))
+      f <- .series_template_file(file.path(root, s), t)
       h <- .study_tpl_head(f, paste0(s, "/", t), study_dir)
       if (h$style) next
       rows[[length(rows) + 1L]] <- data.frame(

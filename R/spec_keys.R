@@ -26,10 +26,13 @@
 # things several steps use (codelists, common), the steps (data, analysis,
 # content, page), the rest, the run control (last_step).  `common` until
 # it goes (A2-T T4); `last_step` takes only `page` until the steps are
-# built (canon 11-10 :338).
+# built (canon 11-10 :338).  `step`: a report key that is one of its steps
+# (what a report's code list is used in: .cl_step_parts()); `obj`, the name
+# the read tfl_output() object holds it under (`analysis:` is `$ard`).
 .spec_keys <- local({
-  part <- function(p, keys, kinds = "", field = FALSE) {
-    data.frame(part = p, key = keys, kinds = kinds, field = field, stringsAsFactors = FALSE)
+  part <- function(p, keys, kinds = "", field = FALSE, step = FALSE, obj = keys) {
+    data.frame(part = p, key = keys, kinds = kinds, field = field, step = step, obj = obj,
+               stringsAsFactors = FALSE)
   }
   rbind(
     # (the "study" part is inst/spec/study_fields.yml: .spec_keys_all())
@@ -41,10 +44,14 @@
     part("keys", c("id", "source", "study_id")),
     part("report", "spec_version"),
     part("report", c("id", "kind", "label"), field = TRUE),
-    part("report", "template"),
-    part("report", c("codelists", "common", "data", "analysis", "content"), field = TRUE),
+    part("report", "template", step = TRUE),
+    part("report", "codelists", field = TRUE),
+    part("report", c("common", "data"), field = TRUE, step = TRUE),
+    part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
+    part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
-    part("report", c("plot", "figure", "plots", "compose", "ggplot2_version"), kinds = "figure"),
+    part("report", c("plot", "figure", "plots", "compose"), kinds = "figure", step = TRUE),
+    part("report", "ggplot2_version", kinds = "figure"),
     part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
     # spec/defaults.yml: the whole study's things; its page and content
@@ -65,7 +72,8 @@
 # (inst/spec/study_fields.yml, tfl_study_fields()), the rest as above
 .spec_keys_all <- function() {
   s <- .study_fields_table()
-  study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, stringsAsFactors = FALSE)
+  study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, step = FALSE,
+                      obj = s$key, stringsAsFactors = FALSE)
   rbind(study, .spec_keys)
 }
 
@@ -298,7 +306,7 @@
     t <- get0(nm, envir = .tpl_registry, inherits = FALSE)
     for (p in t$params %||% list()) out <- c(out, as.character(unlist(p$study)))
   }
-  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), "series"),
+  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
           as.character(unlist(getOption("tflspec.series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
     for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
@@ -316,7 +324,7 @@
 # known; `file` its name in the lines): the keys it, its `settings:`, `ai:`
 # and `keys:` do not take.  With no folder the settings its series declare
 # are not known: only the old `settings:` keys stop there.
-.study_yml_key_problems <- function(study, dir = NULL, file = "study.yml") {
+.study_yml_key_problems <- function(study, dir = NULL, file = .study_file("study")) {
   if (!is.list(study)) return(.spec_keys_rows())
   p <- .spec_keys_find(study, "study", file, dir = dir)
   st <- study[["settings"]]
@@ -333,7 +341,7 @@
 
 # The `tokens:` names of study.yml that equal a STUDY_* token the study's
 # own fields make: a problem row each (a field is its token; no alias)
-.study_token_shadows <- function(study, file = "study.yml") {
+.study_token_shadows <- function(study, file = .study_file("study")) {
   tk <- study[["tokens"]]
   if (!.is_map(tk)) return(.spec_keys_rows())
   fld <- .study_field_tokens(study)
