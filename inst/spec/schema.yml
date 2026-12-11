@@ -74,6 +74,10 @@
 # the field from its input and type.  The argument keeps its `input:` (the
 # value form, for the CUI and the AI kit).
 #
+# `offered: false` (an argument) keeps it out of tfl_arg_defs(): no card field, no kit line.
+# The schema still knows its type; a spec that writes it is an error where that is
+# the rule (plan_digits()' `rounding`: options.yml's, SR0359).
+#
 # An argument may also say its version, as a hint: `since: "rtfreporter
 # 0.8.2.9047"` (the first version that has it; tfl_content_code() warns for
 # an older one), and `renamed_to: <new name>` (tfl_schema_check() says the
@@ -122,7 +126,7 @@ plan_digits:
   description: The digits of each statistic, as a house rule.
   dots: {editor: digits, input: table, style: named, type: "number|string|vec<stat, number|string>|map<string, number|string|vec<stat, number|string>>", description: "By variable, kind (continuous / categorical) or `default`: one number for every statistic, or one a statistic; \"3s\" for three significant digits. By a row key's value (a lab table's parameter): the variable the analyses' `by` names, then each value's digits -- one number, or one a statistic (`PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}`). The value is as the ARD holds it, the data's code (`ALT`), not the label a code list or `param_labels` prints; a variable no analysis has in its `by` matches nothing (the templates `param_change` and `shift` group by `PARAMCD`, so `PARAM` there stops the build). A value no row has is ignored.", example: {continuous: {mean: 1, sd: 2}, AGE: 0, PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}}}
   args:
-    rounding: {label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): writing it in plan_digits() is an error (also in the study's content): remove the argument."}
+    rounding: {offered: false, label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): writing it in plan_digits() is an error (also in the study's content): remove the argument."}
     .rows: {label: {en: "Decimals by row", ja: "行ごとの桁"}, type: "vec<string, integer|string>", description: "The digits of a statistic row (a table with stats = rows), by its label."}
 
 plan_levels:

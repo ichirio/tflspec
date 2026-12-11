@@ -824,6 +824,9 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
                           ent$visible)
   args <- .arg_formal_defaults(args, ent$formal_defaults)
+  # (an argument the schema says is not offered, `offered: false`, is no field: the cards and
+  # the AI kit do not show it -- plan_digits()' `rounding`, options.yml's)
+  args <- args[!vapply(args, function(d) is.list(d) && isFALSE(d$offered), NA)]
   step <- if (fn %in% .arg_page_fns) "page" else .arg_step_for_stage(ent$stage)
   out <- .arg_table(args, step, fn, ent[["groups"]])
   attr(out, "fn") <- .fn_def_row(fn)

@@ -174,9 +174,7 @@ test_that("the study's rounding is the setup's option, not the report's code", {
   expect_null(r)
 })
 
-# (the title is the traceability matrix's, ST0153: it is renamed with the
-# matrix; a rounding written in plan_digits() is an error now, SR0359)
-test_that("a table's own rounding: the study's, warned of when it differs; a listing is left alone", {
+test_that("the study's rounding is the setup's: a report's code does not carry it", {
   a <- sr_study("sas")
   b <- sr_study("r")
   expect_false(identical(tfl_report_setup_code(a), tfl_report_setup_code(b)))
@@ -186,6 +184,14 @@ test_that("a table's own rounding: the study's, warned of when it differs; a lis
   code <- tfl_content_code(tfl_resolve_output(sr_output(), a))
   expect_false(any(grepl("rounding", code, fixed = TRUE)))
   # (a rounding in the study's own content layer stops when it is read: below)
+})
+
+test_that("SR0359 the plan_digits() card does not offer `rounding`", {
+  d <- tfl_arg_defs(fn = "plan_digits")
+  expect_false("rounding" %in% d$name)
+  expect_true(".rows" %in% d$name)
+  # (the schema still knows its values: the check of a rounding written elsewhere)
+  expect_identical(tflspec:::.rounding_values(), c("sas", "r", "iec60559"))
 })
 
 test_that("SR0359 a rounding argument in a report's plan_digits() is an error, whatever its value", {

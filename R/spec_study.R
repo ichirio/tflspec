@@ -40,9 +40,9 @@
 #' ```
 #'
 #' Every report and ARD program's setup sets the rounding
-#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
-#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
-#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
+#' `plan_digits(rounding = )`, or its `!unset`, is an error
+#' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
 #' `defaults.yml` until the style move).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
