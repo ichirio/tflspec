@@ -125,7 +125,7 @@
 "test-codelist-ref.R","a reference is read as one, not as a value; a list in place is as it was","ST0150","SR0194 SR0195",""
 "test-codelist-ref.R","a list or a code the study has not got stops, naming the report, the variable and the list","ST0151","SR0194 SR0195",""
 "test-check-spec.R","page: titles under a study header that prints the label, title and population: a warning (#518)","ST0152","SR0196",""
-"test-study-rounding.R","a table's own rounding: the study's, warned of when it differs; a listing is left alone","ST0153","SR0208",""
+"test-study-rounding.R","the study's rounding is the setup's: a report's code does not carry it","ST0153","SR0208",""
 "test-template-resolve.R","the 7 SAMPLE-01 reports resolve to code SPECs","ST0154","SR0210 SR0211",""
 "test-templates.R","tfl_template_expand(): the items, marked as the template's","ST0155","SR0210 SR0213",""
 "test-template-resolve.R","a flat argument under template: is read; an argument the template lacks stops","ST0156","SR0211",""
