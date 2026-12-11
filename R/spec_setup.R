@@ -270,7 +270,7 @@ tfl_study_setup_code <- function(study) {
     opts[[k]] <- if (is.list(v) && !is.null(names(v))) unlist(v) else v
   }
   # the study's rounding, once for every report: options.yml's (a report's own
-  # plan_digits(rounding = ) takes it, .rounding_over())
+  # plan_digits(rounding = ) is an error, .rounding_over())
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
   if (!isTRUE(getOption("tflspec.study_setup"))) {
     rnd <- .study_rounding(study)

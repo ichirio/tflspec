@@ -433,8 +433,9 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tpl_args <- function(t, args, fn) {
   unknown <- setdiff(names(args), names(t$params))
   if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s.", fn, t$name,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
+    .ard_stop(sprintf("%s: template %s has no parameter %s.%s", fn, t$name,
+                      paste(sQuote(unknown, FALSE), collapse = ", "),
+                      if ("rounding" %in% unknown) paste0(" ", .rounding_set_once()) else ""))
   }
   # a parameter given, NULL too ("none"), else the template's default; a
   # map of headings given by name changes those names only (`RACE: ~`, a

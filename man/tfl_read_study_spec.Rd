@@ -67,9 +67,9 @@ tokens:
 }\if{html}{\out{</div>}}
 
 Every report and ARD program's setup sets the rounding
-(\code{options(rtfreporter.rounding = , cards.round_type = )}); a table's own
-\code{plan_digits(rounding = )} of another value, or its \code{!unset}, is warned of
-and takes the study's value (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
+(\code{options(rtfreporter.rounding = , cards.round_type = )}); a report's
+\code{plan_digits(rounding = )}, or its \code{!unset}, is an error
+(\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
 a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
 \code{defaults.yml} until the style move).  A study with no file has no
 rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and

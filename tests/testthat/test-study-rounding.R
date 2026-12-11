@@ -2,8 +2,8 @@
 # 12-01 decisions, PR-1; before it defaults.yml `force:`, canon 1.33).  It is
 # written once, in the setup every report and ARD program sources (options(
 # rtfreporter.rounding = , cards.round_type = )); a table's own
-# plan_digits(rounding = ) of another value is warned of and takes the
-# study's; the old places of the rounding stop.
+# plan_digits(rounding = ) is an error (SR0359); the
+# old places of the rounding stop.
 
 sr_study <- function(rounding = "sas") {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
@@ -174,38 +174,49 @@ test_that("the study's rounding is the setup's option, not the report's code", {
   expect_null(r)
 })
 
-test_that("a table's own rounding: the study's, warned of when it differs; a listing is left alone", {
+test_that("the study's rounding is the setup's: a report's code does not carry it", {
   a <- sr_study("sas")
   b <- sr_study("r")
   expect_false(identical(tfl_report_setup_code(a), tfl_report_setup_code(b)))
   expect_identical(tfl_content_code(tfl_resolve_output(sr_output(), a)),
                    tfl_content_code(tfl_resolve_output(sr_output(), b)))
-  # another value: a warning, and the forced value (the setup's: not in the code)
-  own <- sr_output(list(tfl_item("plan_digits", list(rounding = "r"))))
-  expect_warning(ro <- tfl_resolve_output(own, a), class = "tflspec_force_over")
-  expect_warning(tfl_resolve_output(own, a), "the study's rounding is \"sas\"", fixed = TRUE)
-  r <- unlist(lapply(Filter(function(it) it$fn == "plan_digits", ro$content), function(it) it$args$rounding))
-  expect_identical(r, "sas")
-  code <- suppressWarnings(tfl_content_code(tfl_resolve_output(own, a)))
+  # the study's rounding is the setup's, not in the report's code
+  code <- tfl_content_code(tfl_resolve_output(sr_output(), a))
   expect_false(any(grepl("rounding", code, fixed = TRUE)))
-  # the forced value itself: nothing to say
-  expect_no_warning(ro <- tfl_resolve_output(own, b))
-  expect_false(any(grepl("rounding", tfl_content_code(ro), fixed = TRUE)))
-  # an !unset of it cannot take it off: a warning, the forced value
-  un <- sr_output(list(tfl_item("plan_digits", list(rounding = tfl_unset()))))
-  expect_warning(tfl_resolve_output(un, a), "plan_digits(rounding = !unset) is not used", fixed = TRUE)
-  # (the provenance says where the value came from)
-  ro <- suppressWarnings(tfl_resolve_output(own, a, provenance = TRUE))
-  pd <- Filter(function(it) it$fn == "plan_digits" && !is.null(it$args$rounding), ro$content)
-  expect_identical(pd[[1L]]$arg_from[["rounding"]], "force")
-  # a listing has no table content: skipped, in silence
-  li <- sr_output(list(tfl_item("plan_digits", list(rounding = "r"))), kind = "listing")
-  expect_no_warning(tfl_resolve_output(li, a))
-  # a study that says none: a report's own rounding stays, in its code
-  st0 <- sr_study(NULL)
-  expect_no_warning(ro <- tfl_resolve_output(own, st0))
-  expect_true(any(grepl("rounding = \"r\"", tfl_content_code(ro), fixed = TRUE)))
-  expect_false(any(grepl("rtfreporter.rounding", tfl_report_setup_code(st0), fixed = TRUE)))
+  # (a rounding in the study's own content layer stops when it is read: below)
+})
+
+test_that("SR0359 the plan_digits() card does not offer `rounding`", {
+  d <- tfl_arg_defs(fn = "plan_digits")
+  expect_false("rounding" %in% d$name)
+  expect_true(".rows" %in% d$name)
+  # (the schema still knows its values: the check of a rounding written elsewhere)
+  expect_identical(tflspec:::.rounding_values(), c("sas", "r", "iec60559"))
+})
+
+test_that("SR0359 a rounding argument in a report's plan_digits() is an error, whatever its value", {
+  a <- sr_study("sas")
+  own <- function(v, kind = "table") sr_output(list(tfl_item("plan_digits", list(rounding = v))), kind = kind)
+  want <- "`rounding` is set once, in spec/options.yml `rounding:`"
+  # another value than the study's, the same value, no rounding in the study
+  for (v in c("r", "sas")) {
+    e <- expect_error(tfl_resolve_output(own(v), a), want, fixed = TRUE, info = v)
+    expect_s3_class(e, "tflspec_rounding_arg")
+    expect_match(conditionMessage(e), "remove the argument", fixed = TRUE)
+    expect_match(conditionMessage(e), sprintf("plan_digits(rounding = \"%s\")", v), fixed = TRUE)
+  }
+  expect_error(tfl_resolve_output(own("r"), sr_study(NULL)), want, fixed = TRUE)
+  # an !unset of it too
+  expect_error(tfl_resolve_output(own(tfl_unset()), a), "plan_digits(rounding = !unset)", fixed = TRUE)
+  # a listing's plan_digits: the same rule
+  expect_error(tfl_resolve_output(own("r", "listing"), a), want, fixed = TRUE)
+  # no rounding in the card: no error
+  expect_no_error(tfl_resolve_output(sr_output(), a))
+  # the same sentence is the template's: `rounding` is no parameter, set once in options.yml
+  e <- expect_error(tfl_template_expand("summary", list(population = "SAF", by = "TRT01A",
+                                                        continuous = "AGE", rounding = "r")),
+                    "no parameter 'rounding'", fixed = TRUE)
+  expect_match(conditionMessage(e), want, fixed = TRUE)
 })
 
 test_that("a content of objects: the study's rounding reaches each object's calls", {
@@ -223,19 +234,16 @@ test_that("a content of objects: the study's rounding reaches each object's call
               "  - name: plan2", "    from: ard", "    calls:",
               "      - table_plan: {cols: TRT01A}",
               "      - plan_digits: {rounding: !unset}"))
-  w <- character()
-  ro <- withCallingHandlers(tfl_resolve_output(obj, a), tflspec_force_over = function(c) {
-    w <<- c(w, c$value)
-    invokeRestart("muffleWarning")
-  })
-  expect_setequal(w, c("\"r\"", "!unset"))
-  r <- unlist(lapply(ro$content, function(card) lapply(Filter(function(it) it$fn == "plan_digits",
-                                                              card$items), function(it) it$args$rounding)))
-  expect_true(all(r == "sas"))
+  # (the first card's rounding stops the report)
+  expect_error(tfl_resolve_output(obj, a), "plan_digits(rounding = \"r\")", fixed = TRUE)
+  obj$content[[1L]]$items <- Filter(function(it) !identical(it$fn, "plan_digits"), obj$content[[1L]]$items)
+  expect_error(tfl_resolve_output(obj, a), "plan_digits(rounding = !unset)", fixed = TRUE)
+  obj$content[[2L]]$items <- Filter(function(it) !identical(it$fn, "plan_digits"), obj$content[[2L]]$items)
+  ro <- tfl_resolve_output(obj, a)
   expect_true(all(vapply(ro$content, function(card) card$form, "") == "map"))
 })
 
-test_that("tfl_check_spec() lists a rounding the study's replaces", {
+test_that("tfl_check_spec() lists a rounding argument as an error (SR0359)", {
   skip_on_cran()
   d <- sr_dir(opts = "rounding: sas")
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
@@ -248,8 +256,7 @@ test_that("tfl_check_spec() lists a rounding the study's replaces", {
   p <- tfl_check_spec(d, adam = FALSE)
   hit <- p[p$output_id %in% "T-14-1-1" & p$item %in% "plan_digits$rounding", , drop = FALSE]
   expect_identical(nrow(hit), 1L)
-  expect_identical(hit$level, "warning")
-  expect_match(hit$message, "the study's rounding is \"sas\"", fixed = TRUE)
+  expect_identical(hit$level, "error")
 })
 
 test_that("the writers write options.yml: tfl_write_study_part(), the converter, the sheets", {
