@@ -502,7 +502,7 @@
 .call_fmt_fun <- function(r, keys, given, fmt) {
   k <- .method_key(r$method, keys)
   fn <- if (is.na(k)) r$method else keys$call[k]
-  if (!.takes_fmt_fun(fn) || any(c("fmt_fun", "fmt_fn") %in% given) ||
+  if (!.takes_fmt_fun(fn, .method_form(keys, k, fn)) || any(c("fmt_fun", "fmt_fn") %in% given) ||
       !is.na(r$post)) return(NULL)
   vars <- if (identical(.method_form(keys, k, fn), "subjects")) {
     if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
@@ -1707,6 +1707,7 @@
   k <- .method_key(r$method, keys)
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
+  form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
   # (its method's, its own over them, a set it names opened: R/format_sets.R)
   fmt <- .analysis_fmt(r, keys, x, k)
@@ -1720,19 +1721,19 @@
   # overall: the same call without its by too, bound under it -- cards'
   # overall rows, no group, which a table reads as its Total column
   total <- isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
-    !identical(call_fn, "(code)")
+    !identical(form, "code")
   if (total) {
     r0 <- r
     r0$by <- NA
     node0 <- .analysis_node(
       r0, keys, subj, has, den, data = data, population = pop_name,
       fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
-    if (!identical(call_fn, "(subjects)")) {
+    if (!identical(form, "subjects")) {
       node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(node0, data)))
     }
   }
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
-              !identical(call_fn, "(subjects)"))
+              !identical(form, "subjects"))
     .split_bar(r$statistics)
   ps <- .post_fmt_split(.post_steps(x, r))
   steps <- c(ps$before,
@@ -1743,7 +1744,7 @@
   comment <- if (!is.na(r$label)) sprintf("# %s: %s", r$analysis_id, r$label) else
     sprintf("# %s", r$analysis_id)
   if (total) comment <- c(comment, "# (and the Total column: the same call without `by`)")
-  if (identical(call_fn, "(subjects)")) {
+  if (identical(form, "subjects")) {
     # a subject-level flag: has the subject any record of the data?
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
@@ -1762,7 +1763,7 @@
     return(c(comment, .pipe_code(flagged, base, list(mark)),
              .pipe_code(name, .cl("dplyr::bind_rows", list(on(node), on(node0))), steps)))
   }
-  if (identical(call_fn, "(code)")) {
+  if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
     # (.code_piece(): one expression as it is, else in a scope of its own)
     return(c(comment, .code_piece(r$code, name, "last",
@@ -2041,6 +2042,7 @@
   k <- .method_key(r$method, keys)
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
+  form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
   fmt <- .analysis_fmt(r, keys, x, k)
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
@@ -2049,9 +2051,9 @@
                          population = pop_name, fmt_fun = fmt_fun,
                          codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
   overall <- isTRUE(.ard_yes(r$overall %||% NA)) && !is.na(r$by) &&
-    !call_fn %in% c("(code)", "(subjects)")
+    !nzchar(form)
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
-              !identical(call_fn, "(subjects)"))
+              !identical(form, "subjects"))
     .split_bar(r$statistics)
   ps <- .post_fmt_split(.post_steps(x, r))
   steps <- c(ps$before,
@@ -2059,7 +2061,7 @@
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   steps <- lapply(steps, .cl_as_call)
-  if (identical(call_fn, "(code)")) {
+  if (identical(form, "code")) {
     return(list(call = NULL, code = tfl_r(as.character(node)), steps = steps,
                 overall = FALSE, population = pop_name))
   }

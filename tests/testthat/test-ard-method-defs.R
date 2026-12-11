@@ -25,3 +25,12 @@ test_that("SR0923 SR0924 a method says its form and whether a blank text is miss
   old <- m[setdiff(names(m), c("form", "blank_as_missing"))]
   expect_true(tflspec:::.method_says(old, k("categorical"), "blank_as_missing"))
 })
+
+test_that("SR0924 a method with its own name but form subjects writes the subject flag, not its call text", {
+  m <- tfl_ard_methods()
+  m$call[m$method == "subjects"] <- "(anyone)"
+  k <- match("subjects", m$method)
+  expect_identical(tflspec:::.method_form(m, k, "(anyone)"), "subjects")
+  expect_true(tflspec:::.takes_fmt_fun("(anyone)", "subjects"))
+  expect_false(tflspec:::.takes_fmt_fun("(anyone)"))
+})

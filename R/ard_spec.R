@@ -533,7 +533,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     k <- .method_key(a$method[i], km)
     passes_stats <- !is.na(k) && (km$kind[k] %in%
       c("continuous", "categorical", "missing") ||
-        identical(km$call[k], "(subjects)"))
+        identical(.method_form(km, k, km$call[k]), "subjects"))
     col_arg <- c(by = "by", variables = "variables", strata = "strata",
                  denominator = "denominator",
                  statistics = if (passes_stats) "statistic")
@@ -1058,9 +1058,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
                     "cardx::ard_tabulate_max")
 
 # Does a method's function take fmt_fun?  A subject flag is
-# cards::ard_tabulate_value(); code, a study's own function, no.
-.takes_fmt_fun <- function(fn) {
-  if (identical(fn, "(subjects)")) fn <- "cards::ard_tabulate_value"
+# cards::ard_tabulate_value(); code, a study's own function, no.  `form`:
+# the method's (.method_form())
+.takes_fmt_fun <- function(fn, form = "") {
+  if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
   f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
