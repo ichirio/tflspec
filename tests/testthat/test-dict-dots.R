@@ -34,7 +34,16 @@ test_that("SR0961 each function of the dictionary with `...` has one row of know
   without <- setdiff(unique(paste(fm$package, fm$fn)), with_dots)
   expect_identical(setdiff(with_dots, paste(d$package, d$fn)), character())
   auto <- d$status == "auto"
-  expect_identical(intersect(without, paste(d$package, d$fn)[auto]), character())
+  # at a package's oldest supported version a function that gained `...`
+  # later has no `...` yet (inst/dict/arg_changes.csv, as test-dict-drift.R)
+  ch <- .dict_arg_changes_file()
+  ch <- ch[ch$arg == "..." & ch$change == "added", , drop = FALSE]
+  at_min <- vapply(seq_len(nrow(ch)), function(i) {
+    requireNamespace(ch$package[i], quietly = TRUE) &&
+      utils::packageVersion(ch$package[i]) == ch$min_version[i]
+  }, NA)
+  later <- paste(ch$package, ch$fn)[at_min]
+  expect_identical(setdiff(intersect(without, paste(d$package, d$fn)[auto]), later), character())
 })
 
 test_that("SR0962 the proposal reads the body, check_dots_*() and the help", {
@@ -133,15 +142,23 @@ test_that("SR0963 an analysis's keys by the kind of its function's `...`", {
   with_dots_rows(d, expect_true(.analysis_item_keys("cardx::ard_aod_wald_test")$any))
 })
 
+test_that("SR0963 conf.typ on ard_survival_survfit stops, naming conf.typ", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("survival")
+  row <- list(method = "cardx::ard_survival_survfit", population_id = "SAF", dataset = "ADTTE",
+              args = "y = \"survival::Surv(AVAL, 1 - CNSR)\", conf.typ = \"log\"")
+  expect_error(exact_spec(row), "conf.typ", fixed = TRUE)
+})
+
 test_that("SR0963 an ARD row's argument by the kind of the function's `...`", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("survival")
   row <- list(method = "cardx::ard_survival_survfit", population_id = "SAF", dataset = "ADTTE",
               args = "y = \"survival::Surv(AVAL, 1 - CNSR)\", times = 30, conf.typ = \"log\"")
   # ard_survival_survfit()'s data.frame method: confirmed ignored -- the
-  # name it does not have is dropped, and said
-  expect_warning(exact_spec(row), "ard_survival_survfit() has no argument `conf.typ`", fixed = TRUE)
-  expect_warning(exact_spec(row), "the function would ignore it", fixed = TRUE)
+  # name it does not have is an error naming the row, the function and it
+  expect_error(exact_spec(row), "ard_survival_survfit() has no argument `conf.typ`", fixed = TRUE)
+  expect_error(exact_spec(row), "T / A", fixed = TRUE)
   d <- .dict_dots_file()
   hit <- d$package == "cardx" & d$fn == "ard_survival_survfit.data.frame"
   # unconfirmed: passed on, as before (no row of passed_args.csv: not judged)
@@ -154,4 +171,5 @@ test_that("SR0963 an ARD row's argument by the kind of the function's `...`", {
   # reads: the catalog's names are known, another is not
   d$kind[hit] <- "reads"
   with_dots_rows(d, expect_warning(exact_spec(row), "no argument `conf.typ`", fixed = TRUE))
+  with_dots_rows(d, expect_warning(exact_spec(row), "read by name", fixed = TRUE))
 })
