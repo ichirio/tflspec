@@ -388,3 +388,11 @@ test_that(".tpl_plot_over(): the template's add is joined once", {
                    c("scale_x_continuous", "scale_y_continuous", "annotate"))
   expect_identical(tflspec:::.tpl_plot_over(b, once)$add, once$add)
 })
+
+test_that("SR0808 km_simple without by is an error naming the template and the argument", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
+               "template:", "  name: tflspec_v1/km_simple"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = list(settings = list())),
+               "tflspec_v1/km_simple needs by", fixed = TRUE)
+})

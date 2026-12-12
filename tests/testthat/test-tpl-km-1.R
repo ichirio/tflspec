@@ -284,3 +284,11 @@ test_that("km_1's look is the figure style's km rows, read by the program (canon
   expect_identical(env$tfl_num("line_width", "km"), 0.3)
   expect_identical(env$tfl_setting("censor_shape", "km"), "plus")
 })
+
+test_that("SR0823 km_1 without by is an error naming the template and the argument", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
+               "template:", "  name: tflspec_v1/km_1"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
+               "tflspec_v1/km_1 needs by", fixed = TRUE)
+})

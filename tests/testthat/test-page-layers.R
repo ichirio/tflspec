@@ -176,3 +176,14 @@ test_that("a shipped template (page: {titles: ~, footnotes: ~}) gives the report
                    list(paper_size = "letter", orientation = "landscape", margin_left_in = 0.75))
   expect_null(attr(out, "page_template"))
 })
+
+test_that("SR0687 a report replaces or deletes the header's lines by line number", {
+  tpl <- list(header = list(first = list(`1` = list(left = "Fictional A1", right = "Fictional B1"),
+                                         `2` = list(left = "Fictional A2"),
+                                         `3` = list(center = "Fictional C3"))))
+  rep <- list(header = list(first = list(`1` = list(left = "Changed A1"),
+                                         `3` = tflspec::tfl_unset())))
+  pg <- pl_resolve(tpl, rep)
+  expect_identical(pg$header, list(`1` = list(left = "Changed A1", right = "Fictional B1"),
+                                   `2` = list(left = "Fictional A2")))
+})
