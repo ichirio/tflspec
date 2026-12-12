@@ -54,6 +54,8 @@ ep_reports <- list(
                        "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
   tflspec_trend = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_trend",
                     "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
+  tflspec_box = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_box",
+                  "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
                       "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )

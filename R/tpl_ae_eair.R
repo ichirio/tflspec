@@ -26,7 +26,7 @@
   risk <- function(suffix, keys) {
     ks <- c("USUBJID", keys)
     one <- function(x, quote = FALSE) {
-      if (quote) x <- .q(x)
+      if (quote) x <- q(x)
       if (length(x) == 1L) x else sprintf("c(%s)", paste(x, collapse = ", "))
     }
     # (a subject with an event of a term whose start days are all missing is

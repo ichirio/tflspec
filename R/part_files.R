@@ -340,6 +340,21 @@
   })
 }
 
+# The ARD catalogs a study's ARD code is written with (tfl_ard_code(),
+# tfl_build_ard(); canon 12-12, SR0422): `statistics` / `methods` as given,
+# and one not given, the study's copied standard's part file
+# (.study_standards(), as tfl_check_spec()); a part the copy has not stops.
+# `dir` NULL (no study folder): as given.  Gives list(statistics, methods).
+.study_catalogs <- function(dir, statistics = NULL, methods = NULL) {
+  if (!is.null(dir) && (is.null(statistics) || is.null(methods))) {
+    std <- .study_standards(dir)
+    take <- function(x) if (inherits(x, "condition")) stop(x) else x
+    if (is.null(statistics)) statistics <- take(std$ard_statistics)
+    if (is.null(methods)) methods <- take(std$ard_methods)
+  }
+  list(statistics = statistics, methods = methods)
+}
+
 # `standards` (as tfl_ard_program() takes it) for tfl_check_spec(): each
 # part file read and checked against its keys (.spec_part_file()); one that
 # does not read, or that the study's copy has not (SR0422), is an `error`
