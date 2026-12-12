@@ -101,6 +101,10 @@ a row of a table (a map) gives its columns as names inside \code{t} (a
 column the row leaves out is nothing), any other element is
 \code{"{item}"}.  A row's column (or \code{item}) named as an argument or a
 derived name stops: a name inside \code{t} means one thing.}
+\item{\verb{pairs: x, key: k, value: v}}{a map from the table \code{x} (a list of
+rows): each row's column \code{k} the name, its column \code{v} the value, in
+the rows' order (SR0943).  A row without \code{k} gives nothing; one
+without \code{v} gives nothing for its name.  A name twice stops.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
 count), else nothing.  A name that is not a param of the template

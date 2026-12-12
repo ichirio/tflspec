@@ -109,7 +109,7 @@ test_that("SR0936 derive: if with has asks whether a list holds a value", {
                "takes is: or has:, not both")
 })
 
-test_that("derive: each fills to once an element; a row's own name may not shadow one", {
+test_that("derive: each fills to once an element; a table's column before an argument, item may not shadow one", {
   env <- list(columns = list(list(vars = "USUBJID", width = 14), list(vars = c("AEBODSYS", "AEDECOD"),
                                                                     label = "SOC/PT")),
               by = c("TRT01A", "AESEV"), none = NULL)
@@ -123,10 +123,11 @@ test_that("derive: each fills to once an element; a row's own name may not shado
     list(fn = "listing_col", args = list(vars = c("AEBODSYS", "AEDECOD"), label = "SOC/PT"))))
   expect_identical(e$names, c("by_TRT01A", "by_AESEV"))
   expect_null(e$nothing)
-  # a row column named as an argument or a derived name stops
-  expect_error(derive_run(list(x = list(each = "{rows}", to = "{by}")),
-                          list(rows = list(list(by = "A")), by = "B")),
-               "each: by is an argument's or a derived name")
+  # a table's column comes before an argument of its name, in every row
+  # (a row without it: nothing, not the argument)
+  e <- derive_run(list(x = list(each = "{rows}", to = list(v = "{by}", w = "{w}"))),
+                  list(rows = list(list(by = "A", w = "1"), list(w = "2")), by = "B"))
+  expect_identical(e$x, list(list(v = "A", w = "1"), list(w = "2")))
   expect_error(derive_run(list(item = list(value = "x"), y = list(each = "{by}", to = "{item}")),
                           list(by = "A")),
                "each: item is an argument's or a derived name")
