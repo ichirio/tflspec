@@ -169,13 +169,12 @@ test_that("km_simple's legend choices and y_label default are km_curves()'s", {
 sfc_t90 <- "Mean Change from Baseline in Diastolic Blood Pressure (mmHg) with 95% Confidence Intervals"
 sfc_t90_50 <- "Mean Change from Baseline in Diastolic Blood\nPressure (mmHg) with 95% Confidence Intervals"
 
-# km_simple with its content step's arguments (`content:` lines, as written)
+# km_simple with more arguments (lines, as written)
 sfc_km_with <- function(...) {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
     "template:", "  name: tflspec_v1/km_simple",
-    "  analysis:", "    by: TRT01A", "  data:", "    time_unit: months",
-    "  content:", paste0("    ", c(...))))
+    "  by: TRT01A", "  time_unit: months", paste0("  ", c(...))))
 }
 
 # a params line of the call as the program writes it
