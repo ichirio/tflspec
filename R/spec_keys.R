@@ -461,16 +461,23 @@
   # call written as code (an anonymous function) has none
   if (is.na(fn) || !grepl("^([A-Za-z][A-Za-z0-9.]*::)?[A-Za-z.][A-Za-z0-9._]*$", fn)) return(none)
   ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  # (a confirmed kind of its `...`, inst/dict/dots.csv: a list of values
+  # takes any key; one it does not use, none of its own)
+  by_kind <- function(any) {
+    dk <- .dots_kind(fn, ent$package)
+    if (identical(dk, "variadic")) TRUE else if (identical(dk, "ignored")) FALSE else any
+  }
   if (length(ent$args)) {
     dots <- ent$dots
     return(list(keys = unique(c(own, names(ent$args),
                                 if (identical(dots$style, "positional")) dots$key)),
-                any = identical(dots$style, "named"), fn = fn))
+                any = identical(dots$style, "named") || (is.null(dots) && identical(by_kind(FALSE), TRUE)),
+                fn = fn))
   }
   f <- .method_fun(m)
   if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn))
   fm <- names(formals(f))
-  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm, fn = fn)
+  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm && by_kind(TRUE), fn = fn)
 }
 
 # An analysis item's keys where its function takes any key (`ak`,
