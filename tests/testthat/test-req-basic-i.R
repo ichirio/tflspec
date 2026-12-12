@@ -53,7 +53,7 @@ rbi_digits <- function(set, env = parent.frame()) {
   yaml::write_yaml(sy, file.path(d, "study.yml"))
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
   writeLines(c("id: T-1", "kind: table", "label: Demographics",
-               "template: {name: tflspec_v1/standard_table}", "data:", "  - id: adsl_sub",
+               "template: {name: tflspec_v1/standard_letter}", "data:", "  - id: adsl_sub",
                "    from: ADSL", "    population: SAF", "analysis:", "  analyses:",
                "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
                "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",
