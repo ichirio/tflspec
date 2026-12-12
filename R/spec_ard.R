@@ -39,7 +39,8 @@
                                          .piped(node0, data, pre = .by_shown_step(res$by))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  c(comment, .data_pipe(name, node, data, steps))
+  pre <- if (!is.null(res$shown_by)) list(.by_shown_step(res$shown_by))
+  c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 
 # ---- the study's ARD definition from its spec files ------------------------

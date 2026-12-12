@@ -1662,17 +1662,17 @@
 
 # `name <- data |> call(...) |> steps`: the data piped into the call that
 # takes it first (a call without it, as it is)
-.data_pipe <- function(name, node, data, steps) {
+.data_pipe <- function(name, node, data, steps, pre = NULL) {
   a <- if (inherits(node, "tfl_cl")) node$args
   first <- if (length(a)) names(a)[1L] %||% ""
   if (identical(first, "") && .is_blank_head(a[[1L]], data)) {
     node$args <- a[-1L]
-    return(.pipe_code(name, data, c(list(.blank_head_step(a[[1L]])),
+    return(.pipe_code(name, data, c(pre, list(.blank_head_step(a[[1L]])),
                                     list(node), steps)))
   }
   if (identical(first, "") && identical(a[[1L]], data) && !identical(data, "NULL")) {
     node$args <- a[-1L]
-    return(.pipe_code(name, data, c(list(node), steps)))
+    return(.pipe_code(name, data, c(pre, list(node), steps)))
   }
   .pipe_code(name, node, steps)
 }
@@ -1709,12 +1709,15 @@
 
 # ... and the call's `denominator`, when it is a data frame, narrowed to
 # those subjects too (not a word, a number, nor no population)
+.den_shown <- function(den, by) {
+  if (is.null(den) || !is.character(den) || length(den) != 1L ||
+      grepl("^(\"|[0-9]|NULL$)", den)) return(den)
+  .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
+}
+
 .den_by_shown <- function(node, by) {
   i <- match("denominator", names(node$args))
-  den <- if (!is.na(i)) node$args[[i]]
-  if (is.null(den) || !is.character(den) || length(den) != 1L ||
-      grepl("^(\"|[0-9]|NULL$)", den)) return(node)
-  node$args[[i]] <- .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
+  if (!is.na(i)) node$args[[i]] <- .den_shown(node$args[[i]], by)
   node
 }
 
@@ -1991,12 +1994,17 @@
     given <- given_of(kr)
     has <- function(arg) arg %in% given
     den <- .den_code(kr$denominator, x, pop, subj, population = pop_name, by = kr$by)
+    if (stack && stack_total) den <- .den_shown(den, r$by)
     if (stack) kr$by <- NA
     .analysis_node(kr, keys, subj, has, den,
                    data = if (stack) NULL else ".x",
                    population = pop_name,
                    fmt_fun = if (in_call) fmt_fun)
   }
+  # (a stack's Total column, its .overall: the subjects of the groups only,
+  # in its data and its denominators, as the headings' N counts them)
+  stack_total <- stack && !is.na(r$by) && isTRUE(.ard_yes(r$overall %||% NA))
+  if (stack_total) data <- .cl("dplyr::filter", c(list(data), .by_shown_step(r$by)$args))
   bodies <- lapply(seq_len(nrow(kids)), function(j)
     child(kids[j, ], fmt_funs[[j]]))
   tilde <- function(b) if (inherits(b, "tfl_cl")) .cl(paste("~", b$fn), b$args) else
@@ -2092,8 +2100,13 @@
     return(list(call = NULL, code = tfl_r(as.character(node)), steps = steps,
                 overall = FALSE, population = pop_name))
   }
+  # (`shown_by`: an item's Total call, the groups' by it is without: the
+  # subjects with a value of it only)
+  shown <- r[["shown_by"]]
+  shown <- if (!is.null(shown) && !is.na(shown)) shown
+  if (!is.null(shown)) node <- .den_by_shown(node, shown)
   list(call = .cl_as_call(node), code = NULL, steps = steps, overall = overall,
-       population = pop_name, by = if (overall) r$by)
+       population = pop_name, by = if (overall) r$by, shown_by = shown)
 }
 
 # a .cl() node as list(fn, args): an argument that is R text becomes a
@@ -2499,6 +2512,7 @@
     rk <- r
     for (key in names(ar[[k]])) rk[[key]] <- ar[[k]][[key]]
     rk$overall <- NA_character_
+    if (total[k]) rk$shown_by <- r$by
     # (a shift table's corner with each parameter's own denominator: a
     # value at a time, R/ard_corner.R)
     sl <- .item_corner_sliced(x, r, rk)

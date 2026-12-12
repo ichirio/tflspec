@@ -84,6 +84,33 @@ test_that("a stack's overall is ard_stack(.overall = TRUE)", {
   expect_true(any(is.na(ard$group1) & ard$variable == "SEX"))
 })
 
+test_that("SR1099: a stack's overall counts the subjects of the groups only, the groups' counts as they were", {
+  skip_on_cran()
+  skip_if_not_installed("cards")
+  adam <- exact_data()
+  adam$ADSL$ARM[which(adam$ADSL$SAFFL == "Y")[1:5]] <- NA
+  dir <- exact_dir(adam)
+  sp <- overall_spec(list(
+    list(analysis_id = "DEMO", method = "cards::ard_stack", dataset = "ADSL",
+         population_id = "SAF", by = "ARM", overall = "yes"),
+    list(analysis_id = "CAT", parent = "DEMO", method = "categorical",
+         variables = "SEX")))
+  txt <- paste(tfl_ard_code(sp, part = "body"), collapse = "\n")
+  expect_match(txt, "filter(adsl_sub, !is.na(ARM), !ARM %in% \"\")", fixed = TRUE)
+  ard <- suppressMessages(tfl_build_ard(sp, dir = dir, save = FALSE))
+  pop <- subset(adam$ADSL, SAFFL == "Y")
+  shown <- subset(pop, !is.na(ARM))
+  num <- function(r) as.numeric(unlist(r$stat))
+  sex <- ard[ard$variable == "SEX" & ard$stat_name %in% c("n", "N"), ]
+  ov <- sex[is.na(sex$group1), ]
+  expect_identical(unique(num(ov[ov$stat_name == "N", ])), as.numeric(nrow(shown)))
+  expect_identical(sum(num(ov[ov$stat_name == "n", ])), as.numeric(nrow(shown)))
+  # (the groups' counts as they were: the arm of each subject counted)
+  grp <- sex[!is.na(sex$group1) & sex$stat_name == "n", ]
+  hand <- table(shown$ARM, shown$SEX)
+  expect_identical(sum(num(grp)), as.numeric(sum(hand)))
+})
+
 test_that("overall is checked: a by to leave out, its own row, a yes or no", {
   skip_if_not_installed("cards")
   msg <- function(rows) {

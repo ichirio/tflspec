@@ -61,7 +61,7 @@ tnd_n_arm <- function() {
   sum(s$SAFFL %in% "Y" & !is.na(s$TRT01A) & nzchar(as.character(s$TRT01A)))
 }
 
-test_that("tflspec_summary: the Total's denominator is the heading's N, the subjects with an arm", {
+test_that("SR1099 SR0738: tflspec_summary: the Total's denominator is the heading's N, the subjects with an arm", {
   tnd_skip()
   s <- tnd_adsl()
   expect_true(any(s$SAFFL %in% "Y" & is.na(s$TRT01A)))
@@ -74,7 +74,7 @@ test_that("tflspec_summary: the Total's denominator is the heading's N, the subj
   expect_identical(r$head, as.numeric(tnd_n_arm()))
 })
 
-test_that("tflspec_hierarchy: the Total's denominator is the heading's N, the subjects with an arm", {
+test_that("SR1099 SR0759: tflspec_hierarchy: the Total's denominator is the heading's N, the subjects with an arm", {
   tnd_skip()
   d <- tnd_study(file.path(tempdir(), "tnd-hier"))
   on.exit(unlink(d, recursive = TRUE))
@@ -84,4 +84,34 @@ test_that("tflspec_hierarchy: the Total's denominator is the heading's N, the su
   r <- tnd_check(ard)
   expect_identical(r$den, r$head)
   expect_identical(r$head, as.numeric(tnd_n_arm()))
+})
+
+test_that("SR1099 SR0779: tflspec_shift: the Total's denominator is the heading's N, the subjects with an arm", {
+  tnd_skip()
+  d <- file.path(tempdir(), "tnd-shift")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  on.exit(unlink(d, recursive = TRUE))
+  haven::write_xpt(tflspec:::.ai_chr(tnd_adsl()), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adlb), file.path(d, "adam", "adlb.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "TND-2")
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
+  rule <- paste0("dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
+                 "dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)")
+  ard <- tnd_ard(d, "SH-1", c(
+    "id: SH-1", "kind: table", "label: Shift", "common:", "  population: SAF",
+    "template:", "  name: tflspec_v1/tflspec_shift", "  by: [TRT01A]", "  total: true", "data:", c(
+    "  - id: rec_sub",
+    paste0("    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\" & ",
+           "AVISIT != \"WORST POST-BASELINE\""),
+    paste0("    then: !r '", rule, "'"))))
+  a <- as.data.frame(ard)
+  head_n <- tfl_bign_values(a, total = "Total")$n[["Total"]]
+  chr <- function(v) vapply(v, function(g) if (length(g)) as.character(g[[1L]]) else "", "")
+  x <- a[a$analysis_id %in% "ALT" & a$stat_name %in% "N", , drop = FALSE]
+  grouped <- Reduce(`|`, lapply(grep("^group[0-9]+$", names(x), value = TRUE),
+                                function(k) chr(x[[k]]) == "TRT01A"))
+  grouped <- grouped & !is.na(grouped)
+  den <- unique(as.numeric(unlist(x$stat[!grouped])))
+  expect_identical(den, head_n)
+  expect_identical(head_n, as.numeric(tnd_n_arm()))
 })
