@@ -161,6 +161,22 @@ test_that("when: names a derive: value too (SR0104): TRUE places the item, nothi
   expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = FALSE))))
 })
 
+test_that("SR0104 when: a derive: value alone must be TRUE or FALSE; `{derived: value}` tests its value", {
+  # (twice here is the text param `name`: "x", not a switch)
+  t <- tw_table("when: \"{twice}\"")
+  t[t == "  twice: {value: \"{flag}\"}"] <- "  twice: {value: \"{name}\"}"
+  tw_series(list(when_t = t))
+  expect_error(tfl_template_resolve(tw_rep()),
+               "card 2 \\(plan_total\\): when: \"\\{twice\\}\": twice is a name of derive: and its value is not TRUE or FALSE")
+  t2 <- t
+  t2[grepl("when: \"\\{twice\\}\"", t2)] <- "    when: {twice: x}"
+  tw_series(list(when_t = t2))
+  expect_true("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
+  t2[grepl("when: \\{twice: x\\}", t2)] <- "    when: {twice: y}"
+  tw_series(list(when_t = t2))
+  expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
+})
+
 test_that("a data row and an analysis row's bad forms stop too; a report's data row has no `when:`", {
   t <- tw_table()
   t[t == "  - {id: d2, from: ADSL, when: \"{flag}\"}"] <- "  - {id: d2, from: ADSL, when: \"{mode}\"}"

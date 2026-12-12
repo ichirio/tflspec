@@ -17,8 +17,14 @@
 # are its columns, the comparison ones its rows under the groups
 .kms_group_stats <- c("n", "events", "median", "median_ci")
 .kms_compare_stats <- c("hr", "hr_ci", "pvalue")
-.kms_labels <- list(n = "N", events = "Events", median = "Median", median_ci = "Median (95% CI)",
-                    hr = "HR", hr_ci = "HR (95% CI)", pvalue = "p-value")
+# (the headings of the two intervals follow the confidence level: 95% at 0.95)
+.kms_labels_for <- function(conf_level = 0.95) {
+  pct <- format(round(100 * conf_level, 2), trim = TRUE)
+  list(n = "N", events = "Events", median = "Median",
+       median_ci = sprintf("Median (%s%% CI)", pct),
+       hr = "HR", hr_ci = sprintf("HR (%s%% CI)", pct), pvalue = "p-value")
+}
+.kms_labels <- .kms_labels_for(0.95)
 
 #' The summary table of a KM figure, from the ARD
 #'
@@ -37,7 +43,11 @@
 #' The median and its interval have 1 decimal, `NE` when not reached; the
 #' hazard ratio and its interval 2; the p-value 4 (`<0.0001` below that).
 #' A hazard ratio or a p-value asked of a single group stops: there is
-#' nothing to compare (take them out of the statistics).
+#' nothing to compare (take them out of the statistics).  The hazard ratios
+#' are against the first group that has subjects (`N` above 0 in `EVENTS`):
+#' a group of the ARD with none (a code list's level the data lack) has no
+#' hazard ratio row -- the Cox model leaves it out -- and its row of the
+#' groups shows `N` 0.
 #'
 #' @param ard The report's ARD (a data frame with `analysis_id`).
 #' @param stats The statistics shown, in this order: any of `"n"`,
@@ -45,7 +55,10 @@
 #'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups).
 #' @param labels The heading of each statistic, by its name; one not given
 #'   keeps its default (`N`, `Events`, `Median`, `Median (95% CI)`, `HR`,
-#'   `HR (95% CI)`, `p-value`).
+#'   `HR (95% CI)`, `p-value`; the percent of the two intervals is
+#'   `conf_level`'s).
+#' @param conf_level The confidence level of the intervals the ARD holds
+#'   (0.95), for the default headings of `median_ci` and `hr_ci`.
 #' @param position The corner of the panel the table takes: `"top_right"`,
 #'   `"top_left"`, `"bottom_right"` or `"bottom_left"`.
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
@@ -63,6 +76,7 @@
 #' }
 #' @export
 tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
+                           conf_level = 0.95,
                            position = c("top_right", "top_left", "bottom_right", "bottom_left"),
                            size = 3,
                            ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")) {
@@ -78,7 +92,11 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   }
   ids <- utils::modifyList(as.list(c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")),
                            as.list(ids))
-  labs <- utils::modifyList(.kms_labels, as.list(labels %||% list()))
+  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
+        conf_level <= 0 || conf_level >= 1) {
+    stop("tfl_km_summary(): `conf_level` is a number between 0 and 1.", call. = FALSE)
+  }
+  labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
   rows <- .kms_rows(ard, stats, ids, labs)
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
@@ -152,8 +170,15 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     if (!is.null(km) && all(is.na(.kms_chr(km$group1_level)))) return(km)
     km[.kms_chr(km$group1_level) %in% g, , drop = FALSE]
   }
+  # the groups with subjects: a level of the ARD with N 0 is not in the Cox
+  # model (nor the log-rank test), so it is not the reference nor a row
+  has_n <- vapply(groups, function(g) {
+    n <- if (is.null(ev)) NA_real_ else .kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "N")
+    is.na(n) || n > 0
+  }, NA)
+  full <- groups[has_n]
   asked <- intersect(cstats, .kms_compare_stats)
-  if (length(asked) && length(groups) < 2L) .kms_one_group_stop(asked, groups)
+  if (length(asked) && length(full) < 2L) .kms_one_group_stop(asked, full)
   out <- list()
   if (length(gstats)) {
     out[[1L]] <- unname(c("", vapply(gstats, function(s) labs[[s]], "")))
@@ -177,8 +202,8 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     if (s %in% c("hr", "hr_ci")) {
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
       lev <- .kms_chr(cox$variable_level)
-      ref <- groups[[1L]]
-      for (g in setdiff(groups, ref)) {
+      ref <- full[[1L]]
+      for (g in setdiff(full, ref)) {
         d <- cox[lev %in% g, , drop = FALSE]
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), 2) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"), 2)

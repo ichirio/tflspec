@@ -71,7 +71,7 @@
       stop(where, ": when: \"{", p, "}\" needs a logical param (", p, " is ",
            defs$type[match(p, defs$name)], ").", call. = FALSE)
     }
-    return(list(param = p, values = NULL))
+    return(list(param = p, values = NULL, derived = !p %in% defs$name, where = where))
   }
   if (is.list(when) && !is.null(names(when)) && length(when) == 1L && nzchar(names(when))) {
     v <- when[[1L]]
@@ -80,7 +80,8 @@
                           all(vapply(v, function(e) is.atomic(e) && length(e) == 1L, NA)))) &&
       length(v) >= 1L
     if (!ok) bad()
-    return(list(param = param_of(names(when)), values = as.character(unlist(v))))
+    return(list(param = param_of(names(when)), values = as.character(unlist(v)), derived = FALSE,
+                where = where))
   }
   bad()
 }
@@ -90,6 +91,14 @@
   p <- cond$param
   val <- env[[p]]
   if (is.null(cond$values)) {
+    # (a derive: name tested alone is TRUE or FALSE, or not set -- an `if:`
+    # that does not hold and has no `else:`; any other value would leave
+    # its item out without a word)
+    if (isTRUE(cond$derived) && !is.null(val) && !(is.logical(val) && length(val) == 1L && !is.na(val))) {
+      stop(cond$where, ": when: \"{", p, "}\": ", p, " is a name of derive: and its value is not ",
+           "TRUE or FALSE (", .when_text(val), "); write `when: {", p, ": value}` to test its value.",
+           call. = FALSE)
+    }
     return(list(placed = isTRUE(val),
                 reason = if (isTRUE(val)) paste0(p, " is true") else
                   paste0(p, if (isFALSE(val)) " is false" else " is not true"),

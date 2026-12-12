@@ -8,6 +8,7 @@ tfl_km_summary(
   ard,
   stats = c("n", "events", "median_ci"),
   labels = NULL,
+  conf_level = 0.95,
   position = c("top_right", "top_left", "bottom_right", "bottom_left"),
   size = 3,
   ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")
@@ -22,7 +23,11 @@ tfl_km_summary(
 
 \item{labels}{The heading of each statistic, by its name; one not given
 keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI)}, \code{HR},
-\verb{HR (95\% CI)}, \code{p-value}).}
+\verb{HR (95\% CI)}, \code{p-value}; the percent of the two intervals is
+\code{conf_level}'s).}
+
+\item{conf_level}{The confidence level of the intervals the ARD holds
+(0.95), for the default headings of \code{median_ci} and \code{hr_ci}.}
 
 \item{position}{The corner of the panel the table takes: \code{"top_right"},
 \code{"top_left"}, \code{"bottom_right"} or \code{"bottom_left"}.}
@@ -52,7 +57,11 @@ them.
 The median and its interval have 1 decimal, \code{NE} when not reached; the
 hazard ratio and its interval 2; the p-value 4 (\verb{<0.0001} below that).
 A hazard ratio or a p-value asked of a single group stops: there is
-nothing to compare (take them out of the statistics).
+nothing to compare (take them out of the statistics).  The hazard ratios
+are against the first group that has subjects (\code{N} above 0 in \code{EVENTS}):
+a group of the ARD with none (a code list's level the data lack) has no
+hazard ratio row -- the Cox model leaves it out -- and its row of the
+groups shows \code{N} 0.
 }
 \examples{
 if (requireNamespace("cards", quietly = TRUE)) {

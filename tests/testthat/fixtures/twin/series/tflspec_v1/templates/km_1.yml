@@ -229,17 +229,17 @@ params:
     type: enum[top_right|top_left|bottom_right|bottom_left]
     input: pick
     choices: fixed
-    default: top_right
+    default: bottom_left
     step: content
     tier: other
-    description: The corner of the panel the summary table takes.
+    description: The corner of the panel the summary table takes (bottom_left by default, apart from the legend inside, which is top_right).
   summary_labels:
     type: map<enum[n|events|median|median_ci|hr|hr_ci|pvalue],string>
     input: table
     default: !series summary_labels
     step: content
     tier: other
-    description: The heading of each statistic of the summary table.
+    description: The heading of each statistic of the summary table. median_ci and hr_ci, when not given, follow conf_level (Median (95% CI), HR (95% CI)).
 derive:
   # the summary (SR0162): its analysis rows each placed only when asked for
   use_summary: {if: "{summary_stats}", then: true}
@@ -319,7 +319,7 @@ analysis:
     label: Hazard ratio of each group against the first
     method: regression
     data: adtte_sub
-    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}, method = "coxph", package = "survival", exponentiate = TRUE'
+    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}, method = "coxph", package = "survival", exponentiate = TRUE, conf.level = {conf_level}'
     when: "{use_cox}"
   - id: LOGRANK
     label: Log-rank test of the groups
@@ -371,7 +371,7 @@ content:
   - theme: {legend.background: !r 'element_rect(colour = "black", fill = "white", linewidth = 0.3)'}
     id: legend_box
     when: {legend_position: inside}
-  - tfl_km_summary: {ard: !r ard, stats: "{summary_stats}", labels: "{summary_labels}", position: "{summary_position}", size: !r 'tfl_num("risk_text_size", "km")'}
+  - tfl_km_summary: {ard: !r ard, stats: "{summary_stats}", labels: "{summary_labels}", conf_level: "{conf_level}", position: "{summary_position}", size: !r 'tfl_num("risk_text_size", "km")'}
     id: summary
     when: "{use_summary}"
   - add_risktable: {risktable_stats: "{risktable_stats}", stats_label: "{risktable_labels}", times: "{x_breaks}", size: !r 'tfl_num("risk_text_size", "km")'}
