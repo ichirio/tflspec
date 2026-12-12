@@ -1679,19 +1679,43 @@
 
 # `data |> call(...)`: a call on the data, piped (an argument of
 # bind_rows(), a call a line)
-.piped <- function(node, data) {
+.piped <- function(node, data, pre = NULL) {
   a <- if (inherits(node, "tfl_cl")) node$args
   first <- if (length(a)) names(a)[1L] %||% ""
+  # (`pre`: a step on the data before the call, a blank value made missing
+  # first when the call does that: `data |> pre |> mutate(blank) |> call`)
+  pre <- if (!is.null(pre)) paste0(gsub("\n", "\n  ", .lay(pre, lead = 2L), fixed = TRUE), " |>\n  ")
   if (identical(first, "") && .is_blank_head(a[[1L]], data)) {
     node$args <- a[-1L]
-    return(paste0(data, " |>\n  ",
+    return(paste0(data, " |>\n  ", pre,
                   gsub("\n", "\n  ", .lay(.blank_head_step(a[[1L]]), lead = 2L),
                        fixed = TRUE), " |>\n  ",
                   gsub("\n", "\n  ", .lay(node, lead = 4L), fixed = TRUE)))
   }
   if (!identical(first, "") || !identical(a[[1L]], data)) return(node)
   node$args <- a[-1L]
-  paste0(data, " |>\n  ", gsub("\n", "\n  ", .lay(node, lead = 4L), fixed = TRUE))
+  paste0(data, " |>\n  ", pre, gsub("\n", "\n  ", .lay(node, lead = 4L), fixed = TRUE))
+}
+
+# The Total column counts the subjects of the groups the table shows: those
+# with a value of every `by` column (not NA, not blank), as the columns' N
+# (BIGN, bign_values()) counts them, so that its header and its percentages'
+# denominator agree.  The step on the data ...
+.by_shown_step <- function(by) {
+  b <- .split_bar(by)
+  .cl("dplyr::filter", c(as.list(sprintf("!is.na(%s)", b)),
+                         as.list(sprintf("!%s %%in%% \"\"", b))))
+}
+
+# ... and the call's `denominator`, when it is a data frame, narrowed to
+# those subjects too (not a word, a number, nor no population)
+.den_by_shown <- function(node, by) {
+  i <- match("denominator", names(node$args))
+  den <- if (!is.na(i)) node$args[[i]]
+  if (is.null(den) || !is.character(den) || length(den) != 1L ||
+      grepl("^(\"|[0-9]|NULL$)", den)) return(node)
+  node$args[[i]] <- .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
+  node
 }
 
 # One analysis: `.ard_<id> <- call |> ... |> tag_ard(...)`, its label a
@@ -1728,7 +1752,9 @@
       r0, keys, subj, has, den, data = data, population = pop_name,
       fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
     if (!identical(form, "subjects")) {
-      node <- .cl("dplyr::bind_rows", list(.piped(node, data), .piped(node0, data)))
+      node0 <- .den_by_shown(node0, r$by)
+      node <- .cl("dplyr::bind_rows", list(.piped(node, data),
+                                           .piped(node0, data, pre = .by_shown_step(r$by))))
     }
   }
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
@@ -1756,12 +1782,13 @@
     # with the Total column: the subjects flagged first, then counted by
     # the groups and without them, bound
     flagged <- paste0(name, "_subjects")
-    on <- function(n) {
+    on <- function(n, pre = NULL) {
       n$args <- c(list(flagged), n$args)
-      .piped(n, flagged)
+      .piped(n, flagged, pre = pre)
     }
     return(c(comment, .pipe_code(flagged, base, list(mark)),
-             .pipe_code(name, .cl("dplyr::bind_rows", list(on(node), on(node0))), steps)))
+             .pipe_code(name, .cl("dplyr::bind_rows", list(
+               on(node), on(.den_by_shown(node0, r$by), .by_shown_step(r$by)))), steps)))
   }
   if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
@@ -2066,7 +2093,7 @@
                 overall = FALSE, population = pop_name))
   }
   list(call = .cl_as_call(node), code = NULL, steps = steps, overall = overall,
-       population = pop_name)
+       population = pop_name, by = if (overall) r$by)
 }
 
 # a .cl() node as list(fn, args): an argument that is R text becomes a

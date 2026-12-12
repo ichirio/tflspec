@@ -33,8 +33,12 @@ test_that("overall binds the call without its by under it: cards' overall rows",
                   "      across(any_of(\"SEX\") & where(is.factor), droplevels)\n    ) |>")
   expect_match(txt, paste0(".ard_sex <- bind_rows(\n  adsl_sub |>\n    ", blank, "\n    ard_tabulate(\n      by = ARM,"),
                fixed = TRUE)
-  expect_match(txt, paste0("),\n  adsl_sub |>\n    ", blank, "\n    ard_tabulate(\n      variables = SEX,"),
-               fixed = TRUE)
+  # (the Total on the subjects of the groups only: a value of `by`, in its
+  # data and its denominator)
+  shown <- "filter(!is.na(ARM), !ARM %in% \"\")"
+  expect_match(txt, paste0("),\n  adsl_sub |>\n    ", shown, " |>\n    ", blank,
+                           "\n    ard_tabulate(\n      variables = SEX,"), fixed = TRUE)
+  expect_match(txt, "denominator = filter(adsl_sub, !is.na(ARM), !ARM %in% \"\"),", fixed = TRUE)
 
   ard <- suppressMessages(tfl_build_ard(sp, dir = dir, save = FALSE))
   pop <- subset(adam$ADSL, SAFFL == "Y")
