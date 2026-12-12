@@ -67,7 +67,7 @@ test_that("an ADSL with no ETHNIC: demog's table of the variables given, as writ
   sl <- adsl
   sl$ETHNIC <- NULL
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "NO-ETH")
+  .test_study_init(d, adam = "adam", study_id = "NO-ETH")
   copy_init_series(d)
   o <- tfl_output("T-9-1", "table", common = list(population = "SAF"), label = "Demographics",
                   template = list(name = "demog", by = "TRT01A", continuous = "AGE",

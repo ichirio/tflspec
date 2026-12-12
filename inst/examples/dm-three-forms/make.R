@@ -27,7 +27,15 @@ ids <- c("T-DM-1", "T-DM-2", "T-DM-3")
 d <- file.path(tempfile("dm3"), "study")
 dir.create(file.path(d, "adam"), recursive = TRUE)
 haven::write_xpt(tflspec::adsl, file.path(d, "adam", "adsl.xpt"))
-suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "DM3-SAMPLE"))
+dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+writeLines(c("spec_version: 2", "study_id: DM3-SAMPLE", "keys: {id: USUBJID}",
+             "settings: {output_path: output/tfl, program_dir: programs/tfl}"),
+           file.path(d, "study.yml"))
+writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
+             "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
+           file.path(d, "spec", "data.yml"))
+writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+           file.path(d, "spec", "options.yml"))
 dir.create(file.path(d, "spec", "series"), recursive = TRUE, showWarnings = FALSE)
 invisible(file.copy(system.file("series", "tflspec_v1", package = "tflspec"),
           file.path(d, "spec", "series"), recursive = TRUE, overwrite = TRUE))

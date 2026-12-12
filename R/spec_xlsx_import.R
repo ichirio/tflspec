@@ -30,11 +30,12 @@
 #' rows are the study's codes and labels, and an edit to them is said in a
 #' message and listed in `ignored` (`codelists: <report> / <variable>`).
 #' The rows of one variable that give different `list` cells (one blank and
-#' one not, too) stop the import.  Before it writes, the references of the
-#' reports it changes to the study's code lists ([tfl_study_refs()]) are
-#' checked as [tfl_check_spec()] checks them: an error the files did not
-#' have already (a list or a code the study has not got) stops the import,
-#' naming each, and nothing is written.
+#' one not, too) stop the import.  Before it writes, the
+#' changed files are checked as [tfl_check_spec()] checks a study (on a
+#' scratch copy, no data, no build): an `error` row the files did not have
+#' already (a code list or code the study has not got, a report that cannot
+#' be read, ...) stops the import, naming each, and nothing is written.
+#' Errors the files already had do not stop it.
 #'
 #' @param dir The study folder (or its `spec/`).
 #' @param path The workbook.
@@ -83,11 +84,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
 
   # the page of a scope: a report's `page:`; the defaults' is the study's
-  # `standard` page of its copied series (.study_default_page()), which
+  # `standard_letter` page of its copied series (.study_default_page()), which
   # the workbook does not change: a change to the default rows stops
   page_orig <- list()
-  page_fixed <- paste0("the default page rows are the study's page, the style `standard` of its copied ",
-                       "series (spec/series/<series>/templates/standard.yml); change it there, not in ",
+  page_fixed <- paste0("the default page rows are the study's page, the style `standard_letter` of its ",
+                       "copied series (spec/series/<series>/templates/standard_letter.yml); change it there, not in ",
                        "the workbook.")
   page_get <- function(rel) {
     y <- get_file(rel)
@@ -408,13 +409,12 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
   written <- character()
   if (write) {
-    # the reports' references to the study's code lists, checked before
-    # anything is written: one the workbook breaks stops the import
-    .imp_refs_check(dir, files[touched])
+    # converted, then checked with tfl_check_spec() on a copy, and written
+    # only when the check has no new error (spec 10-1-2-4)
+    .imp_check_new(dir, files[touched])
     for (rel in touched) {
       f <- files[[rel]]$path
-      dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-      writeLines(yaml::as.yaml(files[[rel]]$y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f, useBytes = TRUE)
+      .imp_write_yaml(files[[rel]]$y, f)
       written <- c(written, f)
     }
   }
@@ -428,43 +428,64 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   e$ignored <- character(); e
 }
 
-# The import's check before it writes (R/check_spec_study_refs.R): the
-# changed report files (`files`: the import's, each its `y` as it will be
-# written and `y0` as read) against the study's code lists; an error row
-# the new text has and the old has not stops, nothing written.  A file that
-# cannot be read as reports is left to the reader's own errors.  A study
-# that cannot be read is said in a message (the check is not made), not
-# passed over in silence.
-.imp_refs_check <- function(dir, files) {
-  rels <- names(files)[startsWith(names(files), "outputs")]
-  if (!length(rels)) return(invisible())
-  study <- tryCatch(suppressWarnings(suppressMessages(tfl_read_study_spec(dir))), error = function(e) e)
-  if (inherits(study, "error")) {
-    message("tfl_import_spec_xlsx(): the references of the changed reports to the study's code lists are ",
-            "not checked: the study cannot be read (", .ai_one_line(conditionMessage(study)), ").")
-    return(invisible())
+# The import's check before it writes (spec 10-1-2-4, SR0610): the changed
+# files are written into a scratch copy of the study's definition, the copy
+# is checked with tfl_check_spec() (no build, no data), and an `error` row
+# the new text has and the old has not stops, nothing written.  Both checks
+# run on a copy, so a path the check resolves is the same for both.  A study
+# the check cannot read before the import has no old errors: every error of
+# the converted result is new.  One it cannot read after stops.
+.imp_check_new <- function(dir, files) {
+  if (!length(files)) return(invisible())
+  spec <- .spec_dir(dir)
+  root <- tempfile("tflspec-import-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  dir.create(root)
+  if (identical(normalizePath(spec, "/"), normalizePath(dir, "/"))) {
+    file.copy(list.files(dir, full.names = TRUE, all.files = FALSE), root, recursive = TRUE)
+    spec_to <- root
+  } else {
+    file.copy(spec, root, recursive = TRUE)
+    if (file.exists(file.path(dir, "study.yml"))) file.copy(file.path(dir, "study.yml"), root)
+    spec_to <- file.path(root, basename(spec))
   }
-  outs_of <- function(which) {
-    outs <- list()
-    for (rel in rels) {
-      y <- files[[rel]][[which]]
-      if (!length(y)) next
-      r <- tryCatch(suppressWarnings(suppressMessages(.outputs_of_yaml(y, files[[rel]]$path))),
-                    error = function(e) list())
-      for (o in r) outs[[o$id]] <- o
-    }
-    outs
+  chk <- function() tryCatch(
+    suppressWarnings(suppressMessages(tfl_check_spec(root, adam = FALSE))),
+    error = function(e) e)
+  old <- chk()
+  for (rel in names(files)) {
+    f <- file.path(if (identical(rel, "study.yml")) root else spec_to, rel)
+    .imp_write_yaml(files[[rel]]$y, f)
   }
-  add <- .check_rows_new(tfl_check_study_refs(study, outs_of("y")), tfl_check_study_refs(study, outs_of("y0")))
+  new <- chk()
+  if (inherits(new, "error")) {
+    stop("tfl_import_spec_xlsx(): nothing written: the study cannot be read after the workbook's changes (",
+         .ai_one_line(conditionMessage(new)), ")", call. = FALSE)
+  }
+  err <- function(d) d[d$level %in% "error", , drop = FALSE]
+  add <- err(new)
+  # (an error is the same as an old one when its report, part, item and
+  # message are: both checks ran on copies at one path, so messages compare;
+  # a study the check cannot read before the import has no old error, every
+  # error of the converted result is new)
+  if (!inherits(old, "error")) {
+    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "")
+    add <- add[!key(add) %in% key(err(old)), , drop = FALSE]
+  }
   if (nrow(add)) {
-    stop("tfl_import_spec_xlsx(): nothing written: the workbook's changes name the study's code lists ",
-         "wrongly (spec/defaults.yml `codelists:`):
+    stop("tfl_import_spec_xlsx(): nothing written: the workbook's changes add errors that tfl_check_spec() reports:
   ",
-         paste(sprintf("%s, %s: %s", add$output_id, add$item, add$message), collapse = "
+         paste(sprintf("%s, %s %s: %s", ifelse(is.na(add$output_id), "(study)", add$output_id), add$part, add$item, add$message),
+               collapse = "
   "),
          call. = FALSE)
   }
   invisible()
+}
+
+.imp_write_yaml <- function(y, f) {
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f, useBytes = TRUE)
 }
 
 # Is a sheet of the workbook other than the rows it was written from?  Text

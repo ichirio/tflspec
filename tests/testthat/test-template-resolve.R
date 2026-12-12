@@ -254,8 +254,8 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
     }
   }
   # (the style each extends: its chain's, read in its own series)
-  expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "standard_table")
-  expect_identical(attr(tflspec:::.tpl_def(sm$template$name), "style"), "standard_table")
+  expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "standard_letter+standard_table_style")
+  expect_identical(attr(tflspec:::.tpl_def(sm$template$name), "style"), "standard_letter+standard_table_style")
   expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
   # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
   # header's N on that row, the percentages' empty for the same row)
@@ -289,7 +289,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
   # none given: no step but the header, written out in col_header's default (the
-  # series' look, standard_table's stub, blanks, columns and style, on it)
+  # series' look, standard_table_style's stub, blanks, columns and style, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
                             "plan_style", "plan_col_header", "plan_paginate_rows"))
@@ -300,7 +300,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$nest <- list(ETHNIC = list(RACE = "ASIAN"))
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
-  # (the series' look first, as standard_table writes it -- its header card
+  # (the series' look first, as standard_table_style writes it -- its header card
   # in its place, the template's header of the same id over it; the template's
   # optional step after them)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",

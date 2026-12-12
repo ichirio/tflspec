@@ -7,7 +7,7 @@
 tfl_check_code(
   code,
   step = c("data", "content"),
-  type = c("table", "listing", "figure"),
+  type = "table",
   datasets = character(),
   catalog = character(),
   ard = FALSE,
@@ -20,7 +20,8 @@ character vector of lines.}
 
 \item{step}{\code{"data"} or \code{"content"}.}
 
-\item{type}{The report's type: \code{"table"}, \code{"listing"} or \code{"figure"}.}
+\item{type}{The report's type: \code{"table"} (the default), \code{"listing"} or
+\code{"figure"} (a kind of tflspec's \code{spec/kinds.yml}).}
 
 \item{datasets}{The datasets the report registers (any case).}
 

@@ -4,9 +4,13 @@
 # names itself (`name:`, its file's name) and may extend one other
 # definition of the same series (`extends: <name>`): the series is closed,
 # so a parent is looked for only next to the definition (never in another
-# series folder).  The chain is read leaf first, then folded root -> leaf
-# with one merge rule by value type (.tpl_def_over()), so its result has the
-# shape of one file: tfl_template_resolve(), tfl_arg_defs(template = ) and
+# series folder).  It may extend several (`extends: [<name>, <name>]`,
+# canon 12-07) when their chains set no step in common (data, analysis,
+# content, page; a param in its `step:`; `figure_style` one item): the
+# chain is then each parent's chain in the order written, then the
+# definition (.tpl_chain_read()).  The chain is read leaf first, then
+# folded root -> leaf with one merge rule by value type (.tpl_def_over()),
+# so its result has the shape of one file: tfl_template_resolve(), tfl_arg_defs(template = ) and
 # every other reader of a template read that.
 #
 #   scalars (label, figure ...)    the later replaces
@@ -34,15 +38,14 @@
 #                                  too); the page's own rule, .page_over()
 #
 # The result carries attributes: "chain" (the definitions' names, root
-# first), "file" (the leaf's file), "files" (each definition's file, root
+# first; with several parents, the order above), "file" (the leaf's file), "files" (each definition's file, root
 # first), "from" (the definition each param, default, row and card came
-# from), "untyped" (the params a definition gives only a `default:` for
-# with no definition above typing them; tfl_check_spec() stops on them),
+# from), "untyped" (the params a definition adds with no `type:` and no
+# definition above typing them; tfl_check_spec() stops on them),
 # "kinds" (the report kinds the chain's kind-bound blocks and cards all
 # apply to, inst/spec/kinds.yml; none when it has none), "kind_items"
 # (those blocks and cards: definition, item, kinds) and "style" (the
-# nearest definition of the chain, the leaf first, that is a style,
-# .tpl_style_flags(); NA when none).
+# styles the chain folds on, .tpl_chain_style(); NA when none).
 
 # The keys a template definition takes are .spec_keys' part "template" (a
 # closed list; the old ones, .spec_keys_old's part "template", stop with
@@ -78,43 +81,23 @@
 # "arg" (each tag a tfl_tagged value, .arg_yaml_handlers(): tfl_arg_defs()).
 .tpl_def <- function(template, study_dir = NULL, tags = c("series", "arg")) {
   tags <- match.arg(tags)
+  template <- .tpl_name_in(template)
   leaf <- .template_file(template, study_dir)
-  dir <- dirname(leaf)
   handlers <- if (identical(tags, "arg")) .arg_yaml_handlers() else .series_handlers()
-  defs <- list()
-  files <- character()
-  seen <- character()
-  nm <- sub("[.]yml$", "", basename(leaf))
-  f <- leaf
-  repeat {
-    if (nm %in% seen) {
-      stop(sprintf("template %s: extends: goes round: %s.", template,
-                   paste(c(seen, nm), collapse = " -> ")), call. = FALSE)
-    }
-    y <- .tpl_def_read(f, handlers)
-    .tpl_def_check(y, nm, f, study_dir, template)
-    seen <- c(seen, nm)
-    defs <- c(list(y), defs)
-    files <- c(f, files)
-    p <- y[["extends"]]
-    if (is.null(p)) break
-    f <- file.path(dir, paste0(p, ".yml"))
-    # (the file by its exact name: on a file system that does not tell the
-    # letter case, `Standard_table` would find standard_table.yml)
-    if (!file.exists(f) || !paste0(p, ".yml") %in% list.files(dir)) {
-      miscased <- list.files(dir)[tolower(list.files(dir)) == tolower(paste0(p, ".yml"))]
-      stop(sprintf(paste0("template %s: %s extends %s, and there is no %s%s (a definition extends ",
-                          "one of its own series, in the same folder)%s."),
-                   template, nm, p, f,
-                   if (length(miscased)) sprintf(" (there is %s: write `extends: %s`)", miscased[[1L]],
-                                                 sub("[.]yml$", "", miscased[[1L]])) else "",
-                   if (!is.null(study_dir)) {
-                     paste0("; ", .study_series_copy_hint(study_dir, sub("/.*$", "", template)))
-                   } else ""), call. = FALSE)
-    }
-    nm <- p
+  parts <- .tpl_name_parts(template)
+  lin <- if (length(parts) > 1L) {
+    # (a report's several templates, canon 12-08: the chain of a definition
+    # that extends them and writes nothing of its own)
+    stem <- sub("^[^/]*/", "", template)
+    .tpl_chain_read(stem, leaf, dirname(leaf), handlers, template, study_dir,
+                    y = list(name = stem, extends = as.list(sub("^[^/]*/", "", parts))))
+  } else {
+    .tpl_chain_read(sub("[.]yml$", "", basename(leaf)), leaf, dirname(leaf), handlers,
+                    template, study_dir)
   }
-  chain <- rev(seen)
+  defs <- lin$defs
+  files <- lin$files
+  chain <- lin$names
   # (every definition's page is folded, a layout's over the styles it
   # extends, P1; `from$page` says which definition set each page value,
   # P13, .page_from_over())
@@ -139,15 +122,118 @@
   items <- .tpl_def_kind_items(out, defs, chain, from$content)
   kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
                                    .tpl_kinds_table()$kinds) else character()
-  style <- if (any(is_style)) chain[[max(which(is_style))]] else NA_character_
+  style <- .tpl_chain_style(defs, chain, is_style)
   structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
             kinds = kinds, kind_items = items, style = style)
+}
+
+# The names a definition's `extends:` gives (`p` as read: one name, or a
+# list of names, canon 12-07), in the order written; none for none
+.tpl_extends_names <- function(p) {
+  if (is.null(p)) return(character())
+  if (is.list(p) && !is.object(p) && is.null(names(p)) &&
+      all(vapply(p, function(e) is.character(e) && length(e) == 1L, NA))) {
+    p <- unlist(p, use.names = FALSE)
+  }
+  p
+}
+
+# A definition's chain, read from its folder `dir` (`nm` its name, `f` its
+# file): each parent's own chain in the order its `extends:` writes them,
+# a definition two parents share once (where it first comes), then the
+# definition.  `path`: the definitions being read, the leaf first (a name
+# met again goes round).  list(defs, names, files), root first.
+.tpl_chain_read <- function(nm, f, dir, handlers, template, study_dir, path = character(),
+                            y = NULL) {
+  if (nm %in% path) {
+    stop(sprintf("template %s: extends: goes round: %s.", template,
+                 paste(c(path, nm), collapse = " -> ")), call. = FALSE)
+  }
+  # (`y` given: a report's several templates, no file of its own)
+  several <- !is.null(y)
+  if (!several) {
+    y <- .tpl_def_read(f, handlers)
+    .tpl_def_check(y, nm, f, study_dir, template)
+  }
+  subs <- lapply(.tpl_extends_names(y[["extends"]]), function(p) {
+    pf <- file.path(dir, paste0(p, ".yml"))
+    # (the file by its exact name: on a file system that does not tell the
+    # letter case, `Standard_letter` would find standard_letter.yml)
+    if (!file.exists(pf) || !paste0(p, ".yml") %in% list.files(dir)) {
+      miscased <- list.files(dir)[tolower(list.files(dir)) == tolower(paste0(p, ".yml"))]
+      stop(sprintf(paste0("template %s: %s extends %s, and there is no %s%s (a definition extends ",
+                          "one of its own series, in the same folder)%s."),
+                   template, nm, p, pf,
+                   if (length(miscased)) sprintf(" (there is %s: write `extends: %s`)", miscased[[1L]],
+                                                 sub("[.]yml$", "", miscased[[1L]])) else "",
+                   if (!is.null(study_dir)) {
+                     paste0("; ", .study_series_copy_hint(study_dir, sub("/.*$", "", template)))
+                   } else ""), call. = FALSE)
+    }
+    c(.tpl_chain_read(p, pf, dir, handlers, template, study_dir, c(path, nm)), list(parent = p))
+  })
+  if (length(subs) > 1L) .tpl_extends_overlap_check(subs, nm, template, report = several)
+  defs <- list()
+  names <- character()
+  files <- character()
+  for (s in subs) {
+    new <- !s$names %in% names
+    defs <- c(defs, s$defs[new])
+    names <- c(names, s$names[new])
+    files <- c(files, s$files[new])
+  }
+  list(defs = c(defs, list(y)), names = c(names, nm), files = c(files, f))
+}
+
+# The steps a definition as read (`y`) writes (canon 12-07): data,
+# analysis, content and page by its blocks (`figure:` the content), a
+# param in its own `step:`, `figure_style` one item of its own
+.tpl_def_steps <- function(y) {
+  out <- character()
+  for (k in intersect(names(y), c(.arg_steps, "figure", "figure_style"))) {
+    if (is.null(y[[k]]) || .tpl_is_unset(y[[k]])) next
+    out <- c(out, if (k == "figure") "content" else k)
+  }
+  ps <- y[["params"]]
+  if (is.list(ps) && !is.object(ps)) {
+    for (p in ps) {
+      st <- if (is.list(p) && !is.object(p)) p[["step"]]
+      if (inherits(st, "tfl_tagged")) st <- st$value
+      if (is.character(st) && length(st) == 1L && !is.na(st)) out <- c(out, st)
+    }
+  }
+  unique(out)
+}
+
+# Several parents (`subs`, .tpl_chain_read()'s for each, with `parent`)
+# of the definition `nm`: each parent's whole chain counted, no step in two
+# of them (canon 12-07); stops naming the step and the two parents
+.tpl_extends_overlap_check <- function(subs, nm, template, report = FALSE) {
+  steps <- lapply(subs, function(s) unique(unlist(lapply(s$defs, .tpl_def_steps))))
+  for (i in seq_along(subs)[-length(subs)]) {
+    for (j in seq(i + 1L, length(subs))) {
+      both <- intersect(steps[[i]], steps[[j]])
+      if (length(both) && report) {
+        stop(sprintf(paste0("template %s: the report names %s and %s, and both set the %s step (%s); ",
+                            "a report names several templates only when their steps do not overlap."),
+                     paste(.tpl_name_parts(template), collapse = ", "), subs[[i]]$parent,
+                     subs[[j]]$parent, both[[1L]], paste(both, collapse = ", ")), call. = FALSE)
+      }
+      if (length(both)) {
+        stop(sprintf(paste0("template %s: %s extends %s and %s, and both set the %s step (%s); ",
+                            "a definition extends several only when their steps do not overlap."),
+                     template, nm, subs[[i]]$parent, subs[[j]]$parent, both[[1L]],
+                     paste(both, collapse = ", ")), call. = FALSE)
+      }
+    }
+  }
+  invisible()
 }
 
 # A figure style block as a style definition writes it (`figure_style:`,
 # spec/defaults.yml's form: settings, colors, markers as lists of records;
 # R/fig_style.R .fig_style_study()) as the catalog's tables that differ
-# from tflspec's own (NULL: none).  standard_figure holds tflspec's own, so
+# from tflspec's own (NULL: none).  standard_figure_style holds tflspec's own, so
 # a figure on it differs in none (plan 21.11).
 .tpl_fig_style_diff <- function(fs) {
   if (!is.list(fs) || !length(fs)) return(NULL)
@@ -157,8 +243,8 @@
   if (length(d)) d
 }
 
-# The keys a style definition holds (plan 12.2: standard, standard_table,
-# small_listing ...): a page, its cards (a study's copy of standard_table
+# The keys a style definition holds (plan 12.2, canon 12-07: standard_letter, standard_table_style,
+# small_letter ...): a page, its cards (a study's copy of standard_table_style
 # holds the study's, plan 23 P4), a figure's style, its name and the one
 # it extends -- no params, data or analysis rows (a layout's)
 .tpl_style_keys <- c("name", "label", "extends", "page", "content", "figure_style")
@@ -167,13 +253,30 @@
 .tpl_is_style_def <- function(y) is.list(y) && all(names(y) %in% .tpl_style_keys)
 
 # Which definitions of a chain (`defs`, root first) are styles: it and every
-# definition it extends hold a style's keys only, and one of them a page or
-# a figure's style (standard_table, extending standard with nothing of its
-# own, is one; a definition with its name only is none, and so is a child
-# with a page only of a layout)
+# definition it extends hold a style's keys only, and one of them a page,
+# a figure's style or cards (standard_letter, a page, is one;
+# standard_table_style, cards only, a parent of several `extends:`, canon
+# 12-07, is one; a definition with its name only is none,
+# and so is a child with a page only of a layout)
+# The styles a chain folds on (`defs` and `chain` root first, `is_style`
+# .tpl_style_flags()): its style definitions no other one of them extends,
+# joined by "+" in the chain's order -- one name for a chain of styles each
+# extending the one before (the last), the page and the look of a layout
+# on two (`standard_letter+standard_table_style`, a name .tpl_def() reads
+# as the two, canon 12-08); NA when the chain has none
+.tpl_chain_style <- function(defs, chain, is_style) {
+  at <- which(is_style)
+  if (!length(at)) return(NA_character_)
+  ext <- unlist(lapply(defs[at], function(y) sub("^[^/]*/", "", .tpl_extends_names(y[["extends"]]))),
+                use.names = FALSE)
+  tips <- setdiff(chain[at], ext)
+  if (!length(tips)) tips <- chain[[max(at)]]
+  paste(tips, collapse = "+")
+}
+
 .tpl_style_flags <- function(defs) {
   keys <- vapply(defs, .tpl_is_style_def, NA)
-  look <- vapply(defs, function(y) any(c("page", "figure_style") %in% names(y)), NA)
+  look <- vapply(defs, function(y) any(c("page", "figure_style", "content") %in% names(y)), NA)
   cumsum(!keys) == 0L & cumsum(look) > 0L
 }
 
@@ -211,7 +314,7 @@
 
 # One definition's own form: its keys a closed list (an old key stops with
 # its new form, R/spec_old_forms.R), `name:` its file's name, `extends:` one
-# name of a definition of its series
+# name of a definition of its series, or a list of such names (canon 12-07)
 .tpl_def_check <- function(y, stem, file, study_dir = NULL, template = NULL) {
   if (!is.null(study_dir) && !is.null(template)) {
     # (a study's copy made before this tflspec holds the old keys: copy again)
@@ -241,12 +344,15 @@
          call. = FALSE)
   }
   p <- y[["extends"]]
-  if (!is.null(p) && (!is.character(p) || length(p) != 1L || is.na(p) || is.object(p) ||
-                      !grepl("^[A-Za-z][A-Za-z0-9_]*$", p))) {
+  if (!is.null(p)) p <- .tpl_extends_names(p)
+  if (!is.null(p) && (!is.character(p) || !length(p) || anyNA(p) || is.object(p) ||
+                      !all(grepl("^[A-Za-z][A-Za-z0-9_]*$", p)) || anyDuplicated(p))) {
     shown <- if (is.character(p) && length(p) == 1L) p else
       tryCatch(paste(deparse(unclass(p)), collapse = " "), error = function(e) "?")
-    stop(sprintf(paste0("%s: `extends:` names the one definition it extends, of the same series ",
-                        "(`extends: standard_table`), not %s."), file, shown), call. = FALSE)
+    stop(sprintf(paste0("%s: `extends:` names the definition it extends, of the same series ",
+                        "(`extends: standard_letter`), or a list of them whose steps do not overlap ",
+                        "(`extends: [standard_letter, standard_table_style]`), not %s."), file, shown),
+         call. = FALSE)
   }
   invisible()
 }
@@ -254,8 +360,8 @@
 # A definition (`over`, named `nm`) over the fold so far (`base`); `from`
 # says where each param, default, row and card came from.  A key written
 # `~` is not written (canon 11-30): the value above stays; `!unset` removes
-# it.  list(def, from, untyped: the params `over` adds with only a
-# `default:`, typed: the names `over` types, removed: the names it removes)
+# it.  list(def, from, untyped: the params `over` adds with no `type:`,
+# typed: the names `over` types, removed: the names it removes)
 .tpl_def_over <- function(base, over, nm, from) {
   untyped <- character()
   typed <- character()
@@ -316,7 +422,8 @@
 
 # The params over the params above: by name, a definition key by key (`~`,
 # a param or a key, not written).  A new name with only `default:` has no
-# type (`untyped`); `removed`, the names `!unset` removes.
+# type (`untyped`), and so has one with other keys and no `type:` (spec
+# 5-11-15); `removed`, the names `!unset` removes.
 .tpl_params_over <- function(base, over, nm, from, defaults) {
   if (!is.list(over) || (length(over) && !.series_is_map(over))) {
     stop(sprintf("template %s: params: is a map of argument definitions.", nm), call. = FALSE)
@@ -345,7 +452,7 @@
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
     } else {
       out[p] <- list(d)
-      if (length(d) && all(names(d) == "default")) untyped <- c(untyped, p)
+      if (!"type" %in% names(d)) untyped <- c(untyped, p)
     }
     if ("type" %in% names(d)) typed <- c(typed, p)
     from[[p]] <- nm
@@ -621,8 +728,8 @@
 # ---- tfl_check_spec(): the chain's own rows --------------------------------------
 
 # The rows of a report's template definition (`o` a report as read, `id`
-# its id; `study` the study spec): a param a definition gives only a
-# `default:` for that no definition types (an error); a report kind its
+# its id; `study` the study spec): a param a definition adds with no
+# `type:` that no definition types (an error, spec 5-11-15); a report kind its
 # template's kinds exclude, or kind-bound content of no kind in common (an
 # error naming the definition and the block or card); a card's
 # `analysis_id` or an analysis row's `data:` naming no row of the merged
@@ -639,14 +746,14 @@
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
   if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
-  dflt <- attr(def, "from")$defaults
+  pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
       output_id = id, part = "template", item = paste0(ts$name, ": params: ", p), level = "error",
-      message = sprintf(paste0("%s gives `%s` only a `default:`, and no definition it extends ",
-                               "defines it (no type); write its definition (type:, input: ...) ",
+      message = sprintf(paste0("%s gives `%s` no `type:`, and no definition it extends ",
+                               "types it; write its definition (type:, input: ...) ",
                                "or extend the one that has it."),
-                        if (p %in% names(dflt)) dflt[[p]] else ts$name, p))
+                        if (p %in% names(pfrom)) pfrom[[p]] else ts$name, p))
   }
   if (length(chain) > .tpl_chain_note_depth) {
     rows[[length(rows) + 1L]] <- .check_rows(

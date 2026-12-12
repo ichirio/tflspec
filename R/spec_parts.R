@@ -195,7 +195,7 @@
 #' @examples
 #' o <- tfl_output("T-1", "table", content = list(
 #'   tfl_item("table_plan", list(cols = "TRT01A"))),
-#'   template = list(name = "tflspec_v1/standard_table"))
+#'   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_data_code(o, st)
 #' @export
@@ -206,7 +206,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
   ro <- tfl_resolve_output(output, study)
   own <- ro$data %||% list(source = "ard")
   objs <- list()
-  if (identical(own$source, "dataset") && ro$kind %in% c("table", "listing")) objs$data <- own
+  if (identical(own$source, "dataset") && ro$kind %in% .kind_tabular()) objs$data <- own
   else objs[[as.character(own$object %||% "ard")]] <- list(source = "ard")
   for (p in .content_parts(ro$content)) {
     if (is.null(objs[[p$object]])) objs[[p$object]] <- p$data %||% list(source = "ard")
@@ -251,7 +251,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
   l <- data.frame(output_id = o$id, dataset = txt(data[["dataset"]]), data = txt(data[["data"]]),
                   population_id = txt(pop),
                   where = txt(data[["where"]]), sort = txt(data[["sort"]]), stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
+  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard_spec)), check = FALSE)
   code <- tfl_listing_code(sp, o$id, ard = ard_spec, part = "data",
                            rework = .records_rework(data), codelists = codelists)
   at <- grep("^data <- ", code)

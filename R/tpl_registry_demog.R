@@ -87,7 +87,7 @@
     tfl_param("labels", .tpl_demog_labels, tier = "usual", unset = "step_off",
               doc = paste("each variable's heading; given by name, merged (RACE: ~ drops one);",
                           "a variable it does not name has none; unset: no headings")),
-    tfl_param("categorical_levels", NULL, type = "list", multiple = FALSE, fields = c("variable", "values"),
+    tfl_param("categorical_levels", NULL, type = "list", multiple = FALSE, fields = c("name", "values"),
               doc = paste("per categorical variable, its values in display order, each shown even when 0",
                           "(RACE: [ASIAN, WHITE]); NULL: the code list's order, else the data's")),
     tfl_param("cells", .tpl_demog_cells, tier = "usual", study = "plan_cells.continuous",
@@ -142,7 +142,8 @@
                           "NULL: none")),
     tfl_param("style", "standard", type = "text", unset = "step_off",
               doc = paste("the style set (font, borders, page) the report starts from: a style of the",
-                          "study's copy of the series (standard, small_table, or one the study added);",
+                          "study's copy of the series (standard: its kind's, [standard_letter,",
+                          "standard_table_style]; small_letter+standard_table_style; or one the study added);",
                           "unset: none")))
   names(p) <- vapply(p, `[[`, "", "name")
   for (q in add) {
@@ -256,7 +257,7 @@
 .tpl_demog_missing_code <- function(set, vars, label = "Missing") {
   if (identical(label, "Missing")) return(.tpl_missing_level_code(set, vars))
   q <- encodeString(label, quote = "\"")
-  v <- paste0("c(", paste0("\"", vars, "\"", collapse = ", "), ")")
+  v <- paste0("c(", paste(.q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {\n",
     "  chr <- trimws(as.character(x))\n",

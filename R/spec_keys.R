@@ -20,15 +20,19 @@
 # top level, and its "report_ai"); `key`; for a report, `kinds`, the kinds
 # that have it ("" every kind), and `field`, a part tfl_output() itself
 # holds (the rest ride on the report as they are).  A report's keys are in
-# the order the writer writes them (canon 11-28 CANON-3): who it is (id,
+# the order the writer writes them (canon 11-28 CANON-3): the file's form
+# (spec_version, spec SR0011: read and checked, not held), who it is (id,
 # kind, label), the layers it picks (template, style, extends), the named
 # things several steps use (codelists, common), the steps (data, analysis,
 # content, page), the rest, the run control (last_step).  `common` until
 # it goes (A2-T T4); `last_step` takes only `page` until the steps are
-# built (canon 11-10 :338).
+# built (canon 11-10 :338).  `step`: a report key that is one of its steps
+# (what a report's code list is used in: .cl_step_parts()); `obj`, the name
+# the read tfl_output() object holds it under (`analysis:` is `$ard`).
 .spec_keys <- local({
-  part <- function(p, keys, kinds = "", field = FALSE) {
-    data.frame(part = p, key = keys, kinds = kinds, field = field, stringsAsFactors = FALSE)
+  part <- function(p, keys, kinds = "", field = FALSE, step = FALSE, obj = keys) {
+    data.frame(part = p, key = keys, kinds = kinds, field = field, step = step, obj = obj,
+               stringsAsFactors = FALSE)
   }
   rbind(
     # (the "study" part is inst/spec/study_fields.yml: .spec_keys_all())
@@ -38,11 +42,16 @@
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
                  "shell_footnotes", "shell_code")),
     part("keys", c("id", "source", "study_id")),
+    part("report", "spec_version"),
     part("report", c("id", "kind", "label"), field = TRUE),
-    part("report", "template"),
-    part("report", c("codelists", "common", "data", "analysis", "content"), field = TRUE),
+    part("report", "template", step = TRUE),
+    part("report", "codelists", field = TRUE),
+    part("report", c("common", "data"), field = TRUE, step = TRUE),
+    part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
+    part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
-    part("report", c("plot", "figure", "plots", "compose", "ggplot2_version"), kinds = "figure"),
+    part("report", c("plot", "figure", "plots", "compose"), kinds = "figure", step = TRUE),
+    part("report", "ggplot2_version", kinds = "figure"),
     part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
     # spec/defaults.yml: the whole study's things; its page and content
@@ -63,36 +72,57 @@
 # (inst/spec/study_fields.yml, tfl_study_fields()), the rest as above
 .spec_keys_all <- function() {
   s <- .study_fields_table()
-  study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, stringsAsFactors = FALSE)
+  study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, step = FALSE,
+                      obj = s$key, stringsAsFactors = FALSE)
   rbind(study, .spec_keys)
 }
 
 # The old keys, by the map they were keys of, and their old form
 # (.old_forms(): where each moved)
-.spec_keys_old <- data.frame(
-  part = c("study", "study", "settings", "settings", "settings", "settings", "settings", "ai", "ai",
-           "ai", "keys", "keys", "report", "report", "report", "report", "report", "report", "report",
-           "report", "report", "report",
-           "defaults", "defaults", "defaults", "defaults", "defaults", "defaults", "defaults",
-           "defaults", "defaults", "defaults",
-           "report_page", "template", "template", "template", "template"),
-  key = c("series_settings", "series", "titles_at", "footnotes_at", "rounding", "shell_code", "style",
-          "ask_when", "footnotes_at", "titles_in_header", "rounding", "output",
-          "population", "settings", "ard", "layers", "outputs", "base", "contents",
-          "extends", "style", "last_step",
-          "ai", "ard", "analysis", "force", "options", "styles", "data", "content", "page",
-          "ard_statistics",
-          "tokens", "defaults", "template", "kind", "style"),
-  form = c("series_settings", "study_series", "titles_at", "footnotes_at", "settings_rounding",
-           "settings_shell_code", "settings_style", "ai_ask_when", "ai_footnotes_at",
-           "ai_titles_in_header", "ard_study_rounding", "ard_study_output", "population",
-           "report_settings", "ard_key", "report_layers", "report_outputs", "report_outputs",
-           "contents", "report_extends", "report_style", "report_last_step",
-           "defaults_ai", "defaults_analysis", "defaults_analysis", "defaults_force",
-           "defaults_options", "defaults_styles", "defaults_data", "defaults_content",
-           "defaults_page", "defaults_ard_statistics", "report_page_tokens", "template_defaults",
-           "template_template", "template_kind", "template_style"),
-  stringsAsFactors = FALSE)
+.spec_keys_old <- local({
+  # one line per old key: the map it was a key of, the key, its old form
+  rows <- list(
+    c("study", "series_settings", "series_settings"),
+    c("study", "series", "study_series"),
+    c("settings", "titles_at", "titles_at"),
+    c("settings", "footnotes_at", "footnotes_at"),
+    c("settings", "rounding", "settings_rounding"),
+    c("settings", "shell_code", "settings_shell_code"),
+    c("settings", "style", "settings_style"),
+    c("ai", "ask_when", "ai_ask_when"),
+    c("ai", "footnotes_at", "ai_footnotes_at"),
+    c("ai", "titles_in_header", "ai_titles_in_header"),
+    c("keys", "rounding", "ard_study_rounding"),
+    c("keys", "output", "ard_study_output"),
+    c("report", "population", "population"),
+    c("report", "settings", "report_settings"),
+    c("report", "ard", "ard_key"),
+    c("report", "layers", "report_layers"),
+    c("report", "outputs", "report_outputs"),
+    c("report", "base", "report_outputs"),
+    c("report", "contents", "contents"),
+    c("report", "extends", "report_extends"),
+    c("report", "style", "report_style"),
+    c("report", "last_step", "report_last_step"),
+    c("defaults", "ai", "defaults_ai"),
+    c("defaults", "ard", "defaults_analysis"),
+    c("defaults", "analysis", "defaults_analysis"),
+    c("defaults", "force", "defaults_force"),
+    c("defaults", "options", "defaults_options"),
+    c("defaults", "styles", "defaults_styles"),
+    c("defaults", "data", "defaults_data"),
+    c("defaults", "content", "defaults_content"),
+    c("defaults", "page", "defaults_page"),
+    c("defaults", "ard_statistics", "defaults_ard_statistics"),
+    c("report_page", "tokens", "report_page_tokens"),
+    c("template", "defaults", "template_defaults"),
+    c("template", "template", "template_template"),
+    c("template", "kind", "template_kind"),
+    c("template", "style", "template_style")
+  )
+  m <- do.call(rbind, rows)
+  data.frame(part = m[, 1L], key = m[, 2L], form = m[, 3L], stringsAsFactors = FALSE)
+})
 
 # The keys of `part` (a report's: those of its `kind`); `more`, the keys a
 # study's templates add (`settings`: .settings_declared())
@@ -138,6 +168,12 @@
              more = rep_len(more, n), takes = rep_len(takes, n), stringsAsFactors = FALSE)
 }
 
+# Keys still read but no longer written, by part: never in the list of the
+# keys a map takes (a draft is told the form to write).  A report's
+# `common:` (its set on the subjects data row, its label in `tokens:`)
+# until tflspec#1156 (2)(3) makes it an old form.
+.spec_keys_unlisted <- list(report = "common")
+
 # The keys of the map `x` (`part`, at `path` in `file`) that it does not
 # take: a frame of .spec_keys_rows().  `kind`, a report's kind; `ok`, the
 # keys when the map is not one of .spec_keys (an analysis item ...), with
@@ -151,8 +187,9 @@
   bad <- setdiff(keys, ok)
   if (!length(bad)) return(.spec_keys_rows())
   pre <- if (length(path)) paste0(paste(path, collapse = ": "), ": ") else ""
+  shown <- setdiff(ok, .spec_keys_unlisted[[part]])
   takes <- sprintf("%s takes %s.", label %||% .spec_keys_label(part, kind),
-                   paste0("`", ok, "`", collapse = ", "))
+                   paste0("`", shown, "`", collapse = ", "))
   # (a report's maps: its `note:` holds a memo; study.yml, a `#` comment)
   memo <- if (part %in% c("report", "report_ai", "common", "analysis", "data")) {
     "under `note:` or in a `#` comment"
@@ -289,8 +326,8 @@
     t <- get0(nm, envir = .tpl_registry, inherits = FALSE)
     for (p in t$params %||% list()) out <- c(out, as.character(unlist(p$study)))
   }
-  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), "series"),
-          as.character(unlist(getOption("tflspec.series_dir"))))
+  sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
+          as.character(unlist(.ctx("series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
     for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
       txt <- readLines(f, warn = FALSE, encoding = "UTF-8")
@@ -307,7 +344,7 @@
 # known; `file` its name in the lines): the keys it, its `settings:`, `ai:`
 # and `keys:` do not take.  With no folder the settings its series declare
 # are not known: only the old `settings:` keys stop there.
-.study_yml_key_problems <- function(study, dir = NULL, file = "study.yml") {
+.study_yml_key_problems <- function(study, dir = NULL, file = .study_file("study")) {
   if (!is.list(study)) return(.spec_keys_rows())
   p <- .spec_keys_find(study, "study", file, dir = dir)
   st <- study[["settings"]]
@@ -324,7 +361,7 @@
 
 # The `tokens:` names of study.yml that equal a STUDY_* token the study's
 # own fields make: a problem row each (a field is its token; no alias)
-.study_token_shadows <- function(study, file = "study.yml") {
+.study_token_shadows <- function(study, file = .study_file("study")) {
   tk <- study[["tokens"]]
   if (!.is_map(tk)) return(.spec_keys_rows())
   fld <- .study_field_tokens(study)

@@ -49,7 +49,7 @@
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
   # (a template SPEC, {name, args}: the design is its template's; its kind's
-  # style, `<series>/standard_figure`, is no template: the design its own)
+  # style, `<series>/standard_figure_style`, is no template: the design its own)
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
@@ -141,8 +141,8 @@
 # same text.  (tfl_fig_design_code() called by itself, `setup = FALSE`, is a
 # script of its own and carries them.)
 .fig_design_content_code <- function(design, plot_id, codelists = NULL) {
-  old <- options(tflspec.fig_in_program = TRUE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(fig_in_program = TRUE))
+  on.exit(.ctx_set(old), add = TRUE)
   tfl_fig_design_code(design, plot_id = plot_id, save = FALSE, name = "content",
                       codelists = codelists, order_arms = TRUE)
 }
@@ -174,8 +174,8 @@
   # part makes them, the part's own reads of the study's files; the
   # datasets it reads joined to them (canon 11-15)
   sj <- local({
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old))
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old))
     .fig_session_subjects(output, study, "tfl_content_run()")
   })
   attr(output, "fig_subjects") <- sj$subjects
@@ -184,6 +184,7 @@
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
   if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)
   for (n in names(data)) assign(n, data[[n]], envir = env)
+  .fig_rows_eval(output, data, study, env)
   # the content is a part of the report's program, run after the study's
   # setup, and carries nothing of it (.fig_script_head()): the setup's
   # helpers (the ARD's readers, order_levels(), tte_time(), fmt_num() ...)
@@ -193,6 +194,40 @@
   .study_setup_eval(env)
   eval(parse(text = .fig_strip_library(code)), env)
   get("content", envir = env, inherits = FALSE)
+}
+
+# A figure's data rows (km_1's adsl_sub, adtte_sub: rows, not steps) made
+# in a session's environment `env` as its program's data part makes them:
+# the report's rows put on the study's ARD definition (the report the
+# study has, or one made from a file), its data part of the ARD program
+# (tfl_ard_code(part = "data")) run in the study folder.  A row given in
+# `data` by its id is taken as given; no study: nothing made.
+.fig_rows_eval <- function(output, data, study, env) {
+  rows <- output$data
+  if (!is.list(rows) || !length(rows) || !is.null(names(rows)) || length(output$data$steps)) {
+    return(invisible(env))
+  }
+  ids <- unlist(lapply(rows, function(r) if (is.list(r)) r$id))
+  ids <- setdiff(ids, names(data))
+  if (!length(ids) || !is.list(study) || is.null(study$dir)) return(invisible(env))
+  b <- .sheets_of_study(study$dir)
+  ad <- b$ard$analysis_data
+  own <- .output_adata_rows(output, study)
+  if (length(own)) {
+    keep <- if (is.data.frame(ad) && nrow(ad)) ad[!ad$output_id %in% output$id, , drop = FALSE]
+    b$ard$analysis_data <- .rows_df(c(if (!is.null(keep)) lapply(seq_len(nrow(keep)), function(i) as.list(keep[i, , drop = FALSE])), own),
+                                    c("output_id", .ard_spec_sheets$analysis_data))
+  }
+  x <- .ard_spec_of_study(study, output_id = output$id, sheets = b)
+  old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
+  code <- tfl_ard_code(x$spec, output$id, part = "data", data = ids, codelists = x$codelists,
+                       save = FALSE)
+  eval(parse(text = tfl_helpers_code()), env)
+  wd <- setwd(study$dir)
+  on.exit(setwd(wd), add = TRUE)
+  .eval_study_code(code, env, study, ".", output_id = output$id)
+  invisible(env)
 }
 
 # The packages' exports in one environment, a later package's over an

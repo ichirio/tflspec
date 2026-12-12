@@ -1,6 +1,6 @@
 # A listing's type and rows a page as tflspec_listing params (tflspec#1051
 # T1 step 2c): `type` (plan_listing's) beside `max_rows`.  The styles
-# (standard_listing, small_listing) hold the page only.  Fictional data only.
+# (standard_listing, small_letter) hold the page only.  Fictional data only.
 
 lp_report <- function(...) {
   c("id: X-LP", "label: a fictional listing", "kind: listing", "template:",
@@ -26,24 +26,19 @@ lp_study <- function(env = parent.frame()) {
   d
 }
 
-test_that("tflspec_listing defines type and max_rows; its styles stay styles", {
+test_that("tflspec_listing defines max_rows, no type (one template a plan_listing type); its styles stay styles", {
   def <- tflspec:::.tpl_def("tflspec_v1/tflspec_listing")
   p <- def$params
-  expect_identical(p$type$type, "enum[multiline|wide]")
-  expect_identical(p$type$default, "multiline")
+  expect_null(p$type)
   expect_identical(p$max_rows$type, "number")
-  from <- attr(def, "from")
-  expect_identical(from$params[["type"]], "tflspec_listing")
-  expect_identical(from$defaults[["type"]], "tflspec_listing")
-  expect_identical(attr(def, "style"), "small_listing")
-  expect_true(all(c("type", "max_rows") %in% tfl_arg_defs(template = "tflspec_v1/tflspec_listing")$name))
+  expect_identical(attr(def, "style"), "small_letter")
+  expect_false("type" %in% tfl_arg_defs(template = "tflspec_v1/tflspec_listing")$name)
 })
 
-test_that("a listing's type: the report's, multiline by default; one not of the enum stops", {
+test_that("a listing is multiline; a report's type is not an argument (owner 12-07)", {
   d <- lp_study()
   expect_match(lp_code(d, lp_report()), "plan_listing\\(\\s*type = \"multiline\"")
-  expect_match(lp_code(d, lp_report("  type: wide")), "plan_listing\\(\\s*type = \"wide\"")
-  expect_error(lp_code(d, lp_report("  type: compact")), "compact")
+  expect_error(lp_code(d, lp_report("  type: wide")), "type")
 })
 
 test_that("a listing's rows a page: the report's, else series.yml's max_rows", {

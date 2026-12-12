@@ -15,6 +15,10 @@
 # (the purpose templates left tflspec_v1, canon 2026-11-24: not shipped, not
 # walked here)
 ep_reports <- list(
+  # (a report template: tflspec_summary with other defaults; its analysis
+  # variables are the report's)
+  demog_baseline = c("kind: table", "template:", "  name: tflspec_v1/demog_baseline",
+                     "  continuous: [AGE]", "  categorical: [SEX]"),
   forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
                 "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
@@ -36,7 +40,7 @@ ep_reports <- list(
   sample_shift_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_shift_fn",
                       "  by: [TRT01A]", "  conditions:",
                       "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
-                      "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
+                      "  where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
@@ -46,6 +50,10 @@ ep_reports <- list(
                       "    - {vars: [AEDECOD], label: Preferred term}"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  by: [TRT01A]"),
+  tflspec_by_visit = c("kind: table", "template:", "  name: tflspec_v1/tflspec_by_visit",
+                       "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
+  tflspec_trend = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_trend",
+                    "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
                       "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
@@ -58,8 +66,12 @@ ep_with <- list(
   km_1.legend_inside = list(list("content", "legend_position", "inside")),
   # (the Total column's heading: only with the column)
   tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
+  demog_baseline.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
-  sample_dm_fn.total_label = list(list("analysis", "total", TRUE))
+  sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
+  sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_by_visit.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -70,16 +82,7 @@ ep_allow <- c(
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
-ep_issues <- c(
-  # (the series sample templates: a param that does nothing, or whose type
-  # rejects its own value)
-  sample_dm_fn.value_labels = "#1130",
-  sample_dm_rows.total = "#1130",
-  sample_km_fn.conf_type = "#1130",
-  sample_km_hybrid.conf_type = "#1130",
-  sample_shift_fn.from = "#1130",
-  sample_shift_fn.by = "#1130"
-)
+ep_issues <- character()
 
 # the issue a walk's row is held by, or NA
 ep_issue_of <- function(r) {
@@ -105,8 +108,9 @@ ep_study <- function(root) {
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   for (nm in names(ep_reports)) {
     txt <- ep_reports[[nm]]
-    # (a template with a denominator: a second data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name == "denominator")) {
+    # (a template with a denominator or a header N's data row: a second
+    # data row it may name)
+    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
       at <- grep("^data:$", txt)
       txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
         c("data:", "  - id: adsl_all", "    from: ADSL", txt)

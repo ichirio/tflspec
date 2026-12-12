@@ -40,9 +40,9 @@
 #' ```
 #'
 #' Every report and ARD program's setup sets the rounding
-#' (`options(rtfreporter.rounding = , cards.round_type = )`); a table's own
-#' `plan_digits(rounding = )` of another value, or its `!unset`, is warned of
-#' and takes the study's value ([tfl_resolve_output()]).  The file's keys are
+#' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
+#' `plan_digits(rounding = )`, or its `!unset`, is an error
+#' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
 #' `defaults.yml` until the style move).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
@@ -86,9 +86,10 @@
 #' `adam_meta:` and `figure_style:` (the study's ARD statistics are its copy
 #' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
 #' study's page and content defaults are its copy of the series
-#' (`spec/series/<series>/templates/standard*.yml`: the page in
-#' `standard.yml`, the table's cards, each with an `id:`, in
-#' `standard_table.yml`), which every report reaches through the template it
+#' (`spec/series/<series>/templates/`: the page in its page styles,
+#' `standard_letter.yml` and the others, the table's cards, each with an
+#' `id:`, in `standard_table_style.yml`), which every report reaches
+#' through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
 #' `defaults.yml`'s `styles:`, `data:`, `content:` and `page:` (the study's
@@ -149,7 +150,7 @@ tfl_read_study_spec <- function(dir) {
     y <- .yaml_read(f, handlers = .yaml_handlers())
     if (is.null(y)) list() else y
   }
-  study <- rd(file.path(dir, "study.yml"))
+  study <- rd(.study_path("study", dir))
   if (!is.null(study$tokens) && !.is_map(study$tokens)) {
     stop("tfl_read_study_spec(): study.yml: tokens: is a map ({NAME: text}).", call. = FALSE)
   }
@@ -157,7 +158,7 @@ tfl_read_study_spec <- function(dir) {
   # (what the spec holds: study.yml without the keys it does not take)
   if (!is.null(study)) {
     study <- .study_yml_form_check(study, normalizePath(dir, "/", mustWork = FALSE),
-                                   file.path(dir, "study.yml"))
+                                   .study_path("study", dir))
   }
   # (a pattern file is an old form: canon 11-12 :380, :433)
   pat_files <- list.files(file.path(spec, "patterns"), "\\.ya?ml$")
@@ -165,7 +166,7 @@ tfl_read_study_spec <- function(dir) {
     .old_form_stop("patterns_dir", "tfl_read_study_spec(): spec/patterns/",
                    was = sprintf("%s (a pattern file)", paste(pat_files, collapse = ", ")))
   }
-  dflt <- rd(file.path(spec, "defaults.yml"))
+  dflt <- rd(file.path(spec, .study_file("defaults")))
   # (its keys a closed list, an old form among them: every one it does not
   # take raised, the rest read; R/spec_keys.R)
   p <- .defaults_yml_key_problems(dflt)
@@ -178,7 +179,7 @@ tfl_read_study_spec <- function(dir) {
   # a study defines reports, not templates (a report's own args and cards
   # say what differs); the templates its reports use are copied, whole, into
   # spec/series/<series>/ (tflplanner::tfl_copy_templates())
-  if (dir.exists(file.path(spec, "templates"))) {
+  if (dir.exists(.series_templates_dir(spec))) {
     stop("tfl_read_study_spec(): spec/templates/ is not read: a study defines reports, not ",
          "templates. A report that differs from a template changes its arguments or adds ",
          "cards after the template's; remove the folder. The templates a study uses are ",
@@ -186,17 +187,19 @@ tfl_read_study_spec <- function(dir) {
   }
   out <- structure(list(
     study = study,
-    data = .calls_in(rd(file.path(spec, "data.yml")) %||% list()),
+    data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
     # (the study's page and content defaults are its copy of the series,
     # spec/series/<series>/templates/standard*.yml: plan 23, P4)
     # the study's options (spec/options.yml: the rounding every report uses
     # and the company's tokens; R/spec_options.R)
     options = .options_yml_read(spec),
-    codelists = .study_codelists_read(dflt$codelists),
-    adam_meta = .adam_meta_read(dflt$adam_meta, "defaults.yml"),
+    # (its own lists, then the names only its series copies have: their
+    # series.yml `codelists:`, R/series_codelists.R)
+    codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
+    adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, "toc.yml")) %||% list(),
+    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out
@@ -205,7 +208,8 @@ tfl_read_study_spec <- function(dir) {
 # spec/ of a study folder, or the folder itself when it is a spec folder
 # (the fixtures: defaults.yml beside outputs/)
 .spec_dir <- function(dir) {
-  if (dir.exists(file.path(dir, "spec"))) file.path(dir, "spec") else dir
+  sp <- file.path(dir, tfl_study_layout()[["spec"]])
+  if (dir.exists(sp)) sp else dir
 }
 
 # a set's parts as a layer (a registry template's own style set,
@@ -274,13 +278,12 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' content defaults are its copy of the series (`spec/series/<series>/`).  A
 #' report on a template of the package's registry (`template: {name: demog}`)
 #' folds on the style of the study's series its `style` names, else
-#' `standard_<kind>`, the registry template's items between that style and the
+#' its kind's page and look, the registry template's items between that style and the
 #' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  Over all of them, the study's rounding
-#' (`spec/options.yml` `rounding:`): a table's `plan_digits(rounding = )` of
-#' another value than the study's, or an `!unset` of it, is warned of (a
-#' warning of class `tflspec_force_over`, which [tfl_check_spec()] lists) and
-#' takes the study's value; a listing or a figure is left as it is.
+#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' (or an `!unset` of it) stops, whatever its value (class
+#' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
+#' `rounding:`.
 #'
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).
@@ -339,7 +342,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # report writes wins; with no plan_stub below, nothing changes.  Only `name`.
 .stub_keep_name <- function(own, below) {
   if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
-  is_stub <- function(it) identical(it$fn, "plan_stub")
+  is_stub <- function(it) .card_has_role(it$fn, "stub")
   b <- Filter(is_stub, below)
   nm <- if (length(b)) b[[1L]]$args$name
   if (is.null(nm)) return(own)
@@ -357,12 +360,12 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 .hdr_keep_stub <- function(own, below) {
   if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
   cell_cols <- function(h) unlist(lapply(h, function(c) as.character(unlist(c$cols))))
-  tpl <- Filter(function(it) identical(it$fn, "plan_col_header") &&
+  tpl <- Filter(function(it) .card_has_editor(it$fn, "header_lines") &&
                   startsWith(it$from %||% "", "template:"), below)
   th <- if (length(tpl)) tpl[[1L]]$args$header
   stub <- Filter(function(c) !all(as.character(unlist(c$cols)) == ".values"), th)
   if (!length(stub)) return(own)
-  for (i in which(vapply(own, function(it) identical(it$fn, "plan_col_header"), NA))) {
+  for (i in which(vapply(own, function(it) .card_has_editor(it$fn, "header_lines"), NA))) {
     h <- own[[i]]$args$header
     if (!length(h) || any(cell_cols(h) %in% cell_cols(stub))) next
     lines <- setdiff(vapply(stub, function(c) as.character(c$line), ""),
@@ -487,16 +490,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # The content, a layer over the layers below (S1's finding on the sample's
 # 12 tables, 2026-10-14; widened to every plan verb 2026-11-09).  An
 # appended card overrides only what it writes.  By the verb's merge kind
-# (.merge_kind()):
-# * "dots": a verb whose `...` is named (plan_cells, plan_labels,
-#   plan_levels, plan_digits, plan_nest, plan_stat_groups, plan_compare: the
-#   schema's dots style "named") merges by key -- the report's keys win, the
-#   layers' others stay, in the layers' order first;
-# * "stack": a verb that stacks several items (.stack_verbs: plan_cell_style,
-#   plan_filter, plan_hide, plan_after, plan_append): the layers' items stay
-#   where they are and the report's go right after the last of them, as
-#   rtfreporter accumulates them;
-# * "arg": any other plan verb (one item per table), when the layers below
+# (.merge_kind(): the schema's `merge:`, .card_merge(), SR0934):
+# * "dots": an rtfreporter verb whose `...` is named (plan_cells,
+#   plan_labels, plan_levels, plan_digits, plan_nest, plan_stat_groups,
+#   plan_compare: the schema's dots style "named") merges by key -- the
+#   report's keys win, the layers' others stay, in the layers' order first;
+# * "stack": a verb that stacks several items (`merge: stack`:
+#   plan_cell_style, plan_filter, plan_hide, plan_after, plan_append): the
+#   layers' items stay where they are and the report's go right after the
+#   last of them, as rtfreporter accumulates them;
+# * "args": any other rtfreporter verb (one item per table), when the layers below
 #   have one item of it: the report's items are folded onto that one in
 #   order, argument by argument (.merge_by_arg) -- the report's win, one it
 #   leaves out stays (a template's page_by, decimal, where survive a
@@ -505,7 +508,8 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 #   these the same way, last wins per argument.  `!unset` takes the
 #   layers' argument away; a `~` is no argument (.drop_null()).  With
 #   several items below, the report's replace them;
-# * "whole": anything else (a figure's ggplot calls, table_plan ...): the
+# * "whole": anything else (a figure's ggplot calls; table_plan,
+#   normalize_ard and rtfplot say `merge: whole`): the
 #   report's items replace every item of that verb below, in the place the
 #   first of them had;
 # * a verb only the report has goes where the generators' order puts it
@@ -516,7 +520,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 
 # an !unset argument with nothing under it means "leave the argument out", on
 # every item that leaves the merge (the early returns, a verb only the report
-# has, a "whole" or "stack" item: not only where the "arg" merge ran)
+# has, a "whole" or "stack" item: not only where the "args" merge ran)
 .drop_unset_items <- function(content) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   lapply(content, function(it) {
@@ -528,9 +532,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 .merge_content_layers <- function(base, over) {
   # the content as R code (one !r): the later one wins whole
   if (inherits(over, "tfl_r")) return(over)
-  if (inherits(base, "tfl_r")) return(if (length(over)) .table_plan_first(over) else base)
-  if (!length(over)) return(.table_plan_first(base))
-  if (!length(base)) return(.table_plan_first(over))
+  if (inherits(base, "tfl_r")) return(if (length(over)) .content_ends(over) else base)
+  if (!length(over)) return(.content_ends(base))
+  if (!length(base)) return(.content_ends(over))
   fns_over <- unique(vapply(over, `[[`, "", "fn"))
   n_base <- table(vapply(base, `[[`, "", "fn"))
   out <- list()
@@ -568,7 +572,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
         merged <- own[[1L]]
         merged$args <- .merge_dots(it$args, own[[1L]]$args)
         out <- c(out, list(merged))
-      } else if (kind == "arg" && n_base[[it$fn]] == 1L) {
+      } else if (kind == "args" && n_base[[it$fn]] == 1L) {
         merged <- own[[1L]]
         merged$args <- it$args
         for (o in own) {
@@ -583,7 +587,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   }
   rest <- Filter(function(o) !o$fn %in% placed, over)
   for (o in rest) out <- .insert_by_rank(out, o)
-  .table_plan_first(out)
+  .content_ends(out)
 }
 
 # the report's item of a stacking verb that is the layers' `it` again: a
@@ -593,24 +597,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   for (i in setdiff(seq_along(own), used)) {
     o <- own[[i]]
     if (identical(it$args, o$args)) return(i)
-    if (identical(it$fn, "plan_append") && !is.null(it$args$name) &&
+    if (.card_has_role(it$fn, "append") && !is.null(it$args$name) &&
         identical(it$args$name, o$args$name)) return(i)
   }
   integer()
 }
 
-# the plan verbs that stack several items: an appended card adds to them
-.stack_verbs <- c("plan_cell_style", "plan_filter", "plan_hide", "plan_after", "plan_append")
-
 # how a report's item of `fn` meets the layers' (see .merge_content):
-# "dots" (by key), "stack" (added after), "arg" (argument by argument), or
-# "whole" (replaced; not a plan verb)
-.merge_kind <- function(fn) {
-  if (!startsWith(fn, "plan_")) return("whole")
-  if (.dots_named(fn)) return("dots")
-  if (fn %in% .stack_verbs) return("stack")
-  "arg"
-}
+# "dots" (by key), "stack" (added after), "args" (argument by argument), or
+# "whole" (replaced)
+.merge_kind <- function(fn) .card_merge(fn)
 
 # arguments that cannot be given together (rtfreporter stops on both): the
 # header of plan_col_header is `header` or `lines`.  When the over writes one
@@ -660,7 +656,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # the others)
 .arg_keyed <- function(fn, items) {
   kind <- .merge_kind(fn)
-  kind == "dots" || (kind == "arg" &&
+  kind == "dots" || (kind == "args" &&
     sum(vapply(items, function(x) identical(x$fn, fn), NA)) == 1L)
 }
 
@@ -692,10 +688,21 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   append(items, list(it), after = at)
 }
 
-# table_plan is the table itself, not a layer: first, wherever a file put it
-.table_plan_first <- function(items) {
-  is_tp <- vapply(items, function(it) identical(it$fn, "table_plan"), NA)
+# table_plan is the table itself, not a layer: first, wherever a file put
+# it; and a figure's image last (.fig_image_last())
+.content_ends <- function(items) {
+  items <- .fig_image_last(items)
+  is_tp <- vapply(items, function(it) .card_is_head(it$fn, "table"), NA)
   c(items[is_tp], items[!is_tp])
+}
+
+# A figure's image (rtfplot, .fig_image_fn(): what lays the plot out) is its
+# last item, wherever a file or a merge put it: a report's own item merged
+# under its template's or style's content goes before it
+.fig_image_last <- function(items) {
+  if (inherits(items, "tfl_r") || !is.list(items) || !length(items)) return(items)
+  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn()), NA)
+  c(items[!is_img], items[is_img])
 }
 
 # -- the spec's version --------------------------------------------------------
@@ -719,13 +726,24 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   out
 }
 
+# The one rule for a `spec_version` (study.yml's, a part file's): its number
+# (none is 0L) and whether it is "bad" (not one number), "old" (below
+# .spec_version), "new" (above) or "ok".  The callers word the stops.
+.spec_version_check <- function(v) {
+  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
+  state <- if (!is.null(v) && length(v) != 1L || is.na(n)) "bad" else
+    if (n < .spec_version) "old" else if (n > .spec_version) "new" else "ok"
+  list(n = n, state = state)
+}
+
 # study.yml's `spec_version` (`v`; `file` the study.yml): none or an older
 # one stops with every old form (an old study is changed by hand, by the
 # list), a newer one asks for a newer tflspec
 .check_spec_version <- function(v, file) {
-  n <- if (is.null(v)) 0L else suppressWarnings(as.integer(v[1L]))
-  if (is.na(n)) stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
-  if (n < .spec_version) {
+  chk <- .spec_version_check(v)
+  n <- chk$n
+  if (chk$state == "bad") stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
+  if (chk$state == "old") {
     f <- .old_forms()
     .old_form_stop("spec_version", file,
                    was = if (is.null(v)) "a study.yml with no `spec_version`" else
@@ -733,7 +751,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
                    instead = paste0(f$instead[f$id == "spec_version"], ":\n",
                                     paste(.old_form_lines(), collapse = "\n")))
   }
-  if (n > .spec_version) {
+  if (chk$state == "new") {
     stop("tfl_read_study_spec(): ", file, " is of spec_version ", n, "; this tflspec reads up to ",
          .spec_version, ". Update tflspec.", call. = FALSE)
   }
@@ -771,10 +789,10 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   if (is.null(fs)) return(output)
   output$page$rtf_tables$font_size_half_points <- NULL
   if (!length(output$page$rtf_tables)) output$page$rtf_tables <- NULL
-  if (inherits(output$content, "tfl_r") || !output$kind %in% c("table", "listing")) {
+  if (inherits(output$content, "tfl_r") || !output$kind %in% .kind_tabular()) {
     return(output)
   }
-  k <- which(vapply(output$content, function(it) identical(it$fn, "plan_style"), NA))
+  k <- which(vapply(output$content, function(it) .card_has_role(it$fn, "style"), NA))
   if (length(k)) {
     a <- output$content[[k[1L]]]$args
     if (is.null(a$font_size_half_points)) a$font_size_half_points <- fs
@@ -823,7 +841,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
                              "and figure_style, which no builder writes here; the ",
                              "study's page and content defaults are its copy of the series ",
-                             "(spec/series/<series>/templates/standard*.yml)."), fn))
+                             "(spec/series/<series>/templates/standard_*.yml)."), fn))
   }
   y <- switch(part,
     data = .calls_out(study$data),
@@ -851,7 +869,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
   lab <- .records_any_label(rec, an[[1L]]$records)
   if (is.null(lab)) return(items)
   lapply(items, function(it) {
-    if (identical(it$fn, "normalize_ard") && is.null(it$args$overall) &&
+    if (.card_is_data_step(it$fn) && is.null(it$args$overall) &&
         length(it$args$hierarchy)) it$args$overall <- lab
     it
   })
@@ -868,7 +886,8 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 .listing_rows_default <- function(items, kind = NULL, provenance = FALSE) {
   if (inherits(items, "tfl_r") || identical(kind, "figure")) return(items)
   fns <- vapply(items, function(it) as.character(it$fn), "")
-  if (!"plan_listing" %in% fns || any(c("plan_paginate_rows", "plan_paginate_group") %in% fns)) return(items)
+  if (!any(vapply(fns, .card_is_head, NA, kind = "listing")) ||
+      any(vapply(fns, .card_has_role, NA, role = "row_pages"))) return(items)
   it <- tfl_item("plan_paginate_rows", list(max_rows = .listing_rows_a_page), from = "defaults")
   if (isTRUE(provenance)) {
     it$arg_from <- c(max_rows = "defaults")
@@ -878,11 +897,11 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 }
 
 # The folder of a study's report files: spec/outputs, or -- while the AI's
-# drafts are read and built (R/ai_adopt.R) -- the folder the option
+# drafts are read and built (tflplanner's R/ai_adopt.R) -- the folder the option
 # `tflspec.outputs_dir` names (relative to the study folder)
 .outputs_dir <- function(dir) {
   o <- getOption("tflspec.outputs_dir")
-  if (is.null(o)) return(file.path(.spec_dir(dir), "outputs"))
+  if (is.null(o)) return(file.path(.spec_dir(dir), .study_file("outputs")))
   if (grepl("^([A-Za-z]:)?[/\\]", o)) o else file.path(dir, o)
 }
 
@@ -891,9 +910,9 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' The styles a report may name in `template:` (`<series>/<name>`): the
 #' style definitions of the study's copied series
 #' (`spec/series/<series>/templates/<name>.yml`, else the installed
-#' series'), such as `tflspec_v1`'s `standard`, `standard_table`,
-#' `standard_listing`, `standard_figure`, `small_table` and
-#' `small_listing`.  A style is a definition of a style's keys only
+#' series'), such as `tflspec_v1`'s page styles `standard_letter`,
+#' `small_letter`, `standard_a4`, `small_a4` and its looks
+#' `standard_table_style`, `standard_figure_style`.  A style is a definition of a style's keys only
 #' (`name`, `label`, `extends`, `page`, `content`, `figure_style`).  A
 #' study's extra style is a definition file added to its copy.
 #'
@@ -902,7 +921,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' @param series The series; `NULL` (default): the study's one copied
 #'   series (a study with none, or several, stops).
 #' @return A data frame, one row a style: `name`; `series`; `extends` (the
-#'   definition it extends, `NA` for none); `page_keys` (the keys of its
+#'   definition it extends, several comma joined, `NA` for none); `page_keys` (the keys of its
 #'   folded page, comma joined, empty for none).
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
@@ -925,10 +944,11 @@ tfl_styles <- function(study, series = NULL) {
   nm <- .style_def_names(series, study$dir)
   ext <- vapply(nm, function(n) {
     sd <- if (!is.null(study$dir) &&
-              file.exists(file.path(.study_series_root(study$dir), series, "templates",
-                                    paste0(n, ".yml")))) study$dir
-    e <- .tpl_def_read(.template_file(paste0(series, "/", n), sd), .series_handlers())$extends
-    if (is.character(e) && length(e) == 1L) e else NA_character_
+              file.exists(.series_template_file(file.path(.study_series_root(study$dir), series),
+                                                 n))) study$dir
+    e <- .tpl_extends_names(.tpl_def_read(.template_file(paste0(series, "/", n), sd),
+                                          .series_handlers())$extends)
+    if (is.character(e) && length(e)) paste(e, collapse = ", ") else NA_character_
   }, "", USE.NAMES = FALSE)
   data.frame(
     name = nm,

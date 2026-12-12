@@ -67,9 +67,9 @@ tokens:
 }\if{html}{\out{</div>}}
 
 Every report and ARD program's setup sets the rounding
-(\code{options(rtfreporter.rounding = , cards.round_type = )}); a table's own
-\code{plan_digits(rounding = )} of another value, or its \code{!unset}, is warned of
-and takes the study's value (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
+(\code{options(rtfreporter.rounding = , cards.round_type = )}); a report's
+\code{plan_digits(rounding = )}, or its \code{!unset}, is an error
+(\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
 a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
 \code{defaults.yml} until the style move).  A study with no file has no
 rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
@@ -108,9 +108,10 @@ the code lists it maps to each dataset's variables, and of those only
 \verb{adam_meta:} and \verb{figure_style:} (the study's ARD statistics are its copy
 of the part file \code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  The
 study's page and content defaults are its copy of the series
-(\verb{spec/series/<series>/templates/standard*.yml}: the page in
-\code{standard.yml}, the table's cards, each with an \verb{id:}, in
-\code{standard_table.yml}), which every report reaches through the template it
+(\verb{spec/series/<series>/templates/}: the page in its page styles,
+\code{standard_letter.yml} and the others, the table's cards, each with an
+\verb{id:}, in \code{standard_table_style.yml}), which every report reaches
+through the template it
 names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
 places stop with the classed error below, each saying where it moved:
 \code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:} and \verb{page:} (the study's

@@ -69,21 +69,21 @@ tfl_series_base <- function(path, name, package = .series_base_package(name), la
   from <- system.file("series", "tflspec_v1", package = "tflspec")
   if (!nzchar(from)) stop(fn, ": tflspec's series tflspec_v1 is not installed.", call. = FALSE)
 
-  dir.create(file.path(path, "inst", "templates"), recursive = TRUE, showWarnings = FALSE)
-  dir.create(file.path(path, "R"), showWarnings = FALSE)
-  tpl <- list.files(file.path(from, "templates"), pattern = "[.]yml$", full.names = TRUE)
-  ok <- file.copy(tpl, file.path(path, "inst", "templates"))
-  rs <- list.files(file.path(from, "R"), pattern = "[.][Rr]$", full.names = TRUE)
-  ok <- c(ok, file.copy(rs, file.path(path, "R")))
+  dir.create(.series_templates_dir(file.path(path, "inst")), recursive = TRUE, showWarnings = FALSE)
+  dir.create(.series_functions_dir(path), showWarnings = FALSE)
+  tpl <- list.files(.series_templates_dir(from), pattern = "[.]yml$", full.names = TRUE)
+  ok <- file.copy(tpl, .series_templates_dir(file.path(path, "inst")))
+  rs <- list.files(.series_functions_dir(from), pattern = "[.][Rr]$", full.names = TRUE)
+  ok <- c(ok, file.copy(rs, .series_functions_dir(path)))
   if (file.exists(file.path(from, "README.md"))) {
     ok <- c(ok, file.copy(file.path(from, "README.md"), path))
   }
   if (!all(ok)) stop(fn, ": could not copy tflspec_v1 into ", path, ".", call. = FALSE)
 
-  yml <- .series_base_yml(readLines(file.path(from, "series.yml"), encoding = "UTF-8", warn = FALSE),
+  yml <- .series_base_yml(readLines(.series_spec_file(from), encoding = "UTF-8", warn = FALSE),
                           name = name, package = package, label = label,
                           fn = fn)
-  writeLines(enc2utf8(yml), file.path(path, "inst", "series.yml"), useBytes = TRUE)
+  writeLines(enc2utf8(yml), .series_spec_file(file.path(path, "inst")), useBytes = TRUE)
 
   fns <- sub("[.][Rr]$", "", basename(rs))
   ver <- as.character(utils::packageVersion("tflspec"))

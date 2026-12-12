@@ -61,12 +61,6 @@
 .fig_legacy_guides <- c("guide_legend", "guide_colourbar", "guide_colorbar", "guide_bins",
                         "guide_coloursteps", "guide_colorsteps")
 
-# a call's argument names ("" for a positional one)
-.fig_legacy_names <- function(e) {
-  nm <- names(as.list(e)) %||% rep("", length(e))
-  nm[-1L]
-}
-
 # the function `to`, by the namespace the call wrote (ggplot2::expand_scale:
 # ggplot2::expansion)
 .fig_legacy_same_ns <- function(head, to) {

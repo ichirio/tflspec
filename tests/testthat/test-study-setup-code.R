@@ -100,6 +100,7 @@ ssc_yaml_study <- function(data_lines, defaults = "codelists: {}") {
   writeLines(data_lines, file.path(sp, "data.yml"))
   # (no code lists and no ADaM metadata, unless a test gives its own)
   writeLines(defaults, file.path(sp, "defaults.yml"))
+  drop_series_codelists(sp)
   tfl_read_study_spec(sp)
 }
 ssc_data_yaml <- c("datasets:",
@@ -134,7 +135,7 @@ ssc_has <- function(code, lines) {
 ssc_no_lists <- function(...) {
   c("# ADaM levels: define_xml", "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",
-    "# the study's code lists, by name (spec/defaults.yml codelists:)",
+    "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
     "study$codelists <- list()", "",
     "# the study's ADaM metadata: each variable's code list, and the code lists",
     "# (spec/defaults.yml adam_meta:)",
@@ -293,7 +294,7 @@ test_that("the setup writes study$codelists, study$adam_meta and both environmen
   expect_identical(code[1:9], c(
     "# ADaM levels: define_xml", "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",
-    "# the study's code lists, by name (spec/defaults.yml codelists:)",
+    "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
     "study$codelists <- list(",
     "  SEX = c(F = \"Female\", M = \"Male\"),",
     "  RACE = c(\"WHITE\", \"ASIAN\")",

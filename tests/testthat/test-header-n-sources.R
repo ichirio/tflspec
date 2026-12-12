@@ -22,7 +22,7 @@ hn_study <- function() {
       haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                        file.path(d, "adam", paste0(x, ".xpt")))
     }
-    tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
+    .test_study_init(d, adam = "adam", study_id = "HN-1")
     copy_init_series(d)
     hn_env$dir <- d
   }

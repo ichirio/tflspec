@@ -96,7 +96,7 @@ test_that("in a study: the ARD program runs, the table from its ARD", {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "EAIR-1")
+  .test_study_init(d, adam = "adam", study_id = "EAIR-1")
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "EAIR by SOC and PT", template = list(name = "ae_eair", population = "SAF"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9-3.yml"))

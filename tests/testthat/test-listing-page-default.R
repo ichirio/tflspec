@@ -13,17 +13,17 @@
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   sp <- file.path(d, "spec")
   copy_series_templates(d, series = "tflspec_v1")
-  # (the study's default cards are its copy's standard_table, a table's)
+  # (the study's default cards are its copy's standard_table_style, a table's)
   if (length(defaults)) set_series_cards(d, defaults)
   # (a set of the content step: a definition of the copy, the listing style
   # with the cards, which the report names)
-  tpl <- "standard_listing"
+  tpl <- "standard_letter"
   if (length(style)) {
     root <- tflspec:::.study_series_root(d)
-    writeLines(c("name: paged", "extends: standard_listing", "content:"),
+    writeLines(c("name: paged", "extends: standard_letter", "content:"),
                file.path(root, "tflspec_v1", "templates", "paged.yml"))
     set_series_cards(d, style, template = "paged")
     tpl <- "paged"

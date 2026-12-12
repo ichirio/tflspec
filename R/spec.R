@@ -27,27 +27,10 @@ tfl_read_adam <- function(x) {
   if (!is.character(x) || length(x) != 1 || !dir.exists(x)) {
     stop("`x` must be a folder or a named list of data frames.", call. = FALSE)
   }
-  files <- list.files(x, pattern = "\\.(xpt|sas7bdat|rds|rda|rdata)$", full.names = TRUE, ignore.case = TRUE)
+  files <- list.files(x, pattern = .data_pattern(.data_folder_exts), full.names = TRUE,
+                      ignore.case = TRUE)
   if (!length(files)) stop("No .xpt / .sas7bdat / .rds / .rda files in ", x, call. = FALSE)
-  out <- lapply(files, function(f) {
-    ext <- tolower(tools::file_ext(f))
-    switch(ext,
-      rds = readRDS(f),
-      xpt = {
-        .ard_need("haven", "reading an .xpt file")
-        haven::read_xpt(f)
-      },
-      sas7bdat = {
-        .ard_need("haven", "reading a .sas7bdat file")
-        haven::read_sas(f)
-      },
-      rda = , rdata = local({
-        e <- new.env()
-        load(f, envir = e)
-        e[[ls(e)[1L]]]
-      })
-    )
-  })
+  out <- lapply(files, .data_read)
   names(out) <- toupper(tools::file_path_sans_ext(basename(files)))
   lapply(out, as.data.frame)
 }

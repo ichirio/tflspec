@@ -28,7 +28,7 @@
                             value_level = c("dataset", "variable"))
 
 # A study with no adam_meta: the define's shape, no rows
-.adam_meta_empty <- function(source = list(file = NA_character_, kind = "defaults.yml",
+.adam_meta_empty <- function(source = list(file = NA_character_, kind = .study_file("defaults"),
                                            version = NA_character_)) {
   p <- .adam_meta_parts()
   .define_new(.define_study_empty(), p$datasets, p$variables, p$codelists, p$external,
@@ -41,8 +41,8 @@
 # part, or a column, the define does not have stops; so does a row without
 # the columns its part needs, two rows of one variable or of one code, and a
 # variable's code list that `codelists:` (or `external:`) does not have.
-.adam_meta_read <- function(x, where = "defaults.yml") {
-  src <- list(file = where, kind = "defaults.yml", version = NA_character_)
+.adam_meta_read <- function(x, where = .study_file("defaults")) {
+  src <- list(file = where, kind = .study_file("defaults"), version = NA_character_)
   if (is.null(x) || !length(x)) return(.adam_meta_empty(src))
   bad <- function(...) stop(where, ": adam_meta: ", ..., call. = FALSE)
   if (!.is_map(x)) bad("is a map of tables (variables:, codelists:), each a list of rows.")
@@ -273,7 +273,7 @@
   v <- meta$variables
   if (is.null(v) || !nrow(v)) return(levels)
   # (the analysis's dataset, and ADSL, whose columns a data adds)
-  if (length(datasets)) v <- v[toupper(v$dataset) %in% toupper(c(datasets, "ADSL")), , drop = FALSE]
+  if (length(datasets)) v <- v[toupper(v$dataset) %in% toupper(c(datasets, .subject_data())), , drop = FALSE]
   extra <- setdiff(unique(v$variable[!is.na(v$codelist)]), names(levels))
   if (!length(extra)) return(levels)
   c(levels, stats::setNames(rep(list(character()), length(extra)), extra))
@@ -357,10 +357,20 @@
     cl <- codelists[[i]]
     vals <- as.list(.q(unname(cl)))
     if (!is.null(names(cl))) names(vals) <- names(cl)
-    gsub("\n", "\n  ", paste(nm[i], "=", .lay(.cl("c", vals), lead = nchar(nm[i]) + 5L)), fixed = TRUE)
+    paste(nm[i], "=", .lay(.cl("c", vals), lead = nchar(nm[i]) + 5L))
   }, "")
-  strsplit(paste0("study$codelists <- list(\n  ", paste(body, collapse = ",\n  "), "\n)"),
-           "\n", fixed = TRUE)[[1L]]
+  body[-length(body)] <- paste0(body[-length(body)], ",")
+  # (a list from a series copy: a line before the first of its lists,
+  # `# from series <name>`, R/series_codelists.R)
+  from <- attr(codelists, "from")
+  if (!is.null(from)) {
+    from <- unname(from[names(codelists)])
+    head <- ifelse(from != "study" & from != c("study", from[-length(from)]),
+                   paste0("# from ", from, "\n"), "")
+    body <- paste0(head, body)
+  }
+  strsplit(paste0("study$codelists <- list(\n  ", gsub("\n", "\n  ", paste(body, collapse = "\n"), fixed = TRUE),
+                  "\n)"), "\n", fixed = TRUE)[[1L]]
 }
 
 # The study's adam_meta for its ARD definition (.ard_spec_of_study()): the
@@ -401,11 +411,12 @@
 # The study's code lists named like an ADaM column that adam_meta does not
 # map, in any dataset (tfl_check_spec()'s study rows): a list's name is not
 # a mapping, so study$adam has no levels of that column.  The columns are
-# those of the datasets of data.yml whose files can be read (the header
-# only for .xpt), and adam_meta's variables.  None under adam_levels: none.
+# those of the datasets of data.yml whose files can be read (.data_cols()), and adam_meta's
+# variables.  None under adam_levels: none.
 # A list each: list(list = <name>, message = <text>).
 .study_list_unmapped <- function(study) {
-  lists <- names(study$codelists %||% list())
+  # (the study's own lists: a series' list is named for any study)
+  lists <- names(.study_own_codelists(study$codelists %||% list()))
   if (!length(lists) || identical(.study_adam_levels(study), "none")) return(list())
   meta <- study$adam_meta
   mapped <- toupper(meta$variables$variable[!is.na(meta$variables$codelist)])
@@ -419,10 +430,8 @@
     nm <- tryCatch({
       if (!file.exists(p)) {
         NULL
-      } else if (grepl("[.]xpt$", p, ignore.case = TRUE) && requireNamespace("haven", quietly = TRUE)) {
-        names(haven::read_xpt(p, n_max = 0L))
-      } else if (grepl("[.]rds$", p, ignore.case = TRUE)) {
-        names(readRDS(p))
+      } else {
+        .data_cols(p)
       }
     }, error = function(err) NULL)
     for (v in nm) cols[[toupper(v)]] <- c(cols[[toupper(v)]], toupper(ds))

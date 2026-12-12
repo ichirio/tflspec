@@ -1,0 +1,63 @@
+# Requirement tests of tfl_check_spec()'s company inputs (spec 9-1-1-7):
+# the part SPEC files it reads (`standards =`, the study's copied standard
+# by default), their keys checked against the key definitions.
+
+cs_study <- function(root) {
+  d <- as_study(root)
+  unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
+  writeLines(c("id: X-1", "kind: table", "label: Age",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+               "analysis:",
+               "  - {id: AGE, method: my_summary, data: adsl_sub, by: [TRT01A], variables: [AGE],",
+               "     statistics: [N, mean]}",
+               "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}"),
+             file.path(d, "spec", "outputs", "X-1.yml"))
+  d
+}
+
+test_that("SR0882 a method the study's copied ard_methods.yml defines is not flagged", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("chkstd"))
+  # the study's copy of its series holds the company's ARD methods, with one of its own
+  m <- tfl_ard_methods()
+  m <- rbind(m, m[1L, , drop = FALSE])
+  m[nrow(m), ] <- ""
+  m[nrow(m), c("method", "call", "kind")] <- c("my_summary", "cards::ard_summary", "continuous")
+  tfl_write_ard_methods(m, file.path(d, "spec", "series", "tflspec_v1", "ard_methods.yml"))
+  mine <- function(p) p[grepl("my_summary", p$message, fixed = TRUE), , drop = FALSE]
+  # the default: the study's copied standard
+  p <- tfl_check_spec(d, output_id = "X-1", adam = FALSE)
+  expect_equal(nrow(mine(p)), 0L)
+  # tflspec's own methods: my_summary is no method of them
+  p <- suppressWarnings(tfl_check_spec(d, output_id = "X-1", adam = FALSE, standards = list()))
+  expect_gt(nrow(mine(p)), 0L)
+  # (the catalogs are the check's only: tflspec's own after it)
+  expect_false("my_summary" %in% tfl_ard_methods()$method)
+  expect_error(tfl_check_spec(d, standards = list(methods = "x")), "`standards` is a list")
+})
+
+test_that("SR0882 a part SPEC file's key it does not take is an error row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("chkstdkey"))
+  s <- file.path(d, "spec", "series", "tflspec_v1")
+  writeLines(c(sprintf("spec_version: %d", tflspec:::.spec_version), "methods:",
+               "  - {method: my_summary, cal: 'cards::ard_summary', kind: continuous}"),
+             file.path(s, "ard_methods.yml"))
+  writeLines("tokns: {COMPANY: Example Pharma}", file.path(s, "options.yml"))
+  p <- suppressWarnings(tfl_check_spec(d, output_id = "X-1", adam = FALSE))
+  f <- p[p$part == "file" & is.na(p$output_id), , drop = FALSE]
+  am <- f[f$item == "ard_methods.yml", , drop = FALSE]
+  expect_equal(nrow(am), 1L)
+  expect_identical(am$level, "error")
+  expect_match(am$message, "`cal`", fixed = TRUE)
+  op <- f[startsWith(f$item, "options.yml: tokns"), , drop = FALSE]
+  expect_equal(nrow(op), 1L)
+  expect_match(op$message, "did you mean `tokens:`", fixed = TRUE)
+  # the same file given as `standards =`
+  p <- suppressWarnings(tfl_check_spec(d, output_id = "X-1", adam = FALSE,
+                                       standards = list(ard_methods = file.path(s, "ard_methods.yml"))))
+  expect_true(any(p$item == "ard_methods.yml" & p$level == "error"))
+})

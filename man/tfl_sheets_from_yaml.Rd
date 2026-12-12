@@ -16,7 +16,7 @@ tfl_sheets_from_spec(study, outputs, templates = c("sheet", "expand"))
 \code{"sheet"} (the default): one row of the \code{templates} sheet (and its
 \code{template_rows}, and its \code{conditions} as rows of the ARD's
 \code{conditions} sheet with \code{analysis_id} blank), by the template's name
-and arguments, as \code{\link[=tfl_read_template_sheets]{tfl_read_template_sheets()}} reads them; an argument
+and arguments, as \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} reads them back; an argument
 that is a map (\code{formats}) is not on the sheets and stays in the
 report's YAML file; the report's page parts,
 codelists and report row are the other sheets' as for any report. Nothing is expanded; a
@@ -53,8 +53,8 @@ rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps 
 the workbooks held: for the app's grids and for the generators that
 still read sheets.  The sheets hold reports only: a report's rows are its
 own (the files as written, not layered -- the sheets' readers layer them
-as they always did), and the study's look (its copied series' \code{standard}
-page and \code{standard_table} cards) is no row with a blank \code{output_id}: a
+as they always did), and the study's look (its copied series' \code{standard_letter}
+page and \code{standard_table_style} cards) is no row with a blank \code{output_id}: a
 look is edited per series, in that series' copy.  (The study's own tokens,
 \code{study.yml}'s \verb{tokens:}, are the \code{tokens} sheet's rows with a blank
 \code{output_id}.)  \code{tfl_sheets_from_spec()} does the same from a spec
@@ -63,8 +63,8 @@ already read (or changed in memory, not written yet):
 \code{tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))}.
 }
 \details{
-A report written as its own items names a style of the study's series
-as its template (\verb{<series>/standard_table}, \verb{<series>/small_table}): the
+A report written as its own items names the styles of the study's series
+it is written on, its page and its look (\verb{<series>/standard_letter | <series>/standard_table_style}, several names by " | "): the
 \code{template} cell of its row on the \code{report} sheet, always filled, which
 \code{tfl_yaml_from_sheets()} writes back (a blank cell: its kind's style of
 the study's series).  A report on another template is a row of the

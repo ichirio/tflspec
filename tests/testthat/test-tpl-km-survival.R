@@ -277,7 +277,7 @@ test_that("a report's own layer_code with a template: statements on p after the 
   expect_true(any(a == "# a note"))
   expect_identical(a[[length(a)]], "content <- p")
   expect_false(inherits(tryCatch(parse(text = a), error = function(e) e), "error"))
-  # the design form (what tfl_ai_run draws): the curves first, whatever the order
+  # the design form (what tflplanner::tfl_ai_run() draws): the curves first, whatever the order
   b <- tflspec:::.content_fig_code(ro)
   expect_true(any(startsWith(b, "p <- ggsurvfit(")))
   expect_false(any(b == "p <- ggplot() +"))

@@ -14,13 +14,13 @@ tfl_study_value(study, key, output = NULL)
 
 \item{output}{The report: the cards of its style's chain are read (a
 registry template's report: the style of the study's series it
-names, else \verb{standard_<kind>}); \code{NULL}: \code{standard_table} of the
-study's one series.}
+names, else its kind's page and look); \code{NULL}: \code{standard_table_style}
+of the study's one series.}
 }
 \value{
 A list: \code{value} (\code{NULL} when the study has none), \code{key} (the
 key read, \code{NA} none) and \code{from} (the layer it came from: \code{"defaults"}
-for the series' \verb{standard_<kind>} cards, \code{"style:<name>"} for another
+for the series' look cards (its kind's), \code{"style:<name>"} for another
 definition on the chain, \code{"settings"}, \code{"figure_style"}; \code{NA} none).
 }
 \description{

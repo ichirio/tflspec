@@ -161,12 +161,12 @@ test_that("the columns a report pages on are values: {PARAMCD} in a title does n
   expect_identical(tflspec:::.page_missing_tokens(pg, NULL, "PARAMCD")$token, "FOO")
 })
 
-test_that("a study made by tfl_ai_study_init() carries the sample standard's tokens and checks clean", {
+test_that("a study made by .test_study_init() carries the sample standard's tokens and checks clean", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   s <- tfl_read_study_spec(d)
   expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
   expect_identical(s$options$tokens$STATUS, "DRAFT")

@@ -73,18 +73,27 @@ defs[, c("name", "step", "required")]
 
 ## A study to work in
 
-The examples run in one small study. `tfl_ai_study_init()` writes its
+The examples run in one small study. The chunk below writes its
 `study.yml`, `spec/data.yml` (the datasets and the analysis sets) and
-`spec/defaults.yml`. It makes no copy of a series; the next section
-copies one.
+`spec/options.yml` (the rounding and the company's tokens). It makes no
+copy of a series; the next section copies one.
 
 ```{r, message = FALSE}
 study <- file.path(tempdir(), "series-study")
 dir.create(file.path(study, "adam"), recursive = TRUE, showWarnings = FALSE)
-for (x in c("adsl", "adae")) {
+sets <- c("adsl", "adae")
+for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
-invisible(tfl_ai_study_init(study, adam = "adam", study_id = "SERIES-1"))
+dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+writeLines(c("spec_version: 2", "study_id: SERIES-1", "keys: {id: USUBJID}"),
+           file.path(study, "study.yml"))
+writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
+             "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
+             "  - id: ITT", "    dataset: ADSL", "    where: !r ITTFL == \"Y\""),
+           file.path(study, "spec", "data.yml"))
+writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+           file.path(study, "spec", "options.yml"))
 outputs <- file.path(study, "spec", "outputs")
 ```
 
@@ -173,7 +182,7 @@ Three params change the content:
   table shows it.
 - `col_header`: the column header lines, each a map of cell texts.
   Empty (the default): the cards of the study's copy of
-  `standard_table.yml` apply.
+  `standard_table_style.yml` apply.
 
 ### Example: a demographics table
 
@@ -338,19 +347,22 @@ A template may read the study before the series (`!study {key: ...,
 fallback: !series ...}`). A series's `values:` hold no `!study`: the
 series is the study's fallback.
 
-A template's look is a definition of the series it extends: the listing
-template writes
+A template's page and look are definitions of the series it extends,
+side by side: a page style and its kind's look. The table templates
+write
 
 ```yaml
-extends: small_listing
+extends: [standard_letter, standard_table_style]
 ```
 
-and the table templates `extends: standard_table`, the figures
-`extends: standard_figure`. These styles hold the page only (and a
-figure's style): `standard` the page every style extends, `small_listing`
-only what differs from `standard_listing` (the margins and the font
-size). A study's own style is a definition in its copy of the series,
-`templates/<name>.yml` with `extends: standard`.
+the figures `extends: [standard_letter, standard_figure_style]`, and the
+listing template `extends: small_letter`. The page styles hold the page
+only, every value written: `standard_letter`, `small_letter` (0.5"
+left and right margins, 7 pt text), `standard_a4` and `small_a4`. The
+looks hold no page: `standard_table_style` the cards every table starts
+from, `standard_figure_style` the figure style. Two parents may not set
+the same step. A study's own style is a definition in its copy of the
+series, `templates/<name>.yml`.
 
 A study changes them in its own copy of `series.yml`
 (`spec/series/tflspec_v1/series.yml`), under `values:`. It may edit the
@@ -408,6 +420,7 @@ The operations:
 | `but_last: x` | all but the last (nothing for fewer than two) |
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
 | `keys: x, prefix: p` | a map `p1: x1, p2: x2, ...` |
+| `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
 
 Each gives nothing for an empty `x`. A value that is nothing drops its
 key. A content item left with no arguments is dropped, so a step goes

@@ -80,7 +80,7 @@ pp_shape_names <- c(
 pp_default_options <- function(type = NA) {
   base <- list(
     data_expr = "{ds}",
-    id_var = "USUBJID",
+    id_var = .subject_key(),
     fig_path = 'file.path("output", "{plot_id}.png")',
     time_unit = "as_is",
     x_max = "", x_by = "", y_min = "", y_max = "", y_by = "",

@@ -198,6 +198,19 @@ as_special <- list(
   `tflspec_v1/tflspec_shift.by` = function() list("TRT01P"),
   `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
   `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
+  # (the BDS templates: the sample ADLB's parameters and statistics)
+  `tflspec_v1/tflspec_by_visit.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_by_visit.param` = function() list(c("AST", "HGB")),
+  `tflspec_v1/tflspec_by_visit.statistics` = function() list(c("N", "mean", "sd")),
+  `tflspec_v1/tflspec_by_visit.analysis_ids` = function() list(list(ALT = "ALT_V"), tfl_unset()),
+  `tflspec_v1/tflspec_trend.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_trend.param` = function() list("AST"),
+  `tflspec_v1/tflspec_trend.value` = function() list("AVAL"),
+  `tflspec_v1/tflspec_trend.param_var` = function() list("PARAM"),
+  `tflspec_v1/tflspec_trend.estimate` = function() list("median"),
+  `tflspec_v1/tflspec_trend.lower` = function() list("min"),
+  `tflspec_v1/tflspec_trend.upper` = function() list("max"),
+  `tflspec_v1/tflspec_trend.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
   `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
   `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
   `tflspec_v1/forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
@@ -287,7 +300,7 @@ as_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SAMPLE-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "SAMPLE-1"))
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
   # (T-14-1-1 with a second data row, adae_sub, an analysis may name)
@@ -299,7 +312,7 @@ as_study <- function(root) {
   writeLines(t1,
              file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   writeLines(c("id: L-1", "kind: listing", "label: Adverse events",
-               "template: {name: tflspec_v1/standard_listing}",
+               "template: {name: tflspec_v1/standard_letter}",
                "common: {population: SAF}",
                "data: {source: dataset, dataset: ADAE, population: SAF}",
                "content:", "  - plan_listing:", "      cols:",
@@ -308,7 +321,7 @@ as_study <- function(root) {
                "page:", "  titles: {'1': {center: Listing 1}}"),
              file.path(d, "spec", "outputs", "L-1.yml"))
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
-               "template: {name: tflspec_v1/standard_figure}",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
                "common: {population: SAF}",
                "data: {source: dataset, dataset: ADSL, population: SAF}",
                "content:", "  - point: {x: AGE, y: TRTDURD}",

@@ -44,7 +44,7 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   tplfig_study(d, c("adsl", "adtte"), id = "FK-1")
   km <- fk_spec(fk_lines()$km, d)
   # (B names the style its template's chain folds on, canon 12-01 :520)
-  expect_identical(km$template$name, "tflspec_v1/standard_figure")
+  expect_identical(km$template$name, "tflspec_v1/standard_letter+standard_figure_style")
   expect_identical(km$figure$name, "km_curves")
   # the model's arguments, then the function's params
   expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))

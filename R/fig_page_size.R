@@ -38,7 +38,19 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
   .fig_page_size(r, pg, lines, native)
 }
 
-# the paper sizes rtfreporter knows, portrait (inches)
+# A page default as rtfreporter has it: the site's `rtfreporter.page.<key>`
+# option (rtfreporter seeds it when it loads), else the default in
+# rtfreporter::rtf_page()'s signature -- the numbers are rtfreporter's, not
+# copied here.
+.rtf_page_default <- function(key) {
+  getOption(paste0("rtfreporter.page.", key)) %||%
+    formals(rtfreporter::rtf_page)[[key]]
+}
+
+# the paper sizes rtfreporter knows, portrait (inches).  A copy of
+# rtfreporter's internal `.paper_sizes` (R/rtfreport.R): rtfreporter exports
+# no way to read them, so this is the one copy here.  They are rounded to two
+# decimals (a figure's size is), so keep them in step by hand.
 .fig_papers <- list(letter = c(8.5, 11), legal = c(8.5, 14), a4 = c(8.27, 11.69),
                     a3 = c(11.69, 16.54), a5 = c(5.83, 8.27))
 
@@ -59,16 +71,22 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
     v <- suppressWarnings(as.numeric(v %||% NA))
     if (length(v) != 1L || is.na(v)) d else v
   }
-  paper <- .fig_papers[[tolower(pg$paper_size %||% "letter")]] %||% .fig_papers$letter
-  landscape <- !identical(tolower(pg$orientation %||% "landscape"), "portrait")
+  paper <- .fig_papers[[tolower(pg$paper_size %||% .rtf_page_default("paper_size"))]] %||%
+    .fig_papers[[tolower(.rtf_page_default("paper_size"))]] %||% .fig_papers$letter
+  landscape <- !identical(tolower(pg$orientation %||% .rtf_page_default("orientation")), "portrait")
   if (landscape) paper <- rev(paper)
   pw <- num(pg$width_in, paper[1L])
   ph <- num(pg$height_in, paper[2L])
-  m <- function(side) num(pg[[paste0("margin_", side, "_in")]], 0.75)
+  m <- function(side) {
+    k <- paste0("margin_", side, "_in")
+    num(pg[[k]], as.numeric(.rtf_page_default(k)))
+  }
   # a line: the page's font size (half-points; rtfreporter's 9 pt) and a
   # little leading; a line between the titles and the figure, and the
   # figure and the footnotes
-  hp <- num(pg$font_size_half_points, getOption("rtfreporter.font_size_half_points", 18))
+  # (the fallback 18, rtfreporter's factory font size, is in the options table)
+  fs <- "rtfreporter.font_size_half_points"
+  hp <- num(pg$font_size_half_points, getOption(fs, .option_default(fs)))
   line_in <- hp / 2 * 1.2 / 72
   body <- c(pw - m("left") - m("right"),
             max(ph - m("top") - m("bottom") - (lines + 2L) * line_in, 1))

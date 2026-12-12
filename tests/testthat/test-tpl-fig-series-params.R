@@ -66,7 +66,7 @@ test_that("a forest_hr report sets each look param and the call carries it", {
     "  n_by_arm: [Drug X, Control]")), study = sp_study)
   code <- tfl_content_code(o)
   expect_identical(code[-1L], c(
-    "content <- tflspec::forest_hr(", "  ard = ard,", "  params = list(",
+    "content <- forest_hr(", "  ard = ard,", "  params = list(",
     "    comparison = \"Drug X\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",
@@ -192,11 +192,11 @@ test_that("km_1: no param needed (OS); a report's param or !unset", {
                 "  by: TRT01P", ...))
   }
   o <- tfl_template_resolve(rep(), study = sp_study)
-  expect_identical(o$data$steps[[2L]]$value, "OS")
+  expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"OS\"")
   expect_identical(tfl_arg_defs(template = "tflspec_v1/km_1")$required[
     tfl_arg_defs(template = "tflspec_v1/km_1")$name == "param"], FALSE)
   o <- tfl_template_resolve(rep("  param: PFS"), study = sp_study)
-  expect_identical(o$data$steps[[2L]]$value, "PFS")
+  expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"PFS\"")
   # none is no KM (unset: stop): it stops at the resolve, naming it
   expect_error(tfl_template_resolve(rep("  param: !unset"), study = sp_study),
                "km_1's param cannot be none (!unset)", fixed = TRUE)
@@ -212,10 +212,10 @@ test_that("km_1: no param needed (OS); a report's param or !unset", {
   # the study's value, or the fallback: no stop
   o <- tfl_template_resolve(rep("  param: !study settings.km_param"),
                             study = c(sp_study, list(settings = list(km_param = "PFS"))))
-  expect_identical(o$data$steps[[2L]]$value, "PFS")
+  expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"PFS\"")
   o <- tfl_template_resolve(rep("  param: !study {key: settings.km_param, fallback: EFS}"),
                             study = sp_study)
-  expect_identical(o$data$steps[[2L]]$value, "EFS")
+  expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"EFS\"")
 })
 
 test_that("a required argument's !unset keeps the required message (not the unset: stop one)", {

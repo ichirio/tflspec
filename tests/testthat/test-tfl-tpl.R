@@ -121,7 +121,7 @@ tt_study <- function(root) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "TT-1")
+  .test_study_init(d, adam = "adam", study_id = "TT-1")
   copy_init_series(d)
   d
 }
@@ -228,7 +228,7 @@ test_that("the layout's own page and column header: the study standard's replace
   # no plan_paginate_rows in the standard: the layout's
   pg <- fn_args(res("summary", list(by = "TRT01A", continuous = "AGE")), "plan_paginate_rows")
   expect_identical(pg[[length(pg)]]$args, list(max_rows = 30L, split = "group_safe"))
-  # the standard's (a card of the study's copy of standard_table, canon 12-01
+  # the standard's (a card of the study's copy of standard_table_style, canon 12-01
   # :515): it updates the layout's, argument by argument (the split stays)
   set_series_cards(d, "  - plan_paginate_rows: {max_rows: 15}")
   s <- tfl_read_study_spec(d)

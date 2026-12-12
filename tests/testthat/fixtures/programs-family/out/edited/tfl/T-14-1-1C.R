@@ -86,7 +86,7 @@ doc <- rtf_document(
   ),
   file = "output/tfl/T-14-1-1C.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_tables(plan) |>
   rtf_footnotes(list(list(c(l = "SD = Standard Deviation."))))
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)

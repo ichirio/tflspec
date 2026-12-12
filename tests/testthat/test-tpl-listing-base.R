@@ -16,7 +16,7 @@ lstb_study <- function(d) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "LST-1")
+  .test_study_init(d, adam = "adam", study_id = "LST-1")
   copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
@@ -71,7 +71,7 @@ test_that("tflspec_listing resolves: no analysis, the rows' add and arrange, one
   r <- lstb_resolve(subject_vars = c("AGE", "SEX"), sort = c("USUBJID", "-ASTDT"))
   expect_null(r$ard$analyses)
   # (its style: the one its chain extends, canon 12-01 :524)
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_listing"), "style"), "small_listing")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_listing"), "style"), "small_letter")
   lst <- r$ard$analysis_data[[2L]]
   expect_identical(lst$id, "lst_sub")
   expect_identical(as.character(unlist(lst$add)), c("AGE", "SEX"))
@@ -153,7 +153,7 @@ test_that("tflspec_listing on ADAE: by starts a page each value, named in the ti
     expect_match(x$txt, paste0("TRT01A: ", a), fixed = TRUE, info = a)
     expect_false(paste0("TRT01A: ", a) %in% x$cells, info = a)
   }
-  expect_identical(x$spec$template$name, "tflspec_v1/small_listing")
+  expect_identical(x$spec$template$name, "tflspec_v1/small_letter")
   # a page an arm (200 rows a page hold an arm's records)
   pages <- as.integer(sub("^Page 1 of ", "", grep("^Page 1 of ", x$cells, value = TRUE)[1L]))
   expect_identical(pages, length(arms))
@@ -185,7 +185,7 @@ test_that("a data row's arrange: a column, -column or desc(column)", {
 
 # ---- the listing's style: the style its template extends ----
 # (canon 12-01 :524: the layout's `extends:` decides the style, a report does
-# not choose one: tflspec_listing extends small_listing.  The series names
+# not choose one: tflspec_listing extends small_letter.  The series names
 # no style: series.yml's style_listing is gone.)
 
 # The style the listing template's chain folds on, read in the study's copy
@@ -203,10 +203,10 @@ lstb_folder <- function(root, name) {
   st
 }
 
-test_that("the listing template extends small_listing; the series names no style", {
+test_that("the listing template extends small_letter; the series names no style", {
   f <- system.file("series", "tflspec_v1", "templates", "tflspec_listing.yml", package = "tflspec")
   y <- readLines(f, warn = FALSE)
-  expect_true("extends: small_listing" %in% y)
+  expect_true("extends: small_letter" %in% y)
   expect_false(any(grepl("^style:", y)))
   expect_null(tfl_series_read("tflspec_v1")$values$style_listing)
 })
@@ -215,21 +215,23 @@ test_that("a listing's style is the style its template extends, with or without 
   root <- tempfile("lsty")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   dir.create(root)
-  expect_identical(lstb_style(), "small_listing")
+  expect_identical(lstb_style(), "small_letter")
   b <- lstb_folder(root, "STUDY-B")
   copy <- file.path(b, "spec", "series", "tflspec_v1", "templates", "tflspec_listing.yml")
-  expect_true("extends: small_listing" %in% readLines(copy, warn = FALSE))
-  expect_identical(lstb_style(b), "small_listing")
+  expect_true("extends: small_letter" %in% readLines(copy, warn = FALSE))
+  expect_identical(lstb_style(b), "small_letter")
 })
 
-test_that("a listing on its template's style: small_listing's look, the study's copied standard page over it", {
+test_that("a listing on its template's style: small_letter's look, the study's copied page", {
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-small"))
   on.exit(unlink(d, recursive = TRUE))
   x <- lstb_run(d, "L-6", lstb_report("L-6"))
-  # (the style its template extends, small_listing, B's template: its smaller font)
-  expect_identical(x$spec$template$name, "tflspec_v1/small_listing")
-  expect_match(x$txt, "\\fs14", fixed = TRUE)
+  # (the style its template extends, small_letter: the study's copy's, its
+  # smaller font and margins, 16 half-points in this study)
+  expect_identical(x$spec$template$name, "tflspec_v1/small_letter")
+  expect_match(x$txt, "\\margl720\\margr720", fixed = TRUE)
+  expect_match(x$txt, "\\fs16", fixed = TRUE)
   # (the study's running header and footer, its copy's `standard`: the
   # small styles extend it, so the same lines -- canon 12-01 :516)
   expect_match(x$txt, "Sample Pharma", fixed = TRUE)
@@ -241,12 +243,12 @@ test_that("a listing's style: the study's copy of the style is the one read (the
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   dir.create(root)
   b <- lstb_folder(root, "STUDY-B")
-  f <- file.path(b, "spec", "series", "tflspec_v1", "templates", "small_listing.yml")
+  f <- file.path(b, "spec", "series", "tflspec_v1", "templates", "small_letter.yml")
   expect_true(file.exists(f))
   writeLines(sub("font_size_half_points: 14", "font_size_half_points: 12", readLines(f, warn = FALSE),
                  fixed = TRUE), f)
-  expect_identical(tflspec:::.style_def_page("small_listing", "tflspec_v1", b)$rtf_style$font_size_half_points,
+  expect_identical(tflspec:::.style_def_page("small_letter", "tflspec_v1", b)$rtf_style$font_size_half_points,
                    12L)
-  expect_identical(tflspec:::.style_def_page("small_listing", "tflspec_v1", NULL)$rtf_style$font_size_half_points,
+  expect_identical(tflspec:::.style_def_page("small_letter", "tflspec_v1", NULL)$rtf_style$font_size_half_points,
                    14L)
 })

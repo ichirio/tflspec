@@ -7,7 +7,7 @@ rt_read <- function(lines) {
   dir.create(d)
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   f <- file.path(d, "T-9-1.yml")
-  writeLines(c("id: T-9-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:", lines), f)
+  writeLines(c("id: T-9-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", lines), f)
   tfl_read_output(f)
 }
 

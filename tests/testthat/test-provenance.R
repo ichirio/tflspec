@@ -6,10 +6,10 @@ prov_study <- function() {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
-  # (the layer between the study's standard_table and the report: a style of
+  # (the layer between the study's standard_table_style and the report: a style of
   # its copy of the series, tight_table, whose cards come after the
   # standard's -- canon 12-01 :515, the styles are definitions in the series)
-  writeLines(c("name: tight_table", "label: Tight table", "extends: standard_table", "content:",
+  writeLines(c("name: tight_table", "label: Tight table", "extends: [standard_letter, standard_table_style]", "content:",
                "  - id: tight_cells", "    plan_cells: {continuous: {n: '{N}'}}",
                "  - id: tight_digits", "    plan_digits: {AGE: 1}"),
              file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "tight_table.yml"))
