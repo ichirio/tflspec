@@ -681,7 +681,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         parts <- if (is.list(v)) vapply(v, function(p) paste(unlist(p), collapse = " * "), "") else v
         paste0(n, " = ", paste(parts, collapse = ", "))
       }, ""), collapse = " | "))
-      if (!is.null(a[["stack_sep"]])) put("stack_sep", encodeString(as.character(a[["stack_sep"]]), quote = "\""))
+      if (!is.null(a[["stack_sep"]])) put("stack_sep", q(as.character(a[["stack_sep"]])))
       if (isTRUE(a[["stack_nest"]])) put("stack_nest", "TRUE")
     }
     table$tables <- tb

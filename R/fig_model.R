@@ -84,7 +84,7 @@ tfl_time_unit_days <- function() {
   if (!is.null(used)) d <- d[names(d) %in% used]
   if (!length(d)) return(character())
   c("# the days in a week, a month, a year (the study's setup may set them)",
-    sprintf("if (!exists(%s)) %s <- %s", encodeString(names(d), quote = "\""),
+    sprintf("if (!exists(%s)) %s <- %s", q(names(d)),
             names(d), as.character(unname(d))))
 }
 
@@ -969,7 +969,7 @@ tfl_read_fig_design <- function(path) {
   parts <- strsplit(paste0(warn, "\u0001"), "{n}", fixed = TRUE)[[1L]]
   parts[length(parts)] <- sub("\u0001$", "", parts[length(parts)])
   # the text's pieces with the count between them
-  msg <- c(rbind(encodeString(parts, quote = "\""), sprintf("n_before - nrow(%s)", dst)))
+  msg <- c(rbind(q(parts), sprintf("n_before - nrow(%s)", dst)))
   msg <- msg[-length(msg)]
   msg <- paste(msg[msg != "\"\""], collapse = ", ")
   c(if (!is.null(label)) paste("#", label),
