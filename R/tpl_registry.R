@@ -831,7 +831,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   for (i in seq_along(study)) {
     v <- verbs[i]
     k <- .merge_kind(v)
-    j <- if (k %in% c("arg", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
+    j <- if (k %in% c("args", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
     if (is.na(j)) {
       out <- c(out, list(tfl_item(v, study[[i]], from = "defaults")))
     } else {

@@ -81,7 +81,18 @@
 # and values, `total` makes a Total column or row, `stub` folds the row keys
 # into one row label column, `added_columns` adds the columns its `...` names,
 # `columns` sets the columns (their widths ...), `stat_groups` makes columns
-# of groups of statistics.  Code finds a card by its role, not its name.
+# of groups of statistics, `row_groups` makes groups of rows (its `collapse`
+# names a row key), `hide` keeps columns from print, `append` adds a part
+# of the same `name`, `style` sets the table's look, `row_pages` breaks the
+# pages by rows.  Code finds a card by its role, not its name.
+#
+# `merge:` (a function) says how a report's card meets the same card a
+# template below already has (SR0934): `stack` (added after the template's),
+# `dots` (`...` merged by name), `args` (argument by argument) or `whole`
+# (replaced).  Unset: `dots` for an rtfreporter function whose `dots:` is
+# `style: named`, `args` for another rtfreporter function, `whole` for the
+# rest (R/card_roles.R, .card_merge(); SR0934).  Another word is an error
+# (SR0942).
 
 # `offered: false` (an argument) keeps it out of tfl_arg_defs(): no card field, no kit line.
 # The schema still knows its type; a spec that writes it is an error where that is
@@ -100,6 +111,7 @@
 
 table_plan:
   package: rtfreporter
+  merge: whole
   rank: 20
   stage: mapping
   label: {en: "Table structure", ja: "Table の構造"}
@@ -218,6 +230,7 @@ plan_cells:
 
 plan_filter:
   package: rtfreporter
+  merge: stack
   rank: 70
   stage: mapping
   label: {en: "Row filter", ja: "行のフィルター"}
@@ -261,6 +274,7 @@ plan_stub:
 
 plan_paginate_group:
   package: rtfreporter
+  role: row_pages
   rank: 170
   stage: finishing
   label: {en: "A page per group", ja: "群ごとに 1 ページ"}
@@ -273,6 +287,7 @@ plan_paginate_group:
 
 plan_row_group:
   package: rtfreporter
+  role: row_groups
   rank: 190
   stage: finishing
   label: {en: "Row groups", ja: "行のグループ"}
@@ -284,6 +299,8 @@ plan_row_group:
 
 plan_append:
   package: rtfreporter
+  role: append
+  merge: stack
   rank: 145
   stage: mapping
   label: {en: "A part under the table", ja: "Table の下に足す部分"}
@@ -309,6 +326,7 @@ plan_blanks:
 
 plan_paginate_rows:
   package: rtfreporter
+  role: row_pages
   rank: 160
   stage: finishing
   label: {en: "Page breaks by rows", ja: "行でページ分割"}
@@ -342,6 +360,7 @@ plan_paginate_cols:
 
 plan_style:
   package: rtfreporter
+  role: style
   rank: 220
   stage: finishing
   label: {en: "Table style", ja: "Table のスタイル"}
@@ -382,6 +401,7 @@ plan_style:
 
 plan_cell_style:
   package: rtfreporter
+  merge: stack
   rank: 230
   stage: finishing
   label: {en: "Cell styles", ja: "セルのスタイル"}
@@ -402,6 +422,8 @@ plan_cell_style:
 
 plan_hide:
   package: rtfreporter
+  role: hide
+  merge: stack
   rank: 200
   stage: finishing
   label: {en: "Hidden columns", ja: "隠す列"}
@@ -510,6 +532,7 @@ plan_footnotes:
 
 plan_after:
   package: rtfreporter
+  merge: stack
   rank: 260
   stage: finishing
   label: {en: "R after the table", ja: "表の後の R"}
@@ -537,6 +560,7 @@ rtf_border_line:
 
 normalize_ard:
   package: rtfreporter
+  merge: whole
   returns: data
   rank: 10
   stage: mapping
@@ -2838,10 +2862,10 @@ tfl_km_summary:
   args:
     ard: {type: r, label: {en: ARD, ja: ARD}}
     stats: {type: "list<enum[n|events|median|median_ci|hr|hr_ci|pvalue]>", input: pick, label: {en: Statistics, ja: 統計量}, description: "The numbers shown, in this order."}
-    labels: {type: "map<string, string>", input: table, label: {en: Labels, ja: 見出し}}
+    labels: {type: "map<string, string>", input: table, label: {en: Labels, ja: 見出し}, columns: {key: {label: {en: Statistic, ja: 統計量}, type: "enum[n|events|median|median_ci|hr|hr_ci|pvalue]", input: pick}, value: {label: {en: Label, ja: 見出し}, type: string, input: text}}}
     position: {type: "enum[top_right|top_left|bottom_right|bottom_left]", label: {en: Corner, ja: 角}}
     size: {type: "number|r", label: {en: Text size, ja: 文字の大きさ}}
-    ids: {type: "map<string, string>", input: table, label: {en: Analysis ids, ja: 解析の ID}}
+    ids: {type: "map<string, string>", input: table, label: {en: Analysis ids, ja: 解析の ID}, columns: {key: {label: {en: Analysis, ja: 解析}, type: "enum[km|events|cox|logrank]", input: pick}, value: {label: {en: Analysis id, ja: 解析の ID}, type: string, input: text}}}
 
 new_scale_colour:
   package: ggnewscale
@@ -5594,6 +5618,7 @@ free:
 
 rtfplot:
   package: rtfreporter
+  merge: whole
   figure: image
   rank: 900
   stage: output
