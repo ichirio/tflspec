@@ -232,14 +232,14 @@ params:
     default: bottom_left
     step: content
     tier: other
-    description: The corner of the panel the summary table takes (bottom_left by default, apart from the legend inside, which is top_right).
+    description: The corner of the panel the summary table takes.
   summary_labels:
     type: map<enum[n|events|median|median_ci|hr|hr_ci|pvalue],string>
     input: table
     default: !series summary_labels
     step: content
     tier: other
-    description: The heading of each statistic of the summary table. median_ci and hr_ci, when not given, follow conf_level (Median (95% CI), HR (95% CI)).
+    description: The heading of each statistic of the summary table. The default headings of median_ci and hr_ci are made from conf_level (e.g. Median (90% CI)); a heading given wins.
 derive:
   # the summary (SR0162): its analysis rows each placed only when asked for
   use_summary: {if: "{summary_stats}", then: true}

@@ -574,3 +574,20 @@ test_that("SR0162 a figure that gives `ard` to tfl_km_summary() reads the ARD: t
   expect_false(isTRUE(attr(.content_fig_code_out(o), "ard")))
   expect_false(.reads_items_use_ard(o$content))
 })
+
+test_that("SR0162 the program of km_1's F-9 reads the ARD it gives tfl_km_summary(): ard <- read_ard()", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx")) skip_if_not_installed(p)
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, median_ci]"))
+  o <- tfl_read_outputs(b$dir)[["F-9"]]
+  expect_true(.reads_fig_uses_ard(o, b$study))
+  r <- list(id = "F-9", type = "figure", program = "F-9.R", file = "output/tfl/F-9.rtf", output = o,
+            process = NA_character_, ard_object = "ard",
+            ard_source = list(kind = "own", id = "F-9", step = "1"),
+            steps = list(data = NA_character_,
+                         content = paste(tfl_content_code(tfl_resolve_output(o, b$study)), collapse = "\n")),
+            datasets = character())
+  code <- tfl_report_program(r, study = b$study, todo = FALSE)
+  expect_true(any(grepl("ard <- read_ard(\"F-9\")", code, fixed = TRUE)))
+  expect_true(any(grepl("tfl_km_summary(", code, fixed = TRUE)))
+})
