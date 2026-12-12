@@ -9,8 +9,12 @@ copy_text <- function(f) gsub("\r", "", paste(readLines(f, warn = FALSE, encodin
 
 expect_copy_same <- function(copy, edited, own = character()) {
   inst <- tfl_series_dir("tflspec_v1")
-  # (series.yml and the definitions: a copy holds no README)
-  rel <- function(d) sort(grep("^(series[.]yml|templates/)", list.files(d, recursive = TRUE), value = TRUE))
+  # (series.yml, the part files and the definitions: a copy holds no
+  # README; SR0422: a copy holds every part file of the series)
+  rel <- function(d) {
+    sort(grep("^(series[.]yml|templates/|(options|ard_methods|ard_statistics|code_templates|setup_code)[.]yml$)",
+              list.files(d, recursive = TRUE), value = TRUE))
+  }
   have <- rel(copy)
   want <- rel(inst)
   defs <- function(x) sub("^templates/(.*)[.]yml$", "\\1", x)

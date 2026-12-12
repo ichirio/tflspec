@@ -102,11 +102,11 @@
   data.frame(id = unname(id), flag = fl, label = unname(label), stringsAsFactors = FALSE)
 }
 
-# The tokens of the package's sample standard (inst/extdata/standard/options.yml),
-# as the new study's options.yml writes them
+# The tokens of the core series' options.yml (inst/series/tflspec_v1/, read
+# through the series' folder), as the new study's options.yml writes them
 .test_standard_token_lines <- function() {
-  f <- system.file("extdata", "standard", "options.yml", package = "tflspec")
-  tk <- if (nzchar(f)) .yaml_read(f)$tokens
+  f <- file.path(tfl_series_dir("tflspec_v1"), "options.yml")
+  tk <- if (file.exists(f)) .yaml_read(f)$tokens
   if (!length(tk)) return(character())
   c("# the company's tokens: the sample standard's (the header says {COMPANY}, {STATUS})",
     .test_yaml_text(list(tokens = tk)))

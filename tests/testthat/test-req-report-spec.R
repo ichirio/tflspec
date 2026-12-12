@@ -75,7 +75,7 @@ test_that("SR0874 a report SPEC names its analyses' method and statistics by the
   expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
   expect_true(any(grepl("continuous_summary_fns(c(\"N\", \"mean\"))", code, fixed = TRUE)))
   # a part SPEC without the name: the method is read as the study's own function
-  code <- body(tflspec:::.ard_methods_builtin())
+  code <- body(tflspec:::.series_part("methods"))
   expect_true(any(grepl("my_summary(", code, fixed = TRUE)))
 })
 
