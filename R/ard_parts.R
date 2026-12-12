@@ -9,7 +9,7 @@
 #  function is given the file it needs (canon 12-04), as `methods =` /
 #  `statistics =` or `standards$ard_methods` / `standards$ard_statistics`,
 #  a path or the data frame (.spec_part_file(), R/part_files.R).  A file given is the whole part:
-#  it is never merged row by row with the built-in.  The format, the read
+#  it is never merged row by row with another.  The format, the read
 #  and the check are tflspec's; the copy into a study is tflplanner's
 #  (canon 1.43).
 # ============================================================================
@@ -47,10 +47,11 @@
 #' `standards$ard_statistics` / `standards$ard_methods` of the program
 #' makers ([tfl_ard_program()], [tfl_setup_program()]) -- as its path, in
 #' place of the data frame.  The file is the whole part: a one-row methods
-#' file gives one method, never merged with the built-in.
+#' file gives one method, never merged with another.
 #'
-#' The package's sample standard has both, written from the built-in:
-#' `system.file("extdata", "standard", "ard_methods.yml", package = "tflspec")`.
+#' The core series `tflspec_v1` has both beside its `series.yml` (canon
+#' 12-12: the standards are the series', none is tflspec's):
+#' `file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")`.
 #'
 #' @param file The part file (`ard_methods.yml`, `ard_statistics.yml`).
 #' @return `tfl_read_ard_methods()`, `tfl_read_ard_statistics()`: a data
@@ -63,7 +64,7 @@
 #' tfl_read_ard_methods(f)[, c("method", "call", "kind")]
 #'
 #' s <- tfl_read_ard_statistics(
-#'   system.file("extdata", "standard", "ard_statistics.yml", package = "tflspec"))
+#'   file.path(tfl_series_dir("tflspec_v1"), "ard_statistics.yml"))
 #' head(s[, c("statistic", "kind", "fmt")])
 #' @export
 tfl_read_ard_methods <- function(file) .spec_part_read(file, "methods")

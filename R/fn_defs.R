@@ -198,7 +198,7 @@
 #' The rows: every function of the schema (`inst/spec/schema.yml`) but
 #' `rtf_*` -- the `plan_*()` functions, `table_plan()`, the figure's plots,
 #' layers, scales and the rest --, the data row (`fn = "data_row"`), and
-#' each analysis method of the built-in catalog ([tfl_ard_methods()]) by
+#' each analysis method of the core series' catalog ([tfl_ard_methods()]) by
 #' the function its code calls (`cards::ard_summary` is `"ard_summary"`).
 #'
 #' The values come from rules, so few are written by hand: a function of
@@ -237,7 +237,7 @@
 tfl_fn_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_fn_defs()")
   if (is.null(.fn_def_cache$fn)) {
-    .fn_def_cache$fn <- .fn_defs_build(.schema_all(figure = FALSE), .ard_methods_builtin())
+    .fn_def_cache$fn <- .fn_defs_build(.schema_all(figure = FALSE), .series_part("methods"))
   }
   out <- .fn_def_cache$fn
   if (!is.null(step)) {

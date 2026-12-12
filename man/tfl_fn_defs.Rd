@@ -38,7 +38,7 @@ in it: the page keeps its own screen.
 The rows: every function of the schema (\code{inst/spec/schema.yml}) but
 \verb{rtf_*} -- the \verb{plan_*()} functions, \code{table_plan()}, the figure's plots,
 layers, scales and the rest --, the data row (\code{fn = "data_row"}), and
-each analysis method of the built-in catalog (\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) by
+each analysis method of the core series' catalog (\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) by
 the function its code calls (\code{cards::ard_summary} is \code{"ard_summary"}).
 
 The values come from rules, so few are written by hand: a function of
