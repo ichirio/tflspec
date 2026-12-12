@@ -24,10 +24,10 @@ evt_study <- function(d, arms = NULL) {
 }
 
 # The report written to the study; its ARD (a data frame) and RTF
-evt_run <- function(d, id, tpl, rtf = TRUE) {
+evt_run <- function(d, id, tpl, rtf = TRUE, top = NULL) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(c(paste0("id: ", id), "kind: table", "label: Subjects by condition",
-               "template:", "  name: tflspec_v1/tflspec_event", tpl), f)
+               "template:", "  name: tflspec_v1/tflspec_event", tpl, top), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = FALSE)))
   list(ard = as.data.frame(ard),
@@ -156,4 +156,176 @@ test_that("SR0955, SR0956: events and by are required; from is needed only when 
   expect_identical(e$args, "from")
   # population defaults to the series' safety set (SR0954)
   expect_identical(unname(unlist(dflt$population)), "population_safety")
+})
+
+# the template resolved from a report of its own arguments (no study)
+evt_resolve <- function(...) {
+  tfl_template_resolve(list(id = "X", kind = "table",
+                            template = c(list(name = "tflspec_v1/tflspec_event"), list(...))))
+}
+evt_rows <- function(...) list(...)
+
+test_that("SR0948: a row's data is one of rec_sub, adsl_sub; the error names the template, events, the row and the values (every rows column of enum[...])", {
+  for (bad in c("ADSL", "adae")) {
+    ev <- evt_rows(list(id = "SAF", label = "Safety", where = tfl_r("SAFFL == \"Y\""), data = bad))
+    e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
+    expect_match(e, "tflspec_event's events", fixed = TRUE, info = bad)
+    expect_match(e, "row SAF", fixed = TRUE, info = bad)
+    expect_match(e, "rec_sub, adsl_sub", fixed = TRUE, info = bad)
+    expect_match(e, bad, fixed = TRUE, info = bad)
+  }
+  # the right values, and an empty one (rec_sub), pass
+  ok <- evt_rows(list(id = "A", label = "a", data = "adsl_sub", where = tfl_r("SAFFL == \"Y\"")),
+                 list(id = "B", label = "b", data = "rec_sub"), list(id = "C", label = "c"))
+  expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ok))
+})
+
+test_that("SR0945: an events row has an id; it is not the template's own analysis id (BIGN, EVT)", {
+  ev <- evt_rows(list(id = "ANY", label = "Any"), list(label = "No id"))
+  e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
+  expect_match(e, "events (row 2)", fixed = TRUE)
+  expect_match(e, "id is needed", fixed = TRUE)
+  for (id in c("BIGN", "EVT")) {
+    ev <- evt_rows(list(id = id, label = "Clash"))
+    e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
+    expect_match(e, "analysis id of the template", fixed = TRUE, info = id)
+    expect_match(e, "(row 1)", fixed = TRUE, info = id)
+  }
+})
+
+test_that("SR0946, SR0947: the subjects are the analysis set and subject_where; the records are theirs, where narrows them", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  sl <- tflspec::adsl
+  ae <- tflspec::adae
+  keep <- sl$SAFFL %in% "Y" & sl$AGE >= 50
+  # records: ANY and SER on the kept subjects' TEAEs
+  r <- evt_run(d, "E-4", c(evt_ae[1:3], "  subject_where: !r AGE >= 50",
+                           "  events:",
+                           "    - {id: ANY, label: Any TEAE}",
+                           "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}",
+                           "    - {id: AGED, label: Aged 50 or more, where: !r AGE >= 50, data: adsl_sub}"), rtf = FALSE)
+  n <- evt_n(r$ard)
+  grp <- c("Drug X", "Control")
+  want <- function(f) vapply(grp, function(g) {
+    u <- sl$USUBJID[keep & sl$TRT01A %in% g]
+    length(unique(ae$USUBJID[ae$TRTEMFL %in% "Y" & ae$USUBJID %in% u & f(ae)]))
+  }, 1L)
+  expect_identical(unname(n[paste("ANY", grp, sep = "@")]), unname(want(function(a) rep(TRUE, nrow(a)))))
+  expect_identical(unname(n[paste("SER", grp, sep = "@")]), unname(want(function(a) a$AESER %in% "Y")))
+  # a row on the subjects: the kept subjects, the same base as BIGN (SR0948, F5)
+  expect_identical(unname(n[paste("AGED", grp, sep = "@")]),
+                   unname(vapply(grp, function(g) sum(keep & sl$TRT01A %in% g), 1L)))
+  bign <- r$ard[r$ard$analysis_id == "BIGN" & r$ard$stat_name == "n", ]
+  expect_setequal(as.integer(unlist(bign$stat)), as.integer(vapply(grp, function(g) sum(keep & sl$TRT01A %in% g), 1L)))
+})
+
+test_that("SR0948: a table of rec_sub rows and adsl_sub rows together", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-6", c(evt_ae[1:3],
+                           "  events:",
+                           "    - {id: SAF, label: Safety set, where: !r SAFFL == \"Y\", data: adsl_sub}",
+                           "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}"))
+  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SAF", "SER"))
+  n <- evt_n(r$ard)
+  grp <- c("Drug X", "Control")
+  sl <- tflspec::adsl
+  expect_identical(unname(n[paste("SAF", grp, sep = "@")]),
+                   unname(vapply(grp, function(g) sum(sl$SAFFL %in% "Y" & sl$TRT01A %in% g), 1L)))
+  expect_identical(unname(n[paste("SER", grp, sep = "@")]), unname(evt_key(grp, evt_keys$SER)))
+  expect_true(file.exists(r$rtf))
+})
+
+test_that("SR0949: the percentage's denominator is col_header_n_data's data (a non-default one), adsl_sub N by default", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  sl <- tflspec::adsl
+  grp <- c("Drug X", "Control")
+  p_of <- function(r, id) {
+    k <- r$analysis_id == id & r$stat_name == "p"
+    stats::setNames(as.numeric(unlist(r$stat[k])),
+                    vapply(r$group1_level[k], function(x) paste(unlist(x), collapse = ""), ""))
+  }
+  # default: adsl_sub (the safety set)
+  r <- evt_run(d, "E-7", c(evt_ae[1:3], "  events:", "    - {id: ANY, label: Any TEAE}"), rtf = FALSE)
+  nn <- evt_key(grp, evt_keys$ANY)
+  big <- vapply(grp, function(g) sum(sl$SAFFL %in% "Y" & sl$TRT01A %in% g), 1L)
+  expect_equal(unname(p_of(r$ard, "ANY")[grp]), unname(nn / big))
+  # a data row of the report's own: its subjects are the denominator
+  r2 <- evt_run(d, "E-8", c(evt_ae[1:3], "  col_header_n_data: adsl_ph", "  events:",
+                            "    - {id: ANY, label: Any TEAE}"),
+                rtf = FALSE,
+                top = c("data:", "  - {id: adsl_ph, from: ADSL, population: SAF, where: !r AGE < 65}"))
+  ph <- vapply(grp, function(g) sum(sl$SAFFL %in% "Y" & sl$AGE < 65 & sl$TRT01A %in% g), 1L)
+  big2 <- r2$ard[r2$ard$analysis_id == "BIGN" & r2$ard$stat_name == "n", ]
+  expect_setequal(as.integer(unlist(big2$stat)), as.integer(ph))
+  expect_false(isTRUE(all.equal(unname(p_of(r2$ard, "ANY")[grp]), unname(p_of(r$ard, "ANY")[grp]))))
+})
+
+test_that("SR0951: the rows are in the order written, not the ARD's", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-9", c(evt_ae[1:3], "  events:",
+                           "    - {id: ZZ, label: Zed row}",
+                           "    - {id: AA, label: Alpha row, where: !r AESER == \"Y\"}",
+                           "    - {id: MM, label: Mid row, where: !r AESDTH == \"Y\"}"))
+  ids <- c("ZZ", "AA", "MM")
+  expect_false(identical(ids, sort(ids)))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  at <- vapply(c("Zed row", "Alpha row", "Mid row"), function(l) regexpr(l, txt, fixed = TRUE)[1L], 1L)
+  expect_true(all(at > 0L))
+  expect_false(is.unsorted(at))
+  # (the ARD's own order is not the table's)
+  expect_false(identical(order(match(unique(r$ard$analysis_id), c("BIGN", sort(ids)))), seq_along(unique(r$ard$analysis_id))) &&
+                 identical(unique(r$ard$analysis_id)[-1L], ids))
+})
+
+test_that("SR0957: Total is the last column, n and p; total: false has none", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  tot <- function(a, st) {
+    k <- a$analysis_id == "ANY" & a$stat_name == st & (!"group1" %in% names(a) | is.na(a$group1))
+    as.numeric(unlist(a$stat[k]))
+  }
+  r <- evt_run(d, "E-10", c(evt_ae[1:3], "  total: true", "  total_label: All persons", evt_ae[4:5]))
+  sl <- tflspec::adsl
+  nall <- sum(sl$SAFFL %in% "Y")
+  expect_equal(tot(r$ard, "n"), sum(evt_key(c("Drug X", "Control"), evt_keys$ANY)))
+  expect_equal(tot(r$ard, "p"), sum(evt_key(c("Drug X", "Control"), evt_keys$ANY)) / nall)
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  at <- vapply(c("Drug X", "Control", "All persons"), function(l) regexpr(l, txt, fixed = TRUE)[1L], 1L)
+  expect_true(all(at > 0L))
+  expect_equal(unname(which.max(at)), 3L)
+  r0 <- evt_run(d, "E-11", c(evt_ae[1:3], "  total: false", "  total_label: All persons", evt_ae[4:5]))
+  expect_false(grepl("All persons", paste(readLines(r0$rtf, warn = FALSE), collapse = "\n"), fixed = TRUE))
+  expect_length(tot(r0$ard, "n"), 0L)
+})
+
+test_that("SR0958: the rows are flat (the template puts no indent; the report adds plan_cell_style cards after)", {
+  r <- evt_resolve(by = "TRT01A", from = "ADAE", events = evt_rows(list(id = "ANY", label = "Any")))
+  cards <- vapply(r$content, function(cd) names(cd)[1L], "")
+  expect_false(any(grepl("indent|cell_style", cards)))
+  expect_false(any(grepl("indent", unlist(r$content), fixed = TRUE)))
+})
+
+test_that("SR0959: max_rows pages the rows; heading and value_header make the column headings", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-12", c(evt_ae[1:3], "  max_rows: 3", "  heading: Condition rows",
+                            "  value_header: \"{col} / N={n}\"", evt_ae[4:10]))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_match(txt, "Condition rows", fixed = TRUE)
+  expect_match(txt, "Drug X / N=", fixed = TRUE)
+  # 7 rows, 3 a page: 3 pages (page breaks between)
+  expect_gte(lengths(regmatches(txt, gregexpr("\\\\sect(?![a-z])", txt, perl = TRUE))), 2L)
+})
+
+test_that("SR0960: no record counts, severity breakdowns or risk differences in this version", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-13", evt_ae, rtf = FALSE)
+  expect_true(all(r$ard$stat_name %in% c("n", "N", "p")))
+  a <- tfl_arg_defs(template = "tflspec_v1/tflspec_event")
+  expect_false(any(grepl("severity|risk|diff|grade|records|n_events", a$name)))
 })

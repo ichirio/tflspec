@@ -265,6 +265,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
+                  an_ids = vapply(tpl$analysis %||% list(), function(a) as.character(a$id %||% NA_character_), ""))
     .tr_list_value(val, defs$type[[i]], p, o, template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
@@ -822,6 +824,63 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
          "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
          call. = FALSE)
+  }
+  invisible()
+}
+
+# A rows argument whose columns declare enum[...]: each row's value in such
+# a column is one of the values, checked here as an argument's is
+# (.tr_one_value()), for every template.  The error names the template, the
+# argument, the row (its id, or its position) and the values.  An empty cell
+# (the column's own default), a `{name}` spot and R code are not checked.
+.tr_rows_enum <- function(val, columns, p, origin, template, who, an_ids = character()) {
+  if (is.null(val) || !is.list(val) || is.object(val) || !is.list(columns)) return(invisible())
+  enums <- list()
+  for (k in names(columns)) {
+    ty <- if (is.list(columns[[k]])) columns[[k]][["type"]] else NULL
+    if (is.character(ty) && length(ty) == 1L && startsWith(ty, "enum[")) {
+      enums[[k]] <- .arg_enum_values(ty)
+    }
+  }
+  # a column with `item_id: true` is the id of an analysis item the row
+  # makes: it is given (not blank) and is not one of the template's own
+  # analysis ids (a clash of two items)
+  idc <- names(columns)[vapply(columns, function(cd) is.list(cd) && isTRUE(cd[["item_id"]]), NA)]
+  if (!length(enums) && !length(idc)) return(invisible())
+  rows <- if (is.null(names(val))) val else list(val)
+  from <- if (identical(origin, "report")) "the report" else origin
+  an_ids <- an_ids[!is.na(an_ids)]
+  for (j in seq_along(rows)) {
+    r <- rows[[j]]
+    if (!is.list(r) || is.object(r)) next
+    for (k in idc) {
+      v <- r[[k]]
+      v <- if (is.null(v) || is.object(v) || is.list(v) || length(v) != 1L || is.na(v)) "" else as.character(v)
+      if (!nzchar(trimws(v))) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " is needed, the row's id.",
+             call. = FALSE)
+      }
+      if (v %in% an_ids) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is an analysis id of the template (", paste(an_ids, collapse = ", "),
+             "); give the row another id.", call. = FALSE)
+      }
+    }
+    for (k in names(enums)) {
+      v <- r[[k]]
+      if (is.null(v) || is.object(v) || is.list(v) || length(v) != 1L || is.na(v)) next
+      v <- as.character(v)
+      if (!nzchar(v) || grepl("{", v, fixed = TRUE) || v %in% enums[[k]]) next
+      id <- r[["id"]] %||% r[["analysis_id"]]
+      who_row <- if (is.null(id) || !nzchar(as.character(id)[1L])) {
+        paste0("row ", j)
+      } else {
+        paste0("row ", as.character(id)[1L])
+      }
+      stop(who, ": ", template, "'s ", p, " (", who_row, "): ", k, " is one of ",
+           paste(enums[[k]], collapse = ", "), "; ", from, " gives ",
+           encodeString(v, quote = "\""), ".", call. = FALSE)
+    }
   }
   invisible()
 }

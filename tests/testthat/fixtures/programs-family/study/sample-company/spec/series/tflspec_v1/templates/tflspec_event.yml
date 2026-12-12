@@ -74,6 +74,7 @@ params:
         label: {en: "ID", ja: "ID"}
         type: string
         input: text
+        item_id: true
         description: The row's id, its analysis_id (ANY, SER ...).
       label:
         label: {en: "Label", ja: "ラベル"}
