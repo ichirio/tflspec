@@ -302,7 +302,7 @@ tfl_content_run <- function(output, data, study = NULL) {
     assign("data", x, envir = env)
     eval(parse(text = steps), env)
     return(.content_table_run(sp$rest, get("data", envir = env, inherits = FALSE),
-                              kind = output$kind))
+                              kind = output$kind, id = output$id))
   }
   if (length(steps)) {
     # the steps run as the program runs them: the output's object bound
@@ -315,12 +315,12 @@ tfl_content_run <- function(output, data, study = NULL) {
     }
     data <- get("data", envir = env, inherits = FALSE)
     return(.content_table_run(.content_drop_data_steps(output$content), data,
-                              kind = output$kind))
+                              kind = output$kind, id = output$id))
   }
-  .content_table_run(output$content, data, kind = output$kind)
+  .content_table_run(output$content, data, kind = output$kind, id = output$id)
 }
 
-.content_table_run <- function(content, data, kind = "table") {
+.content_table_run <- function(content, data, kind = "table", id = NULL) {
   pl <- .content_table_pipeline(content, kind)
   # a table with parts: `data` the objects it reads, by name -- the table's
   # own (`data`, or the ARD `ard`) and each part's
@@ -339,6 +339,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   for (cl in pl$pre) x <- run(cl, x)
   p <- run(pl$head, x)
   for (cl in pl$steps) p <- run(cl, p)
+  # cells only place statistics (canon 11-10): one the ARD lacks stops
+  .cells_vs_ard(p, id)
   p
 }
 
