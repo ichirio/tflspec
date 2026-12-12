@@ -217,7 +217,7 @@
 "SR0540","","1-23","behaviour","`tfl_fn_defs()` は、カードが呼ぶ関数の定義（つなぎ方 `\|>` か `+`、パイプが埋める引数、返す物）を返すこと。","tfl_fn_defs","","active","1-23-1 実装済"
 "SR0541","","1-23","behaviour","`tfl_object_defs()` は、ステップが作るオブジェクトの定義を返すこと。","tfl_object_defs","","active","1-23-2 実装済"
 "SR0542","","1-23","data","関数の定義に、返す物の種類 `returns:` を書けること。値は、`data`・`ard`・`model`・`value`・`object`・`plot`・`plan`・`content`・`doc`・`unknown` とすること。","","","active","1-23-3 実装済"
-"SR0543","","1-23","data","`returns:` が `plot` のカードの後に続けられるカードは、関数の定義で決めること。`+` でつなぐ図の関数（ggplot2 とその拡張の層・スケール・テーマ）と図の配置（patchwork）を続け、`figure:` が `image` の `rtfplot()` を最後とする。パッケージと `figure:` の種類で決まらない関数は、`follows:` で決めること。","rtfplot","","draft","1-23-4 実装中"
+"SR0543","","1-23","data","`returns:` が `plot` のカードの後に続けられるカードは、関数の定義で決めること。`+` でつなぐ図の関数（ggplot2 とその拡張の層・スケール・テーマ）と図の配置（patchwork）を続け、`figure:` が `image` の `rtfplot()` を最後とする。パッケージと `figure:` の種類で決まらない関数は、`follows:` で決めること。","rtfplot","","active","1-23-4 実装済"
 "SR0585","","1-24","behaviour","`tfl_fig_<種類>()` は、図の種類ごとに ggplot2 のコードを返すこと。種類と関数の対応は、上の表のとおりとすること。","","","active","1-24-1 実装済"
 "SR0586","","1-24","behaviour","`tfl_plot_sankey()` は、Sankey 図を描くこと。","tfl_plot_sankey","","active","1-24-2 実装済"
 "SR0587","","1-24","behaviour","`tfl_plot_sunburst()` は、sunburst 図を描くこと。","tfl_plot_sunburst","","active","1-24-3 実装済"

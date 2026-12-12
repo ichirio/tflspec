@@ -63,10 +63,11 @@
               "R/plan_repeats.R")
 
 # Functions a requirement's statement names that are not tflspec's: other
-# packages' (cards, ggsurvfit) and base R's (print), page keys written as
+# packages' (cards, ggsurvfit, rtfreporter) and base R's (print), page keys written as
 # calls, the study helpers
 .tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "collect_ard", "keep_min_pct",
-                   "options", "plan_digits", "print", "rtf_figures", "rtf_tables", "save_ard", "source")
+                   "options", "plan_digits", "print", "rtf_figures", "rtf_tables", "rtfplot", "save_ard",
+                   "source")
 
 # A deviation whose requirement has a test that asserts only part of it
 .tr_partial <- "^Partial test: "
