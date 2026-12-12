@@ -250,6 +250,7 @@ as_special <- list(
   # (the risk difference's two arms and the worst level's column: the sample
   # data's)
   `tflspec_v1/tflspec_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
+  `tflspec_v1/tflspec_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/tflspec_hierarchy.conf_level` = function() list(0.9),
   `tflspec_v1/tflspec_hierarchy.worst_var` = function() list("AESEV"),
   `tflspec_v1/tflspec_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE"))
@@ -282,11 +283,14 @@ arg_samples <- function(def, fn = "?", default = def$default[[1L]]) {
   if (identical(form, "r") && !any(vapply(vals, inherits, NA, "tfl_r"))) {
     vals <- c(vals, list(tfl_r("NULL")))
   }
-  # not the default
+  # not the default (a special's sole value that is the default stays: a
+  # param with one choice, the walk's ep_allow says it changes nothing)
   d <- default
+  same <- vals
   if (!is.null(d) && !inherits(d, "tfl_tagged")) {
     vals <- vals[vapply(vals, function(v) as_key(as_read(v)), "") != as_key(as_read(d))]
   }
+  if (!is.null(sp) && !any(vapply(vals, Negate(inherits), NA, "tfl_unset"))) vals <- c(vals, same)
   unset <- vapply(vals, inherits, NA, "tfl_unset")
   vals <- utils::head(vals[!unset], 3L)
   if (!length(vals)) as_stop(where, "no value differs from its default")

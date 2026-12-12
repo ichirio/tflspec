@@ -169,3 +169,131 @@ test_that("tflspec_hierarchy: min_pct filters the rows; total needs the Total co
                                                          "  min_pct_in: total"), hier_teae),
                         rtf = FALSE), "Total")
 })
+
+# (the sample data's risk difference and worst level: test-tpl-hierarchy.R's
+# study and report helpers)
+hier_helpers <- function() tflspec:::.helpers_env()
+
+# the first value of each cell of a list column, as text
+hier_chr <- function(x) vapply(x, function(v) if (length(v)) as.character(unlist(v))[1L] else NA_character_, "")
+
+test_that("ratesci's MOVER-Wilson risk difference is DescTools' Newcombe score interval", {
+  skip_if_not_installed("ratesci")
+  skip_if_not_installed("DescTools")
+  x1 <- c(12, 0, 30); n1 <- c(50, 40, 60); x2 <- c(5, 3, 41); n2 <- c(45, 40, 70)
+  e <- ratesci::moverci(x1, n1, x2, n2, contrast = "RD", type = "wilson", level = 0.95)$estimates
+  for (i in seq_along(x1)) {
+    ref <- getExportedValue("DescTools", "BinomDiffCI")(x1[i], n1[i], x2[i], n2[i], method = "score")
+    expect_equal(unname(c(e[i, "est"], e[i, "lower"], e[i, "upper"])), unname(ref[1, ]), tolerance = 1e-6)
+  }
+})
+
+test_that("tflspec_hierarchy: risk_diff adds the RD analyses, a difference and its interval a row", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study(file.path(tempdir(), "hier-rd"))
+  on.exit(unlink(d, recursive = TRUE))
+  h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  risk_diff: true",
+                                                 "  risk_diff_arms: [Drug X, Control]"), hier_teae))
+  a <- as.data.frame(h$ard)
+  expect_identical(unique(as.character(a$analysis_id)),
+                   c("BIGN", "ANY", "L1", "L2", "RD_ANY", "RD_L1", "RD_L2"))
+  rd <- a[a$analysis_id == "RD_ANY", ]
+  expect_true(all(rd$context == "diff_hierarchical"))
+  expect_setequal(as.character(rd$stat_name), c("estimate", "conf.low", "conf.high"))
+  # (the any row's: the arms' counts of subjects and their N)
+  s <- a[a$analysis_id == "ANY" & a$variable == "..ard_hierarchical_overall..", ]
+  val <- function(arm, nm) as.numeric(unlist(s$stat[hier_chr(s$group1_level) %in% arm & s$stat_name == nm]))
+  x <- c(val("Drug X", "n"), val("Control", "n")); n <- c(val("Drug X", "N"), val("Control", "N"))
+  est <- as.numeric(unlist(rd$stat[rd$stat_name == "estimate"]))
+  expect_equal(est, x[1] / n[1] - x[2] / n[2])
+  ci <- ratesci::moverci(x[1], n[1], x[2], n[2], contrast = "RD", type = "wilson")$estimates
+  expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.low"])), unname(ci[1, "lower"]))
+  expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.high"])), unname(ci[1, "upper"]))
+  expect_true(any(grepl("Risk difference", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+})
+
+test_that("tflspec_hierarchy: worst_var splits each arm by the worst level, the code list's order", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst"))
+  on.exit(unlink(d, recursive = TRUE))
+  expect_no_warning(h <- hier_run(d, "H-11", hier_report(
+    "H-11", c(hier_tpl, "  worst_var: AESEV", "  total: true"), hier_teae)))
+  a <- as.data.frame(h$ard)
+  s <- a[a$analysis_id == "ANY" & a$stat_name == "n" & a$group1 == "TRT01A", ]
+  expect_setequal(unique(hier_chr(s$group2_level)), c("MILD", "MODERATE", "SEVERE"))
+  # (a subject once, under the worst level: the levels sum to the arm's subjects)
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$TRT01A %in% "Drug X", ]
+  by_arm <- sum(as.numeric(unlist(s$stat[hier_chr(s$group1_level) %in% "Drug X"])))
+  expect_identical(by_arm, as.numeric(length(unique(ae$USUBJID))))
+  # (the Total column, split too)
+  txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("Total", txt, fixed = TRUE))
+  # (the levels' columns in the code list's order)
+  pos <- vapply(c("MILD", "MODERATE", "SEVERE"), function(l) regexpr(l, txt, fixed = TRUE)[[1L]], 0)
+  expect_true(all(pos > 0) && !is.unsorted(pos))
+})
+
+test_that("ard_hierarchical_worst: a Missing column only with a record of no level; zero fill", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("dplyr")
+  f <- hier_helpers()$ard_hierarchical_worst
+  adsl <- data.frame(USUBJID = paste0("S", 1:4), ARM = factor(c("A", "A", "B", "B")))
+  ae <- data.frame(USUBJID = c("S1", "S2", "S3"), ARM = factor(c("A", "A", "B"), levels = c("A", "B")),
+                   SOC = "X", SEV = factor(c("MILD", "SEVERE", "MILD"), levels = c("MILD", "SEVERE")))
+  lv <- function(a) {
+    a <- as.data.frame(a)
+    unique(levels(a$group2_level[a$stat_name == "n"][[1L]]))
+  }
+  nn <- f(ae, variables = SOC, worst = SEV, denominator = adsl, id = USUBJID, by = ARM,
+          over_variables = TRUE)
+  expect_identical(lv(nn), c("MILD", "SEVERE"))
+  # (arm B has no SEVERE subject: 0, not missing)
+  a <- as.data.frame(nn)
+  z <- a[a$variable == "SOC" & a$stat_name == "n" & hier_chr(a$group1_level) %in% "B" &
+           hier_chr(a$group2_level) %in% "SEVERE", ]
+  expect_identical(as.numeric(unlist(z$stat)), 0)
+  ae$SEV[2L] <- NA
+  ms <- f(ae, variables = SOC, worst = SEV, denominator = adsl, id = USUBJID, by = ARM)
+  expect_identical(lv(ms), c("MILD", "SEVERE", "Missing"))
+  expect_true("Missing" %in% hier_chr(as.data.frame(ms)$group2_level))
+})
+
+test_that("tflspec_hierarchy: min_pct sums a split term's levels", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst-pct"))
+  on.exit(unlink(d, recursive = TRUE))
+  all <- hier_run(d, "H-12", hier_report("H-12", c(hier_tpl, "  worst_var: AESEV"), hier_teae), rtf = FALSE)
+  few <- hier_run(d, "H-13", hier_report("H-13", c(hier_tpl, "  worst_var: AESEV", "  min_pct: 20"),
+                                         hier_teae), rtf = FALSE)
+  term <- function(a) unique(as.character(unlist(as.data.frame(a)$variable_level[as.data.frame(a)$analysis_id == "L2"])))
+  expect_lt(length(term(few$ard)), length(term(all$ard)))
+  expect_gt(length(term(few$ard)), 0L)
+})
+
+test_that("tflspec_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
+  rep <- function(...) list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A", ...))
+  expect_error(tfl_template_resolve(rep(risk_diff = TRUE)), "risk_diff_arms")
+  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
+                                        worst_var = "AESEV")), "worst_var")
+  expect_error(tfl_template_resolve(rep(worst_var = "AESEV", value_header = "n (%)")), "worst_var")
+  # (off: no RD analysis, no `worst` in the count's call)
+  r <- tfl_template_resolve(rep())
+  ids <- vapply(r$ard$analyses, function(x) as.character(x$id %||% ""), "")
+  expect_false(any(grepl("RD", ids)))
+  expect_false(any(grepl("worst", unlist(lapply(r$ard$analyses, function(x) as.character(x$args))))))
+})
+
+test_that("tflspec_hierarchy: risk_diff and worst_var with no record left", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study(file.path(tempdir(), "hier-rdsev-none"))
+  on.exit(unlink(d, recursive = TRUE))
+  none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
+  h <- hier_run(d, "H-14", hier_report("H-14", c(hier_tpl, "  risk_diff: true",
+                                                 "  risk_diff_arms: [Drug X, Control]"), none))
+  expect_true(any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+  h <- hier_run(d, "H-15", hier_report("H-15", c(hier_tpl, "  worst_var: AESEV"), none))
+  expect_true(any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+})

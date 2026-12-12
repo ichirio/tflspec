@@ -644,7 +644,7 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
          paste(levs, collapse = ", "), "): ", paste(odd, collapse = ", "),
          "; give every level in worst_levels.", call. = FALSE)
   }
-  all_levs <- c(levs, if (anyNA(val)) missing_label)
+  all_levs <- unique(c(levs, if (anyNA(val)) missing_label))
   # (each by group of the denominator a level, as ard_hierarchical_or_none():
   # an arm with no record still has its columns)
   for (v in intersect(by, intersect(names(data), names(denominator)))) {
@@ -653,12 +653,11 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
     data[[v]] <- factor(as.character(data[[v]]), levels = union(lv, unique(as.character(data[[v]]))))
   }
   none <- !nrow(data)
+  # (no record and no level known -- no code list, no worst_levels: the one
+  # column of the missing label, so the table still has the column)
   if (none && !length(levs)) {
-    # (no record and no level known -- no code list, no worst_levels: the
-    # count of no records, not split)
-    cl$worst <- cl$worst_levels <- cl$missing_label <- NULL
-    cl[[1L]] <- ard_hierarchical_or_none
-    return(eval(cl, parent.frame()))
+    levs <- missing_label
+    all_levs <- missing_label
   }
   if (none) {
     if (!isTRUE(over_variables)) return(cards::bind_ard())

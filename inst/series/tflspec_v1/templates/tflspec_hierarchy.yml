@@ -306,7 +306,7 @@ params:
     step: content
     tier: other
     description: "The heading over the risk difference's column (\\n a line
-      break); with conf_level, its level."
+      break); write the confidence level in it when conf_level is not 0.95."
   empty_text:
     type: string
     input: text
@@ -369,9 +369,9 @@ derive:
   hierarchy_header_worst:
     value:
       - {line: "1", cols: row_label}
-      - {line: "1", cols: .values, span: "{hierarchy_by_first}", text: "{col1}\n(N={n1})"}
+      - {line: "1", cols: .values, span: "{hierarchy_by_first}", text: "{{col1}}\n(N={{n1}})"}
       - {line: "2", cols: row_label, text: "{hierarchy_heading}"}
-      - {line: "2", cols: .values, span: each, text: "{col}\nn (%)"}
+      - {line: "2", cols: .values, span: each, text: "{{col}}\nn (%)"}
   hierarchy_header_auto: {if: "{worst_var}", then: "{hierarchy_header_worst}", else: "{hierarchy_header_made}"}
   hierarchy_header: {if: "{hierarchy_header_given}", then: "{col_header}", else: "{hierarchy_header_auto}"}
   hierarchy_heading_given: {given: [heading]}

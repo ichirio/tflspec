@@ -43,6 +43,7 @@ Suggests:
     car,
     cards (>= 0.8.0),
     cardx (>= 0.3.1),
+    DescTools,
     dplyr,
     effectsize,
     emmeans,

@@ -90,7 +90,8 @@ ep_with <- list(
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it"
+  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it",
+  tflspec_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Cases a GitHub issue holds (each skipped with its number), by
