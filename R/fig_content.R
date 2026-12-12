@@ -1602,7 +1602,7 @@ tfl_args_from_r <- function(fn, text) {
   fmt <- img$format %||% tools::file_ext(file)
   if (!nzchar(fmt)) fmt <- "png"
   c("", "# the image's file",
-    sprintf("ggsave(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
+    sprintf("fig_save_pages(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
             q(file), name, format(sz$width_in), format(sz$height_in),
             format(as.numeric(img$render_dpi %||% 300)), q(fmt)))
 }

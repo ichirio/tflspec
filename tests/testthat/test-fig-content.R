@@ -212,16 +212,16 @@ test_that("rtfplot: the figure drawn at its size on the page and its dpi, saved 
                        patterns = list(), toc = list(), dir = series_tempdir()), class = "tfl_study_spec")
   code <- paste(tfl_report_code(o, study = st, content = "content"), collapse = "\n")
   # the body of a landscape letter page (11 - 2 x 0.75), at 4 in and 150 dpi
-  expect_match(code, "rtfplot(content, render_width = 9.5, render_height = 4, render_dpi = 150)",
+  expect_match(code, "fig_rtfplots(content, render_width = 9.5, render_height = 4, render_dpi = 150)",
                fixed = TRUE)
   cc <- tfl_content_code(o)
   expect_identical(utils::tail(cc, 1L),
-                   'ggsave("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
+                   'fig_save_pages("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
   # no file: nothing saved; no rtfplot item: drawn at the figure's own size, 300 dpi
   x$content[[n]] <- tfl_item("rtfplot", list(render_dpi = 300))
   o2 <- spec_output("figure", "F-1", data = x$data, content = x$content)
   expect_false(any(grepl("ggsave", tfl_content_code(o2))))
-  expect_match(paste(tfl_report_code(o2, study = st, content = "content"), collapse = "\n"),
+  expect_match(gsub("\\s+", " ", paste(tfl_report_code(o2, study = st, content = "content"), collapse = "\n")),
                "render_width = 6.5, render_height = 4.5, render_dpi = 300", fixed = TRUE)
 })
 
