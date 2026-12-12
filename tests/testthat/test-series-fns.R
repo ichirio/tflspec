@@ -27,6 +27,10 @@ fns_study <- function(r_dir = TRUE, env = parent.frame(), report = character()) 
   for (f in c("standard_letter.yml", "standard_figure.yml")) {
     file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", f), file.path(sd, "demo_v1", "templates"))
   }
+  # (and, as a study's copy does, the part SPEC files, tflspec_v1's: SR0422)
+  for (f in c("options.yml", "ard_methods.yml", "ard_statistics.yml", "code_templates.yml", "setup_code.yml")) {
+    if (!file.exists(file.path(sd, "demo_v1", f))) file.copy(file.path(tfl_series_dir("tflspec_v1"), f), file.path(sd, "demo_v1"))
+  }
   unlink(file.path(sd, "tflspec_v1"), recursive = TRUE)
   writeLines(c("id: F-DEMO", "label: a fictional figure", "kind: figure", "template:",
                "  name: demo_v1/demo_fig", report),
