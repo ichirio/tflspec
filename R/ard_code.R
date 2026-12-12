@@ -463,11 +463,11 @@
 
 # A method's column of the catalog `keys` (its row `k`): "" when `k` names
 # no row; a catalog with no such column (a company's older one) keeps the
-# built-in's value for its method
+# core series' value for its method (.series_part())
 .method_col <- function(keys, k, col) {
   if (is.na(k)) return("")
   v <- if (col %in% names(keys)) keys[[col]][k] else {
-    b <- .ard_methods_builtin()
+    b <- .series_part("methods")
     b[[col]][match(keys$method[k], b$method)]
   }
   v <- as.character(v)
