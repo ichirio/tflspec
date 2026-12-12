@@ -170,7 +170,7 @@ test_that("a version guard only when a 4.0-only feature is written", {
   expect_true(any(code == 'stopifnot(utils::packageVersion("ggplot2") >= "4.0.0")'))
   expect_true(any(grepl("# needs ggplot2 >= 4.0.0: labs(dictionary =)", code, fixed = TRUE)))
   expect_lt(grep("stopifnot", code), grep("^# ---- data", code))
-  # 3.5.0 features need none (the package needs ggplot2 >= 3.5.0)
+  # features of the package floor need none (.fig_gg_floor)
   d2 <- compat_design(add = list(list(fn = "coord_radial")))
   expect_false(any(grepl("stopifnot", tfl_fig_design_code(d2, ggplot2_version = "4.0"))))
   expect_false(any(grepl("stopifnot", tfl_fig_design_code(compat_design(), ggplot2_version = "4.0"))))
@@ -296,4 +296,11 @@ test_that("the script written for the installed ggplot2 runs without dropped arg
     })
   expect_false(any(grepl("Ignoring unknown parameters", warns)))
   expect_true(file.exists(e$fig_path))
+})
+
+test_that(".fig_gg_floor is the ggplot2 minimum of DESCRIPTION", {
+  imp <- utils::packageDescription("tflspec", fields = "Imports")
+  m <- regmatches(imp, regexpr("ggplot2 [(]>= *[0-9.]+[)]", imp))
+  expect_length(m, 1L)
+  expect_equal(gsub("[^0-9.]|^[.]+", "", sub("ggplot2 [(]>=", "", m)), tflspec:::.fig_gg_floor)
 })

@@ -8,15 +8,17 @@
 #      - ggplot: {data: sm, mapping: {x: AVISITN, y: mean, colour: TRTA}}
 #      - geom_line: {position: {fn: position_dodge, args: {width: 0.6}}}
 #      - labs: {x: Week}
-#      - tfl_image: {dpi: 300}
+#      - rtfplot: {render_dpi: 300}
 #
 #  The first item makes the plot (ggplot, ggsurvfit, ggcuminc, or one of
 #  tflspec's own: tfl_risk_panel, tfl_text_column, tfl_n_panel); the items
 #  after it are its layers and its settings, `+`-ed in their order.  A
 #  figure of several plots names each one: `- km: [items]`, `- risk:
 #  [items]` (a tfl_plot), then the patchwork items that arrange them
-#  (wrap_plots, plot_layout, plot_annotation); `tfl_image` (the image's
-#  size, dpi, format and file) is always last.  tflspec's own items are
+#  (wrap_plots, plot_layout, plot_annotation); `rtfplot` (what rtfreporter's
+#  rtf_figures() takes: the size the plot is drawn at and its dpi, by
+#  rtfplot()'s names; the file it is saved as) is always last.
+#  tflspec's own items are
 #  written as the code they stand for: tfl_ard_number (a number of the
 #  ARD as a text), and the three panels.
 #
@@ -25,14 +27,24 @@
 #  tfl_fig_content_from_design() converts a design once.
 # ============================================================================
 
-# the functions that make a plot: a plot's first item
-.fig_p_fns <- c("ggplot", "ggsurvfit", "ggcuminc", "tfl_risk_panel", "tfl_text_column",
-                "tfl_n_panel")
-# the items that arrange the plots, after them
-.fig_compose_fns <- c("wrap_plots", "plot_layout", "plot_annotation")
+# What makes a plot and what may follow it come from the functions'
+# definitions (SR0543, R/fn_defs.R .fn_def_plot_place()): the functions
+# that make a plot, a plot's first item (.fn_def_plot_fns("make")); the
+# items that arrange the plots, after them ("arrangement"); the content's
+# last item, the rtfplot() rtfreporter's rtf_figures() takes ("image"; its
+# old name, tfl_image, stops: R/spec_old_forms.R).
+# A function that makes a plot: the schema's, or one of the report's
+# template's series (its entry a plot's, `figure: plot`, at the mapping
+# stage: tflspec#1096)
+.fig_is_p_fn <- function(fn) {
+  if (fn %in% .fn_def_plot_fns("make")) return(TRUE)
+  e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
+  !is.null(e) && identical(.fn_def_plot_place(e, fn), "make")
+}
+# the content's last item (one function: the schema's `figure: image`)
+.fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
 # tflspec's own items, written as the code they stand for
-.fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel",
-                  "tfl_image")
+.fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
 
 #' A plot of a figure's content: its name and its items
 #'
@@ -83,7 +95,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   first <- content[[1L]]
   if (inherits(first, "tfl_plot")) return(TRUE)
   fn <- .schema_fn_name(first$fn %||% "")
-  fn %in% .fig_p_fns || identical(fn, ".r")
+  .fig_is_p_fn(fn) || identical(fn, ".r")
 }
 
 # The content as plots (each a name and its items), then the items that
@@ -97,7 +109,11 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   # after the named plots: what arranges them -- patchwork's items, and any
   # item said with its operator (`op: "&"`, a theme for every plot)
   has_op <- vapply(content, function(it) !is.null(it$args$op), NA)
-  tail <- !is_plot & (fns %in% c(.fig_compose_fns, "tfl_image") | (any(is_plot) & has_op))
+  # (the old name of the last item, made in code: stopped as a file's is)
+  if ("tfl_image" %in% fns) {
+    .fig_tfl_image_stop("a figure's content", content[[match("tfl_image", fns)]]$args)
+  }
+  tail <- !is_plot & (fns %in% c(.fn_def_plot_fns("arrangement"), .fig_image_fn()) | (any(is_plot) & has_op))
   if (any(is_plot)) {
     if (any(!is_plot & !tail)) {
       .ard_stop(paste0("A figure's content is its items, or its named plots (- km: [items]) ",
@@ -115,18 +131,18 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       .ard_stop(sprintf("A figure's plot is named `%s`, a function's name: name it otherwise.", p$name))
     }
     f <- if (length(p$items)) .schema_fn_name(p$items[[1L]]$fn %||% "") else ""
-    if (!f %in% c(.fig_p_fns, ".r")) {
+    if (!identical(f, ".r") && !.fig_is_p_fn(f)) {
       .ard_stop(sprintf(paste0("A figure's plot%s starts with the function that makes it ",
                                "(%s, or !r), not `%s`."),
                         if (is.null(p$name)) "" else paste0(" `", p$name, "`"),
-                        paste(.fig_p_fns, collapse = ", "), f))
+                        paste(.fn_def_plot_fns("make"), collapse = ", "), f))
     }
   }
-  img <- content[tail & fns == "tfl_image"]
-  if (length(img) && !identical(tail(fns, 1L), "tfl_image")) {
-    .ard_stop("A figure's tfl_image item is its last.")
+  img <- content[tail & fns == .fig_image_fn()]
+  if (length(img) && !identical(tail(fns, 1L), .fig_image_fn())) {
+    .ard_stop("A figure's rtfplot item is its last.")
   }
-  list(plots = plots, compose = content[tail & fns != "tfl_image"],
+  list(plots = plots, compose = content[tail & fns != .fig_image_fn()],
        image = if (length(img)) img[[1L]]$args %||% list() else list())
 }
 
@@ -251,6 +267,21 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 # A value of an item as the R it stands for (a language object); `type`,
 # the argument's (parsed), says a text that is code (.fig_text_lang())
+# An argument's `!r` as one expression; several (statements between `;` or
+# on lines of their own) stop, naming the argument and the form that takes
+# them
+.fig_r_one <- function(v, arg = "") {
+  txt <- as.character(unclass(v))
+  n <- tryCatch(length(parse(text = txt, keep.source = FALSE)), error = function(e) 1L)
+  if (n > 1L) {
+    .ard_stop(sprintf(paste0(
+      "`%s: !r ...` is %d R expressions; an argument's `!r` is one expression (a value, a call). ",
+      "Statements that change the plot go in an item of their own: `- layer_code: {code: !r ...}` ",
+      "(the plot is `p`: `p <- p + ...`)."), if (nzchar(arg)) arg else "the value", n))
+  }
+  str2lang(txt)
+}
+
 .fig_value_lang <- function(v, arg = "", objects = .fig_object_args, type = NULL) {
   # (a `~` is not written, L463: no `c()`; an argument with it is left out
   # by .fig_item_lang(), an element of a sequence is NULL there)
@@ -260,7 +291,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
                            "NULL is !r NULL: written as NULL."), arg), call. = FALSE)
     return(NULL)
   }
-  if (inherits(v, "tfl_r")) return(str2lang(as.character(unclass(v))))
+  if (inherits(v, "tfl_r")) return(.fig_r_one(v, arg))
   if (inherits(v, "tfl_call")) {
     v$args <- .drop_null(v$args %||% list())
     # a plotmath title: expression(AUC[0-24] ~ (ng/mL)), its expression bare
@@ -1057,8 +1088,18 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       # (what joins a call to the one before it, with `from:` only: the
       # receiving function's `join`; R code and the like `+`, as before)
       joins <- character()
+      # (the report's own layer code, `layer_code: {code}`: statements on
+      # `p` after the other items -- one expression or several -- as a
+      # template's figure writes them, R/tpl_fig_code.R: the item's piece,
+      # as the figure model reads it)
+      layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
+        if (identical(.fig_item_as_piece(it)$piece$layer, "layer_code")) {
+          layer_code <- c(layer_code, list(list(stmt = .fig_own_layer_code(it$args$code),
+                                                label = it$args$label)))
+          next
+        }
         if (identical(fn, ".r")) {
           terms <- c(terms, as.character(it$args$code))
           joins <- c(joins, "+")
@@ -1083,7 +1124,13 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
         # patchwork's inside one plot (p + inset_element(...))
         if (identical(pk, "patchwork")) libs <- c(libs, "patchwork")
       }
-      lines <- .fig_plus_chain(target, terms, p$input, joins)
+      lines <- if (length(layer_code)) {
+        c(.fig_plus_chain("p", terms, p$input, joins),
+          unlist(lapply(layer_code, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
+          sprintf("%s <- p", target))
+      } else {
+        .fig_plus_chain(target, terms, p$input, joins)
+      }
     }
     body <- c(body, lines, "")
   }
@@ -1258,7 +1305,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #' `labs`, `theme_tfl`, `theme`), tflspec's own items for what tflspec
 #' draws (`tfl_ard_number`, and the panels -- `tfl_risk_panel`,
 #' `tfl_text_column`, `tfl_n_panel` -- as named plots with the
-#' `wrap_plots` item that arranges them), and `tfl_image` last.  The
+#' `wrap_plots` item that arranges them), and `rtfplot` last.  The
 #' figure is the one the design draws with the study's figure setup
 #' ([tfl_fig_setup_code()]): the palette is `scale_colour_tfl()` and the
 #' theme `theme_tfl()`, as the setup has them.
@@ -1344,7 +1391,7 @@ tfl_fig_content_from_design <- function(design) {
     t <- eval(call("substitute", t, subs))
     items <- c(items, list(.fig_lang_item(t, env)))
   }
-  img <- tfl_item("tfl_image", list(dpi = .pv(plot, "dpi")))
+  img <- tfl_item(.fig_image_fn(), list(render_dpi = .pv(plot, "dpi")))
   if (!length(panels)) {
     return(list(data = list(source = "code", steps = steps), content = c(items, list(img)),
                 template = design$template))
@@ -1544,22 +1591,7 @@ tfl_args_from_r <- function(fn, text) {
   is.null(ent) && grepl("^(geom|stat|scale|coord|facet|theme|guide|position|element)_", nm)
 }
 
-# A figure report of the designer's pieces as one of function calls: its
-# design (the data steps, the layers, `plot:`) converted, the rest of the
-# report as it is (its page, code lists, ARD)
-.fig_output_to_items <- function(output) {
-  if (.fig_new_content(output$content) || inherits(output$content, "tfl_r")) return(output)
-  x <- tfl_fig_content_from_design(.fig_design_of_output(output))
-  output$data <- c(x$data, output$data[setdiff(names(output$data), c("source", "steps", "stats"))])
-  output$content <- x$content
-  output$plot <- NULL
-  output$plots <- NULL
-  output$compose <- NULL
-  if (!is.null(x$template)) output$template <- x$template
-  output
-}
-
-# The image saved, when its tfl_image names a file: at its size on the page
+# The image saved, when its rtfplot item names a file: at its size on the page
 # and its resolution, in its format (`{output_id}` filled)
 .fig_image_save <- function(output, img, name = "content") {
   if (is.null(img$file) || !nzchar(img$file)) return(character())
@@ -1572,7 +1604,7 @@ tfl_args_from_r <- function(fn, text) {
   c("", "# the image's file",
     sprintf("ggsave(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
             q(file), name, format(sz$width_in), format(sz$height_in),
-            format(as.numeric(img$dpi %||% 300)), q(fmt)))
+            format(as.numeric(img$render_dpi %||% 300)), q(fmt)))
 }
 
 # ---- a composed design (plots: + compose:) as named plots --------------------
@@ -1581,7 +1613,7 @@ tfl_args_from_r <- function(fn, text) {
 # `compose:` -- as named plots sharing one data part: each plot's objects
 # renamed after it (df -> df_<name>, sm -> sm_<name>), its items with them;
 # `compose.layout` a wrap_plots() (one row `a | b`, one column `a / b`),
-# `compose.add` items (an `&` kept as the item's `op`), `plot.dpi` tfl_image.
+# `compose.add` items (an `&` kept as the item's `op`), `plot.dpi` rtfplot's render_dpi.
 .fig_compose_to_items <- function(design) {
   nms <- names(design$plots)
   steps <- list()
@@ -1627,7 +1659,7 @@ tfl_args_from_r <- function(fn, text) {
       st[[i]] <- s
     }
     steps <- c(steps, st)
-    items <- Filter(function(it) !identical(it$fn, "tfl_image"), x$content)
+    items <- Filter(function(it) !identical(it$fn, .fig_image_fn()), x$content)
     items <- lapply(items, function(it) {
       it$args <- .fig_rename_args(it$args, ren, txt)
       it
@@ -1648,7 +1680,7 @@ tfl_args_from_r <- function(fn, text) {
     if (identical(a$op, "&")) args$op <- "&"
     out <- c(out, list(tfl_item(a$fn, args)))
   }
-  out <- c(out, list(tfl_item("tfl_image", list(dpi = .pv(design$plot %||% list(), "dpi")))))
+  out <- c(out, list(tfl_item(.fig_image_fn(), list(render_dpi = .pv(design$plot %||% list(), "dpi")))))
   list(data = list(source = "code", steps = steps), content = out, template = design$template)
 }
 

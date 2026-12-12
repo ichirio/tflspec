@@ -34,8 +34,7 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
   maintainers work from `next`; a contributor's pull request does not.)
 - One change per pull request. Do not stack pull requests: do not branch from
   an open pull request's branch.
-- Do not change `Version:` in `DESCRIPTION`, `NEWS.md` or the version line of
-  the AI manuals.
+- Do not change `Version:` in `DESCRIPTION` or `NEWS.md`.
 - When sheet columns, template arguments or the generated code change,
   tflplanner may need a follow-up (a new column needs a translation there).
   Say so in the pull request. The maintainers run tflplanner's tests.

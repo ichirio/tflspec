@@ -40,7 +40,7 @@ tfl_run_index <- function(study_dir) {
     finished = .as_time(character()), part = character(),
     program = character(), output_id = character(), status = character(),
     md5 = character(), path = character(), stringsAsFactors = FALSE)
-  sf <- file.path(study_dir, "study.yml")
+  sf <- .study_path("study", study_dir)
   id <- if (file.exists(sf)) tryCatch(.yaml_read(sf)$study_id,
                                       error = function(e) NULL)
   if (!length(id) || !dir.exists(root)) return(empty)

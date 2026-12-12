@@ -1,5 +1,5 @@
 # Template SPEC: a report kind's items from a few parameters.  One
-# definition (an R function of declared parameters that builds code-spec
+# definition (an R function of declared parameters that builds report-SPEC
 # items) gives both uses: (A) the object, tpl_<name>(), and (B) the items,
 # tfl_template_expand(), saved into a report's YAML.  Prototype (10/18):
 # the registry and `demog`; see _archive/template-preset-spec-design.
@@ -12,8 +12,8 @@
 #' what it is.  What the template's purpose and scope decide is fixed; the
 #' rest is a parameter with a default, the look too (the style, the
 #' widths, the rows a page): a report changes it with an argument, or with
-#' a card appended after the template's (the study's styles and defaults
-#' sit under both).
+#' a card appended after the template's (the study's copy of its series
+#' sits under both).
 #'
 #' @param name The parameter's name.
 #' @param default Its default value; `NULL` for none.  With `study`, the
@@ -29,22 +29,20 @@
 #' @param study A reference to the study standard: where the study's value
 #'   of this parameter is, taken when the report's template SPEC does not
 #'   give it.  The study standard is the study's own copy of the company
-#'   standard (`study.yml`'s `settings:` and `spec/defaults.yml`), never
-#'   the company's.  One reader resolves any key, so a new one needs no
-#'   code:
+#'   standard (`study.yml`'s `settings:`, its copy of the series and
+#'   `spec/defaults.yml`), never the company's.  One reader resolves any
+#'   key, so a new one needs no code:
 #'   * `"settings.<name>"`: `study.yml`'s `settings: <name>:`
 #'     (`"settings.sd_missing"`);
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
-#'     `spec/defaults.yml`'s `content: defaults:` (`"plan_cells.continuous"`; a
-#'     named-dots argument's own name as the last part); for a template
-#'     whose set holds its `extends` ([tfl_template()]), of the layers the
-#'     report's `extends` and style lay, nearest first, when its content
-#'     step lays any ([tfl_study_value()]); otherwise patterns and a style
-#'     set are not read;
+#'     the cards of the report's style chain in the study's copy of the
+#'     series (`"plan_cells.continuous"`; a named-dots argument's own name
+#'     as the last part); with no report, the series' `standard_table_style.yml`
+#'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
 #'     figure style;
-#'   * `"output.<field>"`: the report's own field (`"output.style"`).
+#'   * `"output.<field>"`: the report's own field (`"output.kind"`).
 #'
 #'   A character vector names several keys one setting can be written under
 #'   (`c("plan_cells.categorical", "plan_cells.default")`): read in order, the
@@ -261,7 +259,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     k("formats", "list", fields = nv, merge = TRUE),
     # demog's: a step, the values shown, a heading text, a style set's name, a rule's edges
     k("missing_row", "flag"),
-    k("categorical_levels", "list", fields = c("variable", "values")),
+    k("categorical_levels", "list", fields = c("name", "values")),
     k(c("col_header", "style"), "text"),
     k(c("border_header", "border_group"), "list", fields = c("edge", "line")),
     k("flags", "list", TRUE, fields = c("id", "label", "where")),
@@ -356,11 +354,16 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tfl_template <- function(name, kind, layout, params, body, label = NULL, call = NULL,
                           package = "tflspec", example = NULL, ai = FALSE, parts = NULL,
                           extends = NULL, extends_fixed = character()) {
-  extends <- .extends_value(extends, sprintf("template %s", name))
-  if (!is.character(extends_fixed) || !all(extends_fixed %in% .extends_steps) ||
+  # (`extends`: the template's items lie over its reports' style, canon
+  # 1.27 -- the layered order; NULL: a template not yet migrated)
+  steps <- c("data", "analysis", "content")
+  if (!is.null(extends) && !(is.character(extends) || is.list(extends))) {
+    .ard_stop(sprintf("template %s: `extends` is the files its reports lay (\"defaults\"), or NULL.", name))
+  }
+  if (!is.character(extends_fixed) || !all(extends_fixed %in% steps) ||
         (length(extends_fixed) && is.null(extends))) {
     .ard_stop(sprintf("template %s: `extends_fixed` names steps (%s) of its `extends`.", name,
-                      paste(.extends_steps, collapse = ", ")))
+                      paste(steps, collapse = ", ")))
   }
   params <- lapply(params, .tpl_param_typed)
   names(params) <- vapply(params, `[[`, "", "name")
@@ -376,11 +379,6 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 
 .tpl_get <- function(name, fn) {
   t <- get0(name, envir = .tpl_registry, inherits = FALSE)
-  # an alias of the catalog's (stf_t14_ae_soc_pt): its template, as itself
-  if (is.null(t)) {
-    to <- .tpl_alias_target(name, fn)
-    if (!is.null(to)) t <- get0(to, envir = .tpl_registry, inherits = FALSE)
-  }
   if (is.null(t)) {
     .ard_stop(sprintf("%s: no template %s; the templates: %s.", fn, sQuote(name, FALSE),
                       paste(sort(ls(.tpl_registry)), collapse = ", ")))
@@ -396,37 +394,48 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
   if (is.character(default)) unlist(m) else m
 }
 
-# A parameter that is a map of name to text (type list, fields name and text,
-# not several): `param_labels: {ALT: "..."}`
-.tpl_is_name_text <- function(p) {
-  identical(p$type, "list") && !isTRUE(p$multiple) && setequal(p$fields, c("name", "text"))
+# A parameter that is a map by name (type list, two fields, the first
+# `name`, not several): its value field, else NULL.  `param_labels:
+# {ALT: "..."}` (fields name and text), `categorical_levels: {RACE: [ASIAN,
+# WHITE]}` (fields name and values).  One rule for every such parameter:
+# the kit prints it as a mapping, and a list of {name, <field>} is read as
+# the mapping (.tpl_name_text_map()).
+.tpl_map_field <- function(p) {
+  f <- p$fields
+  if (identical(p$type, "list") && !isTRUE(p$multiple) && length(f) == 2L && identical(f[[1L]], "name")) {
+    f[[2L]]
+  }
 }
+.tpl_is_name_text <- function(p) !is.null(.tpl_map_field(p))
 
-# A map's value written as a list of {name, text} (the type the kit prints),
-# as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A value
-# that is not such a list (a mapping, a vector, NULL, a tfl_r) stays as it
-# is; a list that cannot be read as a mapping stops, naming the parameter.
-.tpl_name_text_map <- function(v, tname, pname, fn) {
+# A map's value written as a list of {name, <field>} (the type the kit
+# prints), as the mapping: `[{name: ALT, text: "..."}]` is `{ALT: "..."}`.  A
+# value that is not such a list (a mapping, a vector, NULL, a tfl_r) stays
+# as it is; a list that cannot be read as a mapping stops, naming the
+# parameter.
+.tpl_name_text_map <- function(v, tname, pname, fn, field = "text") {
   if (!is.list(v) || inherits(v, "tfl_r") || !length(v) || !is.null(names(v))) return(v)
+  eg <- if (identical(field, "text")) "{ALT: \"...\"}" else "{RACE: [ASIAN, WHITE]}"
   bad <- function(why) {
     .ard_stop(sprintf(paste0("%s: template %s, parameter %s: %s. Write the mapping, ",
-                             "`%s: {ALT: \"...\"}`."), fn, tname, sQuote(pname, FALSE), why, pname))
+                             "`%s: %s`."), fn, tname, sQuote(pname, FALSE), why, pname, eg))
   }
-  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", "text")) &&
+  ok <- vapply(v, function(e) is.list(e) && setequal(names(e), c("name", field)) &&
                  length(names(e)) == 2L, NA)
-  if (!all(ok)) bad("a list takes items of `name` and `text` only")
+  if (!all(ok)) bad(sprintf("a list takes items of `name` and `%s` only", field))
   nm <- vapply(v, function(e) if (is.character(e$name) && length(e$name) == 1L) e$name else NA_character_, "")
   if (anyNA(nm) || !all(nzchar(nm))) bad("each `name` is a text")
   if (anyDuplicated(nm)) bad(sprintf("`name` %s is given twice", sQuote(nm[duplicated(nm)][1L], FALSE)))
-  stats::setNames(lapply(v, `[[`, "text"), nm)
+  stats::setNames(lapply(v, `[[`, field), nm)
 }
 
 # The arguments as the body sees them: given (NULL too) > the template's default.
 .tpl_args <- function(t, args, fn) {
   unknown <- setdiff(names(args), names(t$params))
   if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s.", fn, t$name,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
+    .ard_stop(sprintf("%s: template %s has no parameter %s.%s", fn, t$name,
+                      paste(sQuote(unknown, FALSE), collapse = ", "),
+                      if ("rounding" %in% unknown) paste0(" ", .rounding_set_once()) else ""))
   }
   # a parameter given, NULL too ("none"), else the template's default; a
   # map of headings given by name changes those names only (`RACE: ~`, a
@@ -435,7 +444,7 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
     if (!p$name %in% names(args)) return(p$default)
     v <- args[[p$name]]
     if (inherits(v, "tfl_unset")) return(v)
-    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn)
+    if (.tpl_is_name_text(p)) v <- .tpl_name_text_map(v, t$name, p$name, fn, .tpl_map_field(p))
     if (isTRUE(p$merge) && length(p$default) && length(v) && !is.null(names(v))) {
       # (formats: a set the report names takes the place of the default's
       # keys it covers, R/format_sets.R)
@@ -646,12 +655,6 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
 
 # ---- demog: demographics, on the summary layout --------------------------------
 
-.tpl_set_label <- function(pop, population) {
-  p <- Filter(function(x) identical(x$id, pop), population %||% list())
-  lab <- if (length(p)) p[[1L]]$label %||% pop else pop
-  sub(" Analysis Set$", " set", lab)
-}
-
 # A code list's codes in its order, as the ARD holds them: from a report's
 # code lists as the YAML holds them (rows of value / label), or from a list
 # of the values themselves (`list(TRT01A = c("Drug X", "Control"))`, what a
@@ -797,7 +800,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
     .listing_by_in_data(x, list(...)$by, fn)
     # `x` is the data as the program made it (its subjects kept already)
     it$data$steps <- NULL
-    o <- tfl_output(paste0("tpl-", name), kind = "listing", extends = "none",
+    o <- tfl_output(paste0("tpl-", name), kind = "listing", template = NULL,
                     data = it$data, content = .tpl_study_under(study, it$content))
     return(tfl_content_run(o, x))
   }
@@ -828,7 +831,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   for (i in seq_along(study)) {
     v <- verbs[i]
     k <- .merge_kind(v)
-    j <- if (k %in% c("arg", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
+    j <- if (k %in% c("args", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
     if (is.na(j)) {
       out <- c(out, list(tfl_item(v, study[[i]], from = "defaults")))
     } else {
@@ -866,12 +869,9 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   x <- tfl_template_expand(name, args, codelists = codelists, population = population)
   t <- .tpl_get(name, "tpl")
   # (the ARD is normalized first, as a report's content with no step of its
-  # own: normalize_ard() with its defaults)
-  content <- .tpl_study_under(study, x$content)
-  if (!any(vapply(content, function(it) identical(it$fn, "normalize_ard"), NA))) {
-    content <- c(list(tfl_item("normalize_ard", list())), content)
-  }
-  o <- tfl_output(paste0("tpl-", name), kind = t$kind, extends = "none",
+  # own: the table's making card, canon 12-01)
+  content <- .making_cards_first(.tpl_study_under(study, x$content))
+  o <- tfl_output(paste0("tpl-", name), kind = t$kind, template = NULL,
                   data = x$data, content = content)
   tfl_content_run(o, ard)
 }
@@ -937,14 +937,6 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
   cells
 }
 
-# `sd_missing`: one parameter for the templates with a Mean (SD) cell
-.tpl_sd_missing_param <- function() {
-  tfl_param("sd_missing", "-", type = "text", study = "settings.sd_missing",
-            doc = paste("what prints in place of the SD when a group has no SD (n = 1):",
-                        "{mean} (<sd_missing>); \"\" in study.yml or a report's YAML prints the mean alone;",
-                        "no effect when `cells` is given"))
-}
-
 # Is a template `demog` or a variant made from it (stf_t02_demog, a company's)?
 .tpl_is_demog <- function(name) {
   for (i in 1:20) {
@@ -972,7 +964,7 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
 # become a factor of their values and a last level "Missing"; the others
 # stay as they are
 .tpl_missing_level_code <- function(set, vars) {
-  v <- paste0("c(", paste0("\"", vars, "\"", collapse = ", "), ")")
+  v <- paste0("c(", paste(q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {
 ",
@@ -1065,10 +1057,8 @@ tpl_summary <- function(ard, population, continuous = NULL, ..., codelists = NUL
 #'
 #' A template is one program; the items of a published collection -- FDA's
 #' Standard Safety Tables and Figures IG v2, PhUSE CSS's white papers,
-#' CDISC ARS's examples -- are in the templates' catalog, each with an
-#' alias (`stf_t14_ae_soc_pt`) that runs its template wherever a template's
-#' name is taken ([tfl_tpl()], a report's `template: {name: }`, the
-#' template sheet), as itself.  `source` lists a collection's every item,
+#' CDISC ARS's examples -- are in the templates' catalog, each with the
+#' template that writes it.  `source` lists a collection's every item,
 #' whichever template writes it, and those none writes yet.  The catalog
 #' keeps each item's number and a short title of our own, not the
 #' publications' text; the templates are tflspec's, not endorsed or
@@ -1081,9 +1071,8 @@ tpl_summary <- function(ard, population, continuous = NULL, ..., codelists = NUL
 #'   `kind`, `layout`, `params` (its parameters, comma-separated),
 #'   `package` (the package that registered it: tflspec, or a company's,
 #'   [tfl_template()]), `call` (the function its program calls, the A use),
-#'   `label`, `ai` and `aliases` (its catalog aliases,
-#'   comma-separated, or `NA`).  With `source`, one row an item: `source`,
-#'   `item` (its number there), `title`, `alias`, `template` (the template
+#'   `label` and `ai`.  With `source`, one row an item: `source`,
+#'   `item` (its number there), `title`, `template` (the template
 #'   that writes it, `NA` when none does yet), `status` (`"same"`: the
 #'   template writes it; `"close"`: the template writes it, other defaults
 #'   or a column it lacks would match the collection exactly; `"missing"`;
@@ -1101,12 +1090,7 @@ tfl_templates <- function(source = NULL) {
     }
     return(.tpl_catalog_rows(source))
   }
-  tt <- .tpl_registry_table()
-  tt$aliases <- vapply(tt$name, function(n) {
-    a <- .tpl_aliases_of(n)$alias
-    if (length(a)) paste(a, collapse = ", ") else NA_character_
-  }, "", USE.NAMES = FALSE)
-  tt
+  .tpl_registry_table()
 }
 
 # The registry, one row a template
@@ -1360,7 +1344,7 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
     # (the layout's column header, its counts' line: the study standard's wins)
     list(tfl_item("plan_col_header", list(header = list(
       list(line = "1", cols = "row_label"),
-      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else "{col}\n(N={n})\nn (%)"),
+      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else paste0("{col}\n", .table_look()$n, "\nn (%)")),
       list(line = "2", cols = "row_label", text = paste(a$heading, collapse = "\n")),
       list(line = "2", cols = ".values"))))),
     list(tfl_item("plan_paginate_rows", list(
@@ -1516,7 +1500,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   lv <- a$grade_levels %||% .tpl_levels(g, ctx$codelists)[[g]]
   # a record's rank: its grade among the levels (lowest first)
   rank <- if (length(lv)) {
-    sprintf("match(%s, c(%s))", g, paste0("\"", lv, "\"", collapse = ", "))
+    sprintf("match(%s, c(%s))", g, paste(q(lv), collapse = ", "))
   } else sprintf("xtfrm(%s)", g)
   # the grades as the ARD holds them (the codes), in their
   # order on the table: a data step's factor order does not reach it --
@@ -1532,8 +1516,8 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   maxes <- list(top("", character()), top("_soc", h[1L]), top("_pt", h))
   # the overall maximum counted as one more SOC, the overall row's own
   # value: its grades join that row, as rows or as columns
-  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = \"%s\")", maxes[[1L]]$code, h[1L],
-                              a$overall)
+  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = %s)", maxes[[1L]]$code, h[1L],
+                              q(a$overall))
   d <- list(id = set, from = a$data, subjects_in = subj,
             where = if (!is.null(a$where)) tfl_r(a$where))
   an <- function(id, data, vars, over = FALSE) Filter(Negate(is.null), list(
@@ -1577,7 +1561,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   # the total adds, are under the arm -- `{n1}`, the arm's N, is the one
   # number the ARD gives all of them)
   head_n <- if (identical(hn, "none")) "{col}\nn (%)" else if (rows_in)
-    "{col}\n(N={n})\nn (%)" else "{col}\n(N={n1})\nn (%)"
+    paste0("{col}\n", .table_look()$n, "\nn (%)") else paste0("{col}\n", sub("{n}", "{n1}", .table_look()$n, fixed = TRUE), "\nn (%)")
   content <- c(
     list(tfl_item("normalize_ard", list(hierarchy = c(h, g))),
          # the overall block first, whatever the order of the others
@@ -1718,7 +1702,6 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # the body's own variable) is an object of its own after it,
 # .tpl_shift_total_code().
 .tpl_shift_code <- function(a, subj) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
   # (a transport file holds "" for no value: not a category)
   keep <- c("!ABLFL %in% \"Y\"", sprintf("!%s %%in%% c(NA, \"\")", a$post),
             # (no `missing_label`: a subject with no baseline category is out
@@ -1727,8 +1710,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
             a$where)
   # (a blank category is missing too: a transport file holds "" for NA)
   miss <- if (length(a$missing_label)) sprintf(
-    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), \"%s\"))",
-    a$baseline, a$baseline, a$missing_label)
+    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), %s))",
+    a$baseline, a$baseline, q(a$missing_label))
   paste(c(
     sprintf("%s |>", tolower(a$data)),
     sprintf("  dplyr::select(-dplyr::any_of(%s)) |>", .lay(.c_str(a$by), width = Inf)),
@@ -1748,15 +1731,14 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # The Total row of the shift family's records `set`: every subject once more,
 # under the baseline's Total
 .tpl_shift_total_code <- function(a, set) {
-  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = \"%s\"))", set, set, a$baseline,
-          a$total_label)
+  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = %s))", set, set, a$baseline,
+          q(a$total_label))
 }
 
 # The order from the worst, the R a records' sort takes: `worst`, or a
 # parameter's own (`worst_by`, by its value)
 .tpl_shift_rank <- function(a) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
-  m <- function(o) sprintf("match(%s, c(%s))", a$post, q(o))
+  m <- function(o) sprintf("match(%s, c(%s))", a$post, paste(q(o), collapse = ", "))
   by <- a$worst_by
   if (!length(by)) return(m(a$worst))
   ord <- lapply(by, function(o) {
@@ -1764,7 +1746,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     if (length(o) == 1L) trimws(strsplit(o, ",", fixed = TRUE)[[1L]]) else o
   })
   paste0("dplyr::case_when(", paste(c(
-    sprintf("%s == \"%s\" ~ %s", a$param, names(ord), vapply(ord, m, "")),
+    sprintf("%s == %s ~ %s", a$param, q(names(ord)), vapply(ord, m, "")),
     sprintf("TRUE ~ %s", m(a$worst))), collapse = ", "), ")")
 }
 
@@ -1890,7 +1872,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
                                     before = TRUE)),
          tfl_item("plan_col_header", c(list(header = list(
            list(line = "1", cols = ".values", span = a$by,
-                text = if (page_n || set_n) "{col1} (N={n})" else "{col1}"),
+                text = if (page_n || set_n) paste("{col1}", .table_look()$n) else "{col1}"),
            list(line = "2", cols = "row_label", text = .tpl_lines(a$heading)),
            list(line = "2", cols = ".values", span = "each", text = a$post_header))),
            if (page_n) list(values = list(n = TRUE))))),
@@ -1926,8 +1908,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     b <- lapply(.tpl_shift_params, `[[`, "default")
     for (k in intersect(names(a), names(b))) b[k] <- list(a[[k]])
     attr(b, "unset") <- attr(a, "unset")
-    b$where <- .tpl_and(sprintf("AVISIT == \"%s\" & PARAMCD %%in%% c(%s)", a$visit,
-                                paste(sprintf("\"%s\"", a$params), collapse = ", ")),
+    b$where <- .tpl_and(sprintf("AVISIT == %s & PARAMCD %%in%% c(%s)", q(a$visit),
+                                paste(q(a$params), collapse = ", ")),
                         a$where)
     .tpl_shift_body(b, ctx)
   })
@@ -2173,7 +2155,7 @@ tpl_listing <- function(x, ...) {
   .listing_by_in_data(x, a$by, "tpl_listing()")
   # `x` is the data as the program made it (its subjects kept already)
   it$data$steps <- NULL
-  o <- tfl_output("tpl-listing", kind = "listing", extends = "none",
+  o <- tfl_output("tpl-listing", kind = "listing", template = NULL,
                   data = it$data, content = it$content)
   tfl_content_run(o, x)
 }
@@ -2198,9 +2180,9 @@ tpl_listing <- function(x, ...) {
       sprintf("# row labels: the median, and the event-free probability by %s%s",
               tolower(a$time_prefix), if (isTRUE(a$drop_time_0)) " (day 0 left out)" else ""),
       "is_time <- data$variable == \"time\"",
-      sprintf("data$.label[data$variable == \"prob\"] <- \"%s\"", a$median_label),
-      sprintf("data$.label[is_time] <- paste(\"%s\", as.character(data$variable_level[is_time]))",
-              a$time_prefix),
+      sprintf("data$.label[data$variable == \"prob\"] <- %s", q(a$median_label)),
+      sprintf("data$.label[is_time] <- paste(%s, as.character(data$variable_level[is_time]))",
+              q(a$time_prefix)),
       if (isTRUE(a$drop_time_0))
         "data <- data[!(is_time & as.character(data$variable_level) == \"0\"), ]"),
       collapse = "\n")
@@ -2223,7 +2205,7 @@ tpl_listing <- function(x, ...) {
         list(line = "1", cols = "row_label"),
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label"),
-        list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))
+        list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))
     list(data = list(source = "ard", object = "ard", steps = list(tfl_r(step))),
          content = content)
   })
@@ -2339,7 +2321,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   subj <- .tpl_subj_id()
   set <- .tpl_set_id(a)
   inn <- function(v, x) if (length(x)) {
-    sprintf("%s %%in%% c(%s)", v, paste0("\"", x, "\"", collapse = ", "))
+    sprintf("%s %%in%% c(%s)", v, paste(q(x), collapse = ", "))
   }
   where <- c(a$where, inn("PARAMCD", a$params), inn("AVISIT", a$visits))
   # the parameters and visits as factors in their order: the ARD keeps it
@@ -2380,7 +2362,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   # (`cells` unset: no plan_cells() item, its own default)
   cells_item <- if (length(a$cells)) list(tfl_item("plan_cells", list(continuous = as.list(a$cells))))
   # (`header_n` none or unset: no N line)
-  nline <- if (identical(hn, "none")) "" else "\n(N={n})"
+  nline <- if (identical(hn, "none")) "" else paste0("\n", .table_look()$n)
   plan <- if (rows_in) {
     c(list(tfl_item("table_plan", list(cols = a$by, rows = list(
         group1 = "PARAMCD", group2 = "AVISIT", group3 = "variable")))),
@@ -2584,8 +2566,8 @@ tpl_param_change <- function(ard, population, ..., codelists = NULL) {
   multi <- dir == "cols" && any(lengths(cells) > 1L)
   cell_of <- function(x) {
     if (inherits(x, "tfl_r") || (length(x) == 1L && !multi)) return(x)
-    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = \"%s\"", seq_along(x),
-                                                 gsub("\"", "\\\\\"", x)), collapse = ", ")))
+    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = %s", seq_along(x), q(x)),
+                                         collapse = ", ")))
   }
   by_lv <- a$by_levels
   list(
@@ -2686,7 +2668,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     resp <- paste(a$responders, collapse = " + ")
     lvl <- as.numeric(a$conf_level %||% 0.95)
     ci_lab <- sprintf("%s%% CI", format(lvl * 100))
-    ci_args <- sprintf("method = \"%s\"%s", a$ci_method,
+    ci_args <- sprintf("method = %s%s", q(a$ci_method),
                        if (isTRUE(all.equal(lvl, 0.95))) "" else sprintf(", conf.level = %s", format(lvl)))
     # every subject of the analysis set is a row: one with no record of the
     # parameter is no responder, in the N and the rate's denominator (a
@@ -2695,16 +2677,16 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     rec <- paste0(tolower(a$data), "_sub")
     code <- paste0(
       sprintf("dplyr::left_join(\n  dplyr::select(%s, USUBJID, %s),\n", subj, a$by),
-      sprintf("  dplyr::select(%s, -dplyr::any_of(\"%s\")),\n", rec, a$by),
+      sprintf("  dplyr::select(%s, -dplyr::any_of(%s)),\n", rec, q(a$by)),
       "  by = \"USUBJID\") |>\n",
       sprintf("  dplyr::mutate(RESP = %s %%in%% c(%s))", a$category,
-              paste(sprintf("\"%s\"", a$responders), collapse = ", ")))
+              paste(q(a$responders), collapse = ", ")))
     ard <- list(
       analysis_data = list(
         list(id = subj, from = "ADSL", population = a$population),
         list(id = rec,
              from = a$data, subjects_in = subj,
-             where = tfl_r(.tpl_and(sprintf("PARAMCD == \"%s\"", a$param), a$where))),
+             where = tfl_r(.tpl_and(sprintf("PARAMCD == %s", q(a$param)), a$where))),
         list(id = set, from = rec, code = tfl_r(code))),
       analyses = c(
         list(list(id = a$param, method = "categorical", data = set, by = a$by,
@@ -2733,7 +2715,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         cells = stats::setNames(list("{n} ({estimate:.1f%})", "[{conf.low:.1f%}, {conf.high:.1f%}]"),
                                 c("n (%)", ci_lab))), ctx, others = "n (%)", header = FALSE, levels = TRUE))
       fn <- vapply(blk, `[[`, "", "fn")
-      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), "{n} ({p:.1f%})")
+      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), .table_look()$count)
       blk[[match("plan_cells", fn)]]$args$na <- "-"
       # (the rate's row: its block's heading says it, its level is no label;
       # the arm's N over its two columns, rtfreporter#709)
@@ -2755,7 +2737,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label", text = .tpl_lines(a$heading))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})"))))))
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n))))))
     list(ard = ard, data = list(source = "ard"), content = content, codelists = own)
   })
 
@@ -2887,7 +2869,7 @@ tpl_orr <- function(ard, population = "ITT", ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         Filter(Negate(is.null), list(line = "2", cols = "group", text = .tpl_lines(a$heading)))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))),
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))),
       # the look: the template's defaults, the study's where they refer to it
       unname(Filter(Negate(is.null), lk[.tpl_look_order(tn)])))
     list(ard = ard, data = list(source = "ard", object = "ard"), content = content)

@@ -153,7 +153,7 @@ options(tflspec.ard_sources = c(
 
 # ==== page: what the report programs use ====================================
 
-header_standard <- rtf_header(
+header_standard_letter <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
     c(
@@ -167,7 +167,7 @@ header_standard <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_standard <- rtf_footer(
+footer_standard_letter <- rtf_footer(
   list(
     c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
     c(l = "{PROGRAM}       Generated on: {DATETIME}")

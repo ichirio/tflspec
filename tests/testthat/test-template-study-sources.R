@@ -6,21 +6,19 @@
 adtte <- tflspec::adtte
 
 # the sample study, its study.yml saying the treatment
-ss_study <- function(treatment = "TRT01P") {
-  d <- tempfile()
-  dir.create(d)
+ss_study <- function(treatment = "TRT01P", env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"),
                        full.names = TRUE), d, recursive = TRUE)
   if (!is.null(treatment)) {
     write_study_yml(d, c("study_id: SS-1", "settings:", paste0("  treatment: ", treatment)))
   }
-  s <- tfl_read_study_spec(d)
-  unlink(d, recursive = TRUE)
-  s
+  copy_series_templates(d, series = "tflspec_v1")
+  tfl_read_study_spec(d)
 }
 ss_resolve <- function(name, args, s, population = "SAF") {
   o <- tfl_output("T-9", "table", common = list(population = population),
-                  template = list(name = name, args = args))
+                  template = c(list(name = name), args))
   tfl_resolve_output(o, s)
 }
 ss_an <- function(ro, id) Filter(function(a) identical(a$id, id), ro$ard$analyses)[[1L]]
@@ -71,7 +69,7 @@ test_that("study.yml's settings: treatment: the templates' by", {
   }
   expect_null(tfl_template_params("km")$by$study)
   fig <- function(name, args) tfl_resolve_output(tfl_output("F-9", "figure", common = list(population = "SAF"),
-                                                            template = list(name = name, args = args)), s)
+                                                            template = c(list(name = name), args)), s)
   expect_error(fig("forest_hr", list(param = "PFS", population = "SAF")), "needs 'group'")
   expect_error(fig("km", list(param = "PFS")), "needs 'by'")
   # (a table template's `by` with a default: the study's treatment, as before)
@@ -127,11 +125,12 @@ test_that("km: the analysis set is the data's, no step keeps it; one the study d
                        full.names = TRUE), d, recursive = TRUE)
   writeLines(c("populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
              file.path(d, "data.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   o <- tfl_output("F-9", "figure", common = list(population = "SAF"),
-                  template = list(name = "km", args = list(param = "PFS", by = "TRT01A",
+                  template = list(name = "km", param = "PFS", by = "TRT01A",
                                                                 risk_table = FALSE, median_line = FALSE,
-                                                                pvalue = FALSE)))
+                                                                pvalue = FALSE))
   ro <- tfl_resolve_output(o, s)
   st <- ro$data$steps
   # (A2: one rule -- the report program makes the set's subjects and joins

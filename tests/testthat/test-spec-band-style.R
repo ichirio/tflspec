@@ -25,7 +25,7 @@ test_that("the schema takes rtf_header / rtf_footer's arguments, rtfreporter's",
 })
 
 test_that("a report's bands: their look in rtf_header() / rtf_footer(), the footnotes' border", {
-  o <- tfl_output("T-1", "table", page = bs_page(list(
+  o <- spec_output("table", "T-1", page = bs_page(list(
     rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)), font_size_half_points = 16L),
     rtf_footer = list(width = 0.8, drop_empty_rows = TRUE),
     rtf_footnotes = list(border = tfl_call("rtf_border", list(top = TRUE))))))
@@ -36,14 +36,14 @@ test_that("a report's bands: their look in rtf_header() / rtf_footer(), the foot
   expect_match(code, "rtf_footer\\([^|]*drop_empty_rows = TRUE")
   expect_match(code, "rtf_footnotes\\([^|]*border = rtf_border\\(top = TRUE\\)")
   # none said: the calls as before
-  plain <- paste(tfl_report_code(tfl_output("T-1", "table", page = bs_page()), content = "content"),
+  plain <- paste(tfl_report_code(spec_output("table", "T-1", page = bs_page()), content = "content"),
                  collapse = "\n")
   expect_false(grepl("border", plain, fixed = TRUE))
 })
 
 test_that("the program runs in rtfreporter", {
   skip_if_not_installed("rtfreporter")
-  o <- tfl_output("T-1", "table", page = bs_page(list(
+  o <- spec_output("table", "T-1", page = bs_page(list(
     rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)), font = "Arial"),
     rtf_footnotes = list(border = tfl_call("rtf_border", list(top = TRUE))))))
   content <- rtfreporter::as_rtftables(data.frame(a = "1"))
@@ -53,17 +53,19 @@ test_that("the program runs in rtfreporter", {
 })
 
 test_that("the study setup: its bands' look in header_<name> / footer_<name>", {
-  st <- structure(list(study = list(settings = list(style = "std")),
-                       styles = list(std = list(page = bs_page(list(
-                         rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)))))))),
-                  class = "tfl_study_spec")
+  # (the object is named after the definition that sets the band: `standard_letter`)
+  # (a definition's own bands are its first / last lines, as the series' standard writes them)
+  st <- series_study(list(
+    header = list(first = list(list(left = "Sample Pharma", right = "Page {PAGE} of {TOTAL_PAGES}"))),
+    footer = list(last = list(list(left = "{PROGRAM}"))),
+    rtf_header = list(border = tfl_call("rtf_border", list(bottom = TRUE)))))
   code <- paste(tflspec:::.study_setup_code(st), collapse = "\n")
-  expect_match(code, "header_std <- rtf_header\\([^|]*border = rtf_border\\(bottom = TRUE\\)")
+  expect_match(code, "header_standard_letter <- rtf_header\\([^|]*border = rtf_border\\(bottom = TRUE\\)")
 })
 
 test_that("a band's text colour: page.rtf_header.color / page.rtf_footer.color", {
   expect_identical(nrow(tfl_schema_check(tfl_item("rtf_header", list(color = "#7F7F7F")))), 0L)
-  o <- tfl_output("T-1", "table", page = bs_page(list(
+  o <- spec_output("table", "T-1", page = bs_page(list(
     rtf_header = list(color = "#7F7F7F"), rtf_footer = list(color = "#003366"))))
   code <- paste(tfl_report_code(o, content = "content"), collapse = "\n")
   expect_match(code, "rtf_header\\([^|]*color = \"#7F7F7F\"")

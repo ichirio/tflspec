@@ -16,22 +16,122 @@
 #  (.rounding_over()).  A study that says no rounding writes no options().
 #
 #  The tokens are the lowest layer of the token lookup (.study_tokens()):
-#  a report's `page: tokens:` > study.yml `tokens:` > options.yml `tokens:`.
-#  `options:` is not read here yet (it joins when the look options move into
-#  the style); spec/defaults.yml `options:` is read as it was
-#  (`study$defaults_options`).
+#  a report's top-level `tokens:` (and `tokens =`) > study.yml `tokens:` > options.yml `tokens:`.
+#
+#    options:                         # rtfreporter's and tflspec's options
+#      rtfreporter.png_device: ragg   # that are not a look, by name
+#
+#  The options go to the study's setup, after the font and size (plan 21.12).
+#  The study holds them as `study$options$options`.  A look option is the
+#  series style's, not the study's (.look_options); spec/defaults.yml
+#  `options:` is an old form (.options_old_text()).
 # ============================================================================
+
+# The look options (plan 21.12): the font and size options the setup writes
+# apart from the others -- the page's `font` and `font_lang` and
+# `font_size_half_points` (.page_options, R/table_spec.R, which this list
+# is, option by option).  They are a style's, in the page of the series style
+# the study's reports use (`page: rtf_style: {font:, font_size_half_points:}`;
+# the language of a font slot is rtf_style's neighbour, `rtf_document:
+# {font_lang:}`); names: the option, values: where the style says it.  A
+# closed list: every other option is options.yml's `options:`.
+.look_options <- c(rtfreporter.font = "rtf_style: font",
+                   rtfreporter.font_lang = "rtf_document: font_lang",
+                   rtfreporter.font_size_half_points = "rtf_style: font_size_half_points")
+
+# The look options as a line says them: `rtfreporter.font`, ...
+.look_options_text <- function() paste0("`", names(.look_options), "`", collapse = ", ")
+
+# `opts` (a map of options by name) in its three places: the look options
+# (the style's), the rounding's (options.yml `rounding:`) and the rest
+# (options.yml `options:`)
+.options_split <- function(opts) {
+  nm <- names(opts)
+  list(look = opts[nm %in% names(.look_options)],
+       rounding = opts[nm %in% .rounding_options],
+       other = opts[!nm %in% c(names(.look_options), .rounding_options)])
+}
+
+# One option's value as a YAML flow value, for the lines that say what to write
+.options_value_text <- function(v) {
+  one <- function(x) {
+    if (is.list(x) || !is.null(names(x))) return(.options_value_text(x))
+    if (is.logical(x)) return(tolower(as.character(x)))
+    if (is.numeric(x)) return(as.character(x))
+    s <- as.character(x)
+    if (grepl("^[A-Za-z0-9_.][A-Za-z0-9_. -]*$", s) && !tolower(s) %in% c("yes", "no", "true", "false", "null", "on", "off")) s
+    else paste0("\"", gsub("\"", "\\\"", s, fixed = TRUE), "\"")
+  }
+  if (is.list(v) || !is.null(names(v))) {
+    return(paste0("{", paste0(names(v), ": ", vapply(as.list(v), one, ""), collapse = ", "), "}"))
+  }
+  if (length(v) != 1L) return(paste0("[", paste(vapply(as.list(v), one, ""), collapse = ", "), "]"))
+  one(v)
+}
+
+# The old form of defaults.yml's `options:` (value `o`, as read): where each
+# key the study wrote goes now, and the YAML to write there:
+# list(instead, more).  The look options are the series style's `page:`
+# (the setup's font and size read it), the rounding options options.yml's
+# `rounding:`, the others options.yml's `options:`.
+.options_old_text <- function(o) {
+  if (!.is_map(o)) return(list(instead = NULL, more = ""))
+  s <- .options_split(o)
+  more <- character()
+  if (length(s$look)) {
+    page <- list()
+    for (k in names(s$look)) {
+      at <- strsplit(.look_options[[k]], ": ", fixed = TRUE)[[1L]]
+      page[[at[1L]]] <- c(page[[at[1L]]], stats::setNames(list(s$look[[k]]), at[2L]))
+    }
+    more <- c(more, "the series style's definition (spec/series/<series>/templates/<style>.yml):", "page:",
+              unlist(lapply(names(page), function(f) {
+                sprintf("  %s: %s", f, .options_value_text(page[[f]]))
+              }), use.names = FALSE))
+  }
+  if (length(s$rounding)) {
+    r <- s$rounding[[1L]]
+    r <- if (is.character(r) && length(r) == 1L && r %in% c("sas", "r")) r else {
+      if (identical(as.character(r), "round-half-up")) "sas" else if (identical(as.character(r), "round-to-even")) "r" else "sas"
+    }
+    more <- c(more, "spec/options.yml:", .rounding_yaml(r))
+  }
+  if (length(s$other)) {
+    more <- c(more, if (!length(s$rounding)) "spec/options.yml:", "options:",
+              sprintf("  %s: %s", names(s$other), vapply(s$other, .options_value_text, "")))
+  }
+  list(instead = NULL, more = paste(more, collapse = "\n"))
+}
 
 # The file's one stop of its keys: spec/options.yml.  `y` (the file read),
 # `file` its name for the messages; the problems of .spec_keys_rows().
 .options_yml_key_problems <- function(y, file = "spec/options.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  takes <- sprintf("%s takes `rounding` and `tokens`.", .spec_keys_label("options"))
-  p <- .spec_keys_find(y[setdiff(names(y), "options")], "options", file)
-  if ("options" %in% names(y)) {
-    p <- rbind(p, .spec_keys_rows(file, "options", "later", paste0(
-      "options.yml takes `rounding` and `tokens`; `options:` is read from defaults.yml ",
-      "until the style move."), takes = takes))
+  takes <- sprintf("%s takes `rounding`, `tokens` and `options`.", .spec_keys_label("options"))
+  p <- .spec_keys_find(y, "options", file)
+  o <- y$options
+  if ("options" %in% names(y) && !is.null(o)) {
+    if (!.is_map(o)) {
+      p <- rbind(p, .spec_keys_rows(file, "options", "shape", paste0(
+        "is a map of rtfreporter's and tflspec's options by name (`rtfreporter.png_device: ragg`)."),
+        takes = takes))
+    } else {
+      for (k in names(o)) {
+        if (k %in% names(.look_options)) {
+          p <- rbind(p, .spec_keys_rows(file, paste0("options: ", k), "value", sprintf(
+            "is a look option: the series style's, not the study's (`page: %s:` in the style).",
+            .look_options[[k]]), takes = takes))
+          next
+        }
+        form <- if (k %in% .rounding_options) "options_rounding" else
+          if (!grepl(.defaults_options_ok, k)) "options_name"
+        if (is.null(form)) next
+        t <- .spec_keys_old_text(form, o[[k]])
+        p <- rbind(p, .spec_keys_rows(file, paste0("options: ", k), "old_form",
+                                      .old_form_text(form, t$instead), form = form, more = t$more,
+                                      takes = takes))
+      }
+    }
   }
   bad <- function(key, what) {
     .spec_keys_rows(file, key, "value", sprintf("%s.", what),
@@ -50,19 +150,19 @@
 }
 
 # spec/options.yml of `spec` (the spec folder) as the study holds it:
-# list(rounding = <"sas"/"r" or NULL>, tokens = <list>).  A study with no
-# file has none of either (T1 makes the file required).  Every key the file
+# list(rounding = <"sas"/"r" or NULL>, tokens = <list>, options = <list>).  A
+# study with no file has none of them (T1 makes the file required).  Every key the file
 # does not take, and a value it does not take, is raised (.spec_keys_raise());
 # the study then reads without it.
 .options_yml_read <- function(spec) {
-  f <- file.path(spec, "options.yml")
-  out <- list(rounding = NULL, tokens = list())
+  f <- file.path(spec, .study_file("options"))
+  out <- list(rounding = NULL, tokens = list(), options = list())
   if (!file.exists(f)) return(out)
   y <- .yaml_read(f, handlers = .yaml_handlers())
   if (is.null(y)) return(out)
   if (!is.list(y) || (length(y) && is.null(names(y)))) {
-    .spec_keys_raise(.spec_keys_rows("spec/options.yml", "options.yml", "shape", paste0(
-      "is a map of `rounding` and `tokens`."), takes = "spec/options.yml takes `rounding` and `tokens`."))
+    .spec_keys_raise(.spec_keys_rows(.study_path("options"), .study_file("options"), "shape", paste0(
+      "is a map of `rounding`, `tokens` and `options`."), takes = "spec/options.yml takes `rounding`, `tokens` and `options`."))
     return(out)
   }
   p <- .options_yml_key_problems(y)
@@ -70,6 +170,12 @@
   bad <- sub(": .*$", "", p$key)
   if (!"rounding" %in% bad && .rounding_ok(y$rounding)) out$rounding <- y$rounding
   if (!"tokens" %in% bad && length(y$tokens)) out$tokens <- y$tokens
+  # (an option of its own that is not taken stops alone; the rest are read)
+  if (!"options" %in% bad || .is_map(y$options)) {
+    drop <- sub("^options: ", "", p$key[startsWith(p$key, "options: ")])
+    ok <- y$options[setdiff(names(y$options), drop)]
+    if (.is_map(ok) && length(ok)) out$options <- ok
+  }
   out
 }
 
@@ -140,7 +246,7 @@ tfl_study_rounding <- function(study, value) {
   if (!is.null(value) && length(value) != 1L) {
     .ard_stop("tfl_study_rounding(): `value` is one value, \"sas\" or \"r\" (NULL: none).")
   }
-  opts <- study$options %||% list(rounding = NULL, tokens = list())
+  opts <- study$options %||% list(rounding = NULL, tokens = list(), options = list())
   opts["rounding"] <- list(.rounding_of(value))
   study$options <- opts
   study
@@ -149,12 +255,13 @@ tfl_study_rounding <- function(study, value) {
 # ---- the writers: one form ---------------------------------------------------
 
 # options.yml's content as a list: `options` (a study's `options`, what
-# .options_yml_read() gives); the rounding first, then the tokens; each only
-# when the study has it
+# .options_yml_read() gives); the rounding first, then the tokens, then the
+# options; each only when the study has it
 .options_out <- function(options) {
   y <- list()
   if (!is.null(options$rounding)) y$rounding <- options$rounding
   if (length(options$tokens)) y$tokens <- options$tokens
+  if (length(options$options)) y$options <- options$options
   y
 }
 
@@ -167,7 +274,7 @@ tfl_study_rounding <- function(study, value) {
 # file (a bridge converts into an empty folder); neither: all kept.
 .tokens_not_company <- function(tokens, spec, company = NULL) {
   if (!length(tokens)) return(tokens)
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   co <- if (!is.null(company)) company else if (file.exists(f))
     tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
   if (!length(co) || !is.list(co)) return(tokens)
@@ -182,7 +289,7 @@ tfl_study_rounding <- function(study, value) {
 # written back, so that its `tokens:` -- and any key it holds -- stay.  No
 # file and no rounding: nothing written.  The file is returned, invisibly.
 .options_yml_set_rounding <- function(spec, rounding) {
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) else NULL
   if (!is.list(y)) y <- list()
   r <- .rounding_of(rounding)
@@ -248,51 +355,45 @@ tfl_study_rounding <- function(study, value) {
   "sas"
 }
 
-# ---- over a report's own rounding --------------------------------------------
+# ---- a rounding argument is an error -----------------------------------------
 
-# A table's content resolved, with the study's rounding over it: a
-# plan_digits(rounding = ) that is not the study's value, or an `!unset` of
-# it in the report's own items (`own`), is warned of (a `tflspec_force_over`
-# warning: `id`, `item`, `value`, `forced`, `text`) and takes the study's
-# value.  The same value: nothing to say.  A report of a kind with no table
-# content (listing, figure) is left as it is, in silence; so is a study that
-# says no rounding.  The rounding reaches the reports that say none through
-# the setup's options().  A content of objects: each object's calls, the same
-# way.
+# The one sentence for a rounding written as an argument (a report's
+# plan_digits(rounding = ), a template's `rounding`): the rounding is set once,
+# in options.yml.  The report's and the template's stops both use it.
+.rounding_set_once <- function() {
+  paste0("`rounding` is set once, in spec/options.yml `rounding:` (sas or r; ",
+         "tfl_study_rounding() sets it); remove the argument.")
+}
+
+# A report's content resolved: a `plan_digits(rounding = )` in it, or an
+# `!unset` of it in the report's own items (`own`), stops (class
+# `tflspec_rounding_arg`; SR0359), whatever its value and whether or not the
+# study says a rounding.  The study's rounding reaches the reports through the
+# setup's options().  A content of objects: each object's calls, the same way.
 .rounding_over <- function(items, study, output, own = NULL) {
-  forced <- .study_rounding(study)
+  if (inherits(items, "tfl_r")) return(items)
   kind <- output$kind %||% "table"
-  if (is.null(forced) || inherits(items, "tfl_r") || !identical(kind, "table")) {
-    return(items)
-  }
+  is_pd <- function(it) inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits")
   calls <- function(x) {
+    if (inherits(x, "tfl_r") || !is.list(x)) return(list())
     if (!.content_cards(x, kind)) return(x)
     unlist(lapply(Filter(.content_is_object, x), function(card) card$items), recursive = FALSE)
   }
-  say <- function(value) {
-    text <- sprintf(paste0("plan_digits(rounding = %s) is not used: the study's rounding is ",
-                           "\"%s\" (spec/options.yml `rounding:`)"), value, forced)
-    warning(structure(class = c("tflspec_force_over", "warning", "condition"),
-                      list(message = paste0(output$id %||% "the report", ": ", text), call = NULL,
-                           id = output$id, item = "plan_digits$rounding", value = value,
-                           forced = forced, text = text)))
+  stop_with <- function(value) {
+    text <- sprintf("plan_digits(rounding = %s): %s", value, .rounding_set_once())
+    stop(structure(class = c("tflspec_rounding_arg", "error", "condition"),
+                   list(message = paste0(output$id %||% "the report", ": ", text), call = NULL,
+                        id = output$id, item = "plan_digits$rounding", value = value, text = text)))
+  }
+  for (it in calls(items)) {
+    if (!is_pd(it) || is.null(it$args$rounding)) next
+    r <- it$args$rounding
+    stop_with(if (is.character(r) && length(r) == 1L) sprintf("\"%s\"", r) else "<R code>")
   }
   # (an `!unset` of the rounding is gone from the resolved items: the
   # report's own say it)
-  if (!inherits(own, "tfl_r")) {
-    for (it in calls(own) %||% list()) {
-      if (inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits") &&
-          inherits(it$args$rounding, "tfl_unset")) say("!unset")
-    }
+  for (it in calls(own)) {
+    if (is_pd(it) && inherits(it$args$rounding, "tfl_unset")) stop_with("!unset")
   }
-  .cards_apply(items, kind, function(x) lapply(x, function(it) {
-    if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_digits") ||
-        is.null(it$args$rounding)) return(it)
-    r <- it$args$rounding
-    if (is.character(r) && length(r) == 1L && identical(r, forced)) return(it)
-    say(if (is.character(r) && length(r) == 1L) sprintf("\"%s\"", r) else "<R code>")
-    it$args$rounding <- forced
-    if (!is.null(it$arg_from)) it$arg_from[["rounding"]] <- "force"
-    it
-  }))
+  items
 }

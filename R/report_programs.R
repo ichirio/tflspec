@@ -28,11 +28,16 @@
 # standards' tables)
 .rp_standard_keys <- c("code_templates", "ard_statistics", "ard_methods", "settings")
 
-# a table of the company's inputs; one left out: tflspec's own (NULL for the
-# ARD catalogs: tfl_ard_code() takes its own then)
+# a table of the company's inputs; one left out: the core series' (NULL for
+# the ARD catalogs: tfl_ard_code() takes the core series' then; .series_part()).  The code templates are
+# the data frame or the path of their part file (.spec_part_file()), the whole
+# part: a template it does not give is none
 .rp_standard <- function(standards, key) {
+  if (identical(key, "code_templates") && key %in% names(standards)) {
+    return(.spec_part_file(standards[[key]], "code_templates"))
+  }
   if (key %in% names(standards)) return(standards[[key]])
-  if (identical(key, "code_templates")) tfl_builtin_standards()$code_templates
+  if (identical(key, "code_templates")) .series_part("code_templates")
 }
 
 # a setting of the company's (its settings table), else `default`
@@ -97,7 +102,7 @@
 # reads a backslash as a slash -- one rule is a later change of text.)
 .rp_path_lit <- function(path) {
   q <- encodeString(path, quote = "\"")
-  pv <- getOption("tflspec.paths")
+  pv <- .ctx("paths")
   if (!length(pv)) return(q)
   dirs <- sub("/+$", "", as.character(pv))
   hit <- which(startsWith(path, paste0(dirs, "/")) | path == dirs)
@@ -114,7 +119,7 @@
 # parse is left as it is.  (tflplanner's rule as it was, byte for byte; see
 # .drop_attached_ns().)
 .rp_drop_attached <- function(code) {
-  pk <- getOption("tflspec.attached")
+  pk <- .ctx("attached")
   if (!length(pk) || !length(code)) return(code)
   txt <- paste(code, collapse = "\n")
   pd <- tryCatch(utils::getParseData(parse(text = txt, keep.source = TRUE)),
@@ -204,6 +209,25 @@
   r
 }
 
+# A table normalized in its data part (its process or data code makes
+# `data`): its resolved content without the data's steps (normalize_ard(),
+# the Rework), which its program's data part has written
+.rp_own_norm_content <- function(y) {
+  r <- .rp_code_content(y)
+  # (the report's own R, `content: !r`: its code as it is, after the data
+  # part -- no cards to take the data's steps from)
+  if (inherits(r$content, "tfl_r")) return(r)
+  r$content <- .content_drop_data_steps(r$content)
+  r$data$steps <- NULL
+  r$data$code <- NULL
+  # (its data part made `data`: the plan keeps every plan_levels(), as a
+  # report whose data steps make its data does, .levels_prune(), and says
+  # each of its code lists, .levels_from_codelists())
+  attr(r, "data_made") <- TRUE
+  if (identical(r$kind, "table")) r$content <- .levels_from_codelists(r$content, r$codelists)
+  r
+}
+
 # A company template filled for a report: `{OUTPUT_ID}`, `{ARD}` (the
 # report's own ARD file), `{ARD_PROGRAM}`, `{PROGRAM}` and `{STUDY_ID}` (none here); the
 # report's ARD by its own name (data.object) in table_data and
@@ -231,14 +255,15 @@
 }
 
 # a report whose ARD was made elsewhere and taken in (ard_source =
-# import:<file>) reads that file instead of the study ARD
-.rp_imported_ard_code <- function(file, output_id) {
-  p <- encodeString(file.path("input", "ard", file), quote = "\"")
+# import:<file>) reads that file, in the layout's `ard_import`, instead of
+# the study ARD
+.rp_imported_ard_code <- function(file, output_id, layout = tfl_study_layout()) {
+  p <- encodeString(file.path(layout[["ard_import"]], file), quote = "\"")
   id <- encodeString(output_id, quote = "\"")
   paste(
     sprintf("# ---- this output's ARD, made elsewhere and taken in (%s)",
-            file.path("input", "ard", file)),
-    sprintf("ard <- tflspec::tfl_read_ard(%s)", p),
+            file.path(layout[["ard_import"]], file)),
+    sprintf("ard <- tfl_read_ard(%s)", p),
     sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
     "ard <- ard[setdiff(names(ard), c(\"output_id\", \"analysis_id\", \"population_id\"))]",
     sprintf("if (!nrow(ard)) stop(\"The ARD taken in has no rows for %s.\")", output_id),
@@ -251,7 +276,7 @@
   r <- ctx$report
   if (!identical(r$type, "table")) return(NA_character_)
   if (is.null(r$ard_import)) .rp_fill_template(ctx, "table_data") else
-    .rp_imported_ard_code(r$ard_import, r$id)
+    .rp_imported_ard_code(r$ard_import, r$id, ctx$layout %||% tfl_study_layout())
 }
 
 # Is a table's normalization the built-in one, in its plan's pipe?  When
@@ -318,7 +343,7 @@
   if (!is.null(y)) {
     o <- .rp_code_content(y)
     o$data <- list(source = "ard", object = "ard", steps = list(tfl_r(.rp_rework_mark)))
-    code <- tryCatch(tfl_content_code(o, pipe = "|>"), error = function(e) NULL)
+    code <- tryCatch(tfl_content_code(o, pipe = "|>", template = "items"), error = function(e) NULL)
     i <- match(.rp_rework_mark, code)
     if (!is.na(i) && i > 1L) return(code[seq_len(i - 1L)])
   }
@@ -419,9 +444,9 @@
   # (written as tfl_ard_code(part = "data") writes it: for its setup, which
   # attaches cards and dplyr)
   user <- .attached()
-  old <- options(tflspec.user_attached = user,
-                 tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(user_attached = user,
+                           attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+  on.exit(.ctx_set(old), add = TRUE)
   sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)
@@ -501,8 +526,8 @@
       p <- .rp_path_lit(file.path(lay[["ard_import"]], src$file))
       id <- encodeString(r$id, quote = "\"")
       c(sprintf("# this figure's ARD, made elsewhere and taken in (%s)",
-                file.path("input", "ard", src$file)),
-        sprintf("ard <- tflspec::tfl_read_ard(%s)", p),
+                file.path(lay[["ard_import"]], src$file)),
+        sprintf("ard <- tfl_read_ard(%s)", p),
         sprintf("if (\"output_id\" %%in%% names(ard)) ard <- ard[ard$output_id == %s, , drop = FALSE]", id),
         "")
     })
@@ -542,7 +567,7 @@
 
 # A figure report with the content key `figure: {name, args}` (tflspec#835):
 # the report's datasets and analysis data (its ARD definition), its ARD
-# (`ard`), then `content <- tflspec::<fn>(...)`, written with the study as
+# (`ard`), then `content <- <fn>(...)` (fig_setup.R defines it), written with the study as
 # every figure runner writes it (its report's set, A2).  A key that does not
 # hold is a stop() line saying why.
 .rp_fig_key_lines <- function(ctx) {
@@ -682,7 +707,7 @@
 # taken from it by its name (the report part places them by name,
 # R/page_objects.R)
 .rp_content_check_line <- function(type, ctx = NULL) {
-  y <- if (!is.null(ctx) && type %in% c("table", "listing")) .rp_y(ctx)
+  y <- if (!is.null(ctx) && type %in% .kind_tabular()) .rp_y(ctx)
   if (!is.null(y)) {
     ro <- .rp_code_content(y)
     if (.has_layout(ro)) {
@@ -733,9 +758,9 @@
   part <- if (length(ids) && !is.null(a)) {
     x <- .as_spec(a, "ard", "tfl_report_program")
     user <- .attached()
-    old <- options(tflspec.user_attached = user,
-                   tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-    on.exit(options(old), add = TRUE)
+    old <- .ctx_set(list(user_attached = user,
+                         attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+    on.exit(.ctx_set(old), add = TRUE)
     p <- .rp_ard_code(ctx, x, output_id = r$id, part = "data", data = ids)
     .drop_attached_ns(as.character(p))
   }
@@ -960,24 +985,29 @@
         if (!is.na(r$process)) .rp_rework_need_data(r$process)
       },
       paste0("# the ", if (tpl) "listing" else "table", ", as ",
-             file.path(lay[["spec"]], "outputs", paste0(id, ".yml")), " defines it"),
+             file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")), " defines it"),
       # the built-in normalization in its pipe; otherwise the data part
       # made `data`
       if (tpl || .rp_table_norm_builtin(ctx)) {
         if (!is.null(y)) {
-          tfl_content_code(.rp_code_content(y), pipe = "|>")
+          # (a template's items, not its tfl_tpl() call: the program runs
+          # without tflspec, 6-2-7)
+          tfl_content_code(.rp_code_content(y), pipe = "|>", template = "items")
         } else {
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))
         }
+      } else if (!is.null(y)) {
+        # a table normalized in its data part: the plan of its definition
+        # (its template's chain, the study's series copy) from `data`, which
+        # the data part made: no normalize_ard() and no data steps here
+        tfl_content_code(.rp_own_norm_content(y), data = "data", pipe = "|>",
+                         template = "items")
       } else {
-        # (a table normalized in its data part keeps the sheets' plan for
-        # now)
-        tfl_table_code(sp %||% sheets(), id, data = "data", pipe = "|>",
-                       normalize = FALSE)
+        tfl_table_code(sp, id, data = "data", pipe = "|>", normalize = FALSE)
       },
       ""),
-    paste0("# the report, as ", file.path(lay[["spec"]], "outputs", paste0(id, ".yml")),
+    paste0("# the report, as ", file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")),
            " defines it"),
     if (!is.null(y)) {
       c(.rp_report_id_code(tfl_report_code(y$output, content = content,
@@ -1103,12 +1133,19 @@
 
 # the arguments every maker here checks alike
 .rp_check_common <- function(fn, standards, layout, keys) {
+  .rp_check_standards(fn, standards)
+  .layout_check(layout, keys, fn)
+}
+
+# `standards =` as the makers (and tfl_check_spec()) take it: a list with
+# any of .rp_standard_keys
+.rp_check_standards <- function(fn, standards) {
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .rp_standard_keys)))) {
     stop(fn, ": `standards` is a list with any of ",
          paste(.rp_standard_keys, collapse = ", "), ".", call. = FALSE)
   }
-  .layout_check(layout, keys, fn)
+  invisible(standards)
 }
 
 # ---- the exported makers ------------------------------------------------------
@@ -1163,7 +1200,9 @@
 #' @param shared The study's values shared by its reports (above).
 #' @param standards The company's inputs: a list with any of
 #'   `code_templates` (`name`, `code`: `table_data`, `table_process`,
-#'   `figure_plot`), `ard_statistics`, `ard_methods` and `settings` (`key`,
+#'   `figure_plot`; a template it does not give is none), `ard_statistics`,
+#'   `ard_methods` (each a data frame or the path of its part file,
+#'   [tfl_read_code_templates()], [tfl_read_ard_methods()]) and `settings` (`key`,
 #'   `value`: `listing_type`).  One left out is tflspec's own
 #'   ([tfl_builtin_standards()], [tfl_ard_statistics()],
 #'   [tfl_ard_methods()], `"multiline"`).
@@ -1181,6 +1220,10 @@
 #'   preview runs it.
 #' @param todo `part = "data"`: `FALSE` gives `NULL` instead of a TODO that
 #'   stops when nothing makes the data.
+#' @param tokens Token values for the report, a named list of text
+#'   (`list(OUTPUT_SECTION = "14.1")`), at the same layer as the report's
+#'   own `tokens:` (as [tfl_report_code()] takes them): `report$output` is a
+#'   YAML report ([tfl_output()]); a name it says in its `tokens:` too stops.
 #' @return The program, one element per line (an element may hold more
 #'   than one line).
 #' @seealso [tfl_ard_program()], [tfl_setup_program()],
@@ -1201,7 +1244,8 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
                                generator = paste("tflspec", utils::packageVersion("tflspec")),
-                               part = c("program", "data"), todo = TRUE) {
+                               part = c("program", "data"), todo = TRUE,
+                               tokens = NULL) {
   fn <- "tfl_report_program()"
   # (the values as the caller has them: worked out before the context is set)
   force(report)
@@ -1212,14 +1256,23 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(series_dir)
   force(date)
   force(generator)
+  force(tokens)
   part <- match.arg(part)
   if (!is.list(report) || !is.character(report$id) || length(report$id) != 1L ||
-      !isTRUE(report$type %in% c("table", "listing", "figure")) ||
+      !isTRUE(report$type %in% .kinds()) ||
       !is.character(report$program) || length(report$program) != 1L) {
     stop(fn, ": `report` is a list with `id`, `type` (table, listing or figure) and `program`.",
          call. = FALSE)
   }
   if (!is.list(shared)) stop(fn, ": `shared` is a list of the study's values.", call. = FALSE)
+  # (`tokens =`: the report's own layer, as tfl_report_code() takes it)
+  if (length(tokens)) {
+    if (!inherits(report$output, "tfl_output")) {
+      stop(fn, ": `tokens =` is for a report whose `output` is a YAML report (a tfl_output).",
+           call. = FALSE)
+    }
+    report$output <- .tokens_report_layer(report$output, tokens, fn)
+  }
   layout <- .rp_check_common(fn, standards, layout,
                              c("programs_ard", "programs_tfl", "spec", "adam", "ard_import"))
   report$steps <- report$steps %||% list(data = NA_character_, content = NA_character_)
@@ -1229,9 +1282,10 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   shared$report_setup <- shared$report_setup %||% FALSE
   ctx <- list(report = report, study = study, shared = shared, standards = standards,
               layout = layout)
-  .with_code_context(switch(part,
+  # (its template's series' functions for its cards: this report's own)
+  .with_code_context(.with_series_fns(report$output, switch(part,
     program = .rp_program(ctx, date, generator),
-    data = .rp_data_lines(ctx, todo = todo)),
+    data = .rp_data_lines(ctx, todo = todo)), study_dir = .series_study_dir(study)),
     .rp_context(attached, study_code, series_dir, layout))
 }
 
@@ -1249,7 +1303,8 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
-#'   [tfl_ard_statistics()], [tfl_ard_methods()]); one left out is
+#'   [tfl_ard_statistics()], [tfl_ard_methods()]: a data frame, or the path
+#'   of its part file, [tfl_read_ard_methods()]); one left out is
 #'   tflspec's own.
 #' @param dir The study folder: the fingerprint recorded with the ARD reads
 #'   the study's own analysis functions from it.

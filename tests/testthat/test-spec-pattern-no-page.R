@@ -13,7 +13,8 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "DMY-001"))
+  copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",
                             file = file.path(spec, "defaults.yml"), append = TRUE)
@@ -23,7 +24,9 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
                file.path(spec, "patterns", "pp.yml"))
   }
   if (is.null(extends)) extends <- if (!is.null(pattern) || !is.null(page)) "[patterns/pp, defaults]" else "[defaults]"
-  writeLines(c("id: T-A", "kind: table", "common: {population: SAF}", paste0("extends: ", extends), own,
+  # (its set on its analyses: a `common:` set with no subjects row to carry
+  # it is said, not written, by the sheets, A2-T)
+  writeLines(c("id: T-A", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", own,
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
@@ -38,6 +41,7 @@ pnp_round <- function(d, env = parent.frame()) {
   dir.create(d2)
   withr::defer(unlink(d2, recursive = TRUE), envir = env)
   file.copy(file.path(d, "adam"), d2, recursive = TRUE)
+  copy_series_templates(d2, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, d2, overwrite = TRUE))
   # (the company's tokens are options.yml's, which the sheets keep out of study.yml)
   file.copy(file.path(d, "spec", "options.yml"), file.path(d2, "spec", "options.yml"), overwrite = TRUE)
@@ -70,28 +74,6 @@ pnp_pat <- "SEX: [{value: M, label: PatM}, {value: F, label: PatF}]"
 pnp_def <- "SEX: [{value: M, label: DefM}, {value: F, label: DefF}]"
 pnp_notes <- function(sh) sh$not_converted[sh$not_converted$part == "codelists", ]
 
-test_that("a pattern file stops the read: an old form, whatever it holds", {
-  skip_on_cran()
-  for (page in list("content: []", c("page:", "  rtf_page: {orientation: landscape}"))) {
-    d <- pnp_study(page = page)
-    e <- tryCatch(tfl_read_study_spec(d), error = function(e) e)
-    expect_s3_class(e, "tflspec_old_form")
-    expect_identical(e$form, "patterns_dir")
-    expect_match(conditionMessage(e), "spec/patterns/: pp.yml (a pattern file) is no longer read", fixed = TRUE)
-  }
-  d <- pnp_study(pattern = pnp_pat)
-  expect_error(tfl_read_study_spec(d), class = "tflspec_old_form")
-})
-
-test_that("a report's extends: patterns/<name> stops: an old form", {
-  skip_on_cran()
-  d <- pnp_study(extends = "[patterns/pp, defaults]")
-  e <- tryCatch(tfl_read_outputs(d), error = function(e) e)
-  expect_s3_class(e, "tflspec_old_form")
-  expect_identical(e$form, "extends_pattern")
-  expect_match(conditionMessage(e), "`extends: patterns/pp` is no longer read", fixed = TRUE)
-})
-
 test_that("the defaults' code lists cross the sheets as study_codelists (#662, A7)", {
   skip_on_cran()
   d <- pnp_study(defaults = pnp_def)
@@ -102,6 +84,7 @@ test_that("the defaults' code lists cross the sheets as study_codelists (#662, A
   dir.create(d2)
   withr::defer(unlink(d2, recursive = TRUE))
   file.copy(file.path(d, "adam"), d2, recursive = TRUE)
+  copy_series_templates(d2, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, d2, overwrite = TRUE))
   # (the study's lists, not a layer's)
   expect_length(tfl_read_study_spec(d2)$defaults$codelists, 0L)

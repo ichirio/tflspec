@@ -1,0 +1,10 @@
+# Form 1 (the default): the analysis and the content are cards --
+# tflspec_summary, the template to use.
+id: T-DM-1
+kind: table
+label: "Demographics: form 1, cards"
+template:
+  name: tflspec_v1/tflspec_summary
+  by: [TRT01A]
+  continuous: [AGE]
+  categorical: [AGEGR1, SEX, RACE]

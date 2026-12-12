@@ -521,7 +521,7 @@ test_that("plan_levels() the ARD already says is left out of the program and the
     list(id = "N", method = "categorical", data = "adsl_sub", variables = "TRT01A"),
     list(id = "CONT", method = "continuous", data = "adsl_sub", by = "TRT01A", variables = "AGE"),
     list(id = "CAT", method = "categorical", data = "adsl_sub", by = "TRT01A", variables = "SEX")))
-  lv <- function(args) tfl_output("T-1", "table", codelists = cl, ard = ard, content = list(
+  lv <- function(args) spec_output("table", "T-1", codelists = cl, ard = ard, content = list(
     tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
     tfl_item("plan_levels", args)))
   code <- function(o) paste(tfl_content_code(o, pipe = "|>"), collapse = "\n")
@@ -541,7 +541,7 @@ test_that("plan_levels() the ARD already says is left out of the program and the
   # strata): its ARD program puts the code lists' order back (relevel_ard(),
   # #362), so the code list's order goes too; the variables' order stays
   ard$analyses[[2L]]$method <- "cardx::ard_survival_survfit"
-  o3 <- tfl_output("T-1", "table", codelists = cl, ard = ard,
+  o3 <- spec_output("table", "T-1", codelists = cl, ard = ard,
                    content = lv(list(variable = c("AGE", "SEX"), TRT01A = c("A", "B")))$content)
   expect_false(grepl("TRT01A = cl_trt01a", code(o3), fixed = TRUE))
   expect_match(code(o3), 'variable = c("AGE", "SEX")', fixed = TRUE)
@@ -552,7 +552,7 @@ test_that("plan_levels() the ARD already says is left out of the program and the
 test_that("a named order (plan_levels(SEX = c(F = \"Female\"))): the schema, the code, the sheets both ways; never pruned", {
   # the schema takes a map (value: text) as well as a sequence
   expect_identical(nrow(tfl_schema_check(tfl_item("plan_levels", list(SEX = list(F = "Female", M = "Male"))))), 0L)
-  o <- tfl_output("T-1", "table", content = list(
+  o <- spec_output("table", "T-1", content = list(
     tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
     tfl_item("plan_levels", list(SEX = list(M = "Male", F = "Female"), variable = list(AGE = "Age (years)", SEX = "SEX")))))
   code <- paste(tfl_content_code(o, pipe = "|>"), collapse = "\n")
@@ -567,7 +567,7 @@ test_that("a named order (plan_levels(SEX = c(F = \"Female\"))): the schema, the
   # a code list's order given with text is a change the ARD does not say: kept
   cl <- list(SEX = list(list(value = "M", label = "Male"), list(value = "F", label = "Female")))
   ard <- list(analyses = list(list(id = "CAT", method = "categorical", data = "adsl", by = "TRT01A", variables = "SEX")))
-  p <- tfl_output("T-1", "table", codelists = cl, ard = ard, content = list(
+  p <- spec_output("table", "T-1", codelists = cl, ard = ard, content = list(
     tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
     tfl_item("plan_levels", list(SEX = list(Male = "Men", Female = "Women")))))
   expect_match(paste(tfl_content_code(p), collapse = "\n"), 'Male = "Men"', fixed = TRUE)
@@ -624,7 +624,7 @@ test_that("one heading keeps its variable through a file: plan_labels(variable =
     variables = data.frame(output_id = "T", variable = "EOSSTT", label = "End of study status")))
   items <- tflspec:::.plan_content_from_sheets(sp, "T", own = TRUE)
   f <- tempfile(fileext = ".yml")
-  tfl_write_output(tfl_output("T", "table", content = items), f)
+  tfl_write_output(spec_output("table", "T", content = items), f)
   back <- tfl_read_output(f)
   lb <- Filter(function(it) it$fn == "plan_labels", back$content)[[1L]]$args
   expect_identical(unlist(lb$variable), c(EOSSTT = "End of study status"))

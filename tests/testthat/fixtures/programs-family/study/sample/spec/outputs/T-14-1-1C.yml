@@ -1,11 +1,10 @@
 id: T-14-1-1C
 kind: table
+template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
 label: Demographics (a code SPEC)
 common:
   population: SAF
   treatment: TRT01A
-extends:
-  - defaults
 data:
   - id: adsl_sub
     from: ADSL
@@ -153,11 +152,11 @@ content:
   - plan_paginate_rows:
       max_rows: 30
       split: group_safe
+tokens:
+  OUTPUT_TITLE: Demographic Characteristics
+  OUTPUT_POPULATION: Safety Analysis Set
 page:
   footnotes:
     '1':
       left: SD = Standard Deviation.
-  tokens:
-    OUTPUT_TITLE: Demographic Characteristics
-    OUTPUT_POPULATION: Safety Analysis Set
 

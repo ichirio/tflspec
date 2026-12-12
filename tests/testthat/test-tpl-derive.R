@@ -54,8 +54,8 @@ test_that("derive: if gives then when the value is something, else else or nothi
 })
 
 test_that("derive: an unknown operation, an option an operation has not, an argument's name stop", {
-  expect_error(derive_run(list(a = list(first = "{h}")), list(h = "A")),
-               "derive: a: write one operation.*value, if, last, but_last, join, keys")
+  expect_error(derive_run(list(a = list(nth = "{h}")), list(h = "A")),
+               "derive: a: write one operation.*value, if, last, but_last, first, rest, join, keys")
   expect_error(derive_run(list(a = "{h}"), list(h = "A")), "write one operation")
   expect_error(derive_run(list(a = list(last = "{h}", join = "{h}")), list(h = "A")),
                "write one operation")
@@ -94,7 +94,7 @@ test_that("derive: if with is compares one value", {
   expect_null(e$m)
 })
 
-test_that("derive: each fills to once an element; a row's own name may not shadow one", {
+test_that("derive: each fills to once an element; a table's column before an argument, item may not shadow one", {
   env <- list(columns = list(list(vars = "USUBJID", width = 14), list(vars = c("AEBODSYS", "AEDECOD"),
                                                                     label = "SOC/PT")),
               by = c("TRT01A", "AESEV"), none = NULL)
@@ -108,11 +108,29 @@ test_that("derive: each fills to once an element; a row's own name may not shado
     list(fn = "listing_col", args = list(vars = c("AEBODSYS", "AEDECOD"), label = "SOC/PT"))))
   expect_identical(e$names, c("by_TRT01A", "by_AESEV"))
   expect_null(e$nothing)
-  # a row column named as an argument or a derived name stops
-  expect_error(derive_run(list(x = list(each = "{rows}", to = "{by}")),
-                          list(rows = list(list(by = "A")), by = "B")),
-               "each: by is an argument's or a derived name")
+  # a table's column comes before an argument of its name, in every row
+  # (a row without it: nothing, not the argument)
+  e <- derive_run(list(x = list(each = "{rows}", to = list(v = "{by}", w = "{w}"))),
+                  list(rows = list(list(by = "A", w = "1"), list(w = "2")), by = "B"))
+  expect_identical(e$x, list(list(v = "A", w = "1"), list(w = "2")))
   expect_error(derive_run(list(item = list(value = "x"), y = list(each = "{by}", to = "{item}")),
                           list(by = "A")),
                "each: item is an argument's or a derived name")
+})
+
+test_that("SR0917 SR0919 SR0920 derive: first and rest of a list; each's {index}, from 1 or from:", {
+  env <- list(by = c("TRT01A", "SEX", "AGEGR1"), one = "TRT01A")
+  e <- derive_run(list(
+    head = list(first = "{by}"),
+    tail = list(rest = "{by}"),
+    one_tail = list(rest = "{one}"),
+    lines = list(each = "{by}", to = "{item}:{index}"),
+    from2 = list(each = "{tail}", from = 2, to = "{index}"),
+    tok = list(each = "{tail}", from = 2, to = "{{col{index}}}")), env)
+  expect_identical(e$head, "TRT01A")
+  expect_identical(e$tail, c("SEX", "AGEGR1"))
+  expect_null(e$one_tail)
+  expect_identical(e$lines, c("TRT01A:1", "SEX:2", "AGEGR1:3"))
+  expect_identical(e$from2, c("2", "3"))
+  expect_identical(e$tok, c("{col2}", "{col3}"))
 })

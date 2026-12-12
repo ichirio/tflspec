@@ -90,12 +90,13 @@ test_that("YAML: data.yml's and a report's objects: are the sheet's, and come ba
   tplfig_study(d, "adsl", "OBJ-1")
   cat("objects:\n  - {id: n_saf, code: !r 200L, label: Subjects of the safety set}\n",
       file = file.path(d, "spec", "data.yml"), append = TRUE)
-  o <- tfl_output("T1", "table", ard = list(
+  o <- spec_output("table", "T1", ard = list(
     objects = list(list(id = "min_age", code = tfl_r("18"))),
     analyses = list(list(id = "SEX", method = "cards::ard_tabulate", dataset = "ADSL",
                          population = "SAF", where = tfl_r("AGE >= min_age"), by = "TRT01A",
                          variables = "SEX", denominator = "n_saf"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   ob <- sh$ard$objects
   expect_identical(ob$object_id, c("n_saf", "min_age"))
@@ -104,6 +105,7 @@ test_that("YAML: data.yml's and a report's objects: are the sheet's, and come ba
   code <- tfl_ard_code(tfl_read_study_spec(d), output_id = "T1", save = FALSE, part = "body")
   expect_true(all(c("n_saf <- 200L", "min_age <- 18") %in% code))
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$objects, ob)

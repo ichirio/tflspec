@@ -9,6 +9,16 @@
 # tfl_schema() returns and tfl_schema_check() checks; the GUI's `?` and the
 # AI kit's schema are read from it too.
 #
+# A template's content card, data row or analysis row, and a report's own
+# content card on a template, may carry the key `when:` beside its function
+# (a card: `- add_risktable: {...}` and `when: "{risk_table}"` under it).
+# It is not an argument of the function: tfl_template_resolve() reads it
+# and takes it off before anything is checked here.  Two forms: `when:
+# "{x}"` (the logical param x is true) and `when: {x: value}` (x equals the
+# value, or one of a list of values); x is a param of the template.  An item
+# whose condition fails is not placed and is listed in the resolved
+# output's attribute "not_placed".
+#
 # Types (a short notation):
 #   string, integer, number, logical, enum[a|b]
 #   column (a column name), stat (a statistic name), template (a cell
@@ -53,6 +63,8 @@
 # `join:`, `first_arg_name:` and `returns:` say what tfl_fn_defs() derives
 # otherwise (the join `|>` or `+`, the argument the pipe fills, what the
 # function gives); written only where the rule is wrong for the function.
+# `follows:` (a figure's function) says what it may follow where `figure:`
+# does not settle it (see the figures' section below).
 #
 # `print: unnamed` writes an argument without its name in the code
 # (plan_col_header()'s header, as a person writes it); its value is the
@@ -63,6 +75,28 @@
 # cells, header_lines, digits, levels, sort_keys); unset, the planner draws
 # the field from its input and type.  The argument keeps its `input:` (the
 # value form, for the CUI and the AI kit).
+#
+# `role:` (a function) says what its card is for, one word of the closed
+# list in R/card_roles.R (`.card_roles`; SR0925): `labels` names variables
+# and values, `total` makes a Total column or row, `stub` folds the row keys
+# into one row label column, `added_columns` adds the columns its `...` names,
+# `columns` sets the columns (their widths ...), `stat_groups` makes columns
+# of groups of statistics, `row_groups` makes groups of rows (its `collapse`
+# names a row key), `hide` keeps columns from print, `append` adds a part
+# of the same `name`, `style` sets the table's look, `row_pages` breaks the
+# pages by rows.  Code finds a card by its role, not its name.
+#
+# `merge:` (a function) says how a report's card meets the same card a
+# template below already has (SR0934): `stack` (added after the template's),
+# `dots` (`...` merged by name), `args` (argument by argument) or `whole`
+# (replaced).  Unset: `dots` for an rtfreporter function whose `dots:` is
+# `style: named`, `args` for another rtfreporter function, `whole` for the
+# rest (R/card_roles.R, .card_merge(); SR0934).  Another word is an error
+# (SR0942).
+
+# `offered: false` (an argument) keeps it out of tfl_arg_defs(): no card field, no kit line.
+# The schema still knows its type; a spec that writes it is an error where that is
+# the rule (plan_digits()' `rounding`: options.yml's, SR0359).
 #
 # An argument may also say its version, as a hint: `since: "rtfreporter
 # 0.8.2.9047"` (the first version that has it; tfl_content_code() warns for
@@ -77,6 +111,7 @@
 
 table_plan:
   package: rtfreporter
+  merge: whole
   rank: 20
   stage: mapping
   label: {en: "Table structure", ja: "Table の構造"}
@@ -112,7 +147,7 @@ plan_digits:
   description: The digits of each statistic, as a house rule.
   dots: {editor: digits, input: table, style: named, type: "number|string|vec<stat, number|string>|map<string, number|string|vec<stat, number|string>>", description: "By variable, kind (continuous / categorical) or `default`: one number for every statistic, or one a statistic; \"3s\" for three significant digits. By a row key's value (a lab table's parameter): the variable the analyses' `by` names, then each value's digits -- one number, or one a statistic (`PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}`). The value is as the ARD holds it, the data's code (`ALT`), not the label a code list or `param_labels` prints; a variable no analysis has in its `by` matches nothing (the templates `param_change` and `shift` group by `PARAMCD`, so `PARAM` there stops the build). A value no row has is ignored.", example: {continuous: {mean: 1, sd: 2}, AGE: 0, PARAMCD: {ALT: 1, BILI: {mean: 2, sd: 3}}}}
   args:
-    rounding: {label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): a table's own value that differs is warned of and takes the study's; the study's content may not hold it."}
+    rounding: {offered: false, label: {en: "Rounding", ja: "丸め方 (rounding)"}, type: "enum[sas|r|iec60559]", description: "The tie-breaking family. A study's rounding is the study's, in spec/options.yml `rounding:` (sas or r): writing it in plan_digits() is an error (also in the study's content): remove the argument."}
     .rows: {label: {en: "Decimals by row", ja: "行ごとの桁"}, type: "vec<string, integer|string>", description: "The digits of a statistic row (a table with stats = rows), by its label."}
 
 plan_levels:
@@ -128,6 +163,7 @@ plan_levels:
 
 plan_labels:
   package: rtfreporter
+  role: labels
   rank: 90
   stage: finishing
   label: {en: "Display names", ja: "表示名"}
@@ -148,6 +184,7 @@ plan_nest:
 
 plan_total:
   package: rtfreporter
+  role: total
   rank: 50
   stage: mapping
   label: {en: "Total column", ja: "Total 列"}
@@ -157,9 +194,12 @@ plan_total:
     label: {label: {en: "Heading", ja: "見出し"}, help: "The heading of the Total column. Its cells are the ARD's overall rows (the analyses run over all subjects, not split by the column key). Blank: \"Total\". e.g. \"All Subjects\"", type: string}
     position: {label: {en: "Place", ja: "位置"}, help: "Where the Total column goes among the column key's values: \"last\" or \"first\". Blank: last. e.g. \"first\"", type: "enum[last|first]"}
     direction: {label: {en: "Total of", ja: "合計の向き"}, help: "What the total adds: \"cols\" a Total column, \"rows\" a Total row (a shift table's margin), \"both\" both, with the corner. Blank: cols. e.g. \"rows\"", type: "enum[cols|rows|both]"}
+    row_label: {label: {en: "Total row label", ja: "Total 行のラベル"}, help: "The label of the Total row (direction rows or both). Blank: the heading (label). e.g. \"All categories\"", type: string}
+    over: {label: {en: "Total over", ja: "合計するキー"}, help: "The column keys totalled over, several at once: a shift table's [TRT01A, ANRIND] gives each arm its Total column and a Total group of the arms. Blank: the innermost column key with overall rows. e.g. [TRT01A, ANRIND]", type: "list<string>"}
 
 plan_stat_groups:
   package: rtfreporter
+  role: stat_groups
   rank: 40
   stage: mapping
   label: {en: "Groups of statistics", ja: "統計量のグループ"}
@@ -190,6 +230,7 @@ plan_cells:
 
 plan_filter:
   package: rtfreporter
+  merge: stack
   rank: 70
   stage: mapping
   label: {en: "Row filter", ja: "行のフィルター"}
@@ -204,6 +245,7 @@ plan_filter:
 
 plan_compare:
   package: rtfreporter
+  role: added_columns
   rank: 60
   stage: mapping
   label: {en: "Comparison columns", ja: "比較列"}
@@ -217,6 +259,7 @@ plan_compare:
 
 plan_stub:
   package: rtfreporter
+  role: stub
   rank: 140
   stage: finishing
   label: {en: "Row label column", ja: "行ラベルの列"}
@@ -231,6 +274,7 @@ plan_stub:
 
 plan_paginate_group:
   package: rtfreporter
+  role: row_pages
   rank: 170
   stage: finishing
   label: {en: "A page per group", ja: "群ごとに 1 ページ"}
@@ -243,6 +287,7 @@ plan_paginate_group:
 
 plan_row_group:
   package: rtfreporter
+  role: row_groups
   rank: 190
   stage: finishing
   label: {en: "Row groups", ja: "行のグループ"}
@@ -254,6 +299,8 @@ plan_row_group:
 
 plan_append:
   package: rtfreporter
+  role: append
+  merge: stack
   rank: 145
   stage: mapping
   label: {en: "A part under the table", ja: "Table の下に足す部分"}
@@ -279,6 +326,7 @@ plan_blanks:
 
 plan_paginate_rows:
   package: rtfreporter
+  role: row_pages
   rank: 160
   stage: finishing
   label: {en: "Page breaks by rows", ja: "行でページ分割"}
@@ -312,6 +360,7 @@ plan_paginate_cols:
 
 plan_style:
   package: rtfreporter
+  role: style
   rank: 220
   stage: finishing
   label: {en: "Table style", ja: "Table のスタイル"}
@@ -352,6 +401,7 @@ plan_style:
 
 plan_cell_style:
   package: rtfreporter
+  merge: stack
   rank: 230
   stage: finishing
   label: {en: "Cell styles", ja: "セルのスタイル"}
@@ -372,6 +422,8 @@ plan_cell_style:
 
 plan_hide:
   package: rtfreporter
+  role: hide
+  merge: stack
   rank: 200
   stage: finishing
   label: {en: "Hidden columns", ja: "隠す列"}
@@ -410,6 +462,7 @@ plan_col_header:
 
 plan_columns:
   package: rtfreporter
+  role: columns
   rank: 210
   stage: finishing
   label: {en: "Column widths and alignment", ja: "列の幅と揃え"}
@@ -479,6 +532,7 @@ plan_footnotes:
 
 plan_after:
   package: rtfreporter
+  merge: stack
   rank: 260
   stage: finishing
   label: {en: "R after the table", ja: "表の後の R"}
@@ -506,6 +560,7 @@ rtf_border_line:
 
 normalize_ard:
   package: rtfreporter
+  merge: whole
   returns: data
   rank: 10
   stage: mapping
@@ -696,7 +751,7 @@ ard_stats_oneway_test:
 # ---- a report's page: the document's calls -----------------------------------
 # A report's `page:` says each of these by its name, its arguments a map
 # (`rtf_page: {orientation: portrait}`); the lines of `header`, `footer`,
-# `titles` and `footnotes` and the `tokens` are page:'s own keys.
+# `titles` and `footnotes` are page:'s own keys (a report's tokens are its top-level `tokens:`).
 
 rtf_page:
   package: rtfreporter
@@ -878,9 +933,12 @@ rtf_footer:
       comment and by tfl_spec_columns().'
     columns:
       - column: output_id
-        description: 'The report a row belongs to. Blank: a study-wide default; a
-          row naming a report replaces the default row with the same key (ARD analyses:
-          the report the analysis serves).'
+        description: 'The report a row belongs to (ARD analyses: the report the
+          analysis serves). The sheets hold reports only: a blank output_id on the
+          page and table sheets (a study-wide look row) is an old form; a look is
+          edited per series, in that series'' copy (spec/series/<series>/templates/).
+          The tokens sheet''s blank-output_id rows are the study''s own tokens
+          (study.yml).'
         example: T-14-1-1
       - column: note
         description: A column for people, on any sheet; never read. Any other column
@@ -895,7 +953,7 @@ rtf_footer:
           {DATETIME} {DATETIME:%Y-%m-%d} (the run), the report''s own: {OUTPUT_ID},
           {OUTPUT_LABEL} (Table 14.1.1, made from the ID; the tokens rows OUTPUT_KIND_TABLE
           / _LISTING / _FIGURE change the words), {OUTPUT_TITLE} {OUTPUT_POPULATION}
-          {OUTPUT_SECTION} (blank unless the tokens sheet says them; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
+          (blank unless the tokens sheet says them; {OUTPUT_SECTION} is an ordinary token: give it in the report''s top-level `tokens:` or `tokens =`; the study''s fields are {STUDY_ID} {STUDY_TITLE} ..., STUDY_<FIELD> of study.yml; a
           line left with nothing but them is not printed), and your own from the tokens
           sheet ({STUDY} ...). A titles line whose whole text is {PAGE_HEADING} is where
           the page''s heading goes (a table with a page a parameter: "Parameter: ALT"),
@@ -1845,7 +1903,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows replace the default rows whole.'
+      own rows are its own cell styles (the series'' `standard_table_style` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1918,12 +1976,16 @@ rtf_footer:
         description: The cell's bottom rule, as border_top.
         example: single
   - sheet: report
-    description: 'Report: one row a report; blank output_id: the study''s default.'
+    description: 'Report: one row a report. A blank output_id holds only the study''s
+      file and program settings, never a look.'
     columns:
       - column: type
         description: 'table / listing / figure; blank: table. A step of the report
           may be its own code instead (data_code, content_code).'
         example: listing
+      - column: template
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's page and look styles, separated by ' | ', for example tflspec_v1/standard_letter | tflspec_v1/standard_table_style. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/standard_letter | tflspec_v1/standard_table_style
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'
@@ -2151,9 +2213,9 @@ rtf_footer:
         example: '{rtf_header: {font_size_half_points: 16}}'
   - sheet: header
     description: 'Report: the running page header, one row a line; the line is the
-      key (the study''s lines on blank output_id, a report''s own on its rows). A
-      line with no text is a blank line; a report''s line that says (none) takes the
-      study''s line of that number out.'
+      key (a report''s own on its rows; the series'' lines are its copy''s `standard`
+      page). A line with no text is a blank line; a report''s line that says (none)
+      takes the series'' line of that number out.'
     columns:
       - column: line
         description: The line number, a whole number (1 = the top).
@@ -2173,7 +2235,7 @@ rtf_footer:
         example: '400'
   - sheet: footer
     description: 'Report: the running page footer, one row a line, as header. A line
-      99 on blank output_id closes every report.'
+      99 in the series'' `standard` page closes every report.'
     columns:
       - column: line
         description: The line number.
@@ -2226,8 +2288,8 @@ rtf_footer:
           row_height_twips; blank: the band''s. The footnotes in their table form.'
         example: '300'
   - sheet: tokens
-    description: 'Report: tokens of your own for the header, footer, titles and footnotes,
-      one row a token, written {NAME} there; a report''s row replaces the default
+    description: 'Report: tokens of your own for the header, footer, titles and footnotes
+      (a report''s rows are its top-level `tokens:`, with `tokens =`), one row a token, written {NAME} there; a report''s row replaces the default
       of the same name, (none) takes it out.'
     columns:
       - column: name
@@ -2337,6 +2399,14 @@ rtf_footer:
 # written and checked by its formals.  The arguments a kind's functions
 # share (a layer's stat, a scale's breaks, theme()'s settings) are typed
 # once, in inst/fig/gg_args.csv.
+#
+# What may follow a plot (SR0543; R/fn_defs.R .fn_def_plot_place()) comes
+# from `figure:`: `plot` at the mapping stage makes it, a function joined
+# with `+` follows it, `compose` with `join: "|>"` and `returns: plot`
+# begins the arrangement of the plots, `image` is last.  `follows:` says it
+# where those do not: `plot` (follows one plot with `+`), `arrangement`
+# (follows the arrangement) or `none` (follows nothing: a value of another
+# item's argument).
 
 # -- the functions that make a plot (a plot's first item) --
 
@@ -5455,6 +5525,7 @@ wrap_plots:
 plot_layout:
   package: patchwork
   figure: compose
+  follows: arrangement
   rank: 851
   stage: output
   label: {en: Layout, ja: レイアウト}
@@ -5463,6 +5534,7 @@ plot_layout:
 plot_annotation:
   package: patchwork
   figure: compose
+  follows: arrangement
   rank: 852
   stage: output
   label: {en: Annotation of the whole, ja: 全体の注記}
@@ -5471,6 +5543,7 @@ plot_annotation:
 plot_spacer:
   package: patchwork
   figure: compose
+  follows: none
   rank: 853
   stage: output
   label: {en: Empty space, ja: 空き}
@@ -5479,6 +5552,7 @@ plot_spacer:
 wrap_elements:
   package: patchwork
   figure: compose
+  follows: none
   rank: 854
   stage: output
   label: {en: Wrapped plot, ja: 包んだ plot}
@@ -5488,6 +5562,7 @@ wrap_elements:
 inset_element:
   package: patchwork
   figure: compose
+  follows: plot
   rank: 855
   stage: output
   label: {en: Inset, ja: 差し込み}
@@ -5497,6 +5572,7 @@ inset_element:
 guide_area:
   package: patchwork
   figure: compose
+  follows: none
   rank: 856
   stage: output
   label: {en: Legend area, ja: 凡例の場所}
@@ -5505,6 +5581,7 @@ guide_area:
 area:
   package: patchwork
   figure: compose
+  follows: none
   rank: 857
   stage: output
   label: {en: Area of the design, ja: 配置図の区画}
@@ -5514,6 +5591,7 @@ area:
 free:
   package: patchwork
   figure: compose
+  follows: none
   rank: 858
   stage: output
   label: {en: Not aligned, ja: 揃えない}
@@ -5522,17 +5600,18 @@ free:
   args:
     x: {type: "object|r", label: {en: Plot (by name), ja: plot（名前）}, description: "The plot left out of the alignment, by its name."}
 
-tfl_image:
-  package: tflspec
+rtfplot:
+  package: rtfreporter
+  merge: whole
   figure: image
   rank: 900
   stage: output
   label: {en: Image, ja: 画像}
-  description: "The image the figure is written as -- its size on the page, resolution, format and file; always the content's last item."
-  visible: [width_in, height_in, dpi, format, file]
+  description: "The rtfplot() rtf_figures() takes -- the size the plot is drawn at (its size on the page), its resolution; and the file it is saved as, in its format; always the content's last item."
+  visible: [render_width, render_height, render_dpi, format, file]
   args:
-    width_in: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
-    height_in: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
-    dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
+    render_width: {type: "number|enum[fit]", label: {en: Width (in), ja: 幅（インチ）}}
+    render_height: {type: "number|enum[fit]", label: {en: Height (in), ja: 高さ（インチ）}}
+    render_dpi: {type: integer, label: {en: Resolution (dpi), ja: 解像度（dpi）}}
     format: {type: "enum[png|svg|pdf]", label: {en: Format, ja: 形式}}
     file: {type: string, label: {en: File, ja: ファイル}}

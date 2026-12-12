@@ -30,7 +30,7 @@
 .header_n_cols <- function(content) {
   out <- character()
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn %||% ""), "table_plan")) next
+    if (!.card_has_editor(.schema_fn_name(it$fn %||% ""), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     out <- c(out, trimws(unlist(strsplit(v, "|", fixed = TRUE))))
   }
@@ -56,7 +56,7 @@
 }
 
 # `template`: the template the report as written names (.tpl_spec_of()), or
-# NULL for a code SPEC
+# NULL for a report SPEC
 .check_header_n_rows <- function(o, id, template = NULL) {
   # (a catalog template's N: its own ARD's)
   if (!is.null(template) && !grepl("/", template, fixed = TRUE)) return(NULL)

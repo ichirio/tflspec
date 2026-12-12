@@ -279,19 +279,41 @@
              c(rep(",", length(given) - 1L), "")),
       "  )")
   }
-  fn <- paste0("tflspec::", e$fn)
+  # (fig_setup.R defines it: the program runs without tflspec, 6-2-7)
+  fn <- e$fn
   call_args <- c(if (!is.null(e$model)) paste0("  ", e$model$arg, " = ", e$model$arg),
                  "  ard = ard")
   # (a comma after each argument but the last)
   n_comma <- length(call_args) - if (length(params)) 0L else 1L
   call_args <- paste0(call_args, c(rep(",", n_comma), rep("", length(call_args) - n_comma)))
+  # (the figure style its template's style gives, where it differs from
+  # tflspec's catalog: set for the call, then put back)
+  fs <- attr(output, "figure_style", exact = TRUE)
+  fs_on <- if (length(fs)) {
+    c("# the figure style of the template's style (its figure_style:)",
+      "fig_style_was <- options(tflspec.fig_style = list(",
+      paste0(unlist(lapply(seq_along(fs), function(i) {
+        x <- .fig_style_df_lines(fs[[i]])
+        x[1L] <- paste0(names(fs)[i], " = ", x[1L])
+        if (i < length(fs)) x[length(x)] <- paste0(x[length(x)], ",")
+        paste0("  ", x)
+      }))), "))")
+  }
   code <- c(if (is.character(tp)) sprintf("# template %s: the figure content %s()", tp, e$fn)
             else sprintf("# the figure content %s()", e$fn),
-            model,
+            model, fs_on,
             sprintf("%s <- %s(", name, fn),
             call_args, params,
-            ")")
+            ")",
+            if (length(fs)) "options(fig_style_was)")
   .fig_code_out(code, character(), character(), character(), ard = TRUE)
+}
+
+# A figure style table as the code of its data frame, a line a column
+.fig_style_df_lines <- function(d) {
+  q <- function(x) ifelse(is.na(x), "NA", encodeString(as.character(x), quote = "\""))
+  cols <- vapply(names(d), function(k) sprintf("  %s = c(%s),", k, paste(q(d[[k]]), collapse = ", ")), "")
+  c("data.frame(", cols, "  stringsAsFactors = FALSE)")
 }
 
 # `km_fit <- ggsurvfit::survfit2(a, b)` as `km_fit <- f(` one argument a

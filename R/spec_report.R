@@ -12,7 +12,9 @@
 #   rtf_titles / rtf_footnotes        their font size ...
 #   header, footer, titles, footnotes the lines, by their number: each
 #                                     {left, center, right}
-#   tokens                            {NAME: value}, the text of {NAME}
+#
+# (the report's tokens, {NAME: value}, are its top-level `tokens:`, the
+# resolved report's `$tokens`: not part of `page:`)
 #
 # .page_report_steps() makes the same calls .report_spec_steps() makes from
 # the report sheets: rtf_document() |> rtf_section() |> rtf_tables() (or
@@ -32,10 +34,10 @@
   # (a token with no value stops, as tfl_check_spec() says it; a report
   # that was not resolved has not got its study's tokens to say)
   if (isTRUE(attr(output, "resolved"))) {
-    miss <- .page_missing_tokens(pg, .report_page_value_cols(output))
+    miss <- .page_missing_tokens(pg, output$tokens, .report_page_value_cols(output))
     if (nrow(miss)) stop(paste(.page_missing_text(miss, id), collapse = "\n"), call. = FALSE)
   }
-  tokens <- .page_tokens(pg, id, kind, .page_own_tokens(output, study))
+  tokens <- .page_tokens(output$tokens, pg, id, kind, .page_own_tokens(output, study))
   args_of <- function(fn) .page_args(pg[[fn]])
   doc_a <- args_of("rtf_document")
   fmt <- .page_style(pg)
@@ -102,7 +104,7 @@
     # rtf_tables; the figure's own win)
     ft <- args_of("rtf_tables")
     fa <- c(fa, ft[setdiff(intersect(c("page_break", "space_before"), names(ft)), names(fa))])
-    # a figure of items: its image is its tfl_image item (R/fig_content.R)
+    # a figure of items: its image is its rtfplot item (R/fig_content.R)
     img <- if (.fig_new_content(output$content)) .fig_split_content(output$content)$image
     # its size on the page: inches as twips, or the page's body (fit)
     # worked out from the page; blank, the figure's own size
@@ -113,7 +115,7 @@
       # shows is the plot as drawn, never stretched into the box
       fig <- .spec_call("rtfplot", .spec_sym(content),
                         render_width = sz$width_in, render_height = sz$height_in,
-                        render_dpi = as.numeric(img$dpi %||% 300), png_device = fa$png_device)
+                        render_dpi = as.numeric(img$render_dpi %||% 300), png_device = fa$png_device)
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, fig, align = fa$align), flow(fa)))
     } else {
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, .spec_sym(content),
@@ -245,50 +247,12 @@
 # An old SPEC's page.rtf_default_format moved into page.rtf_style, as its
 # shared level (rtf_style's own keys win): what the sheets write
 .page_style_norm <- function(page) {
+  if (!is.list(page)) return(page)
   old <- page$rtf_default_format
   if (!is.list(old) || inherits(old, "tfl_unset") || !length(old)) return(page)
   page$rtf_style <- utils::modifyList(as.list(old), as.list(page$rtf_style %||% list()))
   page$rtf_default_format <- NULL
   page
-}
-
-# What the study's setup code says for a report (the report as read, before
-# its layers are put together): `page_study`: the study's font and size the
-# report does not say and its configuration does not change (the setup's
-# options() give them); `tokens_study`: the study's tokens the report does
-# not say; `cfg_flat`: the report's configuration as a resolved page;
-# `band_obj`: the setup's objects holding the configuration's header and
-# footer (header_<name>, footer_<name>); `band_style_cfg`: their look.
-.page_split <- function(output, study) {
-  if (isTRUE(attr(output, "resolved")) || is.null(study)) {
-    .ard_stop(paste0("tfl_report_code(setup = TRUE): give the report as read ",
-                     "(tfl_read_output(), not resolved) and its `study`."))
-  }
-  cfg <- .report_style(output, study)
-  cfg_pg <- .page_config_flat(cfg$set)
-  study_pg <- .page_config_flat(list(page = .study_default_page(study)))
-  own <- output$page %||% list()
-  said <- function(key, sub = NULL) {
-    v <- own[[key]]
-    if (!is.null(sub)) v <- if (.is_map(v)) v[[sub]] else NULL
-    !is.null(v) && length(v) > 0L
-  }
-  font_of <- function(p) .page_args(p$rtf_document)$font_table
-  lang_of <- function(p) .page_args(p$rtf_document)$font_lang
-  size_of <- function(p) .page_style(p)$font_size_half_points
-  same <- function(get) identical(get(cfg_pg), get(study_pg))
-  page_study <- c(
-    if (length(font_of(study_pg)) && same(font_of) && !said("rtf_document", "font_table")) "font",
-    if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
-    if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points") &&
-        !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
-  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(own$tokens)))
-  bands <- c(header = "header", footer = "footer")
-  obj <- if (cfg$name %in% .setup_style_names(study)) {
-    lapply(bands, function(b) .setup_band_object(b, cfg$name))
-  } else list()
-  list(page_study = page_study, tokens_study = tokens_study, cfg_flat = cfg_pg,
-       band_obj = obj, band_style_cfg = lapply(bands, function(b) .band_style(cfg_pg, b)))
 }
 
 # the object the setup code gives a configuration's header or footer
@@ -329,15 +293,18 @@
 # The report's own values for the bands' tokens besides its id and label:
 # its title (`label:`) and its analysis set's label (data.yml's), so that
 # a study header printing {OUTPUT_TITLE} / {OUTPUT_POPULATION} shows them
-# without `page: tokens` (#518)
+# without the report's `tokens:` (#518)
 .page_own_tokens <- function(output, study = NULL) {
   own <- list()
   lab <- output$label
   if (is.character(lab) && length(lab) == 1L && !is.na(lab) && nzchar(lab)) own$OUTPUT_TITLE <- lab
-  # (`common: population_label` is the text when there is no set, and wins when there is one)
+  # (`common: population_label` is the text when there is no set, and wins
+  # when there is one, until `common:` goes)
   # (the report's analysis set as its data says it, .report_set(): a
-  # template report read as written, its set argument)
-  pop <- .report_set(output, study$dir)
+  # template report read as written, its set argument; P8: the one set its
+  # merged data rows carry -- two or more distinct sets give no value, the
+  # report writes `tokens:`, canon 12-01 :533)
+  pop <- if (length(.rows_sets(.data_rows(output))) > 1L) NA_character_ else .report_set(output, study$dir)
   if (is.character(pop) && length(pop) == 1L && !is.na(pop) && nzchar(pop)) {
     def <- Filter(function(p) identical(p$id, pop), study$data$populations %||% list())
     pl <- if (length(def)) def[[1L]]$label
@@ -370,15 +337,15 @@
   if (is.na(n)) v else n / 1440
 }
 
-# A figure's size on the page (inches): its tfl_image's width_in /
-# height_in (a number, or fit: the page's body), else the page's
+# A figure's size on the page (inches): its rtfplot item's render_width /
+# render_height (a number, or fit: the page's body), else the page's
 # rtf_figures (twips), else the figure's own; `page` the report's page:
 # (resolved), `lines` its titles' and footnotes' lines
 .fig_image_size <- function(img, page, lines = 0L) {
   fa <- .page_args(page$rtf_figures)
   pg <- c(.page_args(page$rtf_page), .page_style(page))
-  r <- list(figure_width_in = img$width_in %||% .page_twips_in(fa$width_twips),
-            figure_height_in = img$height_in %||% .page_twips_in(fa$height_twips))
+  r <- list(figure_width_in = img$render_width %||% .page_twips_in(fa$width_twips),
+            figure_height_in = img$render_height %||% .page_twips_in(fa$height_twips))
   .fig_page_size(r, pg, lines)
 }
 
@@ -388,11 +355,12 @@
   list()
 }
 
-# The report's tokens, as rtf_document() takes them: page:'s, then the
-# report's own (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as
-# .ard_spec_tokens() gives them from the tokens sheet.
-.page_tokens <- function(pg, id, kind, own = list()) {
-  tk <- .page_args(pg$tokens)
+# The report's tokens, as rtf_document() takes them: the report's `tokens:`
+# (`tokens`, the resolved report's `$tokens`), then the report's own
+# (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as .ard_spec_tokens()
+# gives them from the tokens sheet.
+.page_tokens <- function(tokens, pg, id, kind, own = list()) {
+  tk <- .page_args(tokens)
   out <- lapply(tk, function(v) if (is.na(v)) "" else as.character(v))
   used <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(s)
     unlist(.page_args(pg[[s]]))))
@@ -416,7 +384,7 @@
 }
 
 # The tokens a resolved page's bands say that have no value: one row a token
-# and line -- `token`, `band`, `line`.  A token is `{NAME}` in a line of the
+# and line -- `token`, `band`, `line`.  `tokens`, the resolved report's.  A token is `{NAME}` in a line of the
 # page's header, footer, titles or footnotes with NAME upper case (a letter,
 # then letters, digits or _): the cells of a table (`{N}`, `{mean}`, `{n}`
 # of plan_cells and a column header) are not in these bands, and rtfreporter's
@@ -425,8 +393,8 @@
 # values, and so are `extra`, the columns the report pages on (rtfreporter
 # fills `{<column>}` with each page's value: .report_page_value_cols()).
 # `''` is a value.
-.page_missing_tokens <- function(pg, extra = character()) {
-  have <- c(names(.page_args(pg$tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
+.page_missing_tokens <- function(pg, tokens, extra = character()) {
+  have <- c(names(.page_args(tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
   rx <- "(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})"
   out <- list()
   for (band in c("header", "footer", "titles", "footnotes")) {
@@ -467,7 +435,7 @@
 # What to say of a token with no value (a row of .page_missing_tokens()), one
 # line each; `id`, the report, when the line names it
 .page_missing_text <- function(miss, id = NULL) {
-  sprintf("{%s} has no value (%s line %s%s): give it under `tokens:` in study.yml or options.yml, or in the report's `page: tokens:` (`''` prints empty)",
+  sprintf("{%s} has no value (%s line %s%s): give it in the report's `tokens:` (or `tokens =`), or under `tokens:` in study.yml or options.yml (`''` prints empty)",
           miss$token, miss$band, miss$line,
           if (is.null(id)) "" else paste0(" of report ", id))
 }

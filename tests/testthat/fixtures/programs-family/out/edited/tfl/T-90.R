@@ -33,7 +33,7 @@ doc <- rtf_document(
   tokens = list(OUTPUT_LABEL = "Table 90", OUTPUT_TITLE = "", OUTPUT_POPULATION = ""),
   file = "output/tfl/T-90.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_tables(content)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)

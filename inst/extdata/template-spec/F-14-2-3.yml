@@ -8,7 +8,6 @@ kind: figure
 label: KM curves of the time to first skin disorder
 common:
   population: SAF
-extends: defaults
 data:
   steps:
     - {step: read, dataset: ADTTE}
@@ -16,16 +15,15 @@ data:
     - {step: param, value: TTSKIN}
 template:
   name: km
-  args:
-    by: TRT01A
-    time_unit: days
-    risk_table: false
-    median_line: false
-    pvalue: false
-    y_type: survival
-    ci: none
-    censor_marks: true
-    legend: inside
+  by: TRT01A
+  time_unit: days
+  risk_table: false
+  median_line: false
+  pvalue: false
+  y_type: survival
+  ci: none
+  censor_marks: true
+  legend: inside
 content:
   - geom_hline: {yintercept: 0.5, linetype: dashed, colour: grey50, linewidth: 0.3}
   - tfl_ard_number: {analysis_id: KM, variable: prob, level: 0.5, stat: estimate,

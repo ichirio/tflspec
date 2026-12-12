@@ -43,7 +43,8 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' st <- tfl_read_study_spec(d)
-#' o <- tfl_output("T-1", "table", codelists = list(SEX = list(list = "GENDER")))
+#' o <- tfl_output("T-1", "table", codelists = list(SEX = list(list = "GENDER")),
+#'                 template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' tfl_check_study_refs(st, list(o))
 #' @export
 tfl_check_study_refs <- function(study, outputs) {

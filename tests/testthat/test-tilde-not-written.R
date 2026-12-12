@@ -4,13 +4,16 @@
 # argument out whatever is below; `!r NULL` passes NULL.  One mechanism:
 # tfl_item() drops a `~` argument (.drop_null()).  Fictional values only.
 
-# a study whose defaults.yml has `defaults` cards, a report T-1 with `report` cards
+# a study whose copy of its series has the `defaults` cards in
+# standard_table_style (the layer below), a report T-1 with `report` cards
 tn_resolve <- function(defaults = character(), report = character(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "outputs"))
-  writeLines(c("content:", "  defaults:", "    - plan_stub: {name: row_label}",
-               if (length(defaults)) paste0("  ", defaults)), file.path(d, "defaults.yml"))
-  writeLines(c("id: T-1", "kind: table", "content:", "  - table_plan: {cols: ARM}", report),
+  copy_series_templates(d, series = "tflspec_v1")
+  # (the copy's own look taken away: the layer below is `defaults` alone)
+  clear_series_cards(d)
+  set_series_cards(d, c("    - plan_stub: {name: row_label}", if (length(defaults)) paste0("  ", defaults)))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", "  - table_plan: {cols: ARM}", report),
              file.path(d, "outputs", "T-1.yml"))
   s <- tfl_read_study_spec(d)
   tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], s)
@@ -22,7 +25,7 @@ tn_args <- function(r, fn) {
 tn_read <- function(cards, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "content:", "  - table_plan: {cols: ARM}", cards), f)
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", "  - table_plan: {cols: ARM}", cards), f)
   tfl_read_output(f)
 }
 

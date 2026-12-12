@@ -158,3 +158,106 @@ checked identical when rewritten).  No program's text in
   makers of `test-report-programs.R`.  Unchanged: every other file of this
   family (`edited`, `sheets`, all report and ARD programs), and
   `_snaps/golden-rtf.md` (the studies' headers say the id as before).
+- 2026-12-01 (PR-2b, plan 15 and 16.2): a report's tokens are its top-level
+  `tokens:`, before `page:`; `page: tokens:` is an old form.  Changed (input
+  files moved, output unchanged): the `tokens:` map of every report file
+  under `study/sample/spec/outputs/` and `study/sample-company/spec/outputs/`
+  (20 files each: F-14-2-1 ... T-14-3-1C) moved from `page:` to the top
+  level, and in `in/sample.rds` and `in/sample-company.rds` the same move in
+  each report's `output` and `spec_output` (38 each; the rest of the values as
+  frozen).  Also moved the same way: `twin/T-14-1-1C.yml`, `T-14-1-1T.yml`,
+  `T-14-3-1C.yml`, `T-14-3-1T.yml` and the package's sample
+  `inst/extdata/spec-yaml/outputs/T-14-1-1.yml`.  `{OUTPUT_SECTION}` is an
+  ordinary token (no built-in style uses it).  Unchanged: every file under
+  `out/` and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3a package 3, plan 12.2): SAMPLE-01's page set `compact`
+  is named `small_table`, as the series' style (style names only).  Edited
+  by hand: `study/sample/spec/defaults.yml` and
+  `study/sample-company/spec/defaults.yml` (`styles: compact:` ->
+  `small_table:`), the `style: compact` of their `T-14-3-1.yml` and
+  `T-14-3-1C.yml`, and the same in `twin/defaults-sample01.yml`,
+  `twin/T-14-3-1C.yml`, `twin/T-14-3-1T.yml`; `in/sample.rds` and
+  `in/sample-company.rds` renamed the same way (the `styles` element and the
+  reports' `style` values).  Changed in `out/sample/` and
+  `out/sample-company/`: the setup's objects `header_compact` /
+  `footer_compact` are `header_small_table` / `footer_small_table`
+  (`study_setup.R`, and `header =` in `tfl/T-14-3-1.R`, `tfl/T-14-3-1C.R`);
+  no other byte changed.  Unchanged: `in/edited.rds`, `out/edited/` (it
+  keeps `compact`), `out/sheets/` and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3b, plan 23 P3 and P4): every report folds on its
+  template's chain, and the study's page and cards live in its copy of the
+  series.  Rewritten by a one-off script (dev/, deleted after use):
+  `study/sample/` and `study/sample-company/` hold `spec/series/tflspec_v1/`,
+  a copy of the installed series whose `standard.yml` has the study's page
+  (the old `page: defaults:` and the sets' pages, written once), whose
+  `standard_table.yml` has the study's cards (the old `content: defaults:`,
+  with `id:`) and whose `small_table.yml` has the study's small page;
+  `spec/defaults.yml` keeps `codelists`, `adam_meta`, `figure_style` and
+  `ard_statistics` (those it has); `settings.style` left `study.yml`; each
+  report names `template: {name: tflspec_v1/<style>}` and has no
+  `extends:` or `style:` (`style: small_table` became
+  `tflspec_v1/small_table`; F-14-2-3/-4's bare `template: km_simple` /
+  `forest_hr`, a figure preset, `tflspec_v1/standard_figure`).
+  `in/sample.rds` and `in/sample-company.rds` hold the study spec and the reports read again from those files.
+  Changed in `out/sample/` and `out/sample-company/` (22 lines each): a
+  band's setup object is named after the definition that last sets its
+  lines, so `study_setup.R` no longer writes `header_small_table` /
+  `footer_small_table` (the same lines as `header_standard` /
+  `footer_standard`, 20 lines), and `tfl/T-14-3-1.R` and `tfl/T-14-3-1C.R`
+  say `header = header_standard` (1 line each).  No other byte changed.
+  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`
+  and `_snaps/golden-rtf.md`.
+- 2026-12-03 (PR-3b, plan 23 P3; canon 12-01 :516): the setup-family's
+  study keeps its page in its copied series' `standard` style (the old
+  default set `house` of `spec/defaults.yml` is the copy's `standard.yml`),
+  and a setup object is named after the definition that last changes the
+  band's fixed lines.  Written again by `setup_fx_programs()` of
+  `test-setup-programs.R`: in `setup-family/out/study_setup.R`,
+  `header_house` / `footer_house` are `header_standard` /
+  `footer_standard` (2 lines).  No other byte changed.
+- 2026-12-02 (PR-K, the KM interval's default): the Kaplan-Meier interval's
+  default transformation is log-log, read from the ARD methods catalog's
+  `defaults` of `km` (plan 17.3, canon tfl_dev 1a48d5a).  Written again by
+  the generators: `out/{sample,sample-company,edited}/{tfl,data}/F-14-2-3.R`
+  (km_simple's figure): the `survfit2()` line gains `, conf.type = "log-log"`;
+  no other byte changed.  `out/*/ard/T-14-2-2.R` and the other KM figure
+  programs (F-14-2-2: its own survfit) did not change.
+- 2026-12-08 (tflspec#1157, several `extends:`, canon 12-07): tflspec_v1
+  gains the styles `standard_letter`, `standard_table_style` and the
+  template `standard_summary`, copied into `study/sample/` and
+  `study/sample-company/` (`spec/series/tflspec_v1/templates/`) and the
+  setup-family's study.  `standard_letter` writes its own header and
+  footer, so the setup writes their objects too (P3, unchanged): written
+  again by `prog_fx_setup()` of `test-report-programs.R` and
+  `setup_fx_programs()` of `test-setup-programs.R`, `out/sample/`,
+  `out/sample-company/` and `setup-family/out/` `study_setup.R` gain
+  `header_standard_letter` / `footer_standard_letter` (12 lines each).
+  No other byte changed.  Unchanged: `in/*.rds`, `out/edited/`,
+  `out/sheets/` and `_snaps/golden-rtf.md`.
+- 2026-12-08 (the style switch, canon 12-07/12-08): tflspec_v1's styles are
+  four page styles (`standard_letter`, `small_letter`, `standard_a4`,
+  `small_a4`, every page value written) and two looks
+  (`standard_table_style`, `standard_figure_style`); `standard`,
+  `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
+  `small_listing` and `standard_summary` are gone.  The copies in
+  `study/sample/` and `study/sample-company/` (and the setup-family's) were
+  rebuilt from their own old styles: each page style holds the study's
+  page (its old `standard.yml`; the small ones its old `small_table.yml`'s
+  margins and font), `standard_table_style.yml` its cards.  The reports'
+  `template:` name the page and the look (`[tflspec_v1/standard_letter,
+  tflspec_v1/standard_table_style]`; `small_table` ->
+  `[small_letter, standard_table_style]`, `standard_listing` ->
+  `standard_letter`, `standard_figure` -> `[standard_letter,
+  standard_figure_style]`), in the YAML and in `in/sample.rds` and
+  `in/sample-company.rds`.  Written again by the generators of
+  `test-report-programs.R` and `test-setup-programs.R`: in `out/sample/`
+  and `out/sample-company/`, each report's `rtf_document()` writes the
+  page's paper, orientation, margins and font, and its bands are the page
+  style's objects (`header_standard_letter`, `header_small_letter`); the
+  setups (and `setup-family/out/study_setup.R`) write the four page
+  styles' header and footer objects and the study's font.  The study's
+  small page now governs its listings too: these copies had their
+  `small_table` at 16 half-points (the package's `small_table` and
+  `small_listing` were both 14), so a listing on `small_letter` is 16 here;
+  the package's output does not change.  Unchanged:
+  `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.

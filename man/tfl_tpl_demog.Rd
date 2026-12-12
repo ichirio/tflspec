@@ -28,7 +28,7 @@ The table template \code{demog}, layout \code{summary}. Its program is one call,
    \code{count_cell} \tab other \tab call \tab study: plan_cells.categorical, plan_cells.default, no fallback \tab plan_cells.categorical, plan_cells.default \tab a categorical value's cell, n (\%); NULL: the study standard's \cr
    \code{total_label} \tab other \tab call \tab Total \tab  \tab the Total column's heading \cr
    \code{header_n} \tab other \tab call \tab denominator \tab  \tab the arm headings' N: "denominator" or "set": the arm's subjects in the analysis set (\code{denominator} does not move it); "none" no N; unset: no N. It acts on the heading \code{col_header} gives as a text \cr
-   \code{col_header} \tab other \tab call \tab study: plan_col_header.lines, plan_col_header.header, no fallback \tab plan_col_header.lines, plan_col_header.header \tab the arm heading: a text (\{col\} and \{n\}, a line a line), the lines of plan_col_header(lines = ), or its cells (header = ); NULL: none \cr
+   \code{col_header} \tab other \tab call \tab (line = 1; cols = row_label); (line = 1; cols = .values; ... \tab plan_col_header.lines \tab the arm heading: a text (\{col\} and \{n\}, a line a line), the lines of plan_col_header(lines = ), or its cells (header = ); default: the arm names, then Characteristic over the row titles and (N=\{n\}) under each arm; NULL or unset: none \cr
    \code{heading} \tab other \tab call \tab  \tab plan_stub.heading \tab the row-title (stub) column's heading, a line a line.  Given, it is the stub's (plan_stub(heading = ), the stub being row_label, first) \cr
    \code{stub_name} \tab other \tab call \tab study: plan_stub.name, no fallback \tab plan_stub.name \tab the row-title column's name (plan_stub(name = )) \cr
    \code{stub_before} \tab other \tab call \tab study: plan_stub.before, no fallback \tab plan_stub.before \tab TRUE: the row-title column before the row keys (plan_stub(before = )) \cr
@@ -40,24 +40,8 @@ The table template \code{demog}, layout \code{summary}. Its program is one call,
    \code{blanks_counted} \tab other \tab call \tab study: plan_blanks.counted, no fallback \tab plan_blanks.counted \tab blank rows count in a page's rows (plan_blanks(counted = )) \cr
    \code{border_header} \tab other \tab call \tab study: plan_style.border_header, no fallback \tab plan_style.border_header \tab the rule round the column heading (plan_style(border_header = )) \cr
    \code{border_group} \tab other \tab call \tab  \tab plan_style.border_group \tab a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE)); NULL: none \cr
-   \code{style} \tab other \tab call \tab study: settings.style, else tfl_standard \tab settings.style \tab the style set (font, borders, page) the report starts from: a set of the study's defaults.yml \verb{styles:} or a built-in one (tfl_standard, tfl_small, stf_t02); unset: none \cr
+   \code{style} \tab other \tab call \tab standard \tab  \tab the style set (font, borders, page) the report starts from: a style of the study's copy of the series (standard: its kind's, [standard_letter, standard_table_style]; small_letter+standard_table_style; or one the study added); unset: none \cr
 }
-}
-
-\section{Aliases}{
-
-The same template by the names of other collections' items: each runs it as itself (\code{tfl_tpl(x, "ars_demog", ...)}).\tabular{llll}{
-   Alias \tab Collection \tab Item \tab Title \cr
-   \code{ars_demog} \tab CDISC ARS \tab 14-1-1 \tab Demographics \cr
-}
-
-
-Sources:
-\itemize{
-\item CDISC ARS: Clinical Data Interchange Standards Consortium (CDISC). Analysis Results Standard, v1.0, 19 April 2024. \url{https://www.cdisc.org/standards/foundational/analysis-results-standard} (accessed 2026-10-28). Copyright CDISC. Its examples: github.com/cdisc-org/analysis-results-standard (content CC BY 4.0, code MIT); cited by number only. CDISC is a trademark of the Clinical Data Interchange Standards Consortium.
-}
-
-The aliases follow the numbering of these publications, and the titles are short descriptions of our own, not their text. The templates are tflspec's, not endorsed or recommended by CDISC.
 }
 
 \section{Example}{

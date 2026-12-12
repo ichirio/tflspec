@@ -18,15 +18,15 @@ shb_adlb <- function() {
   lb
 }
 
-# A study of the sample data: ADSL and ADLB, the sample-01 defaults
+# A study of the sample data: ADSL and ADLB, the sample-01 copy of the
+# series (its page and cards, fixtures/twin/series/)
 shb_study <- function(d) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in list(list("adsl", tflspec::adsl), list("adlb", shb_adlb()))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SHB-1")
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  .test_study_init(d, adam = "adam", study_id = "SHB-1")
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
 
@@ -46,17 +46,16 @@ shb_report <- function(id, tpl, data = shb_rec, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: Shift from baseline",
     "common:", "  population: SAF",
     "template:", "  name: tflspec_v1/tflspec_shift", tpl,
-    if (length(data)) c("data:", data), more,
-    "style: compact")
+    if (length(data)) c("data:", data), more)
 }
 
-shb_tpl <- c("  analysis:", "    by: [TRT01A]")
+shb_tpl <- "  by: [TRT01A]"
 
 # The report written to the study, as its code SPEC; its ARD and RTF
 shb_run <- function(d, id, lines, rtf = TRUE) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(lines, f)
-  invisible(copy_series_templates(d))
+  invisible(copy_series_templates(d, series = "tflspec_v1"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -149,7 +148,7 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-total"))
   on.exit(unlink(d, recursive = TRUE))
-  both <- shb_run(d, "S-2", shb_report("S-2", c(shb_tpl, "    post_total: true")))
+  both <- shb_run(d, "S-2", shb_report("S-2", c(shb_tpl, "  post_total: true")))
   # the Total column: the categories at baseline by the parameter (two
   # groups), as the cells summed over the categories after baseline
   tc <- both$ard[both$ard$analysis_id == "ALT" & both$ard$variable == "BNRIND" &
@@ -186,16 +185,126 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   last <- vapply(split(cols, sub("____.*$", "", cols)), function(v) v[length(v)], "")
   last <- last[grepl("____", last)]
   expect_true(length(last) > 0L && all(grepl("____Total$", last)), info = paste(cols, collapse = " | "))
-  none <- shb_run(d, "S-3", shb_report("S-3", c(shb_tpl, "    baseline_total: false")), rtf = FALSE)
+  none <- shb_run(d, "S-3", shb_report("S-3", c(shb_tpl, "  baseline_total: false")), rtf = FALSE)
   expect_false(any(none$ard$variable == "ANRIND"))
+})
+
+test_that("tflspec_shift: the Total column across the groups (total), its counts the groups' summed over all the groups' N (#1147)", {
+  res <- function(...) {
+    tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/tflspec_shift", by = "TRT01A", ...)))
+  }
+  plan_total <- function(r) Filter(function(i) identical(i$fn, "plan_total"), r$content)
+  # off by default (the series' total): no overall, as before
+  r <- res()
+  expect_false(isTRUE(r$ard$analyses[[2L]]$overall))
+  # on: the item's overall, its by the groups; plan_total of the columns
+  # with total_label
+  r <- res(total = TRUE, baseline_total = FALSE, total_label = "All")
+  sh <- r$ard$analyses[[2L]]
+  expect_true(isTRUE(sh$overall))
+  expect_identical(unlist(sh$by), "TRT01A")
+  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label", "row_label", "over")],
+                   list(direction = "cols", label = "All", row_label = "Total", over = "TRT01A"))
+  # with the Total row and post_total's columns: both, over the groups and
+  # the categories after baseline, the Total row its own label
+  r <- res(total = TRUE, post_total = TRUE, baseline_total_label = "All rows")
+  expect_identical(plan_total(r)[[1L]]$args[c("direction", "label", "row_label", "over")],
+                   list(direction = "both", label = "Total", row_label = "All rows",
+                        over = c("TRT01A", "ANRIND")))
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-all"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- shb_run(d, "S-6", shb_report("S-6", c(shb_tpl, "  total: true", "  baseline_total: false")))
+  a <- r$ard
+  # the overall rows: a parameter and a category after baseline, no group
+  ov <- a[a$analysis_id %in% c("ALT", "HGB") & shb_chr(a$group1) == "PARAMCD" &
+            a$variable == "BNRIND", ]
+  expect_gt(nrow(ov), 0L)
+  expect_identical(unique(as.character(ov$analysis_id)), c("ALT", "HGB"))
+  n <- ov[ov$stat_name == "n", ]
+  got <- stats::setNames(as.integer(unlist(n$stat)),
+                         paste(shb_chr(n$group1_level), shb_chr(n$group2_level),
+                               shb_chr(n$variable_level), sep = " / "))
+  # each the groups' cells summed
+  cells <- shb_cells(a)
+  summed <- tapply(cells, sub("^[^/]* / ", "", names(cells)), sum)
+  expect_identical(got[sort(names(got))], c(summed[sort(names(got))]))
+  expect_identical(sum(got), sum(cells))
+  # the denominator: all the groups' N, BIGN's subjects together
+  big <- tflspec::adsl[tflspec::adsl$SAFFL %in% "Y", ]
+  expect_true(all(as.numeric(unlist(ov$stat[ov$stat_name == "N"])) == nrow(big)))
+  p <- as.numeric(unlist(ov$stat[ov$stat_name == "p"]))
+  expect_equal(p, as.numeric(unlist(n$stat)) / nrow(big))
+  # the RTF: the Total column, last, its N all the groups'
+  x <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl(sprintf("Total (N=%d)", nrow(big)), x, fixed = TRUE))
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  pages <- rtfreporter::plan_apply(tflspec:::.output_build_content(tfl_read_outputs(d)[["S-6"]],
+                                                                   tfl_read_study_spec(d)))
+  expect_length(pages, 2L)
+  cols <- grep("____", names(pages[[1L]]$data), value = TRUE)
+  expect_identical(unique(sub("____.*$", "", cols))[3L], "Total")
+  expect_true(all(startsWith(cols[seq.int(length(cols) - 2L, length(cols))], "Total____")))
+  # the same report without total: no overall row, no Total column
+  none <- shb_run(d, "S-7", shb_report("S-7", c(shb_tpl, "  baseline_total: false")))
+  expect_false(any(none$ard$analysis_id %in% c("ALT", "HGB") & shb_chr(none$ard$group1) == "PARAMCD"))
+  expect_false(grepl("Total (N=", paste(readLines(none$rtf, warn = FALSE), collapse = "\n"),
+                     fixed = TRUE))
+})
+
+test_that("tflspec_shift: total with the Total row and post_total -- the Total group's own Total row and Total column, the row its own label (#1147)", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-all2"))
+  on.exit(unlink(d, recursive = TRUE))
+  big <- tflspec::adsl[tflspec::adsl$SAFFL %in% "Y", ]
+  for (post in c(FALSE, TRUE)) {
+    id <- if (post) "S-9" else "S-8"
+    r <- shb_run(d, id, shb_report(id, c(shb_tpl, "  total: true",
+                                          if (post) "  post_total: true",
+                                          "  baseline_total_label: All rows")))
+    a <- r$ard
+    # the Total row's overall: the categories after baseline by parameter
+    tr <- a[a$analysis_id %in% c("ALT", "HGB") & a$variable == "ANRIND" &
+              shb_chr(a$group1) == "PARAMCD" & a$stat_name == "n", ]
+    expect_gt(nrow(tr), 0L)
+    # the RTF: the Total group's N all the groups', the Total row's label
+    x <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+    expect_true(grepl(sprintf("Total (N=%d)", nrow(big)), x, fixed = TRUE), info = id)
+    expect_true(grepl("All rows", x, fixed = TRUE), info = id)
+    old <- setwd(d)
+    pages <- rtfreporter::plan_apply(tflspec:::.output_build_content(tfl_read_outputs(d)[[id]],
+                                                                     tfl_read_study_spec(d)))
+    setwd(old)
+    expect_length(pages, 2L)
+    tab <- pages[[1L]]$data
+    cols <- grep("____", names(tab), value = TRUE)
+    expect_identical(unique(sub("____.*$", "", cols))[3L], "Total", info = id)
+    # the Total row last, labelled baseline_total_label; under the Total
+    # group each count the groups' summed
+    expect_identical(tab$row_label[nrow(tab)], "All rows")
+    n <- function(k) as.integer(sub("\\s.*$", "", trimws(tab[[k]])))
+    for (v in c("HIGH", "LOW", "NORMAL")) {
+      expect_identical(n(paste0("Total____", v)),
+                       n(paste0("Drug X____", v)) + n(paste0("Control____", v)), info = v)
+    }
+    # with post_total: each group's Total column and the Total group's own
+    expect_identical("Total____Total" %in% cols, post, info = id)
+    if (post) {
+      inner <- n("Total____HIGH") + n("Total____LOW") + n("Total____NORMAL")
+      expect_identical(n("Total____Total"), inner)
+      expect_true(all(c("Drug X____Total", "Control____Total") %in% cols))
+    }
+  }
 })
 
 test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code lists", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-opts"))
   on.exit(unlink(d, recursive = TRUE))
-  r <- shb_run(d, "S-4", shb_report("S-4", c(shb_tpl, "    missing_row: false",
-                                              "    analysis_ids: {ALT: ALT_SHIFT}")), rtf = FALSE)
+  r <- shb_run(d, "S-4", shb_report("S-4", c(shb_tpl, "  missing_row: false",
+                                              "  analysis_ids: {ALT: ALT_SHIFT}")), rtf = FALSE)
   expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT_SHIFT", "HGB"))
   expect_false(any(grepl("Missing$", names(shb_cells(r$ard)))))
   # the categories' order and the rows with no subject: the code lists
@@ -215,4 +324,41 @@ test_that("tflspec_shift: by is required", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
                                          template = list(name = "tflspec_v1/tflspec_shift"))),
                "needs by")
+})
+
+# the default header's cells of a report of the template with `by`
+shb_header <- function(by) {
+  r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/tflspec_shift", by = by)))
+  Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]$args$header
+}
+
+test_that("SR0918 tflspec_shift: one by keeps its two header lines; two by, a spanner line each", {
+  expect_identical(shb_header("TRT01A"), list(
+    list(line = "1", cols = "row_label"),
+    list(line = "1", cols = ".values", span = "TRT01A", text = "{col1} (N={n})"),
+    list(line = "2", cols = "row_label", text = "Baseline"),
+    list(line = "2", cols = ".values", span = "each", text = "{col}")))
+  h <- shb_header(list("TRT01A", "SEX"))
+  cell <- function(ln, cols) Filter(function(x) identical(x$line, ln) && identical(x$cols, cols), h)
+  expect_identical(cell("1", ".values")[[1L]][c("span", "text")], list(span = "TRT01A", text = "{col1} (N={n})"))
+  expect_identical(cell("2", ".values")[[1L]][c("span", "text")], list(span = "SEX", text = "{col2}"))
+  expect_identical(cell("3", "row_label")[[1L]]$text, "Baseline")
+  expect_identical(cell("3", ".values")[[1L]]$span, "each")
+})
+
+test_that("SR0918 tflspec_shift with by [TRT01A, SEX]: the RTF's header has the arms (N) over F and M; sep :: the same", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-by2"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- shb_run(d, "S-2", shb_report("S-2", "  by: [TRT01A, SEX]"))
+  txt <- readLines(r$rtf, warn = FALSE)
+  expect_true(any(grepl("(N=", txt, fixed = TRUE)))
+  expect_gte(sum(grepl("\\bF\\b", txt)), 1L)
+  expect_gte(sum(grepl("\\bM\\b", txt)), 1L)
+  r2 <- shb_run(d, "S-3", shb_report("S-3", "  by: [TRT01A, SEX]",
+                                     more = c("content:", "  - plan_columns: {sep: \"::\"}")))
+  txt2 <- readLines(r2$rtf, warn = FALSE)
+  expect_identical(sum(grepl("(N=", txt2, fixed = TRUE)), sum(grepl("(N=", txt, fixed = TRUE)))
+  expect_identical(sum(grepl("\\bF\\b", txt2)), sum(grepl("\\bF\\b", txt)))
 })

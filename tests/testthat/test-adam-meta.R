@@ -45,7 +45,7 @@ test_that("adam_meta: rows of a define's tables, in its columns and classes", {
 })
 
 test_that("no adam_meta: the define's tables with no rows", {
-  st <- tfl_read_study_spec(amt_study("content: []"))
+  st <- tfl_read_study_spec(amt_study("codelists: {}"))
   expect_s3_class(st$adam_meta, "tfl_define")
   expect_identical(nrow(st$adam_meta$variables), 0L)
   expect_identical(nrow(st$adam_meta$codelists), 0L)
@@ -83,7 +83,8 @@ test_that("codelists: the study's lists by name, not a layer's", {
   expect_identical(unique(attr(cl, "problems")$level), "warning")
   attr(cl, "problems") <- NULL
   expect_identical(cl, list(SEX = c(F = "Female", M = "Male"), TOXGR = c("0", "1", "2")))
-  expect_identical(st$defaults$codelists, list())
+  # (no layer of the study holds lists: none reaches a report but by name)
+  expect_null(st$defaults$codelists)
 })
 
 test_that("a define read and adam_meta: written are the same tables", {
@@ -95,7 +96,7 @@ test_that("a define read and adam_meta: written are the same tables", {
   ext <- def$external[def$external$codelist %in% v$codelist, , drop = FALSE]
   rows <- function(d) unname(lapply(seq_len(nrow(d)), function(i) as.list(d[i, , drop = FALSE])))
   y <- list(adam_meta = Filter(length, list(variables = rows(v), codelists = rows(cl), external = rows(ext))))
-  d <- amt_study("content: []")
+  d <- amt_study("codelists: {}")
   yaml::write_yaml(y, file.path(d, "spec", "defaults.yml"))
   m <- tfl_read_study_spec(d)$adam_meta
   rownames(v) <- rownames(cl) <- NULL
@@ -113,13 +114,14 @@ test_that("the package's sample keeps code lists by name and an adam_meta", {
 
 # A study on the package's ADSL (factors as text) whose adam_meta maps ADSL.SEX
 # to a list with a code no subject has (U); a report counts SEX by ARM
-# (levels: define_xml, the file applied; tfl_ai_study_init() writes none)
+# (levels: define_xml, the file applied; tflplanner::tfl_ai_study_init() writes none)
 amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
   skip_if_not_installed("haven")
   d <- withr_tempdir(env)
   dir.create(file.path(d, "adam"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "AM-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "AM-1"))
+  copy_series_templates(d, series = "tflspec_v1")
   if (!is.null(levels)) {
     st <- yaml::read_yaml(file.path(d, "study.yml"))
     st$settings$adam_levels <- levels
@@ -132,8 +134,8 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: F, order: 1}",
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  writeLines(c("id: T-AM", "kind: table", "common: {population: SAF}", "extends: none",
-               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
+  writeLines(c("id: T-AM", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "common: {population: SAF}", "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AM.yml"))
@@ -233,8 +235,8 @@ test_that("a listing's own read and tflspec's own reads put the same levels on",
 test_that("a data whose filter keeps one level of an adam_meta column has that level only", {
   skip_on_cran()
   d <- amt_run_study()
-  writeLines(c("id: T-AN", "kind: table", "common: {population: SAF}", "extends: none",
-               "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
+  writeLines(c("id: T-AN", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      data: adsl_f", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
@@ -327,8 +329,8 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   local_test_series()
   r <- list(id = "T-DM", kind = "table", common = list(population = "SAF"),
             template = list(name = "tflspec_test/demog",
-                            analysis = list(by = list("TRT01A"), categorical = list("SEX", "AGEGR1")),
-                            content = list(labels = list(SEX = "Sex, n (%)"))))
+                            by = list("TRT01A"), categorical = list("SEX", "AGEGR1"),
+                            labels = list(SEX = "Sex, n (%)")))
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
   expect_length(lab, 1L)
@@ -339,7 +341,7 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   expect_identical(as.character(unclass(a$SEX)), "study$codelists$SEX")
   expect_identical(as.character(unclass(a$AGEGR1)), "study$codelists$AGEGR1")
   # a report's own map wins; an empty one: no value labels
-  r$template$content$value_labels <- list()
+  r$template$value_labels <- list()
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
   expect_identical(lab[[1L]]$args, list(variable = list(SEX = "Sex, n (%)")))

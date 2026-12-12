@@ -245,9 +245,9 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
 
   # the subject key: the variable of the counts (USUBJID unless said)
   vv <- vapply(ans, function(a) a$variable %||% "", "")
-  subj <- if ("USUBJID" %in% vv) "USUBJID" else {
+  subj <- if (.subject_key() %in% vv) .subject_key() else {
     t <- table(vv[grepl("SUBJ|^ID$", vv)])
-    if (length(t)) names(t)[which.max(t)] else "USUBJID"
+    if (length(t)) names(t)[which.max(t)] else .subject_key()
   }
 
   # populations

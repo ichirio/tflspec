@@ -37,7 +37,8 @@
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
-#' template, the `width` of each entry of `template: args: columns:`), and
+#' template, the `width` of each entry of the template's `columns:`
+#' argument, written beside `name:`), and
 #' its assumption's value is `fitted widths` (else `default widths`).  A
 #' column that has a width is never changed; the others are fitted around it.
 #' Where the data cannot be read (no ADaM yet, a column the data lacks, an
@@ -51,16 +52,25 @@
 #' @param assumption Add the assumption for each report written (default
 #'   `TRUE`).
 #' @return The ids of the reports given widths, invisibly.
-#' @seealso [tfl_ai_collect_answers()], which does the same for the AI's
+#' @seealso `tflplanner::tfl_ai_collect_answers()`, which does the same for the AI's
 #'   reports.
 #' @examples
 #' \donttest{
 #' d <- file.path(tempdir(), "fill-widths")
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 #' saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-#' invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-#' o <- tfl_output("T-1", "table", common = list(population = "SAF"))
-#' o$extends <- list("defaults")
+#' dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+#' writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+#'            "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'            "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+#' writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
+#'            "populations:", "  - id: SAF", "    dataset: ADSL",
+#'            "    where: !r SAFFL == \"Y\""),
+#'            file.path(d, "spec", "data.yml"))
+#' writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+#'            file.path(d, "spec", "options.yml"))
+#' o <- tfl_output("T-1", "table", common = list(population = "SAF"),
+#'                 template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
 #'                                    population = "SAF", by = list("TRT01A"),
 #'                                    variables = list("AGE"))))
@@ -81,7 +91,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
     if (length(bad)) {
       .ard_stop(sprintf("tfl_fill_widths(): no report %s in %s.",
                         paste(sprintf("'%s'", bad), collapse = ", "),
-                        file.path(study_dir, "spec", "outputs")))
+                        .study_path("outputs", study_dir)))
     }
     outs <- outs[output_id]
   }
@@ -93,7 +103,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   # alone, quietly
   unset <- setdiff(unset, .ai_widths_inherited(outs[unset], study_dir))
   # the listings: their columns, from their variables and headers
-  # (fitted to the data where it can be read, else a guess: R/ai_widths_fit.R)
+  # (fitted to the data where it can be read, else a guess: tflplanner's R/ai_widths_fit.R)
   lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o), NA)]
   # (the study read into sheets once, for the listings and for every table's
   # build: the bridge is the slow part, and the widths written below are not

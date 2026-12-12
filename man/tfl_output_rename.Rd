@@ -42,7 +42,7 @@ plot's: letters, digits and \verb{_}, a letter first, not a function's
 name).
 }
 \examples{
-out <- tfl_output("F-1", "figure", content = list(
+out <- tfl_output("F-1", "figure", template = NULL, content = list(
   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
   tfl_item("wrap_plots", list(plots = list("km", "risk")))))

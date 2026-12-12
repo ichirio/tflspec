@@ -1,8 +1,9 @@
 # tflspec_test/templates/ae_soc_pt.yml: a test-only copy (tests/testthat/fixtures,
 # local_test_series()).  This purpose template left the shipped tflspec_v1
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
-template: ae_soc_pt
+name: ae_soc_pt
 label: Adverse events by SOC and PT
+extends: [standard_letter, standard_table_style]
 params:
   by:
     type: list<column>
@@ -102,8 +103,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
-style: !series style
 data:
   - id: adsl_sub
     from: ADSL

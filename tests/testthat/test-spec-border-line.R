@@ -36,7 +36,7 @@ test_that("a border with sides of their own look reads from YAML and runs", {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c(
-    "id: T-1", "kind: table", "content:",
+    "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:",
     "  - table_plan: {cols: ARM, rows: {group: variable}}",
     "  - plan_cells: {categorical: '{n} ({p:.1f%})'}",
     paste0("  - plan_style: {border_body: {fn: rtf_border, args: {inside_h: ",

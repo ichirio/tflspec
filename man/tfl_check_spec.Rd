@@ -4,7 +4,14 @@
 \alias{tfl_check_spec}
 \title{Check a study's SPEC against the packages installed: one call}
 \usage{
-tfl_check_spec(study, output_id = NULL, build = FALSE, adam = TRUE)
+tfl_check_spec(
+  study,
+  output_id = NULL,
+  build = FALSE,
+  adam = TRUE,
+  tokens = NULL,
+  standards = NULL
+)
 }
 \arguments{
 \item{study}{A study read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}, or its folder.}
@@ -47,6 +54,24 @@ A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}
 \code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part
 \code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
 read without it, and a report with one is not checked further.}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of every report's own layer, the same layer as its top-level
+\verb{tokens:} (see \code{\link[=tfl_report]{tfl_report()}}).  A name in both a report's \verb{tokens:} and
+\verb{tokens =} is an \code{error} row of that report.}
+
+\item{standards}{The company's inputs the reports are checked with, as
+\code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them: a list with any of \code{ard_methods},
+\code{ard_statistics}, \code{code_templates} (each a data frame or the path of its
+part file) and \code{settings}; one left out is tflspec's own (\code{list()}: all
+of them).  \code{NULL} (default): the study's copied standard, the part files
+of its series' copy (\verb{spec/series/<series>/ard_methods.yml} ...).  Each
+part file is read against its keys: one that does not read is an
+\code{error} row of part \code{"file"} (\code{output_id} \code{NA}, \code{item} the file), and the
+reports are checked with tflspec's own for that part.  The
+\code{options.yml} of the study's series copies is checked against its keys
+too.  A report's analysis may name a method the standard's
+\code{ard_methods} defines.}
 }
 \value{
 A data frame, one row a problem: \code{output_id} (\code{NA} for the
@@ -85,7 +110,7 @@ installed cards / cardx does not know, a version to look at.
 
 A report with no \code{error} and no \code{warning} row is OK: its code is
 written (whether the report is right is another matter).  What the AI
-marked to confirm (\code{ai: confirm}, \code{\link[=tfl_ai_confirm]{tfl_ai_confirm()}}) is a row of level
+marked to confirm (\code{ai: confirm}, \code{tflplanner::tfl_ai_confirm()}) is a row of level
 \code{check}, apart from the three: it does not keep a report from being
 adopted.  \code{\link[=tfl_check_reports]{tfl_check_reports()}} gives the three levels a report at a
 time, with its confirms; \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}} writes, for a report at
@@ -152,7 +177,16 @@ if (requireNamespace("haven", quietly = TRUE)) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+  writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+             "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+             "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+  writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
+             "populations:", "  - id: SAF", "    dataset: ADSL",
+             "    where: !r SAFFL == \"Y\""),
+             file.path(d, "spec", "data.yml"))
+  writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+             file.path(d, "spec", "options.yml"))
   tfl_write_output(
     tfl_output("T-DM", "table", common = list(population = "SAF"),
                template = list(name = "demog", args = list(population = "SAF"))),
