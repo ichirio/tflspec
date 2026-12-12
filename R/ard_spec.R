@@ -77,7 +77,8 @@
 
 # An item's condition rows from the conditions sheet `cs`: a data frame of
 # its params in row order (a param a row does not give NA), and
-# analysis_id when a row gives its own (row_analysis_id); NULL for none.
+# analysis_id when a row gives its own (row_analysis_id) and data when a
+# row runs on a data row of its own (SR0944); NULL for none.
 # A key with a value that is not one of the item's params stops.
 .item_cond_rows <- function(cs, output_id, analysis_id, params) {
   if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
@@ -87,7 +88,8 @@
   given <- function(v) !is.na(v) & nzchar(trimws(as.character(v)))
   keys <- setdiff(names(d), c(.ard_spec_sheets$conditions, "row_analysis_id", "note"))
   used <- keys[vapply(keys, function(k) any(given(d[[k]])), NA)]
-  bad <- setdiff(used, params)
+  # (data: the data row a row runs on instead of the item's, SR0944)
+  bad <- setdiff(used, c(params, "data"))
   if (length(bad)) {
     stop(sprintf("conditions of %s (report %s): %s %s not one of its params (%s).",
                  analysis_id, output_id, paste(bad, collapse = ", "),
@@ -101,6 +103,7 @@
   }
   own <- d$row_analysis_id
   if (!is.null(own) && any(given(own))) out$analysis_id <- as.character(own)
+  if (!is.null(d$data) && any(given(d$data))) out$data <- as.character(d$data)
   out
 }
 
@@ -533,7 +536,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     k <- .method_key(a$method[i], km)
     passes_stats <- !is.na(k) && (km$kind[k] %in%
       c("continuous", "categorical", "missing") ||
-        identical(km$call[k], "(subjects)"))
+        identical(.method_form(km, k, km$call[k]), "subjects"))
     col_arg <- c(by = "by", variables = "variables", strata = "strata",
                  denominator = "denominator",
                  statistics = if (passes_stats) "statistic")
@@ -1058,9 +1061,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
                     "cardx::ard_tabulate_max")
 
 # Does a method's function take fmt_fun?  A subject flag is
-# cards::ard_tabulate_value(); code, a study's own function, no.
-.takes_fmt_fun <- function(fn) {
-  if (identical(fn, "(subjects)")) fn <- "cards::ard_tabulate_value"
+# cards::ard_tabulate_value(); code, a study's own function, no.  `form`:
+# the method's (.method_form())
+.takes_fmt_fun <- function(fn, form = "") {
+  if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
   f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
@@ -1208,11 +1212,11 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
   # tfl_build_ard() runs it: every `pkg::` kept)
-  if (!isTRUE(getOption("tflspec.plain_ns"))) {
+  if (!isTRUE(.ctx("plain_ns"))) {
     user <- .attached()
-    old_att <- options(tflspec.user_attached = user,
-                       tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-    on.exit(options(old_att), add = TRUE)
+    old_att <- .ctx_set(list(user_attached = user,
+                             attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+    on.exit(.ctx_set(old_att), add = TRUE)
   }
   if (part == "setup") {
     # the statistics the analyses use (as the whole program's setup): a
@@ -1410,9 +1414,8 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
-  old <- options(tflspec.paths = NULL, tflspec.attached = NULL,
-                 tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   # (the program's setup sets cards' rounding; put back as it was)
   old_cr <- options("cards.round_type")
   on.exit(options(old_cr), add = TRUE)

@@ -342,7 +342,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # report writes wins; with no plan_stub below, nothing changes.  Only `name`.
 .stub_keep_name <- function(own, below) {
   if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
-  is_stub <- function(it) identical(it$fn, "plan_stub")
+  is_stub <- function(it) .card_has_role(it$fn, "stub")
   b <- Filter(is_stub, below)
   nm <- if (length(b)) b[[1L]]$args$name
   if (is.null(nm)) return(own)
@@ -360,12 +360,12 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 .hdr_keep_stub <- function(own, below) {
   if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
   cell_cols <- function(h) unlist(lapply(h, function(c) as.character(unlist(c$cols))))
-  tpl <- Filter(function(it) identical(it$fn, "plan_col_header") &&
+  tpl <- Filter(function(it) .card_has_editor(it$fn, "header_lines") &&
                   startsWith(it$from %||% "", "template:"), below)
   th <- if (length(tpl)) tpl[[1L]]$args$header
   stub <- Filter(function(c) !all(as.character(unlist(c$cols)) == ".values"), th)
   if (!length(stub)) return(own)
-  for (i in which(vapply(own, function(it) identical(it$fn, "plan_col_header"), NA))) {
+  for (i in which(vapply(own, function(it) .card_has_editor(it$fn, "header_lines"), NA))) {
     h <- own[[i]]$args$header
     if (!length(h) || any(cell_cols(h) %in% cell_cols(stub))) next
     lines <- setdiff(vapply(stub, function(c) as.character(c$line), ""),
@@ -490,16 +490,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # The content, a layer over the layers below (S1's finding on the sample's
 # 12 tables, 2026-10-14; widened to every plan verb 2026-11-09).  An
 # appended card overrides only what it writes.  By the verb's merge kind
-# (.merge_kind()):
-# * "dots": a verb whose `...` is named (plan_cells, plan_labels,
-#   plan_levels, plan_digits, plan_nest, plan_stat_groups, plan_compare: the
-#   schema's dots style "named") merges by key -- the report's keys win, the
-#   layers' others stay, in the layers' order first;
-# * "stack": a verb that stacks several items (.stack_verbs: plan_cell_style,
-#   plan_filter, plan_hide, plan_after, plan_append): the layers' items stay
-#   where they are and the report's go right after the last of them, as
-#   rtfreporter accumulates them;
-# * "arg": any other plan verb (one item per table), when the layers below
+# (.merge_kind(): the schema's `merge:`, .card_merge(), SR0934):
+# * "dots": an rtfreporter verb whose `...` is named (plan_cells,
+#   plan_labels, plan_levels, plan_digits, plan_nest, plan_stat_groups,
+#   plan_compare: the schema's dots style "named") merges by key -- the
+#   report's keys win, the layers' others stay, in the layers' order first;
+# * "stack": a verb that stacks several items (`merge: stack`:
+#   plan_cell_style, plan_filter, plan_hide, plan_after, plan_append): the
+#   layers' items stay where they are and the report's go right after the
+#   last of them, as rtfreporter accumulates them;
+# * "args": any other rtfreporter verb (one item per table), when the layers below
 #   have one item of it: the report's items are folded onto that one in
 #   order, argument by argument (.merge_by_arg) -- the report's win, one it
 #   leaves out stays (a template's page_by, decimal, where survive a
@@ -508,7 +508,8 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 #   these the same way, last wins per argument.  `!unset` takes the
 #   layers' argument away; a `~` is no argument (.drop_null()).  With
 #   several items below, the report's replace them;
-# * "whole": anything else (a figure's ggplot calls, table_plan ...): the
+# * "whole": anything else (a figure's ggplot calls; table_plan,
+#   normalize_ard and rtfplot say `merge: whole`): the
 #   report's items replace every item of that verb below, in the place the
 #   first of them had;
 # * a verb only the report has goes where the generators' order puts it
@@ -519,7 +520,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 
 # an !unset argument with nothing under it means "leave the argument out", on
 # every item that leaves the merge (the early returns, a verb only the report
-# has, a "whole" or "stack" item: not only where the "arg" merge ran)
+# has, a "whole" or "stack" item: not only where the "args" merge ran)
 .drop_unset_items <- function(content) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   lapply(content, function(it) {
@@ -571,7 +572,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
         merged <- own[[1L]]
         merged$args <- .merge_dots(it$args, own[[1L]]$args)
         out <- c(out, list(merged))
-      } else if (kind == "arg" && n_base[[it$fn]] == 1L) {
+      } else if (kind == "args" && n_base[[it$fn]] == 1L) {
         merged <- own[[1L]]
         merged$args <- it$args
         for (o in own) {
@@ -596,24 +597,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   for (i in setdiff(seq_along(own), used)) {
     o <- own[[i]]
     if (identical(it$args, o$args)) return(i)
-    if (identical(it$fn, "plan_append") && !is.null(it$args$name) &&
+    if (.card_has_role(it$fn, "append") && !is.null(it$args$name) &&
         identical(it$args$name, o$args$name)) return(i)
   }
   integer()
 }
 
-# the plan verbs that stack several items: an appended card adds to them
-.stack_verbs <- c("plan_cell_style", "plan_filter", "plan_hide", "plan_after", "plan_append")
-
 # how a report's item of `fn` meets the layers' (see .merge_content):
-# "dots" (by key), "stack" (added after), "arg" (argument by argument), or
-# "whole" (replaced; not a plan verb)
-.merge_kind <- function(fn) {
-  if (!startsWith(fn, "plan_")) return("whole")
-  if (.dots_named(fn)) return("dots")
-  if (fn %in% .stack_verbs) return("stack")
-  "arg"
-}
+# "dots" (by key), "stack" (added after), "args" (argument by argument), or
+# "whole" (replaced)
+.merge_kind <- function(fn) .card_merge(fn)
 
 # arguments that cannot be given together (rtfreporter stops on both): the
 # header of plan_col_header is `header` or `lines`.  When the over writes one
@@ -663,7 +656,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # the others)
 .arg_keyed <- function(fn, items) {
   kind <- .merge_kind(fn)
-  kind == "dots" || (kind == "arg" &&
+  kind == "dots" || (kind == "args" &&
     sum(vapply(items, function(x) identical(x$fn, fn), NA)) == 1L)
 }
 
@@ -699,16 +692,16 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # it; and a figure's image last (.fig_image_last())
 .content_ends <- function(items) {
   items <- .fig_image_last(items)
-  is_tp <- vapply(items, function(it) identical(it$fn, "table_plan"), NA)
+  is_tp <- vapply(items, function(it) .card_is_head(it$fn, "table"), NA)
   c(items[is_tp], items[!is_tp])
 }
 
-# A figure's image (rtfplot, .fig_image_fn: what lays the plot out) is its
+# A figure's image (rtfplot, .fig_image_fn(): what lays the plot out) is its
 # last item, wherever a file or a merge put it: a report's own item merged
 # under its template's or style's content goes before it
 .fig_image_last <- function(items) {
   if (inherits(items, "tfl_r") || !is.list(items) || !length(items)) return(items)
-  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn), NA)
+  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn()), NA)
   c(items[!is_img], items[is_img])
 }
 
@@ -799,7 +792,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   if (inherits(output$content, "tfl_r") || !output$kind %in% .kind_tabular()) {
     return(output)
   }
-  k <- which(vapply(output$content, function(it) identical(it$fn, "plan_style"), NA))
+  k <- which(vapply(output$content, function(it) .card_has_role(it$fn, "style"), NA))
   if (length(k)) {
     a <- output$content[[k[1L]]]$args
     if (is.null(a$font_size_half_points)) a$font_size_half_points <- fs
@@ -876,7 +869,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
   lab <- .records_any_label(rec, an[[1L]]$records)
   if (is.null(lab)) return(items)
   lapply(items, function(it) {
-    if (identical(it$fn, "normalize_ard") && is.null(it$args$overall) &&
+    if (.card_is_data_step(it$fn) && is.null(it$args$overall) &&
         length(it$args$hierarchy)) it$args$overall <- lab
     it
   })
@@ -893,7 +886,8 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 .listing_rows_default <- function(items, kind = NULL, provenance = FALSE) {
   if (inherits(items, "tfl_r") || identical(kind, "figure")) return(items)
   fns <- vapply(items, function(it) as.character(it$fn), "")
-  if (!"plan_listing" %in% fns || any(c("plan_paginate_rows", "plan_paginate_group") %in% fns)) return(items)
+  if (!any(vapply(fns, .card_is_head, NA, kind = "listing")) ||
+      any(vapply(fns, .card_has_role, NA, role = "row_pages"))) return(items)
   it <- tfl_item("plan_paginate_rows", list(max_rows = .listing_rows_a_page), from = "defaults")
   if (isTRUE(provenance)) {
     it$arg_from <- c(max_rows = "defaults")

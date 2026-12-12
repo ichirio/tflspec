@@ -154,3 +154,43 @@ test_that("objects(<kind>) is a choice word, its kind one of data, ard, model, v
   # (the same words as tfl_fn_defs()' returns: one closed list)
   expect_true(all(tfl_fn_defs()$returns %in% .fn_def_returns))
 })
+
+# ---- SR0543: what may follow a plot, from the definitions --------------------
+
+test_that("SR0543 what makes a plot, arranges the plots and ends a figure comes from the definitions", {
+  expect_identical(tflspec:::.fn_def_plot_fns("make"),
+                   c("ggplot", "ggsurvfit", "ggcuminc", "tfl_risk_panel", "tfl_text_column",
+                     "tfl_n_panel"))
+  expect_identical(tflspec:::.fn_def_plot_fns("arrangement"),
+                   c("wrap_plots", "plot_layout", "plot_annotation"))
+  expect_identical(tflspec:::.fn_def_plot_fns("image"), "rtfplot")
+  p <- tflspec:::.fn_def_plot_places()
+  # a `+` layer, a scale, a theme, a ggsurvfit layer follow one plot; so
+  # does patchwork's inset (follows: plot)
+  expect_true(all(p[c("geom_line", "scale_x_continuous", "theme", "labs", "add_risktable",
+                      "inset_element")] == "plot"))
+  # patchwork's pieces put in another item's argument, and the values
+  # (position, helper, element), follow nothing
+  expect_true(all(p[c("plot_spacer", "wrap_elements", "guide_area", "area", "free",
+                      "element_text")] == "none"))
+  # a function that is not a figure's has no place
+  expect_true(all(is.na(p[c("plan_cells", "table_plan")])))
+})
+
+test_that("SR0543 the place follows the rules; `follows:` says it where they do not, and an unknown word stops", {
+  place <- tflspec:::.fn_def_plot_place
+  expect_identical(place(list(figure = "plot", stage = "mapping"), "zz"), "make")
+  expect_identical(place(list(figure = "image"), "zz"), "image")
+  expect_identical(place(list(figure = "compose", join = "|>", returns = "plot"), "zz"), "arrangement")
+  expect_identical(place(list(figure = "compose"), "zz"), "plot")
+  expect_identical(place(list(figure = "compose", follows = "none"), "zz"), "none")
+  expect_identical(place(list(figure = "layer"), "zz"), "plot")
+  expect_identical(place(list(figure = "helper"), "zz"), "none")
+  expect_identical(place(list(package = "zzpkg"), "zz"), NA_character_)
+  expect_error(place(list(figure = "compose", follows = "after"), "zz"),
+               "zz: follows: \"after\" is not one of plot, arrangement, none")
+  # a series function that makes a plot is one, as the schema's are
+  e <- list(package = "zzseries", figure = "plot", stage = "mapping")
+  testthat::local_mocked_bindings(.series_fn_entry_in_context = function(fn) e, .package = "tflspec")
+  expect_true(tflspec:::.fig_is_p_fn("zz_plot"))
+})

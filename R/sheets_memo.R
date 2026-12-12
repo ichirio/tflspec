@@ -26,8 +26,7 @@
 
 # options a read of the sheets does not depend on (the code's, or set for a
 # moment while a template file is read)
-.sheets_memo_skip <- c("tflspec.paths", "tflspec.attached", "tflspec.plain_ns",
-                       "tflspec.user_attached", "tflspec.template_source")
+.sheets_memo_skip <- unname(.code_context_options[.code_context_text_only])
 
 .sheets_memo_key <- function(dir) {
   dir <- normalizePath(dir, "/", mustWork = FALSE)

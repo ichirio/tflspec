@@ -34,8 +34,36 @@
   # read of a template file for a moment; the quick figures' code reads the
   # last two)
   plain_ns = "tflspec.plain_ns", user_attached = "tflspec.user_attached",
-  template_source = "tflspec.template_source",
   data_expr = "tflspec.data_expr", fig_path = "tflspec.fig_path")
+
+# the context's options that only shape the code's text, not what a read of
+# the sheets gives (the sheets' memo leaves them out of its key)
+.code_context_text_only <- c("paths", "attached", "plain_ns", "user_attached")
+
+# Every option a maker reads, by its name: the context's and the ones read
+# outside it today (a figure made inside a program; the company's ARD
+# function catalogs).  One accessor reads them (.ctx()) and one sets them
+# for a while (.ctx_set()), so where they live is one place (#1179 E2).
+.code_options <- c(.code_context_options,
+  fig_in_program = "tflspec.fig_in_program", ard_functions = "tflspec.ard_functions",
+  ard_passed_args = "tflspec.ard_passed_args", ard_model_args = "tflspec.ard_model_args")
+
+# The value of a code option by its name (.code_options), `default` when unset
+.ctx <- function(name, default = NULL) {
+  getOption(.code_options[[name]], default)
+}
+
+# Set code options by name (a named list; NULL unsets one); the values they
+# had, by the same names, for .ctx_set(old) afterwards
+.ctx_set <- function(values) {
+  nm <- names(values)
+  if (!length(values) || is.null(nm) || !all(nm %in% names(.code_options))) {
+    stop(".ctx_set(): `values` names only ", paste(names(.code_options), collapse = ", "), ".",
+         call. = FALSE)
+  }
+  old <- options(stats::setNames(values, unname(.code_options[nm])))
+  invisible(stats::setNames(unname(old[unname(.code_options[nm])]), nm))
+}
 
 # base R's options a maker's format() reads: R's defaults
 .code_context_base <- list(digits = 7L, scipen = 0L, OutDec = ".")

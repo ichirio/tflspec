@@ -327,7 +327,7 @@
     for (p in t$params %||% list()) out <- c(out, as.character(unlist(p$study)))
   }
   sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
-          as.character(unlist(getOption("tflspec.series_dir"))))
+          as.character(unlist(.ctx("series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
     for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
       txt <- readLines(f, warn = FALSE, encoding = "UTF-8")

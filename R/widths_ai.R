@@ -23,7 +23,7 @@
   if (inherits(o$content, "tfl_r")) return(TRUE)
   own_say <- .tpl_says_widths(o)
   any(vapply(o$content %||% list(), function(it) {
-    identical(it$fn, "plan_columns") && length(it$args$widths) > 0L &&
+    .card_has_role(it$fn, "columns") && length(it$args$widths) > 0L &&
       !(own_say && .item_from_style(it))
   }, NA))
 }
@@ -61,7 +61,7 @@
   stub <- setdiff(cols$names, cols$spread)
   if (!length(stub)) return(NULL)
   fns <- vapply(resolved$content %||% list(), `[[`, "", "fn")
-  hier <- any(vapply(resolved$content[fns == "normalize_ard"], function(it) {
+  hier <- any(vapply(resolved$content[vapply(fns, .card_is_data_step, NA)], function(it) {
     length(it$args$hierarchy) > 0L
   }, NA))
   body <- tryCatch({
@@ -141,12 +141,12 @@
 # table_plan; an item there without widths gets them)
 .ai_put_widths <- function(own, w) {
   items <- own$content %||% list()
-  at <- which(vapply(items, function(it) identical(it$fn, "plan_columns"), NA))
+  at <- which(vapply(items, function(it) .card_has_role(it$fn, "columns"), NA))
   if (length(at)) {
     items[[at[1L]]]$args$widths <- w
   } else {
     item <- tfl_item("plan_columns", list(widths = w))
-    tp <- which(vapply(items, function(it) identical(it$fn, "table_plan"), NA))
+    tp <- which(vapply(items, function(it) .card_is_head(it$fn, "table"), NA))
     pos <- if (length(tp)) tp[1L] else length(items)
     items <- append(items, list(item), after = pos)
   }
@@ -173,7 +173,7 @@
   }
   for (j in seq_along(o$content)) {
     it <- o$content[[j]]
-    if (!identical(it$fn, "plan_listing")) next
+    if (!.card_is_head(it$fn, "listing")) next
     cols <- it$args$cols %||% list()
     for (k in seq_along(cols)) {
       cl <- cols[[k]]
@@ -221,11 +221,11 @@
     items <- ro$content
     if (is.list(items) && !inherits(items, "tfl_r")) {
       items <- lapply(items, function(it) {
-        if (identical(it$fn, "plan_columns")) it$args$widths <- NULL
+        if (.card_has_role(it$fn, "columns")) it$args$widths <- NULL
         it$from <- NULL
         it
       })
-      keep <- vapply(items, function(it) !(identical(it$fn, "plan_columns") && !length(it$args)), NA)
+      keep <- vapply(items, function(it) !(.card_has_role(it$fn, "columns") && !length(it$args)), NA)
       ro$content <- items[keep]
     }
     y <- .output_to_list(ro)
@@ -318,7 +318,7 @@
     }, error = function(e) NULL)
     if (is.null(w)) next
     tfl_write_output(w, paths[i])
-    pc <- Filter(function(it) identical(it$fn, "plan_columns"), w$content)
+    pc <- Filter(function(it) .card_has_role(it$fn, "columns"), w$content)
     if (isTRUE(remember)) .ai_widths_remember(".", o$id, pc[[1L]]$args$widths, .ai_widths_print(o, st))
     set <- c(set, o$id)
   }
@@ -333,7 +333,7 @@
     if (identical(o$kind, "table")) return(!.ai_has_widths(o))
     if (!identical(o$kind, "listing")) return(FALSE)
     any(vapply(o$content %||% list(), function(it) {
-      identical(it$fn, "plan_listing") && any(vapply(it$args$cols %||% list(), function(cl) {
+      .card_is_head(it$fn, "listing") && any(vapply(it$args$cols %||% list(), function(cl) {
         inherits(cl, "tfl_call") && is.null(cl$args$width)
       }, NA))
     }, NA))

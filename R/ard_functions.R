@@ -385,7 +385,7 @@ tfl_ard_args <- function(call) {
   if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m)) return(NA_character_)
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
-  if (identical(call, "(code)")) return(NA_character_)
+  if (identical(.method_form(keys, k, call), "code")) return(NA_character_)
   fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
   shape <- fns$shape[match(call, fns$call)]
   args <- .ard_catalog_rows("args.csv", "tflspec.ard_args", c("call", "arg"))

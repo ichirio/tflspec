@@ -203,7 +203,7 @@ tfl_schema <- function(fn = NULL) {
     # with the report's series' functions in scope (tflspec#1096), theirs
     # too, by name (no series function has a name of the dictionary's)
     all <- .schema_all()
-    fns <- getOption(.code_context_options[["series_fns"]])
+    fns <- .ctx("series_fns")
     for (k in names(fns)) {
       nm <- sub("^.*::", "", k)
       if (is.null(all[[nm]])) all[[nm]] <- tfl_schema(k)
@@ -224,9 +224,8 @@ tfl_schema <- function(fn = NULL) {
 # installed later finds it.
 .schema_entry_cached <- function(fn) {
   if (!is.character(fn) || length(fn) != 1L || is.na(fn) || !nzchar(fn)) return(.schema_entry(fn))
-  key <- list(.schema_all(figure = FALSE), .fig_registry$version %||% 0L, getOption("tflspec.fig_style"),
-              getOption("tflspec.ard_methods"), getOption("tflspec.ggplot2_version"),
-              getOption(.code_context_options[["series_fns"]]))
+  key <- list(.schema_all(figure = FALSE), .fig_registry$version %||% 0L, .ctx("fig_style"),
+              .ctx("ard_methods"), .ctx("ggplot2_version"), .ctx("series_fns"))
   if (is.null(.schema_cache$entries) || !identical(.schema_cache$entries_key, key)) {
     .schema_cache$entries <- new.env(hash = TRUE, parent = emptyenv())
     .schema_cache$entries_key <- key

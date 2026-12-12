@@ -30,7 +30,7 @@ test_that("check: an unknown key, a missing fail or message, a check that is not
   expect_error(chk_run(list(a = list(fail = list(value = "{a}"), message = "m")), env),
                "is a list of items")
   expect_error(chk_run(list("a"), env), "item 1 is a map")
-  expect_error(chk_run(list(list(fail = list(first = "{a}"), message = "m")), env),
+  expect_error(chk_run(list(list(fail = list(nth = "{a}"), message = "m")), env),
                "item 1 fail: write one operation")
 })
 

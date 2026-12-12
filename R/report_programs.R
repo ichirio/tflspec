@@ -102,7 +102,7 @@
 # reads a backslash as a slash -- one rule is a later change of text.)
 .rp_path_lit <- function(path) {
   q <- encodeString(path, quote = "\"")
-  pv <- getOption("tflspec.paths")
+  pv <- .ctx("paths")
   if (!length(pv)) return(q)
   dirs <- sub("/+$", "", as.character(pv))
   hit <- which(startsWith(path, paste0(dirs, "/")) | path == dirs)
@@ -119,7 +119,7 @@
 # parse is left as it is.  (tflplanner's rule as it was, byte for byte; see
 # .drop_attached_ns().)
 .rp_drop_attached <- function(code) {
-  pk <- getOption("tflspec.attached")
+  pk <- .ctx("attached")
   if (!length(pk) || !length(code)) return(code)
   txt <- paste(code, collapse = "\n")
   pd <- tryCatch(utils::getParseData(parse(text = txt, keep.source = TRUE)),
@@ -444,9 +444,9 @@
   # (written as tfl_ard_code(part = "data") writes it: for its setup, which
   # attaches cards and dplyr)
   user <- .attached()
-  old <- options(tflspec.user_attached = user,
-                 tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(user_attached = user,
+                           attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+  on.exit(.ctx_set(old), add = TRUE)
   sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)
@@ -758,9 +758,9 @@
   part <- if (length(ids) && !is.null(a)) {
     x <- .as_spec(a, "ard", "tfl_report_program")
     user <- .attached()
-    old <- options(tflspec.user_attached = user,
-                   tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-    on.exit(options(old), add = TRUE)
+    old <- .ctx_set(list(user_attached = user,
+                         attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+    on.exit(.ctx_set(old), add = TRUE)
     p <- .rp_ard_code(ctx, x, output_id = r$id, part = "data", data = ids)
     .drop_attached_ns(as.character(p))
   }
@@ -1133,12 +1133,19 @@
 
 # the arguments every maker here checks alike
 .rp_check_common <- function(fn, standards, layout, keys) {
+  .rp_check_standards(fn, standards)
+  .layout_check(layout, keys, fn)
+}
+
+# `standards =` as the makers (and tfl_check_spec()) take it: a list with
+# any of .rp_standard_keys
+.rp_check_standards <- function(fn, standards) {
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .rp_standard_keys)))) {
     stop(fn, ": `standards` is a list with any of ",
          paste(.rp_standard_keys, collapse = ", "), ".", call. = FALSE)
   }
-  .layout_check(layout, keys, fn)
+  invisible(standards)
 }
 
 # ---- the exported makers ------------------------------------------------------
