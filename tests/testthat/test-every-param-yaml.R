@@ -50,6 +50,10 @@ ep_reports <- list(
                       "    - {vars: [AEDECOD], label: Preferred term}"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  by: [TRT01A]"),
+  tflspec_by_visit = c("kind: table", "template:", "  name: tflspec_v1/tflspec_by_visit",
+                       "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
+  tflspec_trend = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_trend",
+                    "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
                       "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
@@ -69,7 +73,8 @@ ep_with <- list(
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
-  sample_shift_fn.total_label = list(list("analysis", "total", TRUE))
+  sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_by_visit.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -106,8 +111,9 @@ ep_study <- function(root) {
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   for (nm in names(ep_reports)) {
     txt <- ep_reports[[nm]]
-    # (a template with a denominator: a second data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name == "denominator")) {
+    # (a template with a denominator or a header N's data row: a second
+    # data row it may name)
+    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
       at <- grep("^data:$", txt)
       txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
         c("data:", "  - id: adsl_all", "    from: ADSL", txt)

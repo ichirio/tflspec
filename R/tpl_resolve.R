@@ -371,8 +371,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   content <- .tr_cards_drop(.tr_fill(tpl$content %||% list(), cenv))
   # (the plan_labels items as one; a reference to a study list for a column
-  # no analysis reads left out)
-  cols <- unique(as.character(unlist(lapply(items, function(a) c(a$variables, a$by)))))
+  # no analysis reads left out: its variables, its by and its calls' by --
+  # the columns its ARD has)
+  cols <- unique(as.character(unlist(lapply(items, function(a) {
+    c(a$variables, a$by, lapply(if (is.list(a$ards)) a$ards, function(x) if (is.list(x)) x$by))
+  }))))
   # (a report's card with an `id:` -- one that replaces or takes away a card of
   # the template, a plan_labels card among them -- goes over the template's
   # cards before the plan_labels cards are joined as one; its other cards
