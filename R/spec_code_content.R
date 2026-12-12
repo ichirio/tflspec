@@ -126,7 +126,7 @@
   c("# BIGN: the column headings' N, apart from the table's rows",
     if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
-                   if (is.null(total)) "" else paste0(", total = ", encodeString(total, quote = "\""))),
+                   if (is.null(total)) "" else paste0(", total = ", q(total))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -469,7 +469,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     # for: its stop() line (as the program's), no subjects (canon 11-15)
     sj <- tryCatch(.fig_session_subjects(output, study, "tfl_content_code()"),
                    tfl_fig_subjects = function(e) list(
-                     code = sprintf("stop(%s)", encodeString(conditionMessage(e), quote = "\"")),
+                     code = sprintf("stop(%s)", q(conditionMessage(e))),
                      subjects = NULL))
     attr(output, "fig_subjects") <- sj$subjects
     if (is.list(tp) && identical(match.arg(template), "call")) {
@@ -680,17 +680,17 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
   layers_code <- function(v) {
     if (!is.list(v)) return(vec_code(v))
     paste0("list(", paste(vapply(v, function(p)
-      if (length(p) == 1L) encodeString(p, quote = "\"") else vec_code(p), ""),
+      if (length(p) == 1L) q(p) else vec_code(p), ""),
       collapse = ", "), ")")
   }
   args <- c(ard,
             if (!is.null(a$hierarchy)) paste("hierarchy =", vec_code(a$hierarchy)),
-            if (!is.null(a$overall)) paste("overall =", encodeString(a$overall, quote = "\"")),
+            if (!is.null(a$overall)) paste("overall =", q(a$overall)),
             if (!is.null(a$stack)) paste0("stack = list(", paste(
               sprintf("%s = %s", names(a$stack), vapply(a$stack, layers_code, "")),
               collapse = ", "), ")"),
             if (!is.null(a$stack_sep))
-              paste("stack_sep =", encodeString(a$stack_sep, quote = "\"")),
+              paste("stack_sep =", q(a$stack_sep)),
             if (isTRUE(a$stack_nest)) "stack_nest = TRUE")
   sprintf("%s <- normalize_ard(%s)", data, paste(args, collapse = ", "))
 }
