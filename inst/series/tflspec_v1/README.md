@@ -6,11 +6,16 @@ A series is one folder of template SPECs, the version in its name
 - `series.yml`: the common file: `name`, `label`, `released`, `needs`, `fixes` and `values:`.
 - `templates/<name>.yml`: one template each; a report names it `tflspec_v1/<name>`.
 - `R/`: the series' own R functions (`package: tflspecv1` in `series.yml`), below.
+- The part SPEC files, the series' standards (canon 12-12): `options.yml` (the
+  company's tokens), `ard_methods.yml`, `ard_statistics.yml`, `code_templates.yml`
+  and `setup_code.yml`. tflspec has no standards of its own: with no study it reads
+  these through the series' folder (`tflspec::tfl_series_dir("tflspec_v1")`), and a
+  study reads its copy's; a part its copy has not is an error naming the file.
 
 `!series <key>` in a template reads `values: <key>` of the `series.yml` read.
 
 A study does not read this folder. tflplanner's `tflplanner::tfl_copy_templates()`
-copies the whole series (`series.yml` and every template) into
+copies the whole series (`series.yml`, every template and the part files) into
 `<study>/spec/series/tflspec_v1/`, and the study reads only its copy. The study
 changes a template by editing its copy, and a value in its copy's `values:`
 (`tflplanner::tfl_series_values_set()`). When this folder changes (a new tflspec),

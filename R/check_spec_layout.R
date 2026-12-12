@@ -37,32 +37,36 @@
   }
   items <- Filter(function(it) is.list(it) && is.character(it$fn) && length(it$fn) == 1L, ro$content)
   fn_of <- function(it) .schema_fn_name(it$fn)
-  cards <- function(fn) Filter(function(it) identical(fn_of(it), fn), items)
-  last_arg <- function(fn, arg) {
+  # (a card by its role, schema.yml `role:`, SR0925)
+  cards <- function(role) Filter(function(it) .card_has_role(fn_of(it), role), items)
+  # (a card by its arguments' editor, R/card_roles.R: the roles, the cells)
+  edited <- function(editor) Filter(function(it) .card_has_editor(fn_of(it), editor), items)
+  last_of <- function(its, arg) {
     v <- NULL
-    for (it in cards(fn)) if (!is.null(it$args[[arg]])) v <- it$args[[arg]]
+    for (it in its) if (!is.null(it$args[[arg]])) v <- it$args[[arg]]
     v
   }
+  last_arg <- function(role, arg) last_of(cards(role), arg)
   dots <- function(it, formals) {
     nm <- names(it$args) %||% character()
     setdiff(nm[nzchar(nm)], formals)
   }
 
   # ---- the widths: the stub and the compared columns ----
-  w <- last_arg("plan_columns", "widths")
+  w <- last_arg("columns", "widths")
   if (is.list(w) && !is.null(names(w))) {
     need <- character()
     from <- character()
-    stubs <- cards("plan_stub")
+    stubs <- cards("stub")
     keys <- character()
     if (length(stubs)) {
-      stub <- last_arg("plan_stub", "name") %||% "Characteristic"
+      stub <- last_arg("stub", "name") %||% "Characteristic"
       need <- c(need, stub)
       from <- c(from, sprintf("the stub plan_stub() folds the row keys into (plan_stub(name = %s))", stub))
-      r <- last_arg("table_plan", "rows")
+      r <- last_of(edited("roles"), "rows")
       keys <- if (is.list(r) && !is.null(names(r))) names(r) else character()
     }
-    for (it in cards("plan_compare")) {
+    for (it in cards("added_columns")) {
       cc <- dots(it, c("by", "position"))
       need <- c(need, cc)
       from <- c(from, rep("a column plan_compare() adds (`.values` is the value columns only)", length(cc)))
@@ -81,9 +85,9 @@
   }
 
   # ---- the cells: an entry for the kinds of row the analyses make ----
-  cells <- unique(unlist(lapply(cards("plan_cells"), dots, c("stats", "value", "na", "notes"))))
+  cells <- unique(unlist(lapply(edited("cells"), dots, c("stats", "value", "na", "notes"))))
   an <- if (is.list(ro$ard) && !inherits(ro$ard, "tfl_r")) ro$ard$analyses else NULL
-  if (length(cells) && all(cells %in% .layout_row_kinds) && !length(cards("plan_stat_groups")) &&
+  if (length(cells) && all(cells %in% .layout_row_kinds) && !length(cards("stat_groups")) &&
       length(an)) {
     m <- tfl_ard_methods()
     kinds <- character()

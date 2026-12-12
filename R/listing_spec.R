@@ -46,7 +46,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
                    dataset))
   }
   # (the study's setup file has read it, with its derive: tflspec.study_setup)
-  if (isTRUE(getOption("tflspec.study_setup"))) return(character())
+  if (isTRUE(.ctx("study_setup"))) return(character())
   obj <- .r_name(dataset)
   # (the blanks as NA after the derive, then adam_meta's levels, as
   # study$adam has them)
@@ -483,7 +483,7 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     pop <- unname(attr(made, "renamed")[paste0("pop_", .r_name(l_pop))])
     if (!length(pop) || is.na(pop)) pop <- .r_name(pop_ds)
     if (identical(pop_ds, l$dataset)) obj <- pop else
-      join <- .subjects_join(pop, .study_value(ard, "id", "USUBJID"))
+      join <- .subjects_join(pop, .subject_key(ard))
   }
   col_code <- vapply(seq_len(nrow(cols)), function(i) {
     c <- cols[i, ]
@@ -548,7 +548,8 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # by ADSL's, when ADSL is read too.  (An own data went through it in the
   # ARD program's data part.)
   if (!own) {
-    from <- if (toupper(l$dataset) != "ADSL" && "ADSL" %in% toupper(also)) .r_name("ADSL")
+    subj_ds <- .subject_data()
+    from <- if (toupper(l$dataset) != subj_ds && subj_ds %in% toupper(also)) .r_name(subj_ds)
     steps <- c(.order_levels_step(NULL, from), steps)
   }
   # one section, `# ---- data ----`: the datasets, the analysis set, the

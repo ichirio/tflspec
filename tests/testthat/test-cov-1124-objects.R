@@ -91,7 +91,7 @@ test_that("a schema entry that is not a map gives no row", {
   expect_true("bar" %in% d$fn)
 })
 
-# ---- a table's content objects as code (R/spec_code.R) --------------------------
+# ---- a table's content objects as code (R/spec_code_content.R) ------------------
 
 test_that("the plan with from: and the report's data steps written is two inputs, a stop", {
   o <- spec_output("table", "T-1", data = list(steps = list("data <- ard")),

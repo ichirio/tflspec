@@ -255,3 +255,34 @@
   }
   out
 }
+
+# A list a report refers to must not vanish (SR0612).  `old`: the study's
+# lists (names) it had, i.e. the `codelists:` of the defaults.yml being
+# written over; `now`: the lists the study_codelists sheet gives (names);
+# `cl`: the codelists sheet (rows with `output_id` and a `list` cell).  A
+# list the study had, that a report refers to and that the sheet no longer
+# has, stops -- whether or not the series has a list of the same name (then
+# the reference would be quietly taken from the series).  Nothing is written
+# before it: the one rule of tfl_yaml_from_sheets() and of
+# tfl_convert_sheets_to_yaml(), which calls it.
+.conv_codelists_gone_stop <- function(old, now, cl, fn = "tfl_yaml_from_sheets()") {
+  if (is.null(cl) || !is.data.frame(cl) || is.null(cl[["list"]]) || !length(old)) return(invisible())
+  lc <- trimws(as.character(cl[["list"]]))
+  ok <- !is.na(lc) & nzchar(lc)
+  nm <- trimws(sub(":.*$", "", lc))
+  oid <- if (is.null(cl$output_id)) rep(NA_character_, nrow(cl)) else as.character(cl$output_id)
+  gone <- setdiff(unique(nm[ok & nm %in% old]), now)
+  if (!length(gone)) return(invisible())
+  what <- vapply(gone, function(g) {
+    r <- unique(oid[ok & nm == g])
+    r <- r[!is.na(r)]
+    paste0(g, " (report", if (length(r) > 1L) "s", " ", paste(r, collapse = ", "), ")")
+  }, "")
+  stop(fn, ": the study's code list", if (length(gone) > 1L) "s", " ", paste(what, collapse = "; "),
+       if (length(gone) > 1L) " are" else " is", " in spec/defaults.yml `codelists:` and the report",
+       if (length(gone) > 1L) "s refer" else " refers", " to ",
+       if (length(gone) > 1L) "them" else "it", ", but the study_codelists sheet has no ",
+       if (length(gone) > 1L) "such lists" else "such list", ". Nothing was written. ",
+       "Put the list back on the study_codelists sheet, or remove the reference from the codelists ",
+       "sheet's `list` cell of the report.", call. = FALSE)
+}

@@ -25,8 +25,9 @@
   # first event, else for the whole exposure
   risk <- function(suffix, keys) {
     ks <- c("USUBJID", keys)
-    one <- function(x, q = "") {
-      if (length(x) == 1L) paste0(q, x, q) else sprintf("c(%s)", paste0(q, x, q, collapse = ", "))
+    one <- function(x, quote = FALSE) {
+      if (quote) x <- .q(x)
+      if (length(x) == 1L) x else sprintf("c(%s)", paste(x, collapse = ", "))
     }
     # (a subject with an event of a term whose start days are all missing is
     # an event at risk for the whole exposure, said once, at the finest level)
@@ -46,9 +47,9 @@
       sprintf(paste0("  dplyr::left_join(dplyr::summarise(%s,\n",
                      "    DAY = if (all(is.na(DAY))) NA_real_ else min(DAY, na.rm = TRUE),\n",
                      "    EVENT = TRUE, .by = %s),\n"), set, one(ks)),
-      sprintf("    by = %s) |>\n", one(ks, "\"")),
-      if (!length(keys)) sprintf("  # the overall row's own SOC\n  dplyr::mutate(%s = \"%s\") |>\n",
-                                 h[1L], a$overall),
+      sprintf("    by = %s) |>\n", one(ks, quote = TRUE)),
+      if (!length(keys)) sprintf("  # the overall row's own SOC\n  dplyr::mutate(%s = %s) |>\n",
+                                 h[1L], q(a$overall)),
       "  # at risk to the first event with a day, else for the whole exposure (years)\n",
       "  dplyr::mutate(EVENT = !is.na(EVENT),\n",
       sprintf("    YEARS = dplyr::if_else(EVENT & !is.na(DAY), DAY, %s) / 365.25)", a$exposure))
@@ -92,7 +93,7 @@
     tfl_item("plan_sort", list(keys = c("levels(group1)", grp, ".depth", "label"))),
     tfl_item("plan_col_header", list(header = list(
       list(line = "1", cols = "row_label"),
-      list(line = "1", cols = ".values", span = "each", text = "{col}\n(N={n})"),
+      list(line = "1", cols = ".values", span = "each", text = paste0("{col}\n", .table_look()$n)),
       list(line = "2", cols = "row_label",
            text = "System Organ Class\n   Preferred Term"),
       list(line = "2", cols = ".values", span = "each", text = sprintf("n (EAIR per %s PY)", a$per))))),

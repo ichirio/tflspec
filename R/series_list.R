@@ -10,22 +10,23 @@
 #'
 #' @param dir A folder (or folders) of series, looked in first.
 #' @return A data frame -- `name`, `label`, `released`, `path`, `source`
-#'   (`"dir"`, `"option"`, `"user"` or `"package"`).
+#'   (`"dir"`, `"option"`, `"company"` -- a company package's, the option
+#'   `tflspec.series_packages` -- or `"package"`, tflspec's own).
 #' @seealso [tfl_series_dir()], `tflplanner::tfl_copy_templates()`
 #' @examples
 #' tfl_series_list()[, c("name", "label", "source")]
 #' @export
 tfl_series_list <- function(dir = NULL) {
-  src <- c(rep("dir", length(dir)), rep("option", length(getOption("tflspec.series_dir"))),
-           "user", "package")
-  dirs <- .series_search_dirs(dir)
+  s <- .series_search(dir)
+  src <- s$source
+  dirs <- s$dirs
   rows <- list()
   seen <- character()
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
     if (!nzchar(d) || !dir.exists(d)) next
     for (s in sort(list.files(d))) {
-      f <- file.path(d, s, "series.yml")
+      f <- .series_spec_file(file.path(d, s))
       if (s %in% seen || !file.exists(f) || !grepl(.series_name_re, s)) next
       seen <- c(seen, s)
       y <- tryCatch(.series_read_yaml(f), error = function(e) list())

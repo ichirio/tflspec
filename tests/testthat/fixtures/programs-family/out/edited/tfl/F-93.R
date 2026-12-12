@@ -20,7 +20,7 @@ source("programs/tfl/fig_setup.R")
 # the report's data: ADSL (data catalog)
 
 # this figure's ARD, made elsewhere and taken in (input/ard/f93.rds)
-ard <- tflspec::tfl_read_ard(file.path(path_ard_import, "f93.rds"))
+ard <- tfl_read_ard(file.path(path_ard_import, "f93.rds"))
 if ("output_id" %in% names(ard)) ard <- ard[ard$output_id == "F-93", , drop = FALSE]
 
 # ---- content: your code ----------------------------------------------------
@@ -38,7 +38,7 @@ doc <- rtf_document(
   tokens = list(OUTPUT_LABEL = "Figure 93", OUTPUT_TITLE = "", OUTPUT_POPULATION = ""),
   file = "output/tfl/F-93.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_figures(content)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)

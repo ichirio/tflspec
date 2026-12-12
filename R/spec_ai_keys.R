@@ -6,7 +6,7 @@
 # spec/_assumptions.yml written from its rows: each a mapping, its id and
 # kind first, an empty field left out; the path
 .ai_asm_write <- function(d, rows) {
-  f <- file.path(d, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", d)
   ord <- c("id", "kind", "output_id", "where", "item", "assumption", "value", "question",
            "status", "note")
   ord <- c(intersect(ord, names(rows)), setdiff(names(rows), ord))
@@ -27,7 +27,7 @@
                       assumption = character(), value = character(),
                       question = character(), stringsAsFactors = FALSE)
   if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
-  f <- file.path(dir, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", dir)
   if (!file.exists(f)) return(empty)
   y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   if (!is.list(y) || !length(y)) return(empty)
@@ -57,20 +57,21 @@
   do.call(rbind, c(list(empty), rows))
 }
 
-.ai_review_kinds <- c("figure", "table", "listing")
-
 # The levels, one a kind (figure, table, listing): 0 to 3, or NA where the
 # agent does not build that kind ("none": the person's check).  One value
-# is every kind's; a kind not said keeps the default.
+# is every kind's; a kind not said keeps the default.  The kinds are the
+# defaults' (.ai_spec_defaults$review: the kinds.yml kinds, highest level
+# first).
 .ai_review_levels <- function(x) {
   d <- .ai_spec_defaults$review
-  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(.ai_review_kinds)), .ai_review_kinds)
-  bad <- setdiff(names(x), .ai_review_kinds)
+  kinds <- names(d)
+  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(kinds)), kinds)
+  bad <- setdiff(names(x), kinds)
   if (length(bad)) {
     .ard_stop(sprintf("study.yml ai: review: the kinds are %s; not %s.",
-                      paste(.ai_review_kinds, collapse = ", "), paste(bad, collapse = ", ")))
+                      paste(kinds, collapse = ", "), paste(bad, collapse = ", ")))
   }
-  vapply(.ai_review_kinds, function(k) {
+  vapply(kinds, function(k) {
     vs <- unlist(if (is.null(x[[k]])) d[[k]] else x[[k]])
     if (length(vs) > 1L) {
       .ard_stop(sprintf("study.yml ai: review: %s is one value, 0 to 3 or none; not a list (%s).",
@@ -93,10 +94,10 @@
 # The series whose style the facts read: the study's one copy; a study that
 # has copied none yet (prepare runs before tflplanner::tfl_copy_templates())
 # reads the package's series the AI kit names, as the check's copy does
-# (.ai_check_table_run()); several stop, as a report's fold does
+# (tflplanner:::.ai_check_table_run()); several stop, as a report's fold does
 .ai_facts_series <- function(st) {
   root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(file.path(root, "*", "series.yml")))) return(.style_series_default)
+  if (!is.null(root) && !length(Sys.glob(.series_spec_file(file.path(root, "*"))))) return(.style_series_default)
   .report_fold_series(st)
 }
 
@@ -150,12 +151,12 @@
   # a spec/defaults.yml or not, which holds no page)
   st <- .study_spec_or_null(study_dir)
   pg <- if (!is.null(st)) {
-    .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
+    .page_config_flat(list(page = .style_def_page(.page_style_default, .ai_facts_series(st), st$dir)))
   }
   if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
-  for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
+  for (f in .study_path(c("defaults", "study"), study_dir)) {
     y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
-    if (is.list(y) && identical(basename(f), "defaults.yml")) {
+    if (is.list(y) && identical(basename(f), .study_file("defaults"))) {
       # (its keys as the study's read stops on them: `ai:` among them)
       .spec_keys_raise(.defaults_yml_key_problems(y))
       next

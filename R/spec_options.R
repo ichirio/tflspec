@@ -155,13 +155,13 @@
 # does not take, and a value it does not take, is raised (.spec_keys_raise());
 # the study then reads without it.
 .options_yml_read <- function(spec) {
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   out <- list(rounding = NULL, tokens = list(), options = list())
   if (!file.exists(f)) return(out)
   y <- .yaml_read(f, handlers = .yaml_handlers())
   if (is.null(y)) return(out)
   if (!is.list(y) || (length(y) && is.null(names(y)))) {
-    .spec_keys_raise(.spec_keys_rows("spec/options.yml", "options.yml", "shape", paste0(
+    .spec_keys_raise(.spec_keys_rows(.study_path("options"), .study_file("options"), "shape", paste0(
       "is a map of `rounding`, `tokens` and `options`."), takes = "spec/options.yml takes `rounding`, `tokens` and `options`."))
     return(out)
   }
@@ -274,7 +274,7 @@ tfl_study_rounding <- function(study, value) {
 # file (a bridge converts into an empty folder); neither: all kept.
 .tokens_not_company <- function(tokens, spec, company = NULL) {
   if (!length(tokens)) return(tokens)
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   co <- if (!is.null(company)) company else if (file.exists(f))
     tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
   if (!length(co) || !is.list(co)) return(tokens)
@@ -289,7 +289,7 @@ tfl_study_rounding <- function(study, value) {
 # written back, so that its `tokens:` -- and any key it holds -- stay.  No
 # file and no rounding: nothing written.  The file is returned, invisibly.
 .options_yml_set_rounding <- function(spec, rounding) {
-  f <- file.path(spec, "options.yml")
+  f <- file.path(spec, .study_file("options"))
   y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) else NULL
   if (!is.list(y)) y <- list()
   r <- .rounding_of(rounding)
@@ -355,51 +355,45 @@ tfl_study_rounding <- function(study, value) {
   "sas"
 }
 
-# ---- over a report's own rounding --------------------------------------------
+# ---- a rounding argument is an error -----------------------------------------
 
-# A table's content resolved, with the study's rounding over it: a
-# plan_digits(rounding = ) that is not the study's value, or an `!unset` of
-# it in the report's own items (`own`), is warned of (a `tflspec_force_over`
-# warning: `id`, `item`, `value`, `forced`, `text`) and takes the study's
-# value.  The same value: nothing to say.  A report of a kind with no table
-# content (listing, figure) is left as it is, in silence; so is a study that
-# says no rounding.  The rounding reaches the reports that say none through
-# the setup's options().  A content of objects: each object's calls, the same
-# way.
+# The one sentence for a rounding written as an argument (a report's
+# plan_digits(rounding = ), a template's `rounding`): the rounding is set once,
+# in options.yml.  The report's and the template's stops both use it.
+.rounding_set_once <- function() {
+  paste0("`rounding` is set once, in spec/options.yml `rounding:` (sas or r; ",
+         "tfl_study_rounding() sets it); remove the argument.")
+}
+
+# A report's content resolved: a `plan_digits(rounding = )` in it, or an
+# `!unset` of it in the report's own items (`own`), stops (class
+# `tflspec_rounding_arg`; SR0359), whatever its value and whether or not the
+# study says a rounding.  The study's rounding reaches the reports through the
+# setup's options().  A content of objects: each object's calls, the same way.
 .rounding_over <- function(items, study, output, own = NULL) {
-  forced <- .study_rounding(study)
+  if (inherits(items, "tfl_r")) return(items)
   kind <- output$kind %||% "table"
-  if (is.null(forced) || inherits(items, "tfl_r") || !identical(kind, "table")) {
-    return(items)
-  }
+  is_pd <- function(it) inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits")
   calls <- function(x) {
+    if (inherits(x, "tfl_r") || !is.list(x)) return(list())
     if (!.content_cards(x, kind)) return(x)
     unlist(lapply(Filter(.content_is_object, x), function(card) card$items), recursive = FALSE)
   }
-  say <- function(value) {
-    text <- sprintf(paste0("plan_digits(rounding = %s) is not used: the study's rounding is ",
-                           "\"%s\" (spec/options.yml `rounding:`)"), value, forced)
-    warning(structure(class = c("tflspec_force_over", "warning", "condition"),
-                      list(message = paste0(output$id %||% "the report", ": ", text), call = NULL,
-                           id = output$id, item = "plan_digits$rounding", value = value,
-                           forced = forced, text = text)))
+  stop_with <- function(value) {
+    text <- sprintf("plan_digits(rounding = %s): %s", value, .rounding_set_once())
+    stop(structure(class = c("tflspec_rounding_arg", "error", "condition"),
+                   list(message = paste0(output$id %||% "the report", ": ", text), call = NULL,
+                        id = output$id, item = "plan_digits$rounding", value = value, text = text)))
+  }
+  for (it in calls(items)) {
+    if (!is_pd(it) || is.null(it$args$rounding)) next
+    r <- it$args$rounding
+    stop_with(if (is.character(r) && length(r) == 1L) sprintf("\"%s\"", r) else "<R code>")
   }
   # (an `!unset` of the rounding is gone from the resolved items: the
   # report's own say it)
-  if (!inherits(own, "tfl_r")) {
-    for (it in calls(own) %||% list()) {
-      if (inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits") &&
-          inherits(it$args$rounding, "tfl_unset")) say("!unset")
-    }
+  for (it in calls(own)) {
+    if (is_pd(it) && inherits(it$args$rounding, "tfl_unset")) stop_with("!unset")
   }
-  .cards_apply(items, kind, function(x) lapply(x, function(it) {
-    if (!inherits(it, "tfl_item") || !identical(.schema_fn_name(it$fn %||% ""), "plan_digits") ||
-        is.null(it$args$rounding)) return(it)
-    r <- it$args$rounding
-    if (is.character(r) && length(r) == 1L && identical(r, forced)) return(it)
-    say(if (is.character(r) && length(r) == 1L) sprintf("\"%s\"", r) else "<R code>")
-    it$args$rounding <- forced
-    if (!is.null(it$arg_from)) it$arg_from[["rounding"]] <- "force"
-    it
-  }))
+  items
 }

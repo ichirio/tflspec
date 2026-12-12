@@ -5,7 +5,7 @@ cs_study <- function() {
   d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d
@@ -14,7 +14,7 @@ cs_study <- function() {
 test_that("a clean report: no rows; the versions come with it", {
   skip_if_not_installed("haven")
   d <- cs_study()
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
                               template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"))),
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
@@ -34,7 +34,7 @@ test_that("an argument cards does not have, a function it does not have, an item
   o <- tfl_output("T-AGE", "table", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an("AGE", "cards::ard_summary", "nope = 1"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A", nope = 2))), template = list(name = "tflspec_v1/standard_table"))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A", nope = 2))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   w <- p[p$part == "ard", ]
@@ -56,7 +56,7 @@ test_that("an analysis item that is not a map: one error row for the report, not
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(list(id = "AGE", method = "continuous", data = "adsl_sub", by = "TRT01A",
                                     variables = "AGE"), "not a map")),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_table"))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   r <- p[p$item == "analysis item 2", ]
@@ -73,11 +73,11 @@ test_that("build = TRUE: a report the checks pass is built; one that cannot be m
   skip_if_not_installed("cards")
   skip_if_not_installed("ggsurvfit")
   d <- cs_study()
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
                               template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"))),
                    file.path(d, "spec", "outputs", "T-DM.yml"))
   # a KM of ADTTE, which the study does not have: read, it cannot be made
-  tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"),
+  tfl_write_output(tfl_output("F-KM", "figure", common = list(population = "SAF"), label = "KM",
                               template = list(name = "km", args = km_survival_args(by = "TRT01A")),
                               data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                                        list(step = "param", value = "PFS")))),
@@ -139,7 +139,7 @@ test_that("page: titles under a study header that prints the label, title and po
   skip_if_not_installed("haven")
   d <- cs_study()
   # (the package's standard page as the study's: its header prints them)
-  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "standard.yml"),
+  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "standard_letter.yml"),
             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates"), overwrite = TRUE)
   # (the series' style standard's header prints the label, title and population;
   # `tflspec_v1/standard`: the study has a set `standard` of its own)
@@ -163,15 +163,10 @@ test_that("page: titles under a study header that prints the label, title and po
   o$page <- NULL
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   expect_false("page" %in% tfl_check_spec(d)$part)
-  # the agent's instructions say so (the study's page, its copied series'
+  # the study's settings name them (the study's page, its copied series'
   # style `standard`, prints them)
   s <- tflspec:::.ai_spec_settings(d)
   expect_identical(s$titles_in_header, c("OUTPUT_LABEL", "OUTPUT_TITLE", "OUTPUT_POPULATION"))
-  expect_match(tflspec:::.ai_titles_text(s$titles_in_header), "no `page: titles`", fixed = TRUE)
-  expect_match(tflspec:::.ai_titles_text(character()), "`page: titles`, from the shell", fixed = TRUE)
-  expect_match(tflspec:::.ai_titles_text(character()), "the TOC's title only when none", fixed = TRUE)
-  # a line the general conventions ask of every output is written when a shell leaves it out (#960)
-  expect_match(tflspec:::.ai_titles_text(character()), "general conventions ask of every output", fixed = TRUE)
 })
 
 test_that("a report with no template, a report with old keys (extends, style, last_step): a row each, the others checked (plan 23 P1)", {
@@ -180,7 +175,7 @@ test_that("a report with no template, a report with old keys (extends, style, la
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   writeLines(c("id: T-NT", "kind: table", "content: []"), file.path(out, "T-NT.yml"))
-  writeLines(c("id: T-OLD", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-OLD", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "extends: [defaults]", "style: small_table", "last_step: page"), file.path(out, "T-OLD.yml"))
   p <- tfl_check_spec(d)
   # (no template: the report's one row, of its template)

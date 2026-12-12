@@ -222,7 +222,7 @@ tfl_fig_schema <- function(type = NULL) {
     # figure's dataset for the spec engine (km, waterfall, swimmer); the
     # other types join them from ADSL
     if (!"..." %in% names(fm)) {
-      d$of[d$arg %in% c("group", "pop", "subgroups")] <- "ADSL"
+      d$of[d$arg %in% c("group", "pop", "subgroups")] <- .subject_data()
     }
     # the choices the standard or the engine knows
     set <- function(a, v) if (a %in% d$arg && is.na(d$choices[d$arg == a])) {

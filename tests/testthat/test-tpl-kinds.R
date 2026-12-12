@@ -170,7 +170,7 @@ test_that("`style:` in a definition is an old form: a definition extends its sty
   local_kd_copy(list(oldstyle = c("name: oldstyle", "style: tfl_standard")))
   e <- tryCatch(tflspec:::.tpl_def("tflspec_chain/oldstyle"), error = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
-  expect_match(conditionMessage(e), "write `extends: <its style>`", fixed = TRUE)
+  expect_match(conditionMessage(e), "write `extends: [<its page style>, <its look>]`", fixed = TRUE)
 })
 
 test_that("cards: two of one `id:` in a definition stop; an `!unset` names the card's function too", {
@@ -213,4 +213,10 @@ test_that("a card a later definition removes binds no kind", {
   ki <- attr(d, "kind_items")
   expect_identical(ki$definition, "k1")
   expect_identical(ki$item, "content: plan_listing")
+})
+
+test_that("the kinds and the tabular kinds come from kinds.yml", {
+  y <- yaml::read_yaml(system.file("spec", "kinds.yml", package = "tflspec"))
+  expect_identical(tflspec:::.kinds(), unlist(y$kinds))
+  expect_identical(tflspec:::.kind_tabular(), c("table", "listing"))
 })

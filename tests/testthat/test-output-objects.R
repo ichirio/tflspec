@@ -10,7 +10,7 @@ oo_read <- function(lines) {
 }
 
 oo_table <- function() oo_read(c(
-  "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: AE",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub",
@@ -23,7 +23,7 @@ oo_table <- function() oo_read(c(
   "content:", "  - table_plan: {rows: [AEBODSYS]}"))
 
 oo_figure <- function(plots = "[km, risk]") oo_read(c(
-  "id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: KM",
+  "id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM",
   "data:", "  steps:", "    - {step: read, dataset: ADTTE}",
   "    - {step: survfit, name: fit, time: AVAL, censor: CNSR}",
   "content:",
@@ -192,7 +192,7 @@ test_that("check: a figure's name nothing above makes; a name below, twice, a da
   expect_identical(p$item, "km$ggsurvfit(x)")
   expect_match(p$message, "`fitt`, which nothing above", fixed = TRUE)
   # a table's named block is not stopped (it will be a block of every content)
-  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: x",
+  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: x",
                   "content:", "  - table_plan: {rows: [PARAM]}",
                   "  - blk:", "      - plan_cells: {categorical: \"{n}\"}"))
   expect_identical(nrow(tflspec:::.check_object_rows(t1, "T-9")), 0L)
@@ -311,11 +311,9 @@ test_that("a study's report: the program's own data, what reads it, the ARD prog
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   copy_series_templates(d, series = "tflspec_v1")
-  ans <- readLines(system.file("ai", "example", "onco-answer.md", package = "tflspec"),
-                   encoding = "UTF-8")
-  invisible(tfl_ai_unpack(ans, d))
+  .test_onco_reports(d)
   st <- tfl_read_study_spec(d)
   outs <- tfl_read_outputs(d)
   n <- tfl_output_objects(outs[["T-14-2-1"]], st)

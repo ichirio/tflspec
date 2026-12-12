@@ -17,8 +17,11 @@
                      "doc", "unknown")
 .fn_def_cols <- c("fn", "step", "label_en", "label_ja", "join", "first_arg_name", "returns")
 
-# the arrangement of the plots (B-11): a plot, the first call of its object
-.fn_def_plot_fns <- c("tfl_arrange")
+# what a figure's function may follow (schema `follows:`, SR0543)
+.fn_def_follows <- c("plot", "arrangement", "none")
+# the figure kinds that are a value of another item's argument (schema.yml:
+# position and helper; element, theme()'s): they follow nothing
+.fn_def_value_kinds <- c("position", "helper", "element")
 
 # a card whose name is not its function's: the function of its row
 .fn_def_card_fns <- c(data = "data_row")
@@ -67,14 +70,62 @@
   v
 }
 
+# A figure's function's place after the call that makes a plot (SR0543),
+# from its definition (a schema entry, or a series function's):
+#   "make"         `figure: plot` at the mapping stage: makes the plot, a
+#                  plot's first item
+#   "plot"         follows one plot: joined with `+` (a layer, a scale, a
+#                  theme ...), or `follows: plot`
+#   "arrangement"  arranges the plots, after them: `figure: compose` that
+#                  begins the arrangement (`join: "|>"`, `returns: plot`),
+#                  or `follows: arrangement`
+#   "image"        `figure: image`: the content's last item
+#   "none"         follows nothing (a value of another item's argument), or
+#                  `follows: none`
+# NA for a function that is not a figure's.  An unknown `follows:` stops.
+.fn_def_plot_place <- function(ent, fn) {
+  if (!is.list(ent)) return(NA_character_)
+  fw <- .fn_def_key(ent, "follows", .fn_def_follows, fn)
+  if (!is.null(fw)) return(fw)
+  kind <- ent[["figure"]]
+  if (is.null(kind)) return(NA_character_)
+  join <- .fn_def_key(ent, "join", .fn_def_joins, fn) %||% (if (identical(kind, "plot")) "|>" else "+")
+  if (identical(kind, "plot")) return(if (identical(ent$stage, "mapping")) "make" else NA_character_)
+  if (identical(kind, "image")) return("image")
+  if (identical(kind, "compose") && identical(join, "|>") && identical(ent$returns, "plot")) {
+    return("arrangement")
+  }
+  if (kind %in% .fn_def_value_kinds) return("none")
+  if (identical(join, "+")) "plot" else NA_character_
+}
+
+# The place of every function of the schema (named by function, in the
+# schema's order); cached, as tfl_fn_defs()
+.fn_def_plot_places <- function() {
+  if (is.null(.fn_def_cache$place)) {
+    s <- .schema_all(figure = FALSE)
+    s <- s[!startsWith(names(s), ".")]
+    .fn_def_cache$place <- vapply(names(s), function(fn) .fn_def_plot_place(s[[fn]], fn), "")
+  }
+  .fn_def_cache$place
+}
+
+# The schema's functions of one place (above), in the schema's order: the
+# ones that make a plot ("make"), arrange the plots ("arrangement"), the
+# image ("image") ...
+.fn_def_plot_fns <- function(place) {
+  p <- .fn_def_plot_places()
+  names(p)[!is.na(p) & p == place]
+}
+
 # The table built from a schema (a list by function, as schema.yml) and an
 # analysis method catalog (tfl_ard_methods()'s columns `method`, `label`,
 # `call`).  The rules:
 #   step     a cards / cardx function is analysis, the rest content
 #   join     a `figure:` kind other than plot is `+`, the rest `|>`
 #   first_arg_name  the R function's first formal for `|>`, NA for `+`
-#   returns  plan_* and table_plan plan; a plot (figure: plot), tfl_arrange
-#            and a `+` layer plot; an analysis method ard; else unknown
+#   returns  plan_* and table_plan plan; a plot (figure: plot) and a `+`
+#            layer plot; an analysis method ard; else unknown
 # An entry's own `join:`, `first_arg_name:` or `returns:` wins.
 .fn_defs_build <- function(schema, methods) {
   rows <- list()
@@ -114,7 +165,7 @@
       # (an rtfreporter function that is not a figure's builds the plan;
       # one that gives something else says so: schema `returns:`)
       returns <- .fn_def_key(ent, "returns", .fn_def_returns, fn) %||%
-        (if (identical(kind, "plot") || fn %in% .fn_def_plot_fns || identical(join, "+")) "plot"
+        (if (identical(kind, "plot") || identical(join, "+")) "plot"
          else if (method) "ard"
          else if (identical(pkg, "rtfreporter") && is.null(kind)) "plan"
          else "unknown")
@@ -147,7 +198,7 @@
 #' The rows: every function of the schema (`inst/spec/schema.yml`) but
 #' `rtf_*` -- the `plan_*()` functions, `table_plan()`, the figure's plots,
 #' layers, scales and the rest --, the data row (`fn = "data_row"`), and
-#' each analysis method of the built-in catalog ([tfl_ard_methods()]) by
+#' each analysis method of the core series' catalog ([tfl_ard_methods()]) by
 #' the function its code calls (`cards::ard_summary` is `"ard_summary"`).
 #'
 #' The values come from rules, so few are written by hand: a function of
@@ -155,7 +206,7 @@
 #' function of a kind other than `plot` (a layer, a scale, a theme ...) is
 #' joined with `+`, every other with `|>`; `first_arg_name` is the R
 #' function's first formal; `plan_*()` and `table_plan()` give a `plan`, a
-#' plot, `tfl_arrange()` and a `+` layer a `plot`, an analysis method an
+#' plot and a `+` layer a `plot`, an analysis method an
 #' `ard`.  A schema entry's own `join:`, `first_arg_name:` or `returns:`
 #' wins; an unknown `join` or `returns` word stops, naming the words.
 #'
@@ -186,7 +237,7 @@
 tfl_fn_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_fn_defs()")
   if (is.null(.fn_def_cache$fn)) {
-    .fn_def_cache$fn <- .fn_defs_build(.schema_all(figure = FALSE), .ard_methods_builtin())
+    .fn_def_cache$fn <- .fn_defs_build(.schema_all(figure = FALSE), .series_part("methods"))
   }
   out <- .fn_def_cache$fn
   if (!is.null(step)) {

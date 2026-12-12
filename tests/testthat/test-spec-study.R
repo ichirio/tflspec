@@ -18,8 +18,8 @@ test_that("the study spec reads its files; missing ones are empty", {
 test_that("an id in two files stops the read", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "outputs", "sub"), recursive = TRUE)
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "T-1.yml"))
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "sub", "again.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}"), file.path(d, "outputs", "T-1.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}"), file.path(d, "outputs", "sub", "again.yml"))
   expect_error(tfl_read_outputs(d), "two files")
 })
 
@@ -59,28 +59,9 @@ test_that("study.yml's spec_version: 2 is read; none, an older or a newer one st
   expect_null(tfl_read_study_spec(d)$study$spec_version)
 })
 
-test_that("the writers of study.yml stamp the current spec_version", {
-  d <- withr::local_tempdir()
+test_that("the sample study's study.yml has the current spec_version", {
   sample <- system.file("extdata", "spec-yaml", package = "tflspec")
   expect_identical(tfl_read_study_spec(sample)$study$spec_version, tflspec:::.spec_version)
-  # an answer's study.yml without the line gets it
-  ans <- c("### study.yml", "", "```yaml", "study_id: U-1", "```", "")
-  suppressMessages(tfl_ai_unpack(ans, d))
-  expect_identical(readLines(file.path(d, "study.yml"))[1L], "spec_version: 2")
-  expect_identical(tfl_read_study_spec(d)$study$study_id, "U-1")
-  # one with it keeps its own
-  ans[4L] <- "spec_version: 2\nstudy_id: U-2"
-  suppressMessages(tfl_ai_unpack(ans, d, overwrite = TRUE))
-  expect_identical(sum(grepl("^spec_version:", readLines(file.path(d, "study.yml")))), 1L)
-  # the AI kit's blank study says it
-  expect_true("spec_version: 2" %in% trimws(sub("#.*", "", tflspec:::.ai_blank_spec_md())))
-  # a new study's
-  skip_if_not_installed("haven")
-  s <- file.path(d, "new")
-  dir.create(file.path(s, "adam"), recursive = TRUE)
-  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(s, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(s, adam = "adam", study_id = "N-1"))
-  expect_identical(tfl_read_study_spec(s)$study$spec_version, tflspec:::.spec_version)
 })
 
 test_that("a report's content as R code (one !r) is read, written and wins whole", {
@@ -88,7 +69,7 @@ test_that("a report's content as R code (one !r) is read, written and wins whole
   dir.create(file.path(d, "outputs"))
   writeLines("codelists: {}", file.path(d, "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "data: {source: code, code: !r 'data <- head(adsl)'}",
                "content: !r |", "  plan <- table_plan(data, cols = \"ARM\")"), file.path(d, "outputs", "T-1.yml"))
   o <- tfl_read_outputs(d)[["T-1"]]
