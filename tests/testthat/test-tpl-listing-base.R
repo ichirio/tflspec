@@ -27,7 +27,7 @@ lstb_study <- function(d) {
 lstb_report <- function(id, more = character(), where = "TRTEMFL == \"Y\" & AESEV == \"SEVERE\"") {
   c(paste0("id: ", id), "kind: listing", "label: Severe treatment-emergent adverse events",
     "template:", "  name: tflspec_v1/tflspec_listing",
-    "  from: ADAE", "  subject_vars: [AGE, SEX]", "  sort: [USUBJID, AEDECOD]",
+    "  from: ADAE", "  population: SAF", "  subject_vars: [AGE, SEX]", "  sort: [USUBJID, AEDECOD]",
     "  columns:",
     "    - {vars: [USUBJID], label: Subject, width: 20, collapse_repeats: true}",
     "    - {vars: [AGE, SEX], label: Age/Sex, width: 8}",
@@ -140,6 +140,25 @@ test_that("tflspec_listing on ADAE: a severe TEAE listing with ADSL's AGE and SE
   first <- adsl[adsl$USUBJID == ae$USUBJID[1L], ]
   expect_true(paste0(first$AGE, "/") %in% x$cells)
   expect_identical(as.character(unlist(x$spec$ard$analysis_data[[2L]]$add)), c("AGE", "SEX"))
+})
+
+# spec: SR0794 (3-12-10, population defaults to not filtered, canon 12-11)
+test_that("tflspec_listing: no population keeps every subject; a given population filters", {
+  lstb_skip()
+  d <- lstb_study(file.path(tempdir(), "lstb-pop"))
+  on.exit(unlink(d, recursive = TRUE))
+  rep <- function(id, ...) c(paste0("id: ", id), "kind: listing", "label: Subjects", "template:",
+    "  name: tflspec_v1/tflspec_listing", "  from: ADSL", "  max_rows: 300",
+    "  columns:", "    - {vars: [USUBJID], label: Subject, width: 20}", ...)
+  outside <- tflspec::adsl$USUBJID[!tflspec::adsl$SAFFL %in% "Y"]
+  expect_gt(length(outside), 0L)
+  x <- lstb_run(d, "L-P1", rep("L-P1"))
+  expect_null(x$spec$ard$analysis_data[[1L]]$population)
+  expect_true(all(outside %in% x$cells))
+  y <- lstb_run(d, "L-P2", rep("L-P2", "  population: SAF"))
+  expect_false(any(outside %in% y$cells))
+  expect_true(all(tflspec::adsl$USUBJID[tflspec::adsl$SAFFL %in% "Y"] %in% y$cells))
+  expect_identical(y$spec$ard$analysis_data[[1L]]$population, "SAF")
 })
 
 test_that("tflspec_listing on ADAE: by starts a page each value, named in the title", {
