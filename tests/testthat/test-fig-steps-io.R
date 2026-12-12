@@ -18,7 +18,7 @@ test_that("no in or out: the steps' objects as before", {
   expect_identical(o$out, c("df", "df", "fit"))
   expect_identical(o[["in"]], c(NA, "df", "df"))
   # (the program names df after its data: adtte_sub)
-  expect_match(code_of(d), "fit <- survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = adtte_sub)", fixed = TRUE)
+  expect_match(code_of(d), "fit <- survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = adtte_sub, conf.type = \"log-log\")", fixed = TRUE)
 })
 
 test_that("a step into another object: an assignment of its own; a named step reads it", {
@@ -30,7 +30,7 @@ test_that("a step into another object: an assignment of its own; a named step re
   # (a read: its factors ordered first, order_levels(), #603 6b)
   expect_match(code, "adtte_sub <- adtte |>\n  order_levels() |>\n  filter(PARAMCD == \"OS\")", fixed = TRUE)
   expect_match(code, "df_ev <- adtte_sub |>\n  filter(AVAL > 0)", fixed = TRUE)
-  expect_match(code, "data = df_ev)", fixed = TRUE)
+  expect_match(code, "data = df_ev, conf.type = \"log-log\")", fixed = TRUE)
   # the steps after it go on df_ev (the object above them)
   d2 <- io_design(c(d$data, list(list(step = "derive", variable = "M", expr = "AVAL / 30"))))
   expect_identical(tfl_fig_objects(d2)[["in"]][5L], "fit")

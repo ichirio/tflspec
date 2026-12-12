@@ -56,8 +56,7 @@
 }
 
 # The study's own `!r` values, `output_id` NA and `part` "study": study.yml
-# (its `setup` code block), defaults.yml (its content, page, styles,
-# figure style and options) and data.yml (populations, records and
+# (its `setup` code block), defaults.yml (its figure style) and data.yml (populations, records and
 # datasets, by their fields of R).  `item` the place after the file's name
 # (`data.yml: populations$SAF$where`).
 .r_walk_study <- function(study) {
@@ -65,19 +64,18 @@
   s <- unclass(study)
   dd <- if (is.list(s$data)) s$data else list()
   roots <- list(
-    list("study.yml", function() {
+    list(.study_file("study"), function() {
       lv <- .r_leaves(unclass(s$study), character(), NULL)
       lapply(lv, function(lf) {
         if (identical(lf$at, "setup")) lf$kinds <- "code"
         lf
       })
     }),
-    list("defaults.yml", function() .r_leaves(unclass(s$defaults), character(), NULL)),
-    list("defaults.yml", function() .r_leaves(list(styles = s$styles), character(), NULL)),
-    list("defaults.yml", function() .r_leaves(s[c("figure_style", "options")], character(), NULL)),
-    list("data.yml", function() .r_entry_leaves(dd$populations, "populations")),
-    list("data.yml", function() .r_entry_leaves(dd$records, "records")),
-    list("data.yml", function() .r_entry_leaves(dd$datasets, "datasets", "dataset")))
+    list(.study_file("defaults"), function() .r_leaves(s["figure_style"], character(), NULL)),
+    list(.study_file("options"), function() .r_leaves(list(options = s$options$options), character(), NULL)),
+    list(.study_file("data"), function() .r_entry_leaves(dd$populations, "populations")),
+    list(.study_file("data"), function() .r_entry_leaves(dd$records, "records")),
+    list(.study_file("data"), function() .r_entry_leaves(dd$datasets, "datasets", "dataset")))
   rows <- list(.check_rows())
   for (r in roots) {
     lv <- tryCatch(r[[2L]](), error = function(e) list())

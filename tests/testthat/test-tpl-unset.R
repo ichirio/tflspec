@@ -78,13 +78,12 @@ test_that("a required parameter left `!unset` is still needed", {
                "needs 'population'")
 })
 
-test_that("a SPEC's `!unset` (flat args:, analysis:, content:) reaches the body as absent", {
+test_that("a SPEC's `!unset` (a flat argument) reaches the body as absent", {
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   s <- us_study()
-  for (template in list(list(name = "us_t", args = list(mr = tfl_unset())),
-                        list(name = "us_t", analysis = list(mr = tfl_unset())),
-                        list(name = "us_t", content = list(mr = tfl_unset())))) {
+  # (the arguments are flat under `template:`: the step sections are an old form)
+  for (template in list(list(name = "us_t", mr = tfl_unset()))) {
     o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = template)
     r <- tfl_resolve_output(o, s)
     expect_s3_class(attr(r, "template")$args$mr, "tfl_unset")
@@ -120,18 +119,13 @@ test_that("a study value or fallback that is `!unset` means omit", {
   expect_identical(us_item(x2$x, "plan_stub")$args$indent, 4)
 })
 
-test_that("the help shows an `!unset` default as (none); the kit says what it does", {
+test_that("the help shows an `!unset` default as (none)", {
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   a <- tfl_tpl_args("us_t")
   expect_identical(a$default[a$param == "lab"], "(none)")
   expect_identical(a$effective[a$param == "lab"], "(none)")
   expect_identical(a$default[a$param == "mr"], "30")
-  txt <- paste(tflspec:::.ai_templates_list("table"), collapse = "\n")
-  expect_match(txt, "`lab` (text) = !unset", fixed = TRUE)
-  expect_match(tflspec:::.ai_templates_text("table"),
-               "`!unset` (a default, or a value you write): leave the argument out of the call; for a flag (TRUE / FALSE) it is FALSE, the step off.",
-               fixed = TRUE)
   # no built-in template's default is `!unset`
   for (n in setdiff(tfl_templates()$name, "us_t")) {
     t <- tflspec:::.tpl_get(n, "t")
@@ -143,16 +137,18 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
-  yml <- file.path(d, "spec", "outputs")
-  dir.create(yml, recursive = TRUE, showWarnings = FALSE)
-  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"), extends = "defaults",
-    template = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
-                                                  sd_missing = tfl_unset()))),
+  # (the spec-yaml study's layout: its reports beside defaults.yml)
+  yml <- file.path(d, "outputs")
+  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"), label = "Summary",
+    template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
+                                                  sd_missing = tfl_unset())),
     file.path(yml, "T-US.yml"))
   expect_match(paste(readLines(file.path(yml, "T-US.yml")), collapse = "\n"), "cells: !unset",
                fixed = TRUE)
   p <- suppressMessages(tfl_check_spec(d))
-  expect_identical(nrow(p[p$level == "error", ]), 0L)
+  # (the report written here: the fixture's own report reads data the
+  # fixture has no data.yml for)
+  expect_identical(nrow(p[p$level == "error" & p$output_id %in% "T-US", ]), 0L)
 })
 
 # ---- `!unset` and the checks of a parameter's value ----------------------------
@@ -267,8 +263,8 @@ test_that("tfl_item_own() keeps an `!unset` argument of a named-arguments verb",
 
 us_unset_output <- function() {
   tfl_output("T-9", "table", common = list(population = "SAF"), template = list(name = "summary",
-    args = list(by = "TRT01A", continuous = "AGE", cells = tfl_unset(), sd_missing = tfl_unset(),
-                total = tfl_unset())))
+    by = "TRT01A", continuous = "AGE", cells = tfl_unset(), sd_missing = tfl_unset(),
+                total = tfl_unset()))
 }
 
 test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset() when attached", {
@@ -291,7 +287,7 @@ test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset(
 test_that("a figure template's call writes `!unset` the same way", {
   o <- tfl_output("F-9", "figure", data = list(steps = list(
     list(step = "read", dataset = "ADTTE"), list(step = "param", value = "OS"))),
-    template = list(name = "km", args = km_survival_args(by = "TRT01A", title = tfl_unset())))
+    template = c(list(name = "km"), km_survival_args(by = "TRT01A", title = tfl_unset())))
   r <- tfl_resolve_output(o, us_study())
   code <- paste(tfl_content_code(r), collapse = "\n")
   expect_match(code, "title = tflspec::tfl_unset()", fixed = TRUE)

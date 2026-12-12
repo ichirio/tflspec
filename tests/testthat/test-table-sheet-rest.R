@@ -38,30 +38,34 @@ trc_study <- function(content, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  y <- list(content = list(defaults = tflspec:::.items_to_list(list(tfl_item("normalize_ard", list())))))
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = tflspec:::.yaml_out_handlers()),
-             file.path(d, "spec", "defaults.yml"))
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"), extends = "defaults",
-                  data = list(source = "ard", object = "ard"), content = content)
+  # (the defaults normalize the ARD: the copied series' standard_table_style cards)
+  copy_series_templates(d, series = "tflspec_v1")
+  series_style_put(d, "tflspec_v1", "standard_table_style", "content",
+                            tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
+  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }
 
 trc_trip <- function(d, sh = tfl_sheets_from_yaml(d), env = parent.frame()) {
   to <- withr::local_tempdir(.local_envir = env)
+  copy_series_templates(to, series = "tflspec_v1")
+  # (a convert writes no series copy: the study keeps the copy it had)
+  if (!is.null(d)) copy_series_from(d, to)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   list(sh = sh, to = to)
 }
 
 # the table sheets through a workbook and back to YAML
-trc_book <- function(sh, env = parent.frame()) {
+trc_book <- function(sh, env = parent.frame(), d = NULL) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
   tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
   wb <- unclass(tfl_read_table_spec(f))
   sh2 <- sh
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]
-  trc_trip(NULL, sh2, env)
+  trc_trip(d, sh2, env)
 }
 
 trc_pages <- function(d, ard) {
@@ -95,15 +99,21 @@ trc_col <- function(sh, sheet, col, by = NULL) {
 }
 
 # the items of the content_more cell as a list
+# content_more's items: the arguments kept as YAML (an argument marked
+# `!sheet` is on the sheets, in another form: not the rest)
 trc_rest <- function(sh) {
   cm <- trc_cm(sh)
   if (is.na(cm)) return(list())
-  tflspec:::.sheet_more_in(cm, items = TRUE)
+  more <- lapply(tflspec:::.sheet_more_in(cm, items = TRUE), function(it) {
+    it$args <- it$args[!vapply(it$args, inherits, NA, "tfl_sheet")]
+    it
+  })
+  Filter(function(it) length(it$args) > 0L, more)
 }
 
 trc_route <- function(d, route, env = parent.frame()) {
   sh <- tfl_sheets_from_yaml(d)
-  if (identical(route, "memory")) trc_trip(d, sh, env) else trc_book(sh, env)
+  if (identical(route, "memory")) trc_trip(d, sh, env) else trc_book(sh, env, d)
 }
 
 # every case: the items, the cells expected, the rest expected
@@ -181,6 +191,17 @@ trc_cases <- list(
       expect_identical(trc_col(sh, "col_header", "line"), c("1", "1", "1", "2", "2", "2"))
       expect_identical(trc_col(sh, "col_header", "span"), c("each", "each", NA, "each", "each", "each"))
       expect_identical(trc_col(sh, "col_header", "text"), c(NA, NA, "Treatment", NA, "Parameter", "{col}"))
+      # (the span's shape -- the cells each line names -- is its mark's)
+      expect_match(trc_cm(sh), "span: !sheet\n", fixed = TRUE)
+    },
+    rest = list()),
+  lines_span_lines = list(
+    content = list(trc_head, tfl_item("plan_col_header", list(
+      lines = list(list(group = "", label = "", .values = "Treatment"),
+                   list(group = "", label = "Parameter", .values = "{col}")),
+      span = list(list(group = "each", label = "each", .values = "one"), "each")))),
+    cells = function(sh) {
+      expect_identical(trc_col(sh, "col_header", "span"), c("each", "each", NA, "each", "each", "each"))
     },
     rest = list()),
   lines_span_key = list(
@@ -338,18 +359,23 @@ test_that("an item with nothing the sheets can say goes whole, as before", {
   }
 })
 
-test_that("an item with a text a cell would not keep goes whole, so that nothing it says changes", {
+test_that("a text a cell would not keep is the item's rest, so that nothing it says changes", {
   skip_if_not_installed("cards")
-  for (it in list(tfl_item("plan_columns", list(sep = " / ", row_title = "group", cell_format = trc_cf)),
-                  tfl_item("plan_col_header", list(
-                    header = list(list(line = 1L, cols = "label", text = "  Category")), header_sep = " / ")),
-                  tfl_item("plan_labels", list(variable = list(AGE = "Age "), SEX = list(F = "Female", M = "Male"))))) {
+  # (the sheets are read back as a workbook gives them, trimmed: a text with
+  # a blank at an end does not come back, and is kept as written)
+  items <- list(tfl_item("plan_columns", list(sep = " / ", row_title = "group", cell_format = trc_cf)),
+                tfl_item("plan_col_header", list(
+                  header = list(list(line = 1L, cols = "label", text = "  Category")), header_sep = " / ")),
+                tfl_item("plan_labels", list(variable = list(AGE = "Age "), SEX = list(F = "Female", M = "Male"))))
+  want <- list(c("sep", "cell_format"), c("header", "header_sep"), c("variable", "SEX"))
+  for (k in seq_along(items)) {
+    it <- items[[k]]
     keyed <- identical(it$fn, "plan_labels")
     d <- trc_study(list(if (keyed) trc_head_keyed else trc_head, it))
     sh <- tfl_sheets_from_yaml(d)
     rest <- trc_rest(sh)
     expect_identical(vapply(rest, function(x) x$fn, ""), it$fn, info = it$fn)
-    expect_identical(names(rest[[1L]]$args), names(it$args), info = it$fn)
+    expect_identical(names(rest[[1L]]$args), want[[k]], info = it$fn)
     expect_identical(trc_args(trc_trip(d, sh)$to, it$fn)[[1L]], trc_args(d, it$fn)[[1L]], info = it$fn)
   }
 })
@@ -358,7 +384,7 @@ test_that("a verb in two layers builds the same table as one call", {
   skip_if_not_installed("cards")
   run <- function(ard, content) {
     o <- tfl_output("T-1", "table", data = list(source = "ard"),
-                    content = c(list(tfl_item("normalize_ard", list())), content))
+                    content = c(list(tfl_item("normalize_ard", list())), content), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
     suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, ard), "pages"))
   }
   # plan_columns: the widths and titles, then the cell format
@@ -408,11 +434,16 @@ test_that("two calls: the bridge gives the second's rest, and the reader puts th
   lb <- Filter(function(it) identical(it$fn, "plan_labels"), sp2)
   expect_length(lb, 1L)
   expect_identical(names(lb[[1L]]$args), c("variable", "AGE"))
-  # a name both have: separate, in order, the later one winning as written
+  # a name both have is one argument: the sheets' value (the grid's edit)
+  # is used, and that is said
   tb2 <- data.frame(output_id = "T-1", content_more = tflspec:::.sheet_more_out(
     list(tfl_item("plan_labels", list(variable = list(AGE = "x")))), items = TRUE))
   sp3 <- tflspec:::.plan_content_more(tflspec:::.plan_content_items(sp), tb2)
-  expect_identical(sum(vapply(sp3, function(it) identical(it$fn, "plan_labels"), NA)), 2L)
+  lb3 <- Filter(function(it) identical(it$fn, "plan_labels"), sp3)
+  expect_length(lb3, 1L)
+  expect_identical(lb3[[1L]]$args$variable$AGE, "Age (years)")
+  expect_match(attr(sp3, "content_more_said"), "plan_labels(variable): on the sheets and in content_more",
+               fixed = TRUE)
   # `variable` is never split: a heading twice inside it sends the item whole
   sp4 <- tflspec:::.plan_sheets_from_content(list(
     tfl_item("plan_labels", list(AGE = "Age at baseline", variable = list(AGE = "Age (years)", BMIBL = "BMI")))), "T-1")

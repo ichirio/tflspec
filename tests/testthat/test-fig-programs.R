@@ -284,7 +284,7 @@ test_that("a figure that joins ADSL orders a records data's arm by ADSL's", {
 test_that("the preview (tfl_content_run) and the program give the figure's arms the same order", {
   skip_if_not_installed("ggplot2")
   steps <- list(list(step = "read", dataset = "ADTTE"))
-  out <- tfl_output("F-9", "figure", data = list(source = "code", steps = steps),
+  out <- spec_output("figure", "F-9", data = list(source = "code", steps = steps),
                     content = list(tfl_item("point", list(x = "TRT01P", y = "AVAL"))))
   # the program has the step, so does the preview's code
   expect_true(any(grepl("order_levels()", tfl_content_code(out), fixed = TRUE)))

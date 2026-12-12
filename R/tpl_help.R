@@ -3,14 +3,12 @@
 # R/tpl_docs.R).  Read from the registry (R/tpl_registry.R), so a new
 # parameter is in all three.
 
-# The chain of a template (or of the template an alias names): its own
+# The chain of a template: its own
 # entry, then each variant's `from`, up to the template with the body (a
 # list of raw registry entries)
 .tpl_chain <- function(name) {
   out <- list()
-  # (an alias of the catalog's: its template's chain)
-  nm <- if (exists(name, envir = .tpl_registry, inherits = FALSE)) name else
-    .tpl_alias_target(name, "tfl_tpl_args()") %||% name
+  nm <- name
   while (!is.null(nm)) {
     e <- get0(nm, envir = .tpl_registry, inherits = FALSE)
     if (is.null(e)) break
@@ -146,11 +144,8 @@ tfl_tpl_args <- function(name, study = NULL, population = NULL) {
   sp <- .tpl_set_param_of(t)
   output <- list()
   # (a template with an `extends` in its set reads the range its reports
-  # read when they write no `extends` or `style:`: the settings.style set
-  # over the defaults, or none under `{content: none}`)
-  range <- if (!is.null(study) && .tpl_layered(t$name)) {
-    if (length(.extends_norm(t$extends)$content)) .tpl_ref_range(NULL, study)$content else list()
-  }
+  # read: the cards of standard_table_style of the study's series, P5)
+  range <- if (!is.null(study)) .tpl_ref_range(NULL, study)$content
   rows <- lapply(.tpl_shown(t$params), function(p) {
     rp <- root_p[[p$name]] %||% p
     # the nearest variant that sets it
@@ -355,27 +350,9 @@ tfl_tpl_help <- function(name, study = NULL, population = NULL,
     sprintf("@name %s", topic),
     paste("@description", desc),
     paste0("@section Parameters:\n", paste(tbl, collapse = "\n")),
-    .tpl_rd_aliases(name),
     paste0("@section Example:\n```\n", if (fig) "fig" else "plan", " <- tfl_tpl(", x, ", \"", name, "\"",
            .tpl_rd_args(ex), ")\n```"),
     sprintf("@examples\ntfl_tpl_help(\"%s\", tier = c(\"required\", \"usual\"))", name),
     "@seealso [tfl_tpl()], [tfl_tpl_help()], [tfl_tpl_args()], [tfl_templates()]",
     "@concept template pages")
-}
-
-# A template page's section of its catalog aliases: each runs this template
-# as itself (tfl_templates(source = ) lists a collection's items); NULL when
-# it has none
-.tpl_rd_aliases <- function(name) {
-  a <- .tpl_aliases_of(name)
-  if (!nrow(a)) return(NULL)
-  rows <- sprintf("| `%s` | %s | %s | %s |", a$alias, .tpl_rd_cell(a$source),
-                  .tpl_rd_cell(a$item), .tpl_rd_cell(a$title))
-  paste0("@section Aliases:\n",
-         "The same template by the names of other collections' items: each runs it as ",
-         "itself (`tfl_tpl(x, \"", a$alias[1L], "\", ...)`).\n\n",
-         paste(c("| Alias | Collection | Item | Title |", "|---|---|---|---|", rows),
-               collapse = "\n"),
-         "\n\nSources:\n\n", paste(paste0("* ", .tpl_cite(unique(a$source))), collapse = "\n"),
-         "\n\n", .tpl_not_endorsed(unique(a$source)))
 }

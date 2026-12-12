@@ -1,8 +1,9 @@
 # tflspec_test/templates/demog.yml: a test-only copy (tests/testthat/fixtures,
 # local_test_series()).  This purpose template left the shipped tflspec_v1
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
-template: demog
+name: demog
 label: Demographics
+extends: [standard_letter, standard_table_style]
 params:
   by:
     type: list<column>
@@ -134,8 +135,6 @@ params:
     step: content
     tier: other
     description: The most rows a page holds.
-extends: !series extends
-style: !series style
 data:
   - id: adsl_sub
     from: ADSL
@@ -177,6 +176,12 @@ content:
   - plan_cells:
       continuous: "{cells}"
       categorical: "{count_cell}"
+  - plan_col_header:
+      header:
+        - {line: "1", cols: row_label}
+        - {line: "1", cols: .values, span: each, text: "{col}"}
+        - {line: "2", cols: row_label, text: Characteristic}
+        - {line: "2", cols: .values, span: each, text: "(N={n})"}
   - plan_paginate_rows: {max_rows: "{max_rows}", split: group_safe}
 page:
   titles: ~

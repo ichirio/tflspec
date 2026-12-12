@@ -9,28 +9,31 @@
 #'
 #' `tfl_sheets_from_yaml()` reads a study's YAML spec and gives the sheets
 #' the workbooks held: for the app's grids and for the generators that
-#' still read sheets.  The study's defaults are the rows with a blank
-#' `output_id`, a page configuration's the `@<name>` rows, a report's its own
-#' rows (the files as written, not layered -- the sheets' readers layer them
-#' as they always did).  `tfl_sheets_from_spec()` does the same from a spec
+#' still read sheets.  The sheets hold reports only: a report's rows are its
+#' own (the files as written, not layered -- the sheets' readers layer them
+#' as they always did), and the study's look (its copied series' `standard_letter`
+#' page and `standard_table_style` cards) is no row with a blank `output_id`: a
+#' look is edited per series, in that series' copy.  (The study's own tokens,
+#' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
+#' `output_id`.)  `tfl_sheets_from_spec()` does the same from a spec
 #' already read (or changed in memory, not written yet):
 #' `tfl_sheets_from_yaml(dir)` is
 #' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
 #'
-#' What a report extends: its row on the `report` sheet has a `pattern` cell
-#' (the page configuration it picks, its `style:`, `@<name>`), and an
-#' `extends` cell only when the chain is not `[defaults]`: `none`, or a map
-#' by step as `content=none; data=defaults`.  `tfl_yaml_from_sheets()` reads
-#' the cell as written.  A `pattern` cell that names no page configuration,
-#' and a pattern in the `extends` cell (`patterns/<name>`), stop: a pattern
-#' file is an old form.
+#' A report written as its own items names the styles of the study's series
+#' it is written on, its page and its look (`<series>/standard_letter |
+#' <series>/standard_table_style`, several names by " | "): the
+#' `template` cell of its row on the `report` sheet, always filled, which
+#' `tfl_yaml_from_sheets()` writes back (a blank cell: its kind's style of
+#' the study's series).  A report on another template is a row of the
+#' `templates` sheet.
 #'
 #' @param dir The study folder (or its `spec/`).
 #' @param templates What a report written as a template SPEC becomes.
 #'   `"sheet"` (the default): one row of the `templates` sheet (and its
 #'   `template_rows`, and its `conditions` as rows of the ARD's
 #'   `conditions` sheet with `analysis_id` blank), by the template's name
-#'   and arguments, as [tfl_read_template_sheets()] reads them; an argument
+#'   and arguments, as [tfl_yaml_from_sheets()] reads them back; an argument
 #'   that is a map (`formats`) is not on the sheets and stays in the
 #'   report's YAML file; the report's page parts,
 #'   codelists and report row are the other sheets' as for any report. Nothing is expanded; a
@@ -72,10 +75,34 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                        templates = templates)
 }
 
+# A report's ARD analysis data as rows of the analysis_data sheet (its set
+# put on the rows that take it): the sheets' rows, and a figure's rows
+# made in a session (.fig_rows_eval())
+.output_adata_rows <- function(o, s) {
+  lapply(o$ard$analysis_data %||% list(), function(a) {
+    a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    m <- lapply(a, .sheet_cell)
+    m$data_id <- m$id
+    m$id <- NULL
+    if (!is.null(m$population)) {
+      m$population_id <- m$population
+      m$population <- NULL
+    }
+    c(list(output_id = o$id), m)
+  })
+}
+
 #' @rdname tfl_sheets_from_yaml
 #' @export
 tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand")) {
   templates <- match.arg(templates)
+  # the style of the study's series a report written as its own items names
+  # (`<series>/small_letter`: "small_letter"); NULL for a report on another
+  # template, a template report
+  style_of <- function(o) {
+    ts <- .tpl_spec_of(o)
+    if (!is.null(ts) && .tpl_is_style_name(ts$name, study$dir)) sub("^[^/]*/", "", ts$name)
+  }
   if (!inherits(study, "tfl_study_spec")) {
     .ard_stop("tfl_sheets_from_spec(): `study` is a study's spec, tfl_read_study_spec().")
   }
@@ -90,11 +117,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ids <- vapply(outs, function(o) o$id, "")
   outs <- outs[order(match(ids, toc_ids, nomatch = length(toc_ids) + 1L), seq_along(ids))]
   # a template SPEC is one row of the `templates` sheet; only
-  # `templates = "expand"` writes its items out first
+  # `templates = "expand"` writes its items out first, and an expanded
+  # report is its items on the sheets (the template it still names, the
+  # one its items fold on, is no templates row)
   if (identical(templates, "expand")) {
     outs <- lapply(outs, function(o) {
-      if (is.null(.tpl_spec_of(o))) return(o)
-      tryCatch(tfl_template_to_spec(o, s), error = function(e) {
+      if (is.null(.tpl_spec_of(o)) || !is.null(style_of(o))) return(o)
+      tryCatch({
+        x <- tfl_template_to_spec(o, s)
+        attr(x, "expanded") <- TRUE
+        x
+      }, error = function(e) {
         warning(sprintf("%s: kept as it is (its template not expanded): %s", o$id,
                         conditionMessage(e)), call. = FALSE)
         o
@@ -105,6 +138,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   tparam_rows <- list()
   tmap_rows <- list()
   bridge <- .bridge_fn(".plan_sheets_from_content")
+  if (!is.null(bridge)) bridge <- .bridge_cached(bridge)
   nc <- list()
   note <- function(output, part, reason) nc[[length(nc) + 1L]] <<- data.frame(
     output = .na_scalar(output), part = part, reason = reason, stringsAsFactors = FALSE)
@@ -116,48 +150,29 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   table_rows <- function(items, id) {
     # normalize_ard() is the tables row's overall_label / stack columns (its
     # hierarchy is the ARD's analysis): taken out before the bridge
-    is_nz <- vapply(items, function(it) identical(it$fn, "normalize_ard"), NA)
+    is_nz <- vapply(items, function(it) .card_is_data_step(it$fn), NA)
     nz <- items[is_nz]
     items <- items[!is_nz]
     # the defaults have no tables row to read the arguments from, and a
     # second normalize_ard() no row of its own: all of them are kept whole
-    # with the items the sheets cannot say (#689).  A single one with
-    # arguments is tried on the tables row below, and kept whole too when
-    # reading the row does not give its arguments back.
+    # with the items the sheets cannot say (#689).  A single one is tried on
+    # the tables row below, and kept too when reading the row does not give
+    # it back (one with no arguments included).
     whole <- length(nz) > 1L ||
       (is.na(id) && any(vapply(nz, function(it) length(it$args) > 0L, NA)))
-    if (length(nz) && !whole && !is.na(id) && length(nz[[1L]]$args)) norm_rows[[id]] <<- nz[[1L]]$args
+    if (length(nz) && !whole && !is.na(id)) norm_rows[id] <<- list(nz[[1L]]$args %||% list())
     more <- if (whole) nz else list()
     nz <- nz[seq_len(min(1L, length(nz)))]
     key <- if (is.na(id)) ".defaults" else id
     if (!length(items)) { if (length(more)) more_rows[[key]] <<- more; return() }
     if (is.null(bridge)) { note(id, "content", "no bridge from the layers to the sheets (tflspec's .plan_sheets_from_content)"); return() }
     # (the bridge reads normalize_ard()'s stack: the columns the plan makes)
-    # an item any of whose arguments the sheets cannot say goes whole, as
-    # YAML, in the tables row's content_more -- never on both (#448): taken
-    # out, and the bridge run again on the rest
-    keep <- seq_along(items)
-    repeat {
-      sp <- tryCatch(bridge(c(nz, items[keep]), if (is.na(id)) NULL else id), error = function(e) e)
-      # (the sheets refuse the rows of an item: which one, tried each alone;
-      # that one goes whole too, not the report's whole content)
-      if (inherits(sp, "error")) {
-        refused <- vapply(keep, function(k) inherits(tryCatch(
-          bridge(c(nz, items[k]), if (is.na(id)) NULL else id), error = function(e) e), "error"), NA)
-        if (!any(refused)) stop(sp)
-        out <- which(refused)
-        keep <- keep[-out]
-        if (!length(keep)) { sp <- list(); break }
-        next
-      }
-      out <- attr(sp, "not_converted_at") %||% integer()
-      if (!length(out)) break
-      keep <- keep[-out]
-      if (!length(keep)) { sp <- list(); break }
-    }
-    # (and the rest of a plan_columns() / plan_col_header() / plan_labels()
-    # whose columns say a part: the arguments no column says)
-    more <- c(more, items[setdiff(seq_along(items), keep)], attr(sp, "not_converted_rest"))
+    # each item on the sheets, read back and compared: what does not come
+    # back as written goes, as YAML, in the tables row's content_more --
+    # the item's rest, or the item whole -- never on both (#448, #689)
+    said <- .sheets_said(items, nz, id, bridge)
+    sp <- said$sp
+    more <- c(more, said$more)
     if (length(more)) more_rows[[key]] <<- more
     for (sh in names(sp)) {
       d <- sp[[sh]]
@@ -166,28 +181,34 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       d$output_id[is.na(d$output_id) & !is.na(id)] <- id
       for (i in seq_len(nrow(d))) add(sh, as.list(d[i, , drop = FALSE]))
     }
-    for (x in attr(sp, "not_converted") %||% character()) note(id, "content", x)
+    for (x in said$notes) note(id, "content", x)
+    # (what does not come back from the sheets even as YAML: said aloud, by
+    # report and verb)
+    for (x in said$unkept) {
+      warning(sprintf("%s: %s", if (is.na(id)) "defaults" else id, x), call. = FALSE)
+    }
+  }
+  # the study sheet: study.yml's settings (a report's file and program are
+  # the report sheet's), its key `rounding` the study's rounding as its one
+  # reader gives it (.study_rounding(): spec/options.yml `rounding:`)
+  settings <- s$study$settings %||% list()
+  rnd <- .study_rounding(s)
+  study_sheet <- function() {
+    st <- settings[setdiff(names(settings), c("file", "program"))]
+    # (the study's rounding first, as next writes it)
+    if (!is.null(rnd)) st <- c(list(rounding = rnd), st[setdiff(names(st), "rounding")])
+    st <- data.frame(key = as.character(names(st)), value = vapply(st, cell, ""), stringsAsFactors = FALSE)
+    rownames(st) <- NULL
+    st
   }
   norm_rows <- list()
   more_rows <- list()
-  table_rows(s$defaults$content, NA_character_)
+  steps_more <- list()
+  # (the sheets hold reports only: the study's default cards, its copied
+  # series' standard_table_style, are a series edit, made in that series' copy, not
+  # rows with no output_id; #1078)
 
   # -- the page parts ----------------------------------------------------------
-  # the highest line number of a band among the reports' own (body) lines:
-  # a configuration's `last` lines are numbered above it
-  rep_max <- stats::setNames(vector("list", length(.page_bands)), .page_bands)
-  for (band in .page_bands) {
-    mx <- 0
-    for (o in outs) {
-      x <- o$page[[band]]
-      if (is.list(x) && !inherits(x, "tfl_unset")) {
-        n <- suppressWarnings(as.numeric(names(.page_own_band(x)$body)))
-        n <- n[!is.na(n)]
-        if (length(n)) mx <- max(mx, n)
-      }
-    }
-    rep_max[[band]] <- mx
-  }
   add_band_line <- function(band, id, line, cells) {
     r <- list(output_id = id, line = line)
     if (inherits(cells, "tfl_unset")) { r$left <- "(none)"; add(band, r); return(invisible()) }
@@ -199,15 +220,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # a configuration band's lines by their sheet number
   band_lines <- function(page, band) {
     cb <- .page_config_band(page[[band]], band, "the page configuration") %||% list()
-    nums <- .cfg_numbers(cb, rep_max[[band]])
+    nums <- .cfg_numbers(cb)
     out <- list()
     for (blk in .page_blocks) for (k in names(cb[[blk]])) out[[nums[[blk]][[k]] %||% k]] <- cb[[blk]][[k]]
     out
   }
   # a band's rows: `m` the lines as written (a configuration's blocks, or a
   # report's body lines and `first` / `last` overrides); `nums` the sheets'
-  # numbers of the configuration's lines (its own numbers, a `last` line
-  # renumbered above the reports' only when they would not follow them)
+  # numbers of the configuration's lines (.cfg_numbers(): `first` from 1,
+  # `last` ending at 99; the import reads such a number as an override)
   band_rows <- function(band, m, id, nums, config) {
     add_line <- function(line, cells) add_band_line(band, id, line, cells)
     if (config) {
@@ -219,22 +240,36 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     ob <- .page_own_band(m)
     # (an override says the configuration line's number)
     for (blk in .page_blocks) {
-      if (inherits(ob[[blk]], "tfl_unset")) next
+      if (inherits(ob[[blk]], "tfl_unset")) {
+        note(id, paste0("page.", band), paste0("`", blk, ": !unset` (the whole block taken away) ",
+                                               "has no row on the sheets: not kept"))
+        next
+      }
       for (k in names(ob[[blk]])) add_line(nums[[blk]][[k]] %||% k, ob[[blk]][[k]])
     }
     # (a body line takes a number the configuration does not use, else it would
-    # read as an override of that line)
+    # read as an override of that line: when one would, all of the report's
+    # lines are numbered after the configuration's, in their order -- one
+    # moved alone would come back out of order)
     taken <- c(unlist(nums$first), unlist(nums$last))
-    free <- max(suppressWarnings(as.numeric(c(taken, names(ob$body)))), 0, na.rm = TRUE)
-    for (k in names(ob$body)) {
-      line <- k
-      if (k %in% taken) {
-        free <- free + 1
-        line <- as.character(as.integer(free))
-        note(id, paste0("page.", band), paste0("line ", k, " is a number of the page configuration's lines on the sheets; written as line ", line))
+    body <- names(ob$body)
+    lines <- body
+    if (any(body %in% taken)) {
+      # (the free numbers after the first lines, below the last lines' range
+      # that ends at 99; past 99 only when those run out -- review of #1116, L3)
+      num <- function(x) suppressWarnings(as.numeric(unlist(x)))
+      after <- max(num(nums$first), 0, na.rm = TRUE)
+      free <- setdiff(if (after < 99) seq.int(after + 1, 99) else numeric(), num(taken))
+      lines <- if (length(free) >= length(body)) {
+        as.character(as.integer(free[seq_along(body)]))
+      } else {
+        as.character(as.integer(max(num(taken), 0, na.rm = TRUE) + seq_along(body)))
       }
-      add_line(line, ob$body[[k]])
+      note(id, paste0("page.", band), paste0(
+        "lines ", paste(body, collapse = ", "), " take numbers of the page configuration's lines ",
+        "on the sheets; written as lines ", paste(lines, collapse = ", ")))
     }
+    for (j in seq_along(body)) add_line(lines[[j]], ob$body[[body[[j]]]])
   }
   # a page: its bands (rows by line), tokens, and the rtfreporter arguments
   # as the page and report columns; `cfg` the configuration's page a report's
@@ -253,7 +288,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       }
       if (inherits(m, "tfl_unset") || is.null(m)) next
       cb <- .page_config_band(if (config) m else cfg[[band]], band, "the page configuration")
-      nums <- .cfg_numbers(cb, rep_max[[band]])
+      nums <- .cfg_numbers(cb)
       band_rows(band, m, id, nums, config)
     }
     for (nm in names(page$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(page$tokens[[nm]])))
@@ -264,33 +299,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     for (sh in c("page", "report")) if (length(pr[[sh]])) add(sh, c(list(output_id = id), pr[[sh]]))
     for (k in setdiff(names(page), .page_known)) note(id, paste0("page.", k), "no sheet for it")
   }
-  # the study's default page (.study_default_rows_page(): the default set's
-  # with the study's page over it, when the study has either of its own; a
-  # built-in one is every report's anyway) with its tokens are the default
-  # rows; its other sets are `@name` rows, as a pattern's: each set's page
-  # as a report takes it, what differs from the default rows (a name with
-  # no page set anywhere has none)
-  dflt <- .style_default_name(s)
-  dpage <- .study_default_rows_page(s)
-  dpage$tokens <- .study_tokens(s, fields = FALSE)
-  page_rows(dpage, NA_character_)
+  # the study's default page (.study_default_page(): its copied series'
+  # `standard` style) is not written as rows (the sheets hold reports only,
+  # #1078): it numbers the lines a report's rows are written against
+  dpage <- .study_default_page(s)
+  # (the study's own tokens are rows with a blank output_id, study.yml's `tokens:`)
+  dtk <- .study_tokens(s, fields = FALSE)
+  for (nm in names(dtk)) add("tokens", list(output_id = NA_character_, name = nm, value = cell(dtk[[nm]])))
   base <- list(lines = stats::setNames(lapply(.page_bands, function(b) band_lines(dpage, b)), .page_bands),
                pr = .page_columns(dpage))
-  for (nm in setdiff(names(s$styles), dflt)) {
-    pg <- tryCatch(.tpl_style_set(nm, s)$page, error = function(e) NULL)
-    if (!is.null(pg)) page_rows(pg, paste0("@", nm), base = base)
-    # (a configuration with nothing that differs from the default rows has no
-    # row: one empty row of the report sheet keeps its name, which a report's
-    # pattern cell needs to be known)
-    mine <- vapply(rows, function(l) any(vapply(l, function(r) identical(r$output_id, paste0("@", nm)), NA)), NA)
-    if (!any(mine)) add("report", list(output_id = paste0("@", nm)))
-    for (step in c("content", "data")) {
-      if (length(s$styles[[nm]][[step]])) {
-        note(paste0("@", nm), step, sprintf(
-          "a set's %s (spec/defaults.yml `%s: styles: %s:`) is not kept: no sheet holds it", step, step, nm))
-      }
-    }
-  }
 
   # -- the ARD's study-wide sheets ----------------------------------------------
   ard <- list()
@@ -333,7 +350,19 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   for (id in names(outs)) {
     o <- outs[[id]]
     e <- toc_index[[id]] %||% list()
-    tpl <- .tpl_spec_of(o)
+    # (a report on a style of the series is written as its own items: no
+    # templates row, its style the `pattern` cell, P10)
+    sty <- style_of(o)
+    tpl <- if (!isTRUE(attr(o, "expanded")) && is.null(sty)) .tpl_spec_of(o)
+    # (a table's or listing's steps: R in process_code; a step that is not
+    # R, all of them as YAML in its content_more, the cell blank)
+    tl <- o$kind %in% .kind_tabular()
+    pcode <- if (tl) .steps_cell(o$data$steps) else .first_r_step(o$data$steps)
+    if (tl && is.na(pcode) && length(o$data$steps)) {
+      steps_more[[id]] <- tfl_item(.more_steps_fn, list(steps = .data_steps_in(o$data)$steps))
+      note(id, "data", paste0("data.steps: a step that is not R, which process_code (R) cannot hold: ",
+                              "the steps are kept whole in content_more (YAML)"))
+    }
     pset <- .planner_set(o, e[["population"]], tpl)
     if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
       warning(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
@@ -346,7 +375,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
     planner[[length(planner) + 1L]] <- list(
       output_id = id, description = cell(e$label %||% o$label), setup_code = NA_character_,
-      process_code = .first_r_step(o$data$steps),
+      process_code = pcode,
       # (the report's analysis set: its data's own, a listing's or a figure's,
       # else `common: population` until `common` goes -- canon 11-15; the
       # TOC's line only where it adds nothing to the report, .planner_set();
@@ -359,34 +388,25 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
     # the report row: its kind, its pattern, its file and program
     rr <- list(output_id = id, type = o$kind)
+    # (a report written as its own items: its template, the style it names,
+    # in the `template` cell, always -- the sheets give it back, P10)
+    # (several, canon 12-08: one cell, the names by " | ")
+    if (is.null(tpl) && is.list(o$template) && is.character(o$template$name)) {
+      rr$template <- paste(.tpl_name_parts(o$template$name), collapse = " | ")
+    }
     # (the report's `common:`: its population is the planner's / templates' column,
     # the other two the report row's)
     for (k in c("treatment", "population_label")) if (!is.null(o$common[[k]])) rr[[k]] <- cell(o$common[[k]])
-    # (a map by step: the cell says it step by step, `content=none; page=a | b`
-    # (Q6 of PLAN-5B); a template report that writes none takes its template's)
-    if (is.list(o$extends)) {
-      rr$extends <- paste(sprintf("%s=%s", names(o$extends),
-                                  vapply(o$extends, paste, "", collapse = " | ")), collapse = "; ")
-    }
-    # (a report's own configuration, a study set that is not the default, is
-    # the `@name` of its rows: the pattern cell says it; the extends cell the
-    # chain when that is not [defaults], which the pattern cell alone reads
-    # back as)
-    sty <- if (is.character(o$style) && length(o$style) == 1L && o$style != dflt &&
-               o$style %in% names(s$styles) &&
-               (is.null(o$extends) || identical(as.character(unlist(o$extends)), "defaults")) &&
-               !is.list(o$extends)) o$style
-    if (!is.null(sty)) rr$pattern <- paste0("@", sty)
-    if (!is.null(o$extends) && !is.list(o$extends) && is.null(sty) &&
-        !identical(as.character(unlist(o$extends)), "defaults")) {
-      rr$extends <- .sheet_cell(o$extends)
-    }
     for (k in c("file", "program")) if (!is.null(e[[k]])) rr[[k]] <- cell(e[[k]])
     # the report row: its kind, pattern, file and program here, its
     # rtfreporter arguments from page_rows() -- one row
     before <- length(rows$report %||% list())
-    rs <- tryCatch(.report_style(o, s), error = function(e) NULL)
-    page_rows(o$page, id, cfg = rs$set$page %||% list())
+    # (the report's style's page: its template's chain; a report on no
+    # template has none)
+    cfg <- if (is.null(.tpl_spec_of(o))) list() else .report_fold_style(o, s)$set$page %||% list()
+    page_rows(o$page, id, cfg = cfg)
+    # (the report's rows of the tokens sheet are its top-level `tokens:`)
+    for (nm in names(o$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(o$tokens[[nm]])))
     after <- rows$report %||% list()
     if (length(after) > before) {
       extra <- after[[length(after)]]
@@ -450,12 +470,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         ard = if (isTRUE(o$data$ard)) "TRUE" else NA_character_)
     }
     # the report's ARD analyses and analysis data, whatever its kind
-    for (a in o$ard$analysis_data %||% list()) {
-      a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
-      m <- lapply(a, cell); m$data_id <- m$id; m$id <- NULL
-      if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
-      adata[[length(adata) + 1L]] <- c(list(output_id = id), m)
-    }
+    adata <- c(adata, .output_adata_rows(o, s))
     for (e in o$ard$objects %||% list()) {
       m <- lapply(e, cell); m$object_id <- m$id; m$id <- NULL
       objs[[length(objs) + 1L]] <- c(list(output_id = id), m)
@@ -512,7 +527,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       said <- character()
       for (it in if (code_content) list() else o$content) {
         a <- it$args
-        if (identical(it$fn, "plan_listing") && !"plan_listing" %in% said) {
+        if (.card_is_head(it$fn, "listing") && !it$fn %in% said) {
           said <- c(said, it$fn)
           for (cl in a$cols %||% list()) {
             # (a column written as a plain list, as R code or the xlsx import
@@ -529,7 +544,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
           ks <- setdiff(names(a), "cols")
           for (k in intersect(ks, .listing_row_said)) lr[[k]] <- cell(a[[k]])
           if (length(setdiff(ks, .listing_row_said))) {
-            more <- c(more, list(tfl_item("plan_listing", a[setdiff(ks, .listing_row_said)])))
+            more <- c(more, list(tfl_item(it$fn, a[setdiff(ks, .listing_row_said)])))
           }
         } else if (identical(it$fn, "plan_blanks") && identical(names(a), "where") &&
                    identical(a$where, "records") && is.null(lr$blank_row)) {
@@ -539,6 +554,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
           lr$max_rows <- cell(a$max_rows)
         } else more <- c(more, list(it))
       }
+      if (!is.null(steps_more[[id]])) more <- c(more, list(steps_more[[id]]))
       if (length(more)) lr$content_more <- .sheet_more_out(more, items = TRUE)
       # (its note: its listings row's, as a table's is its tables row's)
       if (!is.null(o$note)) lr$note <- cell(o$note)
@@ -546,7 +562,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     } else if (o$kind == "figure" && .fig_new_content(o$content)) {
       # a figure of items (R/fig_content.R): its data and items as they are,
       # the design list's `content` (read back by .conv_output(), #689)
-      fd <- list(template = o$template, data = o$data$steps, content = .items_to_list(o$content))
+      # (its template when it is not a style of the series: a style is the
+      # report's `template` cell, P10)
+      fd <- list(data = o$data$steps, content = .items_to_list(o$content))
+      if (!is.null(o$template) && is.null(style_of(o))) fd <- c(list(template = o$template), fd)
       for (k in c("ggplot2_version", "plot", "plots", "compose", "figure", "note")) if (!is.null(o[[k]])) fd[[k]] <- o[[k]]
       figures[[id]] <- fd
       # what the design list has no place for is said, by the report
@@ -563,8 +582,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # (the report's design: an item of a function call its piece)
       oc <- o
       if (code_content) oc$content <- list()
-      fd <- .fig_design_of_output(oc)
-      if (!is.null(o$template)) fd$template <- o$template
+      fd <- .fig_design_of_output(oc, study$dir)
+      fd$template <- if (!is.null(o$template) && is.null(style_of(o))) o$template
       if (!is.null(o$figure)) fd$figure <- o$figure
       # a figure that is its own code and nothing of the designer's has no
       # design (its note none to ride on); else its note is the design
@@ -578,34 +597,19 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       }
     }
   }
-  # defaults.yml's options: and styles:, and the style: a report picks, have
-  # no sheet or column to be put on: said (#689)
-  if (length(s$defaults_options)) {
+  # options.yml's options: have no sheet or column to be put on: said (#689)
+  if (length(s$options$options)) {
     note(NA_character_, "options", paste0(
-      "defaults.yml options: (", paste(names(s$defaults_options), collapse = ", "), ") is not kept: no sheet or column holds it"))
-  }
-  # (the study's page, spec/defaults.yml `page: defaults:`, has no sheet of
-  # its own: it is in the default rows and each `@<name>` set's rows, the
-  # pages the study's reports take; back in YAML each set holds it)
-  if (length(s$defaults$page)) {
-    note(NA_character_, "page", paste0(
-      "defaults.yml page: defaults: (the study's page over every set) is not kept as its own: no sheet ",
-      "holds it; it is in the default rows and in each @<name> set's rows, and tfl_yaml_from_sheets() ",
-      "writes it into each set"))
-  }
-  for (id in names(outs)) {
-    st <- outs[[id]]$style
-    if (length(st) && !(is.character(st) && length(st) == 1L && (st %in% names(s$styles) || st == dflt))) {
-      note(id, "style", paste0("style: ", paste(unlist(st), collapse = ", "),
-                               " is a built-in configuration or not the study's: no sheet or column holds it"))
-    }
+      "options.yml options: (", paste(names(s$options$options), collapse = ", "), ") is not kept: no sheet or column holds it"))
   }
   # the study's own lists, by name (defaults.yml `codelists:`): the
   # study_codelists sheet, a code a row in its order, its label when the list
   # has labels (a report's `{list: SEX}` names one); its ADaM metadata: no
   # sheet holds it
-  scl_rows <- unlist(lapply(names(s$codelists), function(nm) {
-    x <- s$codelists[[nm]]
+  # (its own only: a list its series have stays in the series)
+  own_cl <- .study_own_codelists(s$codelists)
+  scl_rows <- unlist(lapply(names(own_cl), function(nm) {
+    x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
     lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
     lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],
@@ -630,13 +634,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # the table and report sheets as data frames (the study sheet from study.yml's
   # settings, and its key `rounding` from the study's options.yml `rounding:`)
   table <- list()
-  settings <- c(if (!is.null(.study_rounding(s))) list(rounding = .study_rounding(s)),
-                s$study$settings %||% list())
   # every report's file and program go back to the report sheet's study row
   fp <- settings[intersect(c("file", "program"), names(settings))]
-  # (the default style is the default rows' page configuration; its name stays a study row)
-  settings <- settings[setdiff(names(settings), c("file", "program"))]
-  table$study <- data.frame(key = as.character(names(settings)), value = vapply(settings, cell, ""), stringsAsFactors = FALSE)
+  # (the default style is the default rows' page configuration; its name
+  # stays a study row; the rounding is the study's, study_sheet())
+  table$study <- study_sheet()
   for (sh in c(names(.ard_spec_schema()), .ard_spec_pattern_sheets)) {
     table[[sh]] <- .rows_df(rows[[sh]] %||% list(), c("output_id", setdiff(.sheet_columns(sh), "output_id")))
   }
@@ -672,29 +674,35 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     i <- match(id, tb$output_id)
     if (is.na(i)) { tb[nrow(tb) + 1L, ] <- NA; i <- nrow(tb); tb$output_id[i] <- id }
     put <- function(col, v) { if (!col %in% names(tb)) tb[[col]] <<- NA_character_; tb[[col]][i] <<- v }
-    if (!is.null(a$overall)) put("overall_label", as.character(a$overall))
-    if (!is.null(a$stack)) {
-      put("stack", paste(vapply(names(a$stack), function(n) {
-        v <- a$stack[[n]]
+    if (!is.null(a[["overall"]])) put("overall_label", as.character(a[["overall"]]))
+    if (!is.null(a[["stack"]])) {
+      put("stack", paste(vapply(names(a[["stack"]]), function(n) {
+        v <- a[["stack"]][[n]]
         parts <- if (is.list(v)) vapply(v, function(p) paste(unlist(p), collapse = " * "), "") else v
         paste0(n, " = ", paste(parts, collapse = ", "))
       }, ""), collapse = " | "))
-      if (!is.null(a$stack_sep)) put("stack_sep", encodeString(as.character(a$stack_sep), quote = "\""))
-      if (isTRUE(a$stack_nest)) put("stack_nest", "TRUE")
+      if (!is.null(a[["stack_sep"]])) put("stack_sep", encodeString(as.character(a[["stack_sep"]]), quote = "\""))
+      if (isTRUE(a[["stack_nest"]])) put("stack_nest", "TRUE")
     }
     table$tables <- tb
     got <- tryCatch(.conv_normalize_args(list(tables = tb), ard, id), error = function(e) NULL)
     # (an overall runs only with a hierarchy: one a card leaves to the ARD is the
     # one read back; a stack alone runs without, so its missing hierarchy means something)
-    if (!is.null(got) && !is.null(a$overall) && is.null(a$hierarchy) && !is.null(got$hierarchy)) {
-      a$hierarchy <- got$hierarchy
+    if (!is.null(got) && !is.null(a[["overall"]]) && is.null(a[["hierarchy"]]) && !is.null(got[["hierarchy"]])) {
+      a[["hierarchy"]] <- got[["hierarchy"]]
     }
-    if (is.null(got) || !identical(.nz_canon(got), .nz_canon(a))) {
+    # (nothing read back: the report's normalize_ard() with no arguments is
+    # not made again from the row, so it is kept as it is)
+    if (is.null(got) || !length(got) || !identical(.nz_canon(got), .nz_canon(a))) {
       # (a stack_sep / stack_nest with no stack: the row cannot say it)
-      on_row <- c("overall", "stack", if (!is.null(a$stack)) c("stack_sep", "stack_nest"))
+      on_row <- c("overall", "stack", if (!is.null(a[["stack"]])) c("stack_sep", "stack_nest"))
       rest <- a[setdiff(names(a), on_row)]
       more_rows[[id]] <- c(list(tfl_item("normalize_ard", rest)), more_rows[[id]])
     }
+  }
+  # (a table's data steps that are not all R: with its items)
+  for (id in names(steps_more)) {
+    if (identical(outs[[id]]$kind, "table")) more_rows[[id]] <- c(more_rows[[id]], list(steps_more[[id]]))
   }
   # a table's items the sheets cannot say on its tables row (content_more)
   for (key in names(more_rows)) {
@@ -729,7 +737,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   sc <- .ard_spec_schema()[[sh]]
   if (!is.null(sc)) return(sc)
   switch(sh,
-    report = c("output_id", "type", "file", "program", "pattern", "extends"),
+    report = c("output_id", "type", "template", "file", "program", "pattern", "extends"),
     page = "output_id",
     header = , footer = , titles = , footnotes = c("output_id", "line", "left", "center", "right",
                                                    "row_height_twips"),
@@ -930,7 +938,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 # tables rows (the first is read).  With none or two such items, `items` as
 # they are (a second normalize_ard() is whole, with no row).
 .nz_with_row <- function(items, tables) {
-  is_nz <- vapply(items, function(it) identical(it$fn, "normalize_ard"), NA)
+  is_nz <- vapply(items, function(it) .card_is_data_step(it$fn), NA)
   if (sum(is_nz) != 1L || !is.data.frame(tables) || !nrow(tables)) return(items)
   # (a table's own row, not the defaults' blank one)
   t <- tables
@@ -952,6 +960,38 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   NA_character_
 }
 
+# A table's or listing's data steps in the planner sheet's process_code, R
+# that tflplanner pastes into the program and edits as R: one `!r` step as
+# its text; several, their texts with a separator line between them (a
+# comment, .steps_sep), which .steps_from_cell() splits on -- every step
+# as it was (#689).  NA when a step is not R (the caller keeps the steps
+# whole in content_more).
+.steps_sep <- "# ---- step ----"
+.steps_cell <- function(steps) {
+  steps <- .data_steps_in(list(steps = steps))$steps
+  if (!length(steps) || !all(vapply(steps, inherits, NA, "tfl_r"))) return(NA_character_)
+  paste(vapply(steps, as.character, ""), collapse = paste0("\n", .steps_sep, "\n"))
+}
+.steps_from_cell <- function(txt) {
+  txt <- gsub("\r\n?", "\n", txt)
+  l <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+  at <- trimws(l) == .steps_sep
+  if (!any(at)) return(list(tfl_r(txt)))
+  k <- cumsum(at)
+  st <- lapply(split(l[!at], k[!at]), function(x) paste(x, collapse = "\n"))
+  unname(lapply(Filter(function(x) nzchar(trimws(x)), st), tfl_r))
+}
+# The entry of content_more that keeps a report's data steps the planner
+# row cannot hold (`- rework: {steps: [...]}`): no card, the sheets' own
+.more_steps_fn <- "rework"
+# The steps content_more keeps, NULL when none
+.steps_from_more <- function(txt) {
+  if (!length(txt)) return(NULL)
+  more <- do.call(c, c(list(list()), lapply(txt, .sheet_more_in, items = TRUE)))
+  for (it in more) if (identical(it$fn, .more_steps_fn) && length(it$args$steps)) return(it$args$steps)
+  NULL
+}
+
 .page_known <- c("header", "footer", "titles", "footnotes", "tokens", "page", "report",
                  "rtf_page", "rtf_style", "rtf_default_format", "rtf_document", "rtf_tables",
                  "rtf_titles",
@@ -969,7 +1009,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     for (col in names(m)) {
       fn <- sub("[.].*$", "", m[[col]])
       arg <- if (grepl(".", m[[col]], fixed = TRUE)) sub("^[^.]*[.]", "", m[[col]]) else col
-      v <- page[[fn]][[arg]]
+      # (a call written `!unset` -- left out -- has no arguments: no cell)
+      v <- if (is.list(page[[fn]])) page[[fn]][[arg]]
       # (a call -- a watermark's look, rtf_watermark() -- is no cell: page_more)
       if (!is.null(v) && !inherits(v, "tfl_call")) pr[[sh]][[col]] <- cell(v)
     }

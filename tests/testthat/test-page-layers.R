@@ -98,8 +98,8 @@ pl_report <- function(page = NULL) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-               "    continuous: [AGE]", "    categorical: [SEX]", page), f)
+               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]", page), f)
   tflspec:::.series_read_yaml(f)
 }
 
@@ -111,13 +111,16 @@ test_that("a template's page: and the report's page: merge in tfl_template_resol
   out <- tfl_template_resolve(pl_report(c("page:", "  rtf_page: {margin_left_in: 0.5}",
                                           "  footnotes:", "    2: {right: Fictional right}")),
                               study = st)
-  expect_identical(out$page$rtf_page, list(orientation = "landscape", margin_left_in = 0.5))
+  # (over the series' standard_letter, every page value written)
+  expect_identical(out$page$rtf_page[c("orientation", "margin_left_in")],
+                   list(orientation = "landscape", margin_left_in = 0.5))
   expect_identical(out$page$footnotes,
                    list(`1` = list(left = "Fictional note 1"),
                         `2` = list(left = "Fictional note 2", right = "Fictional right")))
   # no report page: the template's
   d <- tfl_template_resolve(pl_report(), study = st)
-  expect_identical(d$page$rtf_page, list(orientation = "landscape"))
+  expect_identical(d$page$rtf_page$orientation, "landscape")
+  expect_identical(d$page$rtf_page$margin_left_in, 0.75)
   expect_identical(attr(d, "page_template")$rtf_page, list(orientation = "landscape"))
 })
 
@@ -129,8 +132,8 @@ test_that("tfl_page_origins() says which layer gave each resolved field", {
   s <- tfl_read_study_spec(st)
   rf <- file.path(root, "T-PL-1.yml")
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  analysis:", "    by: TRT01A",
-               "    continuous: [AGE]", "    categorical: [SEX]",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]",
                "page:", "  rtf_page: {margin_left_in: 0.5}",
                "  footnotes:", "    2: {right: Fictional right}"), rf)
   o <- tfl_read_output(rf)
@@ -167,6 +170,9 @@ test_that("a shipped template (page: {titles: ~, footnotes: ~}) gives the report
   out <- tfl_template_resolve(pl_report(c("page:", "  rtf_page: {orientation: landscape}",
                                           "  titles:", "    1: {center: Fictional title}",
                                           "  footnotes:", "    1: {left: Fictional note}")))
-  expect_identical(out$page[names(rp)], rp)
+  # (rtf_page over the series' standard_letter, every value written)
+  expect_identical(out$page[c("titles", "footnotes")], rp[c("titles", "footnotes")])
+  expect_identical(out$page$rtf_page[c("paper_size", "orientation", "margin_left_in")],
+                   list(paper_size = "letter", orientation = "landscape", margin_left_in = 0.75))
   expect_null(attr(out, "page_template"))
 })

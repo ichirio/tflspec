@@ -14,7 +14,21 @@ nb_patterns <- c('identical(fn, "', 'fn %in% c("', 'startsWith(fn, "', "switch(f
                  'name %in% c("', 'nm %in% c("', 'arg %in% c("',
                  # a function's name as the literal, whatever the variable
                  # (fn's own forms are counted above)
-                 'a "plan_/fig_/tfl_" literal')
+                 'a "plan_/fig_/tfl_" literal',
+                 # (#1180 step 1) a card's name (plan_*, fig_*, tfl_*, table_plan,
+                 # normalize_ard, rework) in the forms the above miss: a call's
+                 # value compared, `fns == "..."`, `"..." %in% fns`, a lookup
+                 'a card name in identical() on a call',
+                 'a card name compared with == or !=',
+                 'a card name on the left of %in%',
+                 'a card name looked up (is_fn, cards, last_arg, match)',
+                 # (#1180 step 1) the style / template names
+                 'the style name "standard"',
+                 'a style name "standard_<kind>"',
+                 'the template name demog')
+
+# a card's name as a whole quoted literal (see nb_regex below)
+nb_card <- '"(?:(?:plan|fig|tfl)_[A-Za-z0-9_.]*|table_plan|normalize_ard|rework)"'
 
 # the forms matched as regular expressions (the others are fixed text)
 nb_regex <- c(
@@ -24,7 +38,32 @@ nb_regex <- c(
   'nm %in% c("' = '(?<![A-Za-z0-9_.$])nm %in% c[(]"',
   'arg %in% c("' = '(?<![A-Za-z0-9_.$])arg %in% c[(]"',
   'a "plan_/fig_/tfl_" literal' =
-    '(identical[(](?!fn,)[^,()]+, |(?<![A-Za-z0-9_.$])(?!fn )[A-Za-z0-9_.$]+ %in% c[(])"(plan|fig|tfl)_'
+    '(identical[(](?!fn,)[^,()]+, |(?<![A-Za-z0-9_.$])(?!fn )[A-Za-z0-9_.$]+ %in% c[(])"(plan|fig|tfl)_',
+  # (#1180 step 1) a card's name as a whole quoted literal: plan_*, fig_*,
+  # tfl_*, table_plan, normalize_ard, rework.  The forms are the ones the
+  # patterns above do not reach, and not a second count of theirs:
+  #  - identical() on a call (`.schema_fn_name(it$fn)`), or on a plain
+  #    argument with table_plan / normalize_ard / rework (plan_* is above);
+  'a card name in identical() on a call' = paste0(
+    'identical[(](?=[^,]*[(])(?:[^,()]|[(][^()]*[)])+, ', nb_card, '|',
+    'identical[(](?!fn,)[^,()]+, "(?:table_plan|normalize_ard|rework)"'),
+  #  - `fns == "..."`, `it$fn != "..."`, `fb == "..."`
+  'a card name compared with == or !=' = paste0('(?:[=!]= *', nb_card, '|', nb_card, ' *[=!]=)'),
+  #  - `"..." %in% fns`, `c("...", "...") %in% fns`; `f(x) %in% c("...`; and
+  #    `x %in% c("table_plan"` (a plain x with plan_* is above)
+  'a card name on the left of %in%' = paste0(
+    nb_card, ' *%in%|c[(](?:', nb_card, ', *)*', nb_card, '[)] *%in%|',
+    '[])] %in% c[(]', nb_card, '|(?<![])] )%in% c[(]"(?:table_plan|normalize_ard|rework)"'),
+  #  - `is_fn("...")`, `cards("...")`, `last_arg("...", ...)`, `match("...", fn)`
+  'a card name looked up (is_fn, cards, last_arg, match)' = paste0(
+    '(?<![A-Za-z0-9_])(?:is_fn|cards|last_arg|match)[(]', nb_card),
+  # the style / template names; an escaped quote before is a message's example
+  'the style name "standard"' = '(?<![[:alnum:]_.\\\\])"standard"',
+  'a style name "standard_<kind>"' = '(?<![[:alnum:]_.\\\\])"/?standard_[a-z_]*"',
+  # `demog` as a value, and the call that asks whether a template is demog's
+  # (not the template's own definition, nor the name test counted above)
+  'the template name demog' =
+    '(?<![[:alnum:]_.\\\\])(?<!\\.tfl_template[(])(?<!\\.tpl_object[(])(?<!identical[(]name, )"demog"|[.]tpl_is_demog[(]'
 )
 
 nb_count <- function(t, p) {

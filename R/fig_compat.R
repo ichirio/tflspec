@@ -12,7 +12,7 @@
 #
 # What each change means for a target (ge = target >= from):
 #   *_added       !ge: error in tfl_check_fig_design()
-#                  ge and from > 3.5.0: the script gets a version guard
+#                  ge and from > .fig_gg_floor: the script gets a version guard
 #   *_renamed     written as the target's name (either way), with a comment
 #   arg_removed    ge: error (the argument is dropped, not translated)
 #   *_deprecated,  ge: advice (tfl_fig_advice()) with a one-click fix
@@ -21,8 +21,9 @@
 
 .fig_gg_targets <- c("3.5", "4.0")
 
-# the lowest ggplot2 the package allows (DESCRIPTION): what needs no guard
-.fig_gg_floor <- "3.5.0"
+# the lowest ggplot2 the package allows: what needs no guard.  DESCRIPTION's
+# `ggplot2 (>= ...)`; test-fig-compat.R keeps the two equal
+.fig_gg_floor <- "3.5.2"
 
 .fig_compat <- function() {
   if (is.null(.fig_registry$compat)) {
@@ -101,7 +102,7 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
 .fig_target_version <- function(ggplot2_version = NULL, design = NULL) {
   from <- list(argument = ggplot2_version,
                design = if (!is.null(design)) design$ggplot2_version,
-               option = getOption("tflspec.ggplot2_version"))
+               option = .ctx("ggplot2_version"))
   for (src in names(from)) {
     x <- from[[src]]
     if (!is.null(x) && length(x) && !is.na(x[1L]) && nzchar(as.character(x[1L]))) {

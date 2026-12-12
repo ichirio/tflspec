@@ -23,10 +23,9 @@
       fold <- dirname(full)
       has <- if (dir.exists(fold)) list.files(fold, ignore.case = TRUE) else character()
       has <- has[tolower(tools::file_path_sans_ext(has)) == tolower(stem) &
-                   tolower(tools::file_ext(has)) %in% c("sas7bdat", "xpt", "rds", "parquet", "csv")]
+                   tolower(tools::file_ext(has)) %in% .data_exts]
       if (length(has)) {
-        has <- has[order(match(tolower(tools::file_ext(has)),
-                               c("sas7bdat", "xpt", "rds", "parquet", "csv")))]
+        has <- has[order(match(tolower(tools::file_ext(has)), .data_exts))]
         out$other[i] <- sub(basename(p), has[1L], p, fixed = TRUE)
       }
     }
@@ -182,9 +181,9 @@
   .ard_stop(msg)
 }
 
-# tfl_ai_prepare(): spec/data.yml's paths against the ADaM files given
+# tflplanner::tfl_ai_prepare(): spec/data.yml's paths against the ADaM files given
 # (the folder `adam_dir`): per dataset of data.yml its `in_data_yml` path,
-# the `given` file (the one tfl_ai_adam_summary() reads: .sas7bdat, .xpt,
+# the `given` file (the one tflplanner::tfl_ai_adam_summary() reads: .sas7bdat, .xpt,
 # .rds, .parquet in that order; `NA` none), whether the data.yml's file
 # `exists` and `differs` -- the given file is another file or type than
 # data.yml's.  NULL when there is no data.yml.

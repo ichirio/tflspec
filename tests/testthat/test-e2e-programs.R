@@ -17,7 +17,8 @@ ep_study <- function(root, datasets) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "EP-1")
+  .test_study_init(d, adam = "adam", study_id = "EP-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 # the output's program, run by a child R from the study folder (the child
@@ -43,9 +44,9 @@ test_that("lab_abnormal on a data without PARAMN: the parameters in their own or
   expect_false("PARAMN" %in% names(adlb))
   d <- ep_study(withr::local_tempdir(), c("adsl", "adlb"))
   f <- file.path(d, "spec", "outputs", "T-LA.yml")
-  tfl_write_output(tfl_output("T-LA", "table", common = list(population = "SAF"), extends = "defaults",
+  tfl_write_output(tfl_output("T-LA", "table", common = list(population = "SAF"),
                               template = list(name = "lab_abnormal",
-                                              args = list(levels = c("LOW", "HIGH")))), f)
+                                              levels = c("LOW", "HIGH"))), f)
   r <- ep_run_child(d, "T-LA")
   expect_true(any(grepl("PARAM = reorder_by(PARAM, PARAMN)", r$code, fixed = TRUE)))
   expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
@@ -85,9 +86,8 @@ test_that("ancova: the differences by emmeans' trt.vs.ctrl, adjusted as `adjust`
   skip_if_not_installed("emmeans")
   d <- ep_study(withr::local_tempdir(), c("adsl", "advs"))
   f <- file.path(d, "spec", "outputs", "T-AN.yml")
-  tfl_write_output(tfl_output("T-AN", "table", common = list(population = "SAF"), extends = "defaults",
-                              template = list(name = "ancova", args = list(
-                                data = "ADVS", param = "SYSBP", visit = "CYCLE 2 DAY 1"))), f)
+  tfl_write_output(tfl_output("T-AN", "table", common = list(population = "SAF"),
+                              template = list(name = "ancova", param = "SYSBP", visit = "CYCLE 2 DAY 1", data = "ADVS")), f)
   r <- ep_run_child(d, "T-AN")
   expect_true(any(grepl("method = \"trt.vs.ctrl\"", r$code, fixed = TRUE)))
   expect_true(any(grepl("adjust = \"none\"", r$code, fixed = TRUE)))
@@ -101,8 +101,8 @@ test_that("a denominator's by column the subjects' data lacks (AESEV): the recor
   ep_skip()
   d <- ep_study(withr::local_tempdir(), c("adsl", "adae"))
   f <- file.path(d, "spec", "outputs", "T-AE.yml")
-  tfl_write_output(tfl_output(
-    "T-AE", "table", common = list(population = "SAF"), extends = "defaults", label = "TEAE by severity",
+  tfl_write_output(spec_output("table", 
+    "T-AE", common = list(population = "SAF"), label = "TEAE by severity",
     ard = list(
       analysis_data = list(
         list(id = "adsl_sub", from = "ADSL", population = "SAF"),

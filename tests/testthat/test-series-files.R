@@ -16,11 +16,51 @@ series_read <- function(f) {
 
 # (the shipped series' templates; `dir` another series folder: the test
 # series of the purpose templates that left tflspec_v1, canon 2026-11-24)
-series_templates <- function(dir = series_dir()) {
+# A series' layouts (its style definitions left out: series_styles())
+series_templates <- function(dir = series_dir(), layered = FALSE) {
   fs <- list.files(file.path(dir, "templates"), "[.]yml$",
                    full.names = TRUE)
-  stats::setNames(lapply(fs, series_read), basename(fs))
+  ys <- stats::setNames(lapply(fs, series_read), basename(fs))
+  ys <- Filter(function(y) !tflspec:::.tpl_is_style_def(y), ys)
+  # (a layout that extends another layout -- sample_dm_rows over
+  # tflspec_summary -- writes only what it changes: its file is not a whole
+  # template; `layered = TRUE` for those alone)
+  # (`extends:` one name or several, canon 12-07)
+  on_layout <- vapply(ys, function(y) any(paste0(unlist(y$extends) %||% "", ".yml") %in% names(ys)), NA)
+  ys[if (layered) on_layout else !on_layout]
 }
+
+# A series' style definitions (plan 21: a style's keys only)
+series_styles <- function(dir = series_dir()) {
+  fs <- list.files(file.path(dir, "templates"), "[.]yml$",
+                   full.names = TRUE)
+  ys <- stats::setNames(lapply(fs, series_read), basename(fs))
+  Filter(function(y) tflspec:::.tpl_is_style_def(y), ys)
+}
+
+test_that("the series' styles: four page styles and two looks, none extending another", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  st <- series_styles()
+  pages <- c("standard_letter", "small_letter", "standard_a4", "small_a4")
+  expect_setequal(names(st), paste0(c(pages, "standard_table_style", "standard_figure_style"), ".yml"))
+  expect_true(all(vapply(st, function(y) is.null(y$extends), TRUE)))
+  # (a page style the whole page, every value written; a look no page)
+  for (p in paste0(pages, ".yml")) {
+    expect_setequal(names(st[[p]]$page$rtf_page),
+                    c("paper_size", "orientation", "margin_top_in", "margin_bottom_in",
+                      "margin_left_in", "margin_right_in"))
+    expect_setequal(names(st[[p]]$page$rtf_style), c("font", "font_size_half_points"))
+  }
+  expect_identical(st[["small_a4.yml"]]$page$rtf_page$paper_size, "A4")
+  expect_identical(st[["small_letter.yml"]]$page$rtf_page$margin_left_in, 0.5)
+  expect_identical(st[["small_letter.yml"]]$page$rtf_style$font_size_half_points, 14L)
+  expect_null(st[["standard_table_style.yml"]]$page)
+  expect_null(st[["standard_figure_style.yml"]]$page)
+  expect_false(is.null(st[["standard_figure_style.yml"]]$figure_style))
+  # each layout extends one of them
+  lay <- unlist(lapply(series_templates(), function(y) unlist(y$extends) %||% ""))
+  expect_true(all(paste0(lay, ".yml") %in% names(st)))
+})
 
 # Every "{x}" name in a value: the name before a ":" or the closing brace
 series_spots <- function(x) {
@@ -30,6 +70,19 @@ series_spots <- function(x) {
   m <- unlist(m, use.names = FALSE)
   unique(sub("^\\{([A-Za-z_][A-Za-z0-9_.]*).*$", "\\1", m))
 }
+
+test_that("a definition that extends a layout (the samples of series functions, a report template) folds and reads", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  lay <- series_templates(layered = TRUE)
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "demog_baseline.yml"))
+  for (nm in names(lay)) {
+    a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
+    expect_true(nrow(a) > 0L, info = nm)
+    # (the samples change the processing: their own params for the analysis
+    # variables; the report template keeps its layout's)
+    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm == "demog_baseline.yml", info = nm)
+  }
+})
 
 test_that("every file in the tflspec_v1 series folder parses", {
   d <- series_dir()
@@ -53,13 +106,15 @@ test_that("every file in the tflspec_v1 series folder parses", {
 test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
-  expect_length(ts, 7L)
+  # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
+  # the 2 that extend a layout below; tflspec_by_visit and tflspec_trend)
+  expect_length(ts, 12L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # does km_1, its figure drawn from the data's steps)
-  no_analysis <- c("tflspec_listing.yml", "km_1.yml")
+  # do km_1 and its samples, their figure drawn from the data's steps)
+  no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
-    keys <- c("template", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
+    keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
     for (k in keys) {
       expect_false(is.null(t[[k]]), info = paste(nm, k))
     }
@@ -71,7 +126,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    expect_true("BIGN" %in% ids, info = nm)
+    # (a figure without a header: tflspec_trend has no BIGN item)
+    if (!nm %in% "tflspec_trend.yml") expect_true("BIGN" %in% ids, info = nm)
   }
 })
 
@@ -80,7 +136,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 12L)
+  expect_length(ts, 17L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -110,7 +166,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   tsh <- ts[["tflspec_shift.yml"]]
   expect_true(isTRUE(tsh$params$by$required))
   expect_identical(tsh$params$from$default, "ADLB")
-  expect_null(tsh$params$count_cell$default)
+  expect_identical(as.character(unlist(tsh$params$count_cell$default)), "count_cell")
   expect_identical(tsh$analysis[[2]]$analyses$per, "{param_var}")
   expect_null(shift$analysis_id)
   ts_ae <- ts[["ae_soc_pt.yml"]]$analysis[[2]]
@@ -125,9 +181,10 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_true(isTRUE(tl$params$columns$required))
   expect_identical(tl$params$columns$type, "rows<vars,label,width,collapse_repeats>")
   expect_identical(tl$params$by_break$default, "page")
-  # the study's style, else the series's style_listing (canon e023312)
-  expect_identical(tl$style, list(key = "settings.style", fallback = "style_listing"))
-  expect_identical(ts[["listing.yml"]]$style, tl$style)
+  # its look the style it extends (plan 21: `style:` an old form)
+  expect_null(tl$style)
+  expect_identical(tl$extends, "small_letter")
+  expect_identical(ts[["listing.yml"]]$extends, tl$extends)
   cmp <- ts[["forest_hr.yml"]]$params$comparison
   expect_identical(cmp$type, "string")
   expect_identical(cmp$input, "pick")

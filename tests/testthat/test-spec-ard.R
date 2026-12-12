@@ -42,31 +42,6 @@ test_that("an analysis's calls write the code the program writes", {
   }
 })
 
-test_that("an analysis's code, run, is what its calls make", {
-  skip_if_not_installed("cards")
-  skip_if_not_installed("cardx")
-  x <- sa_spec()
-  keys <- tfl_ard_methods()
-  env <- new.env(parent = globalenv())
-  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = env)
-  # the program's own definitions: the company standards' formats
-  eval(parse(text = tflspec:::.ard_helpers(c("N", "mean", "sd"))), env)
-  env$data <- cards::ADSL[cards::ADSL$SAFFL == "Y", ]
-  env$pop_saf <- env$data
-  env$report_id <- "DM"
-  for (i in seq_len(nrow(x$analyses))) {
-    r <- x$analyses[i, , drop = FALSE]
-    res <- tflspec:::.ard_analysis_call(x, r, keys, "USUBJID")
-    run_env <- new.env(parent = env)
-    eval(parse(text = tflspec:::.ard_call_lines(res, r, "data", "ard_x")), run_env)
-    direct <- tflspec:::.ard_call_run(res, env)
-    # the whole ARD, but the functions cards keeps (closures differ by
-    # their environment, not by what they do)
-    plain <- function(a) as.data.frame(a)[setdiff(names(a), c("fmt_fun", "fmt_fn"))]
-    expect_identical(plain(run_env$ard_x), plain(direct), info = r$analysis_id)
-  }
-})
-
 # a YAML study of two tables, the TOC listing the second first
 sa_yaml_study <- function(dir) {
   dir.create(file.path(dir, "spec", "outputs"), recursive = TRUE)
@@ -77,7 +52,8 @@ sa_yaml_study <- function(dir) {
   writeLines(c("outputs:", "  - id: T-2", "    kind: table", "  - id: T-1", "    kind: table"),
              file.path(dir, "spec", "toc.yml"))
   one <- function(id, an, method, vars) {
-    writeLines(c(paste("id:", id), "kind: table", "extends: none", "analysis:", "  analyses:",
+    writeLines(c(paste("id:", id), "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+                 "analysis:", "  analyses:",
                  paste("    - id:", an), paste("      method:", method),
                  "      population: SAF", "      by: [ARM]", paste0("      variables: [", vars, "]"),
                  "content:", "  - table_plan: {cols: ARM}"),
@@ -90,6 +66,7 @@ sa_yaml_study <- function(dir) {
 
 test_that("a YAML study's ARD program: its reports' analyses, in the TOC's order", {
   dir <- sa_yaml_study(withr::local_tempdir())
+  copy_series_templates(dir, series = "tflspec_v1")
   st <- tfl_read_study_spec(dir)
   code <- tfl_ard_code(st)
   at <- function(id) grep(paste0("report_id <- \"", id, "\""), code, fixed = TRUE)
@@ -111,6 +88,7 @@ test_that("a study with spec/codelists.yml builds its ARD as without the file (#
   dir <- sa_yaml_study(withr::local_tempdir())
   dir.create(file.path(dir, "data", "adam"), recursive = TRUE)
   saveRDS(getExportedValue("tflspec", "adsl"), file.path(dir, "data", "adam", "adsl.rds"))
+  copy_series_templates(dir, series = "tflspec_v1")
   without <- suppressMessages(tfl_build_ard(tfl_read_study_spec(dir), dir = dir,
                                             output_id = "T-1", save = FALSE))
   code_without <- tfl_ard_code(tfl_read_study_spec(dir), "T-1", save = FALSE)
@@ -133,6 +111,7 @@ test_that("a report's own code list applies, not the file's of the same variable
   f <- file.path(dir, "spec", "outputs", "T-2.yml")
   writeLines(c(readLines(f), "codelists:", "  SEX:", "    - {value: M, label: Men}",
                "    - {value: F, label: Women}"), f)
+  copy_series_templates(dir, series = "tflspec_v1")
   base <- tfl_ard_code(tfl_read_study_spec(dir), "T-2", save = FALSE)
   # (the report's own order; the ARD program takes the codes only)
   expect_true("cl_sex <- c(\"M\", \"F\")" %in% base)

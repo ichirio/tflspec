@@ -74,7 +74,7 @@
     .ard_stop(sprintf("tpl_%s(): `%s` is the figure's %s, a data frame.", name,
                       if (as == "ard") "ard" else "data", if (as == "ard") "ARD" else "data"))
   }
-  o <- tfl_output(paste0("tpl-", name), "figure", extends = "none",
+  o <- tfl_output(paste0("tpl-", name), "figure", template = NULL,
                   data = list(source = "code", steps = f$stats), content = f$content)
   # (settings given as a named vector, c(x_label = "Visit"), as a list)
   if (!is.null(plot) && !is.list(plot)) plot <- as.list(plot)

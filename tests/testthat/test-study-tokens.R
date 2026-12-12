@@ -125,14 +125,14 @@ test_that("a cell placeholder is not a token: only the page's bands are looked a
              header = list(`1` = list(left = "{A}", center = "{PAGE_HEADING}", right = "{DATETIME:%Y}")),
              titles = list(`1` = list(center = "(N={n}) {mean} {sd}")),
              footnotes = list(`1` = list(left = "{OUTPUT_ID} {OUTPUT_POPULATION} {PROGRAM_NAME}")))
-  expect_identical(nrow(tflspec:::.page_missing_tokens(pg)), 0L)
+  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, pg$tokens)), 0L)
   pg$titles$`1`$center <- "{MISSING_ONE} and {A}"
-  m <- tflspec:::.page_missing_tokens(pg)
+  m <- tflspec:::.page_missing_tokens(pg, pg$tokens)
   expect_identical(m$token, "MISSING_ONE")
   expect_identical(c(m$band, m$line), c("titles", "1"))
   # (an upper case name in a band is a token, whatever else it may be)
   pg$titles$`1`$center <- "{N}"
-  expect_identical(tflspec:::.page_missing_tokens(pg)$token, "N")
+  expect_identical(tflspec:::.page_missing_tokens(pg, pg$tokens)$token, "N")
 })
 
 test_that("tfl_report_tokens() gives the study's fields too, and the code says the id", {
@@ -145,35 +145,34 @@ test_that("tfl_report_tokens() gives the study's fields too, and the code says t
 })
 
 test_that("the columns a report pages on are values: {PARAMCD} in a title does not stop, {FOO} does", {
-  tab <- tfl_output("T-1", "table",
+  tab <- spec_output("table", "T-1",
                     content = list(tfl_item("plan_paginate_rows", list(max_rows = 20, page_by = "PARAMCD"))))
-  lst <- tfl_output("L-1", "listing",
+  lst <- spec_output("listing", "L-1",
                     content = list(tfl_item("plan_paginate_group", list(col = "USUBJID"))))
   expect_identical(tflspec:::.report_page_value_cols(tab), "PARAMCD")
   expect_identical(tflspec:::.report_page_value_cols(lst), "USUBJID")
-  expect_identical(tflspec:::.report_page_value_cols(tfl_output("T-2", "table")), character())
+  expect_identical(tflspec:::.report_page_value_cols(spec_output("table", "T-2")), character())
   pg <- list(titles = list(`1` = list(center = "Parameter: {PARAMCD}"),
                            `2` = list(center = "Subject {USUBJID}")))
-  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, tflspec:::.report_page_value_cols(tab))), 1L)
-  expect_identical(tflspec:::.page_missing_tokens(pg, tflspec:::.report_page_value_cols(tab))$token, "USUBJID")
-  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, c("PARAMCD", "USUBJID"))), 0L)
+  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, NULL, tflspec:::.report_page_value_cols(tab))), 1L)
+  expect_identical(tflspec:::.page_missing_tokens(pg, NULL, tflspec:::.report_page_value_cols(tab))$token, "USUBJID")
+  expect_identical(nrow(tflspec:::.page_missing_tokens(pg, NULL, c("PARAMCD", "USUBJID"))), 0L)
   pg$titles$`2`$center <- "{FOO}"
-  expect_identical(tflspec:::.page_missing_tokens(pg, "PARAMCD")$token, "FOO")
+  expect_identical(tflspec:::.page_missing_tokens(pg, NULL, "PARAMCD")$token, "FOO")
 })
 
-test_that("a study made by tfl_ai_study_init() carries the sample standard's tokens and checks clean", {
+test_that("a study made by .test_study_init() carries the sample standard's tokens and checks clean", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "CS-1")
+  .test_study_init(d, adam = "adam", study_id = "CS-1")
   s <- tfl_read_study_spec(d)
   expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
   o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  style = "tfl_standard",
-                  template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")))
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)
   expect_identical(sum(grepl("has no value", ck$message)), 0L)

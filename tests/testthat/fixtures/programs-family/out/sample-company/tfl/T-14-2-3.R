@@ -74,6 +74,15 @@ plan <- table_plan(data, cols = "TRT01A", rows = c(group = "variable")) |>
 
 # the report, as spec/outputs/T-14-2-3.yml defines it
 doc <- rtf_document(
+  page = list(
+    paper_size = "letter",
+    orientation = "landscape",
+    margin_top_in = 0.75,
+    margin_bottom_in = 0.75,
+    margin_left_in = 0.75,
+    margin_right_in = 0.75
+  ),
+  style = rtf_style(font = "Courier New"),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Table 14.2.3",
@@ -83,7 +92,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-3.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "CI = Confidence Interval.  95% CI and p-value: one-sample t-test of the change from baseline (H0: mean change = 0)."),

@@ -12,12 +12,12 @@
 # The folder of a study's copied series: <study>/spec/series (a spec folder
 # given as the study, with defaults.yml or outputs/ in it: its series/)
 .study_series_root <- function(study_dir) {
-  spec <- file.path(study_dir, "spec")
-  if (!dir.exists(spec) && (file.exists(file.path(study_dir, "defaults.yml")) ||
-                            dir.exists(file.path(study_dir, "outputs")))) {
+  spec <- file.path(study_dir, tfl_study_layout()[["spec"]])
+  if (!dir.exists(spec) && (file.exists(file.path(study_dir, .study_file("defaults"))) ||
+                            dir.exists(file.path(study_dir, .study_file("outputs"))))) {
     spec <- study_dir
   }
-  file.path(spec, "series")
+  file.path(spec, .study_file("series"))
 }
 
 .study_check_dir <- function(study_dir, fn) {
@@ -31,7 +31,21 @@
 
 # the next step for a template the study has not copied
 .study_copy_hint <- function(study_dir, id) {
-  sprintf("tflplanner::tfl_copy_templates(\"%s\", \"%s\")", study_dir, id)
+  sprintf("tflplanner::tfl_copy_templates(%s, %s)", q(study_dir), q(id))
+}
+
+# the next step for a series the study copied before this tflspec (its copy
+# lacks files the series now has): copy the series again; the files the study
+# has already are kept.  `template`: one definition whose own file is old (its
+# keys), copied again over the study's, the file as it was kept in spec/.backup/.
+.study_series_copy_hint <- function(study_dir, series, template = NULL) {
+  call <- if (is.null(template)) {
+    sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(study_dir), q(series))
+  } else {
+    sprintf("tflplanner::tfl_recopy_templates(%s, %s)", q(study_dir), q(paste0(series, "/", template)))
+  }
+  sprintf("the study's copy of series %s is older than this tflspec: copy the series again with %s",
+          series, call)
 }
 
 # The series and templates a study has copied (internal; the study-folder
@@ -41,22 +55,31 @@
 # tflplanner::tfl_copy_templates()), its templates copied under a new name too.
 # A series folder without a `series.yml` is not a copied series and is left
 # out.  A data frame, one row a template, by series and template --
-# `series`, `template`, `label` (`NA` when none), `kind` (its `kind:`, else
-# a `figure:` key a "figure", a `style:` line naming a listing style a
-# "listing", else a "table") and `file` (the study's copy); no rows when
-# the study has copied none.
+# `series`, `template`, `label` (`NA` when none), `kind` (the one kind its
+# blocks and cards apply to, inst/spec/kinds.yml, else a "table") and `file`
+# (the study's copy); no rows when the study has copied none.  A style
+# definition (standard_letter, small_letter ...: R/tpl_chain.R
+# .tpl_style_flags()) is the look a template extends, no template: left out.
 .series_templates <- function(study_dir) {
   fn <- ".series_templates()"
   study_dir <- .study_check_dir(study_dir, fn)
   root <- .study_series_root(study_dir)
   series <- if (dir.exists(root)) sort(list.dirs(root, full.names = FALSE, recursive = FALSE)) else character()
-  series <- series[grepl(.series_name_re, series) & file.exists(file.path(root, series, "series.yml"))]
+  series <- series[grepl(.series_name_re, series) & file.exists(.series_spec_file(file.path(root, series)))]
+  .series_template_rows(root, series, study_dir)
+}
+
+# The rows of .series_templates() for the series folders `series` under the
+# folder `root` (a study's copy, or the package's series folder: `study_dir`
+# NULL then): one row a template, a style definition left out
+.series_template_rows <- function(root, series, study_dir = NULL) {
   rows <- list()
   for (s in series) {
-    tpl <- sort(sub("[.]yml$", "", list.files(file.path(root, s, "templates"), "[.]yml$")))
+    tpl <- sort(sub("[.]yml$", "", list.files(.series_templates_dir(file.path(root, s)), "[.]yml$")))
     for (t in tpl) {
-      f <- file.path(root, s, "templates", paste0(t, ".yml"))
-      h <- .study_tpl_head(f)
+      f <- .series_template_file(file.path(root, s), t)
+      h <- .study_tpl_head(f, paste0(s, "/", t), study_dir)
+      if (h$style) next
       rows[[length(rows) + 1L]] <- data.frame(
         series = s, template = t, label = h$label,
         kind = h$kind, file = normalizePath(f, winslash = "/", mustWork = TRUE),
@@ -68,18 +91,19 @@
              kind = character(), file = character(), stringsAsFactors = FALSE)
 }
 
-# A template file's label and kind: `kind:`, else a `figure:` key a figure,
-# a `style:` line naming a listing style a listing, else a table.  A file
-# that cannot be read: no label, its kind by its lines.
-.study_tpl_head <- function(f) {
-  lines <- readLines(f, warn = FALSE, encoding = "UTF-8")
-  y <- tryCatch(.series_read_yaml(f), error = function(e) NULL)
-  if (!is.list(y)) y <- list()
-  one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
-  kind <- one(y[["kind"]])
-  if (is.na(kind)) {
-    kind <- if (!is.null(y[["figure"]]) || any(grepl("^figure:", lines))) "figure" else
-      if (any(grepl("^style:.*listing", lines))) "listing" else "table"
+# A template's label and kind (`f` its file in the study's copy, `template`
+# "<series>/<name>"): its definition's chain (R/tpl_chain.R) read, its kind
+# the one kind of its blocks and cards (the kinds table), else a table.  A
+# chain that cannot be read: the file alone, as one definition.
+.study_tpl_head <- function(f, template, study_dir) {
+  y <- tryCatch(.tpl_def(template, study_dir), error = function(e) NULL)
+  if (is.null(y)) {
+    y <- tryCatch(.series_read_yaml(f), error = function(e) NULL)
+    if (!is.list(y)) y <- list()
+    k <- .tpl_kind_items(y, "")
+    attr(y, "kinds") <- if (nrow(k)) Reduce(intersect, strsplit(k$kinds, "|", fixed = TRUE)) else character()
   }
-  list(label = one(y[["label"]]), kind = kind)
+  one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
+  list(label = one(y[["label"]]), kind = .tpl_kind_of(y),
+       style = identical(attr(y, "style"), sub("^.*/", "", template)))
 }

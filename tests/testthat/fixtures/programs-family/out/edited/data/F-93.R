@@ -7,7 +7,7 @@ adsl <- readRDS("data/adam/adsl.rds")
 adsl <- blank_as_na(adsl)
 
 # this figure's ARD, made elsewhere and taken in (input/ard/f93.rds)
-ard <- tflspec::tfl_read_ard("input/ard/f93.rds")
+ard <- tfl_read_ard("input/ard/f93.rds")
 if ("output_id" %in% names(ard)) ard <- ard[ard$output_id == "F-93", , drop = FALSE]
 
 # ---- content: your code ----------------------------------------------------

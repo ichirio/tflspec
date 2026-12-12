@@ -39,14 +39,12 @@ test_that("in a study: km as the survival, A (the data steps, the call) = B (the
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "KM-1")
   o <- tfl_output("F-9-1", "figure", common = list(population = "SAF"), label = "KM curves",
-                  extends = "defaults",
                   data = list(steps = list(
                     list(step = "read", dataset = "ADTTE"),
                     list(step = "join", dataset = "ADSL", where = "SAFFL == \"Y\"", by = "USUBJID",
                          how = "semi"),
                     list(step = "param", value = "PFS"))),
-                  template = list(name = "km",
-                                  args = km_survival_args(by = "TRT01A", time_unit = "days")),
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A", time_unit = "days")),
                   content = list(tfl_item("geom_hline", list(yintercept = 0.5, linetype = "dashed")),
                                  tfl_item("labs", list(y = "Probability of no event"))))
   x <- tplfig_check(o, d, data)
@@ -119,7 +117,7 @@ test_that("a report that replaces a template's layer: its design, not the call",
   o <- tfl_output("F-9", "figure",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")),
                   content = list(tfl_item("censor_mark", list(shape = "plus", size = 2, stroke = 0.5))))
   ro <- tfl_resolve_output(o, s)
   expect_false(attr(ro, "template")$ok)
@@ -243,7 +241,7 @@ test_that("km takes the report's plot.x_by / x_max for its axis, its arguments f
     o <- tfl_output("F-9", "figure",
                     data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                              list(step = "param", value = "PFS"))),
-                    template = list(name = "km", args = do.call(km_survival_args, c(list(by = "TRT01A"), args))))
+                    template = c(list(name = "km"), do.call(km_survival_args, c(list(by = "TRT01A"), args))))
     o$plot <- plot
     x <- tfl_template_to_spec(o, s)
     unlist(lapply(x$data$steps, function(st) if (identical(st$step, "code")) st$code))
@@ -270,7 +268,7 @@ test_that("a report's own layer_code with a template: statements on p after the 
   o <- tfl_output("F-9", "figure",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")),
                   content = list(own))
   ro <- tfl_resolve_output(o, s)
   # the program's call: into p, the statements, then content
@@ -280,7 +278,7 @@ test_that("a report's own layer_code with a template: statements on p after the 
   expect_true(any(a == "# a note"))
   expect_identical(a[[length(a)]], "content <- p")
   expect_false(inherits(tryCatch(parse(text = a), error = function(e) e), "error"))
-  # the design form (what tfl_ai_run draws): the curves first, whatever the order
+  # the design form (what tflplanner::tfl_ai_run() draws): the curves first, whatever the order
   b <- tflspec:::.content_fig_code(ro)
   expect_true(any(startsWith(b, "p <- ggsurvfit(")))
   expect_false(any(b == "p <- ggplot() +"))
@@ -302,7 +300,7 @@ test_that("a template's call is its report program's part: the study helpers its
   o <- tfl_output("F-9", "figure",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")),
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")),
                   content = list(own))
   ro <- tfl_resolve_output(o, s)
   # the program with the template's call (A): after the study's setup, which

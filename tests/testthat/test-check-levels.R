@@ -8,9 +8,10 @@ cl_study <- function(root) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  .test_study_init(d, adam = "adam", study_id = "EX-1")
+  copy_init_series(d)
   an <- list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub", by = "TRT01A", variables = "AGE")
-  ok <- tfl_output("T-OK", "table", common = list(population = "SAF"), label = "Age",
+  ok <- spec_output("table", "T-OK", common = list(population = "SAF"), label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an)),
     content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = "variable")),
@@ -78,14 +79,4 @@ test_that("the study's rounding (options.yml rounding:) holds for an in-process 
   st <- tfl_study_rounding(st, NULL)
   expect_identical(tflspec:::.study_rounding_option(st), list())
   expect_identical(getOption("rtfreporter.rounding"), "r")
-})
-
-test_that("a figure that draws nothing stops with why", {
-  skip_on_cran()
-  skip_if_not_installed("ggplot2")
-  empty <- ggplot2::ggplot(data.frame(x = numeric(), y = numeric()), ggplot2::aes(x, y)) +
-    ggplot2::geom_point()
-  expect_error(tflspec:::.ai_fig_nothing_drawn(empty, "F-1"), "draws nothing")
-  full <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y)) + ggplot2::geom_point()
-  expect_true(tflspec:::.ai_fig_nothing_drawn(full, "F-1"))
 })

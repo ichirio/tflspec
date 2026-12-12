@@ -14,7 +14,7 @@ cs_make <- function(root, name = "demo_v1", lines = NULL) {
   d <- file.path(root, name)
   dir.create(file.path(d, "templates"), recursive = TRUE, showWarnings = FALSE)
   writeLines(lines %||% c(paste0("name: ", name), "label: Demo", "values:",
-                          "  max_rows: 30", "  style: tfl_standard"),
+                          "  max_rows: 30", "  style: standard"),
              file.path(d, "series.yml"))
   d
 }

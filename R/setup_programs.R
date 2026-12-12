@@ -72,20 +72,28 @@
   stats::setNames(unname(layout), paste0("path_", names(layout)))
 }
 
-#' tflspec's built-in company inputs
+#' The core series' company inputs
 #'
-#' The company's inputs the study's programs read when a company has none
-#' of its own: `about` (the standards' name, version, owner and date,
-#' which a new study's `company_setup.R` names), `setup_code` (the lines
-#' of R a new study's `company_setup.R` starts with, one a row, each with a
-#' note: the packages every program uses, `options(warn = 1)` and the days
-#' in a week, a month and a year, [tfl_time_unit_days()]) and
-#' `code_templates` (the code a report program writes where the report says
-#' none: `table_data` takes a table's rows of the study ARD, `table_process`
-#' normalizes them, `figure_plot` is a figure's plot before it is written,
-#' `setup` the code every report of a new study runs first, blank here).
-#' The figure style's are [tfl_fig_style()], the ARD catalogs'
-#' [tfl_ard_statistics()] and [tfl_ard_methods()].
+#' The company's inputs the study's programs read when they are given none:
+#' `about` (the standards' name, version, owner and date, which a new
+#' study's `company_setup.R` names), `setup_code` (the lines of R a new
+#' study's `company_setup.R` starts with, one a row, each with a note: the
+#' packages every program uses, `options(warn = 1)` and the days in a week,
+#' a month and a year, [tfl_time_unit_days()]) and `code_templates` (the
+#' code a report program writes where the report says none: `table_data`
+#' takes a table's rows of the study ARD, `table_process` normalizes them,
+#' `figure_plot` is a figure's plot before it is written, `setup` the code
+#' every report of a new study runs first, blank here).  The figure
+#' style's are [tfl_fig_style()], the ARD catalogs' [tfl_ard_statistics()]
+#' and [tfl_ard_methods()].
+#'
+#' `setup_code` and `code_templates` are part SPEC files of the series, not
+#' tflspec's (canon 12-12): `setup_code.yml` ([tfl_read_setup_code()]) and
+#' `code_templates.yml` ([tfl_read_code_templates()]) of the core series
+#' `tflspec_v1`, read through its folder ([tfl_series_dir()]); beside them
+#' are its `ard_statistics.yml` and `ard_methods.yml`
+#' ([tfl_read_ard_methods()]) and `options.yml`.  A study reads its own copy
+#' of the series' files; a file the series has not is an error.
 #'
 #' @return A list of three data frames: `about` (`key`, `value`),
 #'   `setup_code` (`code`, `note`) and `code_templates` (`name`, `code`,
@@ -96,51 +104,15 @@
 #' @keywords internal
 #' @export
 tfl_builtin_standards <- function() {
-  d <- tfl_time_unit_days()
   list(
     about = data.frame(key = c("name", "version", "owner", "updated"),
                        value = c("tflplanner draft standards", "0.1", "", "2026-09-27"),
                        stringsAsFactors = FALSE),
-    # (no tflspec: the programs call the study's programs/study_helpers.R)
-    setup_code = data.frame(
-      code = c("library(cards)", "library(dplyr)", "library(rtfreporter)",
-               "options(warn = 1)",
-               # (as.character: not format(), which follows options(digits))
-               sprintf("%s <- %s", names(d), as.character(unname(d)))),
-      note = c("the ARD programs' cards calls",
-               "the programs' data steps (filter(), mutate() ...)",
-               "the report programs' rtfreporter calls",
-               "warnings are printed as they happen: a run's log shows where",
-               "the days in a week, a month, a year: a figure's time unit divides by them",
-               NA, NA),
-      stringsAsFactors = FALSE),
-    # (a template's {OUTPUT_ID}, {ARD}, {ARD_PROGRAM}, {PROGRAM} and
+    # (no tflspec: the programs call the study's programs/study_helpers.R;
+    # a template's {OUTPUT_ID}, {ARD}, {ARD_PROGRAM}, {PROGRAM} and
     # {STUDY_ID} stand for the report's: tfl_report_program())
-    code_templates = data.frame(
-      name = c("table_data", "table_process", "figure_plot", "setup"),
-      code = c(paste(
-        "# this report's rows of the study ARD (made by {ARD_PROGRAM})",
-        "ard <- readRDS(\"{ARD}\") |>",
-        "  dplyr::filter(output_id == report_id) |>",
-        "  dplyr::select(-c(output_id, population_id))",
-        "if (!nrow(ard)) {",
-        "  stop(\"The study ARD has no rows for \", report_id, \": run {ARD_PROGRAM} first.\")",
-        "}",
-        sep = "\n"),
-        "data <- normalize_ard(ard)",
-        paste(
-        "# TODO: the plot (ggplot2), in the figure style of the company standards, e.g.",
-        "#   plot <- ggplot2::ggplot(adsl, ggplot2::aes(AGE, fill = TRT01A)) +",
-        "#     ggplot2::geom_histogram() + scale_fill_tfl(\"treatment\", levels(adsl$TRT01A)) +",
-        "#     theme_tfl()",
-        sep = "\n"),
-        NA),
-      note = c(
-        "a table's data code when it has none: its rows of the study ARD",
-        "a table's normalization when it has none: after table_data",
-        "a figure's plot before it is written (a stop() follows it)",
-        "the setup code every report of a new study runs first (blank: none)"),
-      stringsAsFactors = FALSE))
+    setup_code = .series_part("setup_code"),
+    code_templates = .series_part("code_templates"))
 }
 
 #' A study's setup program
@@ -208,10 +180,12 @@ tfl_builtin_standards <- function() {
 #'   `"\n"`), written once in `study_setup.R` after the company's code.
 #'   `NA` or `NULL`: none.
 #' @param standards The company's inputs: a list with any of `about`,
-#'   `setup_code`, `figure_settings`, `figure_colors` and `figure_markers`,
-#'   the company standards' tables, and `ard_statistics` and `ard_methods`,
-#'   the ARD catalogs (as [tfl_ard_program()] takes them: `study_setup.R`'s
-#'   `tfl_stats` and `fmt_default`).  One left out is tflspec's own
+#'   `setup_code` (a data frame or the path of its part file,
+#'   [tfl_read_setup_code()]), `figure_settings`, `figure_colors` and
+#'   `figure_markers`, the company standards' tables, and `ard_statistics` and `ard_methods`,
+#'   the ARD catalogs (as [tfl_ard_program()] takes them, a data frame or
+#'   the path of its part file: `study_setup.R`'s `tfl_stats` and
+#'   `fmt_default`).  One left out is tflspec's own
 #'   ([tfl_builtin_standards()], [tfl_fig_style()], [tfl_ard_statistics()],
 #'   [tfl_ard_methods()]).
 #' @param attached The packages the study's setup files attach
@@ -228,6 +202,15 @@ tfl_builtin_standards <- function() {
 #' @param date The date the banner says (and `company_setup.R`'s copy date).
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it.
+#' @param series_fns The series whose own R functions the study's programs
+#'   call ([tfl_series_read()]): the names of the study's copies
+#'   (`spec/series/<series>/`).  `NULL` (the default): every copy in
+#'   `study`'s folder whose `series.yml` names a `package:`.
+#'   `study_setup.R` loads them in its common section, after the company's
+#'   and the study's setup code: a copy with `R/` by `source()` of its files
+#'   (sorted), one without by `library(<package>)`; two series with a
+#'   function of one name stop.  `record_report()`'s fingerprint then has
+#'   the md5s of the `R/` files too.
 #' @return The program, one element per line (an element may hold more
 #'   than one line).
 #' @seealso [tfl_study_layout()], [tfl_setup_values()], [tfl_ard_program()]
@@ -242,7 +225,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
-                              generator = paste("tflspec", utils::packageVersion("tflspec"))) {
+                              generator = paste("tflspec", utils::packageVersion("tflspec")),
+                              series_fns = NULL) {
   fn <- "tfl_setup_program()"
   # (the values as the caller has them: worked out before the context is set)
   force(meta)
@@ -275,6 +259,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   }
   layout <- .layout_check(layout, c("programs_ard", "programs_tfl", "tfl"), fn)
   vars <- .setup_path_vars(layout)
+  # (the series whose functions study_setup.R loads: read before the context)
+  sfns <- if (identical(file, "study_setup")) .setup_series_fns(series_fns, study, fn)
   # the options the makers read, from these values alone (.with_code_context())
   context <- switch(file,
     study_setup = list(paths = vars),
@@ -284,7 +270,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     list())
   .with_code_context(switch(file,
     study_setup = .setup_study_setup(meta, study, ard, setup, standards, attached,
-                                     layout, date, generator),
+                                     layout, date, generator, sfns),
     company_setup = .setup_company_seed(meta, standards, layout, date),
     study_user = .setup_user_seed(layout),
     study_helpers = .setup_helpers(layout, date, generator),
@@ -308,15 +294,18 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   sprintf("source(%s)", encodeString(.setup_paths(layout)[["study_setup"]], quote = "\""))
 }
 
-# a value of the company's inputs, else tflspec's own
+# a value of the company's inputs, else the core series' (tfl_builtin_standards());
+# the setup code the data frame or the path of its part file (.spec_part_file())
 .setup_standard <- function(standards, key) {
-  if (key %in% names(standards)) standards[[key]] else tfl_builtin_standards()[[key]]
+  if (!key %in% names(standards)) return(tfl_builtin_standards()[[key]])
+  if (identical(key, "setup_code")) return(.spec_part_file(standards[[key]], "setup_code"))
+  standards[[key]]
 }
 
 # ---- programs/study_setup.R
 
 .setup_study_setup <- function(meta, study, ard, setup, standards, attached, layout,
-                               date, generator) {
+                               date, generator, sfns = list()) {
   p <- .setup_paths(layout)
   f <- .setup_file_names
   q <- function(x) encodeString(x, quote = "\"")
@@ -372,13 +361,14 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     # (where the programs ran it before: after the study's folders, data and
     # helpers)
     if (length(own)) c("# ---- the study's setup code (the study's Setup code)", own, ""),
+    .setup_series_fns_lines(sfns),
     .setup_section_line("ard", "what the ARD programs use"),
     "",
     ard_part,
     .setup_section_line("page", "what the report programs use"),
     "",
     if (length(page_part)) c(page_part, ""),
-    .setup_record_report(layout),
+    .setup_record_report(layout, sfns),
     "",
     .setup_content_checks,
     "",
@@ -468,7 +458,10 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
       "the ARD's ids and formats, the study ARD.  The study's setup sources it.",
       .setup_generated(generator, date)),
     "",
-    tfl_helpers_code())
+    tfl_helpers_code(),
+    "",
+    # (an ARD taken in is read by tflspec's reader, written here: 6-2-7)
+    .fn_defs_lines("tfl_read_ard"))
 }
 
 
@@ -485,13 +478,19 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 # sections) joined by "+" (those that are there), then "|" and nothing
 # (the place of the report setup of before, which is study_setup.R's page
 # section now: a record made with one is outdated once).
-.setup_record_report <- function(layout) {
+.setup_record_report <- function(layout, sfns = list()) {
   p <- .setup_paths(layout)
   q <- function(x) paste(encodeString(x, quote = "\""), collapse = ", ")
   sf <- file.path(layout[["tfl"]], "report_status.csv")
+  # (and the series' R files the setup sources, tflspec#1096: a change of a
+  # series function outdates the reports made with it)
+  rf <- vapply(Filter(function(s) isTRUE(s$source), sfns), function(s) {
+    sprintf("sort(list.files(%s, \"[.][Rr]$\", full.names = TRUE))", .setup_series_r_dir(s))
+  }, "")
   hash <- sprintf(paste0("paste0(paste(unname(tools::md5sum(Filter(file.exists, c(%s)))),\n",
                          "                 collapse = \"+\"), \"|\")"),
-                  q(p[c("company_setup", "study_setup", "study_user")]))
+                  paste(c(q(p[c("company_setup", "study_setup", "study_user")]), rf),
+                        collapse = ",\n      "))
   c("# what was made, with which study setup, and -- a figure printing an",
     "# ARD's numbers -- from which definition of that ARD (tflplanner reads it);",
     "# `empty`: TRUE when the report has no rows (the official run notes it)",

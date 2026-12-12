@@ -15,7 +15,8 @@ dd_study <- function(derive_lines, template) {
   y <- c("id: T-9", "kind: table", "label: Demographics",
          "common: {population: SAF, treatment: TRT01A}",
          if (template) c("template:", "  name: demog",
-                         "  args: {by: TRT01A, continuous: AGE, categorical: [AGEGR2, SEX]}"),
+                         "  by: TRT01A", "  continuous: AGE", "  categorical: [AGEGR2, SEX]") else
+           c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"),
          "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF", derive_lines,
          if (!template) c("analysis:", "  analyses:",
                           "    - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A], variables: [AGEGR2, SEX]}"))
@@ -68,7 +69,7 @@ test_that("a template report's ARD builds with the derived column", {
 test_that("a report's data row merges into the template's row of its id, key by key", {
   # (1) the template's subset (its row's where) and the report's derive: both
   tp <- c("template:", "  name: demog",
-          "  args: {by: TRT01A, continuous: AGE, categorical: [AGEGR2], subset: 'SEX == \"F\"'}")
+          "  by: TRT01A", "  continuous: AGE", "  categorical: [AGEGR2]", "  subset: 'SEX == \"F\"'")
   mk <- function(rows) {
     d <- dd_study("", template = TRUE)
     y <- readLines(file.path(d, "outputs", "T-9.yml"))

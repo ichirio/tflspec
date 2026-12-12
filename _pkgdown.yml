@@ -44,10 +44,6 @@ navbar:
           href: articles/figures.html
         - text: "CDISC ARS export and import"
           href: articles/ars.html
-        - text: -------
-        - text: "Drafting with an AI chat"
-        - text: "Drafting tables' code spec with an AI chat"
-          href: articles/ai-table-drafting.html
 
 # The articles follow the one workflow: the ARD spec, the table spec, the
 # report around it; then listings, figures and ARS.  "Get started" is
@@ -68,26 +64,10 @@ articles:
       - articles/listings
       - articles/figures
       - articles/ars
-  - title: Drafting with an AI chat
-    navbar: Drafting with an AI chat
-    desc: >
-      The article opens in English with an "In Japanese" toggle at the top.
-    contents:
-      - articles/ai-table-drafting
-
-  # As rtfreporter: a Japanese article is reached from the toggle at the
-  # top of its English page, not from the navbar menu.
-  - title: 日本語の記事 / Japanese
-    desc: >
-      Japanese versions, reachable from the "In Japanese" toggle at the top
-      of each English page.  英語の記事の頭の切り替えから開く日本語版です。
-    navbar: ~
-    contents:
-      - articles/ai-table-drafting-ja
 
 # Grouped by the workflow: ARD spec -> ARD code, the data, table spec ->
 # table plan, report spec, listings, figures, ARS; then the workbooks, the
-# checks, the review, the AI manual and helpers.  Each help page is listed once.
+# checks, the review and helpers.  Each help page is listed once.
 reference:
   - title: ARD spec and ARD code
     desc: >
@@ -112,6 +92,8 @@ reference:
     contents:
       - tfl_ard_methods
       - tfl_ard_statistics
+      - tfl_read_ard_methods
+      - tfl_read_code_templates
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args
@@ -188,8 +170,14 @@ reference:
       - tfl_code_refs
       - tfl_write_study_part
       - tfl_study_rounding
+      - tfl_study_fields
+      - tfl_study_value
       - tfl_item_code
       - tfl_schema
+      - tfl_fn_defs
+      - tfl_object_defs
+      - tfl_arg_defs
+      - tfl_choice_sources
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
@@ -220,6 +208,7 @@ reference:
       - tfl_normalize_code
       - tfl_table_code
       - tfl_as_table_spec
+      - tfl_fill_widths
   - title: Template SPEC
     desc: >
       A report kind from a few parameters: one definition gives the table
@@ -239,6 +228,8 @@ reference:
       - tfl_templates
       - tfl_template_expand
       - tfl_template_to_spec
+      - tfl_template_resolve
+      - tfl_template_routes
       - tpl_demog
       - tpl_summary
       - tpl_ae_pt_freq
@@ -261,8 +252,6 @@ reference:
       - tpl_stat_block
       - tpl_ae_overview
       - tpl_pk_conc
-      - tfl_read_template_sheets
-      - tfl_write_template_yaml
   - title: Template SPEC, a company's templates
     desc: >
       A company's templates are an R package of its own: it registers them
@@ -286,6 +275,8 @@ reference:
     contents:
       - tfl_series_dir
       - tfl_series_list
+      - tfl_series_look_from_sheets
+      - tfl_with_series_fns
   - title: Template SPEC, a template's help
     desc: >
       A template's parameters by tier (required, usual, other): the value
@@ -455,63 +446,6 @@ reference:
       - tfl_review_templates
       - tfl_data_facts
       - tfl_ard_facts
-  - title: AI manual and kit
-    desc: >
-      The manual of the installed version, and the kit to attach to a chat
-      that drafts a study's specs from its TOC and shells; each file it
-      returns reviewed, what the AI can correct apart from what the person
-      decides.
-    contents:
-      - tflspec_ai_manual
-      - tfl_ai_unpack
-      - tfl_adam_metadata
-      - tfl_ai_review
-  - title: AI-assisted drafting
-    desc: >
-      A prompt for an AI chat that drafts tables' report files (the code
-      spec) from a company's TOC / SHELL workbook and an ADaM summary, the
-      study's TOC, or a figure design; the answer read and checked by
-      tflspec's own checks, and written as files or shown as what it
-      changes; nothing is sent anywhere.
-    contents:
-      - tfl_ai_read_shell
-      - tfl_ai_adam_summary
-      - tfl_ai_doc_text
-      - tfl_ai_batches
-      - tfl_ai_write_requests
-      - tfl_ai_prepare
-      - tfl_ai_prepare_settings
-      - tfl_ai_refresh_agents
-      - tfl_ai_collect_answers
-      - tfl_ai_adopt
-      - tfl_ai_adopted_diff
-      - tfl_ai_style_prompt
-      - tfl_ai_style_read
-      - tfl_ai_style_diff
-      - tfl_ai_style_adopt
-      - tfl_ai_reference_build
-      - tfl_rtf_style_scan
-      - tfl_rtf_style_tables
-      - tfl_ai_migrate
-      - tfl_ai_outputs
-      - tfl_ai_assumptions
-      - tfl_ai_requests
-      - tfl_ai_decisions_read
-      - tfl_ai_decisions_write
-      - tfl_ai_confirm
-      - tfl_fill_widths
-      - tfl_ai_run
-      - tfl_ai_compare
-      - tfl_ai_study_init
-      - tfl_ai_sample_study
-      - tfl_ai_tasks
-      - tfl_ai_context
-      - tfl_ai_schema
-      - tfl_ai_prompt
-      - tfl_ai_parse
-      - tfl_ai_check
-      - tfl_ai_repair_prompt
-      - tfl_ai_diff
   - title: Helpers
     contents:
       - tflspec_code_options

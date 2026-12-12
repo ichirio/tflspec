@@ -12,13 +12,24 @@ st_demog <- function(...) {
 
 st_code <- function() {
   tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))))
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
 }
 
 st_xlsx <- function(sh) {
   f <- tempfile(fileext = ".xlsx")
   openxlsx::write.xlsx(list(templates = sh$templates, template_rows = sh$template_rows), f)
   f
+}
+
+# The workbook's template sheets read back as the reports' template SPECs
+# (as tfl_yaml_from_sheets() reads them: text cells)
+st_read_tpl <- function(f) {
+  sh <- readxl::excel_sheets(f)
+  rd <- function(s) {
+    if (!s %in% sh) return(NULL)
+    as.data.frame(readxl::read_excel(f, sheet = s, col_types = "text"), stringsAsFactors = FALSE)
+  }
+  tflspec:::.tpl_sheets_decode(rd("templates"), rd("template_rows"), rd("conditions"))
 }
 
 test_that("a template report is a row of the templates sheet, read back as the same template and args", {
@@ -40,7 +51,7 @@ test_that("a template report is a row of the templates sheet, read back as the s
   said <- c("styles", "codelists", "adam_meta")
   expect_equal(nrow(sh$not_converted[!sh$not_converted$part %in% said, , drop = FALSE]), 0L)
   f <- st_xlsx(sh)
-  back <- tfl_read_template_sheets(f)
+  back <- st_read_tpl(f)
   expect_identical(names(back), "T-9")
   expect_identical(back[["T-9"]]$template$name, "demog")
   expect_identical(back[["T-9"]]$label, "Demographics")
@@ -75,17 +86,21 @@ test_that("the sheets back to YAML: the template report keeps its template", {
   s <- st_study()
   sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-9` = st_demog(), `T-8` = st_code())))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   b <- tfl_read_outputs(to)
   expect_identical(b[["T-9"]]$template$name, "demog")
   expect_identical(b[["T-9"]]$template$args$continuous, c("AGE", "AGEU"))
-  expect_null(b[["T-8"]]$template)
+  # (the code report: its style, by its template cell, plan 23 P10)
+  expect_identical(b[["T-8"]]$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
 })
 
 test_that("an explicit tfl_template_to_spec() first: the sheets write code rows", {
   s <- st_study()
   o <- tfl_template_to_spec(st_demog(), s)
-  expect_null(o$template)
+  # (it names its style, a definition of the study's series, and no arguments)
+  expect_true(tflspec:::.tpl_is_style_name(o$template$name, s$dir))
+  expect_null(o$template$args)
   sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-9` = o)))
   expect_equal(nrow(sh$templates), 0L)
   expect_true("T-9" %in% sh$ard$analyses$output_id)

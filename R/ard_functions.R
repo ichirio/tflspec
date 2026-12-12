@@ -19,7 +19,20 @@
 #  adds or renames a function is noticed.
 # ============================================================================
 
+# The built-in files, each read once in a session (tflspec#1075); a
+# company's rows (the options below) are read each time, so a change to the
+# option shows at once.
+.ard_catalog_store <- new.env(parent = emptyenv())
+
 .ard_catalog_csv <- function(file) {
+  hit <- .ard_catalog_store[[file]]
+  if (!is.null(hit)) return(if (identical(hit, FALSE)) NULL else hit)
+  d <- .ard_catalog_csv_read(file)
+  assign(file, if (is.null(d)) FALSE else d, envir = .ard_catalog_store)
+  d
+}
+
+.ard_catalog_csv_read <- function(file) {
   f <- system.file("ard", file, package = "tflspec")
   if (!nzchar(f)) return(NULL)
   d <- .csv_read(f, colClasses = "character", na.strings = "")
@@ -134,7 +147,10 @@
 #' @param installed `TRUE` (default) only the functions that can be called
 #'   here (their package installed); `FALSE` every row of the catalog.
 #' @return A data frame: `call`, `category`, `label`, `description`,
-#'   `shape`, `replaced_by`, `offered`, `installed`, `in_catalog`.
+#'   `shape`, `replaced_by`, `offered`, `program_call` (the function a
+#'   report program calls instead, e.g. the study helper
+#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`; blank:
+#'   the function itself), `installed`, `in_catalog`.
 #' @seealso [tfl_ard_args()] for one function's arguments;
 #'   [tfl_ard_methods()] for the keywords an analysis may name.
 #' @examples
@@ -151,14 +167,14 @@ tfl_ard_functions <- function(installed = TRUE) {
   if (length(extra)) {
     d <- rbind(d, data.frame(
       call = extra, category = "Other", label = vapply(extra, .ard_help_title, ""),
-      description = "", shape = "", replaced_by = "", offered = TRUE,
+      description = "", shape = "", replaced_by = "", offered = TRUE, program_call = "",
       in_catalog = FALSE, stringsAsFactors = FALSE))
   }
   d$installed <- vapply(d$call, function(cl) !is.null(.ard_fun(cl)), NA)
   if (isTRUE(installed)) d <- d[d$installed, , drop = FALSE]
   rownames(d) <- NULL
   d[c("call", "category", "label", "description", "shape", "replaced_by",
-      "offered", "installed", "in_catalog")]
+      "offered", "program_call", "installed", "in_catalog")]
 }
 
 # the title of a function's help page (a function the catalog does not
@@ -369,7 +385,7 @@ tfl_ard_args <- function(call) {
   if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m)) return(NA_character_)
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
-  if (identical(call, "(code)")) return(NA_character_)
+  if (identical(.method_form(keys, k, call), "code")) return(NA_character_)
   fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
   shape <- fns$shape[match(call, fns$call)]
   args <- .ard_catalog_rows("args.csv", "tflspec.ard_args", c("call", "arg"))

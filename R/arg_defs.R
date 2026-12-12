@@ -1,9 +1,9 @@
 # ============================================================================
-#  Argument definitions: one source for every card (code SPEC and template)
+#  Argument definitions: one source for every card (function dictionary and template)
 # ----------------------------------------------------------------------------
 #  canon 11-14 (line 461) and the user's principle of 2026-11-16: a template
-#  SPEC and a code SPEC share one mechanism.  A template is one large card
-#  made from its `params:`, a code SPEC many small cards made from the schema
+#  SPEC and the function dictionary share one mechanism.  A template is one large card
+#  made from its `params:`, a function card one small card made from a function definition
 #  (inst/spec/schema.yml).  tfl_arg_defs() reads either and returns the same
 #  table, so the screen (tflplanner) and the AI kit read one definition.
 #
@@ -464,7 +464,7 @@
 }
 
 # ---- the keys of a data: row and of an analysis item ------------------------
-# (the code SPEC's own cards; the same keys in a template)
+# (the cards of a report SPEC; the same keys in a template)
 
 .data_row_arg_defs <- function() {
   list(
@@ -595,9 +595,18 @@
 
 # The template file of "<series>/<template>": with `study_dir`, the study's
 # copy (spec/series/<series>/templates/<template>.yml) and nothing else; else
-# the first series folder that has it (the option tflspec.series_dir,
-# tflplanner's home standards/series/, the package's own series).
+# the first series folder that has it (the option tflspec.series_dir, the
+# company packages' series, the package's own series: .series_search()).
 .template_file <- function(template, study_dir = NULL) {
+  # (a report's several templates: each one's file, the first's given --
+  # they are of one series folder)
+  parts <- .tpl_name_parts(template)
+  if (length(parts) > 1L) {
+    return(vapply(parts, .template_file, "", study_dir = study_dir, USE.NAMES = FALSE)[[1L]])
+  }
+  # (an old built-in style name, bare or after a series: it is never read)
+  old <- sub("^.*/", "", as.character(template)[1L])
+  if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
     stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)
@@ -608,7 +617,7 @@
                  encodeString(parts[1L], quote = "\"")), call. = FALSE)
   }
   if (!is.null(study_dir)) {
-    f <- file.path(.study_series_root(study_dir), parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(.study_series_root(study_dir), parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
     # (a retired template: its replacement, not a copy that cannot be made)
     note <- .series_retired_note(template)
@@ -618,12 +627,12 @@
   dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]
   for (d in dirs) {
-    f <- file.path(d, parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(d, parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
   }
   note <- .series_retired_note(template)
   stop(sprintf("template %s: no file %s in the series folders (%s).%s", template,
-               file.path(parts[1L], "templates", paste0(parts[2L], ".yml")),
+               .series_template_file(parts[1L], parts[2L]),
                paste(dirs, collapse = ", "), if (nzchar(note)) paste0(" ", note, ".") else ""),
        call. = FALSE)
 }
@@ -631,31 +640,33 @@
 # The `groups:` of the series a template file belongs to (its folder's
 # series.yml, next to templates/); NULL when it writes none
 .arg_series_groups <- function(file) {
-  f <- file.path(dirname(dirname(file)), "series.yml")
+  f <- .series_spec_file(dirname(dirname(file)))
   if (!file.exists(f)) return(NULL)
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
 
+# A template's definition as tfl_arg_defs() reads it: its `extends:` chain
+# folded (.tpl_def()), each tag a tfl_tagged value; attribute "file" the
+# leaf's file
 .template_read <- function(template, study_dir = NULL) {
-  f <- .template_file(template, study_dir)
-  y <- .yaml_read(f, handlers = .arg_yaml_handlers())
-  attr(y, "file") <- f
-  y
+  .tpl_def(template, study_dir, tags = "arg")
 }
 
 #' The definitions of the arguments a card takes
 #'
-#' One definition of every argument, for the code SPEC's cards and the
+#' One definition of every argument, for the function cards and the
 #' templates' cards alike: the screen (tflplanner) and the AI kit read this
-#' table only.  A code SPEC's card is a schema function (`inst/spec/schema.yml`)
+#' table only.  A function card calls a function of the function dictionary
+#' (`inst/spec/schema.yml`)
 #' or one of its two row cards (`"data"`, `"analysis"`); a template is one
 #' large card made from its `params:`.
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/tflspec_summary"`).
-#'   Its file is found in the series folders: the option `tflspec.series_dir`,
-#'   tflplanner's home `standards/series/`, the series tflspec ships.
+#'   Its file is found in the series folders: the option `tflspec.series_dir`
+#'   (tflplanner sets it to its home's `standards/series/`), the company
+#'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
 #'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
 #'   (copied with `as`) too.  `NULL` (default) for the series folders.
@@ -813,6 +824,9 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
                           ent$visible)
   args <- .arg_formal_defaults(args, ent$formal_defaults)
+  # (an argument the schema says is not offered, `offered: false`, is no field: the cards and
+  # the AI kit do not show it -- plan_digits()' `rounding`, options.yml's)
+  args <- args[!vapply(args, function(d) is.list(d) && isFALSE(d$offered), NA)]
   step <- if (fn %in% .arg_page_fns) "page" else .arg_step_for_stage(ent$stage)
   out <- .arg_table(args, step, fn, ent[["groups"]])
   attr(out, "fn") <- .fn_def_row(fn)

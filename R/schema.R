@@ -199,7 +199,45 @@
 #' @seealso [tfl_schema_check()]
 #' @export
 tfl_schema <- function(fn = NULL) {
-  if (is.null(fn)) return(.schema_all())
+  if (is.null(fn)) {
+    # with the report's series' functions in scope (tflspec#1096), theirs
+    # too, by name (no series function has a name of the dictionary's)
+    all <- .schema_all()
+    fns <- .ctx("series_fns")
+    for (k in names(fns)) {
+      nm <- sub("^.*::", "", k)
+      if (is.null(all[[nm]])) all[[nm]] <- tfl_schema(k)
+    }
+    return(all)
+  }
+  .schema_entry_cached(fn)
+}
+
+# One function's entry, built once per session and kept (tflspec#1075): a
+# card, the check and the code writer ask for the same entries again and
+# again, and a figure's entry is read from the catalog each time.  What an
+# entry is built from besides the files is the key: the designer's catalog
+# (tfl_fig_add_layer() bumps its version), the figure style, a company's
+# ARD methods, the target ggplot2 version and the series' functions in
+# scope (and the file's entries themselves, read once); a new key starts an
+# empty store.  A function no one has (NULL) is not kept: a package
+# installed later finds it.
+.schema_entry_cached <- function(fn) {
+  if (!is.character(fn) || length(fn) != 1L || is.na(fn) || !nzchar(fn)) return(.schema_entry(fn))
+  key <- list(.schema_all(figure = FALSE), .fig_registry$version %||% 0L, .ctx("fig_style"),
+              .ctx("ard_methods"), .ctx("ggplot2_version"), .ctx("series_fns"))
+  if (is.null(.schema_cache$entries) || !identical(.schema_cache$entries_key, key)) {
+    .schema_cache$entries <- new.env(hash = TRUE, parent = emptyenv())
+    .schema_cache$entries_key <- key
+  }
+  hit <- .schema_cache$entries[[fn]]
+  if (!is.null(hit)) return(hit)
+  ent <- .schema_entry(fn)
+  if (!is.null(ent)) assign(fn, ent, envir = .schema_cache$entries)
+  ent
+}
+
+.schema_entry <- function(fn) {
   nm <- .schema_fn_name(fn)
   # the file's entries first; a figure's layer, made from the designer's
   # catalog, only for a name the file does not have
@@ -229,6 +267,13 @@ tfl_schema <- function(fn = NULL) {
       ent$aes_or <- ors[lengths(ors) > 0L]
       ent$aes <- unique(c(names(cat_aes), gg$aes))
     }
+  }
+  # a function of the report's template's series (tflspec#1096): its own
+  # entry, formals included; before the fallbacks (no series function has
+  # a name of tflspec's dictionary: .series_fns_clash())
+  if (is.null(ent)) {
+    sf <- .series_fn_entry_in_context(fn)
+    if (!is.null(sf)) return(if (!is.null(sf$figure)) .schema_fig_common(sf, nm) else sf)
   }
   ent <- ent %||% .schema_fig_entries()[[nm]] %||%
     # a ggplot2 layer function (geom_area, ggrepel::geom_text_repel): from
@@ -260,6 +305,12 @@ tfl_schema <- function(fn = NULL) {
     tryCatch(formals(getExportedValue(pkg, nm)), error = function(e) NULL)
   }
   if (is.null(f)) return(ent)
+  .schema_formals_fields(ent, f)
+}
+
+# an entry's formals' fields from the formals `f` (a series function's are
+# its parsed file's, R/series_fns.R)
+.schema_formals_fields <- function(ent, f) {
   ent$data_args <- intersect(names(f), .schema_data_args)
   f <- f[setdiff(names(f), .schema_data_args)]
   ent$formals <- names(f)
@@ -739,6 +790,13 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
+  # an object made by a call (km_1's `x: !r survfit2(...)`), and a figure
+  # style value the program reads (!r tfl_num("censor_size", "km"),
+  # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
+  if (inherits(v, "tfl_r")) {
+    if (identical(k, "object") && .schema_r_is_call(v)) return(TRUE)
+    if (k %in% c("number", "integer", "string", "enum") && .schema_r_is_style(v)) return(TRUE)
+  }
   # a scalar; a number written as arithmetic of constants (!r 1/5, !r -0.4 * pi)
   if (k %in% c("number", "integer") && inherits(v, "tfl_r")) v <- .schema_r_number(v) %||% v
   # a text built of constants (labs(caption = sprintf("N = %d", 120L)))
@@ -759,6 +817,20 @@ tfl_schema_check <- function(item) {
     math = .schema_is_math(v),
     date = .schema_is_date(v) || ((is.logical(v) || is.character(v)) && is.na(v)),
     is.character(v) || is.numeric(v) || is.logical(v))
+}
+
+# Is the !r expression one call (survfit2(...), pkg::f(...))?
+.schema_r_is_call <- function(v) {
+  e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
+  is.call(e)
+}
+
+# Is the !r expression a figure style value: tfl_num() or tfl_setting() of
+# texts (the key, the figure type), the program's setup's accessors?
+.schema_r_is_style <- function(v) {
+  e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
+  is.call(e) && is.name(e[[1L]]) && as.character(e[[1L]]) %in% c("tfl_num", "tfl_setting") &&
+    length(e) %in% 2:3 && all(vapply(as.list(e)[-1L], function(a) is.character(a) && length(a) == 1L, NA))
 }
 
 # An !r expression that is arithmetic of numbers (1/5, -0.4 * pi, 2^10) as

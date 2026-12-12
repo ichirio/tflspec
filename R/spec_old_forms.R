@@ -10,33 +10,77 @@
 #  file's one stop of its keys (R/spec_keys.R).
 # ============================================================================
 
+# The old built-in style names (next's `tfl_small`, `tfl_standard`) and the
+# styles of the series that replaced them, by kind.  A name in this map is
+# never read: a style lookup that is given one stops (.old_style_stop()).
+.old_style_names <- list(
+  tfl_small = c(table = "[small_letter, standard_table_style]", listing = "small_letter"),
+  tfl_standard = c(table = "[standard_letter, standard_table_style]", listing = "standard_letter",
+                   figure = "[standard_letter, standard_figure_style]"))
+
+# What the new styles do not hold: next's `tfl_small` also set plan_style's
+# font size and plan_paginate_rows 42; the page style `small_letter` is
+# page-only, so the study adds those cards if it wants them
+.old_style_more <- paste0("(`tfl_small` also set `plan_style` font size and `plan_paginate_rows` 42, ",
+                          "which `small_letter` does not: add those cards if wanted)")
+
+# Stop on the old style name `name` (a name of .old_style_names) given at
+# `where`; `kind` ("table", "listing", "figure"; NULL: not known) names
+# the one new style of that kind
+.old_style_stop <- function(name, where, kind = NULL) {
+  new <- .old_style_names[[name]]
+  one <- if (!is.null(kind) && kind %in% names(new)) new[[kind]]
+  instead <- if (!is.null(one)) sprintf("use `%s`", one) else
+    sprintf("use %s, by the report's kind", paste0("`", new, "`", collapse = " / "))
+  if (identical(name, "tfl_small")) instead <- paste(instead, .old_style_more)
+  .old_form_stop("old_style_name", where, was = sprintf("the style name `%s`", name), instead = instead)
+}
+
+# Is `x` one text that is an old built-in style name?
+.is_old_style_name <- function(x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && x %in% names(.old_style_names)
+}
+
 # The old forms: `id`; the form as it was written (`was`); what to write
 # instead (`instead`); the canon's line (PRINCIPLES.md) that ended it.
 # (A function: some lines are made by functions of other files,
 # .rounding_instead().)
 .old_forms <- function() {
   rows <- list(
-    c("spec_version", "a study.yml with no `spec_version`, or one below 2",
-      paste0("the SPEC's form changed (spec_version 2): change the old forms below that the study ",
-             "has, then write `spec_version: 2` in study.yml"),
+    c("spec_version",
+      sprintf("a study.yml with no `spec_version`, or one below %d", .spec_version),
+      paste0("the SPEC's form changed (spec_version ", .spec_version, "): change the old forms ",
+             "below that the study has, then write `spec_version: ", .spec_version, "` in study.yml"),
       "377"),
     c("patterns_dir", "spec/patterns/<name>.yml (a layer a report extends)",
-      paste0("a pattern's page is a page set (spec/defaults.yml `styles: <name>: page:`, complete, ",
-             "which a report picks with `style: <name>`), its content the study's default ",
-             "(spec/defaults.yml `content: defaults:`) or the reports' own; move it there and remove ",
-             "the folder"),
+      paste0("a pattern's page is a style of the study's copy of the series (",
+             "spec/series/<series>/templates/<name>.yml with its `page:`), which ",
+             "a report names as its template; its content the copied series' standard_table_style.yml ",
+             "`content:` cards or the reports' own; move it there and remove the folder"),
       "380, 433, 11-29 page sets"),
-    c("sheet_pattern", "a sheets' `pattern` cell that names no page configuration (a pattern file)",
-      paste0("the `pattern` cell names a page configuration, the `@<name>` of rows of the page ",
-             "sheets: add its rows, or blank the cell; content goes on the default rows or the ",
-             "report's own"),
-      "380"),
-    c("extends_pattern", "`extends: patterns/<name>`",
-      paste0("`extends` names `defaults` or `none`, or a map by step ({content: none}); a report picks ",
-             "its page configuration with `style: <name>`"),
-      "342, 380"),
+    c("sheet_pattern", "a sheets' `pattern` cell (a page configuration of the sheets, or a pattern file)",
+      paste0("a report's template is the `template` cell of its row on the `report` sheet ",
+             "(`<series>/small_letter | <series>/standard_table_style`: styles of the study's copy ",
+             "of the series, spec/series/<series>/templates/<name>.yml); blank the `pattern` cell"),
+      "380, 12-01 :516, plan 23 P10 (Q-C)"),
+    c("sheet_style_rows", "the page sheets' `@<name>` rows (a page configuration of the sheets)",
+      paste0("a study's other style is a definition of its copy of the series ",
+             "(spec/series/<series>/templates/<name>.yml, its `page:`), which a report's ",
+             "`template` cell names (`<series>/<name>`); remove the rows"),
+      "12-01 :516, plan 23 P10 (Q-C)"),
+
+    c("sheet_study_rows", "a row with no `output_id` on the page and table sheets (a study-wide look row)",
+      paste0("move them into the study's series with tfl_series_look_from_sheets(sheets, ",
+             "\"spec/series/<series>\") (it writes spec/series/<series>/templates/standard_letter.yml and standard_table_style.yml), ",
+             "or edit those files (the Page tab); the sheets hold reports only"),
+      "12-04 sheets hold reports only, #1078"),
+
     c("item_fn_map", "a content item written as a map `{fn: <fn>, args: {...}}`",
       "write it `- <fn>: {<args>}`", "378"),
+    c("fig_tfl_image", "a figure's content item `tfl_image`",
+      paste0("write it `- rtfplot: {<args>}` (what rtf_figures() takes), by rtfplot()'s names: ",
+             .fig_tfl_image_names_text),
+      "11-29 content makes what rtfreporter places, #1033 P3"),
     c("titles_at", "study.yml `settings: titles_at`",
       paste0("a title prints where it is written: a line of a report's `page: titles` above the ",
              "table, a line of its `page: header` in the running header; remove the setting"),
@@ -50,35 +94,35 @@
              "subjects row's `population:`, a data map's `population:`, or the template's set ",
              "argument (tfl_set_report_set() writes it)"), "380"),
     c("defaults_page", "spec/defaults.yml `page:` holding the page's own keys (rtf_page, header ...)",
-      paste0("a page set is complete, under `styles: <name>: page:` (study.yml `settings: style` ",
-             "picks the study's, a report's `style: <name>` another); `page:` holds only what the ",
-             "study changes over every set, under `page: defaults:`; the tokens go under study.yml ",
-             "`tokens:`"),
+      paste0("the study's page is its copy of the series: write it in spec/series/<series>/templates/",
+             "standard_letter.yml `page:` (and the other page styles it uses; a study's other style: a ",
+             "definition of its own there); the tokens go under study.yml `tokens:`; remove the key"),
       "380, 11-29 page sets"),
     # (spec/defaults.yml by step: canon 11-28 CANON-1; the page sets
     # complete: 11-29, the page sets row)
-    c("defaults_page_styles", "spec/defaults.yml `page: styles:` (a page set as differences)",
-      paste0("a page set is complete: write each under the top-level `styles: <name>: page:` (copy ",
-             "a built-in one, tfl_styles(), and change it); `page:` holds only `defaults:`, what the ",
-             "study changes over every set"),
-      "11-29 page sets"),
-    c("defaults_styles", "a `content:` part of a page set (spec/defaults.yml `styles: <name>: content:`)",
-      paste0("a page set holds its page only: move its cards to `content: styles: <name>:` (the ",
-             "content step's set of that name, what differs from `content: defaults:`); a report's ",
-             "`style: <name>` picks both"),
-      "11-28 CANON-1, 11-29 page sets"),
-    c("defaults_styles_data", "a `data:` part of a page set (spec/defaults.yml `styles: <name>: data:`)",
-      paste0("a page set holds its page only: move its keys to `data: styles: <name>:` (the data ",
-             "step's set of that name); a report's `style: <name>` picks both"),
-      "11-28 CANON-1, 11-29 page sets"),
-    c("defaults_content", "spec/defaults.yml's top-level `content:` holding the cards",
-      paste0("the content step's block holds the study's default and its named sets: write the ",
-             "cards under `content: defaults:`"),
-      "11-28 CANON-1"),
-    c("defaults_data", "spec/defaults.yml's top-level `data:` holding the data's own keys",
-      paste0("the data step's block holds the study's default and its named sets: write them ",
-             "under `data: defaults:`"),
-      "11-28 CANON-1"),
+    c("report_page_tokens", "a report's (or a template's) `page: tokens:`",
+      paste0("move the map to the report's top-level `tokens:` (before `page:`); a template ",
+             "holds no tokens"),
+      "d492a69"),
+
+    c("defaults_styles", "spec/defaults.yml `styles:` (the study's page sets)",
+      paste0("a style is a definition of the study's copy of the series: write each as ",
+             "spec/series/<series>/templates/<name>.yml with its `page:` and ",
+             "its cards (`content:`), which a report names as its template; remove the key"),
+      "12-01 :516, plan 23"),
+    c("defaults_content", "spec/defaults.yml `content:` (the study's default cards and its sets)",
+      paste0("the study's default cards are its copy of the series: write them in ",
+             "spec/series/<series>/templates/standard_table_style.yml `content:`, each with an `id:` ",
+             "(a set's: a style of its own there); remove the key"),
+      "12-01 :516, plan 23 P4"),
+    c("defaults_data", "spec/defaults.yml `data:` (the study's data defaults and its sets)",
+      paste0("a report's data are its own rows and its template's (spec/series/<series>/templates/",
+             "<layout>.yml `data:`); remove the key"),
+      "12-01 :516, plan 23"),
+    c("defaults_ard_statistics", "spec/defaults.yml `ard_statistics:`",
+      paste0("the study's ARD statistics are its copy of the part file `ard_statistics.yml` ",
+             "(tflplanner copies it; tfl_read_ard_statistics() reads it); remove the key"),
+      "12-04, 12-05"),
     c("defaults_ai", "spec/defaults.yml `ai:`",
       paste0("the AI kit's settings have one place, study.yml `ai:` (the same keys): move them ",
              "there"),
@@ -87,13 +131,18 @@
       paste0("the study's defaults lay nothing in the analysis step: a report's analyses are its ",
              "own `analysis:` (or its template's); remove the key"),
       "380, 465"),
-    c("options_name", "an option of spec/defaults.yml `options:` that is not rtfreporter's or tflspec's",
-      paste0("`options:` holds rtfreporter's and tflspec's options (`rtfreporter.*`, `tflspec.*`); ",
+    c("defaults_options", "spec/defaults.yml `options:`",
+      paste0("its keys are in two places: the look options (", .look_options_text(),
+             ") are the series style's, in its `page: rtf_style:` (`rtf_document: font_lang`), ",
+             "the rest are spec/options.yml `options:` (the rounding, `rounding:`)"),
+      "plan 21.12"),
+    c("options_name", "an option of spec/options.yml `options:` that is not rtfreporter's or tflspec's",
+      paste0("options.yml `options:` holds rtfreporter's and tflspec's options (`rtfreporter.*`, `tflspec.*`); ",
              "set another package's in the setup code (study.yml `setup:`)"),
       "465"),
     c("defaults_force", "spec/defaults.yml `force:`",
       .rounding_instead("sas"), "368, 465"),
-    c("options_rounding", "the rounding in spec/defaults.yml `options:` (`rtfreporter.rounding`, `cards.round_type`)",
+    c("options_rounding", "the rounding in spec/options.yml `options:` (`rtfreporter.rounding`, `cards.round_type`)",
       .rounding_instead("sas", "and remove the option"), "368, 465"),
     c("series_settings", "study.yml `series_settings:`",
       paste0("a study changes a series's values in its copy of the series: move them into ",
@@ -111,8 +160,7 @@
       paste0("write `analysis:` (the same map): ", .ard_why), "587, 312"),
     c("template_ard", "`template: {ard:}`",
       paste0("write `template: {analysis:}` (the same map): ", .ard_why), "587, 312"),
-    c("extends_ard", "`extends: {ard:}`",
-      paste0("write `extends: {analysis:}` (the same map): ", .ard_why), "587, 312"),
+
     c("report_settings", "a report's `settings:` (its `file:`)",
       paste0("a report's RTF file and program are its TOC entry's (spec/toc.yml `file:`, ",
              "`program:`), else the study's (study.yml `settings: file`, `program`)"),
@@ -148,8 +196,66 @@
     c("settings_rounding", "study.yml `settings: rounding`",
       .rounding_instead("sas", "and remove the setting"), "368, 369, 378"),
     c("content_rounding", paste0("a `plan_digits: {rounding: }` card in the study's content ",
-                                 "(spec/defaults.yml `content: defaults:`, a set of `content: styles:`)"),
-      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"))
+                                 "(its copy of the series' standard_table_style.yml `content:`)"),
+      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"),
+    # (a template definition's keys, R/tpl_chain.R; plan 14 and 8.2 row 4)
+    c("template_defaults", "a template definition's `defaults:` block",
+      paste0("write each default inside its param, `params: <name>: default: <value>` (a child ",
+             "definition writes only `default:` and keeps its parent's type)"),
+      "12-01 defaults"),
+    c("template_template", "a template definition's `template:` (its name)",
+      "write `name: <its file's name>`", "12-01 definitions"),
+    c("template_kind", "a template definition's `kind:`",
+      paste0("leave it out: a template's kinds come from its blocks and cards (the kinds table, ",
+             "inst/spec/kinds.yml), and a report says its own `kind:`"),
+      "12-01 per-kind styles"),
+    c("template_style", "a template definition's `style:`",
+      paste0("write `extends: [<its page style>, <its look>]` ([standard_letter, standard_table_style], ",
+             "small_letter ...: definitions of the same series); a definition extends its styles"),
+      "12-01 per-kind styles"),
+    c("settings_style", "study.yml `settings: style`",
+      paste0("the study's page is its copy of the series' `standard_letter` (spec/series/<series>/",
+             "templates/standard_letter.yml `page:`); a report names another page style as its ",
+             "template (`template: {name: [<series>/small_letter, <series>/standard_table_style]}`); ",
+             "remove the setting"),
+      "12-01 :516"),
+    c("old_style_name", "an old built-in style name (`tfl_small`, `tfl_standard`)",
+      paste0("a style is a definition of the series: a page style (`standard_letter`, ",
+             "`small_letter` for `tfl_small`) and the kind's look (`standard_table_style`, ",
+             "`standard_figure_style`), by the report's kind; ", .old_style_more),
+      "12-01 :516, per-kind styles"),
+    c("report_extends", "a report's `extends:`",
+      paste0("a report names its template, `template: {name: <series>/<template>}`; what `extends:` ",
+             "laid under it (spec/defaults.yml) is the study's copy of the series (",
+             "spec/series/<series>/templates/standard_letter.yml, standard_table_style.yml ...); remove the key"),
+      "12-01 :520"),
+    c("report_style", "a report's `style:`",
+      paste0("name the style as the report's template, `template: {name: <series>/<style>}` ",
+             "(small_letter ...: a definition of the study's copy of the series); remove the key"),
+      "12-01 :516, :520"),
+    c("template_style_name", "a template's `style:` naming a built-in look (`tfl_standard`, `tfl_small`)",
+      paste0("a look is a style of the study's copy of the series: `style: ",
+             "small_letter+standard_table_style` (spec/series/<series>/templates/small_letter.yml) for ",
+             "the small one; the standard one is the default, remove `style`"),
+      "spec 1-10-4, 12-01 :516"),
+    c("report_last_step", "a report's `last_step:`",
+      "a report is made to its last step, `page`, always; remove the key", "plan 23"),
+    c("template_args", "a report's `template: args:` (the template's arguments under `args:`)",
+      paste0("write each argument directly under `template:`, beside `name:` ",
+             "(`template: {name: demog, by: TRT01A}`)"),
+      "12-01, plan 23 P2"),
+    c("template_steps", paste0("a report's `template:` step sections or parts (`data:`, `analysis:`, ",
+                               "`content:`, `page:` holding arguments)"),
+      "write each argument directly under `template:`, beside `name:`", "12-01, plan 23 P2"),
+    c("template_preset", "a report's bare `template: <name>` (a figure design's preset)",
+      paste0("name a template of the study's series, `template: {name: <series>/<template>}` ",
+             "(km_simple, forest_hr ...); a figure the design draws names ",
+             "`[<series>/standard_letter, <series>/standard_figure_style]`"),
+      "G3, plan 23 P11"),
+    c("series_styles", "series.yml `styles:` (the series' page sets)",
+      paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",
+             "template extends (`extends: <name>`)"),
+      "12-01 closed series"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)
@@ -184,6 +290,32 @@
 ")
   stop(structure(class = c("tflspec_old_form", "tflspec_spec_form", "error", "condition"),
                  list(message = msg, call = NULL, form = id, where = where)))
+}
+
+# A figure's content item `tfl_image` (its old name) -> rtfplot (canon 11-29,
+# #1033 P3): its arguments by rtfplot()'s names; `format` and `file` (the
+# file it is saved as, which rtfplot() does not take) as they are
+.fig_tfl_image_names <- c(width_in = "render_width", height_in = "render_height",
+                          dpi = "render_dpi")
+.fig_tfl_image_names_text <- paste0(
+  "`width_in` is `render_width`, `height_in` `render_height`, `dpi` `render_dpi` ",
+  "(`format` and `file` as they are)")
+
+# Stop on a figure's content item `tfl_image` (`args` its arguments) at
+# `where`: the line says the item to write, its arguments renamed
+.fig_tfl_image_stop <- function(where, args = list()) {
+  args <- if (is.list(args)) args else list()
+  nm <- names(args) %||% character()
+  hit <- nm %in% names(.fig_tfl_image_names)
+  nm[hit] <- .fig_tfl_image_names[nm[hit]]
+  val <- vapply(args, function(v) {
+    v <- if (is.atomic(v) && length(v) == 1L && !is.na(v)) as.character(v) else "..."
+    if (grepl("^[A-Za-z0-9_.]+$", v)) v else paste0("'", gsub("'", "''", v, fixed = TRUE), "'")
+  }, "")
+  new <- sprintf("- rtfplot: {%s}", if (length(nm)) paste(paste0(nm, ": ", val), collapse = ", ") else "")
+  .old_form_stop("fig_tfl_image", where,
+                 instead = sprintf("write it `%s` (what rtf_figures() takes), by rtfplot()'s names: %s",
+                                   new, .fig_tfl_image_names_text))
 }
 
 # Every old form and what to write instead, one line each ("- was -> instead"):

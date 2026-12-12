@@ -106,7 +106,7 @@ test_that("a template's groups:, labels, help, unset, passes_to and member_of", 
   old <- options(tflspec.series_dir = dir)
   on.exit(options(old), add = TRUE)
   writeLines(c(
-    "template: demog",
+    "name: demog",
     "label: Demographics",
     "groups:",
     "  - {id: vars, label: {en: Variables, ja: Hensu}}",
@@ -209,14 +209,14 @@ test_that("a template's groups come from its series.yml, its own groups: replace
                "  - {id: data, label: {en: Data, ja: Deta}}",
                "  - {id: vars, label: {en: Variables, ja: Hensu}}"),
              file.path(dir, "test_v1", "series.yml"))
-  writeLines(c("template: a", "params:",
+  writeLines(c("name: a", "params:",
                "  by: {type: list<column>, group: vars}",
                "  population: {type: string, group: data}"),
              file.path(dir, "test_v1", "templates", "a.yml"))
   d <- tfl_arg_defs(template = "test_v1/a")
   expect_identical(attr(d, "groups")$id, c("data", "vars"))
   expect_identical(d$group, c("vars", "data"))
-  writeLines(c("template: b", "groups: [{id: own, label: Own}]", "params:",
+  writeLines(c("name: b", "groups: [{id: own, label: Own}]", "params:",
                "  by: {type: list<column>, group: vars}"),
              file.path(dir, "test_v1", "templates", "b.yml"))
   expect_error(tfl_arg_defs(template = "test_v1/b"), "group \"vars\" is not in groups: \\(own\\)")

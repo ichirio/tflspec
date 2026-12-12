@@ -16,7 +16,8 @@
 #'   below's, and a key below has that the item has not is `!unset`; any
 #'   other verb is the item whole, or `NULL` when it is the same as below's
 #'   (the own item can go).  Values are compared as their R text, so `30`
-#'   and `30L` are the same.
+#'   and `30L` are the same.  The item's `id:` and its `!unset` mark (a
+#'   card the report takes away: the item whole) are kept.
 #'
 #' @param item A [tfl_item()].
 #' @param pipe Unused: the call alone (kept for the code's form to come).
@@ -60,7 +61,9 @@ tfl_item_written <- function(item) {
 #' @export
 tfl_item_own <- function(item, below = NULL) {
   .item_check(item, "tfl_item_own()")
-  if (is.null(below)) return(.item_bare(item, "own"))
+  # (a card the report takes away, `- fn: !unset` with its `id:`: the
+  # report's own, whole)
+  if (is.null(below) || isTRUE(item[["unset"]])) return(.item_bare(item, "own"))
   if (!identical(below$fn, item$fn)) {
     .ard_stop(sprintf("tfl_item_own(): `below` is a %s item; the item is %s.", below$fn, item$fn))
   }
@@ -78,16 +81,17 @@ tfl_item_own <- function(item, below = NULL) {
     }, NA)]
     own <- a[keys]
     for (k in setdiff(names(b), names(a))) own[[k]] <- tfl_unset()
-    if (!length(own)) return(NULL)
-    return(tfl_item(item$fn, own, from = "own"))
+    # (an item whose own `when:` differs from below's is its own, plan 18)
+    if (!length(own) && identical(item[["when"]], below[["when"]])) return(NULL)
+    return(.item_marks(tfl_item(item$fn, own, from = "own", when = item[["when"]]), item))
   }
   if (any(un)) {
     a <- item$args
     b <- below$args[setdiff(names(below$args), names(a)[un])]
     own <- if (identical(txt(a[!un]), txt(b))) list() else a[!un]
-    return(tfl_item(item$fn, c(own, a[un]), from = "own"))
+    return(.item_marks(tfl_item(item$fn, c(own, a[un]), from = "own", when = item[["when"]]), item))
   }
-  if (identical(txt(item$args), txt(below$args))) return(NULL)
+  if (identical(txt(item$args), txt(below$args)) && identical(item[["when"]], below[["when"]])) return(NULL)
   .item_bare(item, "own")
 }
 
@@ -96,5 +100,17 @@ tfl_item_own <- function(item, below = NULL) {
   invisible(item)
 }
 
-# the item as a report writes it: fn, args, from (no provenance fields)
-.item_bare <- function(item, from) tfl_item(item$fn, item$args %||% list(), from = from)
+# the item as a report writes it: fn, args, from (no provenance fields),
+# its `when:` and its card marks (.item_marks())
+.item_bare <- function(item, from) {
+  .item_marks(tfl_item(item$fn, item$args %||% list(), from = from, when = item[["when"]]), item)
+}
+
+# `out` with the card marks of `item`, as .item_from_list() reads them and
+# .items_to_list() writes them: `unset` (`- fn: !unset`) and `id` (the
+# chain's card it replaces or takes away, R/tpl_chain.R .cards_over())
+.item_marks <- function(out, item) {
+  if (isTRUE(item[["unset"]])) out$unset <- TRUE
+  if (!is.null(item[["id"]])) out$id <- item[["id"]]
+  out
+}

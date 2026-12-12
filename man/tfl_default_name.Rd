@@ -31,7 +31,7 @@ made from its \code{id}; a stage's result is \code{plan} (a table's or a
 listing's content), \code{content} (a figure's) and \code{doc} (the page).
 }
 \examples{
-out <- tfl_output("T-1", "table")
+out <- tfl_output("T-1", "table", template = NULL)
 tfl_default_name(out, "data", from = "ADSL")
 tfl_default_name(out, "plot")
 tfl_default_name(out, "model")

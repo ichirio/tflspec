@@ -11,7 +11,7 @@ cov_calls <- function() {
 # ---- the objects list (R/object_list.R) ---------------------------------------
 
 test_that("a table's content object with no calls is listed as an object, not a plan", {
-  o <- tfl_output("T-1", "table", content = list(tfl_plot("plan", list(), form = "map")))
+  o <- spec_output("table", "T-1", content = list(tfl_plot("plan", list(), form = "map")))
   x <- tfl_output_objects(o)
   r <- x[x$where %in% "content[1]", ]
   expect_identical(r$name, "plan")
@@ -19,7 +19,7 @@ test_that("a table's content object with no calls is listed as an object, not a 
 })
 
 test_that("a figure's plot with no calls is listed as a plot", {
-  o <- tfl_output("F-1", "figure", content = list(tfl_plot("a", list(), form = "map")))
+  o <- spec_output("figure", "F-1", content = list(tfl_plot("a", list(), form = "map")))
   x <- tfl_output_objects(o)
   r <- x[x$where %in% "content[1]", ]
   expect_identical(r$name, "a")
@@ -32,7 +32,7 @@ test_that("a kind with no final object of its own falls back to plan, or content
 })
 
 test_that("an analysis item that is not a map stops the objects list with a plain message (#1000)", {
-  o <- tfl_output("T-1", "table", ard = list(analyses = list("not a map")),
+  o <- spec_output("table", "T-1", ard = list(analyses = list("not a map")),
                   content = list(tfl_item("table_plan", list(cols = "ARM"))))
   e <- expect_error(tfl_output_objects(o), class = "tflspec_obj_not_map")
   expect_identical(conditionMessage(e), paste0(
@@ -52,7 +52,7 @@ test_that("an analysis item that is not a map stops the objects list with a plai
 })
 
 test_that("a data row or an objects sheet row that is not a map: the same message, its own words", {
-  o <- tfl_output("T-1", "table",
+  o <- spec_output("table", "T-1",
                   ard = list(analysis_data = list(list(id = "adsl_saf", from = "ADSL"), list("ADSL", "SAF"))),
                   content = list(tfl_item("table_plan", list(cols = "ARM"))))
   expect_error(tfl_output_objects(o), paste0(
@@ -64,7 +64,7 @@ test_that("a data row or an objects sheet row that is not a map: the same messag
 })
 
 test_that("a report whose entries are all maps: the objects list and the checks as before", {
-  o <- tfl_output("T-1", "table",
+  o <- spec_output("table", "T-1",
                   ard = list(analysis_data = list(list(id = "adsl_saf", from = "ADSL")),
                              analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
                                                   variables = "TRT01A"))),
@@ -91,10 +91,10 @@ test_that("a schema entry that is not a map gives no row", {
   expect_true("bar" %in% d$fn)
 })
 
-# ---- a table's content objects as code (R/spec_code.R) --------------------------
+# ---- a table's content objects as code (R/spec_code_content.R) ------------------
 
 test_that("the plan with from: and the report's data steps written is two inputs, a stop", {
-  o <- tfl_output("T-1", "table", data = list(steps = list("data <- ard")),
+  o <- spec_output("table", "T-1", data = list(steps = list("data <- ard")),
                   content = list(tfl_plot("plan", cov_calls(), input = "ard", form = "map")))
   expect_error(tfl_content_code(o), "`plan` takes `from: ard` and the report's data steps are written too")
 })
@@ -104,7 +104,7 @@ test_that("a helper object's R item is written as it is, piped like a call", {
                           tfl_item("normalize_ard", list())), input = "ard", form = "map")
   expect_identical(.content_object_lines(h),
                    c("h <- ard |>", "  dplyr::filter(x > 1) |>", "  normalize_ard()"))
-  o <- tfl_output("T-1", "table", content = list(h, tfl_plot("plan", cov_calls(), input = "h", form = "map")))
+  o <- spec_output("table", "T-1", content = list(h, tfl_plot("plan", cov_calls(), input = "h", form = "map")))
   code <- no_bign(suppressMessages(tfl_content_code(o)))
   expect_identical(code[1:3], c("h <- ard |>", "  dplyr::filter(x > 1) |>", "  normalize_ard()"))
 })
@@ -133,7 +133,7 @@ test_that("no data steps write no lines", {
 # ---- a figure's plot as code (R/fig_content.R) ----------------------------------
 
 cov_fig <- function(...) {
-  tfl_output("F-1", "figure", content = list(tfl_plot("km", list(...), input = "df", form = "map")))
+  spec_output("figure", "F-1", content = list(tfl_plot("km", list(...), input = "df", form = "map")))
 }
 cov_fig_lines <- function(o) {
   x <- .fig_content_code(o)

@@ -64,7 +64,7 @@ options(rtfreporter.rounding = "sas", cards.round_type = "round-half-up")
 
 study <- list(adam_org = new.env(), adam = new.env())
 
-# the study's code lists, by name (spec/defaults.yml codelists:)
+# the study's code lists, by name (spec/defaults.yml codelists:, then its series')
 study$codelists <- list(
   SEX = c(F = "Female", M = "Male"),
   AGEGR1 = c(`<65` = "<65 years", `>=65` = ">=65 years"),
@@ -170,6 +170,12 @@ library(rtfreporter)
 # Warnings are printed as they happen, so the run's log shows where
 options(warn = 1)
 
+# ---- the series' own functions (the reports' templates call them by name)
+# tflspec_v1 (package tflspecv1): the study's copy of its R/
+for (.tfl_f in sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE))) {
+  source(.tfl_f, local = environment())
+}
+
 # ==== ARD: what the ARD programs use ========================================
 
 # the study's own analysis functions (study key `source`)
@@ -250,6 +256,10 @@ options(tflspec.ard_sources = c(
 # ==== page: what the report programs use ====================================
 
 options(
+  rtfreporter.font = "Courier New",
+  rtfreporter.font_size_half_points = 18
+)
+options(
   rtfreporter.tokens = list(
     STUDY_ID = "SAMPLE-01",
     STUDY_TITLE = "Sample study (tflspec's oncology sample data)",
@@ -258,7 +268,7 @@ options(
     STUDY_DESCRIPTION = "The sample study of tflplanner: tflspec's simulated oncology study XYZ-ONC-01 (Drug X vs Control); one study ARD and tables, a listing and a figure made from it."
   )
 )
-header_standard <- rtf_header(
+header_small_a4 <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
     c(
@@ -272,13 +282,13 @@ header_standard <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_standard <- rtf_footer(
+footer_small_a4 <- rtf_footer(
   list(
     c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
     c(l = "{PROGRAM}       Generated on: {DATETIME}")
   )
 )
-header_compact <- rtf_header(
+header_small_letter <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
     c(
@@ -292,7 +302,47 @@ header_compact <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_compact <- rtf_footer(
+footer_small_letter <- rtf_footer(
+  list(
+    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
+    c(l = "{PROGRAM}       Generated on: {DATETIME}")
+  )
+)
+header_standard_a4 <- rtf_header(
+  list(
+    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
+    c(
+      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
+      r = "Page {PAGE} of {TOTAL_PAGES}"
+    ),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_a4 <- rtf_footer(
+  list(
+    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
+    c(l = "{PROGRAM}       Generated on: {DATETIME}")
+  )
+)
+header_standard_letter <- rtf_header(
+  list(
+    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
+    c(
+      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
+      r = "Page {PAGE} of {TOTAL_PAGES}"
+    ),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_letter <- rtf_footer(
   list(
     c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
     c(l = "{PROGRAM}       Generated on: {DATETIME}")
@@ -304,7 +354,8 @@ footer_compact <- rtf_footer(
 # `empty`: TRUE when the report has no rows (the official run notes it)
 record_report <- function(output_id, ard = "", empty = NA) {
   sf <- "output/tfl/report_status.csv"
-  setup <- paste0(paste(unname(tools::md5sum(Filter(file.exists, c("programs/company_setup.R", "programs/study_setup.R", "programs/study_user.R")))),
+  setup <- paste0(paste(unname(tools::md5sum(Filter(file.exists, c("programs/company_setup.R", "programs/study_setup.R", "programs/study_user.R",
+      sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE)))))),
                  collapse = "+"), "|")
   row <- data.frame(output_id = output_id,
                     built = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),

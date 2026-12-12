@@ -1,6 +1,6 @@
 # ---- figure content functions: the ggplot a figure template names ----------------
 #
-# A template in code-SPEC form (tflspec_v1/templates/*.yml) names its
+# A YAML template (tflspec_v1/templates/*.yml) names its
 # figure content in `figure:` (km_simple -> km_curves, forest_hr ->
 # forest_hr).  The content is an R function of what the template's
 # analysis step makes -- a model object (`type: model`) and the ARD -- and
@@ -29,13 +29,18 @@
 #           labels ...; 3 given").  One place: the function itself and
 #           tfl_template_resolve() (a series report's values) read it.
 .fig_content_table <- function() {
+  # the KM fit's interval: the KM method's default of the ARD methods in use
+  # (log-log in the sample standard); survfit's own, log, is not written
+  ct <- .km_conf_type_default()
   list(
     km_curves = list(
       fn = "km_curves",
       model = list(
         arg = "km_fit",
         call = paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
-                      "data = adtte_sub)")),
+                      "data = adtte_sub",
+                      if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
+                      ")")),
       params = c("time_unit", "x_label", "y_label", "axis_title_width", "legend"),
       titles = c("x_label", "y_label"),
       null = "axis_title_width"),
@@ -104,7 +109,7 @@
 
 #' The figure content function a template names
 #'
-#' A figure template in code-SPEC form names its content -- the ggplot
+#' A YAML figure template names its content -- the ggplot
 #' drawn from what its analysis step makes -- in its `figure:` key:
 #' `km_simple` names `km_curves`, `forest_hr` names `forest_hr`.  This
 #' returns the R function of that name, as `tfl_definition()` returns a

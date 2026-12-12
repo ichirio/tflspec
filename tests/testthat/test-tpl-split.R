@@ -61,11 +61,12 @@ test_that("split on hierarchical changes the breaks of the table", {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-1")
+  .test_study_init(d, adam = "adam", study_id = "SP-1")
+  copy_init_series(d)
   run <- function(id, args) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), extends = "defaults",
-                                template = list(name = "hierarchical", args = do.call(ae_soc_args, args))), f)
+    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+                                template = c(list(name = "hierarchical"), do.call(ae_soc_args, args))), f)
     st <- tfl_read_study_spec(d)
     ard <- suppressMessages(tfl_build_ard(st, output_id = id, dir = d, save = FALSE))
     ro <- tfl_resolve_output(tfl_read_output(f), st)
