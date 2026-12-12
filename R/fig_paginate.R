@@ -27,10 +27,10 @@
 #' @return A list of data frames, a page each, in order; one page when
 #'   `rows` has no more than `max_rows` rows.
 #' @seealso [fig_paginate()]
+#' @noRd
 #' @examples
 #' rows <- data.frame(label = letters[1:7])
 #' vapply(fig_page_split(rows, 3), nrow, 0L)
-#' @export
 fig_page_split <- function(rows, max_rows) {
   if (!is.data.frame(rows)) stop("fig_page_split(): `rows` is a data frame.", call. = FALSE)
   max_rows <- .fig_page_max_rows(max_rows)
@@ -89,6 +89,7 @@ fig_page_split <- function(rows, max_rows) {
 #'   nothing shared), called once, before the split.
 #' @return A list of ggplots, a page each, in order.
 #' @seealso [fig_page_split()], [fig_page_y()]
+#' @noRd
 #' @examples
 #' rows <- data.frame(label = paste("Row", 1:5), x = c(1, 3, 2, 5, 4))
 #' draw <- function(rows, shared, slots) {
@@ -100,7 +101,6 @@ fig_page_split <- function(rows, max_rows) {
 #' }
 #' pages <- fig_paginate(rows, 2, draw, function(rows) list(xlim = range(rows$x)))
 #' length(pages)
-#' @export
 fig_paginate <- function(rows, max_rows, draw, shared = NULL) {
   if (!is.data.frame(rows)) stop("fig_paginate(): `rows` is a data frame.", call. = FALSE)
   if (!is.function(draw)) stop("fig_paginate(): `draw` is a function of a page's rows.", call. = FALSE)
@@ -126,9 +126,9 @@ fig_paginate <- function(rows, max_rows, draw, shared = NULL) {
 #'   down to 1), with the attribute `limits`: the y range of the page,
 #'   `c(0.5, slots + 0.5)`.
 #' @seealso [fig_paginate()]
+#' @noRd
 #' @examples
 #' fig_page_y(3, 5)
-#' @export
 fig_page_y <- function(n, slots = NULL) {
   slots <- max(n, slots %||% n)
   structure(seq.int(slots, length.out = n, by = -1), limits = c(0.5, slots + 0.5))

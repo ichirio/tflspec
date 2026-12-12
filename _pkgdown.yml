@@ -335,9 +335,6 @@ reference:
       - tfl_figure_fn
       - km_curves
       - forest_hr
-      - fig_paginate
-      - fig_page_split
-      - fig_page_y
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:
