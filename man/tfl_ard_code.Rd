@@ -121,7 +121,7 @@ changes the ARD, a variable's own format for \code{ard_hierarchical()} or
 
 The functions the program calls -- \code{set_levels()}, \code{tag_ard()},
 \code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()}, \code{collect_ard()} -- are
-\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries them,
+\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries the ones it calls,
 and a study keeps them in a file of its own, so its programs run without
 tflspec.
 

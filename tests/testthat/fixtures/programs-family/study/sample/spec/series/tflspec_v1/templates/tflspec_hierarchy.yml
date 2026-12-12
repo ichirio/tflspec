@@ -201,8 +201,9 @@ params:
     step: analysis
     tier: other
     description: The levels of worst_var, the mildest first; empty for its
-      code list's order (its values sorted when it has none).  A record with
-      no level is a Missing column, last, only when the data have one.
+      code list's order.  With neither a code list nor worst_levels it is an
+      error (the order is not read from the letters).  A record with no level
+      is a Missing column, last, only when the data have one.
   any_row_label:
     type: string
     input: text
@@ -343,14 +344,24 @@ derive:
   hierarchy_rd_arms: {join: "{risk_diff_arms}", sep: "\", \""}
   hierarchy_rd_head: {if: "{risk_diff}", then: {line: "1", cols: risk_diff, text: "{risk_diff_header}"}}
   # the worst level (worst_var): the column keys the groups and the level;
-  # the nested count's own call split by it (ard_hierarchical_or_none(worst
-  # = ), a study helper)
+  # the nested count's own call split by it (the study helper
+  # ard_hierarchical_worst(), the program's call in place of
+  # ard_hierarchical_or_none())
   hierarchy_worst_levels: {join: "{worst_levels}", sep: "\", \""}
   hierarchy_worst_levels_arg: {if: "{worst_levels}", then: ", worst_levels = c(\"{hierarchy_worst_levels}\")", else: ""}
   hierarchy_worst_arg: {if: "{worst_var}", then: ", worst = {worst_var}{hierarchy_worst_levels_arg}", else: ""}
   hierarchy_cols: {if: "{worst_var}", then: ["{by}", "{worst_var}"], else: "{by}"}
+  # (no any row: a table of no row has no group to read the columns from,
+  # so normalize_ard() is told them)
+  hierarchy_keys: {if: "{any_row}", else: "{hierarchy_cols}"}
   # (checks: risk_diff without its two groups; risk_diff with worst_var)
   hierarchy_rd_no_arms: {if: "{risk_diff_arms}", then: "", else: "{risk_diff}"}
+  # (risk_diff_arms of two: one fewer, then two fewer, are nothing and a list)
+  hierarchy_rd_butlast: {but_last: "{risk_diff_arms}"}
+  hierarchy_rd_extra: {but_last: "{hierarchy_rd_butlast}"}
+  hierarchy_rd_short: {if: "{hierarchy_rd_butlast}", else: "{risk_diff_arms}"}
+  hierarchy_rd_few: {if: "{risk_diff}", then: "{hierarchy_rd_short}"}
+  hierarchy_rd_many: {if: "{risk_diff}", then: "{hierarchy_rd_extra}"}
   hierarchy_rd_and_worst: {if: "{worst_var}", then: "{risk_diff}"}
   # the column header: col_header whole when the report gives it, else the
   # one heading and value_header make (the two ways a header is made, canon
@@ -392,6 +403,12 @@ check:
   - fail: {value: "{hierarchy_rd_no_arms}"}
     args: [risk_diff_arms]
     message: "risk_diff needs risk_diff_arms, the two groups of the difference (the first minus the second)."
+  - fail: {value: "{hierarchy_rd_few}"}
+    args: [risk_diff_arms]
+    message: "risk_diff_arms is two groups, the first minus the second; one is given."
+  - fail: {value: "{hierarchy_rd_many}"}
+    args: [risk_diff_arms]
+    message: "risk_diff_arms is two groups, the first minus the second; more than two are given."
   - fail: {value: "{hierarchy_rd_and_worst}"}
     message: "risk_diff and worst_var are two layouts of the columns; give one of them."
   - fail: {if: "{worst_var}", then: "{hierarchy_value_header_given}"}
@@ -441,7 +458,7 @@ analysis:
     args: !r over_variables = {any_row}
     post: !r 'keep_min_pct({min_pct}, "{min_pct_in}") | ard_risk_diff(c("{hierarchy_rd_arms}"), method = "{risk_diff_method}", conf_level = {conf_level})'
 content:
-  - normalize_ard: {hierarchy: "{hierarchy}", overall: "{any_row_label}"}
+  - normalize_ard: {hierarchy: "{hierarchy}", overall: "{any_row_label}", keys: "{hierarchy_keys}"}
   - table_plan: {cols: "{hierarchy_cols}", rows: "{hierarchy_rows}", label: {label: "{hierarchy_label}"}}
   - plan_sort: {keys: "{hierarchy_sort}"}
     id: sort

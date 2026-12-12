@@ -28,6 +28,13 @@ gf_reports <- list(
                                         by = list("TRT01A"))),
   tflspec_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
+  # (a template's other layouts: `<template>__<what>`; their own code)
+  tflspec_hierarchy__risk_diff = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
+  tflspec_hierarchy__worst = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),
   tflspec_listing = list("listing", list(from = "ADAE", columns = list(
     list(vars = list("USUBJID"), label = "Subject"),
     list(vars = list("AEDECOD"), label = "Preferred term")))),
@@ -74,7 +81,7 @@ gf_programs <- function(d) {
   for (nm in names(gf_reports)) {
     id <- paste0("X-", nm)
     o <- tfl_output(id, gf_reports[[nm]][[1L]], label = nm, template = list(
-      name = paste0("tflspec_v1/", nm), args = gf_reports[[nm]][[2L]]))
+      name = paste0("tflspec_v1/", sub("__.*$", "", nm)), args = gf_reports[[nm]][[2L]]))
     tfl_write_output(o, file.path(held, paste0(id, ".yml")))
   }
   progs <- libs <- list()
@@ -193,10 +200,11 @@ gf_unresolved <- function(progs, rfiles) {
 test_that("a generated program calls only functions it defines, attaches or finds in base R", {
   skip_on_cran()
   skip_if_not_installed("haven")
-  for (p in c("rtfreporter", "cards", "dplyr", "ggplot2", "patchwork", "ggsurvfit", "survival")) {
+  for (p in c("rtfreporter", "cards", "dplyr", "ggplot2", "patchwork", "ggsurvfit", "survival",
+              "ratesci")) {
     skip_if_not_installed(p)
   }
-  expect_setequal(names(gf_reports), gf_templates())
+  expect_setequal(unique(sub("__.*$", "", names(gf_reports))), gf_templates())
   d <- gf_study(withr_tempdir())
   progs <- gf_programs(d)
   rdir <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "R")

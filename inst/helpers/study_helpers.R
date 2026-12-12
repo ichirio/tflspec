@@ -541,16 +541,9 @@ relevel_ard <- function(ard, ...) {
 # With none: the overall row (when over_variables = TRUE) n = 0 and p = 0
 # with each group's N, and the by variable's counts (a header's N) -- no
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
-# With `worst` (a graded column, AESEV): each row split by the subject's
-# worst level of it, ard_hierarchical_worst() (worst_levels, missing_label
-# its own).
-ard_hierarchical_or_none <- function(data, ..., worst = NULL, worst_levels = NULL,
-                                     missing_label = "Missing") {
-  if ("worst" %in% names(match.call())) {
-    cl <- match.call()
-    cl[[1L]] <- ard_hierarchical_worst
-    return(eval(cl, parent.frame()))
-  }
+# (A nested count split by a graded column's worst level is the program's
+# own call of ard_hierarchical_worst(), below.)
+ard_hierarchical_or_none <- function(data, ...) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
     # the data, so the arm would have no column.  The denominator's groups
@@ -610,7 +603,7 @@ ard_hierarchical_or_none <- function(data, ..., worst = NULL, worst_levels = NUL
 # by column), so a table spreads each arm by the levels; the rows' context
 # is "hierarchical_worst" (keep_min_pct() reads a term's percentage as the
 # sum of its levels').  The other arguments are
-# ard_hierarchical_or_none()'s, which calls this one when given `worst`.
+# ard_hierarchical_or_none()'s, which a program calls in its place when it gives `worst`.
 #   ard_hierarchical_worst(adae_sub, by = TRT01A, variables = c(AEBODSYS, AEDECOD),
 #                          worst = AESEV, denominator = adsl_sub, id = USUBJID)
 ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by = NULL,
@@ -628,7 +621,7 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
   x <- data[[w]]
   val <- as.character(x)
   val[!is.na(val) & !nzchar(trimws(val))] <- NA
-  if (!length(worst_levels) && !is.factor(x) && any(!is.na(val))) {
+  if (!length(worst_levels) && !is.factor(x)) {
     stop("ard_hierarchical_worst(): the order of ", w, "'s levels is unknown: it is not a ",
          "factor (a code list's levels), and worst_levels is not given.  Give ",
          "worst_levels (the mildest first), or a code list for ", w, ".", call. = FALSE)
@@ -650,12 +643,6 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
     data[[v]] <- factor(as.character(data[[v]]), levels = union(lv, unique(as.character(data[[v]]))))
   }
   none <- !nrow(data)
-  # (no record and no level known -- no code list, no worst_levels: the one
-  # column of the missing label, so the table still has the column)
-  if (none && !length(levs)) {
-    levs <- missing_label
-    all_levs <- missing_label
-  }
   if (none) {
     # (no record: a stand-in subject of each group, counted 0 below)
     data <- .stand_in_subjects(denominator, by)
@@ -805,21 +792,32 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
   d <- d[arm %in% arms, , drop = FALSE]
   arm <- arm[arm %in% arms]
   # (a row of the table: every group but the by column, and its variable)
-  keyed <- c(setdiff(gk, byk), "variable", "variable_level")
-  key <- do.call(paste, c(lapply(keyed, function(k) {
+  others <- setdiff(gk, byk)
+  part <- function(ks) do.call(paste, c(lapply(ks, function(k) {
     v <- d[[if (k %in% gk) paste0(k, "_level") else k]]
     paste(if (k %in% gk) d[[k]] else "", if (is.list(v)) one(v) else as.character(v))
   }), sep = "\r"))
+  key <- part(c(others, "variable", "variable_level"))
+  # (the groups beside the by column: with two by variables an arm's N is
+  # one per value of the other)
+  gkey <- if (length(others)) part(others) else rep("", nrow(d))
   num <- function(i) if (length(i)) suppressWarnings(as.numeric(d$stat[[i[1L]]])) else NA_real_
   stat_of <- function(k, a, s) num(which(key == k & arm == a & d$stat_name == s))
-  # (an arm's N: the same in each of its rows)
-  big <- vapply(arms, function(a) num(which(arm == a & d$stat_name == "N")), 0)
   keys <- unique(key[d$stat_name == "n"])
+  # (an arm's N in the row's own key, else in the same groups' other rows)
+  n_of <- function(k, a) {
+    v <- stat_of(k, a, "N")
+    if (!is.na(v)) return(v)
+    i <- which(key == k)[1L]
+    num(which(gkey == gkey[i] & arm == a & d$stat_name == "N"))
+  }
   x1 <- vapply(keys, stat_of, 0, a = arms[1L], s = "n")
   x2 <- vapply(keys, stat_of, 0, a = arms[2L], s = "n")
   x1[is.na(x1)] <- 0
   x2[is.na(x2)] <- 0
-  e <- ratesci::moverci(x1, rep(big[[1L]], length(keys)), x2, rep(big[[2L]], length(keys)),
+  big1 <- vapply(keys, n_of, 0, a = arms[1L])
+  big2 <- vapply(keys, n_of, 0, a = arms[2L])
+  e <- ratesci::moverci(x1, big1, x2, big2,
                         contrast = "RD", type = "wilson", level = conf_level)$estimates
   e <- matrix(e, ncol = ncol(e), dimnames = dimnames(e))
   rows <- lapply(seq_along(keys), function(j) {

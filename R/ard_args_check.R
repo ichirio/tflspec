@@ -43,9 +43,13 @@
     # place, a study helper: ard_hierarchical_or_none(worst = ))
     instead <- .ard_fn_col(call, "program_call")
     helper <- if (nzchar(instead)) .helpers_env()[[instead]]
+    # (a nested count split by the worst level: the worst helper's arguments)
+    worst_fn <- if (identical(instead, "ard_hierarchical_or_none"))
+      .helpers_env()[["ard_hierarchical_worst"]]
     known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
                "denominator", "statistic",
-               if (is.function(helper)) setdiff(names(formals(helper)), "..."))
+               if (is.function(helper)) setdiff(names(formals(helper)), "..."),
+               if (is.function(worst_fn)) setdiff(names(formals(worst_fn)), "..."))
     if ("..." %in% names(fm) && !.dots_checked(call)) {
       # (a name R matches by its beginning is the function's own argument)
       out <- c(out, .passed_args_unknown(

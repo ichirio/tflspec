@@ -46,8 +46,9 @@ baseline visit in a change's records, whose level a code list put back
 -- so its cells stay empty), \code{keep_min_pct()} (a nested count's terms that
 a percentage of subjects or more have, in any, every or the Total column;
 the other terms' rows dropped), \code{ard_hierarchical_worst()} (a nested count
-split by the subject's worst level of a graded column, AESEV: what
-\code{ard_hierarchical_or_none(worst = )} calls), \code{ard_risk_diff()} (the
+split by the subject's worst level of a graded column, AESEV: a
+program calls it in place of \code{ard_hierarchical_or_none()} when it gives
+\code{worst}), \code{ard_risk_diff()} (the
 difference in the proportion of subjects between two arms in each row of
 a nested count, with Newcombe's interval: needs the package ratesci, and
 only a program that calls it), \code{relevel_ard()} (an ARD's
@@ -69,7 +70,7 @@ dplyr and rtfreporter's \code{round_num()} (the study's rounding,
 of its own (tflplanner:
 \code{programs/study_helpers.R}, sourced by its setup) and its programs run
 without tflspec.  \code{\link[=tfl_ard_code]{tfl_ard_code()}}'s whole program (\code{part = "all"})
-carries them itself.
+carries the ones it calls.
 }
 \examples{
 cat(head(tfl_helpers_code(), 12), sep = "\n")

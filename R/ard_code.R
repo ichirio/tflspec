@@ -781,6 +781,10 @@
   # of no records too (cards stops on none); the call as ARS shows it: cards'
   instead <- .ard_fn_col(fn, "program_call")
   call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
+  # (a nested count split by the worst level: the worst helper itself, so
+  # a program without one does not carry it)
+  if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
+        "worst" %in% .args_given(r$args)) call_as <- "ard_hierarchical_worst"
   .cl(call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
     if (!is.null(by)) list(by = by),

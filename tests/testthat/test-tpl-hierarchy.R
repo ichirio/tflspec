@@ -271,6 +271,23 @@ test_that("SR1004 tflspec_hierarchy: worst_levels give the order; none known sto
                         rtf = FALSE), "worst_levels")
 })
 
+test_that("SR1004 tflspec_hierarchy: the program calls ard_hierarchical_worst() only with worst_var", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst-code"))
+  on.exit(unlink(d, recursive = TRUE))
+  code <- function(id, ...) {
+    hier_run(d, id, hier_report(id, c(hier_tpl, ...), hier_teae), rtf = FALSE)
+    paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = id, save = FALSE)),
+          collapse = "\n")
+  }
+  plain <- code("H-18")
+  expect_match(plain, "ard_hierarchical_or_none(", fixed = TRUE)
+  expect_no_match(plain, "ard_hierarchical_worst <- function", fixed = TRUE)
+  worst <- code("H-19", "  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]")
+  expect_match(worst, "ard_hierarchical_worst <- function", fixed = TRUE)
+  expect_match(worst, "ard_hierarchical_worst(", fixed = TRUE)
+})
+
 test_that("SR1005 ard_hierarchical_worst: a Missing column only with a record of no level; zero fill", {
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")
@@ -317,6 +334,11 @@ test_that("SR1003 SR1007 SR1008 SR1009 tflspec_hierarchy: the risk difference an
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
                                         worst_var = "AESEV")), "worst_var")
   expect_error(tfl_template_resolve(rep(worst_var = "AESEV", value_header = "n (%)")), "worst_var")
+  # (the two groups: checked when the template is resolved, naming the argument)
+  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = "Drug X")), "risk_diff_arms")
+  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control", "Other"))),
+               "risk_diff_arms")
+  expect_no_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
   # (off: no RD analysis, no `worst` in the count's call)
   r <- tfl_template_resolve(rep())
   ids <- vapply(r$ard$analyses, function(x) as.character(x$id %||% ""), "")
@@ -330,13 +352,16 @@ test_that("SR1010 tflspec_hierarchy: risk_diff and worst_var with no record left
   d <- hier_study(file.path(tempdir(), "hier-rdsev-none"))
   on.exit(unlink(d, recursive = TRUE))
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
+  cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
   shown <- function(h) any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
   rd <- c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]")
   n <- 0L
   run <- function(..., rtf = TRUE) {
     n <<- n + 1L
     id <- paste0("H-2", n)
-    hier_run(d, id, hier_report(id, c(hier_tpl, ...), none), rtf = rtf)
+    # (a code list of AESEV only for the worst level: one not used is a warning)
+    worst <- any(grepl("worst_var", c(...), fixed = TRUE))
+    hier_run(d, id, hier_report(id, c(hier_tpl, ...), none, if (worst) cl), rtf = rtf)
   }
   expect_true(shown(run(rd)))
   expect_true(shown(run("  worst_var: AESEV")))
@@ -351,10 +376,39 @@ test_that("SR1010 tflspec_hierarchy: risk_diff and worst_var with no record left
     expect_false(any(grepl("^(RD_|ANY|L[0-9])", as.character(a$analysis_id))))
     expect_true("BIGN" %in% as.character(a$analysis_id))
   }
+  # (and the table of no row at all shows empty_text, spec 3-10-23: its column
+  # key, the arms, is told to normalize_ard())
+  expect_true(shown(run("  any_row: false")))
+  expect_true(shown(run("  worst_var: AESEV", "  any_row: false")))
   # (records, but min_pct drops every row)
   h <- hier_run(d, "H-30", hier_report("H-30", c(hier_tpl, rd, "  any_row: false", "  min_pct: 101"),
                                        hier_teae), rtf = FALSE)
   expect_false(any(grepl("^RD", as.character(as.data.frame(h$ard)$analysis_id))))
+  # (records, but min_pct drops every row: the empty_text, without any row)
+  h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  any_row: false", "  min_pct: 101"),
+                                       hier_teae))
+  expect_true(shown(h))
+})
+
+test_that("SR1164 tflspec_hierarchy: worst_var with no order known stops, with records or none", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst-order"))
+  on.exit(unlink(d, recursive = TRUE))
+  none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
+  for (i in 1:2) {
+    id <- paste0("H-4", i)
+    expect_error(hier_run(d, id, hier_report(id, c(hier_tpl, "  worst_var: AESEV"),
+                                             if (i == 1L) hier_teae else none), rtf = FALSE),
+                 "worst_levels")
+  }
+})
+
+test_that("SR1164 tflspec_hierarchy: the worst_levels description says the empty one is an error", {
+  y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", "tflspec_hierarchy.yml",
+                                   package = "tflspec"))
+  txt <- paste(y$params$worst_levels$description, collapse = " ")
+  expect_match(txt, "error")
+  expect_no_match(txt, "sorted")
 })
 
 test_that("SR1010 tflspec_hierarchy: any_row false with total true", {
@@ -458,4 +512,60 @@ test_that("SR1006 keep_min_pct: with two by variables a term's percentage is its
   expect_setequal(pts(f(ard, 5, "all")), character())
   expect_setequal(pts(f(ard, 3)), c("Common", "Rare"))
   expect_setequal(pts(f(ard, 3.5)), "Common")
+})
+
+# two by variables (arm and sex), the sexes of unequal size: 100 F and 50 M in
+# each arm; Drug X has 10 subjects of each sex with the term, Control 5
+hier_two_by <- function() {
+  adsl <- data.frame(USUBJID = sprintf("S%03d", 1:300), TRT = rep(c("Drug X", "Control"), each = 150),
+                     SEX = rep(rep(c("F", "M"), c(100, 50)), 2))
+  who <- function(trt, sex, n) adsl$USUBJID[adsl$TRT == trt & adsl$SEX == sex][seq_len(n)]
+  ae <- data.frame(USUBJID = c(who("Drug X", "F", 10), who("Control", "F", 5),
+                               who("Drug X", "M", 10), who("Control", "M", 5)),
+                   SOC = "S1", PT = "P1", SEV = factor("MILD", levels = c("MILD", "SEVERE")))
+  adsl$TRT <- factor(adsl$TRT, levels = c("Drug X", "Control"))
+  adsl$SEX <- factor(adsl$SEX)
+  list(adsl = adsl, ae = merge(ae, adsl, by = "USUBJID"))
+}
+
+test_that("SR1165 ard_risk_diff: with two by variables each key takes its own N", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  f <- hier_helpers()$ard_risk_diff
+  x <- hier_two_by()
+  ard <- cards::ard_stack_hierarchical(x$ae, variables = c(SOC, PT), by = c(TRT, SEX),
+                                       denominator = x$adsl, id = USUBJID, over_variables = TRUE)
+  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  est <- function(sex) {
+    i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex & rd$stat_name == "estimate"
+    as.numeric(unlist(rd$stat[i]))
+  }
+  expect_equal(est("F"), 10 / 100 - 5 / 100)
+  expect_equal(est("M"), 10 / 50 - 5 / 50)
+  ci <- ratesci::moverci(10, 50, 5, 50, contrast = "RD", type = "wilson")$estimates
+  i <- rd$variable == "PT" & hier_chr(rd$group1_level) == "M" & rd$stat_name == "conf.high"
+  expect_equal(as.numeric(unlist(rd$stat[i])), unname(ci[1, "upper"]))
+})
+
+test_that("SR1006 SR1165 ard_hierarchical_worst: two by variables, min_pct sums the levels of a column's term", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("dplyr")
+  h <- hier_helpers()
+  x <- hier_two_by()
+  # a rare term: 3 subjects of the 100 Drug X / F (one MILD, two SEVERE), 3% in all
+  rare <- x$adsl$USUBJID[x$adsl$TRT == "Drug X" & x$adsl$SEX == "F"][11:13]
+  more <- merge(data.frame(USUBJID = rare, SOC = "S1", PT = "Rare",
+                           SEV = factor(c("MILD", "SEVERE", "SEVERE"), levels = c("MILD", "SEVERE"))),
+                x$adsl, by = "USUBJID")
+  ae <- rbind(x$ae, more)
+  w <- h$ard_hierarchical_worst(ae, variables = c(SOC, PT), worst = SEV, denominator = x$adsl,
+                                id = USUBJID, by = c(TRT, SEX), over_variables = TRUE)
+  pts <- function(a) {
+    a <- as.data.frame(a)
+    unique(hier_chr(a$variable_level[a$variable == "PT"]))
+  }
+  expect_setequal(pts(w), c("P1", "Rare"))
+  # (Rare's 1 + 2 are 3%, below 5; P1's 10 of the 50 Drug X / M are 20%)
+  expect_setequal(pts(h$keep_min_pct(w, 5)), "P1")
+  expect_setequal(pts(h$keep_min_pct(w, 3)), c("P1", "Rare"))
 })
