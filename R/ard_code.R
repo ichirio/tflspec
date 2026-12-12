@@ -1750,7 +1750,17 @@
     # (the subjects of the analysis set as the report's data keeps them --
     # its subset applied --, not the whole set; with no analysis set, a
     # data of subjects is its own: SR0944's rows on the subjects)
-    base <- .adata_subjects_of(x$analysis_data, .data_col(r)) %||% pop %||% .data_col(r)
+    base <- .adata_subjects_of(x$analysis_data, .data_col(r))
+    if (is.null(base)) {
+      # (no data row it keeps the subjects of: a data made from the analysis
+      # set's own dataset -- the subjects -- is the subjects, its subset
+      # applied, not the whole set)
+      pop_ds <- if (!is.na(pid)) x$populations$dataset[x$populations$population_id == pid][1L]
+      ds <- .analysis_ds(x, r)
+      own <- !is.null(pop) && length(pop_ds) == 1L && !is.na(pop_ds) &&
+        length(ds) == 1L && identical(ds, pop_ds)
+      base <- if (own && !is.na(.data_col(r))) .data_col(r) else pop %||% .data_col(r)
+    }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
     # with the Total column: the subjects flagged first, then counted by

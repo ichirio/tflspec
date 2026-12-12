@@ -332,6 +332,86 @@ total of all columns):
 cat(ae$table_code, sep = "\n")
 ```
 
+## `tflspec_event`
+
+### What it is for
+
+`tflspec_event` counts, for each condition, the subjects who meet it,
+one row a condition, with the number and percentage of each group. An
+overview of adverse events is one use; a table of the analysis sets is
+another. The denominator is the group's subjects (BIGN). A row no
+subject meets is kept, with 0.
+
+### Its arguments
+
+- `events` is required: the rows, in order. Each row has an `id` (its
+  analysis id), a `label` (the text it prints), a `where` (the
+  condition, R) and a `data`: `rec_sub` (the records of `from`, the
+  default) or `adsl_sub` (the subjects themselves).
+- `by` is required: the column variable(s).
+- `from`: the dataset of the records. It is needed only when a row is on
+  `rec_sub`.
+- `where`: a condition on the records every `rec_sub` row reads
+  (`TRTEMFL == "Y"`). Empty: every record of the analysis set's subjects.
+- `population` (default the safety set). `!unset` keeps every subject.
+- `total` (default the series' `total`): a Total column, all the groups
+  together; `total_label` is its heading.
+
+The rows have no default. The labels are put on in the table, not in the
+ARD: the ARD's `variable` is the row's `id`.
+
+### Example: an overview of TEAEs
+
+```{cat, engine.opts = list(file = file.path(tempdir(), "T-AEOV.yml"), lang = "yaml")}
+id: T-AEOV
+kind: table
+label: Overview of treatment-emergent adverse events
+template:
+  name: tflspec_v1/tflspec_event
+  from: ADAE
+  where: !r TRTEMFL == "Y"
+  by: [TRT01A]
+  events:
+    - {id: ANY, label: Any TEAE}
+    - {id: REL, label: Any treatment-related TEAE, where: !r AEREL == "RELATED"}
+    - {id: SER, label: Any serious TEAE, where: !r AESER == "Y"}
+    - {id: DTH, label: Any TEAE leading to death, where: !r AESDTH == "Y"}
+```
+
+```{r}
+ov <- run_report(file.path(tempdir(), "T-AEOV.yml"))
+unique(ov$ard$analysis_id)
+```
+
+The ARD program runs one condition a row:
+
+```{r, opts.label = "code"}
+cat(ov$ard_code, sep = "\n")
+```
+
+### Example: the analysis sets
+
+The rows are on the subjects (`data: adsl_sub`), so no `from` is needed,
+and `population: !unset` keeps every subject.
+
+```{cat, engine.opts = list(file = file.path(tempdir(), "T-SETS.yml"), lang = "yaml")}
+id: T-SETS
+kind: table
+label: Analysis sets
+template:
+  name: tflspec_v1/tflspec_event
+  population: !unset
+  by: [TRT01A]
+  events:
+    - {id: SAF, label: Safety analysis set, where: !r SAFFL == "Y", data: adsl_sub}
+    - {id: ITT, label: Intent-to-treat analysis set, where: !r ITTFL == "Y", data: adsl_sub}
+```
+
+```{r}
+aset <- run_report(file.path(tempdir(), "T-SETS.yml"))
+unique(aset$ard$analysis_id)
+```
+
 ## Series values
 
 Some defaults are not written in the template. They are written
