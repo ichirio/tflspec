@@ -265,7 +265,10 @@ test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Tot
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...))))
   expect_true("plan_total" %in% tw_fns(hi(total = TRUE)))
   expect_false("plan_total" %in% tw_fns(hi(total = FALSE)))
-  expect_identical(tw_np(hi(total = FALSE))$reason, "total is false")
+  expect_identical(np_of(hi(total = FALSE), "plan_total")$reason, "total is false")
+  # (the risk difference's card and analysis, off with it)
+  expect_false("plan_compare" %in% tw_fns(hi(total = FALSE)))
+  expect_true("plan_compare" %in% tw_fns(hi(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
 })
 
 test_that("conditions: every item that carried a `when:`, placed or not, with `placed` and `layer`", {

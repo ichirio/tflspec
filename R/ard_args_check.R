@@ -20,7 +20,8 @@
 # (.passed_args_unknown()).  Then the values written as they are (.ard_arg_value_problems()),
 # the arguments of the model cardx fits (`method.args = list(...)`, a
 # model's call in `x`: .model_args_problems()) and the arguments of the
-# `post` steps (.post_args_unknown()).
+# `post` steps (.post_args_unknown()).  An argument the program's own function
+# takes (the study helper it calls in its place, program_call) is known.
 .ard_args_unknown <- function(x) {
   a <- x$analyses
   keys <- tfl_ard_methods()
@@ -38,8 +39,13 @@
     out <- c(out, .ard_arg_value_problems(tag, call, a$args[i]),
              .model_args_problems(tag, call, a$args[i]))
     given <- tryCatch(.args_given(a$args[i]), error = function(e) character())
+    # (and the named arguments of the function the program calls in its
+    # place, a study helper: ard_hierarchical_or_none(worst = ))
+    instead <- .ard_fn_col(call, "program_call")
+    helper <- if (nzchar(instead)) .helpers_env()[[instead]]
     known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
-               "denominator", "statistic")
+               "denominator", "statistic",
+               if (is.function(helper)) setdiff(names(formals(helper)), "..."))
     if ("..." %in% names(fm) && !.dots_checked(call)) {
       # (a name R matches by its beginning is the function's own argument)
       out <- c(out, .passed_args_unknown(

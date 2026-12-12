@@ -73,13 +73,27 @@ ep_with <- list(
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
-  tflspec_by_visit.total_label = list(list("analysis", "total", TRUE))
+  tflspec_by_visit.total_label = list(list("analysis", "total", TRUE)),
+  # (the risk difference's params: with it on, its two arms given; the
+  # worst level's order: with its column)
+  tflspec_hierarchy.risk_diff = list(list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  tflspec_hierarchy.risk_diff_arms = list(list("analysis", "risk_diff", TRUE)),
+  tflspec_hierarchy.risk_diff_method = list(list("analysis", "risk_diff", TRUE),
+                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  tflspec_hierarchy.conf_level = list(list("analysis", "risk_diff", TRUE),
+                                      list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  tflspec_hierarchy.risk_diff_cell = list(list("analysis", "risk_diff", TRUE),
+                                          list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  tflspec_hierarchy.risk_diff_header = list(list("analysis", "risk_diff", TRUE),
+                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  tflspec_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it"
+  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it",
+  tflspec_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Cases a GitHub issue holds (each skipped with its number), by

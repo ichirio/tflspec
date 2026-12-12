@@ -296,7 +296,8 @@
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
-                       "ard_hierarchical_or_none", "order_arms", "order_levels", "bind_items",
+                       "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "missing_level", "tte_time")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
