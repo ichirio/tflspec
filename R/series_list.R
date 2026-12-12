@@ -26,14 +26,15 @@ tfl_series_list <- function(dir = NULL) {
     d <- dirs[[i]]
     if (!nzchar(d) || !dir.exists(d)) next
     for (s in sort(list.files(d))) {
-      f <- .series_spec_file(file.path(d, s))
-      if (s %in% seen || !file.exists(f) || !grepl(.series_name_re, s)) next
+      at <- if (grepl(.series_name_re, s)) .series_yml_dir(file.path(d, s))
+      if (s %in% seen || is.null(at)) next
+      f <- .series_spec_file(at)
       seen <- c(seen, s)
       y <- tryCatch(.series_read_yaml(f), error = function(e) list())
       rows[[length(rows) + 1L]] <- data.frame(
         name = s, label = as.character(y$label %||% NA_character_),
         released = as.character(y$released %||% NA_character_),
-        path = normalizePath(file.path(d, s), winslash = "/", mustWork = TRUE),
+        path = at,
         source = src[[i]], stringsAsFactors = FALSE)
     }
   }
