@@ -92,6 +92,20 @@ copy_init_series <- function(study_dir) {
   copy_series_templates(study_dir, series = "tflspec_v1")
 }
 
+# Copies only series.yml and the part files of `series` into the study (no
+# template): a study whose checks are not about its series still reads its
+# parts from its copy, which tfl_check_spec() needs (SR0422: no fallback)
+copy_series_parts <- function(study_dir, series = "tflspec_v1") {
+  from <- tfl_series_dir(series)
+  to <- file.path(tflspec:::.study_series_root(study_dir), series)
+  dir.create(to, recursive = TRUE, showWarnings = FALSE)
+  files <- file.path(from, c("series.yml", "options.yml", "ard_methods.yml", "ard_statistics.yml",
+                             "code_templates.yml", "setup_code.yml"))
+  files <- files[file.exists(files) & !file.exists(file.path(to, basename(files)))]
+  if (length(files)) stopifnot(all(file.copy(files, to)))
+  invisible(to)
+}
+
 # A temporary folder (removed when `env` ends) that holds the study's copy of
 # `series`: a folder tfl_yaml_from_sheets() writes into
 series_tempdir <- function(series = "tflspec_v1", env = parent.frame()) {
