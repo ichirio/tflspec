@@ -23,7 +23,9 @@
 # analysis rows -- KM and EVENTS for the groups, COX only for a hazard
 # ratio, LOGRANK only for a p-value -- each placed only when asked for
 # (`when:` on a derived value, SR0104); a comparison asked of one group
-# stops before them (tfl_check_groups() on the records, SR0940).
+# stops before them (tfl_check_groups() on the records, SR0940).  The
+# intervals are at conf_level, the curves' and COX's alike; `ard_arg:`
+# declares it, so tfl_check_spec() warns of a row at another level (SR0988).
 name: km_1
 label: KM curves
 extends: [standard_letter, standard_figure_style]
@@ -99,6 +101,7 @@ params:
     type: number
     input: text
     default: !series conf_level
+    ard_arg: conf.level
     step: analysis
     tier: other
     description: The level of the confidence interval of the curves (0.95 is 95%).
@@ -319,7 +322,7 @@ analysis:
     label: Hazard ratio of each group against the first
     method: regression
     data: adtte_sub
-    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}, method = "coxph", package = "survival", exponentiate = TRUE'
+    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}, method = "coxph", package = "survival", exponentiate = TRUE, conf.level = {conf_level}'
     when: "{use_cox}"
   - id: LOGRANK
     label: Log-rank test of the groups
