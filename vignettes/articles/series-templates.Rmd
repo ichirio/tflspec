@@ -167,6 +167,10 @@ analysis set.
   `!series population_safety`, the series value (`SAF`, see below).
 - `total`, `missing_row`, `formats`, `cells`, `count_cell`, `labels`,
   `max_rows` ... change the look of the table.
+- `statistics`: more statistics of the continuous variables for the
+  ARD. The ARD has the statistics the `cells` name (`{N}`, `{mean}`,
+  `{p25}` ...), then these, by their names in the statistics catalog
+  (`tfl_ard_statistics()`).
 
 The page header prints the analysis set's label through the token
 `{OUTPUT_POPULATION}`. A template report has no `common: population`, so
@@ -421,6 +425,8 @@ The operations:
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
 | `keys: x, prefix: p` | a map `p1: x1, p2: x2, ...` |
 | `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
+| `tokens: x` | the names of the `{name}` spots in the texts of `x` (the statistics a table's cells show), once each |
+| `unique: x` | the elements of the list `x` once each, in order |
 
 Each gives nothing for an empty `x`. A value that is nothing drops its
 key. A content item left with no arguments is dropped, so a step goes

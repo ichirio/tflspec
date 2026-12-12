@@ -652,7 +652,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     if (!is.na(k) && keys$kind[k] == "continuous") {
       bad <- setdiff(s, st$statistic[st$kind == "continuous"])
       if (length(bad)) add(i, "statistics", sprintf(
-        "%s / %s: no continuous statistic %s (see tfl_ard_statistics())",
+        paste0("%s / %s: no continuous statistic %s (see tfl_ard_statistics(); to add one, ",
+               "add a row to the standard's ard_statistics.yml, tfl_read_ard_statistics())"),
         a$output_id[i], a$analysis_id[i], paste(bad, collapse = ", ")))
     }
     f <- .parse_formats(a$formats[i])
