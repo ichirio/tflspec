@@ -335,6 +335,8 @@ reference:
       - tfl_figure_fn
       - km_curves
       - forest_hr
+      - tfl_km_summary
+      - tfl_check_groups
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:

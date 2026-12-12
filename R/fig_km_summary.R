@@ -59,8 +59,8 @@
 #'   `conf_level`'s).
 #' @param conf_level The confidence level of the intervals the ARD holds
 #'   (0.95), for the default headings of `median_ci` and `hr_ci`.
-#' @param position The corner of the panel the table takes: `"top_right"`,
-#'   `"top_left"`, `"bottom_right"` or `"bottom_left"`.
+#' @param position The corner of the panel the table takes: `"bottom_left"`
+#'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`.
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
 #' @param ids The analysis ids of the four analyses, by role (`km`,
 #'   `events`, `cox`, `logrank`).
@@ -77,7 +77,7 @@
 #' @export
 tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
                            conf_level = 0.95,
-                           position = c("top_right", "top_left", "bottom_right", "bottom_left"),
+                           position = c("bottom_left", "bottom_right", "top_left", "top_right"),
                            size = 3,
                            ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")) {
   position <- match.arg(position)

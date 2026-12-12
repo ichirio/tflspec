@@ -2831,6 +2831,7 @@ annotate:
 
 tfl_ard_number:
   package: tflspec
+  reads: ard
   figure: layer
   rank: 291
   stage: mapping
@@ -2853,6 +2854,7 @@ tfl_ard_number:
 
 tfl_km_summary:
   package: tflspec
+  reads: ard
   figure: layer
   rank: 292
   stage: mapping

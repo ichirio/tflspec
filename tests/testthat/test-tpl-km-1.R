@@ -553,13 +553,11 @@ test_that("SR0162 the setup writes tfl_km_summary() and tfl_check_groups() and w
   skip_if_not_installed("cards")
   e <- new.env(parent = globalenv())
   tflspec:::.fig_setup_eval(e)
-  for (f in c("tfl_km_summary", "tfl_check_groups", "%||%", ".kms_rows", ".kms_labels_for")) {
+  for (f in c("tfl_km_summary", "%||%", ".kms_rows", ".kms_labels_for")) {
     expect_true(exists(f, envir = e, inherits = FALSE), info = f)
   }
   # (written, not the package's: their environment is the setup's)
   expect_identical(environment(e$tfl_km_summary), e)
-  d <- data.frame(ARM = c("A", "B"))
-  expect_identical(e$tfl_check_groups(d, "ARM"), d)
   ard <- cards::ard_tabulate_value(data.frame(ARM = c("A", "A", "B"), CNSR = c(0, 1, 0)),
                                    by = ARM, variables = CNSR, value = list(CNSR = 0))
   ard$analysis_id <- "EVENTS"
@@ -590,4 +588,28 @@ test_that("SR0162 the program of km_1's F-9 reads the ARD it gives tfl_km_summar
   code <- tfl_report_program(r, study = b$study, todo = FALSE)
   expect_true(any(grepl("ard <- read_ard(\"F-9\")", code, fixed = TRUE)))
   expect_true(any(grepl("tfl_km_summary(", code, fixed = TRUE)))
+})
+
+test_that("SR0823 km_1 without by is an error naming the template and the argument", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
+               "template:", "  name: tflspec_v1/km_1"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
+               "tflspec_v1/km_1 needs by", fixed = TRUE)
+})
+
+test_that("SR0940 tfl_check_groups() is a study helper: the ARD program's data row finds it without tflspec", {
+  expect_true("tfl_check_groups" %in% names(tflspec:::.study_helper_defs()))
+  expect_true("tfl_check_groups" %in% tflspec:::.ard_helper_names)
+  # the helpers as written, run in an environment that has base R only
+  e <- new.env(parent = baseenv())
+  eval(parse(text = tfl_helpers_code()), e)
+  d <- data.frame(ARM = c("A", "B", NA))
+  expect_identical(e$tfl_check_groups(d, "ARM"), d)
+  expect_error(e$tfl_check_groups(d[c(1, 3), , drop = FALSE], "ARM", why = "Take hr out."),
+               "the data have 1 group of ARM \\(A\\); 2 or more are needed. Take hr out.")
+})
+
+test_that("SR0937 tfl_km_summary()'s position defaults to the template's: bottom_left", {
+  expect_identical(eval(formals(tfl_km_summary)$position)[1L], "bottom_left")
 })
