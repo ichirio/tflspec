@@ -80,7 +80,7 @@ test_that("a study's ard_statistics.yml row is computed for a summary asking for
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"))
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "STAT-1"))
+  .test_study_init(d, adam = "adam", study_id = "STAT-1")
   copy_series_templates(d, series = "tflspec_v1")
   set_series_cards(d, c("  - plan_cells: {categorical: \"{n} ({p})\"}"))
   set_series_page(d, list())
