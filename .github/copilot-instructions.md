@@ -16,3 +16,7 @@ maintainers use `next`), and leave `Version:` and `NEWS.md` alone. Fill the
 "User-visible change (for NEWS)" field of the pull request template. One
 change per pull request; do not stack pull requests. Use fictional data only.
 R source is ASCII-only.
+
+**Work as a coordinator:** keep the main chat free for the developer and do
+the work through subagents or background sessions (see "How an AI agent
+works here" in [AGENTS.md](../AGENTS.md)).
