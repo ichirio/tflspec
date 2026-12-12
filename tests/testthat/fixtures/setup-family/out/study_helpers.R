@@ -252,6 +252,7 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
                    sprintf("a data frame with columns %s", paste(names(ard), collapse = ", "))
                  } else paste("an object of class", class(ard)[1L])), call. = FALSE)
   }
+  ard <- na_small_n(ard)
   if (length(analyses)) {
     own <- rep(names(analyses), lengths(analyses))
     id <- own[match(as.character(ard$variable), unlist(analyses))]
@@ -390,6 +391,63 @@ fmt_pvalue <- function(x, na = NA_character_) {
   ifelse(!is.na(x) & x < 0.001, "<0.001", fmt_num(x, 3L, na = na))
 }
 
+# A statistic of a group with too few values is missing, never an error: a
+# test or interval that needs two values (cardx's ard_continuous_ci(), the
+# t tests) on a group of one or none gives cards an error row (R's "not
+# enough 'x' observations", the placeholder row t_test_onesample ... with no
+# statistic); the ARD of the program then reads as failed.  Each such row
+# becomes the statistics its method gives the other groups (estimate,
+# conf.low, ...; or the t test's own set when no group has them), missing,
+# with the error cleared, and prints NE (or the na text).  A computed
+# statistic of the catalog that is NaN for want of a second value
+# (mean_lcl, mean_ucl, geo_lcl, geo_ucl: qt(, n - 1)) is missing the same
+# way, its NaN warning cleared.  Any other error or warning stays; so does
+# an ARD of n >= 2.  The message is R's own in the session's language
+# (t.test() on one value gives it), so the rule holds in any locale.
+#   ard |> na_small_n()
+na_small_n <- function(ard) {
+  if (is.list(ard) && !is.data.frame(ard)) return(lapply(ard, na_small_n))
+  if (!is.data.frame(ard) || !all(c("stat_name", "stat", "error") %in% names(ard))) return(ard)
+  one <- function(e) tryCatch(e, error = conditionMessage, warning = conditionMessage)
+  few <- c(one(stats::t.test(1)), one(stats::t.test(c(1, 2, 3), 1)))
+  txt <- function(l) vapply(l, function(x) paste(as.character(unlist(x)), collapse = " "), "")
+  if ("warning" %in% names(ard)) {
+    nan_w <- one(sqrt(-1))
+    nan <- c("mean_lcl", "mean_ucl", "geo_lcl", "geo_ucl")
+    hit <- ard$stat_name %in% nan & vapply(ard$stat, function(x) {
+      length(x) == 1L && is.numeric(x[[1L]]) && is.nan(x[[1L]])
+    }, NA) & grepl(nan_w, txt(ard$warning), fixed = TRUE)
+    if (any(hit)) {
+      ard$stat[hit] <- list(NA_real_)
+      ard$warning[hit] <- list(NULL)
+    }
+  }
+  err <- txt(ard$error)
+  bad <- which(Reduce(`|`, lapply(few, function(m) grepl(m, err, fixed = TRUE))))
+  if (!length(bad)) return(ard)
+  rows <- lapply(seq_len(nrow(ard)), function(i) {
+    r <- ard[i, , drop = FALSE]
+    if (!i %in% bad) return(r)
+    same <- which(ard$variable == ard$variable[i] & lengths(ard$error) == 0L)
+    nm <- unique(ard$stat_name[same])
+    nm <- nm[!nm %in% c("method", "alternative", "mu", "conf.level")]
+    if (!length(nm)) nm <- c("estimate", "statistic", "p.value", "parameter", "conf.low", "conf.high")
+    r <- r[rep(1L, length(nm)), , drop = FALSE]
+    r$stat_name <- nm
+    r$stat <- rep(list(NA_real_), length(nm))
+    from <- same[match(nm, ard$stat_name[same])]
+    if ("stat_label" %in% names(r)) {
+      r$stat_label <- ifelse(is.na(from), nm, ard$stat_label[from])
+    }
+    if ("fmt_fun" %in% names(r)) r$fmt_fun <- ard$fmt_fun[from]
+    r$error <- rep(list(NULL), length(nm))
+    r
+  })
+  out <- do.call(rbind, rows)
+  if (inherits(ard, "card")) class(out) <- class(ard)
+  out
+}
+
 # The formats after the call, for what takes no fmt_fun (cardx's tests and
 # models, a study's own functions, code, ard_stack()'s own rows): by
 # statistic (mean) or variable and statistic ("AGE:sd"); the rows of the
@@ -401,6 +459,7 @@ fmt_ard <- function(ard, formats = list(), skip = character()) {
     ard <- dplyr::bind_rows(ard, .id = "pairwise")
   }
   if (!inherits(ard, "card")) return(ard)
+  ard <- na_small_n(ard)
   f <- formats[order(grepl(":", names(formats), fixed = TRUE))]
   for (k in names(f)) {
     s <- sub("^.*:", "", k)
