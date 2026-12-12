@@ -53,6 +53,12 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
       # with the series.yml that names their package: else study_setup.R
       # attaches the package)
       if (dir.exists(file.path(from, "R"))) stopifnot(file.copy(file.path(from, "R"), to, recursive = TRUE))
+      # (the series' part files beside series.yml, as tflplanner's copy
+      # takes them: canon 12-09, 12-12)
+      parts <- file.path(from, c("options.yml", "ard_methods.yml", "ard_statistics.yml",
+                                 "code_templates.yml", "setup_code.yml"))
+      parts <- parts[file.exists(parts)]
+      if (length(parts)) stopifnot(all(file.copy(parts, to)))
     }
   }
   # (each template with the definitions it extends: its chain is read in
