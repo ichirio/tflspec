@@ -153,3 +153,26 @@ fig_rtfplots <- function(content, ...) {
   pages <- if (is.list(content) && is.null(oldClass(content))) content else list(content)
   lapply(pages, function(p) rtfreporter::rtfplot(p, ...))
 }
+
+#' Save the figure of a report step: a file a page
+#'
+#' One plot is saved to `file`; a plain list of more than one plot (the
+#' pages of [fig_paginate()]) is saved a file a page, `<stem>_<k>.<ext>`,
+#' k = 1, 2, ... in order.
+#'
+#' @param file The file name of one plot.
+#' @param content A plot, or a plain list of plots.
+#' @param ... Arguments of `ggplot2::ggsave()`.
+#' @return The file names, invisibly.
+#' @noRd
+fig_save_pages <- function(file, content, ...) {
+  if (!(is.list(content) && is.null(oldClass(content)))) content <- list(content)
+  files <- if (length(content) > 1L) {
+    sprintf("%s_%d.%s", tools::file_path_sans_ext(file), seq_along(content),
+            tools::file_ext(file))
+  } else {
+    file
+  }
+  for (i in seq_along(content)) ggplot2::ggsave(files[i], content[[i]], ...)
+  invisible(files)
+}

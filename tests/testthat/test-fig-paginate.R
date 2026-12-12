@@ -230,3 +230,20 @@ test_that("SR1086 a figure function's list of plots is one rtfplot a page in the
   expect_length(fig_rtfplots(pages[[1L]], render_dpi = 96), 1L)
   expect_length(fig_rtfplots(pages, render_dpi = 96), 3L)
 })
+
+test_that("SR1086 a list of pages with a file is a file a page, and a page of the report each", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("rtfreporter")
+  pages <- fig_paginate(pg_rows(), 4, pg_draw(), pg_shared)
+  expect_length(pages, 2L)
+  d <- tempfile("pg")
+  dir.create(d)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  out <- fig_save_pages(file.path(d, "F-1.png"), pages, width = 4, height = 3, dpi = 50)
+  expect_identical(basename(out), c("F-1_1.png", "F-1_2.png"))
+  expect_true(all(file.exists(out)))
+  # one plot: the name it has
+  one <- fig_save_pages(file.path(d, "G.png"), pages[[1L]], width = 4, height = 3, dpi = 50)
+  expect_identical(basename(one), "G.png")
+  expect_identical(pg_count(pg_rtf(pages, render_dpi = 50), "\\\\pict"), 2L)
+})

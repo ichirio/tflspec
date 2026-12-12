@@ -216,7 +216,7 @@ test_that("rtfplot: the figure drawn at its size on the page and its dpi, saved 
                fixed = TRUE)
   cc <- tfl_content_code(o)
   expect_identical(utils::tail(cc, 1L),
-                   'ggsave("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
+                   'fig_save_pages("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
   # no file: nothing saved; no rtfplot item: drawn at the figure's own size, 300 dpi
   x$content[[n]] <- tfl_item("rtfplot", list(render_dpi = 300))
   o2 <- spec_output("figure", "F-1", data = x$data, content = x$content)
