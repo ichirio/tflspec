@@ -80,7 +80,9 @@
 #'   \item{`value: x`}{`x` as it is filled in.}
 #'   \item{`if: x, then: a, else: b`}{`a` when `x` is something (not
 #'     nothing, `FALSE`, `""` or empty), else `b` (default nothing).  With
-#'     `is: v`, when `x` is the value `v`.}
+#'     `is: v`, when `x` is the value `v`; with `has: v`, when the list
+#'     `x` holds the value `v` (text, after `as.character()`; SR0936).  An
+#'     `if:` takes `is:` or `has:`, not both.}
 #'   \item{`last: x`}{the last element of the list `x`.}
 #'   \item{`but_last: x`}{all but the last (nothing for fewer than two).}
 #'   \item{`join: x, sep: s`}{the elements as one text, `s` between them
@@ -111,7 +113,8 @@
 #' "{x}"` places the item when the param `x` is true (`x` must be a logical
 #' param), and `when: {x: value}` when `x` equals the value (text, after
 #' `as.character()`; a list of values: one of them; a list param never
-#' equals).  `x` must be a param of the template (not a derived name).  Any
+#' equals).  `x` is a param of the template or a name of its
+#' `derive:` (SR0104; `"{x}"` places the item when its value is `TRUE`).  Any
 #' other form stops, naming the template or report and the item.  It is read
 #' once the params and `derive:` are set, before the rows and cards are
 #' filled in, and taken off the items placed.  An item whose condition fails
@@ -545,7 +548,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # .tr_derive_ops on filled values (its options .tr_derive_opts); added to
 # `env` after the arguments, so later entries and the template's sections
 # read them as "{name}".  Nothing (NULL) stays a name whose value is nothing.
-.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is"), last = character(),
+.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
                        pairs = c("key", "value"), given = character())
@@ -689,8 +692,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (any(origins[nm] %in% "report")) TRUE
 }
 
-# `if:`'s test: with `is:`, x is that one value; else x is something
+# `if:`'s test: with `is:`, x is that one value; with `has:`, the list x
+# holds the value (SR0936); else x is something
 .tr_derive_test <- function(x, d) {
+  if (!is.null(d$has)) {
+    if (!is.null(d$is)) stop("derive: if: takes is: or has:, not both.", call. = FALSE)
+    return(as.character(unlist(d$has))[1L] %in% as.character(unlist(x)))
+  }
   if (is.null(d$is)) return(.tr_is_something(x))
   v <- as.character(unlist(x))
   length(v) == 1L && identical(v, as.character(unlist(d$is))[1L])

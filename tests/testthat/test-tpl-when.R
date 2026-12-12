@@ -151,9 +151,30 @@ test_that("a bad form, a non-param and a non-logical param stop, naming the temp
   expect_error(bad("when: {mode: {a: 1}}"), "when: \\{mode: 1\\} is not a form")
   expect_error(bad("when: {nope: 1}"), "when: \\{nope: 1\\}: nope is not a param of the template")
   expect_error(bad("when: \"{nope}\""), "nope is not a param of the template")
-  expect_error(bad("when: \"{twice}\""), "twice is not a param of the template")
   expect_error(bad("when: \"{mode}\""), "when: \"\\{mode\\}\" needs a logical param")
   expect_error(bad("when: \"{name}\""), "needs a logical param")
+})
+
+test_that("when: names a derive: value too (SR0104): TRUE places the item, nothing leaves it out", {
+  tw_series(list(when_t = tw_table("when: \"{twice}\"")))
+  expect_true("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = TRUE))))
+  expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = FALSE))))
+})
+
+test_that("SR0104 when: a derive: value alone must be TRUE or FALSE; `{derived: value}` tests its value", {
+  # (twice here is the text param `name`: "x", not a switch)
+  t <- tw_table("when: \"{twice}\"")
+  t[t == "  twice: {value: \"{flag}\"}"] <- "  twice: {value: \"{name}\"}"
+  tw_series(list(when_t = t))
+  expect_error(tfl_template_resolve(tw_rep()),
+               "card 2 \\(plan_total\\): when: \"\\{twice\\}\": twice is a name of derive: and its value is not TRUE or FALSE")
+  t2 <- t
+  t2[grepl("when: \"\\{twice\\}\"", t2)] <- "    when: {twice: x}"
+  tw_series(list(when_t = t2))
+  expect_true("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
+  t2[grepl("when: \\{twice: x\\}", t2)] <- "    when: {twice: y}"
+  tw_series(list(when_t = t2))
+  expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
 })
 
 test_that("a data row and an analysis row's bad forms stop too; a report's data row has no `when:`", {

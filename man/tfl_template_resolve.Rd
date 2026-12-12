@@ -88,7 +88,9 @@ name.  The operations (one a name; another key stops):
 \item{\code{value: x}}{\code{x} as it is filled in.}
 \item{\verb{if: x, then: a, else: b}}{\code{a} when \code{x} is something (not
 nothing, \code{FALSE}, \code{""} or empty), else \code{b} (default nothing).  With
-\code{is: v}, when \code{x} is the value \code{v}.}
+\code{is: v}, when \code{x} is the value \code{v}; with \code{has: v}, when the list
+\code{x} holds the value \code{v} (text, after \code{as.character()}; SR0936).  An
+\verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
 \item{\verb{join: x, sep: s}}{the elements as one text, \code{s} between them
@@ -117,7 +119,8 @@ content card, may carry \verb{when:}, a key of the item (a card is its one
 function key with \verb{when:} beside it), in two forms and no R: \code{when: "{x}"} places the item when the param \code{x} is true (\code{x} must be a logical
 param), and \code{when: {x: value}} when \code{x} equals the value (text, after
 \code{as.character()}; a list of values: one of them; a list param never
-equals).  \code{x} must be a param of the template (not a derived name).  Any
+equals).  \code{x} is a param of the template or a name of its
+\verb{derive:} (SR0104; \code{"{x}"} places the item when its value is \code{TRUE}).  Any
 other form stops, naming the template or report and the item.  It is read
 once the params and \verb{derive:} are set, before the rows and cards are
 filled in, and taken off the items placed.  An item whose condition fails

@@ -317,7 +317,7 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
   risk
 }
 
-# ---- tflspec's functions the programs call: km_curves(), forest_hr()
+# ---- tflspec's functions the programs call: km_curves(), forest_hr(), tfl_km_summary(), tfl_check_groups()
 <masked>
 # ---- (the end of tflspec's functions)
 
