@@ -219,7 +219,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
     lines <- if (identical(d$source %||% "ard", "ard")) {
       if (!isTRUE(ard)) next
       c("# this report's ARD, its own file",
-        sprintf("%s <- read_ard(%s)", nm, encodeString(ro$id, quote = "\"")))
+        sprintf("%s <- read_ard(%s)", nm, q(ro$id)))
     } else {
       if (is.null(spec)) spec <- .ard_spec_of_study(study, output_id = ro$id)
       .records_code(ro, d, nm, spec$spec, spec$codelists)

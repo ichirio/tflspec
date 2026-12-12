@@ -99,7 +99,7 @@
 # an argument name as it can be written: bare, or quoted
 .spec_name <- function(n) {
   if (!nzchar(n)) return("")
-  if (identical(make.names(n), n)) n else encodeString(n, quote = "\"")
+  if (identical(make.names(n), n)) n else q(n)
 }
 
 # ---- writing a value as R --------------------------------------------------

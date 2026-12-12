@@ -191,7 +191,7 @@
 .adam_meta_step <- function(meta, dataset) {
   v <- .adam_meta_vars(meta, dataset)
   if (!nrow(v)) return(NULL)
-  .cl("set_levels", stats::setNames(as.list(sprintf("adam_codes(%s)", .q(v$codelist))), v$variable))
+  .cl("set_levels", stats::setNames(as.list(sprintf("adam_codes(%s)", q(v$codelist))), v$variable))
 }
 
 # adam_meta narrowed to `datasets`: their variables with a code list of
@@ -314,7 +314,7 @@
     args <- list()
     for (i in seq_len(nrow(v))) {
       var <- v$variable[i]
-      e <- .narrow_expr(.adam_codes(meta, v$codelist[i]), sprintf("adam_codes(%s)", .q(v$codelist[i])),
+      e <- .narrow_expr(.adam_codes(meta, v$codelist[i]), sprintf("adam_codes(%s)", q(v$codelist[i])),
                         nc$include[[var]], nc$exclude[[var]])
       if (!is.null(e)) args[[var]] <- e
     }
@@ -331,7 +331,7 @@
   head <- paste0("~", names(d))
   if (!nrow(d)) return(sprintf("tibble::tribble(%s)", paste(head, collapse = ", ")))
   cells <- lapply(d, function(v) {
-    out <- if (is.character(v)) .q(v) else if (is.integer(v)) paste0(v, "L") else as.character(v)
+    out <- if (is.character(v)) q(v) else if (is.integer(v)) paste0(v, "L") else as.character(v)
     out[is.na(v)] <- "NA"
     out
   })
@@ -355,7 +355,7 @@
   nm <- .r_arg_name(names(codelists))
   body <- vapply(seq_along(codelists), function(i) {
     cl <- codelists[[i]]
-    vals <- as.list(.q(unname(cl)))
+    vals <- as.list(q(unname(cl)))
     if (!is.null(names(cl))) names(vals) <- names(cl)
     paste(nm[i], "=", .lay(.cl("c", vals), lead = nchar(nm[i]) + 5L))
   }, "")
