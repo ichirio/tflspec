@@ -220,6 +220,80 @@ test_that("SR0946, SR0947: the subjects are the analysis set and subject_where; 
   expect_setequal(as.integer(unlist(bign$stat)), as.integer(vapply(grp, function(g) sum(keep & sl$TRT01A %in% g), 1L)))
 })
 
+test_that("SR1166, SR0948: all rows on adsl_sub, a population and subject_where given: BIGN and each row's N agree, the groups match", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  sl <- tflspec::adsl
+  r <- evt_run(d, "E-5", c(
+    "  population: SAF",
+    "  subject_where: !r AGE >= 50",
+    "  by: [TRT01A]",
+    "  events:",
+    "    - {id: M, label: Male, where: !r SEX == \"M\", data: adsl_sub}",
+    "    - {id: F, label: Female, where: !r SEX == \"F\", data: adsl_sub}",
+    "    - {id: ALL, label: All, data: adsl_sub}"), rtf = FALSE)
+  grp <- c("Drug X", "Control")
+  keep <- sl$SAFFL %in% "Y" & sl$AGE >= 50
+  want <- vapply(grp, function(g) sum(keep & sl$TRT01A %in% g), 1L)
+  n <- evt_n(r$ard)
+  bign <- r$ard[r$ard$analysis_id == "BIGN" & r$ard$stat_name == "n", ]
+  bn <- stats::setNames(as.integer(unlist(bign$stat)),
+                        vapply(bign$variable_level, function(x) paste(unlist(x), collapse = ""), ""))
+  expect_identical(bn[grp], want)
+  # the all-subjects row's N is BIGN, group by group; the groups are the same
+  expect_identical(unname(n[paste("ALL", grp, sep = "@")]), unname(want))
+  expect_setequal(sub("^ALL@", "", grep("^ALL@", names(n), value = TRUE)), names(bn))
+  # the two sexes together are the kept subjects
+  expect_identical(unname(n[paste("M", grp, sep = "@")] + n[paste("F", grp, sep = "@")]), unname(want))
+})
+
+test_that("SR1166: events given as a data.frame are checked as a list of rows is (a bad data value stops)", {
+  ev <- data.frame(id = c("A", "B"), label = c("a", "b"), data = c("adsl_sub", "ADSL"),
+                   stringsAsFactors = FALSE)
+  e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
+  expect_match(e, "tflspec_event's events", fixed = TRUE)
+  expect_match(e, "row B", fixed = TRUE)
+  expect_match(e, "rec_sub, adsl_sub", fixed = TRUE)
+  ev$data[2L] <- "rec_sub"
+  expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev))
+})
+
+test_that("SR1166: an enum column's bad value stops on another template too (sample_dm_rows, type)", {
+  rows <- list(list(analysis_id = "AGE", variable = "AGE", type = "continuous"),
+               list(analysis_id = "SEX", variable = "SEX", type = "numeric"))
+  e <- tryCatch(tfl_template_resolve(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/sample_dm_rows", by = list("TRT01A"), dm_rows = rows))),
+    error = conditionMessage)
+  expect_match(e, "sample_dm_rows's dm_rows", fixed = TRUE)
+  expect_match(e, "row SEX", fixed = TRUE)
+  expect_match(e, "continuous, categorical", fixed = TRUE)
+  expect_match(e, "numeric", fixed = TRUE)
+})
+
+test_that("SR0946: a subjects analysis on a population-derived data with no subjects_in keeps the set as its base (p = deaths / the set's N, not 100%)", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  sl <- tflspec::adsl
+  o <- spec_output("table", "T-D", common = list(population = "SAF"), label = "Deaths",
+    ard = list(analysis_data = list(list(id = "adsl_dth", from = "ADSL", population = "SAF",
+                                         where = "DTHFL == \"Y\"")),
+               analyses = list(list(id = "DTH", method = "subjects", data = "adsl_dth",
+                                    by = "TRT01A", variables = "DTH"))),
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-D.yml"))
+  st <- tfl_read_study_spec(d)
+  a <- as.data.frame(suppressWarnings(suppressMessages(
+    tfl_build_ard(st, dir = d, output_id = "T-D", save = FALSE))))
+  grp <- c("Drug X", "Control")
+  g <- vapply(a$group1_level, function(x) paste(unlist(x), collapse = ""), "")
+  val <- function(nm) stats::setNames(as.numeric(unlist(a$stat[a$stat_name == nm])), g[a$stat_name == nm])
+  dead <- vapply(grp, function(x) sum(sl$SAFFL %in% "Y" & sl$DTHFL %in% "Y" & sl$TRT01A %in% x), 1L)
+  big <- vapply(grp, function(x) sum(sl$SAFFL %in% "Y" & sl$TRT01A %in% x), 1L)
+  expect_equal(unname(val("n")[grp]), unname(dead))
+  expect_equal(unname(val("p")[grp]), unname(dead / big))
+  expect_true(all(val("p")[grp] < 1))
+})
+
 test_that("SR0948: a table of rec_sub rows and adsl_sub rows together", {
   evt_skip()
   d <- evt_study(withr::local_tempdir())

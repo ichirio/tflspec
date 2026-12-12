@@ -847,6 +847,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # argument, the row (its id, or its position) and the values.  An empty cell
 # (the column's own default), a `{name}` spot and R code are not checked.
 .tr_rows_enum <- function(val, columns, p, origin, template, who, an_ids = character()) {
+  # (a data.frame is its rows, as pairs: reads it)
+  if (is.data.frame(val)) {
+    val <- lapply(seq_len(nrow(val)), function(i) as.list(val[i, , drop = FALSE]))
+  }
   if (is.null(val) || !is.list(val) || is.object(val) || !is.list(columns)) return(invisible())
   enums <- list()
   for (k in names(columns)) {

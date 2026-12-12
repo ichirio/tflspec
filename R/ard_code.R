@@ -1788,7 +1788,10 @@
       ds <- .analysis_ds(x, r)
       own <- !is.null(pop) && length(pop_ds) == 1L && !is.na(pop_ds) &&
         length(ds) == 1L && identical(ds, pop_ds)
-      base <- if (own && !is.na(.data_col(r))) .data_col(r) else pop %||% .data_col(r)
+      # (only an item with condition rows takes the data itself: any other
+      # keeps the set's subjects, so a denominator is the set's)
+      base <- if (own && !is.na(.data_col(r)) && !is.null(.item_conditions(r))) .data_col(r) else
+        pop %||% .data_col(r)
     }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
