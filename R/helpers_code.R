@@ -36,7 +36,12 @@
 #' baseline visit in a change's records, whose level a code list put back
 #' -- so its cells stay empty), `keep_min_pct()` (a nested count's terms that
 #' a percentage of subjects or more have, in any, every or the Total column;
-#' the other terms' rows dropped), `relevel_ard()` (an ARD's
+#' the other terms' rows dropped), `ard_hierarchical_worst()` (a nested count
+#' split by the subject's worst level of a graded column, AESEV: what
+#' `ard_hierarchical_or_none(worst = )` calls), `ard_risk_diff()` (the
+#' difference in the proportion of subjects between two arms in each row of
+#' a nested count, with Newcombe's interval: needs the package ratesci, and
+#' only a program that calls it), `relevel_ard()` (an ARD's
 #' columns in their code lists' order, after an analysis that is not
 #' cards'), `save_ard()` (one report's ARD into its own file,
 #' `output/ard/report/<id>.rds`, and what was built into its record,

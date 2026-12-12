@@ -455,14 +455,18 @@ drop_empty_groups <- function(ard) {
 # stops).  The last level's rows (the PT) stand on their own percentage;
 # a level above it (the SOC) stays when a term below it does.  The overall
 # row and the by variable's counts stay.  (cards::filter_ard_hierarchical()
-# drops the Total column's rows.)
+# drops the Total column's rows.)  A count split by the worst level
+# (ard_hierarchical_worst()): a term's percentage in a column is the sum of
+# its levels'.
 #   ard |> keep_min_pct(5)
 #   ard |> keep_min_pct(10, "all")
 keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   met_in <- match.arg(met_in)
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
-  term <- ard$context %in% "hierarchical" & !startsWith(as.character(ard$variable), "..")
+  split_by <- ard$context %in% "hierarchical_worst"
+  term <- (ard$context %in% "hierarchical" | split_by) &
+    !startsWith(as.character(ard$variable), "..")
   vars <- unique(as.character(ard$variable[term]))
   if (!any(term)) return(ard)
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
@@ -473,13 +477,18 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   path <- rep("", nrow(ard))
   column <- rep("", nrow(ard))
   depth <- integer(nrow(ard))
+  # (a split row's column: its groups that are not the hierarchy's but the
+  # last, which is its level)
+  outside <- rep("", nrow(ard))
   for (k in seq_along(gk)) {
     above <- g[[k]] %in% vars
     path[above] <- paste0(path[above], gl[[k]][above], "\r")
     depth <- depth + above
     by <- !is.na(g[[k]]) & !above
     column[by] <- gl[[k]][by]
+    outside[by] <- paste0(outside[by], gl[[k]][by], "\r")
   }
+  column[split_by] <- sub("[^\r]*\r$", "", outside[split_by])
   path <- paste0(path, one(ard$variable_level))
   depth <- depth + 1L
   n <- length(vars)
@@ -490,10 +499,15 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
          "add the Total column (ard_stack_hierarchical(overall = TRUE)), or use met_in = \"any\".",
          call. = FALSE)
   }
-  # (the last level: its own percentage)
+  # (the last level: its own percentage in each column, a split row's levels
+  # summed)
   own <- at & depth == n
-  pass <- vapply(split(seq_len(nrow(ard))[own], path[own]), function(i) {
-    v <- if (met_in == "total") p[i][column[i] == ""] else p[i]
+  cell <- paste0(path, "\n", column)
+  pc <- vapply(split(p[own], cell[own]), function(x) if (length(x) > 1L) round(sum(x), 12L) else x, 0)
+  pc_path <- sub("\n[^\n]*$", "", names(pc))
+  pc_col <- sub("^[^\n]*\n", "", names(pc))
+  pass <- vapply(split(seq_along(pc), pc_path), function(i) {
+    v <- if (met_in == "total") pc[i][pc_col[i] == ""] else pc[i]
     if (!length(v)) return(FALSE)
     if (met_in == "all") all(v >= pct / 100) else any(v >= pct / 100)
   }, NA)
@@ -535,7 +549,16 @@ relevel_ard <- function(ard, ...) {
 # With none: the overall row (when over_variables = TRUE) n = 0 and p = 0
 # with each group's N, and the by variable's counts (a header's N) -- no
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
-ard_hierarchical_or_none <- function(data, ...) {
+# With `worst` (a graded column, AESEV): each row split by the subject's
+# worst level of it, ard_hierarchical_worst() (worst_levels, missing_label
+# its own).
+ard_hierarchical_or_none <- function(data, ..., worst = NULL, worst_levels = NULL,
+                                     missing_label = "Missing") {
+  if ("worst" %in% names(match.call())) {
+    cl <- match.call()
+    cl[[1L]] <- ard_hierarchical_worst
+    return(eval(cl, parent.frame()))
+  }
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
     # the data, so the arm would have no column.  The denominator's groups
@@ -582,6 +605,228 @@ ard_hierarchical_or_none <- function(data, ...) {
   ard$stat[ov & ard$stat_name == "n"] <- list(0L)
   ard$stat[ov & ard$stat_name == "p"] <- list(0)
   ard
+}
+
+# A nested count (SOC / PT, and the any row with over_variables = TRUE)
+# split by the subject's worst level of a graded column (AESEV, AETOXGR):
+# in each row a subject is counted once, under the worst level of its
+# records there.  The levels lowest first: `worst_levels`, else the
+# column's factor levels (its code list), else its values sorted; a value
+# not among them stops.  A record with no level counts below every level,
+# as `missing_label`, a level of its own (last) only when the data have
+# such a record.  The worst column is a group beside `by` (group2 with one
+# by column), so a table spreads each arm by the levels; the rows' context
+# is "hierarchical_worst" (keep_min_pct() reads a term's percentage as the
+# sum of its levels').  The other arguments are
+# ard_hierarchical_or_none()'s, which calls this one when given `worst`.
+#   ard_hierarchical_worst(adae_sub, by = TRT01A, variables = c(AEBODSYS, AEDECOD),
+#                          worst = AESEV, denominator = adsl_sub, id = USUBJID)
+ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by = NULL,
+                                   over_variables = FALSE, worst_levels = NULL,
+                                   missing_label = "Missing", ...) {
+  cl <- match.call()
+  by <- all.vars(cl$by)
+  vars <- all.vars(cl$variables)
+  w <- all.vars(cl$worst)
+  idv <- all.vars(cl$id)
+  if (length(w) != 1L || !w %in% names(data)) {
+    stop("ard_hierarchical_worst(): `worst` is one column of the data (AESEV); got ",
+         paste(deparse(cl$worst), collapse = " "), ".", call. = FALSE)
+  }
+  x <- data[[w]]
+  levs <- if (length(worst_levels)) as.character(worst_levels) else
+    if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
+  val <- as.character(x)
+  val[!is.na(val) & !nzchar(trimws(val))] <- NA
+  odd <- setdiff(unique(val[!is.na(val)]), levs)
+  if (length(odd)) {
+    stop("ard_hierarchical_worst(): ", w, " has values that are not its levels (",
+         paste(levs, collapse = ", "), "): ", paste(odd, collapse = ", "),
+         "; give every level in worst_levels.", call. = FALSE)
+  }
+  all_levs <- c(levs, if (anyNA(val)) missing_label)
+  # (each by group of the denominator a level, as ard_hierarchical_or_none():
+  # an arm with no record still has its columns)
+  for (v in intersect(by, intersect(names(data), names(denominator)))) {
+    lv <- if (is.factor(denominator[[v]])) levels(denominator[[v]]) else
+      sort(unique(as.character(denominator[[v]][!is.na(denominator[[v]])])))
+    data[[v]] <- factor(as.character(data[[v]]), levels = union(lv, unique(as.character(data[[v]]))))
+  }
+  none <- !nrow(data)
+  if (none && !length(levs)) {
+    # (no record and no level known -- no code list, no worst_levels: the
+    # count of no records, not split)
+    cl$worst <- cl$worst_levels <- cl$missing_label <- NULL
+    cl[[1L]] <- ard_hierarchical_or_none
+    return(eval(cl, parent.frame()))
+  }
+  if (none) {
+    if (!isTRUE(over_variables)) return(cards::bind_ard())
+    # (no record: a stand-in subject of each group, counted 0 below)
+    data <- denominator[!duplicated(denominator[intersect(by, names(denominator))]), , drop = FALSE]
+    for (v in vars) data[[v]] <- "(none)"
+    val <- rep(levs[1L], nrow(data))
+  }
+  # (the rank: a level above a missing one, the last level the worst)
+  data$.worst_rank <- ifelse(is.na(val), 0L, match(val, levs))
+  depths <- if (none) 0L else c(if (isTRUE(over_variables)) 0L, seq_along(vars))
+  one <- function(k) {
+    keys <- c(idv, by, vars[seq_len(k)])
+    red <- dplyr::slice_max(dplyr::group_by(data, dplyr::across(dplyr::all_of(keys))),
+                            .worst_rank, n = 1L, with_ties = FALSE)
+    red <- dplyr::ungroup(red)
+    red[[w]] <- factor(ifelse(red$.worst_rank == 0L, missing_label,
+                              levs[pmax(red$.worst_rank, 1L)]), levels = all_levs)
+    a <- cards::ard_hierarchical(red, variables = dplyr::all_of(c(vars[seq_len(k)], w)),
+                                 by = dplyr::all_of(by), denominator = denominator,
+                                 id = dplyr::all_of(idv))
+    .worst_reshape(a, by, vars[seq_len(k)], w)
+  }
+  out <- .worst_complete(dplyr::bind_rows(lapply(depths, one)), length(by) + 1L, all_levs)
+  out$context <- "hierarchical_worst"
+  if (none) {
+    out$stat[out$stat_name == "n"] <- list(0L)
+    out$stat[out$stat_name == "p"] <- list(0)
+  }
+  structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
+}
+
+# Each row of a split count in every level (group `j`): a level no subject
+# of the row has, n = 0 and p = 0 with the row's N (cards counts the
+# levels some subject has)
+.worst_complete <- function(out, j, levels) {
+  one <- function(x) vapply(x, function(v)
+    if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  wk <- paste0("group", j, "_level")
+  lvl <- one(out[[wk]])
+  keyed <- setdiff(grep("^(group[0-9]+(_level)?|variable(_level)?)$", names(out), value = TRUE), wk)
+  key <- do.call(paste, c(lapply(keyed, function(k) {
+    v <- out[[k]]
+    if (is.list(v)) one(v) else as.character(v)
+  }), sep = "\r"))
+  add <- list()
+  for (k in unique(key)) {
+    have <- unique(lvl[key == k])
+    for (l in setdiff(levels, have)) {
+      r <- out[key == k & lvl == have[1L], , drop = FALSE]
+      r[[wk]] <- rep(list(factor(l, levels = levels)), nrow(r))
+      r$stat[r$stat_name == "n"] <- list(0L)
+      r$stat[r$stat_name == "p"] <- list(0)
+      add[[length(add) + 1L]] <- r
+    }
+  }
+  dplyr::bind_rows(c(list(out), add))
+}
+
+# cards::ard_hierarchical(variables = c(<levels above>, <worst>)) with the
+# worst column made a group after `by`, and the innermost level of the
+# hierarchy the row's variable (none: the any row, cards'
+# "..ard_hierarchical_overall..") -- the shape of ard_stack_hierarchical()
+.worst_reshape <- function(a, by, above, w) {
+  a <- as.data.frame(a, stringsAsFactors = FALSE)
+  g <- grep("^group[0-9]+$", names(a), value = TRUE)
+  level_of <- function(v) {
+    k <- g[vapply(g, function(gg) identical(unique(stats::na.omit(a[[gg]])), v), NA)]
+    a[[paste0(k[1L], "_level")]]
+  }
+  outer <- if (length(above) > 1L) above[-length(above)] else character()
+  groups <- c(by, w, outer)
+  lvls <- c(lapply(by, level_of), list(a$variable_level), lapply(outer, level_of))
+  out <- data.frame(row.names = seq_len(nrow(a)))
+  for (j in seq_along(groups)) {
+    out[[paste0("group", j)]] <- groups[[j]]
+    out[[paste0("group", j, "_level")]] <- lvls[[j]]
+  }
+  if (length(above)) {
+    out$variable <- above[length(above)]
+    out$variable_level <- level_of(above[length(above)])
+  } else {
+    out$variable <- "..ard_hierarchical_overall.."
+    out$variable_level <- rep(list(TRUE), nrow(a))
+  }
+  for (k in setdiff(names(a), c(g, paste0(g, "_level"), "variable", "variable_level"))) {
+    out[[k]] <- a[[k]]
+  }
+  out
+}
+
+# The difference in the proportion of subjects between two arms, with its
+# confidence interval, in each row of a nested count (SOC / PT, the any
+# row): the difference's rows, the counts' rows dropped.  `arms`: two
+# levels of the by column, the first minus the second.  method "newcombe":
+# Newcombe's hybrid score interval (ratesci::moverci(type = "wilson"), the
+# MOVER-Wilson interval).  The rows are cards::diff_ard_hierarchical()'s
+# (the by column taken off, the groups after it one number down; context
+# "diff_hierarchical", stat_name estimate) and its interval, conf.low and
+# conf.high -- proportions, as p is.  A table reads them as a comparison
+# column (rtfreporter's plan_compare()).
+#   ard |> ard_risk_diff(c("Drug X", "Placebo"))
+ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
+  method <- match.arg(method, "newcombe")
+  arms <- as.character(arms)
+  if (length(arms) != 2L) {
+    stop("ard_risk_diff(): `arms` is two levels of the by column, the first minus the second.",
+         call. = FALSE)
+  }
+  if (!requireNamespace("ratesci", quietly = TRUE)) {
+    stop("ard_risk_diff(): the risk difference's interval needs the package ratesci; ",
+         "install.packages(\"ratesci\").", call. = FALSE)
+  }
+  one <- function(x) vapply(x, function(v)
+    if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  on <- ard$context %in% "hierarchical" & ard$stat_name %in% c("n", "N", "p")
+  has <- vapply(gk, function(k) all(arms %in% one(ard[[paste0(k, "_level")]][on])), NA)
+  if (!any(has)) {
+    lv <- unique(stats::na.omit(one(ard[[paste0(gk[1L], "_level")]][on])))
+    stop("ard_risk_diff(): ", paste(arms, collapse = " and "), " are not both levels of the ",
+         "by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
+  }
+  byk <- gk[has][1L]
+  byl <- paste0(byk, "_level")
+  d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
+  arm <- one(d[[byl]])
+  d <- d[arm %in% arms, , drop = FALSE]
+  arm <- arm[arm %in% arms]
+  # (a row of the table: every group but the by column, and its variable)
+  keyed <- c(setdiff(gk, byk), "variable", "variable_level")
+  key <- do.call(paste, c(lapply(keyed, function(k) {
+    v <- d[[if (k %in% gk) paste0(k, "_level") else k]]
+    paste(if (k %in% gk) d[[k]] else "", if (is.list(v)) one(v) else as.character(v))
+  }), sep = "\r"))
+  num <- function(i) if (length(i)) suppressWarnings(as.numeric(d$stat[[i[1L]]])) else NA_real_
+  stat_of <- function(k, a, s) num(which(key == k & arm == a & d$stat_name == s))
+  # (an arm's N: the same in each of its rows)
+  big <- vapply(arms, function(a) num(which(arm == a & d$stat_name == "N")), 0)
+  keys <- unique(key[d$stat_name == "n"])
+  x1 <- vapply(keys, stat_of, 0, a = arms[1L], s = "n")
+  x2 <- vapply(keys, stat_of, 0, a = arms[2L], s = "n")
+  x1[is.na(x1)] <- 0
+  x2[is.na(x2)] <- 0
+  e <- ratesci::moverci(x1, rep(big[[1L]], length(keys)), x2, rep(big[[2L]], length(keys)),
+                        contrast = "RD", type = "wilson", level = conf_level)$estimates
+  e <- matrix(e, ncol = ncol(e), dimnames = dimnames(e))
+  rows <- lapply(seq_along(keys), function(j) {
+    i <- which(key == keys[j] & d$stat_name == "n")[1L]
+    r <- d[rep(i, 3L), , drop = FALSE]
+    r$stat_name <- c("estimate", "conf.low", "conf.high")
+    r$stat_label <- c("Risk difference", "CI lower limit", "CI upper limit")
+    r$stat <- list(e[j, "est"], e[j, "lower"], e[j, "upper"])
+    p <- which(key == keys[j] & d$stat_name == "p")
+    if ("fmt_fun" %in% names(r) && length(p)) r$fmt_fun <- rep(d$fmt_fun[p[1L]], 3L)
+    r$context <- "diff_hierarchical"
+    r
+  })
+  out <- as.data.frame(dplyr::bind_rows(rows))
+  # (the by column off: the groups after it one number down)
+  out[c(byk, byl)] <- NULL
+  after <- gk[as.integer(sub("^group", "", gk)) > as.integer(sub("^group", "", byk))]
+  for (k in after) {
+    to <- paste0("group", as.integer(sub("^group", "", k)) - 1L)
+    names(out)[names(out) == k] <- to
+    names(out)[names(out) == paste0(k, "_level")] <- paste0(to, "_level")
+  }
+  structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
 }
 
 # A hierarchical ARD (cards::ard_stack_hierarchical(), SOC / PT) with its

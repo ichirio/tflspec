@@ -58,6 +58,7 @@ Suggests:
     parameters,
     patchwork,
     purrr (>= 1.0.1),
+    ratesci,
     rstudioapi,
     scales,
     siera (>= 0.5.6),
