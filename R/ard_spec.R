@@ -949,8 +949,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     unlist(lapply(a[[cn]], .split_bar))))
   r <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
   r <- r[!is.na(r) & nzchar(r)]
+  # (`args` is the argument list of a call: `over_variables = TRUE, worst =
+  # AESEV` does not parse by itself)
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
-                                                  error = function(e) NULL)))
+                                                  error = function(e) tryCatch(
+                                                    all.names(parse(text = paste0("list(", txt, ")"))),
+                                                    error = function(e2) NULL))))
   unique(c(cols, syms))
 }
 
