@@ -78,7 +78,7 @@ test_that("SR0944: when every row gives its own data, the item's data is not mad
   expect_match(code, "quote(SEX == \"F\"), \"F\", adsl_sub", fixed = TRUE)
 })
 
-test_that("SR0944, SR0956: a data row whose dataset is an empty argument: needed only when read", {
+test_that("SR0944, SR0112: a data row whose dataset is an empty argument: needed only when read", {
   fn <- tflspec:::.tr_from_needed
   raw <- list(list(id = "adsl_sub", from = "ADSL"),
               list(id = "rec_sub", from = "{from}", subjects_in = "adsl_sub"))
