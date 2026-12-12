@@ -128,16 +128,16 @@ NULL
   # (one rule for the run's path check and the code: a backslash is a slash,
   # a leading ./ goes)
   if (!is.na(path)) path <- sub("^(\\./+)+", "", gsub("\\\\", "/", path))
-  q <- encodeString(path, quote = "\"")
+  lit <- q(path)
   pv <- .ctx("paths")
-  if (!length(pv) || is.null(names(pv)) || is.na(path)) return(q)
+  if (!length(pv) || is.null(names(pv)) || is.na(path)) return(lit)
   dirs <- sub("/+$", "", as.character(pv))
   hit <- which(nzchar(dirs) & (startsWith(path, paste0(dirs, "/")) | path == dirs))
-  if (!length(hit)) return(q)
+  if (!length(hit)) return(lit)
   k <- hit[which.max(nchar(dirs[hit]))]
   rest <- substring(path, nchar(dirs[k]) + 2L)
   if (!nzchar(rest)) return(names(pv)[k])
-  sprintf("file.path(%s, %s)", names(pv)[k], encodeString(rest, quote = "\""))
+  sprintf("file.path(%s, %s)", names(pv)[k], q(rest))
 }
 
 # the packages the study's setup attaches (option tflspec.attached)

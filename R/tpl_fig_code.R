@@ -311,7 +311,6 @@
 
 # A figure style table as the code of its data frame, a line a column
 .fig_style_df_lines <- function(d) {
-  q <- function(x) ifelse(is.na(x), "NA", encodeString(as.character(x), quote = "\""))
   cols <- vapply(names(d), function(k) sprintf("  %s = c(%s),", k, paste(q(d[[k]]), collapse = ", ")), "")
   c("data.frame(", cols, "  stringsAsFactors = FALSE)")
 }

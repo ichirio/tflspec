@@ -256,16 +256,16 @@
 # without a list; none has a Missing row of 0 (canon 1.31).
 .tpl_demog_missing_code <- function(set, vars, label = "Missing") {
   if (identical(label, "Missing")) return(.tpl_missing_level_code(set, vars))
-  q <- encodeString(label, quote = "\"")
-  v <- paste0("c(", paste(.q(vars), collapse = ", "), ")")
+  lit <- q(label)
+  v <- paste0("c(", paste(q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {\n",
     "  chr <- trimws(as.character(x))\n",
     "  miss <- is.na(chr) | !nzchar(chr)\n",
     "  if (!any(miss)) return(x)\n",
-    "  chr[miss] <- ", q, "\n",
+    "  chr[miss] <- ", lit, "\n",
     "  values <- if (is.factor(x)) levels(x) else sort(unique(chr[!miss]))\n",
-    "  factor(chr, levels = unique(c(values, ", q, ")))\n",
+    "  factor(chr, levels = unique(c(values, ", lit, ")))\n",
     "}))")
 }
 

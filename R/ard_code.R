@@ -90,11 +90,8 @@
   paste0(to, first, " |>\n  ", paste(s, collapse = " |>\n  "))
 }
 
-# strings as R: "a", "b"
-.q <- function(v) encodeString(v, quote = "\"")
-
 # c("a", "b") (one: "a")
-.c_str <- function(v) if (length(v) == 1L) .q(v) else .cl("c", .q(v))
+.c_str <- function(v) if (length(v) == 1L) q(v) else .cl("c", q(v))
 
 # The arguments a person wrote (`args`), one string each
 .split_args <- function(x) {
@@ -528,7 +525,7 @@
     .cl("utils::modifyList", list("fmt_default", .cl("list", .fmt_list(fmt))))
   } else "fmt_default"
   .cl("fmt_ard", c(list(formats),
-                            if (length(skip)) list(skip = .cl("c", .q(skip)))))
+                            if (length(skip)) list(skip = .cl("c", q(skip)))))
 }
 
 # A `post` step that sets statistics' formats (cards::update_ard_fmt_fun():
@@ -567,8 +564,8 @@
 # with the analyses a stack runs and their variables
 .tag_step <- function(analysis_id, population_id, analyses = NULL) {
   .cl("tag_ard", c(
-    list("report_id", .q(analysis_id)),
-    if (!is.na(population_id)) list(population = .q(population_id)),
+    list("report_id", q(analysis_id)),
+    if (!is.na(population_id)) list(population = q(population_id)),
     if (length(analyses)) list(analyses = .cl("list", lapply(analyses, .c_str)))))
 }
 
@@ -593,7 +590,7 @@
 .den_code <- function(den, x, pop, subj, population = "population", by = NA) {
   if (is.null(den) || is.na(den)) return(NULL)
   if (den == "population") return(population)
-  if (den %in% .den_words) return(encodeString(den, quote = "\""))
+  if (den %in% .den_words) return(q(den))
   if (den %in% .objects_sheet(x)$object_id) return(den)
   num <- .den_numbers(den)
   if (!is.null(num)) {
@@ -611,7 +608,7 @@
   obj <- .r_name(den)
   if (is.null(pop)) obj else
     sprintf("dplyr::inner_join(%s, dplyr::select(%s, %s), by = %s, relationship = \"many-to-one\")",
-            obj, population, subj, .q(subj))
+            obj, population, subj, q(subj))
 }
 
 # A denominator of numbers: one whole number (`86`), or whole numbers
@@ -642,7 +639,7 @@
   if (is.list(v) && !is.null(names(v)) && length(v) &&
       all(vapply(v, function(z) is.numeric(z) && length(z) == 1L, NA))) v <- unlist(v)
   if (is.numeric(v) && !is.null(names(v))) {
-    return(sprintf("c(%s)", paste(sprintf("%s = %s", encodeString(names(v), quote = "\""),
+    return(sprintf("c(%s)", paste(sprintf("%s = %s", q(names(v)),
                                           format(v, scientific = FALSE, trim = TRUE)),
                                   collapse = ", ")))
   }
@@ -697,7 +694,7 @@
   keep <- c(subj, take, if (length(soft)) sprintf("dplyr::any_of(%s)", .lay(.c_str(soft), width = Inf)))
   c(drop,
     sprintf("dplyr::inner_join(dplyr::select(%s, %s), by = %s, relationship = \"many-to-one\")",
-            pop, paste(keep, collapse = ", "), .q(subj)))
+            pop, paste(keep, collapse = ", "), q(subj)))
 }
 
 .stat_arg <- function(method, stats) {
@@ -710,7 +707,7 @@
       own <- !s %in% .computed_stats()
       run <- cumsum(c(TRUE, own[-1L] != own[-length(own)]))
       parts <- lapply(split(seq_along(s), run), function(i) {
-        if (own[i[1L]]) .cl("cards::continuous_summary_fns", list(.cl("c", .q(s[i]))))
+        if (own[i[1L]]) .cl("cards::continuous_summary_fns", list(.cl("c", q(s[i]))))
         else sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
       })
       if (length(parts) == 1L) {
@@ -719,7 +716,7 @@
       } else .cl("~ c", unname(parts))
     },
     categorical = ,
-    missing = .cl("~ c", .q(s)),
+    missing = .cl("~ c", q(s)),
     NULL)
 }
 
@@ -948,13 +945,13 @@
 # table plan applies, in a report program; a list without labels, its
 # values -- what the ARD program has, codes only (.codelist_codes_only())
 .codelists_lines <- function(levels) {
-  nm <- function(v) ifelse(make.names(v) == v, v, encodeString(v, quote = "\""))
+  nm <- function(v) ifelse(make.names(v) == v, v, q(v))
   unlist(lapply(names(levels), function(v) {
     cl <- levels[[v]]
     to <- .cl_name(v)
-    if (is.null(names(cl)) && length(cl) == 1L) return(paste(to, "<-", .q(cl)))
-    items <- if (is.null(names(cl))) .q(cl) else
-      paste(nm(names(cl)), "=", .q(unname(cl)))
+    if (is.null(names(cl)) && length(cl) == 1L) return(paste(to, "<-", q(cl)))
+    items <- if (is.null(names(cl))) q(cl) else
+      paste(nm(names(cl)), "=", q(unname(cl)))
     paste(to, "<-", .lay(.cl("c", as.list(items)), lead = nchar(to) + 4L))
   }))
 }
@@ -1015,8 +1012,8 @@
         if (!length(u)) next
         # (the codes, as the data holds them)
         child <- names(u)
-        nm <- ifelse(make.names(child) == child, child, .q(child))
-        pairs[[vars[k]]] <- .cl("c", as.list(paste(nm, "=", .q(unname(u)))))
+        nm <- ifelse(make.names(child) == child, child, q(child))
+        pairs[[vars[k]]] <- .cl("c", as.list(paste(nm, "=", q(unname(u)))))
       }
       if (length(pairs)) args$under <- .cl("list", pairs)
     }
@@ -1242,7 +1239,7 @@
   ob_report <- function(o) {
     .objects_lines(ob_all[!is.na(ob_all$output_id) & ob_all$output_id == o, , drop = FALSE])
   }
-  code <- if (!several) c(sprintf("report_id <- %s", .q(outs[1L])), "")
+  code <- if (!several) c(sprintf("report_id <- %s", q(outs[1L])), "")
   if (own_data) {
     used_ds <- character()
     pops <- character()
@@ -1424,7 +1421,7 @@
       # once the analyses are written (below), as in one report's program
       seg_from <- length(code) + 1L
       code <- c(code, "", sprintf("# ---- %s ----", o),
-                sprintf("report_id <- %s", .q(o)), part, made)
+                sprintf("report_id <- %s", q(o)), part, made)
       seg_an <- length(code) + 1L
     } else if (length(made)) {
       code <- c(code, if (length(code) && nzchar(code[length(code)]) &&
@@ -1739,7 +1736,7 @@
     .split_bar(r$statistics)
   ps <- .post_fmt_split(.post_steps(x, r))
   steps <- c(ps$before,
-             if (length(keep)) list(.cl("keep_stats", list(.cl("c", .q(keep))))),
+             if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   # every analysis says its id above it; its label too when it has one
@@ -2014,7 +2011,7 @@
   } else .tag_step(kids$analysis_id[1L], pid)
   ps <- .post_fmt_split(.post_steps(x, r))
   steps <- c(ps$before,
-             if (length(keep)) list(.cl("keep_stats", list(.cl("c", .q(keep))))),
+             if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(post_fmt, in_call && !stack,
                             skip = if (stack && in_call) skip)),
              ps$after, .relevel_step(x, r), list(tag))
@@ -2060,7 +2057,7 @@
     .split_bar(r$statistics)
   ps <- .post_fmt_split(.post_steps(x, r))
   steps <- c(ps$before,
-             if (length(keep)) list(.cl("keep_stats", list(.cl("c", .q(keep))))),
+             if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   steps <- lapply(steps, .cl_as_call)
@@ -2121,7 +2118,7 @@
     vapply(seq_len(nrow(d)), function(k) {
       w <- d$where[k]
       lv <- if (is.na(d$level[k])) "" else d$level[k]
-      f <- c(.q(glabel(d)), .q(lv), .q(if (is.na(w) || !nzchar(trimws(w))) "TRUE" else w))
+      f <- c(q(glabel(d)), q(lv), q(if (is.na(w) || !nzchar(trimws(w))) "TRUE" else w))
       one <- paste0("  ", paste(f, collapse = ", "), ",")
       # (a row too long for a line: a field a line, a tribble's row is not
       # bound to one)
@@ -2266,7 +2263,7 @@
   lab <- .item_cell(r, "missing_label")
   if (is.na(lab)) lab <- "Missing"
   v <- .split_bar(r$variables %||% NA)
-  sprintf("%s = missing_level(%s, %s)", v, v, .q(lab))
+  sprintf("%s = missing_level(%s, %s)", v, v, q(lab))
 }
 
 # analyses: {per: level} (a hierarchical item): each depth an analysis of
@@ -2283,8 +2280,8 @@
   own <- trimws(strsplit(sub("^level:?", "", per), ",", fixed = TRUE)[[1L]])
   ids <- if (length(own) == length(v) + 1L) own else
     c(paste0(id, "_ANY"), paste0(id, "_L", seq_along(v)))
-  cases <- c(sprintf("variable == \"..ard_hierarchical_overall..\" ~ %s", .q(ids[1L])),
-             sprintf("variable == %s ~ %s", .q(v), .q(ids[-1L])),
+  cases <- c(sprintf("variable == \"..ard_hierarchical_overall..\" ~ %s", q(ids[1L])),
+             sprintf("variable == %s ~ %s", q(v), q(ids[-1L])),
              ".default = analysis_id")
   c(sprintf("# %s: each depth an analysis (%s); the by counts are BIGN's", id,
             paste(ids, collapse = ", ")),
@@ -2305,7 +2302,7 @@
   rule <- if (length(per)) {
     .item_id_given(sprintf("toupper(paste(%s, sep = \"_\"))",
                            paste(sprintf("unique(data$%s)", per), collapse = ", ")), rule$ids)
-  } else .q(r$analysis_id)
+  } else q(r$analysis_id)
   # (the function's argument, .env$: inside mutate() a bare analysis_id is
   # the ARD's own column, which tag_ard() has added, one value a row)
   if (own) rule <- sprintf("if (nzchar(.env$analysis_id)) .env$analysis_id else %s", rule)
@@ -2332,7 +2329,7 @@
 # The id rule `x` (R giving the id), the ids given for some values first
 .item_id_given <- function(x, ids) {
   if (!length(ids)) return(x)
-  map <- sprintf("c(%s)", paste(sprintf("%s = %s", .q(names(ids)), .q(unname(ids))),
+  map <- sprintf("c(%s)", paste(sprintf("%s = %s", q(names(ids)), q(unname(ids))),
                                 collapse = ", "))
   sprintf("dplyr::coalesce(unname(%s[%s]), %s)", map, x, x)
 }
@@ -2580,14 +2577,14 @@
   tab <- paste0(name, "_conditions")
   fun <- paste0(name, "_one")
   rows <- vapply(seq_len(nrow(cond)), function(k) {
-    f <- vapply(p, function(q) {
-      v <- if (q %in% names(cond)) as.character(unlist(cond[[q]][k])) else NA_character_
+    f <- vapply(p, function(col) {
+      v <- if (col %in% names(cond)) as.character(unlist(cond[[col]][k])) else NA_character_
       blank <- !length(v) || is.na(v[1L]) || !nzchar(trimws(v[1L]))
       # (a where the R condition itself, quote()d; blank: every record)
-      if (q == "where") return(if (blank) "quote(TRUE)" else sprintf("quote(%s)", trimws(v[1L])))
+      if (col == "where") return(if (blank) "quote(TRUE)" else sprintf("quote(%s)", trimws(v[1L])))
       # (a row's data: the data itself, by its name)
-      if (q == "data") return(trimws(v[1L]))
-      .q(if (blank) "" else v[1L])
+      if (col == "data") return(trimws(v[1L]))
+      q(if (blank) "" else v[1L])
     }, "")
     one <- paste0("  ", paste(f, collapse = ", "), ",")
     if (nchar(one) > 100L) paste0("  ", f, ",", collapse = "\n") else one
