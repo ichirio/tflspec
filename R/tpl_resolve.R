@@ -91,6 +91,10 @@
 #'     column the row leaves out is nothing), any other element is
 #'     `"{item}"`.  A row's column (or `item`) named as an argument or a
 #'     derived name stops: a name inside `t` means one thing.}
+#'   \item{`pairs: x, key: k, value: v`}{a map from the table `x` (a list of
+#'     rows): each row's column `k` the name, its column `v` the value, in
+#'     the rows' order (SR0943).  A row without `k` gives nothing; one
+#'     without `v` gives nothing for its name.  A name twice stops.}
 #'   \item{`given: [name, ...]`}{`TRUE` when the report itself set any of
 #'     these arguments (a default, a series' or a study's value does not
 #'     count), else nothing.  A name that is not a param of the template
@@ -312,6 +316,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     rows <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"))$rows
   }
   .tr_when_rows_stop(rows, template)
+  raw_rows <- rows
   # (each row filled as a map: a key filled with no value -- nothing, or
   # `!unset` -- is no key.  A figure's data map is one such map, filled
   # whole: its `population: "{population}"` with no set is no set)
@@ -341,6 +346,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       items[[i]]$denominator <- items[[match(dn, ids)]]$data
     }
   }
+  # a data row whose dataset is an argument left empty: needed when an
+  # analysis reads it, else not placed (SR0956)
+  fr <- .tr_from_needed(raw_rows, rows, items, defs$name, template)
+  rows <- fr$rows
+  items <- fr$items
   # a figure's analyses read the report's data rows as their analysis data;
   # the kind: the report's, else its template's one kind (R/tpl_chain.R,
   # inst/spec/kinds.yml), else a table -- the chain's definition (`def` is
@@ -470,6 +480,67 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows
 }
 
+# A data row whose `from` is an argument (`from: "{from}"`) left empty
+# (SR0956): when an analysis reads it -- an item's `data` (not when each of
+# its condition rows names its own, SR0944), a condition row's `data`, a
+# denominator, or a row made from it -- the argument is missing (the error
+# of a required argument, naming it); else the row is not placed, and an
+# item whose condition rows all name their own data takes the first one's
+# as its `data`.  `raw`: the rows before they were filled.
+.tr_from_needed <- function(raw, rows, items, params, template) {
+  out <- list(rows = rows, items = items)
+  if (!length(rows) || !is.null(names(rows))) return(out)
+  rid <- function(e) as.character(e$id %||% NA_character_)[1L]
+  ids <- vapply(rows, rid, "")
+  arg_of <- function(e) {
+    f <- e$from
+    if (!is.character(f) || length(f) != 1L || !grepl(paste0("^", .tr_ref_re, "$"), f, perl = TRUE)) return(NA_character_)
+    nm <- sub(paste0("^", .tr_ref_re, "$"), "\\1", f, perl = TRUE)
+    if (nm %in% params) nm else NA_character_
+  }
+  raw_arg <- stats::setNames(vapply(raw, arg_of, ""), vapply(raw, rid, ""))
+  empty <- ids[vapply(rows, function(e) is.null(e$from), NA) & !is.na(raw_arg[ids])]
+  if (!length(empty)) return(out)
+  # what the items read, their own data only when a row runs on it
+  cond_data <- function(it) {
+    cd <- it$conditions
+    if (!is.data.frame(cd) || !"data" %in% names(cd)) return(NULL)
+    v <- as.character(unlist(cd$data))
+    v[is.na(v) | !nzchar(v)] <- NA_character_
+    v
+  }
+  read <- unique(unlist(lapply(items, function(it) {
+    v <- cond_data(it)
+    d <- as.character(unlist(it$data))
+    dn <- if (is.character(it$denominator)) it$denominator
+    c(if (is.null(v) || anyNA(v)) d, stats::na.omit(v), dn)
+  })))
+  repeat {
+    k <- match(read, ids)
+    more <- unlist(lapply(rows[k[!is.na(k)]], function(e)
+      c(as.character(unlist(e$subjects_in)), as.character(unlist(e$from)))))
+    new <- setdiff(intersect(more, ids), read)
+    if (!length(new)) break
+    read <- c(read, new)
+  }
+  for (id in empty) {
+    p <- raw_arg[[id]]
+    if (id %in% read) {
+      .tpl_args_missing_stop(sprintf(
+        "template %s: a row reads the data row %s, whose dataset is the argument %s; give %s.",
+        template, id, p, p), template, p)
+    }
+  }
+  out$rows <- rows[!ids %in% empty]
+  out$items <- lapply(items, function(it) {
+    d <- as.character(unlist(it$data))
+    v <- cond_data(it)
+    if (length(d) == 1L && d %in% empty && length(v) && !anyNA(v)) it$data <- v[1L]
+    it
+  })
+  out
+}
+
 # The template's derive: names, in order, each one operation of
 # .tr_derive_ops on filled values (its options .tr_derive_opts); added to
 # `env` after the arguments, so later entries and the template's sections
@@ -477,7 +548,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
-                       given = character())
+                       pairs = c("key", "value"), given = character())
 
 .tr_derive <- function(derive, env, params, template, origins = character()) {
   if (is.null(derive)) return(env)
@@ -542,6 +613,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_one <- function(d, env, where, params = names(env), origins = character()) {
   ops <- names(.tr_derive_ops)
   op <- if (is.list(d) && !is.null(names(d))) intersect(names(d), ops) else character()
+  # (an operation's option named as another operation, pairs' value: the
+  # option)
+  if (length(op) > 1L) {
+    opt <- unlist(.tr_derive_ops[op])
+    op <- op[!op %in% opt]
+  }
   if (length(op) != 1L) {
     stop(where, ": write one operation, {op: value}; the operations are ",
          paste(ops, collapse = ", "), ".", call. = FALSE)
@@ -564,7 +641,30 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     rest = if (n > 1L) x[-1L],
     join = if (n) paste(as.character(unlist(x)), collapse = .tr_option(d$sep, ", ")),
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
-    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)))
+    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)),
+    pairs = if (n) .tr_derive_pairs(x, d, where))
+}
+
+# `pairs:` -- a map from a table's rows: column `key` the name, column
+# `value` the value (SR0943); rows without the key are skipped, a name twice
+# stops; nothing when no row gives a pair
+.tr_derive_pairs <- function(x, d, where) {
+  k <- .tr_option(d$key, "")
+  v <- .tr_option(d$value, "")
+  if (!nzchar(k) || !nzchar(v)) stop(where, ": pairs takes key: and value:, a column each.", call. = FALSE)
+  if (is.data.frame(x)) x <- lapply(seq_len(nrow(x)), function(i) as.list(x[i, , drop = FALSE]))
+  out <- list()
+  for (e in x) {
+    if (!is.list(e) || is.null(names(e))) {
+      stop(where, ": pairs reads a table, a row a map of its columns.", call. = FALSE)
+    }
+    nm <- as.character(unlist(e[[k]]))
+    if (length(nm) != 1L || is.na(nm) || !nzchar(nm)) next
+    if (nm %in% names(out)) stop(where, ": pairs: ", k, " ", nm, " is in two rows.", call. = FALSE)
+    out[nm] <- list(e[[v]])
+  }
+  out <- out[!vapply(out, is.null, NA)]
+  if (length(out)) out
 }
 
 # `each:`'s `from:` -- the first "{index}" (SR0920), a whole number; 1
@@ -598,22 +698,26 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # `each:` -- `to` filled in once an element: a row (a map) lends its
 # columns, another element is "{item}"; "{index}" is its place (from 1,
-# or `from:`; SR0917, SR0920); none may be a name already known
+# or `from:`; SR0917, SR0920).  The table's columns are the row's names
+# in `to`, before an argument's of the same name (a `where` column over the
+# template's `where`); a column the row leaves out is nothing.  "{item}"
+# and "{index}" may not be a name already known.
 .tr_derive_each <- function(x, to, env, where, from = 1L) {
+  is_row <- function(e) is.list(e) && !is.null(names(e))
+  table_cols <- unique(unlist(lapply(x, function(e) if (is_row(e)) names(e))))
   out <- lapply(seq_along(x), function(i) {
     e <- x[[i]]
-    own <- if (is.list(e) && !is.null(names(e))) e else list(item = e)
+    own <- if (is_row(e)) e else list(item = e)
     if (is.null(own$index)) own$index <- as.character(from + i - 1L)
-    clash <- intersect(names(own), names(env))
+    clash <- intersect(setdiff(names(own), table_cols), names(env))
     if (length(clash)) {
       stop(where, ": each: ", paste(clash, collapse = ", "),
-           " is an argument's or a derived name; a row's column takes a name of its own.",
+           " is an argument's or a derived name; an element's name takes a name of its own.",
            call. = FALSE)
     }
-    # a column the row leaves out is nothing
-    cols <- setdiff(.tr_spots(to), names(env))
+    cols <- union(table_cols, setdiff(.tr_spots(to), names(env)))
     own[setdiff(cols, names(own))] <- list(NULL)
-    .tr_fill(to, c(env, own))
+    .tr_fill(to, c(env[setdiff(names(env), names(own))], own))
   })
   out <- out[!vapply(out, is.null, NA)]
   # (one text each: a vector of them, as a list of names is written)
@@ -1124,18 +1228,20 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # An item's conditions: rows as a data frame, its columns the item's params
 # and, when a row gives one, analysis_id (canon b5db722: a row's own id; an
-# empty cell or no column, the item's analyses: per rule)
+# empty cell or no column, the item's analyses: per rule) and data (the
+# data row the row runs on instead of the item's, SR0944)
 # (an !r cell as its text; a cell of several values a list column)
 .tr_conditions <- function(rows, params, id, template) {
   rows <- Filter(Negate(is.null), rows)
   cols <- unique(unlist(lapply(rows, names)))
-  bad <- setdiff(cols, c(params, "analysis_id"))
+  own <- c("analysis_id", "data")
+  bad <- setdiff(cols, c(params, own))
   if (length(bad)) {
     stop("template ", template, ": item ", id, ": conditions: ", paste(bad, collapse = ", "),
          " is not one of its params (", paste(params, collapse = ", "), ").", call. = FALSE)
   }
   out <- data.frame(row.names = seq_along(rows))
-  for (p in c(params, intersect("analysis_id", cols))) {
+  for (p in c(params, intersect(own, cols))) {
     col <- lapply(rows, function(r) {
       v <- r[[p]]
       if (is.null(v)) NA_character_ else if (inherits(v, "tfl_r")) as.character(unclass(v)) else unlist(v)

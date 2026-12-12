@@ -28,8 +28,8 @@
 # standards' tables)
 .rp_standard_keys <- c("code_templates", "ard_statistics", "ard_methods", "settings")
 
-# a table of the company's inputs; one left out: tflspec's own (NULL for the
-# ARD catalogs: tfl_ard_code() takes its own then).  The code templates are
+# a table of the company's inputs; one left out: the core series' (NULL for
+# the ARD catalogs: tfl_ard_code() takes the core series' then; .series_part()).  The code templates are
 # the data frame or the path of their part file (.spec_part_file()), the whole
 # part: a template it does not give is none
 .rp_standard <- function(standards, key) {
@@ -37,7 +37,7 @@
     return(.spec_part_file(standards[[key]], "code_templates"))
   }
   if (key %in% names(standards)) return(standards[[key]])
-  if (identical(key, "code_templates")) tfl_builtin_standards()$code_templates
+  if (identical(key, "code_templates")) .series_part("code_templates")
 }
 
 # a setting of the company's (its settings table), else `default`
@@ -1133,12 +1133,19 @@
 
 # the arguments every maker here checks alike
 .rp_check_common <- function(fn, standards, layout, keys) {
+  .rp_check_standards(fn, standards)
+  .layout_check(layout, keys, fn)
+}
+
+# `standards =` as the makers (and tfl_check_spec()) take it: a list with
+# any of .rp_standard_keys
+.rp_check_standards <- function(fn, standards) {
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .rp_standard_keys)))) {
     stop(fn, ": `standards` is a list with any of ",
          paste(.rp_standard_keys, collapse = ", "), ".", call. = FALSE)
   }
-  .layout_check(layout, keys, fn)
+  invisible(standards)
 }
 
 # ---- the exported makers ------------------------------------------------------

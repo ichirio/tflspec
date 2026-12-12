@@ -77,7 +77,8 @@
 
 # An item's condition rows from the conditions sheet `cs`: a data frame of
 # its params in row order (a param a row does not give NA), and
-# analysis_id when a row gives its own (row_analysis_id); NULL for none.
+# analysis_id when a row gives its own (row_analysis_id) and data when a
+# row runs on a data row of its own (SR0944); NULL for none.
 # A key with a value that is not one of the item's params stops.
 .item_cond_rows <- function(cs, output_id, analysis_id, params) {
   if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
@@ -87,7 +88,8 @@
   given <- function(v) !is.na(v) & nzchar(trimws(as.character(v)))
   keys <- setdiff(names(d), c(.ard_spec_sheets$conditions, "row_analysis_id", "note"))
   used <- keys[vapply(keys, function(k) any(given(d[[k]])), NA)]
-  bad <- setdiff(used, params)
+  # (data: the data row a row runs on instead of the item's, SR0944)
+  bad <- setdiff(used, c(params, "data"))
   if (length(bad)) {
     stop(sprintf("conditions of %s (report %s): %s %s not one of its params (%s).",
                  analysis_id, output_id, paste(bad, collapse = ", "),
@@ -101,6 +103,7 @@
   }
   own <- d$row_analysis_id
   if (!is.null(own) && any(given(own))) out$analysis_id <- as.character(own)
+  if (!is.null(d$data) && any(given(d$data))) out$data <- as.character(d$data)
   out
 }
 
