@@ -347,7 +347,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
   }
   # a data row whose dataset is an argument left empty: needed when an
-  # analysis reads it, else not placed (SR0956)
+  # analysis reads it, else not placed (SR1163)
   fr <- .tr_from_needed(raw_rows, rows, items, defs$name, template)
   rows <- fr$rows
   items <- fr$items
@@ -481,7 +481,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # A data row whose `from` is an argument (`from: "{from}"`) left empty
-# (SR0956): when an analysis reads it -- an item's `data` (not when each of
+# (SR1163): when an analysis reads it -- an item's `data` (not when each of
 # its condition rows names its own, SR0944), a condition row's `data`, a
 # denominator, or a row made from it -- the argument is missing (the error
 # of a required argument, naming it); else the row is not placed, and an
