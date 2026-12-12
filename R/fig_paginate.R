@@ -54,7 +54,8 @@ fig_page_split <- function(rows, max_rows) {
     stop(sprintf("`max_rows` is a whole number, 1 or more (the most rows a page of the figure holds); %s given.",
                  given), call. = FALSE)
   }
-  as.integer(max_rows)
+  # (a number past the integers' range is one page, as the rows cannot be more)
+  as.integer(min(max_rows, .Machine$integer.max))
 }
 
 #' The pages of a figure with rows
@@ -106,7 +107,10 @@ fig_paginate <- function(rows, max_rows, draw, shared = NULL) {
   if (!is.function(draw)) stop("fig_paginate(): `draw` is a function of a page's rows.", call. = FALSE)
   max_rows <- .fig_page_max_rows(max_rows)
   # (all the rows first: the axes and the columns are the figure's, not a page's)
-  common <- if (is.function(shared)) shared(rows) else list()
+  if (!is.null(shared) && !is.function(shared) && !is.list(shared)) {
+    stop("fig_paginate(): `shared` is a function of all the rows, or a list.", call. = FALSE)
+  }
+  common <- if (is.function(shared)) shared(rows) else shared %||% list()
   pages <- fig_page_split(rows, max_rows)
   slots <- if (length(pages) > 1L) max_rows
   lapply(pages, function(p) draw(p, common, slots))
@@ -132,4 +136,20 @@ fig_paginate <- function(rows, max_rows, draw, shared = NULL) {
 fig_page_y <- function(n, slots = NULL) {
   slots <- max(n, slots %||% n)
   structure(seq.int(slots, length.out = n, by = -1), limits = c(0.5, slots + 0.5))
+}
+
+#' The figures of a report step: one rtfplot() a page
+#'
+#' What a generated report gives `rtf_figures()` for a figure whose content
+#' is a plot function: the function's value, one plot or a list of plots
+#' (the pages of [fig_paginate()]), as a list of `rtfplot()` objects, all
+#' drawn with the same `render_*` arguments.
+#'
+#' @param content A plot, or a plain list of plots (a page each).
+#' @param ... Arguments of `rtfplot()` (`render_width`, `render_dpi`, ...).
+#' @return A list of `rtfplot()` objects, in order.
+#' @noRd
+fig_rtfplots <- function(content, ...) {
+  pages <- if (is.list(content) && is.null(oldClass(content))) content else list(content)
+  lapply(pages, function(p) rtfreporter::rtfplot(p, ...))
 }

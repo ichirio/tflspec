@@ -60,13 +60,14 @@ test_that("SR1086 a figure a page, the list to rtf_figures() with a page break b
 
 test_that("SR1087 the axis range and ticks come from all the rows, the same on every page", {
   skip_if_not_installed("ggplot2")
-  seen <- new.env()
-  seen$shared <- list()
-  figs <- fig_paginate(pg_rows(), 3, pg_draw(seen), pg_shared)
-  # (the last page has one row, x = 6 only; the range is all the rows')
+  figs <- fig_paginate(pg_rows(), 3, pg_draw(), pg_shared)
+  # (the last page has one row, x = 6 only; the range and ticks are all the rows')
+  sc <- lapply(figs, function(p) ggplot2::ggplot_build(p)$layout$panel_params[[1L]]$x)
   expect_identical(pg_range(figs[[1L]], "x"), pg_range(figs[[3L]], "x"))
   expect_equal(pg_range(figs[[3L]], "x")[2L], 6 + 0.05 * 5, tolerance = 1e-8)
-  expect_identical(seen$shared[[1L]]$breaks, seen$shared[[3L]]$breaks)
+  expect_identical(sc[[1L]]$breaks, sc[[3L]]$breaks)
+  expect_identical(sc[[1L]]$breaks, sc[[2L]]$breaks)
+  expect_true(6 %in% sc[[1L]]$breaks)
 })
 
 test_that("SR1088 the columns' widths come from all the rows, the same on every page", {
@@ -123,11 +124,17 @@ test_that("SR1092 a max_rows that is not a whole number of 1 or more is an error
 
 test_that("SR1093 a generated program runs the part the package runs: the same pages", {
   skip_if_not_installed("ggplot2")
-  env <- new.env(parent = globalenv())
-  eval(parse(text = .fn_defs_lines("fig_paginate")), env)
-  expect_false(identical(environment(env$fig_paginate), asNamespace("tflspec")))
+  # the setup the program starts with writes the pagination functions
+  code <- tfl_fig_setup_code(tfl_fig_style())
+  for (f in c("fig_paginate", "fig_page_split", "fig_page_y", "fig_rtfplots", "%||%")) {
+    expect_true(any(grepl(paste0("^`?", f, "`? <- function"), code)), info = f)
+  }
+  # run in an env with no tflspec namespace behind it
+  env2 <- new.env(parent = globalenv())
+  eval(parse(text = code), env2)
+  expect_identical(environment(env2$fig_paginate), env2)
   here <- fig_paginate(pg_rows(), 3, pg_draw(), pg_shared)
-  there <- env$fig_paginate(pg_rows(), 3, pg_draw(), pg_shared)
+  there <- env2$fig_paginate(pg_rows(), 3, pg_draw(), pg_shared)
   expect_identical(length(there), length(here))
   expect_identical(lapply(there, function(p) p$data), lapply(here, function(p) p$data))
 })
@@ -171,4 +178,55 @@ test_that("SR1098 the series says figure_max_rows, 25, with its description", {
   s <- tfl_series_read("tflspec_v1")
   expect_identical(s$values$figure_max_rows, 25L)
   expect_match(s$descriptions[["figure_max_rows"]], "page of a figure")
+})
+
+test_that("SR1085 max_rows 1, an exact multiple, no rows, and a max_rows past the rows", {
+  r <- pg_rows()
+  expect_identical(vapply(fig_page_split(r, 1), nrow, 0L), rep(1L, 7L))
+  expect_identical(vapply(fig_page_split(r[1:6, ], 3), nrow, 0L), c(3L, 3L))
+  expect_identical(vapply(fig_page_split(r[0, ], 3), nrow, 0L), 0L)
+  expect_identical(vapply(fig_page_split(r, 1e10), nrow, 0L), 7L)
+  expect_error(fig_page_split(r, Inf), "`max_rows`")
+  expect_error(fig_page_split(r, NA_real_), "`max_rows`")
+  many <- data.frame(label = as.character(1:23))
+  expect_length(fig_page_split(many, 2), 12L)
+})
+
+test_that("SR1087 shared may be NULL, a list as it is, or a function; else it is an error", {
+  skip_if_not_installed("ggplot2")
+  got <- list()
+  d <- function(rows, shared, slots) {
+    got[[length(got) + 1L]] <<- shared
+    ggplot2::ggplot(rows, ggplot2::aes(x, 1)) + ggplot2::geom_point()
+  }
+  fig_paginate(pg_rows(), 3, d)
+  expect_identical(got[[1L]], list())
+  got <- list()
+  fig_paginate(pg_rows(), 3, d, list(xlim = c(0, 9)))
+  expect_identical(got[[3L]], list(xlim = c(0, 9)))
+  expect_error(fig_paginate(pg_rows(), 3, d, "xlim"), "`shared`")
+  expect_length(fig_paginate(pg_rows()[0, ], 3, d), 1L)
+})
+
+test_that("SR1086 a figure function's list of plots is one rtfplot a page in the report code", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("rtfreporter")
+  o <- spec_output("figure", "F-1", content = list(tfl_item("ggplot", list()),
+                                                       tfl_item("rtfplot", list(render_dpi = 96))))
+  st <- structure(list(study = list(study_id = "F-1", tokens = list(COMPANY = "Acme", STATUS = "DRAFT")), data = list(),
+                       defaults = list(content = list(), page = list()), codelists = list(),
+                       patterns = list(), toc = list(), dir = series_tempdir()),
+                  class = "tfl_study_spec")
+  code <- paste(tfl_report_code(o, study = st, content = "content"), collapse = "\n")
+  expect_match(code, "rtf_figures\\(\\s*fig_rtfplots\\(\\s*content,\\s*render_width")
+  pages <- fig_paginate(pg_rows(), 3, pg_draw(), pg_shared)
+  doc <- tfl_report(o, study = st, content = pages)
+  f <- tempfile(fileext = ".rtf")
+  doc$document$file <- f
+  rtfreporter::generate_rtfreport(doc)
+  rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  expect_identical(pg_count(rtf, "\\\\pict"), 3L)
+  # one plot is one figure, as before
+  expect_length(fig_rtfplots(pages[[1L]], render_dpi = 96), 1L)
+  expect_length(fig_rtfplots(pages, render_dpi = 96), 3L)
 })
