@@ -126,7 +126,7 @@ test_that("SR1093 a generated program runs the part the package runs: the same p
   skip_if_not_installed("ggplot2")
   # the setup the program starts with writes the pagination functions
   code <- tfl_fig_setup_code(tfl_fig_style())
-  for (f in c("fig_paginate", "fig_page_split", "fig_page_y", "fig_rtfplots", "%||%")) {
+  for (f in c("fig_paginate", "fig_page_split", "fig_page_y", "fig_rtfplots", "fig_save_pages", "%||%")) {
     expect_true(any(grepl(paste0("^`?", f, "`? <- function"), code)), info = f)
   }
   # run in an env with no tflspec namespace behind it
@@ -242,8 +242,22 @@ test_that("SR1086 a list of pages with a file is a file a page, and a page of th
   out <- fig_save_pages(file.path(d, "F-1.png"), pages, width = 4, height = 3, dpi = 50)
   expect_identical(basename(out), c("F-1_1.png", "F-1_2.png"))
   expect_true(all(file.exists(out)))
+  # fewer pages: the earlier run's file of a page that is gone is removed
+  fig_save_pages(file.path(d, "F-1.png"), pages[1L], width = 4, height = 3, dpi = 50)
+  expect_identical(sort(list.files(d)), "F-1.png")
+  fig_save_pages(file.path(d, "F-1.png"), pages, width = 4, height = 3, dpi = 50)
+  expect_identical(sort(list.files(d)), c("F-1_1.png", "F-1_2.png"))
   # one plot: the name it has
   one <- fig_save_pages(file.path(d, "G.png"), pages[[1L]], width = 4, height = 3, dpi = 50)
   expect_identical(basename(one), "G.png")
   expect_identical(pg_count(pg_rtf(pages, render_dpi = 50), "\\\\pict"), 2L)
+})
+
+test_that("SR1086 a program that saves its pages with fig_save_pages() reads as ggsave() does", {
+  x <- tfl_fig_content_from_r(c('p <- ggplot(adlb, aes(AVISITN, AVAL)) + geom_point()',
+                                'fig_save_pages("f.png", p, width = 6, height = 4)'))
+  img <- x$content[[length(x$content)]]
+  expect_identical(img$fn, "rtfplot")
+  expect_identical(img$args$file, "f.png")
+  expect_identical(img$args$render_width, 6)
 })

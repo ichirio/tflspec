@@ -173,6 +173,16 @@ fig_save_pages <- function(file, content, ...) {
   } else {
     file
   }
+  # (files of an earlier run, with more or fewer pages, are not left behind)
+  stem <- basename(tools::file_path_sans_ext(file))
+  ext <- tools::file_ext(file)
+  have <- list.files(dirname(file))
+  mid <- substring(have, nchar(stem) + 2L)
+  mid <- substr(mid, 1L, nchar(mid) - nchar(ext) - 1L)
+  paged <- startsWith(have, paste0(stem, "_")) & endsWith(have, paste0(".", ext)) &
+    grepl("^[0-9]+$", mid)
+  old <- file.path(dirname(file), c(basename(file), have[paged]))
+  unlink(old)
   for (i in seq_along(content)) ggplot2::ggsave(files[i], content[[i]], ...)
   invisible(files)
 }
