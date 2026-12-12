@@ -122,6 +122,18 @@
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
+#' @param standards The company's inputs the reports are checked with, as
+#'   [tfl_ard_program()] takes them: a list with any of `ard_methods`,
+#'   `ard_statistics`, `code_templates` (each a data frame or the path of its
+#'   part file) and `settings`; one left out is tflspec's own (`list()`: all
+#'   of them).  `NULL` (default): the study's copied standard, the part files
+#'   of its series' copy (`spec/series/<series>/ard_methods.yml` ...).  Each
+#'   part file is read against its keys: one that does not read is an
+#'   `error` row of part `"file"` (`output_id` `NA`, `item` the file), and the
+#'   reports are checked with tflspec's own for that part.  The
+#'   `options.yml` of the study's series copies is checked against its keys
+#'   too.  A report's analysis may name a method the standard's
+#'   `ard_methods` defines.
 #' @return A data frame, one row a problem: `output_id` (`NA` for the
 #'   study's ARD definition as a whole and the study's own rows), `part`
 #'   (`"file"`, `"study"`, `"ard"`, `"content"`, `"program"`, `"figure"`,
@@ -162,8 +174,10 @@
 #' @seealso [tfl_check_reports()], [tfl_check_fix_text()], [tfl_ard_spec()],
 #'   [tfl_schema_check()], [tfl_check_fig_design()], [tfl_study_refs()]
 #' @export
-tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL) {
+tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL,
+                           standards = NULL) {
   tokens <- .tokens_arg(tokens, "tfl_check_spec()")
+  if (!is.null(standards)) .rp_check_standards("tfl_check_spec()", standards)
   # (a key the study's files do not take: a row each, the study checked as
   # read without it -- R/spec_keys.R)
   key_rows <- .check_rows()
@@ -176,8 +190,20 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   if (!inherits(study, "tfl_study_spec")) {
     .ard_stop("tfl_check_spec(): `study` is a study read with tfl_read_study_spec(), or its folder.")
   }
-  rows <- list(.check_rows(), key_rows)
-  if (is.null(output_id)) rows[[3L]] <- .spec_key_type_study_rows(study$dir)
+  # the company's inputs (spec 9-1-1-7): `standards =` as tfl_ard_program()
+  # takes it, the study's copied standard by default; its part files'
+  # keys are checked, and the reports are checked with its ARD catalogs
+  if (is.null(standards)) standards <- .study_standards(study$dir)
+  std <- .check_standards_read(standards, study$dir)
+  old_cat <- .set_catalogs(std$standards$ard_statistics, std$standards$ard_methods)
+  on.exit(options(old_cat), add = TRUE)
+  # (the reports' ARD code written with these catalogs, not the study's copy
+  # again: with `standards =` given, or a part that did not read, the core
+  # series' part)
+  ck_cat <- list(statistics = std$standards$ard_statistics %||% .series_part("statistics"),
+                 methods = std$standards$ard_methods %||% .series_part("methods"))
+  rows <- list(.check_rows(), key_rows, std$rows)
+  if (is.null(output_id)) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -313,7 +339,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # that cannot be written otherwise, a warning
     if (!is.null(study$dir) && length(o$ard$analyses)) {
       withCallingHandlers(
-        tryCatch(tfl_ard_code(study, output_id = id, save = FALSE), error = function(e) {
+        tryCatch(tfl_ard_code(study, output_id = id, save = FALSE,
+                              statistics = ck_cat$statistics, methods = ck_cat$methods), error = function(e) {
           p <- e$problems
           if (is.data.frame(p) && nrow(p)) {
             # (a field of R that does not read: the walker's row says it)

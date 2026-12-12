@@ -93,6 +93,7 @@
 \alias{.step_keeps_population_text}
 \alias{.study_file}
 \alias{.study_files}
+\alias{.study_part_file}
 \alias{.study_path}
 \alias{.study_rounding_option}
 \alias{.study_series_root}

@@ -71,7 +71,7 @@ tfl_read_ars_json <- function(path) {
 .ars_r_value <- function(v) {
   v <- as.character(unlist(v))
   num <- grepl("^-?[0-9]+(\\.[0-9]+)?$", v)
-  ifelse(num, v, encodeString(v, quote = "\""))
+  ifelse(num, v, q(v))
 }
 
 .ars_r_cond <- function(w, top = TRUE) {
@@ -403,7 +403,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
       }
       args <- NA_character_
       if (m == "proportion_ci" && !is.null(mm$opt)) {
-        args <- sprintf("method = \"%s\"", mm$opt)
+        args <- paste("method =", q(mm$opt))
       }
       rows[[length(rows) + 1L]] <- list(
         output_id = o, analysis_id = own, ars_id = aid, method = m,

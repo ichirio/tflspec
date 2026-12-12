@@ -28,8 +28,8 @@
 # standards' tables)
 .rp_standard_keys <- c("code_templates", "ard_statistics", "ard_methods", "settings")
 
-# a table of the company's inputs; one left out: tflspec's own (NULL for the
-# ARD catalogs: tfl_ard_code() takes its own then).  The code templates are
+# a table of the company's inputs; one left out: the core series' (NULL for
+# the ARD catalogs: tfl_ard_code() takes the core series' then; .series_part()).  The code templates are
 # the data frame or the path of their part file (.spec_part_file()), the whole
 # part: a template it does not give is none
 .rp_standard <- function(standards, key) {
@@ -37,7 +37,7 @@
     return(.spec_part_file(standards[[key]], "code_templates"))
   }
   if (key %in% names(standards)) return(standards[[key]])
-  if (identical(key, "code_templates")) tfl_builtin_standards()$code_templates
+  if (identical(key, "code_templates")) .series_part("code_templates")
 }
 
 # a setting of the company's (its settings table), else `default`
@@ -62,8 +62,6 @@
 }
 
 # ---- the pieces every program has ------------------------------------------
-
-.rp_r_string <- function(x) encodeString(x, quote = "\"")
 
 .rp_code_block <- function(code) {
   code <- gsub("\r\n?", "\n", code)
@@ -101,16 +99,16 @@
 # it is.  (tflplanner's rule as it was, byte for byte; .path_code() also
 # reads a backslash as a slash -- one rule is a later change of text.)
 .rp_path_lit <- function(path) {
-  q <- encodeString(path, quote = "\"")
+  lit <- q(path)
   pv <- .ctx("paths")
-  if (!length(pv)) return(q)
+  if (!length(pv)) return(lit)
   dirs <- sub("/+$", "", as.character(pv))
   hit <- which(startsWith(path, paste0(dirs, "/")) | path == dirs)
-  if (!length(hit)) return(q)
+  if (!length(hit)) return(lit)
   k <- hit[which.max(nchar(dirs[hit]))]
   rest <- substring(path, nchar(dirs[k]) + 2L)
   if (!nzchar(rest)) return(names(pv)[k])
-  sprintf("file.path(%s, %s)", names(pv)[k], encodeString(rest, quote = "\""))
+  sprintf("file.path(%s, %s)", names(pv)[k], q(rest))
 }
 
 # The lines without `pkg::` for the packages the study's setup attaches
@@ -147,7 +145,7 @@
 
 # `report_id <- "<id>"`: what a report's program sets at its head (the data
 # templates read it)
-.rp_report_id_line <- function(output_id) paste("report_id <-", .rp_r_string(output_id))
+.rp_report_id_line <- function(output_id) paste("report_id <-", q(output_id))
 
 # The lines a generated program starts its run with, after its study.yml
 # check, and ends it with: the run's token (option tflplanner.run), which
@@ -164,7 +162,7 @@
 # path through its folder's variable; its name, when it is the report's id,
 # made from report_id.
 .rp_report_id_code <- function(code, output_id) {
-  lit <- encodeString(output_id, quote = "\"")
+  lit <- q(output_id)
   gsub(sprintf("file.path(path_programs_tfl, %s)", lit),
        "file.path(path_programs_tfl, report_id)", code, fixed = TRUE)
 }
@@ -258,8 +256,8 @@
 # import:<file>) reads that file, in the layout's `ard_import`, instead of
 # the study ARD
 .rp_imported_ard_code <- function(file, output_id, layout = tfl_study_layout()) {
-  p <- encodeString(file.path(layout[["ard_import"]], file), quote = "\"")
-  id <- encodeString(output_id, quote = "\"")
+  p <- q(file.path(layout[["ard_import"]], file))
+  id <- q(output_id)
   paste(
     sprintf("# ---- this output's ARD, made elsewhere and taken in (%s)",
             file.path(layout[["ard_import"]], file)),
@@ -412,8 +410,7 @@
 
 .rp_fig_source_lines <- function(layout) {
   c("# the figure style of the company standards, the figures' packages, and the figure checks",
-    sprintf("source(%s)", encodeString(file.path(layout[["programs_tfl"]],
-                                                 .setup_file_names[["fig_setup"]]), quote = "\"")))
+    sprintf("source(%s)", q(file.path(layout[["programs_tfl"]], .setup_file_names[["fig_setup"]]))))
 }
 
 # The report's analysis set (A2 R1): its spec's, by the one reader
@@ -437,7 +434,7 @@
   pop <- .rp_population(ctx)
   if (is.na(pop)) return(NULL)
   id <- ctx$report$id
-  stop_line <- function(msg) list(code = sprintf("stop(%s)", encodeString(msg, quote = "\"")),
+  stop_line <- function(msg) list(code = sprintf("stop(%s)", q(msg)),
                                   subjects = NULL)
   if (is.null(ctx$shared$ard)) return(stop_line(.fig_subjects_no_ard(id, pop)))
   x <- .as_spec(ctx$shared$ard, "ard", "tfl_report_program")
@@ -482,7 +479,7 @@
       ""),
     .rp_fig_subjects_lines(sj),
     "# the figure style of the company standards, and the figure checks",
-    sprintf("source(%s)", encodeString(setup, quote = "\"")),
+    sprintf("source(%s)", q(setup)),
     "",
     "# ---- the plot (ggplot2), written by hand: leaves `plot`",
     "#      (theme_tfl(), scale_colour_tfl(), tfl_marker() ... give the standard's look)",
@@ -514,7 +511,7 @@
       ""),
     own = , table = {
       prog <- file.path(lay[["programs_ard"]], .ard_program_name(src$id))
-      id <- encodeString(src$id, quote = "\"")
+      id <- q(src$id)
       c(if (src$kind == "own") sprintf("# this figure's ARD (its own file, made by %s)", prog)
         else sprintf("# the ARD of %s (its own file, made by %s)", src$id, prog),
         sprintf("ard <- read_ard(%s)", id),
@@ -524,7 +521,7 @@
     },
     import = {
       p <- .rp_path_lit(file.path(lay[["ard_import"]], src$file))
-      id <- encodeString(r$id, quote = "\"")
+      id <- q(r$id)
       c(sprintf("# this figure's ARD, made elsewhere and taken in (%s)",
                 file.path(lay[["ard_import"]], src$file)),
         sprintf("ard <- tfl_read_ard(%s)", p),
@@ -577,7 +574,7 @@
                                                  study = y$study)),
                    error = function(e) c(
                      "# the figure's key does not hold:",
-                     paste0("stop(", .rp_r_string(trimws(conditionMessage(e))), ")")))
+                     paste0("stop(", q(trimws(conditionMessage(e))), ")")))
   ids <- r$adata$ids %||% character()
   reads <- r$adata$reads %||% character()
   c(if (length(reads)) c(
@@ -771,7 +768,7 @@
   miss <- setdiff(intersect(setdiff(nm$reads, nm$assigned), .own_bundled_names()),
                   c(tolower(cat_ds), ids, "ard"))
   stop_line <- if (length(miss)) {
-    sprintf("stop(%s)", .rp_r_string(sprintf(paste0(
+    sprintf("stop(%s)", q(sprintf(paste0(
       "%s: the report's own code reads %s, which is not among the report's data: list it ",
       "in the data catalog or in the report's analysis data; tflspec's sample data is never a ",
       "report's."), r$id, paste(toupper(miss), collapse = ", "))))
@@ -1025,7 +1022,7 @@
     if (!is.na(.rp_fig_ard_need(ctx))) "record_report(report_id, ard = ard_built)"
     else "record_report(report_id)"),
     error = function(e) sprintf(
-      "stop(%s)", .rp_r_string(paste0("tflplanner: the definition of ",
+      "stop(%s)", q(paste0("tflplanner: the definition of ",
                                       id, " does not hold: ",
                                       conditionMessage(e)))))
 }
@@ -1133,12 +1130,19 @@
 
 # the arguments every maker here checks alike
 .rp_check_common <- function(fn, standards, layout, keys) {
+  .rp_check_standards(fn, standards)
+  .layout_check(layout, keys, fn)
+}
+
+# `standards =` as the makers (and tfl_check_spec()) take it: a list with
+# any of .rp_standard_keys
+.rp_check_standards <- function(fn, standards) {
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .rp_standard_keys)))) {
     stop(fn, ": `standards` is a list with any of ",
          paste(.rp_standard_keys, collapse = ", "), ".", call. = FALSE)
   }
-  .layout_check(layout, keys, fn)
+  invisible(standards)
 }
 
 # ---- the exported makers ------------------------------------------------------
@@ -1359,7 +1363,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
     "# this file its common and ARD sections, setup_md5(); tflplanner compares)",
     "options(tflspec.ard_sources = c(",
     paste0("  ", names(files), " = ",
-           encodeString(unname(files), quote = "\""),
+           q(unname(files)),
            c(rep(",", length(files) - 1L), "))")),
     "")
 }

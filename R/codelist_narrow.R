@@ -87,17 +87,17 @@
 .narrow_expr <- function(cl, name, include = NULL, exclude = NULL) {
   named <- !is.null(names(cl))
   codes <- if (named) names(cl) else unname(cl)
-  q <- function(x) paste0("c(", paste(encodeString(x, quote = "\""), collapse = ", "), ")")
+  qv <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
   if (!is.null(include)) {
     keep <- setdiff(codes[codes %in% include], exclude)
     if (length(keep) == length(codes)) return(NULL)
-    return(if (named) sprintf("%s[%s]", name, q(keep)) else
-      sprintf("intersect(%s, %s)", name, q(keep)))
+    return(if (named) sprintf("%s[%s]", name, qv(keep)) else
+      sprintf("intersect(%s, %s)", name, qv(keep)))
   }
   out <- codes[codes %in% exclude]
   if (!length(out)) return(NULL)
-  if (named) sprintf("%s[setdiff(names(%s), %s)]", name, name, q(out)) else
-    sprintf("setdiff(%s, %s)", name, q(out))
+  if (named) sprintf("%s[setdiff(names(%s), %s)]", name, name, qv(out)) else
+    sprintf("setdiff(%s, %s)", name, qv(out))
 }
 
 # The levels each listed column of `conds` keeps: a named list, VAR = the

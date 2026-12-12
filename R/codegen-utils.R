@@ -8,8 +8,31 @@
 # tflplanner reads it (R/tflplanner_exports.R).
 .file_safe <- function(x) gsub("[^A-Za-z0-9._-]", "_", x)
 
-# Quote a string as R code.
-q <- function(x) encodeString(as.character(x), quote = '"')
+# A string as an R string literal in generated code: the one quoter
+# (tflspec#1179 E1).  `"` and `\` are escaped, a control character too; NA
+# is NA.  A letter beyond ASCII stays as it is where R runs in UTF-8 (the
+# code stays readable); in another locale base R would write it as
+# <U+30C6>, which R does not read back, so it is written テ there.
+q <- function(x) {
+  x <- enc2utf8(as.character(x))
+  out <- encodeString(x, quote = '"')
+  if (isTRUE(l10n_info()[["UTF-8"]])) return(out)
+  wide <- which(!is.na(x) & grepl("[^ -~\t\n\r]", x, useBytes = TRUE))
+  out[wide] <- vapply(x[wide], .q_ascii, "", USE.NAMES = FALSE)
+  out
+}
+
+# One string as an ASCII R literal: a character beyond ASCII as \uXXXX
+# (\UXXXXXXXX beyond the BMP)
+.q_ascii <- function(s) {
+  one <- vapply(utf8ToInt(s), function(k) {
+    if (k > 0xFFFF) return(sprintf("\\U%08x", k))
+    if (k > 127L) return(sprintf("\\u%04x", k))
+    e <- encodeString(intToUtf8(k), quote = '"')
+    substr(e, 2L, nchar(e) - 1L)
+  }, "")
+  paste0('"', paste(one, collapse = ""), '"')
+}
 
 # Code for a (named) vector; numbers stay unquoted.
 vec_code <- function(x, width = 70) {

@@ -71,7 +71,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 # a label as the sheet writes it: `\n` (two characters) is a line break
 .listing_label <- function(x) gsub("\\n", "\n", x, fixed = TRUE)
 
-.r_label <- function(x) encodeString(.listing_label(x), quote = "\"")
+.r_label <- function(x) q(.listing_label(x))
 
 # ---- the definition --------------------------------------------------------
 
@@ -488,13 +488,13 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   col_code <- vapply(seq_len(nrow(cols)), function(i) {
     c <- cols[i, ]
     v <- .split_bar(c$vars)
-    vv <- if (length(v) == 1L) encodeString(v, quote = "\"") else
-      sprintf("c(%s)", paste(encodeString(v, quote = "\""), collapse = ", "))
+    vv <- if (length(v) == 1L) q(v) else
+      sprintf("c(%s)", paste(q(v), collapse = ", "))
     a <- c(vv,
            if (!is.na(c$width)) paste("width =", c$width),
            if (!is.na(c$label)) paste("label =", .r_label(c$label)),
            if (!is.na(c$sep)) paste("sep =", .r_label(.ard_spec_unquote(c$sep))),
-           if (!is.na(c$align)) paste("align =", encodeString(c$align, quote = "\"")),
+           if (!is.na(c$align)) paste("align =", q(c$align)),
            if (identical(toupper(c$collapse_repeats), "TRUE"))
              "collapse_repeats = TRUE")
     sprintf("listing_col(%s)", paste(a, collapse = ", "))
@@ -516,10 +516,10 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # the columns it prints: listing_spec(list(listing_col(...), ...), type =)
   spec <- .cl("listing_spec", c(
     list(.cl("list", lapply(col_code, .step_cl))),
-    list(type = encodeString(type, quote = "\"")),
+    list(type = q(type)),
     if (!is.na(l$blank_row)) list(blank_row = toupper(l$blank_row)),
     if (!is.na(l$wrap)) list(wrap = as.character(l$wrap)),
-    if (!is.na(l$align %||% NA)) list(align = encodeString(l$align, quote = "\"")),
+    if (!is.na(l$align %||% NA)) list(align = q(l$align)),
     if (!is.na(l$record %||% NA)) list(record = .listing_record_code(l$record))))
   lay_out <- c(
     "",
@@ -671,5 +671,5 @@ tfl_listing <- function(data, spec, output_id = NULL, type = "multiline") {
 }
 .listing_record_code <- function(x) {
   v <- .listing_record_value(x)
-  if (is.logical(v)) toupper(as.character(v)) else encodeString(v, quote = "\"")
+  if (is.logical(v)) toupper(as.character(v)) else q(v)
 }

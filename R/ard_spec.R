@@ -77,7 +77,8 @@
 
 # An item's condition rows from the conditions sheet `cs`: a data frame of
 # its params in row order (a param a row does not give NA), and
-# analysis_id when a row gives its own (row_analysis_id); NULL for none.
+# analysis_id when a row gives its own (row_analysis_id) and data when a
+# row runs on a data row of its own (SR0944); NULL for none.
 # A key with a value that is not one of the item's params stops.
 .item_cond_rows <- function(cs, output_id, analysis_id, params) {
   if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
@@ -87,7 +88,8 @@
   given <- function(v) !is.na(v) & nzchar(trimws(as.character(v)))
   keys <- setdiff(names(d), c(.ard_spec_sheets$conditions, "row_analysis_id", "note"))
   used <- keys[vapply(keys, function(k) any(given(d[[k]])), NA)]
-  bad <- setdiff(used, params)
+  # (data: the data row a row runs on instead of the item's, SR0944)
+  bad <- setdiff(used, c(params, "data"))
   if (length(bad)) {
     stop(sprintf("conditions of %s (report %s): %s %s not one of its params (%s).",
                  analysis_id, output_id, paste(bad, collapse = ", "),
@@ -101,6 +103,7 @@
   }
   own <- d$row_analysis_id
   if (!is.null(own) && any(given(own))) out$analysis_id <- as.character(own)
+  if (!is.null(d$data) && any(given(d$data))) out$data <- as.character(d$data)
   out
 }
 
@@ -1185,6 +1188,15 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           statistics = NULL, methods = NULL, dir = ".",
                           codelists = NULL, data = NULL) {
   part <- match.arg(part)
+  # (the catalogs given, a study's copied standard's when not, before the
+  # study's definition is read: its check of the rows' methods reads them too)
+  if (inherits(spec, "tfl_study_spec")) {
+    cg <- .study_catalogs(spec$dir, statistics, methods)
+    statistics <- cg$statistics
+    methods <- cg$methods
+  }
+  old <- .set_catalogs(statistics, methods)
+  on.exit(options(old), add = TRUE)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
   fns_by <- NULL
@@ -1201,8 +1213,6 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     spec <- st$spec
     codelists <- codelists %||% st$codelists
   }
-  old <- .set_catalogs(statistics, methods)
-  on.exit(options(old), add = TRUE)
   x <- .as_spec(spec, "ard", "tfl_ard_code")
   if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .records_expand(x, x$analyses)
@@ -1243,7 +1253,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     sv <- if (save && length(unique(a$output_id)) == 1L) {
       list(comment = c("# the report's ARD into its own file, with the fingerprint of its",
                        "# definition (tfl_ard_spec_hash())"),
-           args = list(definition = .q(.ard_output_hash(x, a$output_id[1L], dir,
+           args = list(definition = q(.ard_output_hash(x, a$output_id[1L], dir,
                                                          codelists))))
     }
     body <- .ard_body_lines(x, a, lv, save = sv)
@@ -1266,7 +1276,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
     # (a study of no analysis: no definitions)
     defs <- if (length(ids)) {
-      paste0("  ", encodeString(ids, quote = "`"), " = ", encodeString(unname(hashes), quote = "\""),
+      paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
     code <- c(code,
@@ -1416,6 +1426,16 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # (the program's setup sets cards' rounding; put back as it was)
   old_cr <- options("cards.round_type")
   on.exit(options(old_cr), add = TRUE)
+  # (the catalogs given, a study's copied standard's when not, before the
+  # study's definition is read: its check of the rows' methods reads them
+  # too; the program below is written with the same)
+  if (inherits(spec, "tfl_study_spec")) {
+    cg <- .study_catalogs(spec$dir, statistics, methods)
+    statistics <- cg$statistics
+    methods <- cg$methods
+  }
+  old_cat <- .set_catalogs(statistics, methods)
+  on.exit(options(old_cat), add = TRUE)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files, once (tfl_ard_code() would read them again, and so would the note)
   ard <- spec

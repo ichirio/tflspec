@@ -215,7 +215,7 @@ test_that("every method has a label a person reads, and a note", {
 
 test_that("a catalog without labels reads its method names as labels", {
   old <- options(tflspec.ard_methods = subset(
-    tflspec:::.ard_methods_builtin(), select = -label))
+    tflspec:::.series_part("methods"), select = -label))
   on.exit(options(old), add = TRUE)
   m <- tfl_ard_methods()
   expect_identical(m$label, m$method)
