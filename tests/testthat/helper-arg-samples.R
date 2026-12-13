@@ -348,7 +348,9 @@ as_study <- function(root) {
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
                "common: {population: SAF}",
-               "data: {source: dataset, dataset: ADSL, population: SAF}",
+               # (the designer's form: a layer reads the `df` a `read` step makes)
+               "data:", "  source: code", "  population: SAF",
+               "  steps:", "    - {step: read, dataset: ADSL}",
                "content:", "  - point: {x: AGE, y: TRTDURD}",
                "page:", "  titles: {'1': {center: Figure 1}}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
