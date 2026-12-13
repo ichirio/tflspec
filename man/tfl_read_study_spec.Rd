@@ -23,6 +23,8 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 a named list, empty when the study has none, and \code{options}, rtfreporter's
 and tflspec's options that are not a look, by name, as a named list: the
 look options, the font and its size, are the series style's),
+\code{series_tokens} (the series' default tokens: its series copies'
+\code{options.yml} \verb{tokens:}, a named list),
 \code{codelists} (the study's code lists by name, each a
 character vector of the codes in order, named by the code when the list
 has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
@@ -59,7 +61,10 @@ look (review doc section 3): \verb{rounding:} (\code{sas}, a half away from zero
 or \code{r}, a half to even), which every report of the study uses whatever a
 layer, a template or the report says, and \verb{tokens:}, the company's default
 tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
-options.yml \verb{tokens:}):
+options.yml \verb{tokens:}).  A token a report's page says that none of them
+gives takes the series' default: the \verb{tokens:} of the \code{options.yml} of
+the study's series copies (\verb{spec/series/<series>/options.yml}; a name two
+copies give with different values is the study's to give):
 
 \if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rounding: sas
 tokens:
