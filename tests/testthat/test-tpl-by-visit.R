@@ -54,6 +54,17 @@ test_that("tflspec_by_visit prints a parameter's text from the study's code list
   expect_false(any(grepl("Parameter: SYSBP", txt, fixed = TRUE)))
 })
 
+test_that("tflspec_by_visit with the study's code list PARAMCD passes tfl_check_spec and builds (SR0976)", {
+  bds_skip()
+  d <- bds_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "defaults.yml")
+  writeLines(c(readLines(f), "codelists:",
+               "  PARAMCD: [{value: SYSBP, label: Systolic Blood Pressure}, {value: WEIGHT, label: Weight}]"), f)
+  writeLines(bv_report("T-1", bv_tpl), file.path(d, "spec", "outputs", "T-1.yml"))
+  r <- as.data.frame(suppressWarnings(suppressMessages(tfl_check_spec(d, build = TRUE))))
+  expect_identical(r$message[r$output_id %in% "T-1" & r$level == "error"], character())
+})
+
 test_that("tflspec_by_visit: population, from, param and by are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by")) {
     tpl <- bv_tpl[!startsWith(bv_tpl, paste0("  ", p, ":"))]
