@@ -41,13 +41,13 @@
     .ard_stop(paste("template lab_abnormal: cumulative = TRUE needs `levels`",
                     "(or a code list of the category)."))
   }
-  q <- function(x) paste0("c(", paste(.q(x), collapse = ", "), ")")
+  qv <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
   # (the cells' N differs by parameter: no "denominator" for the header)
   hn <- .tpl_header_n(a, ctx, c("set", "tested", "none"), paste0(
     "is not one N: the percentages' denominator differs by parameter; ",
     "use header_n = \"set\", \"tested\" or \"none\"."))
-  where <- c(a$where, if (length(a$params)) sprintf("PARAMCD %%in%% %s", q(a$params)),
-             if (isTRUE(a$baseline_normal)) sprintf("%s == %s", a$baseline, .q(a$baseline_value)))
+  where <- c(a$where, if (length(a$params)) sprintf("PARAMCD %%in%% %s", qv(a$params)),
+             if (isTRUE(a$baseline_normal)) sprintf("%s == %s", a$baseline, q(a$baseline_value)))
   keys <- paste(c("USUBJID", a$by, "PARAM"), collapse = ", ")
   per <- function(suffix, ..., from = set) Filter(Negate(is.null), list(
     id = .tpl_noun_id(a, sub("^_", "", suffix)), from = from, ...))
@@ -57,15 +57,15 @@
   cats <- if (cum) list(
     per("_worst", code = sprintf(
       "dplyr::summarise(dplyr::filter(%s, %s %%in%% %s),\n  worst = max(match(%s, %s)), .by = c(%s))",
-      set, ct, q(lv), ct, q(lv), keys)),
+      set, ct, qv(lv), ct, qv(lv), keys)),
     per("_cat", from = .tpl_noun_id(a, "worst"),
         code = sprintf(paste0(
           "dplyr::filter(dplyr::cross_join(%s, data.frame(%s = factor(%s, levels = %s))),",
-          "\n  as.integer(%s) <= worst)"), .tpl_noun_id(a, "worst"), ct, q(lv), q(lv), ct))
+          "\n  as.integer(%s) <= worst)"), .tpl_noun_id(a, "worst"), ct, qv(lv), qv(lv), ct))
   ) else list(
     per("_cat",
-        where = if (length(lv)) tfl_r(sprintf("%s %%in%% %s", ct, q(lv))),
-        derive = if (length(lv)) tfl_r(sprintf("%s = factor(%s, levels = %s)", ct, ct, q(lv))),
+        where = if (length(lv)) tfl_r(sprintf("%s %%in%% %s", ct, qv(lv))),
+        derive = if (length(lv)) tfl_r(sprintf("%s = factor(%s, levels = %s)", ct, ct, qv(lv))),
         distinct = paste(c("USUBJID", a$by, "PARAM", ct), collapse = " | ")))
   sets <- Filter(Negate(is.null), c(list(
     list(id = subj, from = "ADSL", population = pop),

@@ -21,7 +21,7 @@
 # a cardx one, a study's own or code is not known to.
 .ard_keeps_order <- function(a) {
   m <- a$method %||% ""
-  keys <- .ard_methods_builtin()
+  keys <- .series_part("methods")
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
   startsWith(call, "cards::") || identical(.method_form(keys, k, call), "subjects")

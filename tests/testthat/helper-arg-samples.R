@@ -181,6 +181,8 @@ as_special <- list(
   ard_categorical_ci.conf.level = function() list(0.9),
   # the templates' params (tflspec_v1), valid for the walks' study
   `tflspec_v1/*.denominator` = function() list("adsl_all"),
+  # (a width in characters: whole numbers, the template's default 50 aside)
+  `tflspec_v1/*.axis_title_width` = function() list(30L, 70L, tfl_unset()),
   `tflspec_v1/*.col_header_n_data` = function() list("adsl_all"),
   `tflspec_v1/*.formats` = function() list(list(mean = 3L, sd = 4L, p = "xx.xx%"), tfl_unset()),
   `tflspec_v1/*.population` = function() list("ITT", "EFF", tfl_unset()),
@@ -198,6 +200,24 @@ as_special <- list(
   `tflspec_v1/tflspec_shift.by` = function() list("TRT01P"),
   `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
   `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
+  # (the BDS templates: the sample ADLB's parameters and statistics)
+  `tflspec_v1/tflspec_by_visit.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_by_visit.param` = function() list(c("AST", "HGB")),
+  `tflspec_v1/tflspec_by_visit.statistics` = function() list(c("N", "mean", "sd")),
+  `tflspec_v1/tflspec_by_visit.analysis_ids` = function() list(list(ALT = "ALT_V"), tfl_unset()),
+  `tflspec_v1/tflspec_trend.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_trend.param` = function() list("AST"),
+  `tflspec_v1/tflspec_trend.value` = function() list("AVAL"),
+  `tflspec_v1/tflspec_trend.param_var` = function() list("PARAM"),
+  `tflspec_v1/tflspec_trend.estimate` = function() list("median"),
+  `tflspec_v1/tflspec_trend.lower` = function() list("min"),
+  `tflspec_v1/tflspec_trend.upper` = function() list("max"),
+  `tflspec_v1/tflspec_trend.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
+  `tflspec_v1/tflspec_box.from` = function() list("ADLB"),
+  `tflspec_v1/tflspec_box.param` = function() list("AST"),
+  `tflspec_v1/tflspec_box.value` = function() list("CHG"),
+  `tflspec_v1/tflspec_box.param_var` = function() list("PARAM"),
+  `tflspec_v1/tflspec_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
   `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
   `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
   `tflspec_v1/forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
@@ -221,6 +241,19 @@ as_special <- list(
   `tflspec_test/orr_subgroup.category` = function() list("AVALC", tfl_unset()),
   `tflspec_test/orr_subgroup.responder` = function() list("Non-response", tfl_unset()),
   `tflspec_v1/tflspec_hierarchy.from` = function() list("ADLB"),
+  # (rows whose column is an enum[...]: its values, not "A" and "B")
+  `tflspec_v1/tflspec_event.events` = function() list(data.frame(
+    id = c("A", "B"), label = c("A", "B"), where = c("A", "B"), data = c("rec_sub", "adsl_sub"),
+    stringsAsFactors = FALSE)),
+  `tflspec_v1/sample_dm_rows.dm_rows` = function() list(data.frame(
+    analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
+    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    stringsAsFactors = FALSE)),
+  `tflspec_v1/sample_dm_fn.dm_rows` = function() list(data.frame(
+    analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
+    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    stringsAsFactors = FALSE)),
+  `tflspec_v1/tflspec_event.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/tflspec_listing.from` = function() list("ADLB"),
   `tflspec_v1/tflspec_listing.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),

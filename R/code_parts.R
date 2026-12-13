@@ -3,8 +3,8 @@
 #  (tflspec#1051 T1 step 2b)
 # ----------------------------------------------------------------------------
 #  The code templates and the setup code are part SPECs that hold R code as
-#  it is (canon 12-05): `code_templates.yml` and `setup_code.yml`, the rows
-#  of tfl_builtin_standards()'s `code_templates` and `setup_code` as
+#  it is (canon 12-05): `code_templates.yml` and `setup_code.yml` (the
+#  core series' are inst/series/tflspec_v1/'s, canon 12-12), their rows as
 #  records, read, written and checked by R/part_files.R.  They are given as
 #  `standards$code_templates` / `standards$setup_code`, a path or the data
 #  frame (.spec_part_file()).  A file is the whole part: a template it does not
@@ -49,8 +49,9 @@
 #' the data frame.  The file is the whole part: a template it does not give
 #' is none, as for a data frame without it.
 #'
-#' The package's sample standard has both, written from the built-in:
-#' `system.file("extdata", "standard", "code_templates.yml", package = "tflspec")`.
+#' The core series `tflspec_v1` has both beside its `series.yml` (canon
+#' 12-12: the standards are the series', none is tflspec's):
+#' `file.path(tfl_series_dir("tflspec_v1"), "code_templates.yml")`.
 #'
 #' @param file The part file (`code_templates.yml`, `setup_code.yml`).
 #' @return `tfl_read_code_templates()`: a data frame, `name`, `code`, `note`;
@@ -65,7 +66,7 @@
 #' tfl_read_setup_code(f)
 #'
 #' t <- tfl_read_code_templates(
-#'   system.file("extdata", "standard", "code_templates.yml", package = "tflspec"))
+#'   file.path(tfl_series_dir("tflspec_v1"), "code_templates.yml"))
 #' t$name
 #' @export
 tfl_read_code_templates <- function(file) .spec_part_read(file, "code_templates")
@@ -114,10 +115,13 @@ tfl_write_setup_code <- function(x, file) .spec_part_write(x, file, "setup_code"
   if (length(m)) as.integer(sub("^<text>:", "", m)) else NA_integer_
 }
 
-# code_templates: each name one of the built-in's, each code R
+# The code templates' names: those a report program writes (tfl_report_program())
+.code_template_names <- c("table_data", "table_process", "figure_plot", "setup")
+
+# code_templates: each name one tflspec's programs write, each code R
 .code_templates_check <- function(d, where) {
   p <- .spec_part_files$code_templates
-  known <- p$builtin()$name
+  known <- .code_template_names
   i <- which(!d$name %in% known)
   if (length(i)) {
     i <- i[1L]

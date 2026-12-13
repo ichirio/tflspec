@@ -46,7 +46,6 @@
 #'   data, to tell whether a figure changed between two runs).
 #' @export
 tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
-  q <- function(x) ifelse(is.na(x), "NA", encodeString(as.character(x), quote = "\""))
   vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
   df_code <- function(name, d) {
     d <- d[setdiff(names(d), "note")]

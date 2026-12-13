@@ -326,7 +326,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   .test_study_init(ai, adam = "adam", study_id = "SR-AI")
   copy_series_templates(ai, series = "tflspec_v1")
   expect_null(yaml::read_yaml(file.path(ai, "study.yml"))$settings$rounding)
-  # (and the sample standard's tokens, inst/extdata/standard/options.yml)
+  # (and the core series' tokens, inst/series/tflspec_v1/options.yml)
   expect_identical(yaml::read_yaml(file.path(ai, "spec", "options.yml")),
                    list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(ai)), "sas")

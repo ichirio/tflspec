@@ -27,7 +27,7 @@
 #'   .series_template_file .series_template_rows .series_templates
 #'   .series_templates_dir .shell_code_of .spec_dir .spec_kind_sheets
 #'   .spec_version .step_keeps_population .step_keeps_population_text
-#'   .study_file .study_files .study_path .study_rounding_option
+#'   .study_file .study_files .study_part_file .study_path .study_rounding_option
 #'   .study_series_root .study_set_ids .study_spec_or_null .style_def_page
 #'   .style_series_default .subject_data .subject_key .toc_fields
 #'   .tpl_alias_target .tpl_aliases_of .tpl_args_placed .tpl_cl_rows .tpl_get
@@ -129,6 +129,7 @@
 #' @rawNamespace export(.step_keeps_population_text)
 #' @rawNamespace export(.study_file)
 #' @rawNamespace export(.study_files)
+#' @rawNamespace export(.study_part_file)
 #' @rawNamespace export(.study_path)
 #' @rawNamespace export(.study_rounding_option)
 #' @rawNamespace export(.study_series_root)

@@ -10,7 +10,7 @@ test_that("one list: study.yml, its settings, ai and keys, a report and its ai",
                                     "defaults", "options", "template"))
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
   expect_setequal(k$key[k$part == "ai"], c("run", "review", "language", "requests_per_chat", "carry",
-                                           "max_rounds", "shell_footnotes", "shell_code"))
+                                           "max_rounds", "connection", "repair_rounds", "shell_footnotes", "shell_code"))
   expect_identical(k$key[k$part == "keys"], c("id", "source", "study_id"))
   expect_false(any(c("series", "rounding", "shell_code", "layers") %in% k$key[k$part %in% c("study", "settings", "report")]))
   # (the report's in the writer's order: codelists before data; last_step an
@@ -30,6 +30,7 @@ test_that("study.yml: every key it does not take in one classed stop, each with 
                        "settings:", "  output_pth: out", "  shell_code: '^t_'", "  rounding: r",
                        "ai:", "  footnotes_at: table", "  ask_when: always", "  titles_in_header: [A]",
                        "keys:", "  id: USUBJID", "  rounding: sas"))
+  copy_series_parts(d)
   e <- keys_err(tfl_read_study_spec(d))
   expect_s3_class(e, c("tflspec_spec_keys", "tflspec_spec_form"))
   expect_setequal(e$keys, c("titel", "my_memo", "series", "settings: output_pth", "settings: shell_code",
@@ -305,6 +306,7 @@ test_that("plot / plots: the value's shape names the other key; contents: is an 
 test_that("tfl_check_spec(): a report's keys are rows, not one unreadable file", {
   d <- withr::local_tempdir()
   write_study_yml(d, "study_id: S-1")
+  copy_series_parts(d)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "contnet: []", "mood: ok"), file.path(d, "spec", "outputs", "T-1.yml"))
   r <- tfl_check_spec(d)

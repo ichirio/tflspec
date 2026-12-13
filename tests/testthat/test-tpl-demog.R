@@ -738,7 +738,7 @@ test_that("stf_t02_demog is values only (canon 1.30): no reference; formats and 
   # the digits are the built-in catalog's, whatever a company catalog says
   fm <- function(x, id) Filter(function(a) identical(a$id, id), x$ard$analyses)[[1L]]$formats
   old <- options(tflspec.ard_statistics = local({
-    st <- tflspec:::.ard_statistics_builtin()
+    st <- tflspec:::.series_part("statistics")
     st$fmt[st$statistic == "mean"] <- "xx.xx"
     st
   }))

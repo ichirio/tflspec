@@ -470,3 +470,11 @@ test_that("SR0424 SR0988 km_1's conf_level against its analyses' conf.level (ard
   expect_identical(w$level, "warning")
   expect_match(w$message, "ard_regression()'s default", fixed = TRUE)
 })
+
+test_that("SR0823 km_1 without by is an error naming the template and the argument", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
+               "template:", "  name: tflspec_v1/km_1"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
+               "tflspec_v1/km_1 needs by", fixed = TRUE)
+})

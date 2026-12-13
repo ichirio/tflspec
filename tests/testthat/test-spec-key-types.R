@@ -4,6 +4,7 @@
 type_study <- function(study_lines, report_lines = NULL, id = "T-1") {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   write_study_yml(d, study_lines)
+  copy_series_parts(d)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   if (!is.null(report_lines)) writeLines(report_lines, file.path(d, "spec", "outputs", paste0(id, ".yml")))
   d

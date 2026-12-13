@@ -268,6 +268,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
+                  an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
+                                  function(a) as.character(a$id %||% NA_character_), ""))
     .tr_list_value(val, defs$type[[i]], p, o, template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
@@ -371,8 +374,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   content <- .tr_cards_drop(.tr_fill(tpl$content %||% list(), cenv))
   # (the plan_labels items as one; a reference to a study list for a column
-  # no analysis reads left out)
-  cols <- unique(as.character(unlist(lapply(items, function(a) c(a$variables, a$by)))))
+  # no analysis reads left out: its variables, its by and its calls' by --
+  # the columns its ARD has)
+  cols <- unique(as.character(unlist(lapply(items, function(a) {
+    c(a$variables, a$by, lapply(if (is.list(a$ards)) a$ards, function(x) if (is.list(x)) x$by))
+  }))))
   # (a report's card with an `id:` -- one that replaces or takes away a card of
   # the template, a plan_labels card among them -- goes over the template's
   # cards before the plan_labels cards are joined as one; its other cards
@@ -755,12 +761,18 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # The study as a list: a list as given, study.yml, or a folder that holds
 # it.  Read from a file or a folder, it has attribute "study_dir" (the
-# study folder: the series are read from its copies).  Its old forms stop
+# study folder: the series are read from its copies) and "figure_style"
+# (its spec/defaults.yml `figure_style:`, which a `!study
+# figure_style.<key>` reads).  Its old forms stop
 # (.study_yml_form_check()).
 .tr_study <- function(study, who) {
   if (is.null(study)) return(study)
   if (is.list(study)) {
     .study_yml_form_check(study, attr(study, "study_dir"))
+    # (a list with its folder and no figure style given: the folder's)
+    if (is.null(attr(study, "figure_style")) && !is.null(attr(study, "study_dir"))) {
+      attr(study, "figure_style") <- .tr_figure_style(attr(study, "study_dir"))
+    }
     return(study)
   }
   if (!is.character(study) || length(study) != 1L) {
@@ -772,13 +784,20 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
   .study_yml_form_check(out, sd, f)
-  structure(out, study_dir = sd)
+  structure(out, study_dir = sd, figure_style = .tr_figure_style(sd))
+}
+
+# A study folder's figure style standard: its spec/defaults.yml
+# `figure_style:` (NULL: none)
+.tr_figure_style <- function(dir) {
+  f <- file.path(.spec_dir(dir), "defaults.yml")
+  if (file.exists(f)) .series_read_yaml(f)$figure_style
 }
 
 # A study spec's study.yml as .tr_study() gives it: with its folder, so
-# that its series are read from its copies
+# that its series are read from its copies, and its figure style
 .tr_study_of <- function(study) {
-  structure(study$study %||% list(), study_dir = study$dir)
+  structure(study$study %||% list(), study_dir = study$dir, figure_style = study$figure_style)
 }
 
 # The series of a template file `tf`: the study's copy of series.yml (next
@@ -827,6 +846,80 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
          "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
          call. = FALSE)
+  }
+  invisible()
+}
+
+# A rows argument whose columns declare enum[...]: each row's value in such
+# a column is one of the values, checked here as an argument's is
+# (.tr_one_value()), for every template.  The error names the template, the
+# argument, the row (its id, or its position) and the values.  An empty cell
+# (the column's own default), a `{name}` spot and R code are not checked.
+.tr_rows_enum <- function(val, columns, p, origin, template, who, an_ids = character()) {
+  # (a data.frame is its rows, as pairs: reads it)
+  if (is.data.frame(val)) {
+    val <- lapply(seq_len(nrow(val)), function(i) as.list(val[i, , drop = FALSE]))
+  }
+  if (is.null(val) || !is.list(val) || is.object(val) || !is.list(columns)) return(invisible())
+  enums <- list()
+  for (k in names(columns)) {
+    ty <- if (is.list(columns[[k]])) columns[[k]][["type"]] else NULL
+    if (is.character(ty) && length(ty) == 1L && startsWith(ty, "enum[")) {
+      enums[[k]] <- .arg_enum_values(ty)
+    }
+  }
+  # a column with `item_id: true` is the id of an analysis item the row
+  # makes: it is given (not blank) and is not one of the template's own
+  # analysis ids (a clash of two items)
+  idc <- names(columns)[vapply(columns, function(cd) is.list(cd) && isTRUE(cd[["item_id"]]), NA)]
+  if (!length(enums) && !length(idc)) return(invisible())
+  # (a factor column is its labels)
+  if (is.list(val) && is.null(names(val))) {
+    val <- lapply(val, function(r) {
+      if (is.list(r) && !is.object(r)) r[] <- lapply(r, function(x) if (is.factor(x)) as.character(x) else x)
+      r
+    })
+  }
+  rows <- if (is.null(names(val))) val else list(val)
+  seen <- character()
+  from <- if (identical(origin, "report")) "the report" else origin
+  an_ids <- an_ids[!is.na(an_ids)]
+  for (j in seq_along(rows)) {
+    r <- rows[[j]]
+    if (!is.list(r) || is.object(r)) next
+    for (k in idc) {
+      v <- r[[k]]
+      v <- if (is.null(v) || is.object(v) || is.list(v) || length(v) != 1L || is.na(v)) "" else as.character(v)
+      if (!nzchar(trimws(v))) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " is needed, the row's id.",
+             call. = FALSE)
+      }
+      if (v %in% an_ids) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is an analysis id of the template (", paste(an_ids, collapse = ", "),
+             "); give the row another id.", call. = FALSE)
+      }
+      if (v %in% seen) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is in two rows; give each row an id of its own.", call. = FALSE)
+      }
+      seen <- c(seen, v)
+    }
+    for (k in names(enums)) {
+      v <- r[[k]]
+      if (is.null(v) || is.object(v) || is.list(v) || length(v) != 1L || is.na(v)) next
+      v <- as.character(v)
+      if (!nzchar(v) || grepl("{", v, fixed = TRUE) || v %in% enums[[k]]) next
+      id <- r[["id"]] %||% r[["analysis_id"]]
+      who_row <- if (is.null(id) || !nzchar(as.character(id)[1L])) {
+        paste0("row ", j)
+      } else {
+        paste0("row ", as.character(id)[1L])
+      }
+      stop(who, ": ", template, "'s ", p, " (", who_row, "): ", k, " is one of ",
+           paste(enums[[k]], collapse = ", "), "; ", from, " gives ",
+           encodeString(v, quote = "\""), ".", call. = FALSE)
+    }
   }
   invisible()
 }

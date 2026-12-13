@@ -58,10 +58,11 @@ A file is given where a catalog is taken -- \verb{statistics =} and
 \code{standards$ard_statistics} / \code{standards$ard_methods} of the program
 makers (\code{\link[=tfl_ard_program]{tfl_ard_program()}}, \code{\link[=tfl_setup_program]{tfl_setup_program()}}) -- as its path, in
 place of the data frame.  The file is the whole part: a one-row methods
-file gives one method, never merged with the built-in.
+file gives one method, never merged with another.
 
-The package's sample standard has both, written from the built-in:
-\code{system.file("extdata", "standard", "ard_methods.yml", package = "tflspec")}.
+The core series \code{tflspec_v1} has both beside its \code{series.yml} (canon
+12-12: the standards are the series', none is tflspec's):
+\code{file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")}.
 }
 \examples{
 f <- tempfile(fileext = ".yml")
@@ -70,6 +71,6 @@ tfl_write_ard_methods(m[m$method \%in\% c("continuous", "categorical"), ], f)
 tfl_read_ard_methods(f)[, c("method", "call", "kind")]
 
 s <- tfl_read_ard_statistics(
-  system.file("extdata", "standard", "ard_statistics.yml", package = "tflspec"))
+  file.path(tfl_series_dir("tflspec_v1"), "ard_statistics.yml"))
 head(s[, c("statistic", "kind", "fmt")])
 }
