@@ -270,7 +270,7 @@ test_that("SR1166: an enum column's bad value stops on another template too (sam
   expect_match(e, "numeric", fixed = TRUE)
 })
 
-test_that("SR0946: a subjects analysis on a population-derived data with no subjects_in keeps the set as its base (p = deaths / the set's N, not 100%)", {
+test_that("SR1168: a subjects analysis on a population-derived data with no subjects_in keeps the set as its base (p = deaths / the set's N, not 100%)", {
   evt_skip()
   d <- evt_study(withr::local_tempdir())
   sl <- tflspec::adsl
