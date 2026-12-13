@@ -1204,6 +1204,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
   fns_by <- NULL
+  # (the study folder, before `spec` is its ARD definition: `source` files are
+  # read from it)
+  study_dir <- if (inherits(spec, "tfl_study_spec") && length(spec$dir)) spec$dir
   if (inherits(spec, "tfl_study_spec")) {
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
@@ -1290,12 +1293,10 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # (and the study's own function files, `source`: they run in the program
   # and may call a helper the body does not; one that cannot be read leaves
   # the whole helper file in)
-  src <- .fp_path(.split_bar(.study_value(x, "source", NA)))
-  src_dir <- if (inherits(spec, "tfl_study_spec") && length(spec$dir)) spec$dir else dir
-  src_p <- file.path(src_dir, src)
-  src_code <- unlist(lapply(src_p[file.exists(src_p)], readLines, warn = FALSE))
-  used <- if (all(file.exists(src_p))) {
-    .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src_code))
+  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
+                            study_dir %||% dir)
+  used <- if (!is.null(src)) {
+    .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
   } else {
     .study_helper_fns()
   }
@@ -2057,4 +2058,40 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     }
   }
   do.call(rbind, out)
+}
+
+# The code of study function files `files` (relative to `dir`) and of the
+# files they `source()` in turn, as lines; NULL when one cannot be read (not
+# there, a folder, a `source()` of anything but a text)
+.source_files_code <- function(files, dir) {
+  abs <- function(f) grepl("^([/~]|[A-Za-z]:)", f)
+  seen <- character()
+  out <- character()
+  queue <- files
+  while (length(queue)) {
+    f <- queue[1L]
+    queue <- queue[-1L]
+    p <- if (abs(f)) f else file.path(dir, f)
+    if (p %in% seen) next
+    seen <- c(seen, p)
+    if (!file.exists(p) || dir.exists(p)) return(NULL)
+    code <- readLines(p, warn = FALSE)
+    ex <- tryCatch(parse(text = code, keep.source = FALSE), error = function(e) NULL)
+    if (is.null(ex)) return(NULL)
+    out <- c(out, code)
+    calls <- list()
+    walk <- function(e) {
+      if (is.call(e)) {
+        if (identical(e[[1L]], as.name("source"))) calls[[length(calls) + 1L]] <<- e
+        for (a in as.list(e)) if (!missing(a)) walk(a)
+      }
+    }
+    for (e in ex) walk(e)
+    for (cl in calls) {
+      arg <- if (length(cl) > 1L) cl[[2L]]
+      if (!is.character(arg) || length(arg) != 1L) return(NULL)
+      queue <- c(queue, arg)
+    }
+  }
+  out
 }

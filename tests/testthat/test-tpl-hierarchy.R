@@ -288,6 +288,46 @@ test_that("SR1004 tflspec_hierarchy: the program calls ard_hierarchical_worst() 
   expect_match(worst, "ard_hierarchical_worst(", fixed = TRUE)
 })
 
+test_that("SR1004 the ARD program carries the helpers a study's source files call, read from the study folder", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-source"))
+  on.exit(unlink(d, recursive = TRUE))
+  hier_run(d, "H-20", hier_report("H-20", hier_tpl, hier_teae), rtf = FALSE)
+  dir.create(file.path(d, "R"))
+  writeLines("own_t <- function(d) tte_time(d)\nsource(\"R/util.R\")", file.path(d, "R", "own.R"))
+  writeLines("own_u <- function(d) order_arms(d)", file.path(d, "R", "util.R"))
+  sy <- readLines(file.path(d, "study.yml"))
+  code <- function() {
+    writeLines(sy, file.path(d, "study.yml"))
+    paste(suppressMessages(withr::with_dir(tempdir(), tfl_ard_code(
+      tfl_read_study_spec(d), output_id = "H-20", save = FALSE))), collapse = "\n")
+  }
+  expect_no_match(code(), "tte_time <- function", fixed = TRUE)
+  i <- grep("^keys:", sy)
+  skip_if(length(i) != 1L, "study.yml has no keys: block")
+  sy <- append(sy, "  source: R/own.R", after = i)
+  # (from another working folder; the nested source()'s helper too)
+  both <- code()
+  expect_match(both, "tte_time <- function", fixed = TRUE)
+  expect_match(both, "order_arms <- function", fixed = TRUE)
+})
+
+test_that("SR1004 .source_files_code(): nested source() followed; one it cannot read gives NULL", {
+  f <- tflspec:::.source_files_code
+  d <- withr::local_tempdir()
+  writeLines(c("a <- 1", "source(\"b.R\")"), file.path(d, "a.R"))
+  writeLines("b <- fmt_num(2)", file.path(d, "b.R"))
+  expect_true(any(grepl("fmt_num", f("a.R", d))))
+  writeLines("source(paste0(\"b\", \".R\"))", file.path(d, "c.R"))
+  expect_null(f("c.R", d))
+  writeLines("source(\"missing.R\")", file.path(d, "e.R"))
+  expect_null(f("e.R", d))
+  expect_null(f("nope.R", d))
+  writeLines("source(\"e.R\")", file.path(d, "loop1.R"))
+  writeLines("source(\"loop1.R\")", file.path(d, "e.R"))
+  expect_length(f("loop1.R", d), 2L)
+})
+
 test_that("SR1005 ard_hierarchical_worst: a Missing column only with a record of no level; zero fill", {
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")
