@@ -127,3 +127,13 @@ test_that("tfl_check_spec() does not run the check: a person's SPEC has no limit
   # the same file as an AI draft: the check finds it
   expect_true(any(grepl("`Sys.getenv()`", tfl_check_r_allowlist(f)$message, fixed = TRUE)))
 })
+
+test_that("a draft the report reader refuses is still checked, as its YAML reads (SR1173)", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: Table 1.1", "kind: table", "label: Fictional",
+               "analysis:", "  - {id: A1, method: continuous, variables: [AGE], where: 'nchar(Sys.getenv(\"X\")) > 0'}"),
+             file.path(d, "T-9.yml"))
+  r <- tfl_check_r_allowlist(d)
+  expect_identical(r$item, "analysis$A1$where")
+  expect_match(r$message, "`Sys.getenv()`", fixed = TRUE)
+})

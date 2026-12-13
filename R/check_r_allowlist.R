@@ -143,6 +143,17 @@ tfl_check_r_allowlist <- function(drafts, study = NULL) {
     }))
     for (f in files) {
       r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      # (a file the report reader refuses -- an id written another way, a
+      # key it does not take -- is still checked, as its YAML reads; that
+      # problem is the reader's to say)
+      if (inherits(r, "error")) {
+        y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) e)
+        if (is.list(y) && !inherits(y, "error")) {
+          if (is.null(y$id)) y$id <- sub("\\.ya?ml$", "", basename(f))
+          outs <- c(outs, list(y))
+          next
+        }
+      }
       if (inherits(r, "error")) {
         rows[[length(rows) + 1L]] <- .check_rows(
           output_id = sub("\\.ya?ml$", "", basename(f)), part = "file", item = basename(f),
@@ -233,6 +244,12 @@ tfl_check_r_allowlist <- function(drafts, study = NULL) {
 # `|`), `!r` or not.  A text met twice at one place is once.
 .r_allow_leaves <- function(x) {
   lv <- .r_report_leaves(x)
+  # (a report as its YAML reads, not read as a report: its `analysis:` rows
+  # by their fields of R too)
+  if (is.list(x$analysis) && is.null(names(x$analysis)) && all(vapply(x$analysis, is.list, NA))) {
+    lv <- Filter(function(l) !identical(l$at[1L], "analysis"), lv)
+    lv <- c(lv, tryCatch(.r_entry_leaves(x$analysis, "analysis"), error = function(e) list()))
+  }
   steps <- if (is.list(x$data) && !is.null(names(x$data))) x$data$steps
   if (is.list(steps)) {
     for (i in seq_along(steps)) {
@@ -370,12 +387,15 @@ tfl_check_r_allowlist <- function(drafts, study = NULL) {
   }
   for (k in names(x)) scan(x[[k]], k)
   an <- if (is.list(x$ard)) x$ard$analyses
+  # (a report as its YAML reads: its `analysis:` rows)
+  raw <- is.list(x$analysis) && is.null(names(x$analysis))
+  if (raw) an <- x$analysis
   for (i in seq_along(an)) {
     e <- an[[i]]
     m <- if (is.list(e)) e$method
     if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) next
     key <- as.character(unlist(e$id %||% i))[1L]
-    out[[length(out) + 1L]] <- list(at = c("analysis", "analyses", key, "method"), fn = m,
+    out[[length(out) + 1L]] <- list(at = c("analysis", if (!raw) "analyses", key, "method"), fn = m,
                                     package = NA_character_, method = TRUE)
   }
   out
