@@ -194,9 +194,9 @@ test_that("a figure card's text the program writes as code is checked", {
 
 test_that("a list of strings in a field of R is checked string by string; a short-form card of a refused file too", {
   d <- withr::local_tempdir()
-  .allow_draft(d, "T-5", c("data:", "  - id: a", "    from: ADSL", "    then: ['x <- format(AGE)', 'x']"))
+  .allow_draft(d, "T-5", c("data:", "  - id: a", "    from: ADSL", "    then: ['x <- nlevels(AGE)', 'x']"))
   r <- tfl_check_r_allowlist(d)
-  expect_true(any(r$item == "data$a$then" & r$kind == "call" & grepl("`format()`", r$message, fixed = TRUE)))
+  expect_true(any(r$item == "data$a$then" & r$kind == "call" & grepl("`nlevels()`", r$message, fixed = TRUE)))
   unlink(file.path(d, "T-5.yml"))
   writeLines(c("id: Table 14.1.1", "kind: table", "label: Fictional", "content:", "  - readLines: {con: a}"),
              file.path(d, "T-6.yml"))

@@ -70,8 +70,7 @@ tfl_ai_r_allowlist <- function() .r_allow_table()
 # `package` NA (a function called by its name alone): every package's rows
 # but the whole-package ones; else that package's rows.  A deny row of name
 # `*` and match `name` is every function of its package (.r_allow_whole()).
-# (The operator `*` is the row `*` of match `prefix`: only `*` starts with
-# `*`.)
+# (The operator `*` is base's allow row `*`: never a whole package.)
 .r_allow_rule <- function(name, package = NA_character_) {
   t <- .r_allow_table()
   whole <- .r_allow_whole(t)
