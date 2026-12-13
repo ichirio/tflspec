@@ -86,7 +86,7 @@ test_that("tflspec_hierarchy: analysis_ids rename the depths", {
   expect_identical(unique(as.character(h$ard$analysis_id)), c("BIGN", "AEANY", "L1", "AEPT"))
 })
 
-test_that("tflspec_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
+test_that("SR0764: tflspec_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
   rep <- function(tpl) list(id = "X", kind = "table",
                             template = c(list(name = "tflspec_v1/tflspec_hierarchy"), tpl))
   r <- tfl_template_resolve(rep(list(by = "TRT01A")))
@@ -149,7 +149,7 @@ test_that("tflspec_hierarchy: empty_text prints when no record is left; none whe
   expect_false("plan_empty" %in% vapply(y$content, function(i) i$fn, ""))
 })
 
-test_that("tflspec_hierarchy: min_pct filters the rows; total needs the Total column", {
+test_that("SR0755: tflspec_hierarchy: min_pct filters the rows; total needs the Total column", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-pct"))
   on.exit(unlink(d, recursive = TRUE))

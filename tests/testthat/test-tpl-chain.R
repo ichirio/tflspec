@@ -393,7 +393,7 @@ test_that("several parents (canon 12-07): each parent's chain in the written ord
   expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/child"), "chain"), c("base", "child"))
 })
 
-test_that("several parents whose steps overlap stop, naming the step and the two parents", {
+test_that("SR0058: several parents whose steps overlap stop, naming the step and the two parents", {
   local_chain_copy(list(
     pg = c("name: pg", "page:", "  rtf_style: {font_size_half_points: 16}"),
     pg2 = c("name: pg2", "page:", "  rtf_page: {margin_left_in: 0.5}"),

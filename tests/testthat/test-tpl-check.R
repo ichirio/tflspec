@@ -5,7 +5,7 @@ chk_run <- function(check, env = list(), params = names(env), origins = characte
   tflspec:::.tr_check(check, env, params, origins, "t/x", "who()")
 }
 
-test_that("check: a fail that is something stops with the filled message", {
+test_that("SR0109: check: a fail that is something stops with the filled message", {
   chk <- list(list(fail = list("if" = "{x}", then = "{y}"), message = "x with {y} is wrong."))
   expect_error(chk_run(chk, list(x = TRUE, y = "Q")), "^who\\(\\): t/x: x with Q is wrong\\.$")
   expect_null(chk_run(chk, list(x = FALSE, y = "Q")))
@@ -103,4 +103,22 @@ test_that("tflspec_listing: by_break and by_heading need by", {
   expect_error(lck_resolve(by_heading = "Arm: {value}"), "by_break and by_heading need `by`\\.")
   # nothing set (the default by_break page) and no by passes
   expect_no_error(lck_resolve())
+})
+
+tpl_resolve_args <- function(name, ...) {
+  tfl_template_resolve(list(id = "X", kind = "table",
+                            template = c(list(name = paste0("tflspec_v1/", name)), list(...))))
+}
+
+test_that("SR0745: tflspec_summary with neither continuous nor categorical stops", {
+  expect_error(tpl_resolve_args("tflspec_summary", by = "TRT01A"),
+               "Give continuous or categorical")
+  expect_no_error(tpl_resolve_args("tflspec_summary", by = "TRT01A", continuous = "AGE"))
+})
+
+test_that("SR0744, SR0781: tflspec_summary and tflspec_shift without by stop, naming template and argument", {
+  expect_error(tpl_resolve_args("tflspec_summary", continuous = "AGE"),
+               "tflspec_v1/tflspec_summary needs by")
+  expect_error(tpl_resolve_args("tflspec_shift", from = "ADLB"),
+               "tflspec_v1/tflspec_shift needs by")
 })

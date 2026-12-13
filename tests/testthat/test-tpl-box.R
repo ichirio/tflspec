@@ -47,7 +47,7 @@ test_that("tflspec_box's boxes read the ARD; its whiskers and outliers the recor
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("tflspec_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
+test_that("SR0994: tflspec_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
   code <- bx_code(c(bx_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  whiskers: range", "  mean_point: false", "  y_label: Systolic BP"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)
@@ -110,7 +110,7 @@ bx_direct <- function(param, var, one_arm = FALSE) {
   out[order(out$TRT01A, out$AVISIT), ]
 }
 
-test_that("tflspec_box on two arms and on one: its boxes, whiskers and outliers as plain R's, its RTF", {
+test_that("SR0994: tflspec_box on two arms and on one: its boxes, whiskers and outliers as plain R's, its RTF", {
   bds_skip()
   skip_if_not_installed("patchwork")
   for (one in c(FALSE, TRUE)) {
