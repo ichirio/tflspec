@@ -253,6 +253,30 @@ test_that("SR1086 a list of pages with a file is a file a page, and a page of th
   expect_identical(pg_count(pg_rtf(pages, render_dpi = 50), "\\\\pict"), 2L)
 })
 
+test_that("SR1086 a generated program saves with fig_save_pages() and writes every page; the standalone code stays ggsave()", {
+  skip_if_not_installed("ggplot2")
+  x <- tfl_fig_content_from_design(tfl_fig_template("mean_se", group = "TRT01A"))
+  n <- length(x$content)
+  x$content[[n]] <- tfl_item("rtfplot", list(render_width = 4, render_height = 3, render_dpi = 50,
+                                             file = "{output_id}.png"))
+  o <- spec_output("figure", "F-1", data = x$data, content = x$content)
+  expect_identical(sub("\\(.*$", "", utils::tail(tfl_content_code(o), 1L)), "ggsave")
+  old <- .ctx_set(list(study_setup = TRUE))
+  prog <- tryCatch(tfl_content_code(o), finally = .ctx_set(old))
+  save_line <- utils::tail(prog, 1L)
+  expect_match(save_line, "^fig_save_pages\\(\"F-1.png\", content,")
+  # run with the figure setup (what a study program sources): a list of pages, a file a page
+  d <- tempfile("pg")
+  dir.create(d)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  env <- new.env(parent = globalenv())
+  eval(parse(text = tfl_fig_setup_code(tfl_fig_style())), env)
+  env$content <- fig_paginate(pg_rows(), 4, pg_draw(), pg_shared)
+  expect_length(env$content, 2L)
+  eval(parse(text = sub('"F-1.png"', sprintf('"%s"', file.path(d, "F-1.png")), save_line, fixed = TRUE)), env)
+  expect_identical(sort(list.files(d)), c("F-1_1.png", "F-1_2.png"))
+})
+
 test_that("SR1086 saving F_14 does not remove the page file of report F_14_1", {
   skip_if_not_installed("ggplot2")
   pages <- fig_paginate(pg_rows(), 4, pg_draw(), pg_shared)

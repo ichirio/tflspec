@@ -177,6 +177,8 @@ fig_save_pages <- function(file, content, ...) {
   # (files of an earlier run, with more or fewer pages, are not left behind:
   # only the files this figure wrote, kept in a hidden manifest beside it, so a
   # report F_14_1 next to F_14 keeps its own F_14_1.png)
+  # (a first run after this change has no manifest: page files of an earlier
+  # version of this function stay, and are removed by hand)
   man <- file.path(dirname(file), paste0(".", basename(file), ".pages"))
   before <- if (file.exists(man)) readLines(man, warn = FALSE) else character()
   unlink(c(file, file.path(dirname(file), setdiff(before, basename(files)))))
