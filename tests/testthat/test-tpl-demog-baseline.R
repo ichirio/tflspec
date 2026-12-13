@@ -24,7 +24,7 @@ test_that("demog_baseline is tflspec_summary with only by, value_labels, missing
   expect_identical(y$extends, "tflspec_summary")
   expect_setequal(names(y$params), c("population", "by", "value_labels", "missing_row"))
   for (p in names(y$params)) {
-    expect_true(all(names(y$params[[p]]) %in% c("default", "required", "tier", "unset", "help")), info = p)
+    expect_true(all(names(y$params[[p]]) %in% c("default", "required", "tier", "unset", "help", "description")), info = p)
   }
 
   kid <- tfl_arg_defs(template = "tflspec_v1/demog_baseline")

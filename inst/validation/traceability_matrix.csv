@@ -30,7 +30,7 @@
 "test-template-map-merge.R","a report's formats keep the series' names it does not write","ST0036","SR0086",""
 "test-template-map-merge.R","a name whose value is !unset is removed from the series' map","ST0037","SR0087",""
 "test-tpl-when.R","a card whose arguments all resolve to nothing is dropped with its id; a template below replaces it by id","ST0038","SR0088",""
-"test-tpl-fig-series-params.R","km_1: no param needed (OS); a report's param or !unset","ST0039","SR0089",""
+"test-tpl-fig-series-params.R","km_1: param is required (no default); a report's param, or none stops","ST0039","SR0089",""
 "test-series.R",".series_resolve() replaces the tags and records the origins","ST0040","SR0090 SR0279",""
 "test-tpl-chain.R","`default: !series` reads the study's copy of the series","ST0041","SR0090",""
 "test-series.R","!series without a value stops, naming the template and the key","ST0042","SR0092",""

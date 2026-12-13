@@ -29,7 +29,7 @@ params:
     required: true
     step: data
     tier: required
-    description: The parameter (PARAMCD) whose time to event is drawn; no default, give the endpoint (OS, PFS ...).
+    description: The parameter (PARAMCD) whose time to event is drawn; no default, give the endpoint (OS, PFS ...). A where on the report's own adtte_sub row replaces it.
   by:
     type: column
     input: pick
