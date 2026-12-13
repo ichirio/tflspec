@@ -10,7 +10,7 @@ test_that("one list: study.yml, its settings, ai and keys, a report and its ai",
                                     "defaults", "options", "template"))
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
   expect_setequal(k$key[k$part == "ai"], c("run", "review", "language", "requests_per_chat", "carry",
-                                           "max_rounds", "shell_footnotes", "shell_code"))
+                                           "max_rounds", "connection", "repair_rounds", "shell_footnotes", "shell_code"))
   expect_identical(k$key[k$part == "keys"], c("id", "source", "study_id"))
   expect_false(any(c("series", "rounding", "shell_code", "layers") %in% k$key[k$part %in% c("study", "settings", "report")]))
   # (the report's in the writer's order: codelists before data; last_step an

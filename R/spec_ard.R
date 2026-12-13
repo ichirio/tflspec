@@ -33,11 +33,14 @@
     sprintf("# %s", r$analysis_id)
   if (isTRUE(res$overall)) {
     comment <- c(comment, "# (and the Total column: the same call without `by`)")
+    # (the Total counts the subjects of the groups only: a value of `by`)
+    node0 <- .den_by_shown(.call_as_cl(.ard_call_no_by(res$call)), res$by)
     node <- .cl("dplyr::bind_rows", list(.piped(node, data),
-                                         .piped(.call_as_cl(.ard_call_no_by(res$call)), data)))
+                                         .piped(node0, data, pre = .by_shown_step(res$by))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  c(comment, .data_pipe(name, node, data, steps))
+  pre <- if (!is.null(res$shown_by)) list(.by_shown_step(res$shown_by))
+  c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 
 # ---- the study's ARD definition from its spec files ------------------------

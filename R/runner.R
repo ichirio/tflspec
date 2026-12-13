@@ -107,7 +107,6 @@
 tfl_runner_code <- function(manifest) {
   .runner_check(manifest)
   m <- manifest
-  q <- function(x) encodeString(x, quote = "\"")
   bq <- function(x) encodeString(x, quote = "`")
   vec <- function(v, names = NULL, indent = "  ") {
     if (!length(v)) return("character()")
