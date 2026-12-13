@@ -137,3 +137,95 @@ test_that("a draft the report reader refuses is still checked, as its YAML reads
   expect_identical(r$item, "analysis$A1$where")
   expect_match(r$message, "`Sys.getenv()`", fixed = TRUE)
 })
+
+test_that("a package's function or environment as a value is an error; the four shapes (5-11-18-13, SR1180, SR1181)", {
+  d <- withr::local_tempdir()
+  withr::local_language("en")
+  # (`cat`, `rev`, `toupper`: stand-ins; nothing here runs)
+  .allow_draft(d, "T-4", c(
+    "data:",
+    "  - id: a",
+    "    from: ADRS",
+    "    then: !r 'dplyr::mutate(dplyr::across(dplyr::all_of(\"AVALC\"), cat))'",
+    "  - id: b",
+    "    from: ADRS",
+    "    then: !r 'dplyr::mutate(dplyr::across(dplyr::all_of(\"AVALC\"), .BaseNamespaceEnv$rev))'",
+    "  - id: c",
+    "    from: ADRS",
+    "    then: !r 'dplyr::mutate(dplyr::across(dplyr::all_of(\"AVALC\"), function(x, paste = rev) paste(x)))'",
+    "  - id: e",
+    "    from: ADRS",
+    "    code: !r '\"paste\" <- toupper'",
+    "  - id: g",
+    "    from: ADRS",
+    "    then: !r 'dplyr::mutate(dplyr::across(X, base::cat), Y = asNamespace(\"base\")[[\"cat\"]])'"))
+  r <- tfl_check_r_allowlist(d)
+  shown <- paste(r$item, r$kind, r$message, sep = ": ", collapse = "\n")
+  has <- function(item, kind, text) any(r$item == item & r$kind == kind & grepl(text, r$message, fixed = TRUE))
+  expect_true(has("data$a$then", "value", "`cat` is a function or an environment of base"), info = shown)
+  expect_true(has("data$b$then", "denied", "`.BaseNamespaceEnv`"), info = shown)
+  expect_true(has("data$c$then", "assign", "the formal `paste`"), info = shown)
+  expect_true(has("data$e$code", "assign", "gives a value to `paste`"), info = shown)
+  expect_true(has("data$g$then", "pkg", "`base::cat`"), info = shown)
+  expect_true(has("data$g$then", "denied", "`asNamespace()`"), info = shown)
+  # columns and the R's own names are no values of a package
+  .allow_draft(d, "T-4", c(
+    "data:",
+    "  - id: a",
+    "    from: ADRS",
+    "    then: !r 'f <- function(data, t) subset(data, t > 1); dplyr::mutate(f(data, AVAL), I = AVAL)'"))
+  r <- tfl_check_r_allowlist(d)
+  expect_false(any(r$kind == "value"), info = paste(r$message, collapse = "\n"))
+})
+
+test_that("a figure card's text the program writes as code is checked", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
+               "data: {source: code, steps: [{step: read, dataset: ADSL}]}",
+               "content:",
+               "  - scale_y_continuous: {labels: 'function(x) cat(x)'}",
+               "  - stat_summary: {fun: cat, geom: point}"),
+             file.path(d, "F-1.yml"))
+  r <- tfl_check_r_allowlist(d)
+  expect_true(any(r$item == "content$scale_y_continuous$args$labels" & r$kind == "call"))
+  expect_true(any(r$item == "content$stat_summary$args$fun" & r$kind == "value"))
+})
+
+test_that("a list of strings in a field of R is checked string by string; a short-form card of a refused file too", {
+  d <- withr::local_tempdir()
+  .allow_draft(d, "T-5", c("data:", "  - id: a", "    from: ADSL", "    then: ['x <- format(AGE)', 'x']"))
+  r <- tfl_check_r_allowlist(d)
+  expect_true(any(r$item == "data$a$then" & r$kind == "call" & grepl("`format()`", r$message, fixed = TRUE)))
+  unlink(file.path(d, "T-5.yml"))
+  writeLines(c("id: Table 14.1.1", "kind: table", "label: Fictional", "content:", "  - readLines: {con: a}"),
+             file.path(d, "T-6.yml"))
+  r <- tfl_check_r_allowlist(d)
+  expect_true(any(r$item == "content$readLines" & r$kind == "denied"))
+})
+
+test_that("the check fails closed: R it cannot go through is an error row", {
+  d <- withr::local_tempdir()
+  .allow_draft(d, "T-7", c("data:", "  - id: a", "    from: ADSL", "    where: 'AGE > 1'"))
+  local_mocked_bindings(.r_entry_leaves = function(...) stop("a fictional failure"))
+  r <- tfl_check_r_allowlist(d)
+  expect_true(any(r$kind == "walk" & grepl("could not be checked", r$message, fixed = TRUE)))
+})
+
+test_that("a method's package must be its own; a whole-package row only denies (SR1174, SR1175)", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: T-8", "kind: table", "template: {name: tflspec_v1/tflspec_summary}", "label: Fictional",
+               "analysis:", "  - {id: A1, method: 'tools::continuous', variables: [AGE]}"),
+             file.path(d, "T-8.yml"))
+  r <- tfl_check_r_allowlist(d)
+  expect_identical(r$kind, "unknown")
+  # the operator row `*` written with match `name`: still no package allowed whole
+  t <- tfl_ai_r_allowlist()
+  t$match[t$package == "base" & t$name == "*"] <- "name"
+  old <- .r_allow_store$table
+  withr::defer(.r_allow_store$table <- old)
+  .r_allow_store$table <- t
+  expect_identical(.r_allow_rule("cat"), "none")
+  expect_identical(.r_allow_rule("cat", "base"), "none")
+  expect_identical(.r_allow_rule("*"), "allow")
+})

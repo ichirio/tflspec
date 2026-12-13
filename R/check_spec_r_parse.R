@@ -44,8 +44,12 @@
 }
 
 # The `!r` leaves of one report (unclassed), by the report's keys (also
-# what tfl_check_r_allowlist() reads, R/check_r_allowlist.R)
-.r_report_leaves <- function(x) {
+# what tfl_check_r_allowlist() reads, R/check_r_allowlist.R).  `strict`
+# (the allowlist's reading, which fails closed): a key the walker cannot go
+# through is a leaf `list(at, error)`, not none, and a list of strings in a
+# field of R is each string (.r_entry_leaves()); tfl_check_spec() reads as
+# before.
+.r_report_leaves <- function(x, strict = FALSE) {
   lv <- list()
   for (k in names(x)) {
     # (a table's `data:` list of definitions not yet read into `analysis:`: by
@@ -53,9 +57,10 @@
     defs <- identical(k, "data") && is.list(x[[k]]) && is.null(names(x[[k]])) &&
       all(vapply(x[[k]], is.list, NA))
     lv <- c(lv, tryCatch(
-      if (identical(k, "ard")) .r_ard_leaves(x[[k]], "analysis") else if (defs) .r_entry_leaves(x[[k]], k)
+      if (identical(k, "ard")) .r_ard_leaves(x[[k]], "analysis", strict)
+      else if (defs) .r_entry_leaves(x[[k]], k, strict = strict)
       else .r_leaves(x[k], character(), NULL),
-      error = function(e) list()))
+      error = function(e) if (strict) list(list(at = k, error = .ai_one_line(conditionMessage(e)))) else list()))
   }
   lv
 }
@@ -148,12 +153,12 @@
 
 # A report's `analysis:`: its analysis data and analyses by their fields of R
 # (.r_entry_leaves()), any other key as the rest of the report
-.r_ard_leaves <- function(a, at) {
+.r_ard_leaves <- function(a, at, strict = FALSE) {
   if (!is.list(a) || inherits(a, "tfl_r")) return(.r_leaves(a, at, NULL))
   out <- list()
   for (k in names(a) %||% rep("", length(a))) {
     out <- c(out, if (k %in% c("analysis_data", "analyses")) {
-      .r_entry_leaves(a[[k]], c(at, k))
+      .r_entry_leaves(a[[k]], c(at, k), strict = strict)
     } else {
       .r_leaves(a[k], at, NULL)
     })
@@ -165,7 +170,7 @@
 # analyses, data.yml's populations ...), each at its id (`idkey`; its
 # index when it has none): a field of R (.r_ard_kinds) by its kind, `!r`
 # or not; any other `!r` as the rest of the report
-.r_entry_leaves <- function(entries, at, idkey = "id") {
+.r_entry_leaves <- function(entries, at, idkey = "id", strict = FALSE) {
   if (!is.list(entries) || !length(entries)) return(list())
   nm <- names(entries) %||% rep("", length(entries))
   out <- list()
@@ -187,6 +192,12 @@
         out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = as.character(unclass(v)),
                                         kinds = unname(.r_ard_kinds[fs[j]]),
                                         tagged = inherits(v, "tfl_r"))
+      } else if (strict && fs[j] %in% names(.r_ard_kinds) && (is.character(v) || is.list(v))) {
+        # (a list of strings in a field of R: the program pastes each)
+        for (t in .r_allow_texts(v)) {
+          out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = t,
+                                          kinds = unname(.r_ard_kinds[fs[j]]), tagged = inherits(v, "tfl_r"))
+        }
       } else {
         out <- c(out, .r_leaves(v, c(at, key, if (nzchar(fs[j])) fs[j] else j), NULL))
       }

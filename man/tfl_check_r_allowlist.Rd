@@ -19,8 +19,15 @@ methods.}
 A data frame, one row a problem, with \code{\link[=tfl_check_spec]{tfl_check_spec()}}'s
 columns: \code{output_id}, \code{part} (the report's key), \code{item} (the place of
 the R, \code{data$adae_sub$where}), \code{level} (\code{error}) and \code{message} (the
-function and the place).  No rows when the drafts use only allowed
-functions.
+function and the place); and \code{kind}, the kind of problem: \code{call} (a
+function the table has no row for), \code{pkg} (a \code{pkg::name} the table
+has no row for), \code{denied} (a function the table denies), \code{value} (a
+function of base, stats, utils or methods as a value), \code{nonname} (a
+call of something that is not a name), \code{assign} (a value given to an
+allowed function's name), \code{parse} (R that does not read), \code{unknown} (a
+field naming a function nothing registers or allows), \code{walk} (R that
+could not be checked) or \code{file} (a file that does not read).  No rows
+when the drafts use only allowed functions.
 }
 \description{
 An AI-written report SPEC draft may hold R (\code{!r} values, and the R
@@ -41,8 +48,19 @@ fields of the data and analysis rows written without \code{!r} (\code{where},
 \item \code{pkg::fn} and \code{pkg:::fn}, as the pair;
 \item a call of something that is not a function's name (\code{(f)(x)});
 \item a denied function's name used as a value (\code{lapply(x, system)});
-\item a value given to the name of an allowed function (\code{filter <- ...});
-\item R that does not read;
+\item a name of a function or an environment of base, stats, utils or
+methods used as a value (\code{across(x, cat)}, \code{.BaseNamespaceEnv$rev})
+when the table does not allow it and it is not a column (a name in
+upper case, an argument of \code{aes()}) or a name the R defines itself (a
+formal, a name assigned before); \code{pkg::name} used as a value, as the
+pair;
+\item a value given to the name of an allowed function (\code{filter <- ...},
+\code{"paste" <- ...}, a formal \verb{function(x, paste = ...)});
+\item R that does not read, and R the check cannot go through (it fails
+closed);
+\item a list of strings in a field of R, each string;
+\item the text of a figure card's argument that the program writes as code
+(a function by its name, \code{function(x) ...});
 \item a field that names a function (a card, a value \verb{\{fn:, args:, package:\}}, an analysis' \code{method}): a function the study's series or
 the function dictionary registers is allowed when the table does not
 deny it; any other is checked against the table.
