@@ -1,19 +1,29 @@
 # Every function a generated program calls is one the program can find in a
 # fresh R session that has not loaded tflspec: defined in the program or in
-# the written setup and helper files (the study's setup, figure setup, helpers
-# and the series' own R files), exported by a package the program attaches
-# with library(), or in base R and the default packages.  tflspec's own
-# namespace never counts.  Qualified calls (pkg::fn) need only be exported by
-# pkg.  One rule over every bundled template, not one case per function
-# (spec: 6-2-7, SR0454, and 6-2-7-1, SR0881).
+# the setup and helper files THAT PROGRAM SOURCES (its source() calls, and
+# theirs in turn: the ARD program sources study_setup.R, which sources
+# study_helpers.R, company_setup.R and the series' R files; a figure program
+# also sources fig_setup.R), exported by a package it or those files attach
+# with library(), or in base R and the default packages.  A file the program
+# does not source does not count: a function written only into fig_setup.R
+# is not there for an ARD program.  tflspec's own namespace never counts.
+# Qualified calls (pkg::fn) need only be exported by pkg.  One rule over
+# every bundled template, not one case per function (spec: 6-2-7, SR0454,
+# and 6-2-7-1, SR0881).
 
 # each template's report: its kind and the arguments it needs (its other
-# params at their defaults); a template added to the series needs a line here
+# params at their defaults); a template added to the series needs a line here.
+# A template with optional parts has several entries, "<template>#<suffix>":
+# each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   demog_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
   forest_hr = list("figure", list(subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
   km_1 = list("figure", list(by = "TRT01A")),
+  `km_1#options` = list("figure", list(by = "TRT01A", risktable = FALSE, median_line = TRUE,
+                                       conf_band = "pointwise")),
+  `km_1#risktable_stats` = list("figure", list(by = "TRT01A",
+                                               risktable_stats = list("n.risk", "cum.event"))),
   km_simple = list("figure", list(by = "TRT01A")),
   sample_dm_fn = list("table", list(by = list("TRT01A"))),
   sample_dm_rows = list("table", list(by = list("TRT01A"))),
@@ -28,11 +38,15 @@ gf_reports <- list(
                                         by = list("TRT01A"))),
   tflspec_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
-  # (a template's other layouts: `<template>__<what>`; their own code)
-  tflspec_hierarchy__risk_diff = list("table", list(
+  `tflspec_hierarchy#options` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    any_row = FALSE, total = TRUE, min_pct = 5, count_cell = "n")),
+  `tflspec_hierarchy#one_level` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
+  `tflspec_hierarchy#risk_diff` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
-  tflspec_hierarchy__worst = list("table", list(
+  `tflspec_hierarchy#worst` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),
   tflspec_listing = list("listing", list(from = "ADAE", columns = list(
@@ -44,6 +58,16 @@ gf_reports <- list(
   tflspec_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
                                       by = "TRT01A", value = "CHG"))
 )
+
+# a report's template and its output id ("km_1#options": km_1, "X-km_1-options")
+# the reports to run: the risk difference's needs the package ratesci, and only it
+gf_names <- function() {
+  nm <- names(gf_reports)
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "tflspec_hierarchy#risk_diff")
+}
+
+gf_template <- function(nm) sub("#.*$", "", nm)
+gf_id <- function(nm) paste0("X-", gsub("#", "-", nm, fixed = TRUE))
 
 # the series' templates, <series>/<name>, the styles left out
 gf_templates <- function() {
@@ -69,55 +93,99 @@ gf_study <- function(root) {
   d
 }
 
-# every program of the study, by name: the setup files and, for each template,
-# its report's ARD, data, content and report code (what a program is made of).
-# The figure setup attaches what the figures' code says it needs (its `libs`
+# every program of the study, by name: the setup files and, for each report,
+# its report program (data, content and report parts, as the study's program
+# writer makes it) and its ARD program when it has analyses.  The programs
+# are the writer's own text, so their source() lines are the real ones.  The
+# figure setup attaches what the figures' code says it needs (its `libs`
 # attribute), as a study's caller does for the setup it writes.
 gf_programs <- function(d) {
   one <- function(expr) suppressWarnings(suppressMessages(expr))
   out_dir <- file.path(d, "spec", "outputs")
   held <- file.path(d, "held")
   dir.create(held)
-  for (nm in names(gf_reports)) {
-    id <- paste0("X-", nm)
+  # (the packages the study's setup attaches)
+  att <- c("cards", "dplyr", "rtfreporter")
+  for (nm in gf_names()) {
+    id <- gf_id(nm)
     o <- tfl_output(id, gf_reports[[nm]][[1L]], label = nm, template = list(
-      name = paste0("tflspec_v1/", sub("__.*$", "", nm)), args = gf_reports[[nm]][[2L]]))
+      name = paste0("tflspec_v1/", gf_template(nm)), args = gf_reports[[nm]][[2L]]))
     tfl_write_output(o, file.path(held, paste0(id, ".yml")))
   }
   progs <- libs <- list()
   # (a report's ARD code reads every report of the folder: one at a time)
-  for (nm in names(gf_reports)) {
-    id <- paste0("X-", nm)
+  for (nm in gf_names()) {
+    id <- gf_id(nm)
     file.copy(file.path(held, paste0(id, ".yml")), out_dir)
     st <- tfl_read_study_spec(d)
     o <- tfl_read_outputs(d)[[id]]
     ro <- one(tfl_resolve_output(o, st))
-    if (identical(ro$kind, "figure")) {
+    kind <- gf_reports[[nm]][[1L]]
+    if (identical(kind, "figure")) {
       libs[[nm]] <- attr(one(tflspec:::.content_fig_code_out(ro, d)), "libs")
     }
-    progs[[nm]] <- c(
-      one(tfl_ard_code(st, output_id = id, save = FALSE)),
-      unlist(one(tfl_data_code(o, st))),
-      one(tfl_content_code(ro, study = st)),
-      one(tfl_report_code(o, setup = TRUE, study = st)))
+    code <- function(x) if (length(x)) paste(x, collapse = "\n") else NA_character_
+    r <- list(id = id, type = kind, program = paste0(id, ".R"), file = paste0(id, ".rtf"),
+              output = o, ard_object = "ard",
+              steps = list(data = code(unlist(one(tfl_data_code(o, st)))),
+                           content = code(one(tfl_content_code(ro, study = st)))))
+    progs[[paste("report", id)]] <- one(tfl_report_program(
+      r, study = st, shared = list(report_setup = TRUE), attached = att))
+    # (a report with no analysis has no ARD program)
+    sp <- one(tflspec:::.ard_spec_of_study(st, output_id = id))
+    ard <- tryCatch(one(tfl_ard_program(sp$spec, id, dir = d, codelists = sp$codelists,
+                                        attached = att)),
+                    error = function(e) {
+                      if (!grepl("^No analyses for", conditionMessage(e))) stop(e)
+                      NULL
+                    })
+    if (!is.null(ard)) progs[[paste("ARD", id)]] <- ard
     unlink(file.path(out_dir, paste0(id, ".yml")))
   }
+  # (the setup of the whole study: every report's ARD section)
+  file.copy(list.files(held, full.names = TRUE), out_dir)
   st <- tfl_read_study_spec(d)
+  sp <- one(tflspec:::.ard_spec_of_study(st))
   for (f in c("study_setup", "company_setup", "study_helpers")) {
-    progs[[f]] <- one(tfl_setup_program(f, study = st))
+    progs[[f]] <- one(tfl_setup_program(f, study = st, ard = sp$spec, attached = att))
   }
   progs[["fig_setup"]] <- one(tfl_setup_program(
-    "fig_setup", study = st, fig_libs = setdiff(unique(unlist(libs)), c("ggplot2", "patchwork", "dplyr"))))
+    "fig_setup", study = st, ard = sp$spec, attached = att,
+    fig_libs = setdiff(unique(unlist(libs)), c("ggplot2", "patchwork", "dplyr"))))
   progs
 }
 
 # What a program's code defines, attaches and calls: parsed, never run.
 # `defs`: every name assigned, and every function argument; `libs`: the
 # packages a top-level library() or require() names; `calls`: the functions
-# called without a package; `qualified`: the "pkg::fn" ones.
+# called without a package; `qualified`: the "pkg::fn" ones; `sources`: what
+# its source() calls read, "file:<path>" for a path written in the call (or in
+# a variable or a c(name = path) it reads) and "dir:<path>" for the R files
+# of a folder a for loop sources one by one.
 gf_scan <- function(code) {
   ex <- parse(text = paste(code, collapse = "\n"), keep.source = FALSE)
-  defs <- libs <- calls <- qualified <- character()
+  defs <- libs <- calls <- qualified <- sources <- character()
+  consts <- loops <- list()
+  lits <- function(e) {
+    if (is.character(e)) return(e)
+    if (is.call(e)) return(unlist(lapply(as.list(e), lits)))
+    character()
+  }
+  src_of <- function(a) {
+    if (is.character(a) && length(a) == 1L) return(paste0("file:", a))
+    # x[["key"]] of a c(key = path) made above
+    if (is.call(a) && identical(a[[1L]], as.name("[[")) && is.name(a[[2L]]) &&
+        is.character(a[[3L]])) {
+      v <- consts[[as.character(a[[2L]])]][[a[[3L]]]]
+      return(if (is.character(v)) paste0("file:", v))
+    }
+    if (is.name(a)) {
+      v <- consts[[as.character(a)]]
+      if (is.character(v) && length(v) == 1L) return(paste0("file:", v))
+      l <- loops[[as.character(a)]]
+      if (length(l)) return(paste0("dir:", paste(l, collapse = "/")))
+    }
+  }
   walk <- function(e, top = TRUE) {
     if (is.pairlist(e)) {
       for (a in as.list(e)) if (!missing(a)) walk(a, top)
@@ -131,13 +199,28 @@ gf_scan <- function(code) {
         lhs <- if (f %in% c("->", "->>")) e[[3L]] else e[[2L]]
         while (is.call(lhs) && length(lhs) >= 2L) lhs <- lhs[[2L]]
         defs <<- c(defs, if (is.name(lhs)) as.character(lhs) else if (is.character(lhs)) lhs)
+        rhs <- if (f %in% c("->", "->>")) e[[2L]] else e[[3L]]
+        if (is.name(lhs)) {
+          if (is.character(rhs)) consts[[as.character(lhs)]] <<- rhs
+          if (is.call(rhs) && identical(rhs[[1L]], as.name("c")) &&
+              all(vapply(as.list(rhs)[-1L], is.character, NA))) {
+            consts[[as.character(lhs)]] <<- unlist(as.list(rhs)[-1L])
+          }
+        }
       }
       if (f == "function") {
         defs <<- c(defs, names(e[[2L]]))
         top <- FALSE
       }
       if (f == "assign" && length(e) >= 2L && is.character(e[[2L]])) defs <<- c(defs, e[[2L]])
-      if (f == "for" && is.name(e[[2L]])) defs <<- c(defs, as.character(e[[2L]]))
+      if (f == "for" && is.name(e[[2L]])) {
+        defs <<- c(defs, as.character(e[[2L]]))
+        # (the folder a loop's files are listed in: its path's words, not
+        # the file pattern)
+        l <- lits(e[[3L]])
+        loops[[as.character(e[[2L]])]] <<- l[!grepl("[[$*]", l)]
+      }
+      if (f == "source" && length(e) >= 2L) sources <<- c(sources, src_of(e[[2L]]))
       if (top && f %in% c("library", "require") && length(e) >= 2L) {
         p <- e[[2L]]
         libs <<- c(libs, if (is.name(p)) as.character(p) else if (is.character(p)) p)
@@ -161,50 +244,87 @@ gf_scan <- function(code) {
   }
   for (e in ex) walk(e)
   list(defs = unique(defs), libs = unique(libs), calls = unique(calls),
-       qualified = unique(qualified))
+       qualified = unique(qualified), sources = unique(sources))
 }
 
 # The functions of `pkg`'s exports, as a package that is attached gives them
 gf_exports <- function(pkg) getNamespaceExports(pkg)
 
-# Calls no program part of the study can resolve: "<program>: <fn>", one line
-# a call.  `fns` the study's setup and helper files and the series' R files,
-# scanned; a program part sees them, the packages its own and the setup's
-# library() lines attach, and base R with the default packages.
-gf_unresolved <- function(progs, rfiles) {
-  setup_names <- c("study_setup", "company_setup", "fig_setup", "study_helpers")
+# Calls no program can resolve: "<program> [<file>]: <fn>", one line a call.
+# `progs` every program and written setup file by name, `rfiles` the series'
+# R files.  A program sees what it defines, what the files it sources define
+# (their source() calls followed in turn: a "file:" source is the written
+# file of that name, a "dir:" source the series' R files of that folder), the
+# packages it and those files attach with library(), and base R with the
+# default packages.  The files only others source (company_setup.R,
+# study_helpers.R) are checked as part of the program that sources them.
+gf_unresolved <- function(progs, rfiles, parts = c("company_setup", "study_helpers")) {
   scans <- lapply(progs, gf_scan)
   rs <- lapply(rfiles, function(f) gf_scan(readLines(f, warn = FALSE)))
-  fixed <- c(scans[setup_names], rs)
-  defs <- unique(unlist(lapply(fixed, `[[`, "defs")))
-  libs <- unique(unlist(lapply(fixed, `[[`, "libs")))
+  names(rs) <- rfiles
   default <- unique(unlist(lapply(
     c("base", "stats", "utils", "methods", "graphics", "grDevices"),
     function(p) ls(asNamespace(p), all.names = TRUE))))
-  out <- character()
-  for (nm in names(scans)) {
-    s <- scans[[nm]]
-    attached <- unique(c(libs, s$libs))
-    ex <- unlist(lapply(attached, gf_exports))
-    miss <- setdiff(s$calls, c(defs, s$defs, default, ex))
-    q <- s$qualified
-    bad_q <- q[!vapply(strsplit(q, "::", fixed = TRUE), function(x) {
-      requireNamespace(x[[1L]], quietly = TRUE) && x[[2L]] %in% gf_exports(x[[1L]])
-    }, NA)]
-    out <- c(out, if (length(miss)) paste0(nm, ": ", miss),
-             if (length(bad_q)) paste0(nm, " (not exported): ", bad_q))
+  # the scans a source() reads
+  targets <- function(src) {
+    if (startsWith(src, "dir:")) {
+      d <- sub("^dir:", "", src)
+      return(rs[dirname(rfiles) == d | endsWith(dirname(rfiles), paste0("/", d))])
+    }
+    key <- sub("[.][Rr]$", "", basename(sub("^file:", "", src)))
+    if (key %in% names(scans)) scans[key]
   }
-  out
+  # the files a program reads, itself first, each once
+  reads <- function(nm) {
+    seen <- list(scans[[nm]])
+    names(seen) <- nm
+    todo <- list(scans[[nm]])
+    while (length(todo)) {
+      x <- todo[[1L]]
+      todo <- todo[-1L]
+      for (src in x$sources) {
+        for (t in names(targets(src))) {
+          if (t %in% names(seen)) next
+          seen[[t]] <- targets(src)[[t]]
+          todo[[length(todo) + 1L]] <- targets(src)[[t]]
+        }
+      }
+    }
+    seen
+  }
+  out <- character()
+  for (nm in setdiff(names(scans), parts)) {
+    seen <- reads(nm)
+    defs <- unique(unlist(lapply(seen, `[[`, "defs")))
+    ex <- unlist(lapply(unique(unlist(lapply(seen, `[[`, "libs"))), gf_exports))
+    for (i in seq_along(seen)) {
+      # (the series' R files define what a template's code calls; their own
+      # calls run only where a program calls them, e.g. a figure's theme_tfl()
+      # in a figure program: not checked here)
+      if (names(seen)[i] %in% rfiles) next
+      s <- seen[[i]]
+      who <- if (i == 1L) nm else paste0(nm, " [", basename(names(seen)[i]), "]")
+      miss <- setdiff(s$calls, c(defs, default, ex))
+      q <- s$qualified
+      # (ratesci's call is in the helpers; without the package only its report is left out)
+      if (!requireNamespace("ratesci", quietly = TRUE)) q <- q[!startsWith(q, "ratesci::")]
+      bad_q <- q[!vapply(strsplit(q, "::", fixed = TRUE), function(x) {
+        requireNamespace(x[[1L]], quietly = TRUE) && x[[2L]] %in% gf_exports(x[[1L]])
+      }, NA)]
+      out <- c(out, if (length(miss)) paste0(who, ": ", miss),
+               if (length(bad_q)) paste0(who, " (not exported): ", bad_q))
+    }
+  }
+  unique(out)
 }
 
 test_that("a generated program calls only functions it defines, attaches or finds in base R", {
   skip_on_cran()
   skip_if_not_installed("haven")
-  for (p in c("rtfreporter", "cards", "dplyr", "ggplot2", "patchwork", "ggsurvfit", "survival",
-              "ratesci")) {
+  for (p in c("rtfreporter", "cards", "dplyr", "ggplot2", "patchwork", "ggsurvfit", "survival")) {
     skip_if_not_installed(p)
   }
-  expect_setequal(unique(sub("__.*$", "", names(gf_reports))), gf_templates())
+  expect_setequal(unique(gf_template(names(gf_reports))), gf_templates())
   d <- gf_study(withr_tempdir())
   progs <- gf_programs(d)
   rdir <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "R")
@@ -217,11 +337,35 @@ test_that("a generated program calls only functions it defines, attaches or find
 
 test_that("the guard is not satisfied by tflspec's own namespace, and reads a call right", {
   progs <- list(
-    study_setup = "library(stats)\nhelper_fn <- function(x) x",
-    company_setup = "", fig_setup = "", study_helpers = "",
-    prog = c("helper_fn(1)", "lst$tfl_output()", "tfl_output('X', 'table')",
-             "tflspec::tfl_output('X', 'table')", "tflspec::no_such_fn(1)", "bquote(bold(.(x)))",
-             "g <- function(h) h(1)"))
+    study_setup = "library(stats)\nsource(\"programs/study_helpers.R\")",
+    company_setup = "", fig_setup = "", study_helpers = "helper_fn <- function(x) x",
+    prog = c("source(\"programs/study_setup.R\")", "helper_fn(1)", "lst$tfl_output()",
+             "tfl_output('X', 'table')", "tflspec::tfl_output('X', 'table')",
+             "tflspec::no_such_fn(1)", "bquote(bold(.(x)))", "g <- function(h) h(1)"))
   got <- gf_unresolved(progs, character())
   expect_identical(got, c("prog: tfl_output", "prog (not exported): tflspec::no_such_fn"))
+})
+
+test_that("a program finds only what the files it sources define (the source chain)", {
+  progs <- list(
+    study_setup = c(".tfl_free <- c(company = \"programs/company_setup.R\", user = \"u.R\")",
+                    "source(.tfl_free[[\"company\"]], local = environment())",
+                    "source(\"programs/study_helpers.R\", local = environment())",
+                    "for (.f in list.files(file.path(p, \"series\", \"s1\", \"R\"), \"[.]R$\")) {",
+                    "  source(.f, local = environment())", "}"),
+    company_setup = "company_fn <- function() 1",
+    study_helpers = c("helper_fn <- function() company_fn()", "bad_helper <- function() fig_only()"),
+    fig_setup = c("source(\"programs/study_setup.R\")", "fig_only <- function() 1"),
+    ard = c("source(\"programs/study_setup.R\")", "helper_fn()", "company_fn()", "series_fn()",
+            "fig_only()"),
+    fig = c("source(\"programs/study_setup.R\")", "source(\"programs/tfl/fig_setup.R\")",
+            "helper_fn()", "fig_only()", "series_fn()"))
+  rf <- withr::local_tempfile(pattern = "s1")
+  dir.create(file.path(rf, "series", "s1", "R"), recursive = TRUE)
+  f <- file.path(rf, "series", "s1", "R", "a.R")
+  writeLines("series_fn <- function() 1", f)
+  got <- gf_unresolved(progs, f)
+  # (a series' folder of R files is matched by its path's tail)
+  expect_identical(got, c("study_setup [study_helpers]: fig_only", "ard: fig_only",
+                          "ard [study_helpers]: fig_only"))
 })

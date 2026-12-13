@@ -547,6 +547,27 @@ test_that("SR1165 ard_risk_diff: with two by variables each key takes its own N"
   expect_equal(as.numeric(unlist(rd$stat[i])), unname(ci[1, "upper"]))
 })
 
+test_that("SR1165 ard_risk_diff: a stratum where an arm has no subject gives NA, not an error", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  f <- hier_helpers()$ard_risk_diff
+  # Control has no F subject: 100 F and 50 M in Drug X, 80 M in Control
+  adsl <- data.frame(USUBJID = sprintf("S%03d", 1:230),
+                     TRT = factor(rep(c("Drug X", "Control"), c(150, 80)), levels = c("Drug X", "Control")),
+                     SEX = factor(c(rep(c("F", "M"), c(100, 50)), rep("M", 80)), levels = c("F", "M")))
+  ae <- merge(data.frame(USUBJID = adsl$USUBJID[c(1:10, 101:110, 151:155)], SOC = "S1", PT = "P1"),
+              adsl, by = "USUBJID")
+  ard <- cards::ard_stack_hierarchical(ae, variables = c(SOC, PT), by = c(TRT, SEX),
+                                       denominator = adsl, id = USUBJID, over_variables = TRUE)
+  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  v <- function(sex) {
+    i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex
+    as.numeric(unlist(rd$stat[i]))
+  }
+  expect_true(all(is.na(v("F"))))
+  expect_equal(v("M")[1L], 10 / 50 - 5 / 80)
+})
+
 test_that("SR1006 SR1165 ard_hierarchical_worst: two by variables, min_pct sums the levels of a column's term", {
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")

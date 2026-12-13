@@ -827,6 +827,8 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
   e <- ratesci::moverci(x1, big1, x2, big2,
                         contrast = "RD", type = "wilson", level = conf_level)$estimates
   e <- matrix(e, ncol = ncol(e), dimnames = dimnames(e))
+  # (a group with no subject in the row's stratum: no difference, NA)
+  e[!(big1 > 0 & big2 > 0) | is.na(big1) | is.na(big2), ] <- NA_real_
   rows <- lapply(seq_along(keys), function(j) {
     i <- which(key == keys[j] & d$stat_name == "n")[1L]
     r <- d[rep(i, 3L), , drop = FALSE]
