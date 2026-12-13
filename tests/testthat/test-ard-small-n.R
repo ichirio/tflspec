@@ -53,9 +53,22 @@ test_that("SR1167: a group of 0 or 1 values gives NE, n >= 2 is as before", {
   per <- split(ci$stat_name, vapply(ci$group1_level, as.character, ""))
   expect_identical(per[["one"]], per[["two"]])
   expect_identical(unique(vapply(ci$group1_level, as.character, "")), c("one", "two", "none"))
+  # the call's own statistics stay (conf.level, method, alternative); the data's are NA
+  cl <- function(g, s) unlist(out$stat[vapply(out$group1_level, as.character, "") == g & out$stat_name == s])
+  expect_identical(cl("one", "conf.level"), cl("two", "conf.level"))
+  expect_identical(cl("none", "method"), cl("two", "method"))
+  expect_identical(cl("one", "alternative"), "two.sided")
+  expect_true(is.na(cl("one", "parameter")))
+  # no records and a by that is not a factor: the method's own rows, no error
+  d_chr <- transform(d, g = as.character(g))
+  zero <- env$tfl_ard_min_n(d_chr[0L, ], cardx::ard_continuous_ci, 2L, by = g, variables = x)
+  expect_s3_class(zero, "card")
+  expect_identical(nrow(zero), 0L)
+  expect_identical(nrow(env$tag_ard(zero, "T", "CI")), 0L)
   # no groups: all missing, or the method's own
   one <- env$tfl_ard_min_n(d[1L, ], cardx::ard_continuous_ci, 2L, variables = x)
-  expect_true(all(is.na(unlist(one$stat))))
+  expect_true(all(is.na(unlist(one$stat[one$stat_name %in% c("estimate", "conf.low", "conf.high", "p.value")]))))
+  expect_identical(unlist(one$stat[one$stat_name == "conf.level"]), 0.95)
   expect_false(any(lengths(one$error) > 0L))
 })
 

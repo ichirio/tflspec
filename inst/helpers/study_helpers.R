@@ -425,6 +425,15 @@ tfl_ard_min_n <- function(data, fn, min_n, by = NULL, variables = NULL, ...) {
   gkey <- key(groups, by)
   rkey <- key(data, by)
   one <- function(v) {
+    # no group at all (no records, `by` not a factor): an ARD with no rows
+    # (the method itself stops on a data of no rows)
+    if (!length(gkey)) {
+      e <- data.frame(variable = character(), stat_name = character())
+      e$stat <- list()
+      e <- dplyr::as_tibble(e)
+      class(e) <- c("card", class(e))
+      return(e)
+    }
     n <- vapply(gkey, function(k) sum(rkey == k & !is.na(data[[v]])), 1L)
     ok <- n >= min_n
     real <- if (any(ok)) {
@@ -433,16 +442,28 @@ tfl_ard_min_n <- function(data, fn, min_n, by = NULL, variables = NULL, ...) {
       run(d, v)
     }
     if (all(ok)) return(real)
-    # the rows `fn` gives a group, from min_n made-up values of one group
-    d0 <- data[rep(if (nrow(data)) 1L else NA_integer_, min_n), , drop = FALSE]
-    for (b in by) {
-      x <- rep(groups[[b]][1L], min_n)
-      d0[[b]] <- if (is.factor(data[[b]])) factor(x) else x
+    # the rows `fn` gives a group, from made-up values of one group, twice
+    # (min_n values, then one more of another size): a statistic that is the
+    # same both times (method, alternative, conf.level, mu: the call's own,
+    # not the data's) stays; the data's (estimate, p.value, parameter ...)
+    # are missing
+    made <- function(k, scale) {
+      d0 <- data[rep(if (nrow(data)) 1L else NA_integer_, k), , drop = FALSE]
+      for (b in by) {
+        x <- rep(groups[[b]][1L], k)
+        d0[[b]] <- if (is.factor(data[[b]])) factor(x) else x
+      }
+      d0[[v]] <- scale * as.numeric(seq_len(k))
+      run(d0, v)
     }
-    d0[[v]] <- as.numeric(seq_len(min_n))
-    tmpl <- run(d0, v)
+    tmpl <- made(min_n, 1)
+    again <- made(min_n + 1L, 3)
     na_of <- function(x) if (is.character(x)) NA_character_ else if (is.logical(x)) NA else NA_real_
-    tmpl$stat <- lapply(tmpl$stat, na_of)
+    own <- vapply(seq_len(nrow(tmpl)), function(i) {
+      j <- match(tmpl$stat_name[i], again$stat_name)
+      !is.na(j) && identical(tmpl$stat[[i]], again$stat[[j]])
+    }, NA)
+    tmpl$stat[!own] <- lapply(tmpl$stat[!own], na_of)
     for (col in intersect(c("error", "warning"), names(tmpl))) tmpl[[col]] <- rep(list(NULL), nrow(tmpl))
     small <- lapply(which(!ok), function(i) {
       t <- tmpl
