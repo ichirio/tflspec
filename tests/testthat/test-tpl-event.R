@@ -180,7 +180,7 @@ test_that("SR0948: a row's data is one of rec_sub, adsl_sub; the error names the
   expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ok))
 })
 
-test_that("SR1166: an events row has an id; it is not the template's own analysis id (BIGN)", {
+test_that("SR0945: an events row has an id; it is not the template's own analysis id (BIGN)", {
   ev <- evt_rows(list(id = "ANY", label = "Any"), list(label = "No id"))
   e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
   expect_match(e, "events (row 2)", fixed = TRUE)
