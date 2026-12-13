@@ -44,8 +44,8 @@
 }
 
 # The `!r` leaves of one report (unclassed), by the report's keys (also
-# what tfl_check_r_allowlist() reads, R/check_r_allowlist.R).  `strict`
-# (the allowlist's reading, which fails closed): a key the walker cannot go
+# what tfl_spec_r_exprs() reads, R/spec_r_exprs.R).  `strict` (its
+# reading, which fails closed): a key the walker cannot go
 # through is a leaf `list(at, error)`, not none, and a list of strings in a
 # field of R is each string (.r_entry_leaves()); tfl_check_spec() reads as
 # before.
@@ -71,28 +71,39 @@
 # (`data.yml: populations$SAF$where`).
 .r_walk_study <- function(study) {
   if (!inherits(study, "tfl_study_spec")) return(.check_rows())
-  s <- unclass(study)
+  rows <- list(.check_rows())
+  for (r in .r_study_roots(unclass(study))) {
+    lv <- tryCatch(r$leaves(), error = function(e) list())
+    rows[[length(rows) + 1L]] <- .r_rows(lv, NA_character_, function(at) "study",
+                                         function(at) paste0(r$file, ": ", paste(at, collapse = "$")))
+  }
+  unique(do.call(rbind, rows))
+}
+
+# The study's own files' R, one root a part: its file, its key and a
+# function giving its leaves (also what tfl_spec_r_exprs() reads,
+# R/spec_r_exprs.R; `strict`: a list of strings in a field of R is each
+# string, .r_entry_leaves())
+.r_study_roots <- function(s, strict = FALSE) {
   dd <- if (is.list(s$data)) s$data else list()
-  roots <- list(
-    list(.study_file("study"), function() {
+  list(
+    list(file = .study_file("study"), key = "study", leaves = function() {
       lv <- .r_leaves(unclass(s$study), character(), NULL)
       lapply(lv, function(lf) {
         if (identical(lf$at, "setup")) lf$kinds <- "code"
         lf
       })
     }),
-    list(.study_file("defaults"), function() .r_leaves(s["figure_style"], character(), NULL)),
-    list(.study_file("options"), function() .r_leaves(list(options = s$options$options), character(), NULL)),
-    list(.study_file("data"), function() .r_entry_leaves(dd$populations, "populations")),
-    list(.study_file("data"), function() .r_entry_leaves(dd$records, "records")),
-    list(.study_file("data"), function() .r_entry_leaves(dd$datasets, "datasets", "dataset")))
-  rows <- list(.check_rows())
-  for (r in roots) {
-    lv <- tryCatch(r[[2L]](), error = function(e) list())
-    rows[[length(rows) + 1L]] <- .r_rows(lv, NA_character_, function(at) "study",
-                                         function(at) paste0(r[[1L]], ": ", paste(at, collapse = "$")))
-  }
-  unique(do.call(rbind, rows))
+    list(file = .study_file("defaults"), key = "figure_style",
+         leaves = function() .r_leaves(s["figure_style"], character(), NULL)),
+    list(file = .study_file("options"), key = "options",
+         leaves = function() .r_leaves(list(options = s$options$options), character(), NULL)),
+    list(file = .study_file("data"), key = "populations",
+         leaves = function() .r_entry_leaves(dd$populations, "populations", strict = strict)),
+    list(file = .study_file("data"), key = "records",
+         leaves = function() .r_entry_leaves(dd$records, "records", strict = strict)),
+    list(file = .study_file("data"), key = "datasets",
+         leaves = function() .r_entry_leaves(dd$datasets, "datasets", "dataset", strict = strict)))
 }
 
 # The rows of the leaves that do not read (.r_parse_problem()); `part` and
@@ -194,7 +205,7 @@
                                         tagged = inherits(v, "tfl_r"))
       } else if (strict && fs[j] %in% names(.r_ard_kinds) && (is.character(v) || is.list(v))) {
         # (a list of strings in a field of R: the program pastes each)
-        for (t in .r_allow_texts(v)) {
+        for (t in .r_exprs_texts(v)) {
           out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = t,
                                           kinds = unname(.r_ard_kinds[fs[j]]), tagged = inherits(v, "tfl_r"))
         }

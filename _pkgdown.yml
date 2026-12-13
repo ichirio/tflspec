@@ -184,8 +184,7 @@ reference:
       - tfl_check_build
       - tfl_check_reports
       - tfl_check_fix_text
-      - tfl_check_r_allowlist
-      - tfl_ai_r_allowlist
+      - tfl_spec_r_exprs
       - tfl_study_refs
       - tfl_check_study_refs
       - tfl_data_code
