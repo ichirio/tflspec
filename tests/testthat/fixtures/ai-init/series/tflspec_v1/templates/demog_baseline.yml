@@ -21,7 +21,7 @@ params:
     description: The analysis set adsl_sub keeps (data.yml's populations); the safety set by default.
     help:
       en: "The analysis set adsl_sub keeps (data.yml's populations); the safety set by default."
-      ja: "adsl_sub に残す解析対象集団（data.yml の populations）。既定は安全性解析対象集団。"
+      ja: "adsl_sub に残す解析対象集団（data.yml の populations）。デフォルトは安全性解析対象集団です。"
   by:
     default: [TRT01A]
     required: false
