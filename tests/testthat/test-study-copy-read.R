@@ -16,7 +16,7 @@ test_that("a study reads its own copy only; a template not copied stops with the
   write_study_yml(st, c("study_id: STUDY-R"))
   rep <- yaml::yaml.load(paste(c(
     "id: T-1", "kind: table",
-    "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+    "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: TRT01A",
     "  continuous: [AGE]", "  categorical: [SEX]"), collapse = "\n"),
     handlers = tflspec:::.series_handlers())
   expect_error(tfl_template_resolve(rep, study = st), "tflspec_v1/tflspec_summary is not copied into the study")

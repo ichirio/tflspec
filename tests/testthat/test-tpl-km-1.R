@@ -9,7 +9,7 @@ kmc_report <- function(...) {
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
                "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: OS", ...), f)
+               "  population: FAS", "  by: TRT01P", "  param: OS", ...), f)
   .series_read_yaml(f)
 }
 
@@ -41,25 +41,20 @@ test_that("km_1 resolves: its data two rows filled in, its content the cards", {
   # no R in derive: the template's derive: holds no !r (spec 6-8-6)
   d <- .series_read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "km_1.yml"))$derive
   expect_false(any(rapply(d, function(x) inherits(x, "tfl_r"), how = "unlist")))
-  # the parameter: not required, OS by default (C5), a report's own value;
+  # the parameter: required, no default (canon 12-11), a report's own value;
   # none (!unset) is no KM: it stops
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P"), f)
-  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
-  expect_identical(as.character(kmc_rows(o)$adtte_sub$where), "PARAMCD == \"OS\"")
-  expect_identical(attr(o, "origins")[["param"]], "template")
+               "  population: FAS", "  by: TRT01P"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study), "needs param", fixed = TRUE)
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: PFS"), f)
+               "  population: FAS", "  by: TRT01P", "  param: PFS"), f)
   o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$where), "PARAMCD == \"PFS\"")
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: !unset"), f)
-  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
-               paste0("tfl_template_resolve(): tflspec_v1/km_1's param cannot be none (!unset): ",
-                      "the template needs a value (unset: stop). Leave param out for the template's ",
-                      "default, or give a value."), fixed = TRUE)
+               "  population: FAS", "  by: TRT01P", "  param: !unset"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study), "param", fixed = TRUE)
 })
 
 test_that("km_1's filters: where on adtte_sub after the parameter, subject_where on adsl_sub (canon 12-07)", {
@@ -121,14 +116,18 @@ test_that("km_1' x label follows each of the four time units", {
   }
 })
 
-test_that("km_1' set: the argument population -- its default, a value, the report's row (A2)", {
-  # the default: the series' efficacy set, an argument as any other
+test_that("km_1' set: the argument population -- required, a series name or a value, the report's row (A2)", {
+  # required: no default (canon 12-11); the series' efficacy set by its name
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
   expect_identical(kmc_rows(o)$adsl_sub$population, "FAS")
   expect_identical(attr(o, "args")$population, "FAS")
-  expect_identical(attr(o, "origins")[["population"]], "series")
+  expect_identical(attr(o, "origins")[["population"]], "report")
   # a value given as the template's argument
-  o <- tfl_template_resolve(kmc_report("  population: SAF"), study = kmc_study)
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
+               "  by: TRT01P", "  param: OS", "  population: SAF"), f)
+  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(kmc_rows(o)$adsl_sub$population, "SAF")
   expect_identical(attr(o, "origins")[["population"]], "report")
   # the report's own adsl_sub row
@@ -165,7 +164,7 @@ test_that("km_1' figure builds on the package's sample data", {
   for (extra in states) {
     f <- tempfile(fileext = ".yml")
     writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                 "  by: TRT01P", paste0("  param: ", param), extra), f)
+                 "  population: FAS", "  by: TRT01P", paste0("  param: ", param), extra), f)
     o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
     unlink(f)
     expect_identical(kmc_rows(o)$adsl_sub$population, "FAS")
@@ -288,7 +287,8 @@ test_that("km_1's look is the figure style's km rows, read by the program (canon
 test_that("SR0823 km_1 without by is an error naming the template and the argument", {
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
-               "template:", "  name: tflspec_v1/km_1"), f)
+               "template:", "  name: tflspec_v1/km_1", "  population: FAS",
+               "  param: OS"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
                "tflspec_v1/km_1 needs by", fixed = TRUE)
 })

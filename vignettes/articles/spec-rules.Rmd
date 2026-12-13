@@ -135,6 +135,7 @@ data:
     code: !r 'adsl |> dplyr::filter(SAFFL == "Y", AGE >= 18)'
 template:
   name: tflspec_v1/tflspec_summary
+  population: SAF
   by: TRT01A
   continuous: [AGE]
   categorical: [SEX, RACE]

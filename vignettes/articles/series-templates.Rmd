@@ -35,6 +35,7 @@ there too, next to `name:`:
 ```yaml
 template:
   name: tflspec_v1/tflspec_summary
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
 ```
@@ -163,8 +164,8 @@ analysis set.
 - `continuous` and `categorical`: the variables, in the order of the
   rows. Give at least one of them. Neither has a default: the template
   holds no set of variables of its own.
-- `population`: the analysis set. Its default is
-  `!series population_safety`, the series value (`SAF`, see below).
+- `population` is required: the analysis set, as `data.yml` names it
+  (`SAF` for a safety table, an efficacy set for an efficacy one).
 - `total`, `missing_row`, `formats`, `cells`, `count_cell`, `labels`,
   `max_rows` ... change the look of the table.
 
@@ -192,6 +193,7 @@ kind: table
 label: Demographic characteristics
 template:
   name: tflspec_v1/tflspec_summary
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX, RACE]
@@ -244,6 +246,7 @@ kind: table
 label: Demographic characteristics, shorter pages
 template:
   name: tflspec_v1/tflspec_summary
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX, RACE]

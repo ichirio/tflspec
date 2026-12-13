@@ -1,7 +1,8 @@
 # A2-2 (canon 11-15): a figure's subjects are its report's analysis set,
 # written on its data as `population:`.  forest_hr and km_simple take it as
-# the argument `population` (as km_1 and the table templates), its
-# default the series' efficacy set; the report's own set -- its data map
+# the argument `population` (as km_1 and the table templates), forest_hr's
+# default the series' efficacy set, km_simple's required (canon 12-11); the
+# report's own set -- its data map
 # `data: {population: SAF}`, `common:` until it goes, or a data row of the
 # subjects' id -- goes over it.  Fictional data only.
 
@@ -17,7 +18,7 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -25,7 +26,7 @@ fp_forest <- function() {
 fp_km <- function() {
   fp_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
     "  by: TRT01A"))
 }
 
@@ -53,12 +54,14 @@ test_that("forest_hr and km_simple: the argument population, given as an argumen
     expect_identical(attr(o, "origins")[["population"]], "report")
     # the canon's place: the report's data map (no rows: no `$` on a value)
     rep <- mk()
+    rep$template$population <- NULL  # (km_simple's is required: the data map gives it)
     rep$data <- list(population = "SAF")
     o <- tfl_template_resolve(rep, study = fp_study)
     expect_identical(fp_subjects_row(o)$population, "SAF")
     expect_identical(.report_set(o), "SAF")
     # `common: population` (until it goes): no longer shadowed by the default
     rep <- mk()
+    rep$template$population <- NULL
     rep$common <- list(population = "SAF")
     o <- tfl_template_resolve(rep, study = fp_study)
     expect_identical(fp_subjects_row(o)$population, "SAF")

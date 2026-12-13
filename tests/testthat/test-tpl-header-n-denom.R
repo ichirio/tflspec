@@ -5,7 +5,7 @@
 # same row).  Fictional data only.
 
 # (each template's required arguments besides by)
-hnd_need <- list(tflspec_summary = list(categorical = "SEX"),
+hnd_need <- list(tflspec_summary = list(population = "SAF", categorical = "SEX"),
                  tflspec_hierarchy = list(from = "ADAE", hierarchy = c("AEBODSYS", "AEDECOD")),
                  tflspec_shift = list())
 

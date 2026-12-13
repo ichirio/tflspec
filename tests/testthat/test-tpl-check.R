@@ -56,7 +56,7 @@ test_that("check: args names the params the rule asks for: the required-argument
   # tflspec_summary: neither continuous nor categorical, the screen's note
   e <- tryCatch(tfl_template_resolve(list(id = "T-1", kind = "table",
                                           template = list(name = "tflspec_v1/tflspec_summary",
-                                                          by = "TRT01A"))),
+                                                          population = "SAF", by = "TRT01A"))),
                 error = identity)
   expect_s3_class(e, "tflspec_template_args_missing")
   expect_setequal(e$args, c("continuous", "categorical"))

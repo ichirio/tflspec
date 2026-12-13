@@ -14,14 +14,14 @@ sfc_report <- function(text) {
 sfc_km <- function() {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
     "  by: TRT01A", "  time_unit: months"))
 }
 
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -173,7 +173,7 @@ sfc_t90_50 <- "Mean Change from Baseline in Diastolic Blood\nPressure (mmHg) wit
 sfc_km_with <- function(...) {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
     "  by: TRT01A", "  time_unit: months", paste0("  ", c(...))))
 }
 

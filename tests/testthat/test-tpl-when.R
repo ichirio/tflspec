@@ -248,7 +248,7 @@ test_that("a card without `when:` is as it was (no check of its keys here)", {
 
 test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Total come and go by `when:`", {
   km <- function(...) tfl_template_resolve(list(id = "F-9", kind = "figure", template = c(list(
-    name = "tflspec_v1/km_1", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
+    name = "tflspec_v1/km_1", population = "FAS", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
   np_of <- function(o, fn) { np <- tw_np(o); np[np$fn %in% fn, , drop = FALSE] }
   expect_true("add_risktable" %in% tw_fns(km(risktable = TRUE)))
   expect_false("add_risktable" %in% tw_fns(km(risktable = FALSE)))

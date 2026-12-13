@@ -19,7 +19,7 @@ test_that("a child of km_1 replaces its censor card by id", {
   invisible(suppressMessages(copy_series_templates(d, "tflspec_v1/km_1")))
   r <- crb_resolve(d, "my_km",
                    c("extends: [km_1]", "content:", "  - add_censor_mark: {shape: 3}", "    id: censor"),
-                   c("kind: figure", "template:", "  name: tflspec_v1/my_km", "  by: TRT01A"))
+                   c("kind: figure", "template:", "  name: tflspec_v1/my_km", "  population: FAS", "  param: OS", "  by: TRT01A"))
   got <- crb_cards(r, "censor")
   expect_length(got, 1L)
   expect_identical(got[[1L]]$fn, "add_censor_mark")
@@ -33,7 +33,7 @@ test_that("a child of tflspec_summary replaces its paginate card by id", {
                    c("extends: [tflspec_summary]", "content:",
                      "  - plan_paginate_rows: {max_rows: 7}", "    id: paginate"),
                    c("kind: table", "template:", "  name: tflspec_v1/my_sum",
-                     "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]"))
+                     "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]"))
   got <- crb_cards(r, "paginate")
   expect_length(got, 1L)
   expect_identical(got[[1L]]$args, list(max_rows = 7L))

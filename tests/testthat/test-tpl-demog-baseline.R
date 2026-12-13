@@ -15,14 +15,14 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("demog_baseline is tflspec_summary with only by, value_labels and missing_row's defaults", {
+test_that("demog_baseline is tflspec_summary with only by, value_labels, missing_row and population's defaults", {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "demog_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
   # processing, no page -- no title, no report number)
   expect_setequal(names(y), c("name", "label", "extends", "params"))
   expect_identical(y$extends, "tflspec_summary")
-  expect_setequal(names(y$params), c("by", "value_labels", "missing_row"))
+  expect_setequal(names(y$params), c("population", "by", "value_labels", "missing_row"))
   for (p in names(y$params)) {
     expect_true(all(names(y$params[[p]]) %in% c("default", "required", "tier", "unset", "help")), info = p)
   }
@@ -30,7 +30,7 @@ test_that("demog_baseline is tflspec_summary with only by, value_labels and miss
   kid <- tfl_arg_defs(template = "tflspec_v1/demog_baseline")
   mum <- tfl_arg_defs(template = "tflspec_v1/tflspec_summary")
   expect_identical(kid$name, mum$name)
-  own <- c("by", "value_labels", "missing_row")
+  own <- c("population", "by", "value_labels", "missing_row")
   # every other param is the parent's, whole
   same <- !kid$name %in% own
   expect_identical(kid[same, ], mum[same, ])
@@ -40,6 +40,9 @@ test_that("demog_baseline is tflspec_summary with only by, value_labels and miss
   expect_false(kid$required[kid$name == "by"])
   expect_true(mum$required[mum$name == "by"])
   expect_true(dflt$missing_row)
+  # (a safety report: the safety set by default, where tflspec_summary has none)
+  expect_true(mum$required[mum$name == "population"])
+  expect_false(kid$required[kid$name == "population"])
   vl <- dflt$value_labels
   expect_identical(names(vl), db_lists)
   expect_identical(vapply(vl, function(x) x$value, ""), stats::setNames(paste0("study$codelists$", db_lists), db_lists))
@@ -67,7 +70,7 @@ db_study <- function(env = parent.frame()) {
   }
   rep("DB-1", c("  name: tflspec_v1/demog_baseline", vars))
   rep("DS-1", c("  name: tflspec_v1/tflspec_summary", vars,
-                "  by: [TRT01A]", "  missing_row: true", "  value_labels:",
+                "  population: SAF", "  by: [TRT01A]", "  missing_row: true", "  value_labels:",
                 paste0("    ", db_lists, ": !r study$codelists$", db_lists)))
   d
 }

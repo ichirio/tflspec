@@ -56,13 +56,13 @@ tr_reports <- function() {
       "id: F-14-2-3", "kind: figure", "label: KM curves",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple", "  by: TRT01A",
+      "template:", "  name: tflspec_v1/km_simple", "  population: SAF", "  by: TRT01A",
       "  time_unit: days")),
     forest = tr_report(c(
       "id: F-14-2-4", "kind: figure", "label: Hazard ratio by subgroup",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
-      "template:", "  name: tflspec_v1/forest_hr", "  by: TRT01A",
+      "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
       "  ref: Control", "  comparison: Drug X"))
   )
@@ -239,6 +239,7 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   dm <- tr_reports()$demog
   sm <- dm
   sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$population <- "SAF"
   a <- tfl_template_resolve(dm, study = tr_study())
   # (demog's value_labels default, the study lists by name, given to the
   # summary, whose value_labels has no default)
@@ -263,9 +264,9 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   expect_identical(attr(b, "args")[same], attr(a, "args")[same])
   expect_identical(attr(b, "args")$col_header_n_data, attr(a, "args")$denominator)
   expect_null(attr(b, "args")$denominator)
-  # the analysis set: a param, its default the series' population_safety
+  # the analysis set: a param, required (no default, canon 12-11): the report's
   expect_identical(attr(b, "args")$population, "SAF")
-  expect_identical(attr(b, "origins")[["population"]], "series")
+  expect_identical(attr(b, "origins")[["population"]], "report")
   row_pop <- function(out) {
     d <- out$ard$analysis_data
     d[[match("adsl_sub", vapply(d, function(r) r$id, ""))]]$population
@@ -286,6 +287,7 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
 test_that("tflspec_summary: nest, value_labels and col_header are optional steps", {
   sm <- tr_reports()$demog
   sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$population <- "SAF"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
   # none given: no step but the header, written out in col_header's default (the
@@ -320,6 +322,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
 test_that("tflspec_summary: labels and value_labels are one plan_labels, every heading under variable", {
   sm <- tr_reports()$demog
   sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$population <- "SAF"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   lab <- function(o) o$content[[match("plan_labels", fns(o))]]$args
   # value_labels alone

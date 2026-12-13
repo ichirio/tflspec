@@ -20,13 +20,13 @@ ep_reports <- list(
   demog_baseline = c("kind: table", "template:", "  name: tflspec_v1/demog_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
   forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
-                "  subgroup_vars: [SEX]",
+                "  param: OS", "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
                 "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
   km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01A"),
+               "  population: ITT", "  param: OS", "  by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  by: TRT01A"),
+                "  population: ITT", "  by: TRT01A"),
   # (the samples of series functions, tflspec_v1/R: their reports as
   # test-sample-fns.R and inst/examples/dm-three-forms write them)
   sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",
@@ -57,7 +57,7 @@ ep_reports <- list(
   tflspec_box = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_box",
                   "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
+                      "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,
