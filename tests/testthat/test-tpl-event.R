@@ -180,12 +180,12 @@ test_that("SR0948: a row's data is one of rec_sub, adsl_sub; the error names the
   expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ok))
 })
 
-test_that("SR0945: an events row has an id; it is not the template's own analysis id (BIGN, EVT)", {
+test_that("SR1166: an events row has an id; it is not the template's own analysis id (BIGN)", {
   ev <- evt_rows(list(id = "ANY", label = "Any"), list(label = "No id"))
   e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
   expect_match(e, "events (row 2)", fixed = TRUE)
   expect_match(e, "id is needed", fixed = TRUE)
-  for (id in c("BIGN", "EVT")) {
+  for (id in "BIGN") {
     ev <- evt_rows(list(id = id, label = "Clash"))
     e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
     expect_match(e, "analysis id of the template", fixed = TRUE, info = id)
@@ -256,6 +256,19 @@ test_that("SR1166: events given as a data.frame are checked as a list of rows is
   expect_match(e, "rec_sub, adsl_sub", fixed = TRUE)
   ev$data[2L] <- "rec_sub"
   expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev))
+})
+
+test_that("SR1166: events as a data.frame with factor columns are read as text; an id twice stops naming it; EVT is a usable id (only BIGN is reserved, SR0952)", {
+  ev <- data.frame(id = c("A", "EVT"), label = c("a", "b"), data = c("adsl_sub", "rec_sub"),
+                   stringsAsFactors = TRUE)
+  expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev))
+  ev2 <- evt_rows(list(id = "A", label = "a"), list(id = "B", label = "b"), list(id = "A", label = "c"))
+  e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev2), error = conditionMessage)
+  expect_match(e, "\"A\" is in two rows", fixed = TRUE)
+  expect_match(e, "row 3", fixed = TRUE)
+  e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = evt_rows(list(id = "BIGN", label = "x"))),
+                error = conditionMessage)
+  expect_match(e, "analysis id of the template", fixed = TRUE)
 })
 
 test_that("SR1166: an enum column's bad value stops on another template too (sample_dm_rows, type)", {

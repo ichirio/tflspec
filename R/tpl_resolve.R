@@ -266,7 +266,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
-                  an_ids = vapply(tpl$analysis %||% list(), function(a) as.character(a$id %||% NA_character_), ""))
+                  an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
+                                  function(a) as.character(a$id %||% NA_character_), ""))
     .tr_list_value(val, defs$type[[i]], p, o, template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
@@ -864,7 +865,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # analysis ids (a clash of two items)
   idc <- names(columns)[vapply(columns, function(cd) is.list(cd) && isTRUE(cd[["item_id"]]), NA)]
   if (!length(enums) && !length(idc)) return(invisible())
+  # (a factor column is its labels)
+  if (is.list(val) && is.null(names(val))) {
+    val <- lapply(val, function(r) {
+      if (is.list(r) && !is.object(r)) r[] <- lapply(r, function(x) if (is.factor(x)) as.character(x) else x)
+      r
+    })
+  }
   rows <- if (is.null(names(val))) val else list(val)
+  seen <- character()
   from <- if (identical(origin, "report")) "the report" else origin
   an_ids <- an_ids[!is.na(an_ids)]
   for (j in seq_along(rows)) {
@@ -882,6 +891,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
              " is an analysis id of the template (", paste(an_ids, collapse = ", "),
              "); give the row another id.", call. = FALSE)
       }
+      if (v %in% seen) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is in two rows; give each row an id of its own.", call. = FALSE)
+      }
+      seen <- c(seen, v)
     }
     for (k in names(enums)) {
       v <- r[[k]]
