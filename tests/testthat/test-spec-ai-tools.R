@@ -62,6 +62,21 @@ test_that("ai: ask_when was removed: it stops as an old form, `run` replaces it"
   expect_identical(s$max_rounds, 2L)
 })
 
+test_that("ai: connection and repair_rounds (the API route) are read; repair_rounds defaults to 2", {
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(d)
+  write_study_yml(d, c("study_id: X", "ai:", "  connection: x", "  repair_rounds: 1"))
+  s <- tflspec:::.ai_spec_settings(d)
+  expect_identical(s$connection, "x")
+  expect_identical(s$repair_rounds, 1L)
+  d2 <- file.path(withr::local_tempdir(), "study")
+  dir.create(d2)
+  write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
+  s2 <- tflspec:::.ai_spec_settings(d2)
+  expect_identical(s2$repair_rounds, 2L)
+  expect_null(s2$connection)
+})
+
 test_that("a report number in a cell with a line break: its key", {
   expect_identical(.ai_id_key("Table 14.1.1\nDemographics"), "T14.1.1")
   expect_identical(.ai_id_type("Listing 16.2.1\n(all subjects)"), "listing")

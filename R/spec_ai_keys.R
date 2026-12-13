@@ -123,12 +123,14 @@
 }
 
 # The agent's settings: the package's defaults, under study.yml's
-# `ai:` keys (run, requests_per_chat, carry, max_rounds, language ...)
+# `ai:` keys (run, requests_per_chat, carry, max_rounds, connection, repair_rounds, language ...)
 .ai_spec_defaults <- list(
   run = "one",                           # "one": one request, its questions, its build, then a menu; "batch": all the requests, the questions at the end
   requests_per_chat = 0L,               # stop after this many requests in one chat (0: no limit)
   carry = c("all", "dataset", "section"),  # a decision applies without asking when its scope is one of these (and the agent is sure)
   max_rounds = 3L,                      # asking again about one item: this many times, then "to confirm"
+  connection = NULL,                    # the API route: the name of the saved AI API connection (none: not set)
+  repair_rounds = 2L,                   # the API route: how many times a check's problems go back to the AI by themselves
   shell_footnotes = "footer",           # the shell's footnotes: the page's "footer" band, or the "table"'s footnotes
 
   language = "en",
@@ -170,6 +172,8 @@
     }
   }
   s$max_rounds <- as.integer(s$max_rounds)
+  s$repair_rounds <- .ai_repair_rounds(s$repair_rounds)
+  if (!is.null(s$connection)) s$connection <- as.character(unlist(s$connection))[1L]
   s$carry <- as.character(unlist(s$carry))
   s$review <- .ai_review_levels(s$review)
   s$run <- .ai_run(s$run)
@@ -188,6 +192,16 @@
                       format(if (is.na(v)) "" else v)))
   }
   v
+}
+
+# study.yml ai: repair_rounds, checked: an integer >= 0
+.ai_repair_rounds <- function(x) {
+  v <- suppressWarnings(as.numeric(unlist(x))[1L])
+  if (is.na(v) || v < 0 || v != round(v)) {
+    .ard_stop(sprintf("study.yml ai: repair_rounds is a whole number, 0 or more; not %s.",
+                      format(paste(unlist(x), collapse = " "))))
+  }
+  as.integer(v)
 }
 
 # study.yml ai: requests_per_chat, checked: an integer >= 0
