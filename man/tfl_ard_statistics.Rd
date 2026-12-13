@@ -11,7 +11,9 @@ tfl_ard_statistics(kind = NULL)
 }
 \value{
 A data frame: \code{statistic}, \code{kind}, \code{group}, \code{label}, \code{fmt},
-\code{fun}, \code{note}.
+\code{fun}, \code{note}, \code{min_n} (the values the statistic needs: fewer
+non-missing values give missing, never an error or NaN; blank: no limit,
+SR1167).
 }
 \description{
 Each statistic's \code{kind} -- which methods give it: \code{continuous},

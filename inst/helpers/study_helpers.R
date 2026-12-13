@@ -245,7 +245,6 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
                    sprintf("a data frame with columns %s", paste(names(ard), collapse = ", "))
                  } else paste("an object of class", class(ard)[1L])), call. = FALSE)
   }
-  ard <- na_small_n(ard)
   if (length(analyses)) {
     own <- rep(names(analyses), lengths(analyses))
     id <- own[match(as.character(ard$variable), unlist(analyses))]
@@ -384,60 +383,89 @@ fmt_pvalue <- function(x, na = NA_character_) {
   ifelse(!is.na(x) & x < 0.001, "<0.001", fmt_num(x, 3L, na = na))
 }
 
-# A statistic of a group with too few values is missing, never an error: a
-# test or interval that needs two values (cardx's ard_continuous_ci(), the
-# t tests) on a group of one or none gives cards an error row (R's "not
-# enough 'x' observations", the placeholder row t_test_onesample ... with no
-# statistic); the ARD of the program then reads as failed.  Each such row
-# becomes the statistics its method gives the other groups (estimate,
-# conf.low, ...; or the t test's own set when no group has them), missing,
-# with the error cleared, and prints NE (or the na text).  A computed
-# statistic of the catalog that is NaN for want of a second value
-# (mean_lcl, mean_ucl, geo_lcl, geo_ucl: qt(, n - 1)) is missing the same
-# way, its NaN warning cleared.  Any other error or warning stays; so does
-# an ARD of n >= 2.  The message is R's own in the session's language
-# (t.test() on one value gives it), so the rule holds in any locale.
-#   ard |> na_small_n()
-na_small_n <- function(ard) {
-  if (is.list(ard) && !is.data.frame(ard)) return(lapply(ard, na_small_n))
-  if (!is.data.frame(ard) || !all(c("stat_name", "stat", "error") %in% names(ard))) return(ard)
-  one <- function(e) tryCatch(e, error = conditionMessage, warning = conditionMessage)
-  few <- c(one(stats::t.test(1)), one(stats::t.test(c(1, 2, 3), 1)))
-  txt <- function(l) vapply(l, function(x) paste(as.character(unlist(x)), collapse = " "), "")
-  if ("warning" %in% names(ard)) {
-    nan_w <- one(sqrt(-1))
-    nan <- c("mean_lcl", "mean_ucl", "geo_lcl", "geo_ucl")
-    hit <- ard$stat_name %in% nan & vapply(ard$stat, function(x) {
-      length(x) == 1L && is.numeric(x[[1L]]) && is.nan(x[[1L]])
-    }, NA) & grepl(nan_w, txt(ard$warning), fixed = TRUE)
-    if (any(hit)) {
-      ard$stat[hit] <- list(NA_real_)
-      ard$warning[hit] <- list(NULL)
-    }
+# A statistic that needs `n` values: missing (NA) for fewer non-missing
+# values, never an error or a NaN (the statistics catalog's `min_n`,
+# SR1167).  What the study's tfl_stats lists it for.
+#   se = tfl_min_n(function(x) stats::sd(x) / sqrt(length(x)), 2L)
+tfl_min_n <- function(f, n) {
+  force(f)
+  force(n)
+  function(x) if (sum(!is.na(x)) < n) NA_real_ else f(x)
+}
+
+# An ARD method that needs `min_n` values in a group (the methods catalog's
+# `min_n`, SR1167: a mean's CI, a one-sample test).  A group (a level of
+# `by`, or of the levels together) with fewer non-missing values of a
+# variable than that is not sent to `fn`, which would stop on it: its rows
+# are the ones `fn` gives any group (the same statistics), all missing, with
+# no error.  The groups with enough values are `fn`'s as they are.  `by` and
+# `variables` are selected as cards selects them; the rest is `fn`'s.
+#   data |> tfl_ard_min_n(cardx::ard_continuous_ci, min_n = 2L, by = TRT01A, variables = CHG)
+tfl_ard_min_n <- function(data, fn, min_n, by = NULL, variables = NULL, ...) {
+  pick <- function(q) names(tidyselect::eval_select(q, data))
+  by <- pick(rlang::enquo(by))
+  vars <- pick(rlang::enquo(variables))
+  run <- function(d, v) {
+    if (length(by)) rlang::inject(fn(d, by = !!by, variables = !!v, ...)) else
+      rlang::inject(fn(d, variables = !!v, ...))
   }
-  err <- txt(ard$error)
-  bad <- which(Reduce(`|`, lapply(few, function(m) grepl(m, err, fixed = TRUE))))
-  if (!length(bad)) return(ard)
-  rows <- lapply(seq_len(nrow(ard)), function(i) {
-    r <- ard[i, , drop = FALSE]
-    if (!i %in% bad) return(r)
-    same <- which(ard$variable == ard$variable[i] & lengths(ard$error) == 0L)
-    nm <- unique(ard$stat_name[same])
-    nm <- nm[!nm %in% c("method", "alternative", "mu", "conf.level")]
-    if (!length(nm)) nm <- c("estimate", "statistic", "p.value", "parameter", "conf.low", "conf.high")
-    r <- r[rep(1L, length(nm)), , drop = FALSE]
-    r$stat_name <- nm
-    r$stat <- rep(list(NA_real_), length(nm))
-    from <- same[match(nm, ard$stat_name[same])]
-    if ("stat_label" %in% names(r)) {
-      r$stat_label <- ifelse(is.na(from), nm, ard$stat_label[from])
-    }
-    if ("fmt_fun" %in% names(r)) r$fmt_fun <- ard$fmt_fun[from]
-    r$error <- rep(list(NULL), length(nm))
-    r
+  key <- function(d, cols) {
+    if (!length(cols)) return(rep("", nrow(d)))
+    do.call(paste, c(lapply(cols, function(b) as.character(d[[b]])), sep = "\r"))
+  }
+  # every group: the levels of `by` together, the first the outermost
+  levs <- lapply(by, function(b) {
+    x <- data[[b]]
+    if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x)]))
   })
-  out <- do.call(rbind, rows)
-  if (inherits(ard, "card")) class(out) <- class(ard)
+  groups <- if (length(by)) {
+    g <- do.call(expand.grid, c(rev(stats::setNames(levs, by)), list(stringsAsFactors = FALSE)))
+    g[by]
+  } else structure(list(), row.names = 1L, class = "data.frame")
+  gkey <- key(groups, by)
+  rkey <- key(data, by)
+  one <- function(v) {
+    n <- vapply(gkey, function(k) sum(rkey == k & !is.na(data[[v]])), 1L)
+    ok <- n >= min_n
+    real <- if (any(ok)) {
+      d <- data[rkey %in% gkey[ok], , drop = FALSE]
+      for (b in by) if (is.factor(d[[b]])) d[[b]] <- droplevels(d[[b]])
+      run(d, v)
+    }
+    if (all(ok)) return(real)
+    # the rows `fn` gives a group, from min_n made-up values of one group
+    d0 <- data[rep(if (nrow(data)) 1L else NA_integer_, min_n), , drop = FALSE]
+    for (b in by) {
+      x <- rep(groups[[b]][1L], min_n)
+      d0[[b]] <- if (is.factor(data[[b]])) factor(x) else x
+    }
+    d0[[v]] <- as.numeric(seq_len(min_n))
+    tmpl <- run(d0, v)
+    na_of <- function(x) if (is.character(x)) NA_character_ else if (is.logical(x)) NA else NA_real_
+    tmpl$stat <- lapply(tmpl$stat, na_of)
+    for (col in intersect(c("error", "warning"), names(tmpl))) tmpl[[col]] <- rep(list(NULL), nrow(tmpl))
+    small <- lapply(which(!ok), function(i) {
+      t <- tmpl
+      for (j in seq_along(by)) {
+        col <- paste0("group", j, "_level")
+        if (col %in% names(t)) t[[col]] <- rep(list(groups[[by[j]]][i]), nrow(t))
+      }
+      t
+    })
+    out <- dplyr::bind_rows(c(list(real), small))
+    if (length(by)) {
+      k <- key(stats::setNames(lapply(seq_along(by), function(j) {
+        vapply(out[[paste0("group", j, "_level")]], function(x) as.character(x[[1L]]), "")
+      }), by), by)
+      out <- out[order(match(k, gkey), seq_len(nrow(out)), na.last = FALSE), ]
+    }
+    class(out) <- class(tmpl)
+    out
+  }
+  if (!length(vars)) return(run(data, NULL))
+  parts <- lapply(vars, one)
+  out <- dplyr::bind_rows(parts)
+  class(out) <- class(parts[[1L]])
   out
 }
 
@@ -452,7 +480,6 @@ fmt_ard <- function(ard, formats = list(), skip = character()) {
     ard <- dplyr::bind_rows(ard, .id = "pairwise")
   }
   if (!inherits(ard, "card")) return(ard)
-  ard <- na_small_n(ard)
   f <- formats[order(grepl(":", names(formats), fixed = TRUE))]
   for (k in names(f)) {
     s <- sub("^.*:", "", k)
