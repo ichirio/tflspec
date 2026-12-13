@@ -299,6 +299,12 @@ data:
     add: ["{by}"]
     where: !r "{rec_where}"
     then: !r "{rec_then}"
+  # the comparisons' data: the levels with no subject dropped, so the first group
+  # with subjects is the Cox model's reference (the summary's HR rows read it so)
+  - id: adtte_cmp
+    from: adtte_sub
+    then: !r 'dplyr::mutate({by} = droplevels({by}))'
+    when: "{use_compare}"
 analysis:
   - id: KM
     label: Median time to event of each group
@@ -318,13 +324,13 @@ analysis:
   - id: COX
     label: Hazard ratio of each group against the first
     method: regression
-    data: adtte_sub
+    data: adtte_cmp
     args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}, method = "coxph", package = "survival", exponentiate = TRUE, conf.level = {conf_level}'
     when: "{use_cox}"
   - id: LOGRANK
     label: Log-rank test of the groups
     method: logrank
-    data: adtte_sub
+    data: adtte_cmp
     args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {by}'
     when: "{use_logrank}"
 content:

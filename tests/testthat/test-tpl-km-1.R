@@ -364,8 +364,7 @@ test_that("SR0940 tfl_check_groups(): the data as they are, or a stop that says 
 # a study of the package's sample data (SAMPLE-01's ADSL and ADTTE) with the
 # package's own tflspec_v1, and one report F-9 of km_1 with `extra` lines:
 # its resolved report, its ARD and the figure
-kms_build <- function(extra, env = parent.frame()) {
-  adam <- tfl_example_adam()
+kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "adam"))
   for (x in c("ADSL", "ADTTE")) {
@@ -515,6 +514,37 @@ test_that("SR0939 a level of the ARD with no subjects is not the reference, and 
   ard$stat[zero] <- list(0L)
   expect_error(tflspec:::.kms_rows(ard, "hr", kms_ids, tflspec:::.kms_labels),
                "compare the groups, and the data have 1 group")
+})
+
+test_that("SR0939 the real program, first code-list arm with no subjects: the HR is against the first arm with subjects, not NE", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  # three arms in the code list (Drug A, B, C); Drug A's subjects are left out by subject_where
+  adam <- tfl_example_adam()
+  ids <- adam$ADSL$USUBJID[adam$ADSL$TRT01P == "Drug B"]
+  third <- ids[seq_along(ids) %% 2 == 0L]
+  for (x in c("ADSL", "ADTTE")) {
+    d <- adam[[x]]
+    k <- d$USUBJID %in% third
+    d$TRT01P[k] <- "Drug C"
+    d$TRT01PN[k] <- 3
+    adam[[x]] <- d
+  }
+  b <- suppressWarnings(kms_build(c("  by: TRT01P", "  subject_where: TRT01P != 'Drug A'",
+                                    "  summary_stats: [n, hr_ci, pvalue]"), adam = adam))
+  r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
+  expect_identical(vapply(r, `[[`, "", 1L)[-1L],
+                   c("Drug A", "Drug B", "Drug C", "HR (95% CI), Drug C vs Drug B", "p-value"))
+  expect_identical(r[[2L]][2L], "0")
+  expect_false(any(unlist(r) %in% "NE (NE, NE)"))
+  # the number is coxph's, on the two arms with subjects
+  adtte <- merge(adam$ADTTE[adam$ADTTE$PARAMCD == "OS", setdiff(names(adam$ADTTE), "TRT01P")],
+                 adam$ADSL[adam$ADSL$FASFL == "Y" & adam$ADSL$TRT01P != "Drug A", c("USUBJID", "TRT01P")],
+                 by = "USUBJID")
+  adtte$AVAL <- adtte$AVAL / 30.4375
+  cx <- summary(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ factor(TRT01P), data = adtte),
+                conf.int = 0.95)$conf.int
+  expect_identical(r[[5L]][2L], tflspec:::.kms_ci(cx[1L, 1L], cx[1L, 3L], cx[1L, 4L], 2))
 })
 
 test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and COX rows", {
