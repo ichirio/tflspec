@@ -38,6 +38,8 @@ gf_reports <- list(
                                     by = "TRT01A", value = "AVAL")),
   tflspec_by_visit = list("table", list(population = "SAF", from = "ADLB", param = list("ALT"),
                                         by = list("TRT01A"))),
+  tflspec_event = list("table", list(by = list("TRT01A"), events = list(
+    list(id = "ANY", label = "Any TEAE")), from = "ADAE")),
   tflspec_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
   `tflspec_hierarchy#options` = list("table", list(
