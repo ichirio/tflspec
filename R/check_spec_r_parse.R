@@ -39,7 +39,13 @@
 # walker cannot go through (a form the reader refuses) is left to the
 # reader's row.
 .r_walk_report <- function(o, id) {
-  x <- unclass(o)
+  .r_rows(.r_report_leaves(unclass(o)), id, function(at) if (identical(at[1L], "analysis")) "ard" else at[1L],
+          function(at) paste(at, collapse = "$"))
+}
+
+# The `!r` leaves of one report (unclassed), by the report's keys (also
+# what tfl_check_r_allowlist() reads, R/check_r_allowlist.R)
+.r_report_leaves <- function(x) {
   lv <- list()
   for (k in names(x)) {
     # (a table's `data:` list of definitions not yet read into `analysis:`: by
@@ -51,8 +57,7 @@
       else .r_leaves(x[k], character(), NULL),
       error = function(e) list()))
   }
-  .r_rows(lv, id, function(at) if (identical(at[1L], "analysis")) "ard" else at[1L],
-          function(at) paste(at, collapse = "$"))
+  lv
 }
 
 # The study's own `!r` values, `output_id` NA and `part` "study": study.yml
