@@ -253,6 +253,26 @@ test_that("SR1086 a list of pages with a file is a file a page, and a page of th
   expect_identical(pg_count(pg_rtf(pages, render_dpi = 50), "\\\\pict"), 2L)
 })
 
+test_that("SR1086 saving F_14 does not remove the page file of report F_14_1", {
+  skip_if_not_installed("ggplot2")
+  pages <- fig_paginate(pg_rows(), 4, pg_draw(), pg_shared)
+  d <- tempfile("pg")
+  dir.create(d)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  one <- function(f, p) fig_save_pages(file.path(d, f), p, width = 4, height = 3, dpi = 50)
+  # report F_14_1 (one page) and report F_14 (one page, rerun): both stay
+  one("F_14_1.png", pages[[1L]])
+  one("F_14.png", pages[[1L]])
+  one("F_14.png", pages[[1L]])
+  expect_identical(sort(list.files(d)), c("F_14.png", "F_14_1.png"))
+  # F_14 with two pages writes its own F_14_1.png, F_14_2.png; fewer again removes
+  # only what it wrote (F_14_2.png, and F_14.png is its single file)
+  one("F_14.png", pages)
+  expect_identical(sort(list.files(d)), c("F_14_1.png", "F_14_2.png"))
+  one("F_14.png", pages[[1L]])
+  expect_identical(sort(list.files(d)), "F_14.png")
+})
+
 test_that("SR1086 a program that saves its pages with fig_save_pages() reads as ggsave() does", {
   x <- tfl_fig_content_from_r(c('p <- ggplot(adlb, aes(AVISITN, AVAL)) + geom_point()',
                                 'fig_save_pages("f.png", p, width = 6, height = 4)'))

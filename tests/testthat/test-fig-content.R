@@ -216,7 +216,20 @@ test_that("rtfplot: the figure drawn at its size on the page and its dpi, saved 
                fixed = TRUE)
   cc <- tfl_content_code(o)
   expect_identical(utils::tail(cc, 1L),
-                   'fig_save_pages("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
+                   'ggsave("F-1.png", content, width = 9.5, height = 4, dpi = 150, device = "png")')
+  # the code a user runs calls only what it can reach: its save line runs in a
+  # clean session with ggplot2 alone (no fig_save_pages(), a function of the setup)
+  skip_if_not_installed("ggplot2")
+  d <- tempfile("fc")
+  dir.create(d)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  save_line <- sub('"F-1.png"', sprintf('"%s"', file.path(d, "F-1.png")), utils::tail(cc, 1L), fixed = TRUE)
+  expect_false(any(grepl("fig_save_pages", cc, fixed = TRUE)))
+  clean <- new.env(parent = baseenv())
+  clean$content <- ggplot2::ggplot()
+  clean$ggsave <- ggplot2::ggsave
+  eval(parse(text = save_line), clean)
+  expect_true(file.exists(file.path(d, "F-1.png")))
   # no file: nothing saved; no rtfplot item: drawn at the figure's own size, 300 dpi
   x$content[[n]] <- tfl_item("rtfplot", list(render_dpi = 300))
   o2 <- spec_output("figure", "F-1", data = x$data, content = x$content)

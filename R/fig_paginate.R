@@ -158,7 +158,8 @@ fig_rtfplots <- function(content, ...) {
 #'
 #' One plot is saved to `file`; a plain list of more than one plot (the
 #' pages of [fig_paginate()]) is saved a file a page, `<stem>_<k>.<ext>`,
-#' k = 1, 2, ... in order.
+#' k = 1, 2, ... in order. The files written are listed in `.<file>.pages`,
+#' so a rerun removes only its own earlier pages.
 #'
 #' @param file The file name of one plot.
 #' @param content A plot, or a plain list of plots.
@@ -173,16 +174,13 @@ fig_save_pages <- function(file, content, ...) {
   } else {
     file
   }
-  # (files of an earlier run, with more or fewer pages, are not left behind)
-  stem <- basename(tools::file_path_sans_ext(file))
-  ext <- tools::file_ext(file)
-  have <- list.files(dirname(file))
-  mid <- substring(have, nchar(stem) + 2L)
-  mid <- substr(mid, 1L, nchar(mid) - nchar(ext) - 1L)
-  paged <- startsWith(have, paste0(stem, "_")) & endsWith(have, paste0(".", ext)) &
-    grepl("^[0-9]+$", mid)
-  old <- file.path(dirname(file), c(basename(file), have[paged]))
-  unlink(old)
+  # (files of an earlier run, with more or fewer pages, are not left behind:
+  # only the files this figure wrote, kept in a hidden manifest beside it, so a
+  # report F_14_1 next to F_14 keeps its own F_14_1.png)
+  man <- file.path(dirname(file), paste0(".", basename(file), ".pages"))
+  before <- if (file.exists(man)) readLines(man, warn = FALSE) else character()
+  unlink(c(file, file.path(dirname(file), setdiff(before, basename(files)))))
   for (i in seq_along(content)) ggplot2::ggsave(files[i], content[[i]], ...)
+  writeLines(basename(files), man)
   invisible(files)
 }
