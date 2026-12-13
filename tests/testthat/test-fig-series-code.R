@@ -14,7 +14,7 @@ sfc_report <- function(text) {
 sfc_km <- function() {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  param: OS",
     "  by: TRT01A", "  time_unit: months"))
 }
 
@@ -173,7 +173,7 @@ sfc_t90_50 <- "Mean Change from Baseline in Diastolic Blood\nPressure (mmHg) wit
 sfc_km_with <- function(...) {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  param: OS",
     "  by: TRT01A", "  time_unit: months", paste0("  ", c(...))))
 }
 

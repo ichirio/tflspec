@@ -5,7 +5,7 @@
 fk_lines <- function() {
   list(
     km = c("id: F-21", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  population: ITT", "  time_unit: months",
+           "template:", "  name: tflspec_v1/km_simple", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
                "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",

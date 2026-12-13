@@ -56,7 +56,7 @@ tr_reports <- function() {
       "id: F-14-2-3", "kind: figure", "label: KM curves",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple", "  population: SAF", "  by: TRT01A",
+      "template:", "  name: tflspec_v1/km_simple", "  population: SAF", "  param: OS", "  by: TRT01A",
       "  time_unit: days")),
     forest = tr_report(c(
       "id: F-14-2-4", "kind: figure", "label: Hazard ratio by subgroup",

@@ -26,7 +26,7 @@ ep_reports <- list(
   km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
                "  population: ITT", "  param: OS", "  by: TRT01A"),
   km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  population: ITT", "  by: TRT01A"),
+                "  population: ITT", "  param: OS", "  by: TRT01A"),
   # (the samples of series functions, tflspec_v1/R: their reports as
   # test-sample-fns.R and inst/examples/dm-three-forms write them)
   sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",

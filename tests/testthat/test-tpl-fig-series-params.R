@@ -22,7 +22,7 @@ sp_forest_lines <- c(
 
 sp_km_lines <- c(
   "id: F-1", "kind: figure", "label: Kaplan-Meier",
-  "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  by: TRT01A")
+  "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  param: OS", "  by: TRT01A")
 
 sp_row <- function(o, id) {
   rows <- o$ard$analysis_data %||% o$data
@@ -134,14 +134,15 @@ test_that("forest_hr's look params reach the plot", {
   expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomText"), NA)))
 })
 
-test_that("km_simple: the parameter is the data row's where, OS by default; forest_hr's is its required param", {
+test_that("km_simple and forest_hr: the parameter is the required param argument (no fixed OS, canon 12-11, 12-13)", {
   o <- tfl_template_resolve(sp_report(sp_km_lines), study = sp_study)
   expect_identical(as.character(sp_row(o, "adtte_sub")$where), "PARAMCD == \"OS\"")
-  expect_false("param" %in% names(attr(o, "args")))
-  # (forest_hr: no fixed OS, the param argument is the parameter, canon 12-11)
-  o <- tfl_template_resolve(sp_report(sub("param: OS", "param: PFS", sp_forest_lines, fixed = TRUE)), study = sp_study)
-  expect_identical(as.character(sp_row(o, "adtte_sub")$where), "PARAMCD == \"PFS\"")
-  expect_identical(attr(o, "args")$param, "PFS")
+  expect_identical(attr(o, "args")$param, "OS")
+  for (lines in list(sp_km_lines, sp_forest_lines)) {
+    o <- tfl_template_resolve(sp_report(sub("param: OS", "param: PFS", lines, fixed = TRUE)), study = sp_study)
+    expect_identical(as.character(sp_row(o, "adtte_sub")$where), "PARAMCD == \"PFS\"")
+    expect_identical(attr(o, "args")$param, "PFS")
+  }
 })
 
 test_that("km_simple and forest_hr: a report's row of adtte_sub gives its own where, the rest kept", {
@@ -217,7 +218,7 @@ test_that("a required argument's !unset keeps the required message (not the unse
   d <- tfl_arg_defs(template = "tflspec_v1/km_simple")
   expect_true(d$required[d$name == "by"])
   expect_identical(d$unset[d$name == "by"], "stop")
-  for (lines in list(c(sp_km_lines[1:6], "  by: !unset"),
+  for (lines in list(c(sp_km_lines[1:7], "  by: !unset"),
                      c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1", "  population: FAS", "  param: OS",
                        "  by: !unset"))) {
     tpl <- sub("^  name: ", "", lines[[grep("^  name: ", lines)]])

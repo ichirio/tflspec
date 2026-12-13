@@ -24,7 +24,7 @@ gf_reports <- list(
                                        conf_band = "pointwise")),
   `km_1#risktable_stats` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
                                                risktable_stats = list("n.risk", "cum.event"))),
-  km_simple = list("figure", list(population = "ITT", by = "TRT01A")),
+  km_simple = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
   sample_dm_fn = list("table", list(by = list("TRT01A"))),
   sample_dm_rows = list("table", list(by = list("TRT01A"))),
   sample_km_fn = list("figure", list(by = list("TRT01A"), population = "ITT")),

@@ -26,7 +26,7 @@ fp_forest <- function() {
 fp_km <- function() {
   fp_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple", "  population: FAS",
+    "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  param: OS",
     "  by: TRT01A"))
 }
 
