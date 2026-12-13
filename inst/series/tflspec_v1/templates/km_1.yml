@@ -303,7 +303,7 @@ data:
   # with subjects is the Cox model's reference (the summary's HR rows read it so)
   - id: adtte_cmp
     from: adtte_sub
-    then: !r 'dplyr::mutate({by} = droplevels({by}))'
+    then: !r 'dplyr::mutate({by} = droplevels(as.factor({by})))'
     when: "{use_compare}"
 analysis:
   - id: KM

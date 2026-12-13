@@ -547,6 +547,16 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
   expect_identical(r[[5L]][2L], tflspec:::.kms_ci(cx[1L, 1L], cx[1L, 3L], cx[1L, 4L], 2))
 })
 
+test_that("SR0939 the real program with a text by (no code list, no factor): the HR rows build", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  b <- suppressWarnings(kms_build(c("  by: SEX", "  summary_stats: [n, hr_ci, pvalue]")))
+  r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
+  nm <- vapply(r, `[[`, "", 1L)
+  expect_match(nm[length(nm) - 1L], "^HR \\(95% CI\\), M vs F$")
+  expect_false(any(unlist(r) %in% "NE (NE, NE)"))
+})
+
 test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and COX rows", {
   expect_identical(tflspec:::.kms_labels_for(0.9)$median_ci, "Median (90% CI)")
   expect_identical(tflspec:::.kms_labels_for(0.975)$hr_ci, "HR (97.5% CI)")
