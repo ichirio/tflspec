@@ -40,7 +40,7 @@
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
                        "formats", "format_sets", "params")),
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
-                 "shell_footnotes", "shell_code")),
+                 "connection", "repair_rounds", "shell_footnotes", "shell_code")),
     part("keys", c("id", "source", "study_id")),
     part("report", "spec_version"),
     part("report", c("id", "kind", "label"), field = TRUE),
