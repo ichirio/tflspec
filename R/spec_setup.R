@@ -186,7 +186,7 @@ tfl_study_setup_code <- function(study) {
   nm <- .r_name(ds$dataset)
   delayed <- function(name, expr, env) {
     # (an argument a line when the call is long: readable code)
-    .lay(.cl("delayedAssign", list(.q(name), expr, assign.env = env)))
+    .lay(.cl("delayedAssign", list(q(name), expr, assign.env = env)))
   }
   org <- vapply(seq_len(nrow(ds)), function(i) {
     d <- .split_bar(ds$derive[i])
@@ -231,7 +231,7 @@ tfl_study_setup_code <- function(study) {
             },
             "",
             "# (the objects the ARD, listing and figure programs read: study$adam's)",
-            sprintf("delayedAssign(%s, study$adam$%s)", .q(nm), nm))
+            sprintf("delayedAssign(%s, study$adam$%s)", q(nm), nm))
   code <- .drop_attached_ns(code)
   unlist(lapply(code, function(l) if (nzchar(l)) strsplit(l, "\n", fixed = TRUE)[[1L]] else ""))
 }

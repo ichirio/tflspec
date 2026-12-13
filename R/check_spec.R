@@ -197,6 +197,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   std <- .check_standards_read(standards, study$dir)
   old_cat <- .set_catalogs(std$standards$ard_statistics, std$standards$ard_methods)
   on.exit(options(old_cat), add = TRUE)
+  # (the reports' ARD code written with these catalogs, not the study's copy
+  # again: with `standards =` given, or a part that did not read, the core
+  # series' part)
+  ck_cat <- list(statistics = std$standards$ard_statistics %||% .series_part("statistics"),
+                 methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
   if (is.null(output_id)) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
@@ -334,7 +339,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # that cannot be written otherwise, a warning
     if (!is.null(study$dir) && length(o$ard$analyses)) {
       withCallingHandlers(
-        tryCatch(tfl_ard_code(study, output_id = id, save = FALSE), error = function(e) {
+        tryCatch(tfl_ard_code(study, output_id = id, save = FALSE,
+                              statistics = ck_cat$statistics, methods = ck_cat$methods), error = function(e) {
           p <- e$problems
           if (is.data.frame(p) && nrow(p)) {
             # (a field of R that does not read: the walker's row says it)

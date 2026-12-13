@@ -593,7 +593,7 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 
 # a study copy's R/ folder as the programs write it (through path_spec)
 .setup_series_r_dir <- function(s) {
-  sprintf("file.path(path_spec, \"series\", %s, \"R\")", encodeString(s$series, quote = "\""))
+  sprintf("file.path(path_spec, \"series\", %s, \"R\")", q(s$series))
 }
 
 # study_setup.R's block that loads the series' functions: a source() loop

@@ -1,6 +1,8 @@
 # Requirement tests of tfl_check_spec()'s company inputs (spec 9-1-1-7):
 # the part SPEC files it reads (`standards =`, the study's copied standard
-# by default), their keys checked against the key definitions.
+# by default), their keys checked against the key definitions.  And
+# tfl_ard_code(): its catalogs, `methods =` or the study's copy, read before
+# the study's rows (SR0390).
 
 cs_study <- function(root) {
   d <- as_study(root)
@@ -60,4 +62,46 @@ test_that("SR0882 a part SPEC file's key it does not take is an error row", {
   p <- suppressWarnings(tfl_check_spec(d, output_id = "X-1", adam = FALSE,
                                        standards = list(ard_methods = file.path(s, "ard_methods.yml"))))
   expect_true(any(p$item == "ard_methods.yml" & p$level == "error"))
+})
+
+test_that("SR0390 a method a methods file adds is that method, not an own function, in tfl_ard_code()", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("ardmeth"))
+  m <- tfl_ard_methods()
+  m <- rbind(m, m[1L, , drop = FALSE])
+  m[nrow(m), ] <- ""
+  m[nrow(m), c("method", "call", "kind")] <- c("my_summary", "cards::ard_summary", "continuous")
+  f <- file.path(dirname(d), "ard_methods.yml")
+  tfl_write_ard_methods(m, f)
+  s <- tfl_read_study_spec(d)
+  # (the file is read before the study's rows are: no "not a keyword" warning)
+  expect_no_warning(code <- tfl_ard_code(s, "X-1", save = FALSE, methods = f),
+                    message = "not a keyword")
+  expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
+  expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
+  # (the catalogs are the call's only)
+  expect_false("my_summary" %in% tfl_ard_methods()$method)
+})
+
+test_that("SR0390 a method only the study's copied ard_methods.yml defines is that method in tfl_ard_code()", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("ardmethcopy"))
+  m <- tfl_ard_methods()
+  m <- rbind(m, m[1L, , drop = FALSE])
+  m[nrow(m), ] <- ""
+  m[nrow(m), c("method", "call", "kind")] <- c("my_summary", "cards::ard_summary", "continuous")
+  s <- file.path(d, "spec", "series", "tflspec_v1")
+  tfl_write_ard_methods(m, file.path(s, "ard_methods.yml"))
+  # (no `methods =`: the study's copy, as tfl_check_spec() reads it)
+  expect_no_warning(code <- tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
+                    message = "not a keyword")
+  expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
+  expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
+  expect_false("my_summary" %in% tfl_ard_methods()$method)
+  # a part the copy has not stops (SR0422): no fallback to the core series'
+  unlink(file.path(s, "ard_statistics.yml"))
+  expect_error(tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
+               class = "tflspec_part_missing")
 })

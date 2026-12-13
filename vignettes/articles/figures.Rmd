@@ -58,7 +58,7 @@ cat(readLines(yml), sep = "\n")
 - `layers`: layers of the catalog (`tfl_fig_parts()` lists every piece
   and field), any `geom` by name, a `call` to any function,
   `layer_code`;
-- raw R inside a value is the `!r` tag (`tfl_fig_r()` in R).
+- raw R inside a value is the `!r` tag (`tfl_r()` in R).
 
 ## The script
 

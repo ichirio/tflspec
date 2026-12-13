@@ -291,7 +291,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 
 # the line a program (and the figure setup) starts with: the study's setup
 .setup_source_line <- function(layout) {
-  sprintf("source(%s)", encodeString(.setup_paths(layout)[["study_setup"]], quote = "\""))
+  sprintf("source(%s)", q(.setup_paths(layout)[["study_setup"]]))
 }
 
 # a value of the company's inputs, else the core series' (tfl_builtin_standards());
@@ -308,7 +308,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                                date, generator, sfns = list()) {
   p <- .setup_paths(layout)
   f <- .setup_file_names
-  q <- function(x) encodeString(x, quote = "\"")
   # the ARD and page sections as the study's programs have them: its
   # folders' variables, its packages without `pkg::`, its rounding set once
   # (in the common section)
@@ -386,7 +385,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   val <- function(v) {
     v <- as.character(v %||% NA_character_)
     if (length(v) != 1L || is.na(v)) "NA_character_" else
-      encodeString(enc2utf8(v), quote = "\"")
+      q(v)
   }
   nm <- function(x) formatC(x, width = -max(nchar(x)))
   paths <- paste0("path_", names(layout))
@@ -409,7 +408,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     "# the functions the programs call (tflplanner writes them); where this file",
     "# runs (a program: the global environment; a preview: its own)",
     sprintf("source(%s, local = environment())",
-            encodeString(.setup_paths(layout)[["study_helpers"]], quote = "\"")),
+            q(.setup_paths(layout)[["study_helpers"]])),
     "")
 }
 
@@ -480,7 +479,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 # section now: a record made with one is outdated once).
 .setup_record_report <- function(layout, sfns = list()) {
   p <- .setup_paths(layout)
-  q <- function(x) paste(encodeString(x, quote = "\""), collapse = ", ")
   sf <- file.path(layout[["tfl"]], "report_status.csv")
   # (and the series' R files the setup sources, tflspec#1096: a change of a
   # series function outdates the reports made with it)
@@ -489,13 +487,13 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   }, "")
   hash <- sprintf(paste0("paste0(paste(unname(tools::md5sum(Filter(file.exists, c(%s)))),\n",
                          "                 collapse = \"+\"), \"|\")"),
-                  paste(c(q(p[c("company_setup", "study_setup", "study_user")]), rf),
+                  paste(c(paste(q(p[c("company_setup", "study_setup", "study_user")]), collapse = ", "), rf),
                         collapse = ",\n      "))
   c("# what was made, with which study setup, and -- a figure printing an",
     "# ARD's numbers -- from which definition of that ARD (tflplanner reads it);",
     "# `empty`: TRUE when the report has no rows (the official run notes it)",
     "record_report <- function(output_id, ard = \"\", empty = NA) {",
-    paste0("  sf <- ", encodeString(sf, quote = "\"")),
+    paste0("  sf <- ", q(sf)),
     # the study setup's fingerprint on a line of its own
     paste0("  setup <- ", hash),
     "  row <- data.frame(output_id = output_id,",

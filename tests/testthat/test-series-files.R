@@ -107,8 +107,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
-  # the 2 that extend a layout below; tflspec_by_visit and tflspec_trend)
-  expect_length(ts, 12L)
+  # the 2 that extend a layout below; tflspec_by_visit, tflspec_trend, tflspec_box and tflspec_event)
+  expect_length(ts, 14L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
   # do km_1 and its samples, their figure drawn from the data's steps)
   no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
@@ -126,8 +126,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header: tflspec_trend has no BIGN item)
-    if (!nm %in% "tflspec_trend.yml") expect_true("BIGN" %in% ids, info = nm)
+    # (a figure without a header: tflspec_trend and tflspec_box have no
+    # BIGN item)
+    if (!nm %in% c("tflspec_trend.yml", "tflspec_box.yml")) expect_true("BIGN" %in% ids, info = nm)
   }
 })
 
@@ -136,7 +137,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 17L)
+  expect_length(ts, 19L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
                "tflspec_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -284,4 +285,23 @@ test_that("every series template's time_unit enum is the quick figures' pp_time_
     expect_identical(got, want, info = nm)
   }
   expect_gte(seen, 2L)
+})
+
+test_that("SR0322 a layout's resolved SPEC names the actual data rows, not the argument", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
+               "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX]"), f)
+  o <- tfl_template_resolve(tflspec:::.series_read_yaml(f), study = list(settings = list()))
+  a <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, function(x) x$id, ""))
+  expect_identical(a$BIGN$data, "adsl_sub")
+  expect_identical(a$SEX$denominator, "adsl_sub")
+})
+
+test_that("SR0691 standard_letter's header status is the {STATUS} token, DRAFT by default", {
+  skip_if(!nzchar(series_dir()), "the series folder is not installed")
+  st <- series_styles()[["standard_letter.yml"]]
+  expect_identical(st$page$header$first[["1"]]$right, "{STATUS}")
+  opts <- series_read(file.path(series_dir(), "options.yml"))
+  expect_identical(opts$tokens$STATUS, "DRAFT")
 })

@@ -41,6 +41,10 @@ ep_reports <- list(
                       "  by: [TRT01A]", "  conditions:",
                       "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
                       "  where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
+  tflspec_event = c("kind: table", "template:", "  name: tflspec_v1/tflspec_event",
+                    "  from: ADAE", "  by: [TRT01A]", "  events:",
+                    "    - {id: ANY, label: Any TEAE}",
+                    "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
   tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
@@ -54,6 +58,8 @@ ep_reports <- list(
                        "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
   tflspec_trend = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_trend",
                     "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
+  tflspec_box = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_box",
+                  "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
   tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
                       "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
@@ -70,6 +76,7 @@ ep_with <- list(
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
+  tflspec_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
   tflspec_by_visit.total_label = list(list("analysis", "total", TRUE))
 )
