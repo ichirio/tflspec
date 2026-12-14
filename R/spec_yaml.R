@@ -532,7 +532,9 @@ tfl_read_output <- function(path) {
     y$template$name <- .tpl_name_in(y$template$name, paste0(
       "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
   }
-  if (!is.null(y[["analysis"]])) {
+  # (a file's `analysis:` list; a resolved report, built in the model's
+  # form by tfl_template_resolve(), keeps its map: `template = FALSE`)
+  if (!is.null(y[["analysis"]]) && template) {
     y[["analysis"]] <- .analysis_list_in(y[["analysis"]], paste0(
       "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
   }

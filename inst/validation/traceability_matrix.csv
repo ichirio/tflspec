@@ -211,6 +211,7 @@
 "test-req-basic-spec-v3.R","SR0012 a report file is written with spec_version: 3 at its top","ST0909","SR0012",""
 "test-req-basic-spec-v3.R","SR0014 a file of spec_version 2 stops, saying the version to write","ST0910","SR0014",""
 "test-req-basic-spec-v3.R","SR0120 a report's analysis: is written as the list of its analyses","ST0911","SR0120",""
+"test-req-basic-spec-v3.R","SR0120 a template file's analysis: written as the map stops too","ST0912","SR0120",""
 "test-contract.R","tfl_schema_help() texts are as recorded","ST0234","SR0527",""
 "test-arg-defs.R","the closed list of 14 choice sources is tfl_choice_sources() (CG-4)","ST0235","SR0533",""
 "test-arg-defs.R","a template's params: are read the same way, tags kept","ST0236","SR0535",""

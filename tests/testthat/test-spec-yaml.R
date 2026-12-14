@@ -242,11 +242,11 @@ test_that("an NA argument (table_plan(label = NA)) is written .na and read back 
 
 test_that("one-element sequences of analysis: and listing_col vars stay sequences (text round trip)", {
   txt <- c(
-    "id: T-1", "kind: table", "template:", "  name: tflspec_v1/standard_letter",
+    "spec_version: 3", "id: T-1", "kind: table", "template:", "  name: tflspec_v1/standard_letter",
     "data:", "  - id: adsl", "    from: ADSL",
     "    keep:", "      - USUBJID",
-    "analysis:", "  analyses:", "    - id: DEM", "      method: categorical", "      data: adsl",
-    "      by:", "        - TRT01A", "      variables:", "        - SEX",
+    "analysis:", "  - id: DEM", "    method: categorical", "    data: adsl",
+    "    by:", "      - TRT01A", "    variables:", "      - SEX",
     "content:", "  - table_plan:", "      cols: TRT01A",
     "  - plan_listing:", "      cols:", "        - fn: listing_col", "          args:",
     "            vars:", "              - USUBJID", "            label: Subject", "")
@@ -293,11 +293,11 @@ test_that("a report's several templates are written on one line and read back", 
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(o, f)
   x <- readLines(f)
-  expect_identical(x[4:5], c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"))
+  expect_identical(x[5:6], c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"))
   expect_identical(tfl_read_output(f)$template$name, "tflspec_v1/standard_letter+standard_table_style")
   # (one name, and an argument's list, as yaml writes them)
   o$template <- list(name = "tflspec_v1/tflspec_summary", continuous = c("AGE", "BMI"))
   tfl_write_output(o, f)
-  expect_identical(readLines(f)[4:8], c("template:", "  name: tflspec_v1/tflspec_summary", "  continuous:",
+  expect_identical(readLines(f)[5:9], c("template:", "  name: tflspec_v1/tflspec_summary", "  continuous:",
                                         "    - AGE", "    - BMI"))
 })

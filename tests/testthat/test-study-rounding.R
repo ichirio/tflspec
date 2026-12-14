@@ -433,9 +433,9 @@ test_that("a YAML study's ARD setup carries its rounding", {
                  "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
                file.path(dir, "spec", "data.yml"))
     writeLines(c("outputs:", "  - id: T-1", "    kind: table"), file.path(dir, "spec", "toc.yml"))
-    writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "analysis:", "  analyses:",
-                 "    - id: AGE", "      method: continuous", "      population: SAF",
-                 "      by: [ARM]", "      variables: [AGE]", "content:", "  - table_plan: {cols: ARM}"),
+    writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "analysis:",
+                 "  - id: AGE", "    method: continuous", "    population: SAF",
+                 "    by: [ARM]", "    variables: [AGE]", "content:", "  - table_plan: {cols: ARM}"),
                file.path(dir, "spec", "outputs", "T-1.yml"))
     copy_series_templates(dir, series = "tflspec_v1")
     st <- tfl_read_study_spec(dir)

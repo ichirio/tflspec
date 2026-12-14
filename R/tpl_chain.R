@@ -287,6 +287,13 @@
   if (!is.list(y) || (length(y) && !.series_is_map(y))) {
     stop(f, ": a template definition is a map of its keys.", call. = FALSE)
   }
+  # (its `analysis:` the list of its rows, as a report's: the map of only
+  # `analyses:` an old form, spec SR0120 -- read, its rows were lost)
+  an <- y[["analysis"]]
+  if (.is_map(an) && identical(names(an), "analyses")) {
+    .old_form_stop("analysis_map", f, was = "a template's `analysis:` written as the map `{analyses: [...]}`",
+                   instead = "write `analysis:` as the list of the template's analysis rows")
+  }
   .rows_id_check(y, f)
   y
 }

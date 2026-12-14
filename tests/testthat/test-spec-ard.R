@@ -53,9 +53,9 @@ sa_yaml_study <- function(dir) {
              file.path(dir, "spec", "toc.yml"))
   one <- function(id, an, method, vars) {
     writeLines(c(paste("id:", id), "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
-                 "analysis:", "  analyses:",
-                 paste("    - id:", an), paste("      method:", method),
-                 "      population: SAF", "      by: [ARM]", paste0("      variables: [", vars, "]"),
+                 "analysis:",
+                 paste("  - id:", an), paste("    method:", method),
+                 "    population: SAF", "    by: [ARM]", paste0("    variables: [", vars, "]"),
                  "content:", "  - table_plan: {cols: ARM}"),
                file.path(dir, "spec", "outputs", paste0(id, ".yml")))
   }

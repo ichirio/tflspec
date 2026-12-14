@@ -46,7 +46,7 @@ test_that("each check of the reader stops, saying the row and what to write", {
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: 1", "methods: []"))),
                "spec_version 1: write `spec_version: 3`")
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: 9", "methods: []"))),
-               "spec_version 9; this tflspec reads up to 2")
+               "spec_version 9; this tflspec reads up to 3")
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: two", "methods: []"))),
                "not a number")
   # the file's keys and the rows' shape
