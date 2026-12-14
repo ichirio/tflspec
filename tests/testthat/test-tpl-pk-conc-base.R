@@ -17,15 +17,13 @@ pkb_adsl <- function() {
   sl
 }
 
-# A study of the sample ADSL and the fictional ADPC, the sample-01 defaults
+# A study of the sample ADSL and the fictional ADPC (PKFL: the set PK)
 pkb_study <- function(d) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in list(list("adsl", pkb_adsl()), list("adpc", pk_adpc(tflspec::adsl)))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "PKB-1")
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  .test_study_init(d, adam = "adam", study_id = "PKB-1")
   # (a report reads the study's copy of its template: helper-series-copy.R)
   invisible(copy_series_templates(d, "tflspec_v1/tflspec_pk_conc"))
   d
@@ -134,7 +132,7 @@ test_that("tflspec_pk_conc: the arguments' steps when resolved", {
   expect_identical(dg$mean, "4s")
   expect_null(r$ard$analyses[[1L]]$formats)
   r <- res(blq = tfl_r("BLQFL == \"Y\""), page_heading = "Analyte: {PARAMCD}",
-           time_heading = tfl_unset(), decimal_align = FALSE, split_at = "4 hr",
+           across_heading = tfl_unset(), decimal_align = FALSE, split_at = "4 hr",
            analysis_ids = list(DRUGX = "CONC_X"))
   expect_match(as.character(r$ard$analysis_data[[2L]]$derive), "pk_value = ", fixed = TRUE)
   expect_identical(item(r, "table_plan")$value, "pk_value")
@@ -144,12 +142,28 @@ test_that("tflspec_pk_conc: the arguments' steps when resolved", {
   expect_null(item(r, "plan_columns"))
   expect_identical(item(r, "plan_paginate_cols")$at, "4 hr")
   expect_match(r$ard$analyses[[1L]]$analysis_per, "DRUGX=CONC_X", fixed = TRUE)
+  # the renamed arguments (SR1161): across, value_cell, na, heading,
+  # across_heading; where and subject_where on the data rows (SR1134)
+  r <- res(across = "VISIT", value_cell = "{value:.2s}", na = "-", heading = "Subject",
+           across_heading = "Visit", where = tfl_r('ANL01FL == "Y"'),
+           subject_where = tfl_r("AGE >= 65"))
+  expect_identical(as.character(unlist(r$ard$analyses[[1L]]$by)), c("TRT01A", "PARAMCD", "VISIT"))
+  expect_identical(item(r, "table_plan")$cols, "VISIT")
+  expect_identical(item(r, "plan_cells")$default, "{value:.2s}")
+  expect_identical(item(r, "plan_cells")$na, "-")
+  hd <- paste(unlist(item(r, "plan_col_header")$lines), collapse = " ")
+  expect_match(hd, "Subject", fixed = TRUE)
+  expect_match(hd, "Visit", fixed = TRUE)
+  expect_match(as.character(r$ard$analysis_data[[2L]]$where), 'ANL01FL == "Y"', fixed = TRUE)
+  expect_match(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65", fixed = TRUE)
 })
 
-test_that("tflspec_pk_conc: by is required; blq_label needs blq", {
+test_that("tflspec_pk_conc: by is required; from not !unset; blq_label needs blq", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
                                          template = list(name = "tflspec_v1/tflspec_pk_conc"))),
                "needs by")
+  expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", from = tfl_unset()))), "from")
   expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", blq_label = "<LLOQ"))),
     "blq_label needs blq")

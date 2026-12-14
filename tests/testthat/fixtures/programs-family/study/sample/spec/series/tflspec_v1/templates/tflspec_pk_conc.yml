@@ -2,11 +2,13 @@
 # Purpose: To list the concentrations of each subject, one row a subject and
 # the time points across, with their summary statistics (N, Mean, SD, SE,
 # CV(%), Median, Min, Max) under the same columns: one table, a page an
-# analyte and group.  The dataset (from, default ADPC), the time point, the
-# value, the analyte variable, the groups (by) and the analysis set
-# (population, default the series' PK set) are arguments; the records kept
-# (the analyte, the time points, ANL01FL ...) are the report's `data:` row
-# pc_sub (a `where:` there), never an argument.
+# analyte and group.  The dataset (from, default ADPC), the time point
+# (across), the value, the analyte variable, the groups (by) and the
+# analysis set (population, default the series' PK set) are arguments, and
+# so are the records kept (`where`, pc_sub's: the analyte, the time points,
+# ANL01FL ...) and the subjects kept besides the analysis set
+# (`subject_where`, adsl_sub's), none by default (canon 12-07).
+# Spec: tfl_dev 3-31 (SR1131-SR1162).
 # The time points' order and the columns with no sample come from the
 # study's code lists (study$adam's levels), not from an argument; a study
 # with no code list for the time point gets them in the order of the text.
@@ -26,7 +28,7 @@
 # series' formats_pk and goes by the content path (plan_digits in the
 # summary part, canon 2026-11-12 "the content when the ARD cannot"); the
 # cells are tokens without digits ({mean}).  The listing's cell has its own
-# digits (cell, {value:.3s}).
+# digits (value_cell, {value:.3s}).
 # No BIGN: the column headings are the time points, not the groups' N.
 # Fixed by its purpose: the listing above and its summary below (the part
 # "summary" of plan_append, its card id: summary: a report's card with
@@ -37,14 +39,14 @@
 # table_plan, plan_cells, plan_append, plan_stub, plan_blanks,
 # plan_col_header, plan_paginate_rows, plan_columns, plan_paginate_cols
 # (each after table_plan has an `id:`: cells, summary, stub, blanks,
-# header, paginate, columns, paginate_cols).  Its layout is the series'
-# small_listing (the old style_listing's small page).
+# header, paginate, columns, paginate_cols).  Its page is the series'
+# small_letter (SR1132).
 # Its derive: names (not arguments) are worked out from the arguments when
 # the template is resolved; a step whose derived value is nothing is left
 # out.  Its check: stops blq_label without blq.
 name: tflspec_pk_conc
 label: PK concentrations by subject with their summary
-extends: small_listing
+extends: small_letter
 params:
   population:
     type: string
@@ -54,6 +56,24 @@ params:
     step: data
     tier: usual
     description: The analysis set adsl_sub keeps (data.yml's populations).
+  where:
+    type: r
+    input: condition
+    choices: vars(pc_sub)
+    step: data
+    tier: usual
+    label: {en: "Records kept", ja: "残すレコードの条件"}
+    description: "A condition on the records pc_sub keeps, as R (ANL01FL == \"Y\"); none - every record of the analysis set's subjects."
+    help: {ja: "pc_sub に残すレコードの条件（R の式。例 ANL01FL == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
+  subject_where:
+    type: r
+    input: condition
+    choices: vars(adsl_sub)
+    step: data
+    tier: other
+    label: {en: "Subjects kept", ja: "残す被験者の条件"}
+    description: "A condition on the subjects adsl_sub keeps besides the analysis set, as R (AGE >= 65); none - every subject of the set."
+    help: {ja: "解析対象集団に加えて、adsl_sub に残す被験者の条件（R の式。例 AGE >= 65）。指定しない時は、解析対象集団の全員。"}
   from:
     type: string
     input: pick
@@ -99,7 +119,7 @@ params:
     step: analysis
     tier: usual
     description: The analyte, a page and an analysis each.
-  time:
+  across:
     type: column
     input: pick
     choices: vars(pc_sub)
@@ -145,7 +165,7 @@ params:
     tier: usual
     description: The digits of each summary statistic, decimals (1) or
       significant digits (4s); the summary's plan_digits.
-  cell:
+  value_cell:
     type: string
     input: text
     default: "{value:.3s}"
@@ -160,13 +180,14 @@ params:
     step: content
     tier: other
     description: What the listing prints for a BLQ record (with blq).
-  na_text:
+  na:
     type: string
     input: text
     default: ""
     step: content
     tier: other
-    description: What the listing prints for no value (a missing value, no sample).
+    description: What the listing prints for no value (a missing value, no
+      sample; plan_cells' na).
   subject:
     type: string
     input: text
@@ -175,14 +196,14 @@ params:
     tier: usual
     description: A subject's row label ({<variable>}, e.g. {USUBJID}/{AGE}/{SEX}
       with subject_vars AGE and SEX).
-  subject_heading:
+  heading:
     type: string
     input: text
     default: Subject ID
     step: content
     tier: usual
-    description: The heading of the subjects' column.
-  time_heading:
+    description: The heading of the row-label column (the subjects').
+  across_heading:
     type: string
     input: text
     default: Time Relative to Dose
@@ -259,19 +280,19 @@ derive:
   pk_shown: {if: "{blq}", then: pk_value, else: "{value}"}
   pk_cells:
     if: "{blq}"
-    then: {default: [!r 'value == -Inf ~ "{blq_label}"', "{cell}"], na: "{na_text}"}
-    else: {default: "{cell}", na: "{na_text}"}
-  # the column headings: the time headings under time_heading (one line
+    then: {default: [!r 'value == -Inf ~ "{blq_label}"', "{value_cell}"], na: "{na}"}
+    else: {default: "{value_cell}", na: "{na}"}
+  # the column headings: the time headings under across_heading (one line
   # without it)
   pk_header:
-    if: "{time_heading}"
+    if: "{across_heading}"
     then:
       lines:
-        - {row_label: "", .values: "{time_heading}"}
-        - {row_label: "{subject_heading}", .values: "{{col}}"}
+        - {row_label: "", .values: "{across_heading}"}
+        - {row_label: "{heading}", .values: "{{col}}"}
       span: [{.values: one}, {.values: each}]
     else:
-      lines: [{row_label: "{subject_heading}", .values: "{{col}}"}]
+      lines: [{row_label: "{heading}", .values: "{{col}}"}]
   # a page's name: page_heading, else a token a page column, a line each
   # ("{PARAMCD}\n{TRT01A}"; pk_rb is a closing brace)
   pk_rb: {value: "}}"}
@@ -288,11 +309,12 @@ data:
   - id: adsl_sub
     from: ADSL
     population: "{population}"
+    where: "{subject_where}"
   - id: pc_sub
     from: "{from}"
     subjects_in: adsl_sub
     add: ["{by}", "{subject_vars}"]
-    where: ~
+    where: "{where}"
     derive: "{pk_blq_derive}"
 analysis:
   - id: CONC
@@ -301,7 +323,7 @@ analysis:
     method: continuous
     data: pc_sub
     where: !r '!is.na({value})'
-    by: ["{by}", "{param_var}", "{time}"]
+    by: ["{by}", "{param_var}", "{across}"]
     variables: ["{value}"]
     statistics: "{pk_statistics}"
     # (a time point with no value makes no row: its summary cells are empty)
@@ -309,7 +331,7 @@ analysis:
 content:
   # (the listing reads the records of pc_sub; the summary part the ARD)
   - rework: {source: dataset, data: pc_sub}
-  - table_plan: {cols: "{time}", rows: {subject: !r '~ "{subject}"'}, value: "{pk_shown}"}
+  - table_plan: {cols: "{across}", rows: {subject: !r '~ "{subject}"'}, value: "{pk_shown}"}
   - plan_cells: "{pk_cells}"
     id: cells
   - plan_append:
@@ -317,7 +339,7 @@ content:
       data: {source: ard}
       content:
         - normalize_ard: {}
-        - table_plan: {cols: "{time}", rows: {block: !r '~ "{summary_label}"'}}
+        - table_plan: {cols: "{across}", rows: {block: !r '~ "{summary_label}"'}}
         - plan_cells: {continuous: "{cells}"}
         - plan_digits: {continuous: "{formats}"}
     id: summary
