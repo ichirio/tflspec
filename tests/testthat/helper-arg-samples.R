@@ -266,7 +266,12 @@ as_special <- list(
   `tflspec_v1/tflspec_shift.baseline` = function() list("BTOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/tflspec_shift.param_var` = function() list("PARAM", tfl_unset()),
-  `tflspec_v1/tflspec_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset())
+  `tflspec_v1/tflspec_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
+  # (statistics of the catalog the default cells do not name: the ARD has more)
+  `tflspec_v1/tflspec_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  # (the layouts that extend tflspec_summary have its statistics param)
+  `tflspec_v1/demog_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
 
 #' 2-3 values of an argument, valid for its type and not its default
@@ -343,7 +348,9 @@ as_study <- function(root) {
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
                "common: {population: SAF}",
-               "data: {source: dataset, dataset: ADSL, population: SAF}",
+               # (the designer's form: a layer reads the `df` a `read` step makes)
+               "data:", "  source: code", "  population: SAF",
+               "  steps:", "    - {step: read, dataset: ADSL}",
                "content:", "  - point: {x: AGE, y: TRTDURD}",
                "page:", "  titles: {'1': {center: Figure 1}}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
