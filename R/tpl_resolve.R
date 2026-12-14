@@ -99,6 +99,12 @@
 #'     these arguments (a default, a series' or a study's value does not
 #'     count), else nothing.  A name that is not a param of the template
 #'     stops.}
+#'   \item{`tokens: x`}{the names of the `{name}` (or `{name:format}`) spots
+#'     in the texts of `x`, a cell template or a map of them, in order, once
+#'     each: the statistics a table's cells show.}
+#'   \item{`unique: x`}{the elements of the list `x` once each, in order
+#'     (`unique: ["{a}", "{b}"]`: those of `a`, then those of `b` not in
+#'     `a`).}
 #' }
 #' Each gives nothing for an empty `x`.  A value that is nothing drops its
 #' key, its list element, and an item whose map is left empty; so a content
@@ -266,7 +272,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
-                  an_ids = vapply(tpl$analysis %||% list(), function(a) as.character(a$id %||% NA_character_), ""))
+                  an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
+                                  function(a) as.character(a$id %||% NA_character_), ""))
     .tr_list_value(val, defs$type[[i]], p, o, template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
@@ -550,7 +557,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
-                       pairs = c("key", "value"), given = character())
+                       pairs = c("key", "value"), given = character(), tokens = character(),
+                       unique = character())
 
 .tr_derive <- function(derive, env, params, template, origins = character()) {
   if (is.null(derive)) return(env)
@@ -644,7 +652,25 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     join = if (n) paste(as.character(unlist(x)), collapse = .tr_option(d$sep, ", ")),
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
     each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)),
-    pairs = if (n) .tr_derive_pairs(x, d, where))
+    pairs = if (n) .tr_derive_pairs(x, d, where),
+    tokens = .tr_derive_tokens(x),
+    unique = if (n) {
+      v <- unique(as.character(unlist(x, use.names = FALSE)))
+      v <- v[!is.na(v) & nzchar(v)]
+      if (length(v)) v
+    })
+}
+
+# `tokens:` -- the names of the {name} / {name:format} spots in the texts of
+# x (a cell template, a map of them), in order, once each; nothing for none
+.tr_derive_tokens <- function(x) {
+  s <- unlist(x, use.names = FALSE)
+  s <- as.character(s[vapply(s, is.character, NA)])
+  if (!length(s)) return(NULL)
+  s <- gsub("{{", "", s, fixed = TRUE)
+  m <- unlist(regmatches(s, gregexpr("\\{[A-Za-z_.][A-Za-z0-9_.]*", s)), use.names = FALSE)
+  v <- unique(sub("^\\{", "", m))
+  if (length(v)) v
 }
 
 # `pairs:` -- a map from a table's rows: column `key` the name, column
@@ -864,7 +890,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # analysis ids (a clash of two items)
   idc <- names(columns)[vapply(columns, function(cd) is.list(cd) && isTRUE(cd[["item_id"]]), NA)]
   if (!length(enums) && !length(idc)) return(invisible())
+  # (a factor column is its labels)
+  if (is.list(val) && is.null(names(val))) {
+    val <- lapply(val, function(r) {
+      if (is.list(r) && !is.object(r)) r[] <- lapply(r, function(x) if (is.factor(x)) as.character(x) else x)
+      r
+    })
+  }
   rows <- if (is.null(names(val))) val else list(val)
+  seen <- character()
   from <- if (identical(origin, "report")) "the report" else origin
   an_ids <- an_ids[!is.na(an_ids)]
   for (j in seq_along(rows)) {
@@ -882,6 +916,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
              " is an analysis id of the template (", paste(an_ids, collapse = ", "),
              "); give the row another id.", call. = FALSE)
       }
+      if (v %in% seen) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is in two rows; give each row an id of its own.", call. = FALSE)
+      }
+      seen <- c(seen, v)
     }
     for (k in names(enums)) {
       v <- r[[k]]

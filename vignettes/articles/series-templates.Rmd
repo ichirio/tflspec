@@ -157,6 +157,10 @@ analysis set.
   (`SAF` for a safety table, an efficacy set for an efficacy one).
 - `total`, `missing_row`, `formats`, `cells`, `count_cell`, `labels`,
   `max_rows` ... change the look of the table.
+- `statistics`: more statistics of the continuous variables for the
+  ARD. The ARD has the statistics the `cells` name (`{N}`, `{mean}`,
+  `{p25}` ...), then these, by their names in the statistics catalog
+  (`tfl_ard_statistics()`).
 
 The page header prints the analysis set's label through the token
 `{OUTPUT_POPULATION}`. A template report has no `common: population`, so
@@ -502,6 +506,8 @@ The operations:
 | `each: x, to: t` | a list: `t` filled in once an element of `x` (a row's columns are names inside `t`; any other element is `"{item}"`; `"{index}"` is its place, from 1 or from `from:`) |
 | `given: [name, ...]` | true when the report itself set any of these arguments (a default, series or study value does not count) |
 | `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
+| `tokens: x` | the names of the `{name}` spots in the texts of `x` (the statistics a table's cells show), once each |
+| `unique: x` | the elements of the list `x` once each, in order |
 
 Each gives nothing for an empty `x`. A value that is nothing drops its
 key. A content item left with no arguments is dropped, so a step goes

@@ -241,7 +241,8 @@ tfl_report_setup_code <- function(spec) {
 #' preview of the page.
 #'
 #' For a YAML report with its `study`, the set is the full resolved one: the
-#' study's `tokens:` over options.yml's, and the study's fields as the tokens
+#' study's `tokens:` over options.yml's (a token the page says that neither
+#' gives: its series copies' options.yml `tokens:`), and the study's fields as the tokens
 #' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
 #' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
 #' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
