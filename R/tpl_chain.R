@@ -733,7 +733,9 @@
 # template's kinds exclude, or kind-bound content of no kind in common (an
 # error naming the definition and the block or card); a card's
 # `analysis_id` or an analysis row's `data:` naming no row of the merged
-# template (an error, .tpl_dangling_rows()); a chain of more than
+# template (an error, .tpl_dangling_rows()); an argument whose `ard_arg:`
+# an analysis row holds at another value (a warning, .tpl_ard_arg_rows(),
+# spec 1-8-3-4); a chain of more than
 # .tpl_chain_note_depth definitions (a note).  None for a report on no series
 # template, or one whose definition cannot be read (its resolve says why).
 .tpl_chain_check_rows <- function(o, study, id) {
@@ -744,8 +746,12 @@
   chain <- attr(def, "chain")
   rows <- list()
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
-  res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
-  if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
+  # (resolved with its arguments' values: an `ard_arg:` link compares them)
+  res <- tryCatch(.tr_resolve(.output_to_list(o), study = .tr_study_of(study)), error = function(e) NULL)
+  if (!is.null(res)) {
+    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
+    rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, res, id, ts$name)
+  }
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(

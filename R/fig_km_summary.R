@@ -1,0 +1,256 @@
+# ============================================================================
+#  The KM figure's summary table: its numbers from the ARD (SR0162)
+# ----------------------------------------------------------------------------
+#  tfl_km_summary() is a layer of a KM figure (km_1's card `id: summary`,
+#  spec 3-14-16): a small table inside the panel of each group's N, events
+#  and median (CI), and under them the comparison -- the hazard ratio (CI)
+#  of each group against the first, the log-rank p-value.  Every number is
+#  read from the report's ARD (the analyses KM, EVENTS, COX and LOGRANK);
+#  nothing is computed from the fit (canon 12-01: the figure's numbers and
+#  the table's are the same).  No major package draws a table of an ARD's
+#  numbers in a ggplot's panel (ggsurvfit's add_pvalue() computes from the
+#  fit), hence this function (canon 12-02).  It is drawn with grid (a base
+#  R package) as an annotation_custom() layer: the plot stays a ggplot.
+# ============================================================================
+
+# the statistics, in the order a table may show them; the per-group ones
+# are its columns, the comparison ones its rows under the groups
+.kms_group_stats <- c("n", "events", "median", "median_ci")
+.kms_compare_stats <- c("hr", "hr_ci", "pvalue")
+.kms_labels <- list(n = "N", events = "Events", median = "Median", median_ci = "Median (95% CI)",
+                    hr = "HR", hr_ci = "HR (95% CI)", pvalue = "p-value")
+
+#' The summary table of a KM figure, from the ARD
+#'
+#' A layer that puts a small table inside the panel of a Kaplan-Meier
+#' figure: each group's number of subjects, events and median time to
+#' event (with its confidence interval), and under them the hazard ratio
+#' (with its confidence interval) of each group against the first one and
+#' the log-rank p-value.  The numbers are read from the report's ARD, never
+#' computed from the fit: the analyses `KM` (median, `cardx::ard_survival_survfit()`
+#' with `probs = 0.5`), `EVENTS` (events `n` and subjects `N`,
+#' `cards::ard_tabulate_value()` of the censoring variable's value 0), `COX`
+#' (`cardx::ard_regression()` of a Cox model, exponentiated) and `LOGRANK`
+#' (`cardx::ard_survival_survdiff()`), as the series template km_1 makes
+#' them.
+#'
+#' The median and its interval have 1 decimal, `NE` when not reached; the
+#' hazard ratio and its interval 2; the p-value 4 (`<0.0001` below that).
+#' A hazard ratio or a p-value asked of a single group stops: there is
+#' nothing to compare (take them out of the statistics).
+#'
+#' @param ard The report's ARD (a data frame with `analysis_id`).
+#' @param stats The statistics shown, in this order: any of `"n"`,
+#'   `"events"`, `"median"`, `"median_ci"` (a column each, a row a group),
+#'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups).
+#' @param labels The heading of each statistic, by its name; one not given
+#'   keeps its default (`N`, `Events`, `Median`, `Median (95% CI)`, `HR`,
+#'   `HR (95% CI)`, `p-value`).
+#' @param position The corner of the panel the table takes: `"top_right"`,
+#'   `"top_left"`, `"bottom_right"` or `"bottom_left"`.
+#' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
+#' @param ids The analysis ids of the four analyses, by role (`km`,
+#'   `events`, `cox`, `logrank`).
+#' @return A ggplot2 layer (`annotation_custom()`), added with `+`.
+#' @examples
+#' if (requireNamespace("cards", quietly = TRUE)) {
+#'   ard <- cards::bind_ard(
+#'     cards::ard_tabulate_value(data.frame(ARM = c("A", "A", "B"), CNSR = c(0, 1, 0)),
+#'                               by = ARM, variables = CNSR, value = list(CNSR = 0)))
+#'   ard$analysis_id <- "EVENTS"
+#'   layer <- tfl_km_summary(ard, stats = c("n", "events"))
+#'   ggplot2::ggplot() + layer
+#' }
+#' @export
+tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
+                           position = c("top_right", "top_left", "bottom_right", "bottom_left"),
+                           size = 3,
+                           ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")) {
+  position <- match.arg(position)
+  stats <- as.character(unlist(stats))
+  bad <- setdiff(stats, c(.kms_group_stats, .kms_compare_stats))
+  if (length(bad)) {
+    stop("tfl_km_summary(): `stats` takes n, events, median, median_ci, hr, hr_ci, pvalue (not ",
+         paste(bad, collapse = ", "), ").", call. = FALSE)
+  }
+  if (!is.data.frame(ard) || !"analysis_id" %in% names(ard)) {
+    stop("tfl_km_summary(): `ard` is the report's ARD, with its analysis_id column.", call. = FALSE)
+  }
+  ids <- utils::modifyList(as.list(c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")),
+                           as.list(ids))
+  labs <- utils::modifyList(.kms_labels, as.list(labels %||% list()))
+  rows <- .kms_rows(ard, stats, ids, labs)
+  layer_grob <- .kms_grob(rows, position, size)
+  ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
+
+# one column of the ARD as text (its list cells unlisted; NULL is NA)
+.kms_chr <- function(x) {
+  if (!is.list(x)) return(as.character(x))
+  vapply(x, function(v) if (is.null(v) || !length(v)) NA_character_ else as.character(v[[1L]]), "")
+}
+
+# the rows of one analysis, NULL when the ARD has none
+.kms_part <- function(ard, id, stats) {
+  d <- ard[ard$analysis_id %in% id, , drop = FALSE]
+  if (!nrow(d)) return(NULL)
+  d
+}
+
+.kms_need <- function(d, id, what) {
+  if (is.null(d)) {
+    stop("tfl_km_summary(): the ARD has no analysis ", id, " (", what, ").", call. = FALSE)
+  }
+  d
+}
+
+# the value of a stat in the rows, as a number (NA when none)
+.kms_num <- function(d, stat) {
+  v <- suppressWarnings(as.numeric(.kms_chr(d$stat)[.kms_chr(d$stat_name) %in% stat]))
+  if (length(v)) v[[1L]] else NA_real_
+}
+
+.kms_fmt <- function(x, digits) {
+  if (is.na(x)) "NE" else formatC(round(x, digits), format = "f", digits = digits)
+}
+.kms_ci <- function(est, lo, hi, digits) {
+  sprintf("%s (%s, %s)", .kms_fmt(est, digits), .kms_fmt(lo, digits), .kms_fmt(hi, digits))
+}
+.kms_p <- function(p) {
+  if (is.na(p)) "NE" else if (p < 0.0001) "<0.0001" else formatC(round(p, 4), format = "f", digits = 4)
+}
+
+# the stop of a comparison asked of a single group (SR0940)
+.kms_one_group_stop <- function(asked, groups) {
+  stop("tfl_km_summary(): ", paste(asked, collapse = ", "), " compare the groups, and the data have ",
+       length(groups), " group", if (length(groups) != 1L) "s", " (", paste(groups, collapse = ", "),
+       "): take ", paste(asked, collapse = ", "), " out of summary_stats.", call. = FALSE)
+}
+
+# The table as rows of text: the header, a row a group, then the
+# comparison rows (a list of character vectors, the first column the
+# row's name)
+.kms_rows <- function(ard, stats, ids, labs) {
+  gstats <- intersect(stats, .kms_group_stats)
+  cstats <- stats[stats %in% .kms_compare_stats]
+  km <- .kms_part(ard, ids$km)
+  ev <- .kms_part(ard, ids$events)
+  if (any(c("median", "median_ci") %in% gstats)) .kms_need(km, ids$km, "the median")
+  if (any(c("n", "events") %in% gstats)) .kms_need(ev, ids$events, "the subjects and events")
+  # the groups, in the ARD's order (the by variable's levels); a fit of one
+  # group has no strata: its KM rows have no group, and are that group's
+  groups <- character()
+  for (src in list(ev, km)) {
+    if (is.null(src) || length(groups)) next
+    glev <- .kms_chr(src$group1_level)
+    groups <- unique(glev[!is.na(glev)])
+  }
+  if (!length(groups) && is.null(ev) && is.null(km)) {
+    .kms_need(NULL, paste(ids$km, "or", ids$events), "the groups")
+  }
+  km_of <- function(g) {
+    if (!is.null(km) && all(is.na(.kms_chr(km$group1_level)))) return(km)
+    km[.kms_chr(km$group1_level) %in% g, , drop = FALSE]
+  }
+  asked <- intersect(cstats, .kms_compare_stats)
+  if (length(asked) && length(groups) < 2L) .kms_one_group_stop(asked, groups)
+  out <- list()
+  if (length(gstats)) {
+    out[[1L]] <- unname(c("", vapply(gstats, function(s) labs[[s]], "")))
+    for (g in groups) {
+      cells <- vapply(gstats, function(s) {
+        switch(s,
+          n = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "N"), 0),
+          events = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "n"), 0),
+          median = .kms_fmt(.kms_num(km_of(g), "estimate"), 1),
+          median_ci = {
+            k <- km_of(g)
+            .kms_ci(.kms_num(k, "estimate"), .kms_num(k, "conf.low"), .kms_num(k, "conf.high"), 1)
+          })
+      }, "")
+      out[[length(out) + 1L]] <- unname(c(g, cells))
+    }
+  }
+  width <- max(2L, length(gstats) + 1L)
+  pad <- function(x) c(x, rep("", width - length(x)))
+  for (s in cstats) {
+    if (s %in% c("hr", "hr_ci")) {
+      cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
+      lev <- .kms_chr(cox$variable_level)
+      ref <- groups[[1L]]
+      for (g in setdiff(groups, ref)) {
+        d <- cox[lev %in% g, , drop = FALSE]
+        txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), 2) else
+          .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"), 2)
+        out[[length(out) + 1L]] <- pad(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
+      }
+    } else {
+      lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")
+      err <- unlist(lr$error %||% list())
+      if (length(err) && any(!is.na(err) & nzchar(err))) {
+        stop("tfl_km_summary(): the log-rank test of the ARD stopped: ", err[!is.na(err)][1L],
+             ".", call. = FALSE)
+      }
+      out[[length(out) + 1L]] <- pad(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"))))
+    }
+  }
+  out
+}
+
+# The rows as a grob: a frame of text cells (the first column left, the
+# others right), on a white ground, at the corner of the panel
+.kms_grob <- function(rows, position, size) {
+  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+  fr <- grid::frameGrob()
+  pad <- grid::unit(c(0.1, 0.4, 0.1, 0.4), "char")
+  for (i in seq_along(rows)) {
+    for (j in seq_along(rows[[i]])) {
+      x <- rows[[i]][[j]]
+      left <- j == 1L
+      tg <- grid::textGrob(x, x = if (left) 0 else 1, hjust = if (left) 0 else 1, gp = gp)
+      fr <- grid::packGrob(fr, tg, row = i, col = j, border = pad)
+    }
+  }
+  right <- position %in% c("top_right", "bottom_right")
+  top <- position %in% c("top_right", "top_left")
+  vp <- grid::viewport(x = if (right) 0.98 else 0.02, y = if (top) 0.98 else 0.02,
+                       width = grid::grobWidth(fr), height = grid::grobHeight(fr),
+                       just = c(if (right) "right" else "left", if (top) "top" else "bottom"))
+  grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
+              vp = vp, name = "tfl_km_summary")
+}
+
+#' Stop when the data have fewer groups than an analysis needs
+#'
+#' A step of a data row's pipe (`then:`) before analyses that compare
+#' groups -- a hazard ratio, a log-rank test: the data as they are when
+#' the column `by` has at least `min` groups (its values found in the
+#' data, missing ones aside), else a stop that says why the groups are
+#' needed.  The series template km_1 puts it on its records when its
+#' summary asks for a comparison (SR0940).
+#'
+#' @param data A data frame.
+#' @param by The group column's name.
+#' @param min The fewest groups the analyses need.
+#' @param why What needs them, and what to do instead: the stop's last
+#'   sentence.
+#' @return `data`, unchanged.
+#' @examples
+#' d <- data.frame(ARM = c("A", "B"), AVAL = 1:2)
+#' identical(tfl_check_groups(d, "ARM"), d)
+#' try(tfl_check_groups(d[1, ], "ARM", why = "Take hr out of summary_stats."))
+#' @export
+tfl_check_groups <- function(data, by, min = 2, why = NULL) {
+  if (!is.data.frame(data)) stop("tfl_check_groups(): `data` is a data frame.", call. = FALSE)
+  if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
+    stop("tfl_check_groups(): `by` is the name of a column of `data`.", call. = FALSE)
+  }
+  g <- unique(as.character(data[[by]]))
+  g <- g[!is.na(g)]
+  if (length(g) < min) {
+    stop(sprintf("tfl_check_groups(): the data have %d group%s of %s (%s); %d or more are needed.%s",
+                 length(g), if (length(g) == 1L) "" else "s", by, paste(g, collapse = ", "), min,
+                 if (length(why)) paste0(" ", why) else ""), call. = FALSE)
+  }
+  data
+}

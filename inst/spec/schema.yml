@@ -2851,6 +2851,22 @@ tfl_ard_number:
     vjust: {type: number, label: {en: Vertical justification, ja: 縦の位置合わせ}}
     size: {type: number, label: {en: Text size, ja: 文字の大きさ}}
 
+tfl_km_summary:
+  package: tflspec
+  figure: layer
+  rank: 292
+  stage: mapping
+  label: {en: KM summary table, ja: KM の要約の表}
+  description: "Each group's N, events and median (CI), and the hazard ratio (CI) and log-rank p-value, read from the report's ARD, as a small table inside the panel."
+  visible: [stats, position]
+  args:
+    ard: {type: r, label: {en: ARD, ja: ARD}}
+    stats: {type: "list<enum[n|events|median|median_ci|hr|hr_ci|pvalue]>", input: pick, label: {en: Statistics, ja: 統計量}, description: "The numbers shown, in this order."}
+    labels: {type: "map<string, string>", input: table, label: {en: Labels, ja: 見出し}, columns: {key: {label: {en: Statistic, ja: 統計量}, type: "enum[n|events|median|median_ci|hr|hr_ci|pvalue]", input: pick}, value: {label: {en: Label, ja: 見出し}, type: string, input: text}}}
+    position: {type: "enum[top_right|top_left|bottom_right|bottom_left]", label: {en: Corner, ja: 角}}
+    size: {type: "number|r", label: {en: Text size, ja: 文字の大きさ}}
+    ids: {type: "map<string, string>", input: table, label: {en: Analysis ids, ja: 解析の ID}, columns: {key: {label: {en: Analysis, ja: 解析}, type: "enum[km|events|cox|logrank]", input: pick}, value: {label: {en: Analysis id, ja: 解析の ID}, type: string, input: text}}}
+
 new_scale_colour:
   package: ggnewscale
   figure: layer

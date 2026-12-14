@@ -6,6 +6,8 @@
 #   when: "{x}"        the param x is TRUE (x is a logical param)
 #   when: {x: value}   the param x equals the value (a list of values: one of
 #                      them); text compare after as.character()
+# x may also be a name of the template's derive: (SR0104): "{x}" places the
+# item when its value is TRUE.
 # It is read by .tr_when_apply() in .tr_resolve (after the params and
 # derive:, before the rows and cards are filled), and taken off: nothing
 # downstream sees a `when:` key.  An item left out is listed, with its
@@ -53,9 +55,9 @@
          "(x a logical param) or `when: {x: value}` (no R expressions).", call. = FALSE)
   }
   param_of <- function(p) {
-    if (!p %in% defs$name) {
-      stop(where, ": when: ", .when_text(when), ": ", p, " is not a param of the template.",
-           call. = FALSE)
+    if (!p %in% c(defs$name, attr(defs, "derived"))) {
+      stop(where, ": when: ", .when_text(when), ": ", p, " is not a param of the template ",
+           "(nor a name of its derive:).", call. = FALSE)
     }
     p
   }
@@ -63,7 +65,9 @@
   if (is.character(when) && length(when) == 1L && !is.na(when)) {
     if (!grepl(paste0("^", .tr_ref_re, "$"), when, perl = TRUE)) bad()
     p <- param_of(sub(paste0("^", .tr_ref_re, "$"), "\\1", when, perl = TRUE))
-    if (!identical(defs$type[match(p, defs$name)], "logical")) {
+    # (a derive: name (SR0104): its value is tested when the item is read,
+    # TRUE places it; a param is a logical param)
+    if (p %in% defs$name && !identical(defs$type[match(p, defs$name)], "logical")) {
       stop(where, ": when: \"{", p, "}\" needs a logical param (", p, " is ",
            defs$type[match(p, defs$name)], ").", call. = FALSE)
     }
@@ -191,6 +195,8 @@
 # -> list(tpl, report, conditions, not_placed)
 .tr_when_apply <- function(tpl, report, env, defs, template, id) {
   what <- sprintf("template %s", template)
+  # (the template's derive: names: `when:` may name one too, SR0104)
+  attr(defs, "derived") <- setdiff(names(tpl$derive %||% list()), defs$name)
   np <- list()
   for (k in c("data", "analysis", "content")) {
     if (is.null(tpl[[k]])) next
