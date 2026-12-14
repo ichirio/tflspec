@@ -4,12 +4,10 @@
 
 test_that("tfl_formats(): the ARD's text and plan_digits()' arguments (SR1185, SR1186)", {
   f <- list(N = 0, mean = 1, sd = 2L, "AGE:sd" = 3, AUCLST = list(mean = 2, sd = "4s"))
-  # a nested key is a parameter's (PARAMCD:) when by has PARAMCD, or by is
-  # not known here; a flat key a variable's, always
+  # the sheet's text: a nested key PARAMCD:<value>:<stat>, a flat key
+  # <variable>:<stat> (SR1188)
   expect_identical(tfl_formats(f),
                    "N=0 | mean=1 | sd=2 | AGE:sd=3 | PARAMCD:AUCLST:mean=2 | PARAMCD:AUCLST:sd=4s")
-  expect_identical(tfl_formats(f, by = c("TRT01A", "PARAMCD")), tfl_formats(f))
-  expect_identical(tfl_formats(f, by = "TRT01A"), "N=0 | mean=1 | sd=2 | AGE:sd=3 | AUCLST:mean=2 | AUCLST:sd=4s")
   expect_identical(tfl_formats(NULL), NA_character_)
   expect_identical(tfl_formats(list()), NA_character_)
   pd <- tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
@@ -23,6 +21,8 @@ test_that("tfl_formats(): the ARD's text and plan_digits()' arguments (SR1185, S
   # the text the analyses sheet holds, read back
   expect_identical(tfl_formats("mean=1 | ALB:sd=4s"), "mean=1 | ALB:sd=4s")
   expect_identical(tfl_formats(list("mean=1", "PARAMCD:ALB:sd=4s")), "mean=1 | PARAMCD:ALB:sd=4s")
+  # the same form both ways: the text read back gives the map's own text
+  expect_identical(tfl_formats(tfl_formats(f)), tfl_formats(f))
 })
 
 test_that("tfl_formats() stops what a route cannot say", {

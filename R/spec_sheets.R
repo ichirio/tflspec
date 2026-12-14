@@ -487,20 +487,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # (a row's own analysis_id as row_analysis_id); its levels a cell
       cond_rows <- c(cond_rows, .item_rows_out(a$conditions, id, a$id, cell))
       ards_rows <- c(ards_rows, .item_rows_out(a$ards, id, a$id, cell))
-      a_ards <- if (is.list(a$ards) && is.null(names(a$ards))) a$ards else list()
       a$conditions <- NULL
       a$ards <- NULL
       if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
       # formats, a map (a name's own a map of its own): the sheet's text,
-      # checked once (tfl_formats(); a nested key a parameter's when the
-      # item's by, or a call's of it, has PARAMCD); a value that is neither
-      # one value nor a name's own map is left to .analysis_keys_carried(),
-      # which stops on it
+      # checked once (tfl_formats(): a nested key PARAMCD:<value>:<stat>,
+      # SR1188); a value that is neither one value nor a name's own map is
+      # left to .analysis_keys_carried(), which stops on it
       if (is.list(a$formats) && !is.null(names(a$formats)) &&
           all(vapply(a$formats, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r") ||
                        (is.list(e) && !is.object(e) && !is.null(names(e))), NA))) {
-        a_by <- c(unlist(a$by), unlist(lapply(a_ards, function(e) if (is.list(e)) e$by)))
-        a$formats <- tfl_formats(a$formats, by = as.character(a_by))
+        a$formats <- tfl_formats(a$formats)
       }
       # (a map on a column as its pieces, the function's other arguments in
       # args: nothing left for cell() to drop)

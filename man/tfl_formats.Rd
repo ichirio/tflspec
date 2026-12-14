@@ -11,13 +11,14 @@ tfl_formats(formats, route = c("ard", "plan_digits"), by = NULL)
 analyses sheet's text.  \code{NULL} or an empty map: none.}
 
 \item{route}{\code{"ard"} (default): the analysis's \code{formats} text, as the ARD
-definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AGE:sd=2 | PARAMCD:AUCLST:mean=2}, a parameter's own under \verb{PARAMCD:}).
+definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AGE:sd=2 | PARAMCD:AUCLST:mean=2}: a nested key \verb{PARAMCD:<value>:<statistic>}, a
+flat one \verb{<variable>:<statistic>}, the same form both ways, SR1188).
 \code{"plan_digits"}: the arguments of \code{plan_digits()}.}
 
-\item{by}{The analysis's \code{by} (names): whether a nested key is a
-parameter's (\code{by} has PARAMCD) or a variable's.  \code{NULL} (the ARD
-route only): not known here; the ARD program decides by the analysis's
-own \code{by}.}
+\item{by}{The analysis's \code{by} (names), for \code{route = "plan_digits"}:
+whether a nested key is a parameter's (\code{by} has PARAMCD) or a
+variable's.  The ARD route does not read it: the ARD program decides by
+the analysis's own \code{by}.}
 }
 \value{
 \code{route = "ard"}: one text, \code{NA} for none.  \code{route = "plan_digits"}: a named list, \code{continuous} the statistics' formats,
@@ -55,6 +56,5 @@ rule a table's \verb{\{mean:.4s\}} prints by.
 \examples{
 f <- list(N = 0, mean = 1, "AGE:sd" = 2, AUCLST = list(mean = 2, sd = "4s"))
 tfl_formats(f)
-tfl_formats(f, by = "TRT01A")
 tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
 }
