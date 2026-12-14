@@ -67,7 +67,7 @@ The AI sample study was not frozen: it has no reports.
 The study.yml of `sample` and `sample-company` (SAMPLE-01, as tflplanner's
 `create_sample_study()` wrote it) and the setup-family's study.yml
 (`tests/testthat/fixtures/setup-family/study/`, written by hand when
-frozen) say `spec_version: 2` since the old forms stop (canon 11-10
+frozen) say `spec_version: 3` since the old forms stop (canon 11-10
 :377): edited by hand, as no program's text reads the version.  SAMPLE-01
 is tflplanner's one source (#891): a change to it is a PR there, not a
 data-raw run.

@@ -507,11 +507,14 @@ tfl_read_output <- function(path) {
 
 # A report's `analysis:` in the model's form, `{analyses: [...]}`.  The
 # file writes it as a template does, the list of the report's analyses
-# (spec 2-8, 3-1); the map `{analyses: [...]}` (and its other parts) is read
-# until the old forms stop it (tflspec#1156).  A row may be `!unset {id: x}`,
-# which removes the template's row x (spec 5-7-2, .rows_over()).  Any other
-# value stops: a list that is not of maps was dropped before, with no word
+# (spec SR0120); the map of only `analyses:` is an old form (tflspec#1156).
+# A map with the step's other parts (a figure's `analysis_data:`, a
+# listing's `data:`) is read: those parts have no place in the list yet
+# (DP-2).  A row may be `!unset {id: x}`, which removes the template's row x
+# (spec 5-7-2, .rows_over()).  Any other value stops: a list that is not of
+# maps was dropped before, with no word
 .analysis_list_in <- function(an, who) {
+  if (.is_map(an) && identical(names(an), "analyses")) .old_form_stop("analysis_map", who)
   if (is.null(an) || .is_map(an) || (is.list(an) && !length(an))) return(an)
   row_ok <- function(r) .is_map(r) || (.tpl_is_unset(r) && !is.na(.tpl_unset_id(r)))
   if (is.list(an) && is.null(names(an)) && all(vapply(an, row_ok, NA))) {
@@ -1123,7 +1126,8 @@ tfl_write_output <- function(x, path) {
   if (!inherits(x, "tfl_output")) stop("tfl_write_output(): `x` is a tfl_output.", call. = FALSE)
   # (a neutral condition of a slot of only R untagged: R/neutral.R)
   if (is.list(x$content) && !inherits(x$content, "tfl_r")) x$content <- .neutral_out_items(x$content)
-  y <- .output_to_list(x)
+  # (the file's form first, spec SR0011)
+  y <- c(list(spec_version = .spec_version), .output_to_list(x))
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
@@ -1183,6 +1187,10 @@ tfl_write_output <- function(x, path) {
     if (!is.null(x$data) && !.data_map_trivial(x) && !rw_out) ard$data <- x$data
   }
   if (length(ard)) y[["analysis"]] <- .ard_seqs_out(.calls_out(ard))
+  # (only analyses: the list, spec SR0120; with other parts, the map, DP-2)
+  if (.is_map(y[["analysis"]]) && identical(names(y[["analysis"]]), "analyses")) {
+    y[["analysis"]] <- y[["analysis"]][["analyses"]]
+  }
   if (!is.null(x$data) && !length(defs) && !rw_out &&
       !(identical(x$kind, "table") && .data_map_bare_ard(x$data))) {
     y$data <- .calls_out(x$data)

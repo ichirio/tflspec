@@ -116,7 +116,7 @@ test_that("options.yml `tokens:` is the lowest layer of the token lookup", {
   # the options.yml's tokens alone: the study has none of its own
   d2 <- sr_dir(opts = c("tokens:", "  EXTRA: from options"))
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  writeLines("spec_version: 2", file.path(d2, "study.yml"))
+  writeLines("spec_version: 3", file.path(d2, "study.yml"))
   expect_identical(tflspec:::.study_tokens(tfl_read_study_spec(d2)), list(EXTRA = "from options"))
 })
 

@@ -57,14 +57,13 @@ test_that("a key the reader does not know stops, naming the close one", {
     "data:",
     "  - id: adsl_sub", "    from: ADSL", "    wher: !r SAFFL == \"Y\"",
     "analysis:",
-    "  analyses:",
-    "    - id: AGE",
-    "      method: continuous",
-    "      data: adsl_sub",
-    "      variables: [AGE]",
-    "      sttistics: [N, mean]",
-    "      zzzzzz: 1",
-    "      args: !r foo = 1"), f)
+    "  - id: AGE",
+    "    method: continuous",
+    "    data: adsl_sub",
+    "    variables: [AGE]",
+    "    sttistics: [N, mean]",
+    "    zzzzzz: 1",
+    "    args: !r foo = 1"), f)
   e <- tryCatch(tfl_read_output(f), tflspec_spec_keys = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
   expect_setequal(e$keys, c("analysis: analyses: AGE: sttistics", "analysis: analyses: AGE: zzzzzz",

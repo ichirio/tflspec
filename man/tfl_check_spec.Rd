@@ -178,7 +178,7 @@ if (requireNamespace("haven", quietly = TRUE)) {
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-  writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+  writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
              "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",

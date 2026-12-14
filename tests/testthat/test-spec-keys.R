@@ -201,7 +201,7 @@ test_that("a study one key stops is checked without it: the key once, the report
                "content:", "  - plan_cells: {categorical: '{n:.0f} ({p:.1%})'}"),
              file.path(d, "outputs", "T-SUM.yml"))
   invisible(copy_series_templates(d))
-  write_study_yml(d, c("spec_version: 2", "settings: {adam_levels: define_xml, rouding: r}"))
+  write_study_yml(d, c("spec_version: 3", "settings: {adam_levels: define_xml, rouding: r}"))
   r <- tfl_check_spec(d)
   hit <- grepl("rouding", paste(r$item, r$message))
   expect_identical(sum(hit), 1L)
