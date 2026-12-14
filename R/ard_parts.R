@@ -101,6 +101,15 @@ tfl_write_ard_statistics <- function(x, file) .spec_part_write(x, file, "statist
     .ard_stop(sprintf("%s: row %d, `%s` %s: `kind` %s is not a kind of the ARD %s: %s.", where, i,
                       p$key, d[[p$key]][[i]], d$kind[[i]], part, paste(kinds, collapse = ", ")))
   }
+  if ("min_n" %in% names(d)) {
+    for (i in which(!blank(d$min_n))) {
+      n <- suppressWarnings(as.numeric(d$min_n[[i]]))
+      if (is.na(n) || n < 1 || n != round(n)) {
+        .ard_stop(sprintf("%s: row %d, `%s` %s: `min_n` %s is not a whole number of values (1 or more).",
+                          where, i, p$key, d[[p$key]][[i]], d$min_n[[i]]))
+      }
+    }
+  }
   if ("fun" %in% names(d)) {
     for (i in which(!blank(d$fun))) {
       msg <- .ard_fun_problem(d$fun[[i]])

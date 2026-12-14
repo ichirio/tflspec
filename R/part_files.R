@@ -36,14 +36,14 @@
     unique = "method", required = c("method", "call", "kind"), present = character(),
     blank = "", check = function(d, where) .ard_part_check(d, "methods", where),
     cols = c("method", "label", "call", "kind", "defaults", "statistics", "formats", "note",
-             "form", "blank_as_missing"),
+             "form", "blank_as_missing", "min_n"),
     read = "tfl_read_ard_methods", write = "tfl_write_ard_methods"),
   statistics = list(
     file = "ard_statistics.yml", rows = "statistics", what = "ARD statistics",
     key = "statistic", unique = c("statistic", "kind"), required = c("statistic", "kind"),
     present = character(), blank = NA_character_,
     check = function(d, where) .ard_part_check(d, "statistics", where),
-    cols = c("statistic", "kind", "group", "label", "fmt", "fun", "note"),
+    cols = c("statistic", "kind", "group", "label", "fmt", "fun", "note", "min_n"),
     read = "tfl_read_ard_statistics", write = "tfl_write_ard_statistics"),
   code_templates = list(
     file = "code_templates.yml", rows = "code_templates", what = "code templates", key = "name",
