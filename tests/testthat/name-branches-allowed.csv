@@ -46,7 +46,6 @@
 "tpl_report_fold.R","identical(nm, """,1,"stays: a style parameter's value standard is its kind's standard_<kind>"
 "tpl_sheets.R","identical(nm, """,1,"schema item or arg def (F1-F3, (c) 11-26)"
 "tpl_spec.R","a ""plan_/fig_/tfl_"" literal",1,"schema item or arg def (F1-F3, (c) 11-26)"
-"ard_reads.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "schema.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "series_look.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "sheets_check.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"

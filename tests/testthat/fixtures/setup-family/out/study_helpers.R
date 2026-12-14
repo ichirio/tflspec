@@ -237,6 +237,26 @@ tte_time <- function(data, unit = "days") {
   data
 }
 
+# The data as they are when the column `by` has `min` groups or more (its
+# values in the data, the missing ones aside), else a stop that says why the
+# groups are needed.  A step of a data row's pipe before the analyses that
+# compare groups (km_1's hazard ratio, log-rank test).
+#   adtte |> tfl_check_groups("TRT01A", why = "Take hr out of summary_stats.")
+tfl_check_groups <- function(data, by, min = 2, why = NULL) {
+  if (!is.data.frame(data)) stop("tfl_check_groups(): `data` is a data frame.", call. = FALSE)
+  if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
+    stop("tfl_check_groups(): `by` is the name of a column of `data`.", call. = FALSE)
+  }
+  g <- unique(as.character(data[[by]]))
+  g <- g[!is.na(g)]
+  if (length(g) < min) {
+    stop(sprintf("tfl_check_groups(): the data have %d group%s of %s (%s); %d or more are needed.%s",
+                 length(g), if (length(g) == 1L) "" else "s", by, paste(g, collapse = ", "), min,
+                 if (length(why)) paste0(" ", why) else ""), call. = FALSE)
+  }
+  data
+}
+
 # The ids in front: the report, the analysis and its analysis set.  A cards
 # ARD stays one (class card), so the study ARD is one too and cards' own
 # tools (as_nested_list(), compare_ard()) take it.  Analyses run together
