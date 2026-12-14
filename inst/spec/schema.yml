@@ -558,23 +558,6 @@ rtf_border_line:
     width: {main: true, label: {en: "Weight (twips)", ja: "太さ（twip）"}, type: integer, description: "The line's weight in twips (default 15, about 0.5 pt)."}
     color: {main: true, label: {en: "Colour", ja: "色"}, type: string, description: "The line's colour as a hex string, e.g. \"#003366\" (default black)."}
 
-blank_rows_by_change:
-  package: rtfreporter
-  description: "A blank-row rule for plan_blanks(where = ): a blank row at each change of a column's value -- each SOC of an AE table, each parameter of a lab table: {fn: blank_rows_by_change, args: {cols: AEBODSYS}}."
-  args:
-    cols: {type: "list<column>", description: "The columns whose change (any of them) starts a block. On a stub's single label column, group_by says what a change is."}
-    group_by: {type: "enum[value|indent|filled|auto]", description: "What counts as a change: value (a run of equal values; the default), indent (a cell with no indent starts a group: a stub's heading), filled (a non-blank cell starts a group) or auto (one of these, picked from the column's content)."}
-    include_before_first: {type: logical, description: "FALSE: no blank row before the first row. Default TRUE."}
-    include_after_last: {type: logical, description: "FALSE: no blank row after the last row. Default TRUE."}
-
-blank_rows_by_rule:
-  package: rtfreporter
-  description: "A blank-row rule for plan_blanks(where = ): a blank row before or after each row whose text in a column matches a regular expression: {fn: blank_rows_by_rule, args: {col: row_label, pattern: \"^Any\", where: after}}."
-  args:
-    col: {type: column, description: "The column the pattern is matched against."}
-    pattern: {type: string, description: "A regular expression (R's grepl()), e.g. \"^Any\" or \"^[^ ]\" (a row with no indent)."}
-    where: {type: "enum[before|after]", description: "Whether the blank row goes before or after a matching row. Default before."}
-
 normalize_ard:
   package: rtfreporter
   merge: whole
@@ -938,6 +921,23 @@ rtf_footer:
     cell_padding_bottom_twips: {type: integer}
     drop_empty_rows: {type: logical, description: "TRUE: a line whose own tokens are all empty is left out."}
     color: {type: string, description: "The band's text colour, \"#7F7F7F\" (blank: the document's, black); added to the colour table."}
+
+blank_rows_by_change:
+  package: rtfreporter
+  description: "A blank-row rule for plan_blanks(where = ): a blank row at each change of a column's value -- each SOC of an AE table, each parameter of a lab table: {fn: blank_rows_by_change, args: {cols: AEBODSYS}}."
+  args:
+    cols: {type: "list<column>", description: "The columns whose change (any of them) starts a block. On a stub's single label column, group_by says what a change is."}
+    group_by: {type: "enum[value|indent|filled|auto]", description: "What counts as a change: value (a run of equal values; the default), indent (a cell with no indent starts a group: a stub's heading), filled (a non-blank cell starts a group) or auto (one of these, picked from the column's content)."}
+    include_before_first: {type: logical, description: "FALSE: no blank row before the first row. Default TRUE."}
+    include_after_last: {type: logical, description: "FALSE: no blank row after the last row. Default TRUE."}
+
+blank_rows_by_rule:
+  package: rtfreporter
+  description: "A blank-row rule for plan_blanks(where = ): a blank row before or after each row whose text in a column matches a regular expression: {fn: blank_rows_by_rule, args: {col: row_label, pattern: \"^Any\", where: after}}."
+  args:
+    col: {type: column, description: "The column the pattern is matched against."}
+    pattern: {type: string, description: "A regular expression (R's grepl()), e.g. \"^Any\" or \"^[^ ]\" (a row with no indent)."}
+    where: {type: "enum[before|after]", description: "Whether the blank row goes before or after a matching row. Default before."}
 
 # ---- the spec sheets' columns: the help of each, in the sheets' order -------
 # What tfl_spec_columns() returns (the xlsx's header comments, the GUI's ?,
