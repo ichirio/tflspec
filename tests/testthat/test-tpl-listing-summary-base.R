@@ -163,3 +163,19 @@ test_that("tflspec_listing_summary: the ARD computes the statistics the cells na
   expect_identical(st(res(cells = cl)), c("N", "mean"))
   expect_identical(st(res(cells = cl, statistics = list("sd", "N"))), c("N", "mean", "sd"))
 })
+
+test_that("tflspec_listing_summary: a report's id: summary card replaces the summary part (SR1112)", {
+  lsb_skip()
+  d <- lsb_study(file.path(tempdir(), "lsb-part"))
+  on.exit(unlink(d, recursive = TRUE))
+  part <- c("content:", "  - plan_append:", "      name: summary", "      data: {source: ard}",
+            "      content:", "        - normalize_ard: {}",
+            "        - table_plan: {cols: PARAMCD, rows: {block: !r '~ \"Statistics\"'}}",
+            "        - plan_cells: {continuous: {n: \"{N}\"}}",
+            "    id: summary")
+  r <- suppressMessages(lsb_run(d, "P-2", lsb_report("P-2", lsb_tpl, part)))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_match(txt, "Statistics", fixed = TRUE)
+  expect_false(grepl("Summary Statistics", txt, fixed = TRUE))
+  expect_false(grepl("Median", txt, fixed = TRUE))
+})

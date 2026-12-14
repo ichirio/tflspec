@@ -32,12 +32,13 @@
 #'   analyses sheet's text.  `NULL` or an empty map: none.
 #' @param route `"ard"` (default): the analysis's `formats` text, as the ARD
 #'   definition's `analyses` sheet holds it (`N=0 | mean=1 | AGE:sd=2 |
-#'   PARAMCD:AUCLST:mean=2`, a parameter's own under `PARAMCD:`).
+#'   PARAMCD:AUCLST:mean=2`: a nested key `PARAMCD:<value>:<statistic>`, a
+#'   flat one `<variable>:<statistic>`, the same form both ways, SR1188).
 #'   `"plan_digits"`: the arguments of `plan_digits()`.
-#' @param by The analysis's `by` (names): whether a nested key is a
-#'   parameter's (`by` has PARAMCD) or a variable's.  `NULL` (the ARD
-#'   route only): not known here; the ARD program decides by the analysis's
-#'   own `by`.
+#' @param by The analysis's `by` (names), for `route = "plan_digits"`:
+#'   whether a nested key is a parameter's (`by` has PARAMCD) or a
+#'   variable's.  The ARD route does not read it: the ARD program decides by
+#'   the analysis's own `by`.
 #' @return `route = "ard"`: one text, `NA` for none.  `route =
 #'   "plan_digits"`: a named list, `continuous` the statistics' formats,
 #'   `PARAMCD` the parameters' (a list by PARAMCD value) and a variable's own
@@ -45,22 +46,21 @@
 #' @examples
 #' f <- list(N = 0, mean = 1, "AGE:sd" = 2, AUCLST = list(mean = 2, sd = "4s"))
 #' tfl_formats(f)
-#' tfl_formats(f, by = "TRT01A")
 #' tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
 #' @export
 tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL) {
   route <- match.arg(route)
   f <- .formats_flat(formats)
   nested <- grepl("^PARAMCD:[^:]+:[^:]+$", names(f))
-  # (a nested key: a parameter's own only when by has PARAMCD)
-  if (!is.null(by) && !"PARAMCD" %in% unlist(lapply(as.character(unlist(by)), .split_bar))) {
-    names(f)[nested] <- sub("^PARAMCD:", "", names(f)[nested])
-    nested[] <- FALSE
-  }
+  # (the sheet's text keeps a nested key as PARAMCD:<value>:<stat> whatever
+  # the by, the same form both ways (SR1188); the ARD program reads it as
+  # the variable's when its by has no PARAMCD)
   if (route == "ard") {
     if (!length(f)) return(NA_character_)
     return(paste(paste0(names(f), "=", f), collapse = " | "))
   }
+  # (a nested key: a parameter's own only when by has PARAMCD)
+  if (!"PARAMCD" %in% unlist(lapply(as.character(unlist(by)), .split_bar))) nested[] <- FALSE
   bad <- names(f)[!grepl("^([0-9]+|[1-9][0-9]*s)$", f)]
   if (length(bad)) {
     .ard_stop(sprintf(paste(
