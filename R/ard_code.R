@@ -297,7 +297,7 @@
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "missing_level", "tte_time")
+                       "blank_as_na", "missing_level", "tte_time", "tfl_check_groups")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
