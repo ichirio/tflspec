@@ -17,6 +17,9 @@
 #
 #  The tokens are the lowest layer of the token lookup (.study_tokens()):
 #  a report's top-level `tokens:` (and `tokens =`) > study.yml `tokens:` > options.yml `tokens:`.
+#  A token a report's page says that none of them gives takes the series'
+#  default: the `tokens:` of its series copies' own options.yml (tflspec_v1's
+#  STATUS: DRAFT; .study_series_tokens(), .tokens_resolve()).
 #
 #    options:                         # rtfreporter's and tflspec's options
 #      rtfreporter.png_device: ragg   # that are not a look, by name
@@ -177,6 +180,29 @@
     if (.is_map(ok) && length(ok)) out$options <- ok
   }
   out
+}
+
+# The series' default tokens of a study (`spec`, its spec folder): the
+# `tokens:` of the options.yml of each of its series copies
+# (spec/series/<series>/options.yml): the value of a token a report's page
+# says that the study does not give (.tokens_resolve()).  A name two copies give
+# with different values is no copy's: the study gives it.  A copy whose
+# options.yml does not read gives none (tfl_check_spec() says why:
+# .check_standards_read()).
+.study_series_tokens <- function(spec) {
+  out <- list()
+  clash <- character()
+  for (s in .study_series_copies(spec)) {
+    f <- file.path(spec, .study_file("series"), s, .study_file("options"))
+    if (!file.exists(f)) next
+    y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) NULL)
+    tk <- if (is.list(y) && .is_map(y$tokens)) .page_args(y$tokens)
+    for (nm in names(tk)) {
+      if (is.null(out[[nm]])) out[[nm]] <- tk[[nm]]
+      else if (!identical(out[[nm]], tk[[nm]])) clash <- c(clash, nm)
+    }
+  }
+  out[setdiff(names(out), clash)]
 }
 
 # A rounding as it is spelled: "sas" or "r"

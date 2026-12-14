@@ -163,10 +163,20 @@
 # The merged tokens of a report as read (the report's layer, `$tokens`, over
 # the study's: study.yml's and the STUDY_* fields, then options.yml's, .study_tokens()):
 # `$tokens` of the resolved report.  The names of the report's own layer
-# are kept (attribute `tokens_own`).
+# are kept (attribute `tokens_own`).  A token its page says that none of
+# them gives takes the series' default, its series copies' options.yml
+# `tokens:` (study$series_tokens, .study_series_tokens()): study first, then
+# the series' default.  Only such a token: the study's setup and a page that
+# does not say it are as before.
 .tokens_resolve <- function(output, study) {
   own <- output$tokens %||% list()
   tk <- .merge_map(.study_tokens(study), own)
+  dflt <- .page_args(study$series_tokens)
+  if (length(dflt)) {
+    miss <- .page_missing_tokens(output$page %||% list(), tk, .report_page_value_cols(output))$token
+    take <- intersect(unique(miss), names(dflt))
+    if (length(take)) tk <- c(tk, dflt[take])
+  }
   output$tokens <- if (length(tk)) tk
   attr(output, "tokens_own") <- names(own)
   output
