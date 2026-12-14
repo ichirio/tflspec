@@ -533,36 +533,44 @@
 }
 
 # An analysis's formats (.analysis_fmt(): its method's, its own over
-# them, a set it names opened) with a parameter's own (AUCLST:mean=2, by
-# PARAMCD) taken off first: the steps after the format step
+# them, a set it names opened) with a parameter's own
+# (PARAMCD:AUCLST:mean=2) taken off first: the steps after the format step
 # (.fmt_param_split())
 .analysis_fmt_param <- function(r, keys, x, k) {
-  pf <- .fmt_param_split(.parse_formats(r$formats), r)
-  if (length(pf$steps)) {
+  f0 <- .parse_formats(r$formats)
+  pf <- .fmt_param_split(f0, r)
+  if (!identical(pf$fmt, f0)) {
     r$formats <- if (length(pf$fmt)) paste(names(pf$fmt), pf$fmt, sep = "=", collapse = " | ") else NA_character_
   }
   list(fmt = .analysis_fmt(r, keys, x, k), steps = pf$steps)
 }
 
 # An analysis's formats split into those of its statistics and variables
-# (`mean`, `AGE:sd`) and a parameter's own (`AUC:mean`, canon 2026-11-18):
-# a key `X:stat` is the parameter X's when the analysis's by has PARAMCD
-# and X is not one of its variables, else the variable X's.  A parameter's
-# own is a step after the format step, a statistic and parameter each,
-# cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun = 2L, filter =
-# group2_level == "AUC") (its group the place of PARAMCD in by); the ARD is
-# formatted again after them (.post_fmt_split()).  `fmt`: the rest;
-# `steps`: those steps, as text.
+# (`mean`, `AGE:sd`) and a parameter's own (SR1186, canon 2026-11-18).  A
+# parameter's own is a nested key of the YAML (`{AUCLST: {mean: 2}}`),
+# `PARAMCD:AUCLST:mean` in the text (tfl_formats()); a flat key `X:stat`
+# is always the variable X's.  When the analysis's by has PARAMCD, a
+# parameter's own is a step after the format step, a statistic and
+# parameter each, cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun =
+# 2L, filter = group2_level == "AUCLST") (its group the place of PARAMCD in
+# by); the ARD is formatted again after them (.post_fmt_split()).  When it
+# has not, the nested key stays a variable's own (`AUCLST:mean`).  `fmt`:
+# the rest; `steps`: those steps, as text.
 .fmt_param_split <- function(fmt, r) {
-  pos <- match("PARAMCD", .split_bar(r$by))
-  key <- ifelse(grepl(":", names(fmt), fixed = TRUE), sub(":.*$", "", names(fmt)), NA)
-  par <- !is.na(pos) & !is.na(key) & !key %in% .split_bar(r$variables)
+  re <- "^PARAMCD:([^:]+):([^:]+)$"
+  par <- grepl(re, names(fmt))
   if (!any(par)) return(list(fmt = fmt, steps = list()))
-  p <- fmt[par]
-  steps <- lapply(seq_along(p), function(i) sprintf(
+  key <- sub(re, "\\1", names(fmt))
+  stat <- sub(re, "\\2", names(fmt))
+  pos <- match("PARAMCD", .split_bar(r$by))
+  if (is.na(pos)) {
+    names(fmt)[par] <- paste0(key[par], ":", stat[par])
+    return(list(fmt = fmt, steps = list()))
+  }
+  steps <- lapply(which(par), function(i) sprintf(
     "cards::update_ard_fmt_fun(stat_names = %s, fmt_fun = %s, filter = group%d_level == %s)",
-    .q(sub("^[^:]*:", "", names(p)[i])), .fmt_r(p[[i]]), pos, .q(key[par][i])))
-  list(fmt = fmt[!par], steps = steps)
+    q(stat[i]), .fmt_r(fmt[[i]]), pos, q(key[i])))
+  list(fmt = fmt[!par], steps = unname(steps))
 }
 
 # A `post` step that sets statistics' formats (cards::update_ard_fmt_fun():

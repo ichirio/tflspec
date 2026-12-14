@@ -423,32 +423,33 @@ listing of other columns with a summary is two reports, a
 
 ### Its arguments
 
-- `from`, `by` and `across` are required: the dataset of the records,
-  the groups (a page each; the summary is by them too) and the variable
-  whose values are the columns, in the order of the study's code list.
+- `population`, `from`, `by` and `across` are required: the analysis
+  set, the dataset of the records, the groups (a page each; the summary
+  is by them too) and the variable whose values are the columns, in the
+  order of the study's code list.
+- `where`, `subject_where`: the records kept (the analyte, the visits,
+  `ANL01FL`) and the subjects kept besides the analysis set.
 - `param_var`: a variable of the records that divides the pages and the
   analyses too, such as the analyte. Empty (the default): one analysis,
   `SUMM`; else one a value (`DRUGX`), renamed by `analysis_ids`.
 - `value` (default `AVAL`): the value in a cell and the one summarised.
 - `subject`, `subject_vars`: a subject's row label
   (`"{USUBJID}/{AGE}/{SEX}"` with `subject_vars: [AGE, SEX]`).
-- `cell`, `na_text`: the listing's cell and the text for no value.
-- `cells`, `summary_label`, `sd_missing`: the summary's rows, as in
-  `tflspec_summary`.
+- `value_cell`, `na`: the listing's cell and the text for no value.
+- `cells`, `summary_label`: the summary's rows, as in `tflspec_summary`.
 - `statistics` (no default): more statistics for the ARD. The ARD has
   the statistics the `cells` name, then these, each once.
-- `across_heading`, `page_heading`, `split_at`, `max_rows`: the look.
-
-The records kept (the analyte, the visits, `ANL01FL`) are the report's
-own `where:` on the template's `rec_sub` data row.
+- `heading`, `across_heading`, `page_heading`, `split_at`, `max_rows`:
+  the look.
 
 ### Digits
 
 The summary's digits are the ARD's: `formats` (the series' by default),
 the same in every column. A parameter whose digits differ has its own
-map in `formats`, keyed by its PARAMCD, when PARAMCD is `across` or
-`param_var`. A format may be decimals (`2`) or significant digits
-(`4s`). `tfl_formats()` shows how the ARD takes the map:
+map in `formats` (a nested key), keyed by its PARAMCD, when PARAMCD is
+`across` or `param_var`. A flat key (`"AGE:mean"`) stays a variable's
+own. A format may be decimals (`2`) or significant digits (`4s`).
+`tfl_formats()` shows how the ARD takes the map:
 
 ```{r}
 tfl_formats(list(N = 0, mean = 2, sd = 3, AUCLST = list(mean = "4s", sd = 1)))
@@ -460,11 +461,10 @@ tfl_formats(list(N = 0, mean = 2, sd = 3, AUCLST = list(mean = "4s", sd = 1)))
 id: T-PK
 kind: table
 label: PK parameters by subject
-data:
-  - id: rec_sub
-    where: !r ANL01FL == "Y"
 template:
   name: tflspec_v1/tflspec_listing_summary
+  population: PK
+  where: !r ANL01FL == "Y"
   from: ADPP
   by: [TRT01A]
   param_var: PARCAT1

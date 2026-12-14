@@ -2,26 +2,27 @@
 # takes it; a parameter's own formats (by PARAMCD) and significant digits
 # (4s) on the ARD's route (canon 2026-11-18).  cards' sample data only.
 
-test_that("tfl_formats(): the ARD's text and plan_digits()' arguments", {
+test_that("tfl_formats(): the ARD's text and plan_digits()' arguments (SR1185, SR1186)", {
   f <- list(N = 0, mean = 1, sd = 2L, "AGE:sd" = 3, AUCLST = list(mean = 2, sd = "4s"))
-  expect_identical(tfl_formats(f), "N=0 | mean=1 | sd=2 | AGE:sd=3 | AUCLST:mean=2 | AUCLST:sd=4s")
+  # a nested key is a parameter's (PARAMCD:) when by has PARAMCD, or by is
+  # not known here; a flat key a variable's, always
+  expect_identical(tfl_formats(f),
+                   "N=0 | mean=1 | sd=2 | AGE:sd=3 | PARAMCD:AUCLST:mean=2 | PARAMCD:AUCLST:sd=4s")
+  expect_identical(tfl_formats(f, by = c("TRT01A", "PARAMCD")), tfl_formats(f))
+  expect_identical(tfl_formats(f, by = "TRT01A"), "N=0 | mean=1 | sd=2 | AGE:sd=3 | AUCLST:mean=2 | AUCLST:sd=4s")
   expect_identical(tfl_formats(NULL), NA_character_)
   expect_identical(tfl_formats(list()), NA_character_)
-  # a name is a parameter when by has PARAMCD and it is no variable
-  pd <- tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"), variables = "AVAL")
+  pd <- tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
   expect_identical(pd$continuous, list(N = 0L, mean = 1L, sd = 2L))
-  expect_identical(pd$PARAMCD, list(AGE = list(sd = 3L), AUCLST = list(mean = 2L, sd = "4s")))
-  # else a variable's own
-  pd <- tfl_formats(f, "plan_digits", by = "TRT01A", variables = c("AGE", "AVAL"))
+  expect_identical(pd$AGE, list(sd = 3L))
+  expect_identical(pd$PARAMCD, list(AUCLST = list(mean = 2L, sd = "4s")))
+  pd <- tfl_formats(f, "plan_digits", by = "TRT01A")
   expect_identical(pd$AGE, list(sd = 3L))
   expect_identical(pd$AUCLST, list(mean = 2L, sd = "4s"))
   expect_null(pd$PARAMCD)
-  pd <- tfl_formats(f, "plan_digits", by = "PARAMCD", variables = c("AGE", "AVAL"))
-  expect_identical(pd$AGE, list(sd = 3L))
-  expect_identical(pd$PARAMCD, list(AUCLST = list(mean = 2L, sd = "4s")))
   # the text the analyses sheet holds, read back
   expect_identical(tfl_formats("mean=1 | ALB:sd=4s"), "mean=1 | ALB:sd=4s")
-  expect_identical(tfl_formats(list("mean=1", "ALB:sd=4s")), "mean=1 | ALB:sd=4s")
+  expect_identical(tfl_formats(list("mean=1", "PARAMCD:ALB:sd=4s")), "mean=1 | PARAMCD:ALB:sd=4s")
 })
 
 test_that("tfl_formats() stops what a route cannot say", {
@@ -74,7 +75,7 @@ test_that("a parameter's own formats (PARAMCD in by): its rows only, after the f
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   params <- sort(unique(as.character(adam$ADLB$PARAMCD)))
   p1 <- params[1L]
-  sp <- fmt_lb_spec(sprintf("mean=1 | sd=2 | %s:mean=3 | %s:sd=4s", p1, p1))
+  sp <- fmt_lb_spec(sprintf("mean=1 | sd=2 | PARAMCD:%s:mean=3 | PARAMCD:%s:sd=4s", p1, p1))
   code <- paste(tfl_ard_code(sp, save = FALSE), collapse = "\n")
   expect_match(code, sprintf(paste0("update_ard_fmt_fun(stat_names = \"mean\", fmt_fun = 3L, ",
                                     "filter = group2_level == \"%s\")"), p1), fixed = TRUE)
@@ -101,14 +102,16 @@ test_that("a parameter's own formats (PARAMCD in by): its rows only, after the f
   }
 })
 
-test_that("without PARAMCD in by, name:stat stays a variable's own", {
+test_that("a flat key, and a nested one without PARAMCD in by, stay a variable's own (SR1186)", {
   skip_if_not_installed("cards")
-  code <- paste(tfl_ard_code(fmt_lb_spec("mean=1 | AVAL:sd=3", by = "TRTA | AVISIT"),
+  # without PARAMCD in by: the nested key is the variable's
+  code <- paste(tfl_ard_code(fmt_lb_spec("mean=1 | PARAMCD:AVAL:sd=3", by = "TRTA | AVISIT"),
                              save = FALSE), collapse = "\n")
   expect_false(grepl("update_ard_fmt_fun(stat_names", code, fixed = TRUE))
   expect_match(code, "sd = 3L", fixed = TRUE)
-  # PARAMCD in by, but the name is a variable of the analysis: the variable's
-  code <- paste(tfl_ard_code(fmt_lb_spec("mean=1 | AVAL:sd=3"), save = FALSE), collapse = "\n")
+  # PARAMCD in by, a flat key: the variable's, never a parameter's
+  code <- paste(tfl_ard_code(fmt_lb_spec("mean=1 | AVAL:sd=3 | ALB:mean=3"), save = FALSE),
+                collapse = "\n")
   expect_false(grepl("update_ard_fmt_fun(stat_names", code, fixed = TRUE))
 })
 

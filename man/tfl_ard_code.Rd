@@ -112,8 +112,8 @@ that many decimals, \verb{xx.x\%} is \code{label_round(1, scale = 100)},
 digits) is \code{function(x) rtfreporter::fmt_signif(x, 4L)} and
 \code{pvalue} the program's \code{fmt_pvalue()} (\verb{<0.001}, or 3 decimals by the
 study's rounding);
-a parameter's own (\code{AUC:mean=2}: the analysis's \code{by} has PARAMCD and AUC
-is not one of its variables) is set after the format step,
+a parameter's own (\code{PARAMCD:AUC:mean=2}, a nested key of the YAML's
+\code{formats}, when the analysis's \code{by} has PARAMCD) is set after the format step,
 \code{cards::update_ard_fmt_fun(filter = )} on that parameter's rows (see
 \code{\link[=tfl_formats]{tfl_formats()}});
 \code{cards::apply_fmt_fun()} then fills \code{stat_fmt}.  What takes no \code{fmt_fun}

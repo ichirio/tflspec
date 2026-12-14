@@ -53,7 +53,7 @@ ep_reports <- list(
                       "  columns:", "    - {vars: [USUBJID], label: Subject}",
                       "    - {vars: [AEDECOD], label: Preferred term}"),
   tflspec_listing_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_listing_summary",
-                              "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD"),
+                              "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD"),
   tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
                     "  by: [TRT01A]"),
   tflspec_by_visit = c("kind: table", "template:", "  name: tflspec_v1/tflspec_by_visit",

@@ -1122,8 +1122,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' digits) is `function(x) rtfreporter::fmt_signif(x, 4L)` and
 #' `pvalue` the program's `fmt_pvalue()` (`<0.001`, or 3 decimals by the
 #' study's rounding);
-#' a parameter's own (`AUC:mean=2`: the analysis's `by` has PARAMCD and AUC
-#' is not one of its variables) is set after the format step,
+#' a parameter's own (`PARAMCD:AUC:mean=2`, a nested key of the YAML's
+#' `formats`, when the analysis's `by` has PARAMCD) is set after the format step,
 #' `cards::update_ard_fmt_fun(filter = )` on that parameter's rows (see
 #' [tfl_formats()]);
 #' `cards::apply_fmt_fun()` then fills `stat_fmt`.  What takes no `fmt_fun`

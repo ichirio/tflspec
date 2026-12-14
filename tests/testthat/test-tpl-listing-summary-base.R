@@ -32,7 +32,7 @@ lsb_study <- function(d) {
   for (x in list(list("adsl", tflspec::adsl), list("adpp", lsb_adpp()))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "LSB-1")
+  .test_study_init(d, adam = "adam", study_id = "LSB-1")
   # (a report reads the study's copy of its template: helper-series-copy.R)
   copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
@@ -66,8 +66,8 @@ lsb_chr <- function(v) {
 test_that("tflspec_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_listing_summary", from = "ADPP", by = "TRT01A",
-      across = "PARAMCD", ...)))
+      name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+      by = "TRT01A", across = "PARAMCD", ...)))
   }
   r <- res(param_var = "PARCAT1")
   an <- r$ard$analyses
@@ -87,9 +87,28 @@ test_that("tflspec_listing_summary: resolves to a listing, its summary part and 
   expect_identical(r$ard$analyses[[1L]]$id, "SUMM")
   expect_null(r$ard$analyses[[1L]]$analysis_per)
   expect_identical(as.character(unlist(r$ard$analyses[[1L]]$by)), c("TRT01A", "PARAMCD"))
-  # required: from, by, across
-  expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
-    name = "tflspec_v1/tflspec_listing_summary", from = "ADPP", by = "TRT01A"))), "across")
+  # where and subject_where (SR1103): the data rows' where
+  r <- res(where = tfl_r('ANL01FL == "Y"'), subject_where = tfl_r("AGE >= 65"))
+  wh <- function(id) {
+    d <- Filter(function(x) identical(x$id, id), r$ard$analysis_data)[[1L]]
+    as.character(unlist(d$where))
+  }
+  expect_match(wh("rec_sub"), 'ANL01FL == "Y"', fixed = TRUE)
+  expect_match(wh("adsl_sub"), "AGE >= 65", fixed = TRUE)
+  # value_cell, na and heading (SR1117, SR1125)
+  r <- res(value_cell = "<{value}>", na = "-", heading = "Subject")
+  cl <- Filter(function(i) identical(i$fn, "plan_cells"), r$content)[[1L]]
+  expect_identical(cl$args$default, "<{value}>")
+  expect_identical(cl$args$na, "-")
+  hd <- Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]
+  expect_match(paste(unlist(hd$args), collapse = " "), "Subject", fixed = TRUE)
+  # required: population, from, by, across (SR1130)
+  base <- list(name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+               by = "TRT01A", across = "PARAMCD")
+  for (a in c("population", "from", "by", "across")) {
+    expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = base[names(base) != a])),
+                 a, info = a)
+  }
 })
 
 test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own formats, the RTF's two parts", {
@@ -133,8 +152,8 @@ test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own format
 test_that("tflspec_listing_summary: the ARD computes the statistics the cells name, then statistics", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_listing_summary", from = "ADPP", by = "TRT01A",
-      across = "PARAMCD", ...)))
+      name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+      by = "TRT01A", across = "PARAMCD", ...)))
   }
   st <- function(r) as.character(unlist(r$ard$analyses[[1L]]$statistics))
   # no default: the default cells' six
