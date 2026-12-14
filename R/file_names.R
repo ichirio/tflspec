@@ -43,7 +43,7 @@
     }
     v <- f[[name]]
     if (is.null(v)) return(NA_character_)
-    if (identical(name, "output_id")) v else gsub("[^A-Za-z0-9._-]", "_", v)
+    if (identical(name, "output_id")) v else .file_safe(v)
   }
   fill <- function(s) {
     m <- gregexpr("\\{[A-Za-z_]+(:[0-9]+)?\\}", s)[[1L]]

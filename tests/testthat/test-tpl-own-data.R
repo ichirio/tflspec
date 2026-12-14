@@ -20,7 +20,7 @@ test_that("own data steps come before the template's call steps; the same figure
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(owndata_ttdisc(adsl)), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "OWN-1")
+  .test_study_init(d, adam = "adam", study_id = "OWN-1")
   copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))

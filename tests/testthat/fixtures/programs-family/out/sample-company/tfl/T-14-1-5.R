@@ -137,6 +137,15 @@ plan <- table_plan(data, cols = "ARMGRP", rows = c(group = "variable")) |>
 
 # the report, as spec/outputs/T-14-1-5.yml defines it
 doc <- rtf_document(
+  page = list(
+    paper_size = "letter",
+    orientation = "landscape",
+    margin_top_in = 0.75,
+    margin_bottom_in = 0.75,
+    margin_left_in = 0.75,
+    margin_right_in = 0.75
+  ),
+  style = rtf_style(font = "Courier New"),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Table 14.1.5",
@@ -146,7 +155,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-1-5.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "Screened subjects: all subjects of ADSL, screen failures included (a column of their own).  Percentages of the column's subjects."),

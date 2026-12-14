@@ -3,7 +3,7 @@
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
 name: demog
 label: Demographics
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:
   by:
     type: list<column>

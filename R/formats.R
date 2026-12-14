@@ -6,16 +6,18 @@
 #' whichever way the template formats them (canon 2026-11-11): the ARD's
 #' formats (cards' `fmt_fun`, the ARD's `stat_fmt`) or the table's
 #' `rtfreporter::plan_digits()`.  `tfl_formats()` checks the map once and
-#' writes it as that way takes it; the YAML stays the map.
+#' writes it as that way takes it; the YAML stays the map (SR1185).
 #'
 #' The map's keys:
 #' * a statistic (`N: 0`, `mean: 1`, `sd: 2`): its format everywhere;
-#' * a name whose value is such a map, or `name:statistic`: an exception.
-#'   The name is a parameter, a PARAMCD value (`AUCLST: {mean: 2}`), when
-#'   the analysis's `by` has PARAMCD and the name is not one of its
-#'   `variables`; else it is an analysis variable (`AGE: {sd: 2}`, the same
-#'   as `"AGE:sd": 2`).  An exception wins over the statistic's format for
-#'   that statistic only.
+#' * `variable:statistic` (a flat key, `"AGE:sd": 2`): that analysis
+#'   variable's own, always;
+#' * a name whose value is a map of its own (a nested key, `AUCLST: {mean:
+#'   2}`): a parameter's own, that PARAMCD value's, when the analysis's `by`
+#'   has PARAMCD; else the variable's own, the same as `"AUCLST:mean": 2`
+#'   (SR1186, canon 2026-11-18).
+#'
+#' An exception wins over the statistic's format for that statistic only.
 #'
 #' A format is a number of decimals (`1`), a number of significant digits
 #' (`4s`), or one only the ARD reads: `xx.x`, `xx.x%` (a proportion as a
@@ -26,27 +28,35 @@
 #' in `by`), and `4s` is `function(x) rtfreporter::fmt_signif(x, 4L)`, the
 #' rule a table's `{mean:.4s}` prints by.
 #'
-#' @param formats The map (a named list, as YAML reads it).  `NULL` or an
-#'   empty map: none.
+#' @param formats The map (a named list, as YAML reads it), or the
+#'   analyses sheet's text.  `NULL` or an empty map: none.
 #' @param route `"ard"` (default): the analysis's `formats` text, as the ARD
-#'   definition's `analyses` sheet holds it (`N=0 | mean=1 | AUCLST:mean=2`).
+#'   definition's `analyses` sheet holds it (`N=0 | mean=1 | AGE:sd=2 |
+#'   PARAMCD:AUCLST:mean=2`, a parameter's own under `PARAMCD:`).
 #'   `"plan_digits"`: the arguments of `plan_digits()`.
-#' @param by,variables The analysis's `by` and `variables` (names): whether
-#'   a name in `formats` is a parameter or a variable.  Only
-#'   `route = "plan_digits"` needs them; the ARD reads its own.
+#' @param by The analysis's `by` (names): whether a nested key is a
+#'   parameter's (`by` has PARAMCD) or a variable's.  `NULL` (the ARD
+#'   route only): not known here; the ARD program decides by the analysis's
+#'   own `by`.
 #' @return `route = "ard"`: one text, `NA` for none.  `route =
 #'   "plan_digits"`: a named list, `continuous` the statistics' formats,
 #'   `PARAMCD` the parameters' (a list by PARAMCD value) and a variable's own
 #'   under its name; an empty list for none.
 #' @examples
-#' f <- list(N = 0, mean = 1, sd = 2, AUCLST = list(mean = 2, sd = "4s"))
+#' f <- list(N = 0, mean = 1, "AGE:sd" = 2, AUCLST = list(mean = 2, sd = "4s"))
 #' tfl_formats(f)
-#' tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"), variables = "AVAL")
+#' tfl_formats(f, by = "TRT01A")
+#' tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
 #' @export
-tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL,
-                        variables = NULL) {
+tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL) {
   route <- match.arg(route)
   f <- .formats_flat(formats)
+  nested <- grepl("^PARAMCD:[^:]+:[^:]+$", names(f))
+  # (a nested key: a parameter's own only when by has PARAMCD)
+  if (!is.null(by) && !"PARAMCD" %in% unlist(lapply(as.character(unlist(by)), .split_bar))) {
+    names(f)[nested] <- sub("^PARAMCD:", "", names(f)[nested])
+    nested[] <- FALSE
+  }
   if (route == "ard") {
     if (!length(f)) return(NA_character_)
     return(paste(paste0(names(f), "=", f), collapse = " | "))
@@ -59,18 +69,18 @@ tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL,
       paste(bad, collapse = ", ")))
   }
   val <- lapply(f, function(v) if (grepl("^[0-9]+$", v)) as.integer(v) else v)
-  own <- grepl(":", names(f), fixed = TRUE)
+  nm <- sub("^PARAMCD:", "", names(f))
+  own <- grepl(":", nm, fixed = TRUE)
   out <- list()
   if (any(!own)) out$continuous <- val[!own]
-  key <- sub(":.*$", "", names(f))
-  stat <- sub("^[^:]*:", "", names(f))
-  par <- own & "PARAMCD" %in% by & !key %in% variables
+  key <- sub(":.*$", "", nm)
+  stat <- sub("^[^:]*:", "", nm)
   # a variable's own under its name; the parameters' under PARAMCD, by value
-  for (i in which(own & !par)) {
+  for (i in which(own & !nested)) {
     if (is.null(out[[key[i]]])) out[[key[i]]] <- list()
     out[[key[i]]][stat[i]] <- val[i]
   }
-  for (i in which(par)) {
+  for (i in which(nested)) {
     if (is.null(out$PARAMCD)) out$PARAMCD <- list()
     if (is.null(out$PARAMCD[[key[i]]])) out$PARAMCD[[key[i]]] <- list()
     out$PARAMCD[[key[i]]][stat[i]] <- val[i]
@@ -85,7 +95,7 @@ tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL,
   if (is.null(formats) || inherits(formats, "tfl_unset") || !length(formats)) {
     return(stats::setNames(character(), character()))
   }
-  # the sheet's text (`mean=1 | AUC:mean=2`), or its parts as a sequence
+  # the sheet's text (`mean=1 | PARAMCD:AUC:mean=2`), or its parts as a sequence
   if (is.null(names(formats)) && all(vapply(formats, function(v) is.character(v) && length(v) == 1L, NA))) {
     formats <- as.list(.parse_formats(paste(unlist(formats), collapse = " | ")))
   }
@@ -113,7 +123,7 @@ tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL,
       if (grepl(":", k, fixed = TRUE)) .ard_stop(sprintf("formats: %s: a name's own is {name: {statistic: format}}.", k))
       sn <- names(v)
       if (is.null(sn) || !all(nzchar(sn))) .ard_stop(sprintf("formats: %s: is a map ({statistic: format}).", k))
-      for (s in sn) out[paste0(k, ":", s)] <- one(v[[s]], paste0(k, ":", s))
+      for (s in sn) out[paste0("PARAMCD:", k, ":", s)] <- one(v[[s]], paste0(k, ":", s))
     } else {
       out[k] <- one(v, k)
     }

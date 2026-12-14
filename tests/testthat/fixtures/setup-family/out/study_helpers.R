@@ -948,3 +948,7 @@ collect_ard <- function(ids = NULL) {
               length(files), nrow(ard)))
   invisible(ard)
 }
+
+# ---- tflspec's functions the programs call: tfl_read_ard()
+<masked>
+# ---- (the end of tflspec's functions)

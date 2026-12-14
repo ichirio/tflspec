@@ -58,9 +58,18 @@ the data never makes the function fail.
 d <- file.path(tempdir(), "fill-widths")
 dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+           "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+           "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
+           "populations:", "  - id: SAF", "    dataset: ADSL",
+           "    where: !r SAFFL == \"Y\""),
+           file.path(d, "spec", "data.yml"))
+writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+           file.path(d, "spec", "options.yml"))
 o <- tfl_output("T-1", "table", common = list(population = "SAF"),
-                template = list(name = "tflspec_v1/standard_table"))
+                template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),
                                    variables = list("AGE"))))
@@ -75,6 +84,6 @@ unlink(d, recursive = TRUE)
 }
 }
 \seealso{
-\code{\link[=tfl_ai_collect_answers]{tfl_ai_collect_answers()}}, which does the same for the AI's
+\code{tflplanner::tfl_ai_collect_answers()}, which does the same for the AI's
 reports.
 }

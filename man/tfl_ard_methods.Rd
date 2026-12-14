@@ -8,7 +8,10 @@ tfl_ard_methods()
 }
 \value{
 A data frame: \code{method}, \code{label}, \code{call}, \code{kind}, \code{defaults},
-\code{statistics}, \code{formats}, \code{note}.
+\code{statistics}, \code{formats}, \code{note}, \code{form} (a method that calls no
+function: \code{subjects}, \code{code}; blank: it calls \code{call}) and
+\code{blank_as_missing} (\code{true}: the report program counts a blank text value
+as missing, not as a level).
 }
 \description{
 An analysis's \code{method} is one of these keywords, or the name of any
@@ -54,9 +57,11 @@ built into the engine), its \code{kind} -- how its \code{statistics} are passed:
 \code{args} gives them (\verb{<id>} stands for the subject key), its default
 statistics and formats.
 
-The catalog is the built-in one unless a function that uses it is given
-\verb{methods =}: a data frame, or the path of its part file
-(\code{ard_methods.yml}, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}).
+The catalog is the core series' (\code{ard_methods.yml} of the series
+\code{tflspec_v1}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}: tflspec has no catalog of its own)
+unless a function that uses it is given \verb{methods =}: a data frame, or the
+path of its part file (\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}).  A study reads its own
+copy of the series' file.
 
 A catalog without a \code{label} column (one written before it was added)
 gets the method's own name as its label.

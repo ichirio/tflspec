@@ -232,3 +232,27 @@ test_that("type: model: the call kept under its own name, its data the item's, n
   expect_false(grepl("bind_items(.ard_a, fit", txt, fixed = TRUE))
   expect_false(grepl("tag_ard(report_id, \"FIT\"", txt, fixed = TRUE))
 })
+
+test_that("SR0865: a value or a model its code makes runs, outside the ARD", {
+  skip_if_not_installed("cards")
+  adam <- exact_data()
+  dir <- exact_dir(adam)
+  on.exit(unlink(dir, recursive = TRUE))
+  sp <- tfl_ard_spec(exact_spec(list(method = "categorical", population_id = "SAF",
+                                     variables = "SEX")))
+  a <- sp$analyses
+  m <- a
+  m$analysis_id <- "FIT"
+  m$method <- NA
+  v <- m
+  v$analysis_id <- "NSUBJ"
+  sp$analyses <- rbind(a, m, v)
+  sp$analyses$type <- c(NA, "model", "value")
+  sp$analyses$code <- c(NA, "stats::lm(AGE ~ SEX, data = data)", "nrow(data)")
+  sp <- tfl_ard_spec(sp)
+  txt <- paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n")
+  expect_match(txt, "fit <- (stats::)?lm\\(AGE ~ SEX, data = ")
+  expect_match(txt, paste0(tflspec:::.ard_item_names("NSUBJ"), " <- nrow("), fixed = TRUE)
+  ard <- suppressMessages(tfl_build_ard(sp, dir = dir, output_id = "T", save = FALSE))
+  expect_identical(unique(ard$analysis_id), "A")
+})

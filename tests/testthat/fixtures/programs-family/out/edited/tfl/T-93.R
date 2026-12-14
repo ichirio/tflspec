@@ -15,7 +15,7 @@ report_id <- "T-93"
 
 # ---- data: this report's ARD -----------------------------------------------
 # ---- this output's ARD, made elsewhere and taken in (input/ard/t93.rds)
-ard <- tflspec::tfl_read_ard("input/ard/t93.rds")
+ard <- tfl_read_ard("input/ard/t93.rds")
 if ("output_id" %in% names(ard)) ard <- ard[ard$output_id == "T-93", , drop = FALSE]
 ard <- ard[setdiff(names(ard), c("output_id", "analysis_id", "population_id"))]
 if (!nrow(ard)) stop("The ARD taken in has no rows for T-93.")
@@ -56,7 +56,7 @@ doc <- rtf_document(
   tokens = list(OUTPUT_LABEL = "Table 93", OUTPUT_TITLE = "", OUTPUT_POPULATION = ""),
   file = "output/tfl/T-93.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_tables(plan)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)

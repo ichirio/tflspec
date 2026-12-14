@@ -29,7 +29,7 @@ e2e_study <- function(d, data, id, template, args) {
   for (n in names(data)) {
     haven::write_xpt(tflspec:::.ai_chr(data[[n]]), file.path(d, "adam", paste0(n, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "E2E-1")
+  .test_study_init(d, adam = "adam", study_id = "E2E-1")
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output(id, "figure", common = list(population = "SAF"),
                   template = c(list(name = template), args))

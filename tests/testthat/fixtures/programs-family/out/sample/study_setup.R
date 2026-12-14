@@ -64,7 +64,7 @@ options(rtfreporter.rounding = "sas", cards.round_type = "round-half-up")
 
 study <- list(adam_org = new.env(), adam = new.env())
 
-# the study's code lists, by name (spec/defaults.yml codelists:)
+# the study's code lists, by name (spec/defaults.yml codelists:, then its series')
 study$codelists <- list(
   SEX = c(F = "Female", M = "Male"),
   AGEGR1 = c(`<65` = "<65 years", `>=65` = ">=65 years"),
@@ -256,6 +256,10 @@ options(tflspec.ard_sources = c(
 # ==== page: what the report programs use ====================================
 
 options(
+  rtfreporter.font = "Courier New",
+  rtfreporter.font_size_half_points = 18
+)
+options(
   rtfreporter.tokens = list(
     STUDY_ID = "SAMPLE-01",
     STUDY_TITLE = "Sample study (tflspec's oncology sample data)",
@@ -264,7 +268,7 @@ options(
     STUDY_DESCRIPTION = "The sample study of tflplanner: tflspec's simulated oncology study XYZ-ONC-01 (Drug X vs Control); one study ARD and tables, a listing and a figure made from it."
   )
 )
-header_standard <- rtf_header(
+header_small_a4 <- rtf_header(
   list(
     c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
     c(
@@ -278,7 +282,67 @@ header_standard <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_standard <- rtf_footer(
+footer_small_a4 <- rtf_footer(
+  list(
+    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
+    c(l = "{PROGRAM}       Generated on: {DATETIME}")
+  )
+)
+header_small_letter <- rtf_header(
+  list(
+    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
+    c(
+      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
+      r = "Page {PAGE} of {TOTAL_PAGES}"
+    ),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_small_letter <- rtf_footer(
+  list(
+    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
+    c(l = "{PROGRAM}       Generated on: {DATETIME}")
+  )
+)
+header_standard_a4 <- rtf_header(
+  list(
+    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
+    c(
+      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
+      r = "Page {PAGE} of {TOTAL_PAGES}"
+    ),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_a4 <- rtf_footer(
+  list(
+    c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
+    c(l = "{PROGRAM}       Generated on: {DATETIME}")
+  )
+)
+header_standard_letter <- rtf_header(
+  list(
+    c(l = "Sample Pharma (tflplanner sample)", r = "DRAFT"),
+    c(
+      l = "Protocol: SAMPLE-01 (tflspec's oncology sample data)",
+      r = "Page {PAGE} of {TOTAL_PAGES}"
+    ),
+    c(c = ""),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}"),
+    c(c = "({OUTPUT_POPULATION})")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_letter <- rtf_footer(
   list(
     c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
     c(l = "{PROGRAM}       Generated on: {DATETIME}")

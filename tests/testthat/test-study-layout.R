@@ -107,7 +107,7 @@ test_that("what the setup files say: the time units, the last one winning", {
        rtfreporter.ard_pipe = "%>%", tflspec.ggplot2_version = "3.5",
        rtfreporter.font_size_half_points = 30, tflspec.outputs_dir = "elsewhere",
        tflspec.plain_ns = TRUE, tflspec.user_attached = "dplyr",
-       tflspec.template_source = "nowhere", tflspec.data_expr = "x",
+       tflspec.data_expr = "x",
        tflspec.fig_path = "y", digits = 3L, scipen = 100L, OutDec = ",")
 }
 

@@ -13,7 +13,7 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "DMY-001"))
   copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",
@@ -26,7 +26,7 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
   if (is.null(extends)) extends <- if (!is.null(pattern) || !is.null(page)) "[patterns/pp, defaults]" else "[defaults]"
   # (its set on its analyses: a `common:` set with no subjects row to carry
   # it is said, not written, by the sheets, A2-T)
-  writeLines(c("id: T-A", "kind: table", "template: {name: tflspec_v1/standard_table}", own,
+  writeLines(c("id: T-A", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", own,
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),

@@ -52,7 +52,7 @@
 # columns (A2 R5): a `flag` step whose variable, or a `filter` whose R,
 # reads a variable of the population's condition (its flag, or its
 # condition written again).  One rule for tfl_check_spec() and the AI's
-# check (.check_population_rows(), .ai_fig_required()).  `pops`: the
+# check (.check_population_rows(), tflplanner:::.ai_fig_required()).  `pops`: the
 # populations looked at, a list of maps (`id`, `where`) -- the report's set
 # when it has one, else every one of data.yml's.  NULL when the step keeps
 # none; else list(step, condition, populations, variables)

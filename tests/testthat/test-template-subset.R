@@ -103,7 +103,7 @@ test_that("in a study: a listing of ADAE (no PART) with subset lists Part 1's su
   sl <- subset_adsl()
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adae), file.path(d, "adam", "adae.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "SUB-L")
+  .test_study_init(d, adam = "adam", study_id = "SUB-L")
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("L-9-1", "listing", label = "AEs, Part 1",
                   template = list(name = "listing", where = "TRTEMFL == \"Y\"", subset = "PART == \"Part 1\"", columns = list(list(vars = "USUBJID", label = "Subject"),
@@ -138,7 +138,7 @@ test_that("in a study: demog and the TEAE table of Part 1's subjects; N and coun
   sl <- subset_adsl()
   haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adae), file.path(d, "adam", "adae.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "SUB-1")
+  .test_study_init(d, adam = "adam", study_id = "SUB-1")
   copy_series_templates(d, series = "tflspec_v1")
   dm <- list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX"))
   sub <- list(subset = "PART == \"Part 1\"")

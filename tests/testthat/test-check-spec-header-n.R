@@ -72,14 +72,14 @@ test_that("in tfl_check_spec(): the report's row, gone with a BIGN by the column
                      TRT01A = rep(c("Drug X", "Placebo"), 3), SAFFL = "Y",
                      ITTFL = c("Y", "Y", "Y", "Y", "N", "Y"), stringsAsFactors = FALSE)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  .test_study_init(d, adam = "adam", study_id = "EX-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   r <- hn_report(list(hn_pop))
   o <- tfl_output("T-POP", "table", common = list(population = "SAF"), label = "Populations",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = r$ard$analyses),
-    content = r$content, template = list(name = "tflspec_v1/standard_table"))
+    content = r$content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   f <- file.path(d, "spec", "outputs", "T-POP.yml")
   tfl_write_output(o, f)
   p <- tfl_check_spec(d, "T-POP", adam = FALSE)
@@ -114,7 +114,7 @@ test_that("a template report's header N is its template's: no row, never an anal
   for (x in c("adsl", "adae")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
+  .test_study_init(d, adam = "adam", study_id = "HN-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   invisible(copy_series_templates(d, "tflspec_v1/tflspec_hierarchy"))

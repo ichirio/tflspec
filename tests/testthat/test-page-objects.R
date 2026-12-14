@@ -204,7 +204,7 @@ po_study <- function(xs = c("adsl", "adae")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   copy_init_series(d)
   d
 }
@@ -216,9 +216,7 @@ po_breaks <- function(x) lengths(regmatches(x, gregexpr("\\\\(sect|page)[^a-z]",
 test_that("two tables in one RTF: titles and footnotes where the layout says, the pages as before", {
   d <- po_study(c("adsl", "adae", "adrs", "adlb", "adtte"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  ans <- readLines(system.file("ai", "example", "onco-answer.md", package = "tflspec"),
-                   encoding = "UTF-8")
-  invisible(tfl_ai_unpack(ans, d))
+  .test_onco_reports(d)
   o <- tfl_read_output(file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   m <- o
   m$id <- "M-1"

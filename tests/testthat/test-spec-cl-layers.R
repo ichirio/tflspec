@@ -13,7 +13,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "CL-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "CL-1"))
   copy_series_templates(d, series = "tflspec_v1")
   spec <- file.path(d, "spec")
   if (length(defaults)) cat(c("codelists:", paste0("  ", defaults), ""), sep = "\n",
@@ -27,7 +27,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
 # a table of one categorical analysis (no template), by ARM
 cll_sex_report <- function(d, id, extends = "[defaults]", codelists = NULL, variables = "SEX") {
   writeLines(c(paste("id:", id), "kind: table", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_table}", codelists,
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", codelists,
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", paste0("      variables: [", variables, "]"),
                "content:", "  - table_plan: {cols: ARM}"),

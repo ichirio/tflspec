@@ -10,22 +10,14 @@ part_file <- function(lines, env = parent.frame()) {
 
 test_that("both part files round-trip to the built-in, exactly", {
   f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_ard_methods(tflspec:::.ard_methods_builtin(), f)
-  expect_identical(tfl_read_ard_methods(f), tflspec:::.ard_methods_builtin())
+  tfl_write_ard_methods(tflspec:::.series_part("methods"), f)
+  expect_identical(tfl_read_ard_methods(f), tflspec:::.series_part("methods"))
   expect_identical(readLines(f)[1:2], c("spec_version: 2", "methods:"))
   g <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_ard_statistics(tflspec:::.ard_statistics_builtin(), g)
-  expect_identical(tfl_read_ard_statistics(g), tflspec:::.ard_statistics_builtin())
+  tfl_write_ard_statistics(tflspec:::.series_part("statistics"), g)
+  expect_identical(tfl_read_ard_statistics(g), tflspec:::.series_part("statistics"))
   # (a blank cell is left out of its record)
   expect_false(any(grepl("^\\s+(fun|note|defaults): *$", c(readLines(f), readLines(g)))))
-})
-
-test_that("the package's sample standard equals the built-in (one source: the R built-in)", {
-  d <- system.file("extdata", "standard", package = "tflspec")
-  expect_identical(tfl_read_ard_methods(file.path(d, "ard_methods.yml")),
-                   tflspec:::.ard_methods_builtin())
-  expect_identical(tfl_read_ard_statistics(file.path(d, "ard_statistics.yml")),
-                   tflspec:::.ard_statistics_builtin())
 })
 
 test_that("a file given is the whole part: a one-row methods file gives one method", {
@@ -113,10 +105,10 @@ test_that("a path where a catalog is taken: the same program as the data frame",
   dir <- withr::local_tempdir()
   fm <- file.path(dir, "ard_methods.yml")
   fs <- file.path(dir, "ard_statistics.yml")
-  st <- tflspec:::.ard_statistics_builtin()
+  st <- tflspec:::.series_part("statistics")
   st$fmt[st$statistic == "mean" & st$kind == "continuous"] <- "xx.xxx"
   tfl_write_ard_statistics(st, fs)
-  tfl_write_ard_methods(tflspec:::.ard_methods_builtin(), fm)
+  tfl_write_ard_methods(tflspec:::.series_part("methods"), fm)
   sheet <- function(n, rows) {
     cols <- .ard_spec_sheets[[n]]
     d <- as.data.frame(lapply(stats::setNames(cols, cols), function(c)
@@ -130,14 +122,14 @@ test_that("a path where a catalog is taken: the same program as the data frame",
                                     method = "continuous", variables = "AGE", by = "TRT01A")))
   spec <- tfl_ard_spec(lapply(stats::setNames(nm = names(.ard_spec_sheets)), function(n)
     sheet(n, rows[[n]] %||% list())))
-  by_df <- tfl_ard_code(spec, "T-1", save = FALSE, statistics = st, methods = tflspec:::.ard_methods_builtin())
+  by_df <- tfl_ard_code(spec, "T-1", save = FALSE, statistics = st, methods = tflspec:::.series_part("methods"))
   by_path <- tfl_ard_code(spec, "T-1", save = FALSE, statistics = fs, methods = fm)
   expect_identical(by_path, by_df)
   # standards$ard_* of the program makers take the path too
   prog <- function(std) tfl_ard_program(spec, "T-1", standards = std, date = as.Date("2026-01-01"),
                                         generator = "test")
   expect_identical(prog(list(ard_statistics = fs, ard_methods = fm)),
-                   prog(list(ard_statistics = st, ard_methods = tflspec:::.ard_methods_builtin())))
+                   prog(list(ard_statistics = st, ard_methods = tflspec:::.series_part("methods"))))
   # (anything else stops, saying what it takes)
   expect_error(tfl_ard_code(spec, "T-1", statistics = 1), "a data frame or the path of its file")
   expect_error(tfl_ard_code(spec, "T-1", methods = file.path(dir, "none.yml")),

@@ -16,7 +16,7 @@
 # ggsurvfit() ... in its body)?
 .fig_prog_is_plot_fn <- function(e) {
   is.call(e) && identical(e[[1L]], as.name("function")) && length(e) >= 3L &&
-    any(all.names(e[[3L]]) %in% .fig_p_fns)
+    any(all.names(e[[3L]]) %in% .fn_def_plot_fns("make"))
 }
 
 # Inside aes() / vars(), a column named by a function's argument as the

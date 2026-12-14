@@ -4,24 +4,20 @@
 \alias{tfl_formats}
 \title{A SPEC's formats, checked once, as the ARD or plan_digits() writes them}
 \usage{
-tfl_formats(
-  formats,
-  route = c("ard", "plan_digits"),
-  by = NULL,
-  variables = NULL
-)
+tfl_formats(formats, route = c("ard", "plan_digits"), by = NULL)
 }
 \arguments{
-\item{formats}{The map (a named list, as YAML reads it).  \code{NULL} or an
-empty map: none.}
+\item{formats}{The map (a named list, as YAML reads it), or the
+analyses sheet's text.  \code{NULL} or an empty map: none.}
 
 \item{route}{\code{"ard"} (default): the analysis's \code{formats} text, as the ARD
-definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AUCLST:mean=2}).
+definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AGE:sd=2 | PARAMCD:AUCLST:mean=2}, a parameter's own under \verb{PARAMCD:}).
 \code{"plan_digits"}: the arguments of \code{plan_digits()}.}
 
-\item{by, variables}{The analysis's \code{by} and \code{variables} (names): whether
-a name in \code{formats} is a parameter or a variable.  Only
-\code{route = "plan_digits"} needs them; the ARD reads its own.}
+\item{by}{The analysis's \code{by} (names): whether a nested key is a
+parameter's (\code{by} has PARAMCD) or a variable's.  \code{NULL} (the ARD
+route only): not known here; the ARD program decides by the analysis's
+own \code{by}.}
 }
 \value{
 \code{route = "ard"}: one text, \code{NA} for none.  \code{route = "plan_digits"}: a named list, \code{continuous} the statistics' formats,
@@ -33,19 +29,20 @@ A SPEC says the digits of a table's numbers in one map, \code{formats},
 whichever way the template formats them (canon 2026-11-11): the ARD's
 formats (cards' \code{fmt_fun}, the ARD's \code{stat_fmt}) or the table's
 \code{rtfreporter::plan_digits()}.  \code{tfl_formats()} checks the map once and
-writes it as that way takes it; the YAML stays the map.
+writes it as that way takes it; the YAML stays the map (SR1185).
 }
 \details{
 The map's keys:
 \itemize{
 \item a statistic (\code{N: 0}, \code{mean: 1}, \code{sd: 2}): its format everywhere;
-\item a name whose value is such a map, or \code{name:statistic}: an exception.
-The name is a parameter, a PARAMCD value (\code{AUCLST: {mean: 2}}), when
-the analysis's \code{by} has PARAMCD and the name is not one of its
-\code{variables}; else it is an analysis variable (\code{AGE: {sd: 2}}, the same
-as \code{"AGE:sd": 2}).  An exception wins over the statistic's format for
-that statistic only.
+\item \code{variable:statistic} (a flat key, \code{"AGE:sd": 2}): that analysis
+variable's own, always;
+\item a name whose value is a map of its own (a nested key, \code{AUCLST: {mean: 2}}): a parameter's own, that PARAMCD value's, when the analysis's \code{by}
+has PARAMCD; else the variable's own, the same as \code{"AUCLST:mean": 2}
+(SR1186, canon 2026-11-18).
 }
+
+An exception wins over the statistic's format for that statistic only.
 
 A format is a number of decimals (\code{1}), a number of significant digits
 (\verb{4s}), or one only the ARD reads: \code{xx.x}, \verb{xx.x\%} (a proportion as a
@@ -56,7 +53,8 @@ in \code{by}), and \verb{4s} is \code{function(x) rtfreporter::fmt_signif(x, 4L)
 rule a table's \verb{\{mean:.4s\}} prints by.
 }
 \examples{
-f <- list(N = 0, mean = 1, sd = 2, AUCLST = list(mean = 2, sd = "4s"))
+f <- list(N = 0, mean = 1, "AGE:sd" = 2, AUCLST = list(mean = 2, sd = "4s"))
 tfl_formats(f)
-tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"), variables = "AVAL")
+tfl_formats(f, by = "TRT01A")
+tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
 }

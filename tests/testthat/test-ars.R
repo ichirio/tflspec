@@ -459,7 +459,7 @@ tpl_ars <- function(template, args = list()) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   a <- tflspec:::.ai_chr(tflspec::adsl)
   haven::write_xpt(a[a$SAFFL == "Y", ], file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "ARSDEN-1")
+  .test_study_init(d, adam = "adam", study_id = "ARSDEN-1")
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("T-DD", "table", common = list(population = "SAF"), label = "tpl",
     template = c(list(name = template), c(list(

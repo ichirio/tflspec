@@ -51,6 +51,33 @@
 # an analyses sheet's `data` column (blank when it has none)
 .data_col <- function(a) a$data %||% rep(NA_character_, nrow(a))
 
+# Each condition row's data (SR0944): its own `data`, else the item's
+.cond_row_data <- function(cd, item_data) {
+  v <- if ("data" %in% names(cd)) as.character(unlist(cd$data)) else rep(NA_character_, nrow(cd))
+  ifelse(is.na(v) | !nzchar(trimws(v)), item_data, trimws(v))
+}
+
+# The data an item's condition rows run on (SR0944), the item's own when a
+# row gives none; NULL for an item without condition rows
+.item_cond_data <- function(r) {
+  cd <- if (!is.null(r$conditions)) .item_conditions(r)
+  if (is.null(cd)) return(NULL)
+  unique(.cond_row_data(cd, .data_col(r)))
+}
+
+# The analysis data the analyses `a` read: each one's `data`, or, for an
+# item whose condition rows give their own (SR0944), the data those rows
+# run on -- the item's `data` only when a row runs on it
+.items_data <- function(a) {
+  if (!nrow(a)) return(character())
+  dcol <- .data_col(a)
+  if (is.null(a$conditions)) return(dcol)
+  unlist(lapply(seq_len(nrow(a)), function(i) {
+    cd <- .item_cond_data(a[i, , drop = FALSE])
+    if (is.null(cd)) dcol[i] else cd
+  }))
+}
+
 # A name the ARD program gives no other object: R's, starting with a
 # lower-case letter
 .adata_name_ok <- function(id) {
@@ -117,7 +144,7 @@
 # the rows they are made from, in the sheet's order
 .adata_used <- function(ad, a) {
   if (!nrow(ad)) return(character())
-  ids <- intersect(c(.data_col(a), a$denominator %||% character()), ad$data_id)
+  ids <- intersect(c(.items_data(a), a$denominator %||% character()), ad$data_id)
   # with the data whose subjects they keep (and theirs)
   all <- character()
   while (length(new <- setdiff(unique(unlist(lapply(ids, function(id)

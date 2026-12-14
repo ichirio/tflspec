@@ -84,7 +84,7 @@ tfl_fig_list_template <- function(adam = NULL, path, rows = NULL, n_rows = 300) 
   add_list("PP_LEGENDS", names(pp_quick_legends))
   if (!is.null(adam)) {
     params <- unique(unlist(lapply(adam, function(d) if ("PARAMCD" %in% names(d)) pp_values(d, "PARAMCD"))))
-    sl <- adam[["ADSL"]] %or% adam[[1]]
+    sl <- adam[[.subject_data()]] %or% adam[[1]]
     groups <- names(sl)[vapply(sl, function(v) (is.character(v) || is.factor(v)) &&
                                  length(unique(v)) %in% 2:15, logical(1))]
     pops <- grep("FL$", names(sl), value = TRUE)
@@ -144,7 +144,7 @@ tfl_fig_list_code <- function(x, adam = NULL, dir = NULL) {
   names(code) <- x$plot_id %or% paste0("plot", seq_len(nrow(x)))
   if (!is.null(dir)) {
     dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    for (i in seq_along(code)) writeLines(code[[i]], file.path(dir, paste0(pp_file_name(names(code)[i]), ".R")), useBytes = TRUE)
+    for (i in seq_along(code)) writeLines(code[[i]], file.path(dir, paste0(.file_safe(names(code)[i]), ".R")), useBytes = TRUE)
     return(invisible(code))
   }
   code

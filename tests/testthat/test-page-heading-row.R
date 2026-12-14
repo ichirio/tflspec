@@ -90,7 +90,7 @@ hd_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "HD-1")
+  .test_study_init(d, adam = "adam", study_id = "HD-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }
@@ -104,7 +104,7 @@ hd_args <- list(
   demog = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")))
 
 hd_write <- function(d, id, tpl, titles = NULL, args = list()) {
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"), label = id,
                               template = c(list(name = tpl), utils::modifyList(hd_args[[tpl]], args)),
                               page = if (!is.null(titles)) list(titles = titles) else list()),
                    file.path(d, "spec", "outputs", paste0(id, ".yml")))
@@ -192,7 +192,7 @@ test_that("no heading to place: the mark's row is dropped (no parameter pages; d
   expect_identical(t$text, hd_shell_texts)
   # the mark in the study's page (its copy's `standard`, canon 12-01 :516): a
   # report with a heading has it there, one without drops it
-  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  std <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_letter.yml")
   pg <- tflspec:::.series_read_yaml(std)$page
   pg$titles <- list(`1` = list(center = "Table 14.3.4.2"), `2` = list(center = "Shift Table of Laboratory Values"),
                     `3` = list(left = "{PAGE_HEADING}"), `4` = list(center = "(Safety Analysis Set)"))

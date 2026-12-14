@@ -46,7 +46,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
                    dataset))
   }
   # (the study's setup file has read it, with its derive: tflspec.study_setup)
-  if (isTRUE(getOption("tflspec.study_setup"))) return(character())
+  if (isTRUE(.ctx("study_setup"))) return(character())
   obj <- .r_name(dataset)
   # (the blanks as NA after the derive, then adam_meta's levels, as
   # study$adam has them)
@@ -71,7 +71,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 # a label as the sheet writes it: `\n` (two characters) is a line break
 .listing_label <- function(x) gsub("\\n", "\n", x, fixed = TRUE)
 
-.r_label <- function(x) encodeString(.listing_label(x), quote = "\"")
+.r_label <- function(x) q(.listing_label(x))
 
 # ---- the definition --------------------------------------------------------
 
@@ -89,15 +89,18 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 
 # what the sheets' columns cannot say, as YAML text for a cell: content
 # items (`- fn: {args}`), or a column's other arguments (a map); and back.
-# The listings' content_more / more and the tables' content_more (#447, #448)
+# The listings' content_more / more and the tables' content_more (#447, #448).
+# `!sheet`: an argument whose value is on the sheets in another form
+# (.sheet_mark(), R/sheets_check.R)
 .sheet_more_out <- function(x, items = FALSE) {
   y <- if (items) .items_to_list(x) else .calls_out(x)
-  txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
+  h <- c(.yaml_out_handlers(), list(tfl_sheet = .sheet_mark_out))
+  txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = h)
   sub("\n$", "", txt)
 }
 .sheet_more_in <- function(txt, items = FALSE) {
   if (is.null(txt) || is.na(txt) || !nzchar(trimws(txt))) return(if (items) list() else NULL)
-  y <- yaml::yaml.load(txt, handlers = .yaml_handlers())
+  y <- yaml::yaml.load(txt, handlers = c(.yaml_handlers(), list(sheet = .sheet_mark_in)))
   if (items) lapply(y, .item_from_list) else .calls_in(y)
 }
 
@@ -480,18 +483,18 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     pop <- unname(attr(made, "renamed")[paste0("pop_", .r_name(l_pop))])
     if (!length(pop) || is.na(pop)) pop <- .r_name(pop_ds)
     if (identical(pop_ds, l$dataset)) obj <- pop else
-      join <- .subjects_join(pop, .study_value(ard, "id", "USUBJID"))
+      join <- .subjects_join(pop, .subject_key(ard))
   }
   col_code <- vapply(seq_len(nrow(cols)), function(i) {
     c <- cols[i, ]
     v <- .split_bar(c$vars)
-    vv <- if (length(v) == 1L) encodeString(v, quote = "\"") else
-      sprintf("c(%s)", paste(encodeString(v, quote = "\""), collapse = ", "))
+    vv <- if (length(v) == 1L) q(v) else
+      sprintf("c(%s)", paste(q(v), collapse = ", "))
     a <- c(vv,
            if (!is.na(c$width)) paste("width =", c$width),
            if (!is.na(c$label)) paste("label =", .r_label(c$label)),
            if (!is.na(c$sep)) paste("sep =", .r_label(.ard_spec_unquote(c$sep))),
-           if (!is.na(c$align)) paste("align =", encodeString(c$align, quote = "\"")),
+           if (!is.na(c$align)) paste("align =", q(c$align)),
            if (identical(toupper(c$collapse_repeats), "TRUE"))
              "collapse_repeats = TRUE")
     sprintf("listing_col(%s)", paste(a, collapse = ", "))
@@ -513,10 +516,10 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # the columns it prints: listing_spec(list(listing_col(...), ...), type =)
   spec <- .cl("listing_spec", c(
     list(.cl("list", lapply(col_code, .step_cl))),
-    list(type = encodeString(type, quote = "\"")),
+    list(type = q(type)),
     if (!is.na(l$blank_row)) list(blank_row = toupper(l$blank_row)),
     if (!is.na(l$wrap)) list(wrap = as.character(l$wrap)),
-    if (!is.na(l$align %||% NA)) list(align = encodeString(l$align, quote = "\"")),
+    if (!is.na(l$align %||% NA)) list(align = q(l$align)),
     if (!is.na(l$record %||% NA)) list(record = .listing_record_code(l$record))))
   lay_out <- c(
     "",
@@ -545,7 +548,8 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # by ADSL's, when ADSL is read too.  (An own data went through it in the
   # ARD program's data part.)
   if (!own) {
-    from <- if (toupper(l$dataset) != "ADSL" && "ADSL" %in% toupper(also)) .r_name("ADSL")
+    subj_ds <- .subject_data()
+    from <- if (toupper(l$dataset) != subj_ds && subj_ds %in% toupper(also)) .r_name(subj_ds)
     steps <- c(.order_levels_step(NULL, from), steps)
   }
   # one section, `# ---- data ----`: the datasets, the analysis set, the
@@ -667,5 +671,5 @@ tfl_listing <- function(data, spec, output_id = NULL, type = "multiline") {
 }
 .listing_record_code <- function(x) {
   v <- .listing_record_value(x)
-  if (is.logical(v)) toupper(as.character(v)) else encodeString(v, quote = "\"")
+  if (is.logical(v)) toupper(as.character(v)) else q(v)
 }

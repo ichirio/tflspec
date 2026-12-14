@@ -82,26 +82,6 @@ test_that("tpl_demog() / tpl_summary(): the object is the items run on the ARD",
   expect_true(all(c("Drug X", "Control") %in% names(tab)))
 })
 
-test_that("tfl_read_template_sheets(): the Excel example, as report files", {
-  skip_if_not_installed("readxl")
-  f <- system.file("extdata", "template-spec", "templates.xlsx", package = "tflspec")
-  r <- tfl_read_template_sheets(f)
-  expect_identical(names(r), c("T-14-1-1", "T-14-3-1"))
-  a <- r[["T-14-1-1"]]$template$args
-  expect_identical(a$categorical, c("AGEGR1", "SEX", "RACE", "ETHNIC"))
-  expect_identical(a$labels[["AGE"]], "Age (years)")
-  expect_identical(r[["T-14-3-1"]]$template$args$overall, "Any TEAE")
-  # the same expansion as the template's own defaults (they are the example's values)
-  x <- tfl_template_expand("demog", c(list(population = "SAF"), a))
-  y <- tfl_template_expand("demog", dmv())
-  expect_identical(x$content, y$content)
-  out <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_template_yaml(r[["T-14-1-1"]], out)
-  back <- yaml::read_yaml(out)
-  expect_identical(back$template$name, "demog")
-  expect_identical(unlist(back$template$args$categorical), a$categorical)
-})
-
 # demog's ARD where Control has one subject with an age (n = 1), or none (n = 0)
 dm_ard <- function(control = c("one", "none")) {
   control <- match.arg(control)
@@ -489,8 +469,8 @@ lby_run <- function(args, rows = seq_len(12L), extends = "none", env = parent.fr
   dir.create(file.path(d, "adam"))
   haven::write_xpt(lby_data()[rows, ], file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
-  # (the page tfl_ai_study_init() wrote, fixtures/ai-init: what is checked is
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "XYZ"))
+  # (the page tflplanner::tfl_ai_study_init() wrote, fixtures/ai-init: what is checked is
   # the listing's pages and their heading, not the page's bands)
   copy_init_series(d)
   o <- tfl_output("L-1", "listing", label = "AEs",
@@ -575,7 +555,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
   dir.create(file.path(d, "adam"))
   haven::write_xpt(lby_data(), file.path(d, "adam", "adae.xpt"))
   haven::write_xpt(.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "XYZ"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   copy_series_templates(d, series = "tflspec_v1")
   st <- tfl_read_study_spec(d)
   # (a single-item list and a text are the same in a file)
@@ -608,7 +588,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
     # to items in a file
     b <- tfl_template_to_spec(o, st)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_listing"))
+    expect_identical(b$template, list(name = "tflspec_v1/standard_letter"))
     expect_identical(key(b$content), key(Filter(function(it) it$from != "defaults", ro$content)))
     expect_identical(unlist(b$data$sort), unlist(ro$data$sort))
     f <- file.path(withr::local_tempdir(), "L-1.yml")
@@ -801,45 +781,16 @@ test_that("a map given as a list that is not {name, text} stops, naming the para
   expect_true(length(x$ard$analyses) > 0L)
 })
 
-test_that("the kit prints a map of name and text as a mapping, and checks the list form", {
-  txt <- strsplit(tflspec:::.ai_templates_file_text(), "
-", fixed = TRUE)[[1L]]   # (ai/templates.md)
-  expect_true(any(grepl("`param_labels` (mapping, name: text) = ~", txt, fixed = TRUE)))
-  expect_true(any(grepl("`subgroup_labels` (mapping, name: text) = ~", txt, fixed = TRUE)))
-  expect_true(any(grepl("`worst_by` (mapping, name: text)", txt, fixed = TRUE)))
-  expect_false(any(grepl("list {name, text}", txt, fixed = TRUE)))
-  expect_true(any(grepl("`flags` (list, several {id, label, where})", txt, fixed = TRUE)))
-  expect_true(any(grepl("`cells` (list {label, template})", txt, fixed = TRUE)))
-  chk <- function(args) {
-    a <- tfl_ai_parse(paste(c("```yaml", "tflspec_ai: {task: table, version: 1, outputs: [T-1]}",
-      "outputs:", "  - id: T-1", "    kind: table",
-      # (the arguments beside `name:`, the one form)
-      paste0("    template: {name: shift, ", substring(args, 2L)), "assumptions: []", "```"),
-      collapse = "\n"), "table")
-    tfl_ai_check(a, tfl_ai_context("table", outputs = "T-1"))
-  }
-  p <- chk("{population: SAF, param_labels: [{name: ALT, text: Alanine Aminotransferase (U/L)}]}")
-  expect_false(any(grepl("plan_labels|param_labels", p$problem)), info = paste(p$problem, collapse = "; "))
-  p <- chk("{population: SAF, param_labels: [{name: ALT}]}")
-  expect_true(any(grepl("param_labels", p$problem, fixed = TRUE) & p$severity == "error"))
-  expect_false(any(grepl("plan_labels", p$problem, fixed = TRUE)))
-  expect_true(any(grepl("mapping", p$problem, fixed = TRUE)))
-})
-
-test_that("tfl_read_template_sheets(): the population column (or the args cell's) is the template's set argument (A2-T)", {
-  skip_if_not_installed("writexl")
-  f <- withr::local_tempfile(fileext = ".xlsx")
+test_that("the templates sheet: the population column (or the args cell's) is the template's set argument (A2-T)", {
   t <- data.frame(output_id = c("A", "B", "C", "D", "E"), kind = "table", label = "x",
                   population = c("ITT", NA, "SAF", "SAF", "ITT"),
                   template = c("demog", "demog", "demog", "demog", "hierarchical"), by = "TRT01A", where = NA,
                   args = c(NA, "population=ITT", "population=SAF", "population=ITT", NA))
   rows <- data.frame(output_id = c("A", "B", "C", "D", "E"), param = "continuous", value = "AGE", label = NA)
-  writexl::write_xlsx(list(templates = t, template_rows = rows), f)
   # (D: two different ones stop; the others read)
-  expect_error(tfl_read_template_sheets(f), "the set is written twice", fixed = TRUE)
+  expect_error(tflspec:::.tpl_sheets_decode(t, rows), "the set is written twice", fixed = TRUE)
   t <- t[t$output_id != "D", ]
-  writexl::write_xlsx(list(templates = t, template_rows = rows), f)
-  r <- tfl_read_template_sheets(f)
+  r <- tflspec:::.tpl_sheets_decode(t, rows)
   # (the column, else the cell's: the set argument; never `common:`)
   expect_identical(vapply(r[c("A", "B", "C")], function(x) x$template$args$population, ""),
                    c(A = "ITT", B = "ITT", C = "SAF"))

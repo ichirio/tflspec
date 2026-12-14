@@ -1,7 +1,7 @@
 # Text files as UTF-8 whatever the session's locale (#1054): outside a UTF-8
 # locale (a plain Linux container's C locale) yaml::read_yaml() read
-# inst/spec/schema.yml cut short at its Japanese text, and tfl_ai_run()
-# stopped on 7 of 8 reports
+# inst/spec/schema.yml cut short at its Japanese text, and the kit's
+# (tflplanner::tfl_ai_run()) run stopped on 7 of 8 reports
 
 # the session in the C locale until the test ends (skipped where R cannot set it)
 u8_c_locale <- function(env = parent.frame()) {
@@ -54,9 +54,10 @@ test_that("in the C locale: the package's YAML and CSV, and a study's, read and 
   expect_identical(r$ok, c("TRUE", "FALSE"))
 })
 
-test_that("in the C locale: tfl_ai_run() builds the reports (#1054)", {
+test_that("in the C locale: tfl_run_output() builds the reports (#1054)", {
   skip_on_cran()
   skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
   skip_if_not_installed("rtfreporter")
   root <- withr::local_tempdir()
   ad <- file.path(root, "adam")
@@ -66,13 +67,12 @@ test_that("in the C locale: tfl_ai_run() builds the reports (#1054)", {
   }
   d <- file.path(root, "study")
   u8_c_locale()
-  book <- system.file("ai", "example", "onco_toc_shell.xlsx", package = "tflspec")
+  .test_study_init(d, adam = ad, study_id = "U8-1")
   copy_init_series(d)
-  tfl_ai_prepare(unit = "toc", d, book, adam = ad, quiet = TRUE, size = 3L)
-  ai_drafts_from_fixtures(d)
-  res <- suppressMessages(tfl_ai_run(d))
-  expect_identical(nrow(res$reports), 5L)
-  expect_true(all(file.exists(file.path(d, res$reports$rtf))))
+  .test_onco_reports(d)
+  ids <- c("T-14-1-1", "T-14-2-1", "T-14-3-1", "T-14-3-5")
+  for (id in ids) suppressMessages(tfl_run_output(id, dir = d))
+  expect_true(all(file.exists(file.path(d, "output", "tfl", paste0(ids, ".rtf")))))
 })
 
 test_that("R/ reads and writes its text files through the UTF-8 helpers (R/utf8_io.R)", {

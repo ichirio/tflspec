@@ -107,11 +107,11 @@ test_that("A (the template's call) = B (its items) = the items written out, as t
 })
 
 test_that("a study's default for a parameter that says where it is: taken, and a SPEC's other value says so", {
-  # (the study's default cards: its copied series' standard_table, plan 23 P4)
+  # (the study's default cards: its copied series' standard_table_style, plan 23 P4)
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
-  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard_table.yml")
+  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard_table_style.yml")
   l <- readLines(f)
   l <- sub('na: "-"}', 'na: "-", continuous: {n: "{N:.0f}", Median: "{median:.1f}"}}', l, fixed = TRUE)
   writeLines(l, f)

@@ -86,7 +86,7 @@ test_that("in a study: the report's own ARD built, the table made from it", {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SB-1")
+  .test_study_init(d, adam = "adam", study_id = "SB-1")
   copy_init_series(d)
   o <- tfl_output("T-SB", "table", common = list(population = "ITT"),
     ard = list(
@@ -132,7 +132,7 @@ test_that("orr(stat_layout = \"cols\"): each arm's rate and CI side by side, the
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", v)),
                      file.path(d, "adam", paste0(v, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SB-2")
+  .test_study_init(d, adam = "adam", study_id = "SB-2")
   copy_init_series(d)
   o <- tfl_output("T-C", "table", common = list(population = "ITT"),
                   template = list(name = "orr", population = "ITT", stat_layout = "cols",

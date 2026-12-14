@@ -62,8 +62,9 @@ A file is given where the program makers take the company's inputs,
 the data frame.  The file is the whole part: a template it does not give
 is none, as for a data frame without it.
 
-The package's sample standard has both, written from the built-in:
-\code{system.file("extdata", "standard", "code_templates.yml", package = "tflspec")}.
+The core series \code{tflspec_v1} has both beside its \code{series.yml} (canon
+12-12: the standards are the series', none is tflspec's):
+\code{file.path(tfl_series_dir("tflspec_v1"), "code_templates.yml")}.
 }
 \examples{
 f <- tempfile(fileext = ".yml")
@@ -73,7 +74,7 @@ cat(readLines(f), sep = "\n")
 tfl_read_setup_code(f)
 
 t <- tfl_read_code_templates(
-  system.file("extdata", "standard", "code_templates.yml", package = "tflspec"))
+  file.path(tfl_series_dir("tflspec_v1"), "code_templates.yml"))
 t$name
 }
 \seealso{

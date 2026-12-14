@@ -64,10 +64,26 @@ options(rtfreporter.rounding = "r", cards.round_type = "round-to-even")
 
 study <- list(adam_org = new.env(), adam = new.env())
 
-# the study's code lists, by name (spec/defaults.yml codelists:)
+# the study's code lists, by name (spec/defaults.yml codelists:, then its series')
 study$codelists <- list(
   SEX = c(F = "Female", M = "Male"),
-  ARM = c(EXM = "Examplumab 150 mg", PBO = "Placebo")
+  ARM = c(EXM = "Examplumab 150 mg", PBO = "Placebo"),
+  # from series tflspec_v1
+  AGEGR1 = c(`<65` = "<65 years", `>=65` = ">=65 years"),
+  RACE = c(
+    WHITE = "White",
+    `BLACK OR AFRICAN AMERICAN` = "Black or African American",
+    ASIAN = "Asian",
+    `AMERICAN INDIAN OR ALASKA NATIVE` = "American Indian or Alaska Native",
+    `NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER` = "Native Hawaiian or Other Pacific Islander",
+    OTHER = "Other"
+  ),
+  ETHNIC = c(
+    `HISPANIC OR LATINO` = "Hispanic or Latino",
+    `NOT HISPANIC OR LATINO` = "Not Hispanic or Latino",
+    `NOT REPORTED` = "Not Reported",
+    UNKNOWN = "Unknown"
+  )
 )
 
 # the study's ADaM metadata: each variable's code list, and the code lists
@@ -157,7 +173,7 @@ options(
     ANALYSIS_TYPE = "Week 16 Analysis"
   )
 )
-header_standard <- rtf_header(
+header_small_a4 <- rtf_header(
   list(
     c(l = "{COMPANY}", r = "{STATUS}"),
     c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
@@ -166,13 +182,37 @@ header_standard <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
-header_wide <- rtf_header(
+footer_small_a4 <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+header_small_letter <- rtf_header(
   list(
-    c(l = "{COMPANY} -- {ANALYSIS_TYPE}", r = "Page {PAGE} of {TOTAL_PAGES}")
+    c(l = "{COMPANY}", r = "{STATUS}"),
+    c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}")
   ),
   drop_empty_rows = TRUE
 )
+footer_small_letter <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+header_standard_a4 <- rtf_header(
+  list(
+    c(l = "{COMPANY}", r = "{STATUS}"),
+    c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_a4 <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+header_standard_letter <- rtf_header(
+  list(
+    c(l = "{COMPANY}", r = "{STATUS}"),
+    c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = "{OUTPUT_LABEL}"),
+    c(c = "{OUTPUT_TITLE}")
+  ),
+  drop_empty_rows = TRUE
+)
+footer_standard_letter <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
 
 # what was made, with which study setup, and -- a figure printing an
 # ARD's numbers -- from which definition of that ARD (tflplanner reads it);

@@ -233,5 +233,6 @@ step after the pages are made -- is one more verb piped after the plan.
   font and the setup code the report programs share.
 - [Listings](listings.html), [Figures](figures.html) and
   [CDISC ARS](ars.html).
-- Working with an AI assistant? Attach `tflspec_ai_manual()`, the manual
-  of the installed version.
+- Working with an AI assistant? The AI kit (its manual,
+  `tflplanner::tflplanner_ai_manual()`, and the `tfl_ai_*()` functions) is in
+  the tflplanner package.

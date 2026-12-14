@@ -62,6 +62,15 @@ plan <- ard |>
 
 # the report, as spec/outputs/T-14-1-3.yml defines it
 doc <- rtf_document(
+  page = list(
+    paper_size = "letter",
+    orientation = "landscape",
+    margin_top_in = 0.75,
+    margin_bottom_in = 0.75,
+    margin_left_in = 0.75,
+    margin_right_in = 0.75
+  ),
+  style = rtf_style(font = "Courier New"),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Table 14.1.3",
@@ -70,7 +79,7 @@ doc <- rtf_document(
   ),
   file = "output/tfl/T-14-1-3.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_tables(plan)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)
