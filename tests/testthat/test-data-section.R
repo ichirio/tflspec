@@ -12,7 +12,7 @@ ds_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "DS-1")
+  .test_study_init(d, adam = "adam", study_id = "DS-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }

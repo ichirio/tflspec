@@ -55,7 +55,7 @@ test_that("a band's padding in rtf_header(); a line's height in its row list", {
   expect_error(tfl_report_code(bad, content = "content"), "one text")
 })
 
-test_that("a line's height goes through the sheets and back, and the AI check takes it", {
+test_that("a line's height goes through the sheets and back", {
   o <- spec_output("table", "T-1", page = pr_page(
     titles = list(`1` = list(center = "Table 14.1.1", row_height_twips = 360L))))
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
@@ -68,12 +68,6 @@ test_that("a line's height goes through the sheets and back, and the AI check ta
   suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
   f <- list.files(out, "^T-1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$page$titles$`1`$row_height_twips, 360L)
-  # the AI check: a line's height is not a text cut at a comma
-  p <- tflspec:::.ai_check_table_output(o, "outputs[1] T-1", list(), NULL)
-  expect_false(any(grepl("besides left / center / right", unlist(p))))
-  o$page$titles$`1`$width <- "x"
-  p <- tflspec:::.ai_check_table_output(o, "outputs[1] T-1", list(), NULL)
-  expect_true(any(grepl("`width` besides left / center / right", unlist(p), fixed = TRUE)))
 })
 
 test_that("the program runs in rtfreporter: the lines' heights in the RTF", {

@@ -40,7 +40,8 @@ test_that("the sheets of the fixture study come back: the report list, the page 
   expect_false(any(is.na(he$output_id)))
   expect_false(any(is.na(sh$table$tables$output_id)))
   # (the report written as its own items: its style in the template cell)
-  expect_identical(rp$template[rp$output_id %in% "T-14-1-1"], "tflspec_v1/standard_table")
+  expect_identical(rp$template[rp$output_id %in% "T-14-1-1"],
+                   "tflspec_v1/standard_letter | tflspec_v1/standard_table_style")
   # (the study's own tokens, study.yml's, are the rows with a blank output_id)
   tk <- sh$table$tokens
   expect_identical(tk$value[tk$name == "COMPANY" & is.na(tk$output_id)], "Sample Pharma")
@@ -157,7 +158,7 @@ lst_study <- function() {
   writeLines(c(
     "id: L-16-2-7", "kind: listing",
     "label: Listing of severe treatment-emergent adverse events",
-    "template: {name: tflspec_v1/standard_listing}",
+    "template: {name: tflspec_v1/standard_letter}",
     "data:", "  source: dataset", "  dataset: ADAE",
     "  where: !r AESEV == \"SEVERE\" & TRTEMFL == \"Y\"",
     "  sort:", "    - TRT01AN", "    - USUBJID", "    - ASTDT",
@@ -231,7 +232,7 @@ test_that("a listing's label `\\n`: the same line break on both paths", {
   expect_identical(r$content, r$sheets)
 })
 
-test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listing, a figure, a small_table (P10)", {
+test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listing, a figure, a small table (P10)", {
   skip_on_cran()
   src <- test_path("fixtures", "programs-family", "study", "sample")
   d <- withr::local_tempdir()
@@ -239,7 +240,12 @@ test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listi
   # each report file's `template:`, as written
   tpl_of <- function(dir) {
     f <- sort(list.files(file.path(dir, "spec", "outputs"), "[.]yml$", full.names = TRUE))
-    stats::setNames(lapply(f, function(x) tflspec:::.yaml_read(x, handlers = tflspec:::.yaml_handlers())$template),
+    # (several names: the one name they are read as)
+    one <- function(t) {
+      t$name <- tflspec:::.tpl_name_in(t$name)
+      t
+    }
+    stats::setNames(lapply(f, function(x) one(tflspec:::.yaml_read(x, handlers = tflspec:::.yaml_handlers())$template)),
                     sub("[.]yml$", "", basename(f)))
   }
   # a study's folder with its copy of the series only
@@ -252,12 +258,15 @@ test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listi
   ids <- c("T-14-1-1", "L-16-2-7", "F-14-2-1", "T-14-3-1")
   before <- tpl_of(d)
   expect_identical(vapply(before[ids], function(t) t$name, ""),
-                   stats::setNames(paste0("tflspec_v1/", c("standard_table", "standard_listing", "standard_figure",
-                                                           "small_table")), ids))
+                   stats::setNames(paste0("tflspec_v1/", c("standard_letter+standard_table_style", "standard_letter",
+                                                           "standard_letter+standard_figure_style",
+                                                           "small_letter+standard_table_style")), ids))
   sh <- suppressWarnings(suppressMessages(tfl_sheets_from_yaml(d)))
   rp <- sh$table$report
   # (the report sheet's `template` cell, always filled for a report written as its own items)
-  expect_identical(rp$template[match(ids, rp$output_id)], vapply(before[ids], function(t) t$name, "", USE.NAMES = FALSE))
+  expect_identical(rp$template[match(ids, rp$output_id)],
+                   vapply(before[ids], function(t) paste(tflspec:::.tpl_name_parts(t$name), collapse = " | "), "",
+                          USE.NAMES = FALSE))
   to <- with_series()
   copy_series_templates(to, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to)))
@@ -268,8 +277,8 @@ test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listi
   to2 <- with_series()
   copy_series_templates(to2, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to2)))
-  expect_identical(tpl_of(to2)[["T-14-3-1"]]$name, "tflspec_v1/standard_table")
-  expect_identical(tpl_of(to2)[["L-16-2-7"]]$name, "tflspec_v1/standard_listing")
+  expect_identical(tpl_of(to2)[["T-14-3-1"]]$name, "tflspec_v1/standard_letter+standard_table_style")
+  expect_identical(tpl_of(to2)[["L-16-2-7"]]$name, "tflspec_v1/standard_letter")
   # a blank cell and no series copied: a stop naming the copy's maker; every
   # report naming its template, no series is looked for
   expect_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, withr::local_tempdir()))),

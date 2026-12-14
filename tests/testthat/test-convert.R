@@ -19,7 +19,7 @@ conv_study <- function(dir) {
   tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
-                        file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/small_table", NA),
+                        file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/small_letter+standard_table_style", NA),
                         stringsAsFactors = FALSE),
     header = data.frame(output_id = c("T-1", "T-1"), line = c("1", "2"),
                         left = c("Acme", "Protocol: {STUDY_ID}"), right = c("DRAFT", NA),
@@ -96,7 +96,10 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   s <- tfl_read_study_spec(to)
   expect_null(s$study$tokens)
   expect_null(s$study$settings$style)
-  expect_identical(s$codelists, list())        # a code list is a report's, or a layer's
+  # (the study writes no list of its own: its lists are its series copy's)
+  expect_identical(names(s$codelists), c("SEX", "AGEGR1", "RACE", "ETHNIC"))
+  expect_true(all(attr(s$codelists, "from") == "series tflspec_v1"))
+  expect_null(yaml::read_yaml(file.path(to, "spec", "defaults.yml"))$codelists)
   expect_length(s$patterns, 0L)
   expect_identical(vapply(s$toc$outputs, `[[`, "", "id"), c("T-1", "L-1", "F-1"))
   expect_identical(s$toc$outputs[[1L]]$sets, c("Topline", "Final"))
@@ -106,10 +109,10 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   t1 <- outs[["T-1"]]
   expect_identical(t1$kind, "table")
   expect_null(t1$extends)
-  expect_identical(t1$template, list(name = "tflspec_v1/small_table"))
+  expect_identical(t1$template, list(name = "tflspec_v1/small_letter+standard_table_style"))
   # (a report of no template cell: its kind's standard style)
-  expect_identical(outs[["L-1"]]$template, list(name = "tflspec_v1/standard_listing"))
-  expect_identical(outs[["F-1"]]$template, list(name = "tflspec_v1/standard_figure"))
+  expect_identical(outs[["L-1"]]$template, list(name = "tflspec_v1/standard_letter"))
+  expect_identical(outs[["F-1"]]$template, list(name = "tflspec_v1/standard_letter+standard_figure_style"))
   # (its set on its subjects row, A2-T: never `common:`)
   expect_null(t1$common$population)
   expect_identical(t1$ard$analysis_data[[1L]]$population, "SAF")
@@ -371,7 +374,7 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  series_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "standard_letter", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o8 <- tfl_read_outputs(to)[["T-8"]]
   o <- tfl_resolve_output(o8, st)
@@ -407,7 +410,7 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  series_style_put(to, "tflspec_v1", "standard", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "standard_letter", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o <- tfl_read_outputs(to)[["T-7"]]
   # the YAML holds the text itself
@@ -465,7 +468,12 @@ test_that("a convert writes into no series copy", {
   rp[nrow(rp) + 1L, ] <- NA
   rp$output_id[nrow(rp)] <- "F-1"
   rp$type[nrow(rp)] <- "figure"
-  rp$template <- ifelse(is.na(rp$output_id), NA, paste0("tflspec_v1/standard_", rp$type))
+  # (each kind's page and look, as the report sheet's cell writes them)
+  cell <- function(k) {
+    if (is.na(k)) return(NA_character_)
+    paste(tflspec:::.tpl_name_parts(paste0("tflspec_v1/", tflspec:::.kind_style(k))), collapse = " | ")
+  }
+  rp$template <- ifelse(is.na(rp$output_id), NA, vapply(rp$type, cell, "", USE.NAMES = FALSE))
   sh$table$report <- rp
   expect_no_error(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
 })
@@ -476,7 +484,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   before <- conv_series_files(to)
-  msg <- "tfl_series_look_from_sheets\\(.*spec/series/<series>/templates/standard\\*[.]yml"
+  msg <- "tfl_series_look_from_sheets\\(.*spec/series/<series>/templates/standard_letter[.]yml and standard_table_style[.]yml"
   for (sh in c("header", "footer", "cells", "tables")) {
     s <- conv_sheets(from)
     d <- s$table[[sh]]
@@ -559,4 +567,18 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
   expect_no_error(suppressMessages(tfl_import_spec_xlsx(to, x)))
   expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
   expect_identical(conv_series_files(to), before)
+})
+
+test_that("a study without a report workbook converts: a sheet that is not there has no rows (not NULL)", {
+  # the shipped onco example's workbooks have no report sheet in the table
+  # workbooks the converter reads (the sheet is NULL there)
+  from <- system.file("examples", "onco", "spec", package = "tflspec")
+  to <- withr::local_tempdir()
+  expect_no_error(suppressMessages(suppressWarnings(
+    tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1"))))
+  expect_true(file.exists(file.path(to, "study.yml")))
+  # the rule: an absent sheet is a zero-row data frame, so nrow(rows) && ... is a number
+  expect_identical(nrow(tflspec:::.conv_scope(NULL, "T-1")), 0L)
+  expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = "T-2"), "T-1")), 0L)
+  expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = c("T-1", NA)), "T-1")), 1L)
 })

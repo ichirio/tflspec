@@ -16,7 +16,7 @@ dd_study <- function(derive_lines, template) {
          "common: {population: SAF, treatment: TRT01A}",
          if (template) c("template:", "  name: demog",
                          "  by: TRT01A", "  continuous: AGE", "  categorical: [AGEGR2, SEX]") else
-           c("template:", "  name: tflspec_v1/standard_table"),
+           c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"),
          "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF", derive_lines,
          if (!template) c("analysis:", "  analyses:",
                           "    - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A], variables: [AGEGR2, SEX]}"))

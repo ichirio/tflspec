@@ -28,12 +28,12 @@ tsr_study <- function(content, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  # (the defaults normalize the ARD: the copied series' standard_table cards)
+  # (the defaults normalize the ARD: the copied series' standard_table_style cards)
   copy_series_templates(d, series = "tflspec_v1")
-  series_style_put(d, "tflspec_v1", "standard_table", "content",
+  series_style_put(d, "tflspec_v1", "standard_table_style", "content",
                             tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
   o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
-                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_table"))
+                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }

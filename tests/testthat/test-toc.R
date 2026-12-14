@@ -95,9 +95,15 @@ test_that("the TOC's specs are written and read back", {
   expect_identical(back$titles$center, "SBP")
 })
 
-test_that("the synthetic TOC of ydisctools' SAP pipeline reads", {
-  f <- "C:/Yrepo/Rrepo/ydisctools/inst/sap-pipeline/01_toc/TOC_STUDY01.xlsx"
-  skip_if_not(file.exists(f), "ydisctools' sample TOC not here")
+test_that("a fictional study's TOC workbook reads", {
+  skip_if_not_installed("writexl")
+  d <- data.frame(
+    output_id = sprintf("T-14-1-%d", 1:10),
+    title = paste("Summary of Fictional Measure", 1:10),
+    display_type = "table",
+    stringsAsFactors = FALSE)
+  f <- withr::local_tempfile(fileext = ".xlsx")
+  writexl::write_xlsx(list(TOC = d), f)
   sp <- tfl_read_toc(f, sheet = "TOC",
                      map = c(output_id = "output_id", title = "title",
                              note = "display_type"))

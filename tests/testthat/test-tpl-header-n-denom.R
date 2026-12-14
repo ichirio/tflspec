@@ -100,7 +100,7 @@ hnd_study <- function(d) {
                      ABLFL = "", AVISIT = "WEEK 2", stringsAsFactors = FALSE)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(adlb, file.path(d, "adam", "adlb.xpt"))
-  invisible(utils::capture.output(tfl_ai_study_init(d, adam = "adam", study_id = "FIC-1")))
+  invisible(utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FIC-1")))
   # (the sample-01 copy of the series: its page and cards)
   copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d

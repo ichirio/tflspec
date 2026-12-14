@@ -11,7 +11,7 @@ lvs_study <- function(root, data = c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "LV-1")
+  .test_study_init(d, adam = "adam", study_id = "LV-1")
   copy_series_templates(d, series = "tflspec_v1")
   d
 }

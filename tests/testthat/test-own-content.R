@@ -14,7 +14,7 @@ oc_study <- function() {
   adsl <- tflspec:::.ai_chr(tflspec::adsl)[seq_len(30L), ]
   adsl$SEX <- rep(c("F", "M", "U"), length.out = 30L)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
-  invisible(tfl_ai_study_init(d, adam = "adam", study_id = "OWN"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "OWN"))
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
   d

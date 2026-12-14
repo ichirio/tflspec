@@ -88,12 +88,12 @@ test_that("the four read stops", {
   expect_error(.item_from_list(list(from = "adsl", calls = one)),
                "without `name:` is not supported yet: it comes with B-5")
   # the same, through a file
-  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "content:", "  - name: km", "    from: adsl")),
+  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "content:", "  - name: km", "    from: adsl")),
                "needs `calls:`")
-  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "content:", "  - name: km", "    calls:",
+  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "content:", "  - name: km", "    calls:",
                               "      - ggplot: {}", "    data: x")),
                "name, from, calls")
-  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "content:", "  - from: adsl", "    calls:",
+  expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "content:", "  - from: adsl", "    calls:",
                               "      - ggplot: {}")),
                "B-5")
 })

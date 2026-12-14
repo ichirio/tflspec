@@ -14,8 +14,9 @@ srf_study <- function(codelists, labels = NULL, env = parent.frame()) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  suppressMessages(tfl_ai_study_init(d, adam = "adam", study_id = "SRF-1"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "SRF-1"))
   copy_series_templates(d, series = "tflspec_v1")
+  drop_series_codelists(d)
   cat(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
         "  AGEGR1: [{value: \"<65\", label: \"<65 years\"}, {value: \">=65\", label: \">=65 years\"}]", ""),
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
@@ -67,7 +68,7 @@ test_that("an unknown {list:} name is an error row with the report, the variable
   expect_identical(r$level, "error")
   expect_match(r$message, "the code list of SEX refers to the study's list GENDER, which the study has not got",
                fixed = TRUE)
-  expect_match(r$message, "has SEX, AGEGR1)", fixed = TRUE)
+  expect_match(r$message, "have SEX, AGEGR1)", fixed = TRUE)
   expect_identical(tfl_check_reports(p)$level, "ERROR")
   # (its other checks would stop on the same: not run, so no second row of it)
   expect_false(any(grepl("GENDER", p$message[p$part != "codelists"], fixed = TRUE)))
@@ -110,6 +111,7 @@ test_that("a template's default reference is pruned and not reported; the report
   f <- file.path(d, "spec", "outputs", "T-DM.yml")
   writeLines(tmpl, f)
   suppressMessages(copy_series_templates(d, "tflspec_test/demog"))
+  drop_series_codelists(d)
   o <- tfl_read_outputs(d)[["T-DM"]]
   expect_identical(nrow(tfl_study_refs(o)), 0L)
   p <- tfl_check_spec(d, output_id = "T-DM", adam = FALSE)
@@ -180,9 +182,9 @@ test_that("the xlsx import refuses a change that names a list the study has not 
   x$list[x$variable == "SEX"] <- "GENDER"
   put(x)
   expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
-               "nothing written: the workbook's changes name the study's code lists wrongly", fixed = TRUE)
+               "nothing written: the workbook's changes add errors that tfl_check_spec() reports", fixed = TRUE)
   expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
-               "T-14-1-1, SEX: the code list of SEX refers to the study's list GENDER", fixed = TRUE)
+               "T-14-1-1, codelists SEX: the code list of SEX refers to the study's list GENDER", fixed = TRUE)
   expect_identical(readLines(rf), before)
   # (a code the list has not got: refused the same way)
   x$list[x$variable == "SEX"] <- "SEX: F | U"
@@ -343,10 +345,13 @@ test_that("the xlsx import says when the study cannot be read, not skip the chec
   openxlsx::writeData(wb, "codelists", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   cat("  RACE: {WHITE: White}\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  # (a study that cannot be read: the check of the references is not made, and
-  # the import says why)
-  expect_message(suppressWarnings(tfl_import_spec_xlsx(d, f)),
-                 "not checked: the study cannot be read", fixed = TRUE)
+  # (a study that cannot be read, before or after: every error of the
+  # converted result is new, so the import stops and says why)
+  rf <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  before <- readLines(rf)
+  expect_error(suppressWarnings(tfl_import_spec_xlsx(d, f)),
+               "nothing written: the study cannot be read after the workbook's changes", fixed = TRUE)
+  expect_identical(readLines(rf), before)
 })
 
 test_that("every study code-list block shipped in tflspec and its test fixtures reads with no problem (S5)", {

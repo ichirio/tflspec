@@ -72,6 +72,8 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: true
+      # test-validation-trace.R: the source tree's checks fail, not skip, without it
+      TFLSPEC_TRACE_SOURCE: true
 
     steps:
       - uses: actions/checkout@v4

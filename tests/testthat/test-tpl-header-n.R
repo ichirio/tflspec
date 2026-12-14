@@ -149,7 +149,7 @@ hn_lab_study <- function(root) {
   for (x in list(list("adsl", sl), list("adlb", lb))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "HN-1")
+  .test_study_init(d, adam = "adam", study_id = "HN-1")
   copy_init_series(d)
   d
 }
@@ -252,7 +252,7 @@ test_that("orr: the BIGN is the set's subjects, the header N what it was", {
   for (x in list(list("adsl", sl), list("adrs", rs))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "HN-2")
+  .test_study_init(d, adam = "adam", study_id = "HN-2")
   copy_init_series(d)
   a <- list(population = "SAF", by = "TRT01A", subset = "SEX == \"F\"")
   want <- table(sl$TRT01A[sl$SAFFL == "Y" & sl$SEX == "F"])

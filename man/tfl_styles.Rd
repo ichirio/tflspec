@@ -15,16 +15,16 @@ series (a study with none, or several, stops).}
 }
 \value{
 A data frame, one row a style: \code{name}; \code{series}; \code{extends} (the
-definition it extends, \code{NA} for none); \code{page_keys} (the keys of its
+definition it extends, several comma joined, \code{NA} for none); \code{page_keys} (the keys of its
 folded page, comma joined, empty for none).
 }
 \description{
 The styles a report may name in \verb{template:} (\verb{<series>/<name>}): the
 style definitions of the study's copied series
 (\verb{spec/series/<series>/templates/<name>.yml}, else the installed
-series'), such as \code{tflspec_v1}'s \code{standard}, \code{standard_table},
-\code{standard_listing}, \code{standard_figure}, \code{small_table} and
-\code{small_listing}.  A style is a definition of a style's keys only
+series'), such as \code{tflspec_v1}'s page styles \code{standard_letter},
+\code{small_letter}, \code{standard_a4}, \code{small_a4} and its looks
+\code{standard_table_style}, \code{standard_figure_style}.  A style is a definition of a style's keys only
 (\code{name}, \code{label}, \code{extends}, \code{page}, \code{content}, \code{figure_style}).  A
 study's extra style is a definition file added to its copy.
 }

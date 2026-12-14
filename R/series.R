@@ -13,7 +13,8 @@
 # Tags (the handlers below, added to .yaml_handlers()):
 #   !series K   values[[K]] of the series.yml read (the study's copy)
 #   !study K    study.yml at key path K (dotted, from the top: settings.formats);
-#               unset if missing
+#               unset if missing.  figure_style.K: the study's figure style
+#               (defaults.yml figure_style:) over tflspec's built-in one
 #   !study {key: K, fallback: V}
 #               the same, but a study without K gives V (a value, or a
 #               `!series K2`): first the study, else the fallback
@@ -32,17 +33,32 @@
   invisible(series)
 }
 
-# the folders a series is looked for in, in order.  While a program's text
-# is made (.with_code_context()) the tflplanner home is not one of them: the
-# series folders are then a value, the context's `series_dir`.
-.series_search_dirs <- function(dir = NULL) {
-  c(dir,
-    getOption("tflspec.series_dir"),
-    if (!.in_code_context()) .series_home_dir(),
-    system.file("series", package = "tflspec"))
+# The folders a series is looked for in, in order, and where each is from:
+# `dir` ("dir"), the option tflspec.series_dir ("option"; tflplanner sets it
+# to its home's standards/series, and a program's making to its context's
+# `series_dir`), the series of the company packages the option
+# tflspec.series_packages names ("company": each package's inst/series), then
+# tflspec's own ("package").  tflspec reads no home (PRINCIPLES 1.43): the
+# workflow tells it its folders.
+.series_search <- function(dir = NULL) {
+  dir <- as.character(unlist(dir))
+  opt <- as.character(unlist(.ctx("series_dir")))
+  pkg <- .series_package_dirs()
+  list(dirs = c(dir, opt, pkg, system.file("series", package = "tflspec")),
+       source = c(rep("dir", length(dir)), rep("option", length(opt)),
+                  rep("company", length(pkg)), "package"))
 }
-.series_home_dir <- function() {
-  file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
+.series_search_dirs <- function(dir = NULL) .series_search(dir)$dirs
+
+# The series folders of the company packages named in the option
+# tflspec.series_packages (a package's inst/series, installed; one not
+# installed, or with no series folder, adds none).  A company package
+# names itself in its .onLoad():
+#   options(tflspec.series_packages = union(getOption("tflspec.series_packages"), pkgname))
+.series_package_dirs <- function() {
+  pk <- as.character(unlist(getOption("tflspec.series_packages")))
+  d <- vapply(pk, function(p) system.file("series", package = p), "", USE.NAMES = FALSE)
+  d[nzchar(d)]
 }
 
 #' Series of templates
@@ -63,18 +79,21 @@
 #'
 #' A template's default may read the study first (`!study {key: ...,
 #' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
-#' series is the study's fallback).  A template's style is a definition of
-#' the series it extends (`extends: standard_table`; `standard`,
-#' `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
-#' `small_listing` in `tflspec_v1`).
+#' series is the study's fallback).  A template's styles are definitions of
+#' the series it extends, a page style and a look
+#' (`extends: [standard_letter, standard_table_style]`; in `tflspec_v1` the
+#' page styles `standard_letter`, `small_letter`, `standard_a4`,
+#' `small_a4` and the looks `standard_table_style`,
+#' `standard_figure_style`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
-#' `getOption("tflspec.series_dir")`, then
-#' `file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")`
-#' (not while a study's program is made: its series are a value then),
-#' then the series that come with tflspec (`system.file("series", package =
-#' "tflspec")`); the first folder that holds `<series>/series.yml` wins.
-#' `tfl_series_read()` reads its `series.yml`.
+#' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's
+#' `standards/series`), then the `series/` folder of each company package
+#' that `getOption("tflspec.series_packages")` names (a company package
+#' adds its name in its `.onLoad()`), then the series that come with
+#' tflspec (`system.file("series", package = "tflspec")`); the first folder
+#' that holds `<series>/series.yml` wins.  tflspec reads no home folder of
+#' its own.  `tfl_series_read()` reads its `series.yml`.
 #'
 #' A series folder is an R package's source: its own R functions, which
 #' its templates' cards call, are in `R/` beside `series.yml` (`../R` when
@@ -130,16 +149,15 @@ tfl_series_dir <- function(series, dir = NULL) {
 }
 
 # The source folder of a series and where it is from: list(path, source)
-# with source "dir", "option", "user" or "package"; NULL when none has it.
+# with source "dir", "option", "company" or "package"; NULL when none has it.
 .series_find <- function(series, dir = NULL) {
-  opt <- getOption("tflspec.series_dir")
-  src <- c(rep("dir", length(dir)), rep("option", length(opt)),
-           if (!.in_code_context()) "user", "package")
-  dirs <- .series_search_dirs(dir)
+  s <- .series_search(dir)
+  src <- s$source
+  dirs <- s$dirs
   for (i in seq_along(dirs)) {
     d <- dirs[[i]]
     if (!nzchar(d)) next
-    if (file.exists(file.path(d, series, "series.yml"))) {
+    if (file.exists(.series_spec_file(file.path(d, series)))) {
       return(list(path = normalizePath(file.path(d, series), winslash = "/", mustWork = TRUE),
                   source = src[[i]]))
     }
@@ -157,7 +175,7 @@ tfl_series_read <- function(series, dir = NULL) {
 # a series's series.yml read from the folder `path` (a source's, or a
 # study's copy), as tfl_series_read() gives it
 .series_read_at <- function(path, series, fn) {
-  file <- file.path(path, "series.yml")
+  file <- .series_spec_file(path)
   # (read with the `!study` tag, only to find one in values:; other tags are
   # not read here)
   y <- .yaml_read_file(file, handlers = c(.yaml_handlers(), list(study = .series_study_tag)))
@@ -392,10 +410,18 @@ print.tfl_series <- function(x, ...) {
 
 # study.yml at a dotted key path from its top (settings.formats); a
 # `tfl_absent` marker if a step is missing or there is no study (a value of
-# NULL is YAML null)
+# NULL is YAML null).  A `figure_style.<key>` (`figure_style.<type>.<key>`)
+# is the study's figure style standard -- its defaults.yml `figure_style:`,
+# the study's attribute "figure_style" (.tr_study()) -- over tflspec's
+# built-in one, read as every template reads it (.tpl_fig_style_read())
 .series_study_value <- function(study, key) {
+  path <- strsplit(key, ".", fixed = TRUE)[[1L]]
+  if (identical(path[1L], "figure_style") && !is.null(study)) {
+    v <- .tpl_fig_style_read(path[-1L], list(figure_style = attr(study, "figure_style")))
+    return(if (is.null(v)) structure(list(), class = "tfl_absent") else v)
+  }
   v <- study
-  for (k in strsplit(key, ".", fixed = TRUE)[[1L]]) {
+  for (k in path) {
     if (!is.list(v) || !k %in% names(v)) return(structure(list(), class = "tfl_absent"))
     v <- v[[k]]
   }

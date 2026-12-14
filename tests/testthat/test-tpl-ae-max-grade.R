@@ -112,7 +112,7 @@ test_that("in a study: the ARD program runs (its analysis data made from the rec
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "MG-1")
+  .test_study_init(d, adam = "adam", study_id = "MG-1")
   copy_init_series(d)
   o <- tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "AEs by maximum severity",
                   template = list(name = "ae_max_grade", population = "SAF",
@@ -137,7 +137,7 @@ test_that("grade_in = cols: the arm's N is over every column, the any-grade colu
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "MG-2")
+  .test_study_init(d, adam = "adam", study_id = "MG-2")
   copy_init_series(d)
   saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
   arms <- unique(saf$TRT01A)

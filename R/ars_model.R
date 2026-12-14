@@ -276,7 +276,7 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
   miss <- function(where, item, why) {
     un[nrow(un) + 1L, ] <<- list(where, item, why)
   }
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   study_id <- study_id %||% .study_value(x, "study_id", "STUDY")
   # the study's own ARD functions: the file each is in, and the statistics
   # it declares

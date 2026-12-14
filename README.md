@@ -17,8 +17,8 @@ tflspec      specs -> objects and code (needs rtfreporter, cards at run time)
 rtfreporter  the RTF renderer; usable on its own
 ```
 
-Working with an AI assistant? Attach `tflspec_ai_manual()` (the manual of
-the version you have installed) to the chat session.
+Working with an AI assistant? The AI kit (its manual, `tflplanner::tflplanner_ai_manual()`,
+and the `tfl_ai_*()` functions) is in the tflplanner package.
 
 The examples use the package's oncology sample study, XYZ-ONC-01 (Drug X
 vs Control): simulated ADaM datasets `adsl`, `adex`, `adae`, `adlb`,

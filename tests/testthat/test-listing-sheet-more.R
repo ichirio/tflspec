@@ -9,7 +9,7 @@ lsm_study <- function(content, env = parent.frame()) {
              file.path(d, "spec", "data.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("L-1", "listing", label = "Adverse events",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content, template = list(name = "tflspec_v1/standard_listing"))
+                  data = list(source = "dataset", dataset = "ADAE"), content = content, template = list(name = "tflspec_v1/standard_letter"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   d
 }
@@ -75,7 +75,7 @@ test_that("a listing's R data.steps: on the planner row, and back (#689)", {
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("L-1", "listing", label = "Adverse events",
                   data = list(source = "dataset", dataset = "ADAE", steps = list(step)),
-                  content = content, template = list(name = "tflspec_v1/standard_listing"))
+                  content = content, template = list(name = "tflspec_v1/standard_letter"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
   expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], as.character(step))

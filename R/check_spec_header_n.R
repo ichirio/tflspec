@@ -30,7 +30,7 @@
 .header_n_cols <- function(content) {
   out <- character()
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn %||% ""), "table_plan")) next
+    if (!.card_has_editor(.schema_fn_name(it$fn %||% ""), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     out <- c(out, trimws(unlist(strsplit(v, "|", fixed = TRUE))))
   }

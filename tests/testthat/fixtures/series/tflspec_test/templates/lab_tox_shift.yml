@@ -3,7 +3,7 @@
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
 name: lab_tox_shift
 label: Shift in toxicity grade, baseline to worst, in each direction
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:
   by:
     type: list<column>

@@ -40,24 +40,8 @@ The table template \code{demog}, layout \code{summary}. Its program is one call,
    \code{blanks_counted} \tab other \tab call \tab study: plan_blanks.counted, no fallback \tab plan_blanks.counted \tab blank rows count in a page's rows (plan_blanks(counted = )) \cr
    \code{border_header} \tab other \tab call \tab study: plan_style.border_header, no fallback \tab plan_style.border_header \tab the rule round the column heading (plan_style(border_header = )) \cr
    \code{border_group} \tab other \tab call \tab  \tab plan_style.border_group \tab a rule under each block (plan_style(border_group = ), e.g. list(bottom = TRUE)); NULL: none \cr
-   \code{style} \tab other \tab call \tab standard \tab  \tab the style set (font, borders, page) the report starts from: a style of the study's copy of the series (standard, small_table, or one the study added); unset: none \cr
+   \code{style} \tab other \tab call \tab standard \tab  \tab the style set (font, borders, page) the report starts from: a style of the study's copy of the series (standard: its kind's, [standard_letter, standard_table_style]; small_letter+standard_table_style; or one the study added); unset: none \cr
 }
-}
-
-\section{Aliases}{
-
-The same template by the names of other collections' items: each runs it as itself (\code{tfl_tpl(x, "ars_demog", ...)}).\tabular{llll}{
-   Alias \tab Collection \tab Item \tab Title \cr
-   \code{ars_demog} \tab CDISC ARS \tab 14-1-1 \tab Demographics \cr
-}
-
-
-Sources:
-\itemize{
-\item CDISC ARS: Clinical Data Interchange Standards Consortium (CDISC). Analysis Results Standard, v1.0, 19 April 2024. \url{https://www.cdisc.org/standards/foundational/analysis-results-standard} (accessed 2026-10-28). Copyright CDISC. Its examples: github.com/cdisc-org/analysis-results-standard (content CC BY 4.0, code MIT); cited by number only. CDISC is a trademark of the Clinical Data Interchange Standards Consortium.
-}
-
-The aliases follow the numbering of these publications, and the titles are short descriptions of our own, not their text. The templates are tflspec's, not endorsed or recommended by CDISC.
 }
 
 \section{Example}{

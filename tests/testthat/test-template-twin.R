@@ -16,7 +16,7 @@ twin_fx <- function(f) test_path("fixtures", "twin", f)
 # defaults of `from`: a folder holding series/tflspec_v1/ (a study's copy,
 # its standard*.yml edited: its page and its cards) and, when it has one,
 # defaults.yml (the study's code lists and ADaM metadata).  The spec-yaml
-# copy's standard_table cards have no normalize_ard card, which
+# copy's standard_table_style cards have no normalize_ard card, which
 # table_plan() now needs: it is put first, the same for both twins.
 twin_study <- function(d, from) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
@@ -24,14 +24,14 @@ twin_study <- function(d, from) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "TWIN-1")
+  .test_study_init(d, adam = "adam", study_id = "TWIN-1")
   if (file.exists(file.path(from, "defaults.yml"))) {
     file.copy(file.path(from, "defaults.yml"), file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
   }
   root <- tflspec:::.study_series_root(d)
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path(from, "series", "tflspec_v1"), root, recursive = TRUE)
-  tf <- file.path(root, "tflspec_v1", "templates", "standard_table.yml")
+  tf <- file.path(root, "tflspec_v1", "templates", "standard_table_style.yml")
   tl <- readLines(tf)
   if (!any(grepl("normalize_ard", tl, fixed = TRUE))) {
     # (first of the style's cards)
@@ -39,7 +39,7 @@ twin_study <- function(d, from) {
     tl <- if (is.na(at)) c(tl, "content:", "  - normalize_ard: {}") else
       append(tl, "  - normalize_ard: {}", after = at)
   }
-  # (the study's rounding is options.yml's, as tfl_ai_study_init() writes it)
+  # (the study's rounding is options.yml's, as tflplanner::tfl_ai_study_init() writes it)
   writeLines(tl, tf)
   # (the sample defaults.yml's adam_meta levels apply as in the sample
   # study.yml: settings: {adam_levels: define_xml}; none, the default, applies none)

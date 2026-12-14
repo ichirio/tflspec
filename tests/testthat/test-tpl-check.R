@@ -30,8 +30,36 @@ test_that("check: an unknown key, a missing fail or message, a check that is not
   expect_error(chk_run(list(a = list(fail = list(value = "{a}"), message = "m")), env),
                "is a list of items")
   expect_error(chk_run(list("a"), env), "item 1 is a map")
-  expect_error(chk_run(list(list(fail = list(first = "{a}"), message = "m")), env),
+  expect_error(chk_run(list(list(fail = list(nth = "{a}"), message = "m")), env),
                "item 1 fail: write one operation")
+})
+
+test_that("check: args names the params the rule asks for: the required-argument error", {
+  chk <- list(list(fail = list("if" = "{a}", "else" = TRUE), message = "Give a or b.", args = list("a", "b")))
+  e <- tryCatch(chk_run(chk, list(a = NULL, b = NULL)), error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_identical(conditionMessage(e), "who(): t/x: Give a or b.")
+  expect_identical(e$args, c("a", "b"))
+  expect_true(e$any)
+  expect_null(chk_run(chk, list(a = TRUE, b = NULL)))
+  expect_error(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list(1))),
+                       list(a = TRUE)), "item 1: args lists the template's params")
+  # (a param a template below unset: the rule asks for the others; none
+  # left, the plain error)
+  e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z", "a"))),
+                        list(a = TRUE)), error = identity)
+  expect_identical(e$args, "a")
+  e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z"))),
+                        list(a = TRUE)), error = identity)
+  expect_false(inherits(e, "tflspec_template_args_missing"))
+  expect_identical(conditionMessage(e), "who(): t/x: m")
+  # tflspec_summary: neither continuous nor categorical, the screen's note
+  e <- tryCatch(tfl_template_resolve(list(id = "T-1", kind = "table",
+                                          template = list(name = "tflspec_v1/tflspec_summary",
+                                                          by = "TRT01A"))),
+                error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_setequal(e$args, c("continuous", "categorical"))
 })
 
 test_that("given: true only for an argument the report set; unknown names stop", {

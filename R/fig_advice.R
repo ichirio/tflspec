@@ -211,7 +211,7 @@
   },
   no_read = function(d, ctx) {
     if (!.has_step(d, "read")) .adv("no_read", "warning", "data", "No dataset is read.",
-                                    .fix("add_step", step = list(step = "read", dataset = "ADSL"), first = TRUE))
+                                    .fix("add_step", step = list(step = "read", dataset = .subject_data()), first = TRUE))
   },
   pop = function(d, ctx) {
     # (A2) the analysis set is the report's, its data's `population`: its

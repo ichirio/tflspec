@@ -54,7 +54,15 @@ content <- as_rtftables(data, listing = lst, max_rows = 22)
 # ---- report ----------------------------------------------------------------
 # the report, as spec/outputs/L-16-2-7.yml defines it
 doc <- rtf_document(
-  page = list(orientation = "landscape"),
+  page = list(
+    paper_size = "letter",
+    orientation = "landscape",
+    margin_top_in = 0.75,
+    margin_bottom_in = 0.75,
+    margin_left_in = 0.75,
+    margin_right_in = 0.75
+  ),
+  style = rtf_style(font = "Courier New"),
   program_fallback = file.path(path_programs_tfl, report_id),
   tokens = list(
     OUTPUT_LABEL = "Listing 16.2.7",
@@ -63,7 +71,7 @@ doc <- rtf_document(
   ),
   file = "output/tfl/L-16-2-7.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_tables(content)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id, empty = nrow(data) == 0)

@@ -138,7 +138,10 @@
     o(type, "x_by", "axes", "number", "X step", "The x axis breaks every ..."),
     o(type, "y_min", "axes", "number", "Y min", ""),
     o(type, "y_max", "axes", "number", "Y max", ""),
-    o(type, "y_by", "axes", "number", "Y step", ""))
+    o(type, "y_by", "axes", "number", "Y step", ""),
+    o(type, "axis_title_width", "axes", "number", "Axis title width",
+      paste("The number of characters after which an axis title wraps onto a new line;",
+            "blank: the figure style's (50).")))
   rbind(
     axes("km"),
     o("km", "censor_shape", "style", "choice", "Censor mark", ""),
@@ -222,7 +225,7 @@ tfl_fig_schema <- function(type = NULL) {
     # figure's dataset for the spec engine (km, waterfall, swimmer); the
     # other types join them from ADSL
     if (!"..." %in% names(fm)) {
-      d$of[d$arg %in% c("group", "pop", "subgroups")] <- "ADSL"
+      d$of[d$arg %in% c("group", "pop", "subgroups")] <- .subject_data()
     }
     # the choices the standard or the engine knows
     set <- function(a, v) if (a %in% d$arg && is.na(d$choices[d$arg == a])) {

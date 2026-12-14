@@ -297,7 +297,7 @@ d2_study <- function(root) {
   for (x in list(list("adsl", sl), list("adae", a0), list("adrs", r0))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "DMY-001")
+  .test_study_init(d, adam = "adam", study_id = "DMY-001")
   copy_series_templates(d, series = "tflspec_v1")
   list(dir = d, adsl = sl, adae = a0, adrs = r0)
 }

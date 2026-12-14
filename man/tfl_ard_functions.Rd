@@ -12,7 +12,10 @@ here (their package installed); \code{FALSE} every row of the catalog.}
 }
 \value{
 A data frame: \code{call}, \code{category}, \code{label}, \code{description},
-\code{shape}, \code{replaced_by}, \code{offered}, \code{installed}, \code{in_catalog}.
+\code{shape}, \code{replaced_by}, \code{offered}, \code{program_call} (the function a
+report program calls instead, e.g. the study helper
+\code{ard_hierarchical_or_none} for \code{cards::ard_stack_hierarchical}; blank:
+the function itself), \code{installed}, \code{in_catalog}.
 }
 \description{
 Every \verb{ard_*()} of cards and cardx that is installed, with what a person

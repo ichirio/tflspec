@@ -42,7 +42,7 @@
 #' @param example Its parameters for a try (a named list): what
 #'   [tfl_test_templates()] runs it with, beside the defaults; `NULL` none.
 #' @param ai `TRUE` to list it in the AI requests that answer with
-#'   templates ([tfl_ai_prepare()]`(templates = TRUE)`).
+#'   templates (`tflplanner::tfl_ai_prepare(templates = TRUE)`).
 #' @param extends The `extends` its reports take when they write none:
 #'   files for every step, `"none"`, or a list by step (`list(content =
 #'   "none")`); `NULL`: a template not yet migrated.
@@ -57,14 +57,14 @@
 #'     codelists = ctx$codelists, population = ctx$population))
 #' tfl_templates()[, c("name", "package")]
 #' @export
-tfl_template <- function(name, kind = c("table", "figure", "listing"), layout, params,
+tfl_template <- function(name, kind = "table", layout, params,
                          body, label = NULL, call = NULL, example = NULL, ai = FALSE,
                          extends = NULL, extends_fixed = character()) {
   fn <- "tfl_template()"
   if (!is.character(name) || length(name) != 1L || !grepl("^[A-Za-z][A-Za-z0-9_.]*$", name)) {
     .ard_stop(sprintf("%s: `name` is one name of letters, digits, '_' and '.'.", fn))
   }
-  kind <- match.arg(kind)
+  kind <- match.arg(kind, .kinds())
   if (!is.character(layout) || length(layout) != 1L || !nzchar(layout)) {
     .ard_stop(sprintf("%s: `layout` is the layout's name (\"summary\").", fn))
   }

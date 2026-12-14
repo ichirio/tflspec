@@ -392,7 +392,7 @@ test_that("tfl_template_to_spec(): the code SPEC's subjects row has the set, no 
     b <- tfl_template_to_spec(o, st)
     expect_null(b$common$population)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_table"))
+    expect_identical(b$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
     expect_identical(tfl_report_set(b), "ENR")
   }
 })
