@@ -69,7 +69,8 @@ test_that("a name not in the catalog stops, naming the catalog and how to add on
   own <- rbind(tfl_ard_statistics(), data.frame(
     statistic = "gmean_pos", kind = "continuous", group = "study",
     label = "Geometric mean (values > 0)", fmt = "xx.xx",
-    fun = "function(x) exp(mean(log(x[x > 0])))", note = NA_character_))
+    fun = "function(x) exp(mean(log(x[x > 0])))", note = NA_character_,
+    min_n = NA_character_))
   expect_s3_class(tfl_ard_spec(x, statistics = own), "tfl_ard_spec")
 })
 
