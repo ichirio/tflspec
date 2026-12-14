@@ -187,7 +187,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
   }
 })
 
-test_that("km_1: no param needed (OS); a report's param or !unset", {
+test_that("SR0089: km_1: no param needed (OS); a report's param or !unset", {
   rep <- function(...) {
     sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
                 "  by: TRT01P", ...))

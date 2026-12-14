@@ -1,6 +1,6 @@
 # A report's code lists applied to the data before its ARD is made.
 
-test_that("code lists make the listed columns factors of the codes: no labels in the ARD", {
+test_that("SR0368, SR0369: code lists make the listed columns factors of the codes: no labels in the ARD", {
   skip_on_cran()
   skip_if_not_installed("cards")
   adam <- exact_data()

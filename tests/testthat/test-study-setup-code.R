@@ -21,7 +21,7 @@ ssc_flag <- function(value) {
   old
 }
 
-test_that("tfl_study_setup_code() gives the rounding as one options() call", {
+test_that("SR0356: tfl_study_setup_code() gives the rounding as one options() call", {
   sas <- tfl_study_setup_code(ssc_study("sas"))
   expect_length(sas, 2L)
   expect_match(sas[1L], "^# the study's rounding")

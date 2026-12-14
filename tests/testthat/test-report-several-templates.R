@@ -34,7 +34,7 @@ test_that("several templates: the chain of each in the order written; a style wh
                           function(x) x$id, ""))
 })
 
-test_that("several templates whose steps overlap, of two series, or written twice stop", {
+test_that("SR0058: several templates whose steps overlap, of two series, or written twice stop", {
   expect_error(tflspec:::.tpl_def("tflspec_v1/standard_letter+small_letter"),
                "the report names standard_letter and small_letter, and both set the page step")
   expect_error(tflspec:::.tpl_name_in(c("tflspec_v1/standard_letter", "other_v1/standard_table_style")),

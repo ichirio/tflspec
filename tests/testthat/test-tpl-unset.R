@@ -46,7 +46,7 @@ test_that("a template's `!unset` default: the body reads it as absent, the call 
   expect_match(us_code(y, "plan_stub"), "label", fixed = TRUE)
 })
 
-test_that("a report's `!unset` over a default omits the argument; NA and NULL stay distinct", {
+test_that("SR0087, SR0088: a report's `!unset` over a default omits the argument; NA and NULL stay distinct", {
   us_register("us_t")
   withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
   ex <- function(args) tfl_template_expand("us_t", c(list(population = "SAF"), args))
@@ -71,7 +71,7 @@ test_that("a report's `!unset` over a default omits the argument; NA and NULL st
   expect_false("plan_cells" %in% vapply(s$content, `[[`, "", "fn"))
 })
 
-test_that("a required parameter left `!unset` is still needed", {
+test_that("SR0089: a required parameter left `!unset` is still needed", {
   # (disposition's set has no default, A2-T: required)
   expect_error(tfl_template_expand("disposition", list(by = "TRT01A", population = tfl_unset(),
                                                         categorical = "EOSSTT")),
