@@ -13,6 +13,10 @@
 #  - plan_digits() by the values of a variable no analysis groups its rows
 #    by (`PARAM` where the ARD is by `PARAMCD`): an error, the variables it
 #    may name (.check_digit_key_rows(), on the report resolved).
+#  - (K27, SR1189) a denominator row that a call splits by a column
+#    besides the analysis's groups (its own data row, as cards counts a
+#    data-frame denominator by the call's by): a warning, the row of one
+#    record a subject to write (.check_den_split_rows(), resolved).
 #  - (A2, R5) a figure or listing that reads subjects' records with no
 #    analysis set: a warning; a data step that keeps rows by a variable of a
 #    study population's condition (`flag: SAFFL` on the records): an error
@@ -335,6 +339,66 @@
           "`by` (%s), each value as the data holds it, the code: `<variable>: {<code>: 1}`"),
           it$fn, k, k, k, if (length(keys)) paste(keys, collapse = ", ") else "none"))
     }
+  }
+  do.call(rbind, out)
+}
+
+# K27 (SR1189, tflspec#1265): a denominator that a call splits by a column
+# beyond the analysis's groups.  cards counts a data-frame denominator by
+# every by / strata column of the call that the denominator also has, so a
+# denominator row with such a column -- the analysis's own data row, or one
+# made from it that keeps the column -- gives percentages within each value
+# of that column, not of the group's subjects (tflspec_shift's cells by the
+# category after baseline over `denominator: rec_sub`).  The analysis's
+# groups are its by, strata and the columns of its `analyses: {per: }`.  A
+# warning, with the row to write instead.  `ro` is the report resolved; not
+# judged where a row's columns are not known (`then`, `code`), nor for a
+# denominator that is not one of the report's data rows.
+.check_den_split_rows <- function(ro, id) {
+  an <- ro$ard$analyses
+  if (!length(an) || !is.list(an) || inherits(an, "tfl_r")) return(NULL)
+  rows <- .data_rows(ro)
+  ids <- vapply(rows, function(r) .na_scalar(unlist(r[["id"]])), "")
+  cols <- function(v) unique(unlist(lapply(unlist(v), .split_bar)))
+  # the extra columns the denominator row `d` has, as the rows from the
+  # analysis's data `own` to it say them: all of them when it is that row or
+  # made from it keeping every column; those a narrowing row lists
+  # (`distinct`, `keep`); none when not known
+  carried <- function(d, own, extra) {
+    seen <- character()
+    while (!is.na(d) && d %in% ids && !d %in% seen) {
+      if (identical(d, own)) return(extra)
+      r <- rows[[match(d, ids)]]
+      if (!is.null(r[["then"]]) || !is.null(r[["code"]])) return(character())
+      kept <- cols(c(r[["distinct"]], r[["keep"]]))
+      if (length(kept)) return(intersect(extra, c(kept, cols(r[["add"]]))))
+      seen <- c(seen, d)
+      d <- .na_scalar(unlist(r[["from"]]))
+    }
+    character()
+  }
+  out <- list()
+  for (a in Filter(is.list, an)) {
+    d <- .na_scalar(unlist(a[["denominator"]]))
+    own <- .na_scalar(unlist(a[["data"]]))
+    if (is.na(d) || is.na(own) || !d %in% ids || !is.null(a[["code"]])) next
+    per <- .item_per_rule(list(analysis_per = .na_scalar(unlist(a[["analysis_per"]]))))$cols
+    groups <- c(cols(a[["by"]]), cols(a[["strata"]]), per)
+    calls <- Filter(is.list, a[["ards"]] %||% list())
+    extra <- setdiff(unlist(lapply(calls, function(k) c(cols(k[["by"]]), cols(k[["strata"]])))), groups)
+    split <- carried(d, own, unique(extra))
+    if (!length(split)) next
+    keys <- paste(c("USUBJID", per), collapse = ", ")
+    out[[length(out) + 1L]] <- .check_rows(
+      output_id = id, part = "analysis", item = sprintf("%s$denominator", a[["id"]] %||% "?"),
+      level = "warning", message = sprintf(paste0(
+        "analysis %s: its denominator %s has %s, a column its calls count by besides the groups (%s), ",
+        "so each percentage is of the subjects with the same %s, not of the group's. For the percent of ",
+        "the subjects of %s, name a data row of its own, one record a subject%s: ",
+        "`{id: <name>, from: %s, distinct: [%s]}`"),
+        a[["id"]] %||% "?", d, paste(split, collapse = ", "),
+        paste(c(groups, if (!length(groups)) "none"), collapse = ", "), paste(split, collapse = ", "), d,
+        if (length(per)) paste0(" and ", paste(per, collapse = ", ")) else "", d, keys))
   }
   do.call(rbind, out)
 }

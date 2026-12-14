@@ -94,3 +94,27 @@ test_that("in tfl_check_spec(): plan_digits() by a variable the template's analy
   e <- p[p$level == "error", ]
   expect_true(any(e$item == "plan_digits(RACE)"))
 })
+
+test_that("SR1189 (K27): a denominator a call splits by a column besides the groups: a warning", {
+  res <- function(tpl, data = NULL, ...) suppressWarnings(tfl_template_resolve(c(
+    list(id = "X", kind = "table", template = c(list(name = paste0("tflspec_v1/", tpl), by = "TRT01A"),
+                                                list(...))),
+    if (!is.null(data)) list(data = data))))
+  # tflspec_shift over the cells' own row: each cell's percent within its
+  # category after baseline (tflspec#1265)
+  p <- .check_den_split_rows(res("tflspec_shift", denominator = "rec_sub"), "T1")
+  expect_identical(p$level, "warning")
+  expect_identical(p$item, "SHIFT$denominator")
+  expect_match(p$message, "rec_sub has ANRIND", fixed = TRUE)
+  expect_match(p$message, "`{id: <name>, from: rec_sub, distinct: [USUBJID, PARAMCD]}`", fixed = TRUE)
+  # a row made from it keeping every column: the same
+  p <- .check_den_split_rows(res("tflspec_shift", denominator = "lb_all",
+                                 data = list(list(id = "lb_all", from = "rec_sub", where = "!is.na(ANRIND)"))), "T1")
+  expect_identical(p$level, "warning")
+  # a row of its own, one record a subject and parameter; the default (the
+  # subjects' row); a summary over its own row, its calls by the groups: nothing
+  expect_null(.check_den_split_rows(res("tflspec_shift", denominator = "lb_post",
+    data = list(list(id = "lb_post", from = "rec_sub", distinct = c("USUBJID", "PARAMCD")))), "T1"))
+  expect_null(.check_den_split_rows(res("tflspec_shift"), "T1"))
+  expect_null(.check_den_split_rows(res("tflspec_summary", categorical = "SEX"), "T1"))
+})
