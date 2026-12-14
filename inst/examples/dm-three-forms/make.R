@@ -28,7 +28,7 @@ d <- file.path(tempfile("dm3"), "study")
 dir.create(file.path(d, "adam"), recursive = TRUE)
 haven::write_xpt(tflspec::adsl, file.path(d, "adam", "adsl.xpt"))
 dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-writeLines(c("spec_version: 2", "study_id: DM3-SAMPLE", "keys: {id: USUBJID}",
+writeLines(c("spec_version: 3", "study_id: DM3-SAMPLE", "keys: {id: USUBJID}",
              "settings: {output_path: output/tfl, program_dir: programs/tfl}"),
            file.path(d, "study.yml"))
 writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
