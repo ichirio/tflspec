@@ -31,7 +31,10 @@
 #' or `r`, a half to even), which every report of the study uses whatever a
 #' layer, a template or the report says, and `tokens:`, the company's default
 #' tokens (the lowest layer: a report's `tokens:` > study.yml `tokens:` >
-#' options.yml `tokens:`):
+#' options.yml `tokens:`).  A token a report's page says that none of them
+#' gives takes the series' default: the `tokens:` of the `options.yml` of
+#' the study's series copies (`spec/series/<series>/options.yml`; a name two
+#' copies give with different values is the study's to give):
 #'
 #' ```yaml
 #' rounding: sas
@@ -107,6 +110,8 @@
 #'   a named list, empty when the study has none, and `options`, rtfreporter's
 #'   and tflspec's options that are not a look, by name, as a named list: the
 #'   look options, the font and its size, are the series style's),
+#'   `series_tokens` (the series' default tokens: its series copies'
+#'   `options.yml` `tokens:`, a named list),
 #'   `codelists` (the study's code lists by name, each a
 #'   character vector of the codes in order, named by the code when the list
 #'   has labels: `c(F = "Female", M = "Male")`), `adam_meta` (a
@@ -193,6 +198,9 @@ tfl_read_study_spec <- function(dir) {
     # the study's options (spec/options.yml: the rounding every report uses
     # and the company's tokens; R/spec_options.R)
     options = .options_yml_read(spec),
+    # the series' default tokens: its series copies' options.yml `tokens:`,
+    # for a token a report's page says that the study does not give (.tokens_resolve())
+    series_tokens = .study_series_tokens(spec),
     # (its own lists, then the names only its series copies have: their
     # series.yml `codelists:`, R/series_codelists.R)
     codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
@@ -299,7 +307,8 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' @return The `tfl_output`, resolved (attribute `resolved` = `TRUE`).  Its
 #'   `$tokens` is the merged set: the report's `tokens:` and `tokens =`, then
 #'   study.yml's `tokens:` and the `STUDY_*` fields, then options.yml's `tokens:`,
-#'   the earlier winning; its `$page` carries no tokens.  Its attribute
+#'   the earlier winning, and for a token its page says that none of them
+#'   gives, the series copies' options.yml `tokens:`; its `$page` carries no tokens.  Its attribute
 #'   `"from"` holds `page`: for each page key, band, block and line, the
 #'   definition that last set it, or `"report"` ([tfl_template_resolve()]).
 #' @examples

@@ -130,3 +130,16 @@ test_that("a demog_baseline report changes a default as any report does", {
   expect_true(length(cat_item) >= 1L)
   expect_identical(unlist(cat_item[[1L]]$by), "TRT01P")
 })
+
+test_that("a demog_baseline report with a categorical variable passes tfl_check_spec and builds (its labels from the study's code lists, SR0930)", {
+  db_skip()
+  d <- db_study()
+  writeLines(c("id: DB-3", "kind: table", "label: Demographics", "template:",
+               "  name: tflspec_v1/demog_baseline", "  categorical: [SEX]"),
+             file.path(d, "spec", "outputs", "DB-3.yml"))
+  r <- as.data.frame(suppressWarnings(suppressMessages(tfl_check_spec(d, build = TRUE))))
+  r <- r[r$output_id %in% c("DB-1", "DB-3", "DS-1"), , drop = FALSE]
+  expect_identical(r$message[r$level == "error"], character())
+  f <- suppressWarnings(suppressMessages(tfl_run_output("DB-3", dir = d)))
+  expect_match(paste(readLines(f, warn = FALSE), collapse = "\n"), "Female", fixed = TRUE)
+})

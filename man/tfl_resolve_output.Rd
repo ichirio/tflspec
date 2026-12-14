@@ -26,7 +26,8 @@ both stops).}
 The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).  Its
 \verb{$tokens} is the merged set: the report's \verb{tokens:} and \verb{tokens =}, then
 study.yml's \verb{tokens:} and the \verb{STUDY_*} fields, then options.yml's \verb{tokens:},
-the earlier winning; its \verb{$page} carries no tokens.  Its attribute
+the earlier winning, and for a token its page says that none of them
+gives, the series copies' options.yml \verb{tokens:}; its \verb{$page} carries no tokens.  Its attribute
 \code{"from"} holds \code{page}: for each page key, band, block and line, the
 definition that last set it, or \code{"report"} (\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}).
 }

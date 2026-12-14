@@ -138,3 +138,10 @@ test_that("a population argument the same as the data's set is kept", {
   expect_null(r$data)
   expect_identical(r$given, list(population = "SAF"))
 })
+
+test_that("the walks' study has no report the check calls an error", {
+  skip_if_not_installed("haven")
+  d <- cov_study()
+  p <- suppressMessages(tfl_check_spec(d))
+  expect_identical(p[p$level == "error", c("output_id", "message")], p[0L, c("output_id", "message")])
+})
