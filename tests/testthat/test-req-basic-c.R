@@ -31,7 +31,7 @@ test_that("SR0160 km_1 exposes to a report only the arguments its template file 
   expect_true(all(c("by", "param", "population", "time_unit") %in% d$name))
   # the cards' own arguments are not exposed (a card is not a parameter)
   expect_false(any(c("ggsurvfit", "rtfplot", "add_risktable") %in% d$name))
-  expect_identical(y$extends, "standard_figure")
+  expect_identical(unlist(y$extends), c("standard_letter", "standard_figure_style"))
 })
 
 test_that("SR0170 !unset in a report's page: removes a line of the style's header", {

@@ -10,7 +10,7 @@
 # inst/examples/dm-three-forms/.
 name: sample_dm_fn
 label: "Demographics: a sample of an analysis and a content function (use tflspec_summary)"
-extends: standard_table
+extends: [standard_letter, standard_table_style]
 params:
   population:
     type: string
@@ -169,7 +169,7 @@ params:
     step: content
     tier: usual
     description: The cell template of a categorical count; empty for the
-      series' standard_table cells card (an n (%) template has no default
+      series' standard_table_style cells card (an n (%) template has no default
       of its own, canon 2026-11-16).
   col_header:
     type: rows<line, cols, span, text>
@@ -200,7 +200,7 @@ params:
     tier: other
     description: "The whole column header, one row a cell (line, cols, span,
       text), as the tables sheet's col_header; empty for the series'
-      standard_table header card (the arm name line and the (N={n}) line
+      standard_table_style header card (the arm name line and the (N={n}) line
       there)."
   col_header_values:
     type: map<string,logical|string|r>

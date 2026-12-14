@@ -9,7 +9,8 @@ tfl_check_spec(
   output_id = NULL,
   build = FALSE,
   adam = TRUE,
-  tokens = NULL
+  tokens = NULL,
+  standards = NULL
 )
 }
 \arguments{
@@ -58,6 +59,19 @@ read without it, and a report with one is not checked further.}
 tokens of every report's own layer, the same layer as its top-level
 \verb{tokens:} (see \code{\link[=tfl_report]{tfl_report()}}).  A name in both a report's \verb{tokens:} and
 \verb{tokens =} is an \code{error} row of that report.}
+
+\item{standards}{The company's inputs the reports are checked with, as
+\code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them: a list with any of \code{ard_methods},
+\code{ard_statistics}, \code{code_templates} (each a data frame or the path of its
+part file) and \code{settings}; one left out is tflspec's own (\code{list()}: all
+of them).  \code{NULL} (default): the study's copied standard, the part files
+of its series' copy (\verb{spec/series/<series>/ard_methods.yml} ...).  Each
+part file is read against its keys: one that does not read is an
+\code{error} row of part \code{"file"} (\code{output_id} \code{NA}, \code{item} the file), and the
+reports are checked with tflspec's own for that part.  The
+\code{options.yml} of the study's series copies is checked against its keys
+too.  A report's analysis may name a method the standard's
+\code{ard_methods} defines.}
 }
 \value{
 A data frame, one row a problem: \code{output_id} (\code{NA} for the

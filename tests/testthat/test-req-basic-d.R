@@ -13,7 +13,7 @@ rbd_ard_code <- function(lines, env = parent.frame()) {
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adae), file.path(d, "adam", "adae.xpt"))
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "RB-1"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-R", "kind: table", "template: {name: tflspec_v1/standard_table}", lines),
+  writeLines(c("id: T-R", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", lines),
              file.path(d, "spec", "outputs", "T-R.yml"))
   tfl_ard_code(tfl_read_study_spec(d), "T-R", save = FALSE)
 }
@@ -36,7 +36,7 @@ rbd_series <- function(root, name, tpl, label) {
   # (the styles its template extends)
   file.copy(list.files(file.path(tfl_series_dir("tflspec_v1"), "templates"), "^standard.*[.]yml$",
                        full.names = TRUE), file.path(d, "templates"))
-  writeLines(c(paste0("name: ", tpl), "label: A table", "extends: standard_table",
+  writeLines(c(paste0("name: ", tpl), "label: A table", "extends: [standard_letter, standard_table_style]",
                "data:", "  - id: adsl_sub", "    from: ADSL",
                "analysis:", "  - id: CAT", "    method: categorical", "    data: adsl_sub",
                "    by: [TRT01A]", "    variables: [SEX]",
@@ -174,7 +174,7 @@ test_that("SR0603 the classes of the table print a summary", {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   objs <- list(
     tfl_code = tfl_fig_km(),
-    tfl_output = tfl_output("T-1", "table", template = list(name = "tflspec_v1/standard_table")),
+    tfl_output = tfl_output("T-1", "table", template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style"))),
     tfl_item = tfl_item("plan_total", list(label = "All")),
     tfl_series = tfl_series_read("tflspec_v1"),
     tfl_review = tfl_review_spec(st),

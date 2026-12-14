@@ -27,7 +27,7 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
 # a table of one categorical analysis (no template), by ARM
 cll_sex_report <- function(d, id, extends = "[defaults]", codelists = NULL, variables = "SEX") {
   writeLines(c(paste("id:", id), "kind: table", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_table}", codelists,
+               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", codelists,
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", paste0("      variables: [", variables, "]"),
                "content:", "  - table_plan: {cols: ARM}"),

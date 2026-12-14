@@ -234,3 +234,30 @@ checked identical when rewritten).  No program's text in
   `header_standard_letter` / `footer_standard_letter` (12 lines each).
   No other byte changed.  Unchanged: `in/*.rds`, `out/edited/`,
   `out/sheets/` and `_snaps/golden-rtf.md`.
+- 2026-12-08 (the style switch, canon 12-07/12-08): tflspec_v1's styles are
+  four page styles (`standard_letter`, `small_letter`, `standard_a4`,
+  `small_a4`, every page value written) and two looks
+  (`standard_table_style`, `standard_figure_style`); `standard`,
+  `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
+  `small_listing` and `standard_summary` are gone.  The copies in
+  `study/sample/` and `study/sample-company/` (and the setup-family's) were
+  rebuilt from their own old styles: each page style holds the study's
+  page (its old `standard.yml`; the small ones its old `small_table.yml`'s
+  margins and font), `standard_table_style.yml` its cards.  The reports'
+  `template:` name the page and the look (`[tflspec_v1/standard_letter,
+  tflspec_v1/standard_table_style]`; `small_table` ->
+  `[small_letter, standard_table_style]`, `standard_listing` ->
+  `standard_letter`, `standard_figure` -> `[standard_letter,
+  standard_figure_style]`), in the YAML and in `in/sample.rds` and
+  `in/sample-company.rds`.  Written again by the generators of
+  `test-report-programs.R` and `test-setup-programs.R`: in `out/sample/`
+  and `out/sample-company/`, each report's `rtf_document()` writes the
+  page's paper, orientation, margins and font, and its bands are the page
+  style's objects (`header_standard_letter`, `header_small_letter`); the
+  setups (and `setup-family/out/study_setup.R`) write the four page
+  styles' header and footer objects and the study's font.  The study's
+  small page now governs its listings too: these copies had their
+  `small_table` at 16 half-points (the package's `small_table` and
+  `small_listing` were both 14), so a listing on `small_letter` is 16 here;
+  the package's output does not change.  Unchanged:
+  `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.

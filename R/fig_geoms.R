@@ -18,8 +18,7 @@
 # new style (options(tflspec.fig_style =)) is a new key; so are a company's
 # ARD methods (options(tflspec.ard_methods =)), whose KM default a piece reads.
 .fig_cached <- function(what, build) {
-  key <- list(.fig_registry$version %||% 0L, getOption("tflspec.fig_style"),
-              getOption("tflspec.ard_methods"))
+  key <- list(.fig_registry$version %||% 0L, .ctx("fig_style"), .ctx("ard_methods"))
   hit <- .fig_registry$cache[[what]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
   value <- build()

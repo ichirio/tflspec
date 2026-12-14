@@ -70,7 +70,7 @@ doc <- rtf_document(
   file = "output/tfl/F-14-2-1.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_standard_letter,
     footer = rtf_footer(
       list(
         c(l = "Vertical bars: mean +/- SE.  Systolic blood pressure on day 1 of each 21-day cycle."),

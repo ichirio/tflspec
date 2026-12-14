@@ -12,7 +12,7 @@ st_demog <- function(...) {
 
 st_code <- function() {
   tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_table"))
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
 }
 
 st_xlsx <- function(sh) {
@@ -92,7 +92,7 @@ test_that("the sheets back to YAML: the template report keeps its template", {
   expect_identical(b[["T-9"]]$template$name, "demog")
   expect_identical(b[["T-9"]]$template$args$continuous, c("AGE", "AGEU"))
   # (the code report: its style, by its template cell, plan 23 P10)
-  expect_identical(b[["T-8"]]$template, list(name = "tflspec_v1/standard_table"))
+  expect_identical(b[["T-8"]]$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
 })
 
 test_that("an explicit tfl_template_to_spec() first: the sheets write code rows", {

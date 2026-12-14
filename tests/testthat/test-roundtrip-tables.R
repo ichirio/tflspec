@@ -28,7 +28,7 @@ rt_table <- function(content, steps = NULL) {
   data <- list(source = "ard", object = "ard")
   if (!is.null(steps)) data$steps <- steps
   tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
-             data = data, content = content, template = list(name = "tflspec_v1/standard_table"))
+             data = data, content = content, template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 }
 
 rt_listing <- function(steps) {
@@ -37,7 +37,7 @@ rt_listing <- function(steps) {
              content = list(tfl_item("plan_listing", list(cols = list(
                tfl_call("listing_col", list(vars = "USUBJID")),
                tfl_call("listing_col", list(vars = "AGE")))))),
-             template = list(name = "tflspec_v1/standard_listing"))
+             template = list(name = "tflspec_v1/standard_letter"))
 }
 
 rt_head <- tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))
@@ -298,10 +298,10 @@ rt_sample <- function(env = parent.frame()) {
             d, recursive = TRUE)
   d
 }
-# (NA: the study's default cards, its copied series' standard_table)
+# (NA: the study's default cards, its copied series' standard_table_style)
 rt_items <- function(d, id, fn) {
   x <- if (is.na(id)) {
-    tflspec:::.series_style_below(suppressMessages(tfl_read_study_spec(d)), "tflspec_v1/standard_table",
+    tflspec:::.series_style_below(suppressMessages(tfl_read_study_spec(d)), "tflspec_v1/standard_letter+standard_table_style",
                                   "table")$content
   } else {
     rt_report(d, id)$content
@@ -311,7 +311,7 @@ rt_items <- function(d, id, fn) {
 
 test_that("the sample's labels stay in the grids, and the program is the same text", {
   # (the sheets hold reports only: the sample's default header is its copied
-  # series' standard_table, a series edit, not rows with no output_id; #1078)
+  # series' standard_table_style, a series edit, not rows with no output_id; #1078)
   d <- rt_sample()
   sh <- expect_no_warning(suppressMessages(tfl_sheets_from_yaml(d)))
   h <- sh$table$col_header

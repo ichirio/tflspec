@@ -134,7 +134,7 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: F, order: 1}",
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  writeLines(c("id: T-AM", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-AM", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "common: {population: SAF}", "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
@@ -235,7 +235,7 @@ test_that("a listing's own read and tflspec's own reads put the same levels on",
 test_that("a data whose filter keeps one level of an adam_meta column has that level only", {
   skip_on_cran()
   d <- amt_run_study()
-  writeLines(c("id: T-AN", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-AN", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
                "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
                "      data: adsl_f", "      by: [ARM]", "      variables: [SEX]",

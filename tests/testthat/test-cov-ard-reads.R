@@ -105,8 +105,10 @@ test_that("reason \"lookup failed\": a report whose rows cannot be made is one r
   cov_invariant(r)
 })
 
-test_that("reason \"lookup failed\": a template name that is not one text", {
-  t1 <- tfl_output("T1", "table", template = list(name = c("a_v1/x", "b_v1/y")))
+test_that("reason \"lookup failed\": a template name that is not text", {
+  # (several names of one series are a report's templates; of two series tfl_output() refuses them)
+  expect_error(tfl_output("T1", "table", template = list(name = c("a_v1/x", "b_v1/y"))), "one series")
+  t1 <- tfl_output("T1", "table", template = list(name = 1L))
   r <- tfl_ard_reads(cov_reads_study(), list(T1 = t1))
   expect_match(r$reason, "^lookup failed: .*template: name:")
   cov_invariant(r)

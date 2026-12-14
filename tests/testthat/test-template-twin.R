@@ -16,7 +16,7 @@ twin_fx <- function(f) test_path("fixtures", "twin", f)
 # defaults of `from`: a folder holding series/tflspec_v1/ (a study's copy,
 # its standard*.yml edited: its page and its cards) and, when it has one,
 # defaults.yml (the study's code lists and ADaM metadata).  The spec-yaml
-# copy's standard_table cards have no normalize_ard card, which
+# copy's standard_table_style cards have no normalize_ard card, which
 # table_plan() now needs: it is put first, the same for both twins.
 twin_study <- function(d, from) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
@@ -31,7 +31,7 @@ twin_study <- function(d, from) {
   root <- tflspec:::.study_series_root(d)
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path(from, "series", "tflspec_v1"), root, recursive = TRUE)
-  tf <- file.path(root, "tflspec_v1", "templates", "standard_table.yml")
+  tf <- file.path(root, "tflspec_v1", "templates", "standard_table_style.yml")
   tl <- readLines(tf)
   if (!any(grepl("normalize_ard", tl, fixed = TRUE))) {
     # (first of the style's cards)

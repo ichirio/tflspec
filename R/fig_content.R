@@ -27,23 +27,24 @@
 #  tfl_fig_content_from_design() converts a design once.
 # ============================================================================
 
-# the functions that make a plot: a plot's first item
-.fig_p_fns <- c("ggplot", "ggsurvfit", "ggcuminc", "tfl_risk_panel", "tfl_text_column",
-                "tfl_n_panel")
-# ... or a function of the report's template's series that makes one (its
-# entry a plot's, `figure: plot`, at the mapping stage: tflspec#1096)
+# What makes a plot and what may follow it come from the functions'
+# definitions (SR0543, R/fn_defs.R .fn_def_plot_place()): the functions
+# that make a plot, a plot's first item (.fn_def_plot_fns("make")); the
+# items that arrange the plots, after them ("arrangement"); the content's
+# last item, the rtfplot() rtfreporter's rtf_figures() takes ("image"; its
+# old name, tfl_image, stops: R/spec_old_forms.R).
+# A function that makes a plot: the schema's, or one of the report's
+# template's series (its entry a plot's, `figure: plot`, at the mapping
+# stage: tflspec#1096)
 .fig_is_p_fn <- function(fn) {
-  if (fn %in% .fig_p_fns) return(TRUE)
+  if (fn %in% .fn_def_plot_fns("make")) return(TRUE)
   e <- tryCatch(.series_fn_entry_in_context(fn), error = function(e) NULL)
-  !is.null(e) && identical(e$figure, "plot") && identical(e$stage, "mapping")
+  !is.null(e) && identical(.fn_def_plot_place(e, fn), "make")
 }
-# the items that arrange the plots, after them
-.fig_compose_fns <- c("wrap_plots", "plot_layout", "plot_annotation")
+# the content's last item (one function: the schema's `figure: image`)
+.fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
 # tflspec's own items, written as the code they stand for
 .fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
-# the content's last item: the rtfplot() rtfreporter's rtf_figures() takes
-# (its old name, tfl_image, stops: R/spec_old_forms.R)
-.fig_image_fn <- "rtfplot"
 
 #' A plot of a figure's content: its name and its items
 #'
@@ -112,7 +113,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   if ("tfl_image" %in% fns) {
     .fig_tfl_image_stop("a figure's content", content[[match("tfl_image", fns)]]$args)
   }
-  tail <- !is_plot & (fns %in% c(.fig_compose_fns, .fig_image_fn) | (any(is_plot) & has_op))
+  tail <- !is_plot & (fns %in% c(.fn_def_plot_fns("arrangement"), .fig_image_fn()) | (any(is_plot) & has_op))
   if (any(is_plot)) {
     if (any(!is_plot & !tail)) {
       .ard_stop(paste0("A figure's content is its items, or its named plots (- km: [items]) ",
@@ -134,14 +135,14 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       .ard_stop(sprintf(paste0("A figure's plot%s starts with the function that makes it ",
                                "(%s, or !r), not `%s`."),
                         if (is.null(p$name)) "" else paste0(" `", p$name, "`"),
-                        paste(.fig_p_fns, collapse = ", "), f))
+                        paste(.fn_def_plot_fns("make"), collapse = ", "), f))
     }
   }
-  img <- content[tail & fns == .fig_image_fn]
-  if (length(img) && !identical(tail(fns, 1L), .fig_image_fn)) {
+  img <- content[tail & fns == .fig_image_fn()]
+  if (length(img) && !identical(tail(fns, 1L), .fig_image_fn())) {
     .ard_stop("A figure's rtfplot item is its last.")
   }
-  list(plots = plots, compose = content[tail & fns != .fig_image_fn],
+  list(plots = plots, compose = content[tail & fns != .fig_image_fn()],
        image = if (length(img)) img[[1L]]$args %||% list() else list())
 }
 
@@ -1390,7 +1391,7 @@ tfl_fig_content_from_design <- function(design) {
     t <- eval(call("substitute", t, subs))
     items <- c(items, list(.fig_lang_item(t, env)))
   }
-  img <- tfl_item(.fig_image_fn, list(render_dpi = .pv(plot, "dpi")))
+  img <- tfl_item(.fig_image_fn(), list(render_dpi = .pv(plot, "dpi")))
   if (!length(panels)) {
     return(list(data = list(source = "code", steps = steps), content = c(items, list(img)),
                 template = design$template))
@@ -1590,21 +1591,6 @@ tfl_args_from_r <- function(fn, text) {
   is.null(ent) && grepl("^(geom|stat|scale|coord|facet|theme|guide|position|element)_", nm)
 }
 
-# A figure report of the designer's pieces as one of function calls: its
-# design (the data steps, the layers, `plot:`) converted, the rest of the
-# report as it is (its page, code lists, ARD)
-.fig_output_to_items <- function(output, study_dir = NULL) {
-  if (.fig_new_content(output$content) || inherits(output$content, "tfl_r")) return(output)
-  x <- tfl_fig_content_from_design(.fig_design_of_output(output, study_dir))
-  output$data <- c(x$data, output$data[setdiff(names(output$data), c("source", "steps", "stats"))])
-  output$content <- x$content
-  output$plot <- NULL
-  output$plots <- NULL
-  output$compose <- NULL
-  if (!is.null(x$template)) output$template <- x$template
-  output
-}
-
 # The image saved, when its rtfplot item names a file: at its size on the page
 # and its resolution, in its format (`{output_id}` filled)
 .fig_image_save <- function(output, img, name = "content") {
@@ -1673,7 +1659,7 @@ tfl_args_from_r <- function(fn, text) {
       st[[i]] <- s
     }
     steps <- c(steps, st)
-    items <- Filter(function(it) !identical(it$fn, .fig_image_fn), x$content)
+    items <- Filter(function(it) !identical(it$fn, .fig_image_fn()), x$content)
     items <- lapply(items, function(it) {
       it$args <- .fig_rename_args(it$args, ren, txt)
       it
@@ -1694,7 +1680,7 @@ tfl_args_from_r <- function(fn, text) {
     if (identical(a$op, "&")) args$op <- "&"
     out <- c(out, list(tfl_item(a$fn, args)))
   }
-  out <- c(out, list(tfl_item(.fig_image_fn, list(render_dpi = .pv(design$plot %||% list(), "dpi")))))
+  out <- c(out, list(tfl_item(.fig_image_fn(), list(render_dpi = .pv(design$plot %||% list(), "dpi")))))
   list(data = list(source = "code", steps = steps), content = out, template = design$template)
 }
 

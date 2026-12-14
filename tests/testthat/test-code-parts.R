@@ -22,13 +22,6 @@ test_that("both part files round-trip to the built-in, exactly", {
   expect_identical(tfl_read_setup_code(g), b$setup_code)
 })
 
-test_that("the package's sample standard equals the built-in (one source: the R built-in)", {
-  d <- system.file("extdata", "standard", package = "tflspec")
-  b <- tfl_builtin_standards()
-  expect_identical(tfl_read_code_templates(file.path(d, "code_templates.yml")), b$code_templates)
-  expect_identical(tfl_read_setup_code(file.path(d, "setup_code.yml")), b$setup_code)
-})
-
 test_that("a blank setup line survives the round trip, and indentation is kept", {
   x <- data.frame(code = c("f <- function(x) {", "  x + 1", "}", "", "options(warn = 1)"),
                   note = c("a helper", NA, NA, NA, NA), stringsAsFactors = FALSE)

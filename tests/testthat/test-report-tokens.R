@@ -156,7 +156,7 @@ test_that("what the study's reports share is written once, in a setup", {
   expect_match(set, "COMPANY = \"Sample \\\"Pharma\\\"\"", fixed = TRUE)
   expect_match(set, "STUDY_ID = \"ABC-123\"", fixed = TRUE)
   expect_false(grepl("OUTPUT_TITLE =", set, fixed = TRUE))
-  expect_match(set, "header_standard <- rtf_header(", fixed = TRUE)
+  expect_match(set, "header_standard_letter <- rtf_header(", fixed = TRUE)
   expect_match(set, "{OUTPUT_LABEL}", fixed = TRUE)
   # the report then says the header by name, and only its own tokens
   opt <- paste(tfl_report_code(sp, "T-14-1-1", content = "pages", setup = TRUE),

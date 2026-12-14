@@ -34,10 +34,10 @@ test_that("a template's `style:` naming a built-in look of before the series sto
   }
   expect_match(conditionMessage(tryCatch(
     tfl_output("T-9", "table", template = list(name = "demog", style = "tfl_small")),
-    error = function(e) e)), "small_table", fixed = TRUE)
+    error = function(e) e)), "small_letter", fixed = TRUE)
   # (a style of the series is read as it was)
   expect_no_error(tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
-                             template = list(name = "demog", style = "small_table", by = "TRT01A")))
+                             template = list(name = "demog", style = "small_letter", by = "TRT01A")))
 })
 
 test_that("the flat workbook's import stops on a report's `pattern` and `extends` cells, as the converter does (M4)", {

@@ -137,10 +137,10 @@
   txt <- function(x) if (inherits(x, "tfl_r")) as.character(unclass(x)) else NULL
   head <- function(x) is.character(x) && !inherits(x, "tfl_r") && length(x) == 1L && is.null(names(x))
   if (head(a) && .has_study_ref(b)) {
-    return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), encodeString(a, quote = "\""), txt(b))))
+    return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), q(a), txt(b))))
   }
   if (head(b) && .has_study_ref(a)) {
-    return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), encodeString(b, quote = "\""), txt(a))))
+    return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), q(b), txt(a))))
   }
   b
 }

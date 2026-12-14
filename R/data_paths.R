@@ -23,10 +23,9 @@
       fold <- dirname(full)
       has <- if (dir.exists(fold)) list.files(fold, ignore.case = TRUE) else character()
       has <- has[tolower(tools::file_path_sans_ext(has)) == tolower(stem) &
-                   tolower(tools::file_ext(has)) %in% c("sas7bdat", "xpt", "rds", "parquet", "csv")]
+                   tolower(tools::file_ext(has)) %in% .data_exts]
       if (length(has)) {
-        has <- has[order(match(tolower(tools::file_ext(has)),
-                               c("sas7bdat", "xpt", "rds", "parquet", "csv")))]
+        has <- has[order(match(tolower(tools::file_ext(has)), .data_exts))]
         out$other[i] <- sub(basename(p), has[1L], p, fixed = TRUE)
       }
     }

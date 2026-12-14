@@ -99,10 +99,20 @@ a row of a table (a map) gives its columns as names inside \code{t} (a
 column the row leaves out is nothing), any other element is
 \code{"{item}"}.  A row's column (or \code{item}) named as an argument or a
 derived name stops: a name inside \code{t} means one thing.}
+\item{\verb{pairs: x, key: k, value: v}}{a map from the table \code{x} (a list of
+rows): each row's column \code{k} the name, its column \code{v} the value, in
+the rows' order (SR0943).  A row without \code{k} gives nothing; one
+without \code{v} gives nothing for its name.  A name twice stops.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
 count), else nothing.  A name that is not a param of the template
 stops.}
+\item{\code{tokens: x}}{the names of the \code{{name}} (or \code{{name:format}}) spots
+in the texts of \code{x}, a cell template or a map of them, in order, once
+each: the statistics a table's cells show.}
+\item{\code{unique: x}}{the elements of the list \code{x} once each, in order
+(\verb{unique: ["\{a\}", "\{b\}"]}: those of \code{a}, then those of \code{b} not in
+\code{a}).}
 }
 Each gives nothing for an empty \code{x}.  A value that is nothing drops its
 key, its list element, and an item whose map is left empty; so a content

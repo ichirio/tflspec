@@ -70,7 +70,7 @@
 #' writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
 #'            file.path(d, "spec", "options.yml"))
 #' o <- tfl_output("T-1", "table", common = list(population = "SAF"),
-#'                 template = list(name = "tflspec_v1/standard_table"))
+#'                 template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 #' o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
 #'                                    population = "SAF", by = list("TRT01A"),
 #'                                    variables = list("AGE"))))
@@ -91,7 +91,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
     if (length(bad)) {
       .ard_stop(sprintf("tfl_fill_widths(): no report %s in %s.",
                         paste(sprintf("'%s'", bad), collapse = ", "),
-                        file.path(study_dir, "spec", "outputs")))
+                        .study_path("outputs", study_dir)))
     }
     outs <- outs[output_id]
   }

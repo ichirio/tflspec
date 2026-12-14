@@ -463,7 +463,7 @@ test_that("a page a parameter: the parameter's name in the titles, once a page",
 pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 # a report on the study's copy of the series, resolved, run on the ARD the
 # program makes; `extends = "none"`: a study whose copy has no cards (the
-# package's series with its standard_table's look taken away)
+# package's series with its standard_table_style's look taken away)
 pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
   a <- utils::modifyList(pc_args, args)
   o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), content = content,
@@ -573,7 +573,7 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            series_study(cards = FALSE))
   expect_identical(st(rn)[[1L]]$args, list(indent = 2L))
-  # the package's series as it is: its standard_table's stub, the report's
+  # the package's series as it is: its standard_table_style's stub, the report's
   # indent on top
   rs <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
@@ -599,7 +599,7 @@ test_that("heading with no study plan_stub (extends: none, tpl_param_change()) b
     expect_identical(pc_tab(p), r$tab)
   }
   # a study's own plan_stub wins, the template supplies only the name (the
-  # study's: its copy's standard_table card, canon 12-01 :515)
+  # study's: its copy's standard_table_style card, canon 12-01 :515)
   s <- series_study()
   set_series_cards(s$dir, "  - plan_stub: {name: stub_x, indent: 3}")
   s <- tfl_read_study_spec(s$dir)

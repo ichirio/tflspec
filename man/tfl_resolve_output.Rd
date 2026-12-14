@@ -26,7 +26,8 @@ both stops).}
 The \code{tfl_output}, resolved (attribute \code{resolved} = \code{TRUE}).  Its
 \verb{$tokens} is the merged set: the report's \verb{tokens:} and \verb{tokens =}, then
 study.yml's \verb{tokens:} and the \verb{STUDY_*} fields, then options.yml's \verb{tokens:},
-the earlier winning; its \verb{$page} carries no tokens.  Its attribute
+the earlier winning, and for a token its page says that none of them
+gives, the series copies' options.yml \verb{tokens:}; its \verb{$page} carries no tokens.  Its attribute
 \code{"from"} holds \code{page}: for each page key, band, block and line, the
 definition that last set it, or \code{"report"} (\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}).
 }
@@ -44,13 +45,12 @@ the report's \verb{page:}, a band printing its \code{first} lines, then the body
 content defaults are its copy of the series (\verb{spec/series/<series>/}).  A
 report on a template of the package's registry (\code{template: {name: demog}})
 folds on the style of the study's series its \code{style} names, else
-\verb{standard_<kind>}, the registry template's items between that style and the
+its kind's page and look, the registry template's items between that style and the
 report's own (each item's \code{from} says where it came from).  A report that
-names no template stops.  Over all of them, the study's rounding
-(\code{spec/options.yml} \verb{rounding:}): a table's \code{plan_digits(rounding = )} of
-another value than the study's, or an \code{!unset} of it, is warned of (a
-warning of class \code{tflspec_force_over}, which \code{\link[=tfl_check_spec]{tfl_check_spec()}} lists) and
-takes the study's value; a listing or a figure is left as it is.
+names no template stops.  A \code{plan_digits(rounding = )} in a report's content
+(or an \code{!unset} of it) stops, whatever its value (class
+\code{tflspec_rounding_arg}): the rounding is set once, in \code{spec/options.yml}
+\verb{rounding:}.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

@@ -58,24 +58,22 @@ test_that("tfl_styles() lists the style definitions of the study's series (P9)",
   ts <- tfl_styles(s)
   expect_identical(names(ts), c("name", "series", "extends", "page_keys"))
   # (plan 21: the styles are definitions of the series; the study's copy of
-  # tflspec_v1, its standard_table holding the study's cards, P4)
-  expect_identical(ts$name, c("small_listing", "small_table", "standard", "standard_figure",
-                              "standard_letter", "standard_listing", "standard_table",
-                              "standard_table_style"))
+  # tflspec_v1, its standard_table_style holding the study's cards, P4)
+  expect_identical(ts$name, c("small_a4", "small_letter", "standard_a4", "standard_figure_style",
+                              "standard_letter", "standard_table_style"))
   expect_true(all(ts$series == "tflspec_v1"))
-  expect_identical(ts$extends[ts$name == "standard"], NA_character_)
-  expect_identical(ts$extends[ts$name == "small_table"], "standard_table")
+  expect_true(all(is.na(ts$extends)))
   expect_true(all(c("rtf_page", "rtf_style", "header", "footer") %in%
-                    strsplit(ts$page_keys[ts$name == "small_table"], ", ")[[1L]]))
+                    strsplit(ts$page_keys[ts$name == "small_letter"], ", ")[[1L]]))
   expect_identical(tfl_styles(system.file("extdata", "spec-yaml", package = "tflspec")), ts)
   expect_error(tfl_styles(1L), "tfl_study_spec")
 })
 
-test_that("the series' small_table: a report with style: small_table gets its margins and font, the same header and footer", {
+test_that("the series' small_letter: a report on [small_letter, standard_table_style] gets its margins and font, the same header and footer", {
   s <- st_study()
   o <- st_report()
   # (the report names the style as its template, canon 12-01 :515)
-  o$template <- list(name = "tflspec_v1/small_table")
+  o$template <- list(name = "tflspec_v1/small_letter+standard_table_style")
   # (plan 21: a style holds the page only -- no content of its own: the
   # report's rows a page are its own, none of the set's)
   o$content <- Filter(function(it) it$fn != "plan_paginate_rows", o$content)
@@ -87,8 +85,8 @@ test_that("the series' small_table: a report with style: small_table gets its ma
   expect_false("plan_paginate_rows" %in% fns)
   r0 <- tfl_resolve_output(st_report(), s)
   expect_identical(r0$content[[match("plan_paginate_rows", vapply(r0$content, `[[`, "", "fn"))]]$args$max_rows, 30L)
-  # the default report is the series' standard: rtfreporter's margins
-  expect_null(r0$page$rtf_page$margin_left_in)
+  # the default report is the series' standard_letter: rtfreporter's margins, written out
+  expect_identical(r0$page$rtf_page$margin_left_in, 0.75)
   # the same header and footer lines, the sample's tokens filled
   expect_identical(ro$page$header, r0$page$header)
   expect_identical(ro$page$footer, r0$page$footer)

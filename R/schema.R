@@ -203,13 +203,41 @@ tfl_schema <- function(fn = NULL) {
     # with the report's series' functions in scope (tflspec#1096), theirs
     # too, by name (no series function has a name of the dictionary's)
     all <- .schema_all()
-    fns <- getOption(.code_context_options[["series_fns"]])
+    fns <- .ctx("series_fns")
     for (k in names(fns)) {
       nm <- sub("^.*::", "", k)
       if (is.null(all[[nm]])) all[[nm]] <- tfl_schema(k)
     }
     return(all)
   }
+  .schema_entry_cached(fn)
+}
+
+# One function's entry, built once per session and kept (tflspec#1075): a
+# card, the check and the code writer ask for the same entries again and
+# again, and a figure's entry is read from the catalog each time.  What an
+# entry is built from besides the files is the key: the designer's catalog
+# (tfl_fig_add_layer() bumps its version), the figure style, a company's
+# ARD methods, the target ggplot2 version and the series' functions in
+# scope (and the file's entries themselves, read once); a new key starts an
+# empty store.  A function no one has (NULL) is not kept: a package
+# installed later finds it.
+.schema_entry_cached <- function(fn) {
+  if (!is.character(fn) || length(fn) != 1L || is.na(fn) || !nzchar(fn)) return(.schema_entry(fn))
+  key <- list(.schema_all(figure = FALSE), .fig_registry$version %||% 0L, .ctx("fig_style"),
+              .ctx("ard_methods"), .ctx("ggplot2_version"), .ctx("series_fns"))
+  if (is.null(.schema_cache$entries) || !identical(.schema_cache$entries_key, key)) {
+    .schema_cache$entries <- new.env(hash = TRUE, parent = emptyenv())
+    .schema_cache$entries_key <- key
+  }
+  hit <- .schema_cache$entries[[fn]]
+  if (!is.null(hit)) return(hit)
+  ent <- .schema_entry(fn)
+  if (!is.null(ent)) assign(fn, ent, envir = .schema_cache$entries)
+  ent
+}
+
+.schema_entry <- function(fn) {
   nm <- .schema_fn_name(fn)
   # the file's entries first; a figure's layer, made from the designer's
   # catalog, only for a name the file does not have

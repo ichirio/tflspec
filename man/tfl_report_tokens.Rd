@@ -36,7 +36,8 @@ preview of the page.
 }
 \details{
 For a YAML report with its \code{study}, the set is the full resolved one: the
-study's \verb{tokens:} over options.yml's, and the study's fields as the tokens
+study's \verb{tokens:} over options.yml's (a token the page says that neither
+gives: its series copies' options.yml \verb{tokens:}), and the study's fields as the tokens
 \verb{STUDY_<FIELD>} (\code{study_id} gives \code{{STUDY_ID}}, \code{title} \code{{STUDY_TITLE}}, and
 so on): the fields marked \code{token: true} in \code{inst/spec/study_fields.yml}
 (\code{\link[=tfl_study_fields]{tfl_study_fields()}}).  Only a marked field is a token; file bookkeeping

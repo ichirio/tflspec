@@ -35,8 +35,8 @@ test_that("several templates: the chain of each in the order written; a style wh
 })
 
 test_that("several templates whose steps overlap, of two series, or written twice stop", {
-  expect_error(tflspec:::.tpl_def("tflspec_v1/standard_letter+standard_table"),
-               "the report names standard_letter and standard_table, and both set the page step")
+  expect_error(tflspec:::.tpl_def("tflspec_v1/standard_letter+small_letter"),
+               "the report names standard_letter and small_letter, and both set the page step")
   expect_error(tflspec:::.tpl_name_in(c("tflspec_v1/standard_letter", "other_v1/standard_table_style")),
                "lists definitions of one series")
   expect_error(tflspec:::.tpl_name_in(c("tflspec_v1/standard_letter", "tflspec_v1/standard_letter")),
@@ -52,19 +52,22 @@ test_that("the sheets' template cell: several names by ' | '", {
   expect_null(tflspec:::.tpl_sheet_name_in(" ", "T-1"))
 })
 
-test_that("a report on [standard_letter, standard_table_style] makes standard_table's code and RTF", {
+test_that("a report on [standard_letter, standard_table_style]: a definition's code and RTF", {
   skip_on_cran()
   skip_if_not_installed("haven")
   root <- withr::local_tempdir("several")
   d <- as_study(root)
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
+  # (the same two as one definition of the study's copy of the series)
+  writeLines(c("name: letter_table", "label: Letter table", "extends: [standard_letter, standard_table_style]"),
+             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "letter_table.yml"))
   body <- c("label: Demographics", "kind: table",
             "analysis:", "  - id: AGE", "    method: continuous", "    data: adsl_sub",
             "    by: [TRT01A]", "    variables: [AGE]", "    statistics: [N, mean, sd]",
             "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
             "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
             "  - plan_cells: {continuous: {\"n\": \"{N}\", Mean (SD): \"{mean} ({sd})\"}}")
-  tpl <- c(one = "  name: tflspec_v1/standard_table",
+  tpl <- c(one = "  name: tflspec_v1/letter_table",
            two = "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]")
   for (k in names(tpl)) {
     writeLines(c(paste0("id: X-", k), "template:", tpl[[k]], body),
@@ -94,8 +97,11 @@ test_that("a report on [standard_letter, standard_table_style] makes standard_ta
     o <- tfl_resolve_output(outs[[id]], st)
     plan <- suppressMessages(tfl_content_run(o, ard[ard$output_id == id, ]))
     out <- file.path(root, paste0(id, ".rtf"))
-    suppressMessages(rtfreporter::generate_rtfreport(tfl_report(o, content = plan, study = st), out,
-                                                     overwrite = TRUE))
+    # (the small ARD has no header count: that one warning is the same for both forms)
+    withCallingHandlers(suppressMessages(rtfreporter::generate_rtfreport(tfl_report(o, content = plan, study = st),
+                                                                         out, overwrite = TRUE)),
+                        warning = function(w) if (grepl("could not be read from the ARD", conditionMessage(w),
+                                                        fixed = TRUE)) invokeRestart("muffleWarning"))
     txt <- gsub(id, "@", readLines(out, warn = FALSE), fixed = TRUE)
     gsub("Generated on: [^}\\]*|\\(creatim|revtim)[^}]*", "", txt)
   }

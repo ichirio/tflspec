@@ -366,6 +366,23 @@ test_that("tag_ard() refuses what is not a cards ARD (a custom analysis's plain 
   expect_identical(ok$output_id, "T")
 })
 
+test_that("save_ard(): a file it cannot replace stops it before its record says built", {
+  # the shipped text has the check
+  expect_true(any(grepl("if (!file.rename(tmp, f)) {", tfl_helpers_code(), fixed = TRUE)))
+  e <- helper_env()
+  withr::local_dir(withr::local_tempdir())
+  a1 <- data.frame(output_id = "T-1", stat = 1)
+  expect_output(e$save_ard(a1, "T-1", sources = NULL), "T-1: 1 rows into")
+  f <- e$report_ard_file("T-1")
+  expect_identical(readRDS(f), a1)
+  # the file open in another program (Windows): file.rename() gives FALSE
+  e$file.rename <- function(from, to) FALSE
+  a2 <- data.frame(output_id = "T-1", stat = 2)
+  expect_error(e$save_ard(a2, "T-1", sources = NULL), "could not be written")
+  # the report's ARD file as it was
+  expect_identical(readRDS(f), a1)
+})
+
 # fictional time-to-event records, one parameter
 tte_data <- function(aval, unit) {
   data.frame(USUBJID = sprintf("S-%02d", seq_along(aval)), PARAMCD = "OS",

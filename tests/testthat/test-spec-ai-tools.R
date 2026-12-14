@@ -20,7 +20,7 @@ test_that("a design's preset written as a template is the design's preset, not a
 
 test_that("codelists written as plain values are read as {value, label} (E9)", {
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: tflspec_v1/standard_figure}", "label: KM", "codelists:",
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM", "codelists:",
                "  TRT01P: [Placebo, Drug A]",
                "  SEX:", "    - {value: F, label: Female}"), f)
   o <- tfl_read_output(f)
@@ -60,6 +60,21 @@ test_that("ai: ask_when was removed: it stops as an old form, `run` replaces it"
   write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
   expect_no_message(s <- tflspec:::.ai_spec_settings(d2))
   expect_identical(s$max_rounds, 2L)
+})
+
+test_that("ai: connection and repair_rounds (the API route) are read; repair_rounds defaults to 2", {
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(d)
+  write_study_yml(d, c("study_id: X", "ai:", "  connection: x", "  repair_rounds: 1"))
+  s <- tflspec:::.ai_spec_settings(d)
+  expect_identical(s$connection, "x")
+  expect_identical(s$repair_rounds, 1L)
+  d2 <- file.path(withr::local_tempdir(), "study")
+  dir.create(d2)
+  write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
+  s2 <- tflspec:::.ai_spec_settings(d2)
+  expect_identical(s2$repair_rounds, 2L)
+  expect_null(s2$connection)
 })
 
 test_that("a report number in a cell with a line break: its key", {

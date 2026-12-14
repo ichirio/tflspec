@@ -10,7 +10,7 @@ ak_read <- function(lines) {
 }
 
 ak_table <- function(extra_a = character(), extra_b = character()) ak_read(c(
-  "id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "label: AE",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "analysis:", "  analyses:",
@@ -89,7 +89,7 @@ test_that("the checks: `from:` with `data:`, a name that is not an R name, a nam
   expect_true(any(r$level == "error" & grepl("from:` \\(the pipe\\) or `data:` \\(the first argument\\), not both",
                                               r$message)))
   # `from:` alone: no error of this kind
-  one <- ak_read(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "data:", "  - id: adsl_sub", "    from: ADSL",
+  one <- ak_read(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - id: adsl_sub", "    from: ADSL",
                    "analysis:", "  analyses:", "    - id: AGE", "      method: continuous",
                    "      from: adsl_sub", "      variables: [AGE]",
                    "content:", "  - table_plan: {rows: [AGE]}"))

@@ -38,7 +38,7 @@ doc <- rtf_document(
   tokens = list(OUTPUT_LABEL = "Figure 93", OUTPUT_TITLE = "", OUTPUT_POPULATION = ""),
   file = "output/tfl/F-93.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_standard_letter, footer = footer_standard_letter) |>
   rtf_figures(content)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)

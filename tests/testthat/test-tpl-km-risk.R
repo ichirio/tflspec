@@ -44,6 +44,8 @@ test_that("in a study: A (the data steps, the call) = B (the design) = the templ
     x <- tplfig_check(o, d, data)
     expect_match(paste(x$a, collapse = "\n"),
                  "content <- tflspec::tfl_tpl(adtte_sub, \"km\",", fixed = TRUE, info = nm)
+    # (the axis titles' width, the study's figure style's: written)
+    expect_match(paste(x$a, collapse = "\n"), "axis_title_width = 50", fixed = TRUE, info = nm)
   }
 })
 

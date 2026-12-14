@@ -8,7 +8,7 @@
 # calls the function: what it draws is in R/, not in the program.
 name: sample_km_fn
 label: "KM curves: a sample of a content function (use km_1)"
-extends: standard_figure
+extends: [standard_letter, standard_figure_style]
 params:
   param:
     type: string

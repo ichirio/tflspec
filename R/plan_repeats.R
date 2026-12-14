@@ -11,7 +11,7 @@
 # not touched: there a function called many times is the rule.
 #
 # A report SPEC file's own cards are not put together: a verb that does not
-# stack (not one of .stack_verbs, R/spec_study.R, nor kept or added up
+# stack (not `merge: stack` in schema.yml, .card_merge(), nor kept or added up
 # here) written in two cards of one file stops, naming the verb and the
 # file (PRINCIPLES 11-10, 1.13 / 1.32).  What is put together is a template
 # report's: its template's items and the cards appended after them
@@ -36,13 +36,14 @@
   if (!is.list(items) || inherits(items, "tfl_r") || length(items) < 2L) return(items)
   fns <- vapply(items, function(it) if (inherits(it, "tfl_item")) it$fn else "", "")
   # (a verb that stacks is a layer of its own each call -- each part of
-  # plan_append() -- unless its arguments add up, .stack_verbs)
-  kept <- c(.plan_repeat_kept, setdiff(.stack_verbs, .plan_repeat_add))
+  # plan_append() -- unless its arguments add up; `merge: stack`)
+  stack <- .card_merge_fns("stack")
+  kept <- c(.plan_repeat_kept, setdiff(stack, .plan_repeat_add))
   repeated <- function(fns) unique(fns[duplicated(fns) & nzchar(fns) & !fns %in% kept &
                                           grepl("^(plan_|table_plan$)", fns)])
   rep <- repeated(fns)
   if (!length(rep)) return(items)
-  bad <- setdiff(rep, c(.plan_repeat_add, .stack_verbs))
+  bad <- setdiff(rep, c(.plan_repeat_add, stack))
   if (!is.null(file) && length(bad)) {
     stop(sprintf(paste0("tfl_read_output(): %s (%s): %s in more than one card; a report SPEC ",
                         "writes a verb that does not stack once -- put its arguments in one card."),

@@ -213,7 +213,7 @@ test_that("the empty template (its name only) reads and resolves", {
   expect_length(o$content, 0L)
 })
 
-test_that("tfl_check_spec(): a param given only a default and typed nowhere stops", {
+test_that("tfl_check_spec(): a param with no type (only a default, or a label and a default), typed nowhere, stops", {
   st <- withr::local_tempdir("chaincheck")
   write_study_yml(st, c("study_id: CH-2"))
   to <- file.path(st, "spec", "series", "tflspec_chain")
@@ -231,7 +231,16 @@ test_that("tfl_check_spec(): a param given only a default and typed nowhere stop
   r <- tflspec:::.tpl_chain_check_rows(tfl_read_output(file.path(st, "spec", "outputs", "T-U.yml")), s, "T-U")
   expect_identical(r$level, "error")
   expect_identical(r$item, "tflspec_chain/untyped: params: newp")
-  expect_match(r$message, "untyped gives `newp` only a `default:`", fixed = TRUE)
+  expect_match(r$message, "untyped gives `newp` no `type:`", fixed = TRUE)
+  # SR0427: a param with a label and a default but no type is one too
+  writeLines(c("name: untyped", "extends: base", "params:", "  newp: {label: New, default: 3}"),
+             file.path(to, "templates", "untyped.yml"))
+  r <- tflspec:::.tpl_chain_check_rows(tfl_read_output(file.path(st, "spec", "outputs", "T-U.yml")), s, "T-U")
+  expect_identical(r$level, "error")
+  expect_identical(r$item, "tflspec_chain/untyped: params: newp")
+  # (and tfl_check_spec() reports it)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(s, adam = FALSE)))
+  expect_true(any(p$level == "error" & p$item == "tflspec_chain/untyped: params: newp"))
   # a child that types it: no row
   writeLines(c("name: untyped", "extends: base", "params:", "  newp: {type: number, default: 3}"),
              file.path(to, "templates", "untyped.yml"))

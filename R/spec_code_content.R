@@ -38,7 +38,7 @@
 .bign_header_items <- function(content, value) {
   used <- FALSE
   out <- lapply(content, function(it) {
-    if (!identical(.schema_fn_name(it$fn), "plan_col_header")) return(it)
+    if (!.card_has_editor(.schema_fn_name(it$fn), "header_lines")) return(it)
     v <- it$args$values
     if (!is.null(v) && !(is.list(v) && !is.object(v) && length(v) &&
                          !is.null(names(v)) && all(nzchar(names(v))) && !"n" %in% names(v))) {
@@ -66,7 +66,7 @@
 # columns the header's N goes under; NULL when the content has none
 .bign_var <- function(content) {
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "table_plan")) next
+    if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     v <- trimws(unlist(strsplit(v, "|", fixed = TRUE)))
     v <- v[nzchar(v)]
@@ -83,7 +83,7 @@
 .bign_labels <- function(content, var) {
   if (is.null(var) || is.na(var)) return(NULL)
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "plan_labels")) next
+    if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
     v <- it$args[[var]]
     if (inherits(v, "tfl_r")) return(v)
     v <- unlist(v)
@@ -106,7 +106,7 @@
   dir <- NULL
   val <- function(x) if (inherits(x, "tfl_unset")) NULL else unlist(x)
   for (it in content) {
-    if (!identical(.schema_fn_name(it$fn), "plan_total")) next
+    if (!.card_has_role(.schema_fn_name(it$fn), "total")) next
     hit <- TRUE
     if ("label" %in% names(it$args)) label <- val(it$args$label)
     if ("direction" %in% names(it$args)) dir <- val(it$args$direction)
@@ -126,7 +126,7 @@
   c("# BIGN: the column headings' N, apart from the table's rows",
     if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
-                   if (is.null(total)) "" else paste0(", total = ", encodeString(total, quote = "\""))),
+                   if (is.null(total)) "" else paste0(", total = ", q(total))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -249,7 +249,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 .content_run <- function(output, data, study = NULL) {
   if (inherits(output$content, "tfl_r")) return(.content_own_run(output, data))
   if (identical(output$kind, "figure")) return(.content_fig_run(output, data, study))
-  if (!output$kind %in% c("table", "listing")) {
+  if (!output$kind %in% .kind_tabular()) {
     .ard_stop(sprintf(paste0("tfl_content_run(): a %s's content is not run ",
                              "yet; tables, listings and figures, for now."), output$kind))
   }
@@ -302,7 +302,7 @@ tfl_content_run <- function(output, data, study = NULL) {
     assign("data", x, envir = env)
     eval(parse(text = steps), env)
     return(.content_table_run(sp$rest, get("data", envir = env, inherits = FALSE),
-                              kind = output$kind))
+                              kind = output$kind, id = output$id))
   }
   if (length(steps)) {
     # the steps run as the program runs them: the output's object bound
@@ -315,12 +315,12 @@ tfl_content_run <- function(output, data, study = NULL) {
     }
     data <- get("data", envir = env, inherits = FALSE)
     return(.content_table_run(.content_drop_data_steps(output$content), data,
-                              kind = output$kind))
+                              kind = output$kind, id = output$id))
   }
-  .content_table_run(output$content, data, kind = output$kind)
+  .content_table_run(output$content, data, kind = output$kind, id = output$id)
 }
 
-.content_table_run <- function(content, data, kind = "table") {
+.content_table_run <- function(content, data, kind = "table", id = NULL) {
   pl <- .content_table_pipeline(content, kind)
   # a table with parts: `data` the objects it reads, by name -- the table's
   # own (`data`, or the ARD `ard`) and each part's
@@ -339,6 +339,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   for (cl in pl$pre) x <- run(cl, x)
   p <- run(pl$head, x)
   for (cl in pl$steps) p <- run(cl, p)
+  # cells only place statistics (canon 11-10): one the ARD lacks stops
+  .cells_vs_ard(p, id)
   p
 }
 
@@ -469,7 +471,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     # for: its stop() line (as the program's), no subjects (canon 11-15)
     sj <- tryCatch(.fig_session_subjects(output, study, "tfl_content_code()"),
                    tfl_fig_subjects = function(e) list(
-                     code = sprintf("stop(%s)", encodeString(conditionMessage(e), quote = "\"")),
+                     code = sprintf("stop(%s)", q(conditionMessage(e))),
                      subjects = NULL))
     attr(output, "fig_subjects") <- sj$subjects
     if (is.list(tp) && identical(match.arg(template), "call")) {
@@ -480,7 +482,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     }
     return(.fig_code_with_subjects(.content_fig_code(output, .series_study_dir(study)), sj))
   }
-  if (!output$kind %in% c("table", "listing")) {
+  if (!output$kind %in% .kind_tabular()) {
     .ard_stop(sprintf(paste0("tfl_content_code(): a %s's content is not written ",
                              "yet; tables, listings and figures, for now."), output$kind))
   }
@@ -598,7 +600,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     a
   }
   lapply(content, function(it) {
-    if (!identical(.schema_fn_name(it$fn), "plan_listing")) return(it)
+    if (!.card_is_head(.schema_fn_name(it$fn), "listing")) return(it)
     it$args$cols <- lapply(it$args$cols, function(cl) {
       if (is.list(cl) && is.list(cl$args)) cl$args <- fix(cl$args)
       cl
@@ -680,17 +682,17 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
   layers_code <- function(v) {
     if (!is.list(v)) return(vec_code(v))
     paste0("list(", paste(vapply(v, function(p)
-      if (length(p) == 1L) encodeString(p, quote = "\"") else vec_code(p), ""),
+      if (length(p) == 1L) q(p) else vec_code(p), ""),
       collapse = ", "), ")")
   }
   args <- c(ard,
             if (!is.null(a$hierarchy)) paste("hierarchy =", vec_code(a$hierarchy)),
-            if (!is.null(a$overall)) paste("overall =", encodeString(a$overall, quote = "\"")),
+            if (!is.null(a$overall)) paste("overall =", q(a$overall)),
             if (!is.null(a$stack)) paste0("stack = list(", paste(
               sprintf("%s = %s", names(a$stack), vapply(a$stack, layers_code, "")),
               collapse = ", "), ")"),
             if (!is.null(a$stack_sep))
-              paste("stack_sep =", encodeString(a$stack_sep, quote = "\"")),
+              paste("stack_sep =", q(a$stack_sep)),
             if (isTRUE(a$stack_nest)) "stack_nest = TRUE")
   sprintf("%s <- normalize_ard(%s)", data, paste(args, collapse = ", "))
 }
@@ -808,8 +810,8 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
   # normalized
   base <- .plan_content_items(sp)
   items <- .plan_content_more(base, sp$tables)
-  items <- Filter(function(it) !identical(it$fn, "normalize_ard"), items)
-  if (length(items) && identical(items[[1L]]$fn, "table_plan")) {
+  items <- Filter(function(it) !.card_is_data_step(it$fn), items)
+  if (length(items) && .card_is_head(items[[1L]]$fn, "table")) {
     # (a table_plan() the tables row cannot say, whole in content_more: its roles)
     if (!identical(items[[1L]], base[[1L]])) {
       roles <- lapply(.content_calls(items[1L])[[1L]]$args, .spec_eval, env = emptyenv())
