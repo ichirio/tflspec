@@ -13,8 +13,8 @@ dr_table <- c(
   "data:",
   "  - id: adsl_sub", "    from: ADSL", "    where: !r SEX == \"F\"",
   "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub", "    where: !r TRTEMFL == \"Y\"",
-  "analysis:", "  analyses:",
-  "    - {id: AE, method: hierarchical, data: adae_sub, by: [TRT01A], variables: [AEBODSYS, AEDECOD]}",
+  "analysis:",
+  "  - {id: AE, method: hierarchical, data: adae_sub, by: [TRT01A], variables: [AEBODSYS, AEDECOD]}",
   "content:", "  - table_plan: {cols: TRT01A, rows: {group1: AEBODSYS}}")
 
 test_that("common: is read as the report's common part, a report may have none", {

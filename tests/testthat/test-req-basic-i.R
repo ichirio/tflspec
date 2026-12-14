@@ -54,7 +54,7 @@ rbi_digits <- function(set, env = parent.frame()) {
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
   writeLines(c("id: T-1", "kind: table", "label: Demographics",
                "template: {name: tflspec_v1/standard_letter}", "data:", "  - id: adsl_sub",
-               "    from: ADSL", "    population: SAF", "analysis:", "  analyses:",
+               "    from: ADSL", "    population: SAF", "analysis:",
                "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
                "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",
                "    variables: [AGE]", "    statistics: [N, mean, sd]",

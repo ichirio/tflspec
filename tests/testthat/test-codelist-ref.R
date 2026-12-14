@@ -29,9 +29,9 @@ clr_put <- function(d, codelists) {
   y <- readLines(f)
   i <- grep("^codelists:", y)
   j <- grep("^content:", y)
-  own <- c("    - id: OWN", "      method: custom", "      data: adsl_sub", "      by: [TRT01A]",
-           "      variables: [SEX]",
-           "      code: \"cards::ard_tabulate(data, by = TRT01A, variables = SEX)\"")
+  own <- c("  - id: OWN", "    method: custom", "    data: adsl_sub", "    by: [TRT01A]",
+           "    variables: [SEX]",
+           "    code: \"cards::ard_tabulate(data, by = TRT01A, variables = SEX)\"")
   # (the analysis once: a second call changes the lists only)
   if (any(grepl("- id: OWN", y, fixed = TRUE))) own <- character()
   writeLines(c(y[seq_len(i - 1L)], own, "codelists:", paste0("  ", codelists), y[j:length(y)]), f)

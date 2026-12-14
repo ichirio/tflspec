@@ -23,7 +23,7 @@
 #' data frame (a blank cell is left out):
 #'
 #' ```yaml
-#' spec_version: 2
+#' spec_version: 3
 #' methods:
 #'   - method: continuous
 #'     label: Summary statistics

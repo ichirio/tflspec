@@ -13,7 +13,7 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", paste0("study_id: ", id)), file.path(st, "study.yml"))
+  writeLines(c("spec_version: 3", paste0("study_id: ", id)), file.path(st, "study.yml"))
   # (the study's rounding is spec/options.yml `rounding:`, not study.yml `settings:`)
   writeLines(tflspec:::.rounding_yaml("sas"), file.path(st, "spec", "options.yml"))
   st

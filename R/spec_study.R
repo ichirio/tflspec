@@ -720,8 +720,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # reader's.  A study of a newer form is refused (update tflspec); one of
 # an older form, or with none, stops with the list of the old forms and
 # what to write instead (.old_form_lines(); canon 11-10 :377).  2: the old
-# forms of R/spec_old_forms.R stop.
-.spec_version <- 2L
+# forms of R/spec_old_forms.R stop; 3: the first version of the new form
+# (spec SR0012), an older one stops (SR0014).
+.spec_version <- 3L
 
 # the packages a spec is written with: their versions, stamped into
 # study.yml by whatever writes it (the app, the converter, the AI kit)

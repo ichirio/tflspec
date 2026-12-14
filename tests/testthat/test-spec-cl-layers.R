@@ -28,8 +28,8 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
 cll_sex_report <- function(d, id, extends = "[defaults]", codelists = NULL, variables = "SEX") {
   writeLines(c(paste("id:", id), "kind: table", "common: {population: SAF}",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", codelists,
-               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
-               "      population: SAF", "      by: [ARM]", paste0("      variables: [", variables, "]"),
+               "analysis:", "  - id: A1", "    method: categorical",
+               "    population: SAF", "    by: [ARM]", paste0("    variables: [", variables, "]"),
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }

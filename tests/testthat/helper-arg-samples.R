@@ -332,8 +332,8 @@ as_study <- function(root) {
   t1 <- readLines(system.file("extdata", "spec-yaml", "outputs", "T-14-1-1.yml", package = "tflspec"))
   at <- grep("^    from: ADSL$", t1)
   t1 <- append(t1, c("  - id: adae_sub", "    from: ADAE"), at)
-  t1 <- append(t1, c("    - id: AE", "      method: cards::ard_tabulate", "      data: adae_sub",
-                     "      by: [TRT01A]", "      variables: [AESEV]"), grep("^codelists:", t1) - 1L)
+  t1 <- append(t1, c("  - id: AE", "    method: cards::ard_tabulate", "    data: adae_sub",
+                     "    by: [TRT01A]", "    variables: [AESEV]"), grep("^codelists:", t1) - 1L)
   writeLines(t1,
              file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   writeLines(c("id: L-1", "kind: listing", "label: Adverse events",

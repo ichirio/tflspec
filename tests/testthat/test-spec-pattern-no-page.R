@@ -27,8 +27,8 @@ pnp_study <- function(pattern = NULL, page = NULL, defaults = NULL, own = NULL, 
   # (its set on its analyses: a `common:` set with no subjects row to carry
   # it is said, not written, by the sheets, A2-T)
   writeLines(c("id: T-A", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", own,
-               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
-               "      population: SAF", "      by: [ARM]", "      variables: [SEX]",
+               "analysis:", "  - id: A1", "    method: categorical",
+               "    population: SAF", "    by: [ARM]", "    variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(spec, "outputs", "T-A.yml"))
   d

@@ -7,7 +7,7 @@
 cl_study <- function(defaults = character(), series = list(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", "study_id: CL-1"), file.path(d, "study.yml"))
+  writeLines(c("spec_version: 3", "study_id: CL-1"), file.path(d, "study.yml"))
   writeLines(c("codelists:", defaults), file.path(d, "spec", "defaults.yml"))
   for (s in names(series)) {
     dir.create(file.path(d, "spec", "series", s), recursive = TRUE)

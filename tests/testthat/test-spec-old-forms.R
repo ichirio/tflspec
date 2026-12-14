@@ -105,6 +105,8 @@ old_form_triggers <- list(
   titles_at = function() of_study(c("settings:", "  titles_at: header")),
   footnotes_at = function() of_study(c("settings:", "  footnotes_at: footer")),
   population = function() of_report("kind: table", "population: SAF"),
+  analysis_map = function() of_report(on_tpl, "analysis:", "  analyses:",
+                                      "    - {id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}"),
   defaults_page = function() of_study(defaults = c("page:", "  header: {}")),
   report_page_tokens = function() of_report(on_tpl, "page:", "  tokens: {A: b}"),
   defaults_styles = function() of_study(defaults = "styles: {}"),
