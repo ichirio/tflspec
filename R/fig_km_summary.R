@@ -241,8 +241,12 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   vp <- grid::viewport(x = if (right) 0.98 else 0.02, y = if (top) 0.98 else 0.02,
                        width = grid::grobWidth(fr), height = grid::grobHeight(fr),
                        just = c(if (right) "right" else "left", if (top) "top" else "bottom"))
-  grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
-              vp = vp, name = "tfl_km_summary")
+  # (the corner viewport on an inner tree: annotation_custom() sets the
+  # outer tree's vp to the whole panel, which would put the table, and its
+  # white ground over the curves, in the panel's middle)
+  table <- grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
+                       vp = vp, name = "tfl_km_summary_table")
+  grid::gTree(children = grid::gList(table), name = "tfl_km_summary")
 }
 
 #' Stop when the data have fewer groups than an analysis needs
