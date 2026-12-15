@@ -54,7 +54,7 @@ test_that("SR0217 tfl_template_to_spec() writes a removed argument as !unset", {
   f <- file.path(root, "T-1.yml")
   # the template's col_header argument removed: the style's header card goes
   writeLines(c("id: T-RBC-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]", "  col_header: !unset"), f)
   b <- tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(st))
   g <- file.path(root, "B.yml")

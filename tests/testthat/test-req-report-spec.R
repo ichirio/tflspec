@@ -113,7 +113,7 @@ test_that("SR0218 tfl_template_to_spec() names the style its template's chain fo
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-S.yml")
   writeLines(c("id: T-S", "kind: table", "label: A summary",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]"), f)
   b <- tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(d))
   # (the layout extends [standard_letter, standard_table_style])

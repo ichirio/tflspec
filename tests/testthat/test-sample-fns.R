@@ -153,7 +153,7 @@ test_that("KM: sample_km_fn and sample_km_hybrid draw km_1's figure", {
   skip_if_not_installed("ggsurvfit")
   d <- sf_study()
   for (x in list(c("F-KM1", "km_1"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {
-    sf_report(d, x[1], x[2], kind = "figure", lines = c("by: [TRT01A]", "population: ITT"))
+    sf_report(d, x[1], x[2], kind = "figure", lines = c("by: [TRT01A]", "population: ITT", if (x[2] == "km_1") "param: OS"))
   }
   r <- sf_build(d, c("F-KM1", "F-KM2", "F-KM3"))
   for (id in c("F-KM2", "F-KM3")) {
@@ -200,7 +200,7 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
   d <- sf_study()
   tpls <- c("tflspec_summary", "sample_dm_rows", "sample_dm_fn")
   for (t in tpls) {
-    more <- if (identical(t, "tflspec_summary")) c("continuous: [AGE]", "categorical: [SEX]")
+    more <- if (identical(t, "tflspec_summary")) c("population: SAF", "continuous: [AGE]", "categorical: [SEX]")
     sf_report(d, paste0(t, "-no"), t, lines = c("by: [TRT01A]", "total: false", more))
     sf_report(d, paste0(t, "-yes"), t, lines = c("by: [TRT01A]", "total: true", more))
     sf_report(d, paste0(t, "-lab"), t, lines = c("by: [TRT01A]", "total: true", "total_label: All Subjects", more))

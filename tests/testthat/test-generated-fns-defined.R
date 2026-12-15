@@ -17,16 +17,17 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   demog_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
-  forest_hr = list("figure", list(subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
+  forest_hr = list("figure", list(param = "OS", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
-  km_1 = list("figure", list(by = "TRT01A")),
-  `km_1#options` = list("figure", list(by = "TRT01A", risktable = FALSE, median_line = TRUE,
+  km_1 = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
+  `km_1#options` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A", risktable = FALSE, median_line = TRUE,
                                        conf_band = "pointwise")),
-  `km_1#summary` = list("figure", list(by = "TRT01A", summary_stats = list("n", "events", "median_ci",
-                                                   "hr_ci", "pvalue"))),
-  `km_1#risktable_stats` = list("figure", list(by = "TRT01A",
+  `km_1#summary` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
+                                         summary_stats = list("n", "events", "median_ci",
+                                                              "hr_ci", "pvalue"))),
+  `km_1#risktable_stats` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
                                                risktable_stats = list("n.risk", "cum.event"))),
-  km_simple = list("figure", list(by = "TRT01A")),
+  km_simple = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
   sample_dm_fn = list("table", list(by = list("TRT01A"))),
   sample_dm_rows = list("table", list(by = list("TRT01A"))),
   sample_km_fn = list("figure", list(by = list("TRT01A"), population = "ITT")),
@@ -51,7 +52,7 @@ gf_reports <- list(
     list(vars = list("USUBJID"), label = "Subject"),
     list(vars = list("AEDECOD"), label = "Preferred term")))),
   tflspec_shift = list("table", list(by = list("TRT01A"))),
-  tflspec_summary = list("table", list(by = list("TRT01A"), continuous = list("AGE"),
+  tflspec_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
   tflspec_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
                                       by = "TRT01A", value = "CHG"))

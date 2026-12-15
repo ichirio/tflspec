@@ -15,7 +15,7 @@ ch_hier <- function(...) list(id = "H", kind = "table", template = c(list(
 ch_shift <- function(...) list(id = "S", kind = "table", template = c(list(
   name = "tflspec_v1/tflspec_shift", by = "TRT01A"), list(...)))
 ch_summary <- function(...) list(id = "M", kind = "table", template = c(list(
-  name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE"), list(...)))
+  name = "tflspec_v1/tflspec_summary", population = "SAF", by = "TRT01A", continuous = "AGE"), list(...)))
 ch_cell <- function(line, cols, span = NULL, text = NULL) {
   x <- list(line = line, cols = cols, span = span, text = text)
   x[!vapply(x, is.null, NA)]
@@ -175,9 +175,9 @@ test_that("a report of tflspec_summary (demog) from the package series has the N
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "NL-1"))
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-NL.yml")
-  tfl_write_output(tfl_set_report_set(tfl_output("T-NL", "table",
-    template = list(name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE",
-                    categorical = "SEX")), "SAF"), f)
+  tfl_write_output(tfl_output("T-NL", "table",
+    template = list(name = "tflspec_v1/tflspec_summary", population = "SAF", by = "TRT01A", continuous = "AGE",
+                    categorical = "SEX")), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)
   expect_identical(ch_hdr(ro), list(header = ch_summary_header))

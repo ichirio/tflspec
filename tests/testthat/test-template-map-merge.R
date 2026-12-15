@@ -11,7 +11,7 @@ mm_report <- function(text) {
 
 mm_demog <- function(formats = NULL) {
   mm_report(c("id: T-MM-1", "kind: table", "label: Fictional demographics",
-              "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+              "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: TRT01A",
               "  continuous: [AGE]", "  categorical: [SEX]", formats))
 }
 

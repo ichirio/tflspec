@@ -49,7 +49,7 @@ fs_code_report <- function(id, formats = NULL, content = character(), cells = NU
 
 fs_tpl_report <- function(id, name, formats, extra = character()) {
   c(paste0("id: ", id), "kind: table", "label: Demographics", "template:", paste0("  name: ", name),
-    "  by: TRT01A", "  continuous: [AGE, BSLD]", "  categorical: [SEX]",
+    "  population: SAF", "  by: TRT01A", "  continuous: [AGE, BSLD]", "  categorical: [SEX]",
     paste0("  formats: ", formats), extra,
     "page:", "  titles:", "    1: {center: Table}")
 }

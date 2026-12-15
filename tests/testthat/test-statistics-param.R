@@ -4,7 +4,7 @@
 # standard's ard_statistics.yml (tfl_read_ard_statistics()).
 
 sp_report <- function(id, analysis = list(), content = list()) {
-  tpl <- c(list(name = "tflspec_v1/tflspec_summary"),
+  tpl <- c(list(name = "tflspec_v1/tflspec_summary", population = "SAF"),
            utils::modifyList(list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
                              analysis), content)
   list(id = id, kind = "table", label = "Summary", template = tpl)
@@ -94,8 +94,8 @@ test_that("a study's ard_statistics.yml row is computed for a summary asking for
   f <- file.path(d, "ard_statistics.yml")
   tfl_write_ard_statistics(cat, f)
   o <- tfl_output("T-9", "table", template = list(
-    name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE", categorical = "SEX",
-    statistics = "gmean_pos",
+    name = "tflspec_v1/tflspec_summary", population = "SAF", by = "TRT01A", continuous = "AGE",
+    categorical = "SEX", statistics = "gmean_pos",
     cells = list(n = "{N}", Mean = "{mean}", `Q1, Q3` = "{p25}, {p75}")))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9.yml"))
   st <- tfl_read_study_spec(d)
