@@ -88,8 +88,8 @@ test_that("SR1193: a report on a removed A4 page style uses the Letter one and s
 
 test_that("SR1194: each file's old -> new names are returned and shown; a second run changes nothing", {
   d <- rn_study()
-  expect_message(out <- tfl_spec_rename_templates(d), "T-1.yml: tflspec_v1/tflspec_summary -> tflspec_v1/t_summary",
-                 fixed = TRUE)
+  msg <- capture_messages(out <- tfl_spec_rename_templates(d))
+  expect_true(any(grepl("T-1.yml: tflspec_v1/tflspec_summary -> tflspec_v1/t_summary", msg, fixed = TRUE)))
   r <- out[out$file == "spec/outputs/T-1.yml", ]
   expect_identical(r$old, "tflspec_v1/tflspec_summary")
   expect_identical(r$new, "tflspec_v1/t_summary")
