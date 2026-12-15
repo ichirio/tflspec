@@ -16,12 +16,12 @@ id: F-STF-01
 kind: figure
 label: Kaplan-Meier Plot of Time to Permanent Discontinuation of Treatment, Safety Population
 data:
+  population: SAF
   steps:
     - {step: read, dataset: ADTTE}
     - {step: join, dataset: ADSL, where: SAFFL == "Y", by: USUBJID, how: semi}
     - {step: param, value: TTDISC}
 template:
-  population: SAF
   name: km
   by: TRT01A
   time_unit: weeks

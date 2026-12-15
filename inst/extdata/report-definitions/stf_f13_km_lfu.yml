@@ -13,12 +13,12 @@ id: F-STF-13
 kind: figure
 label: Kaplan-Meier Plot of Time to Loss to Follow-Up, Safety Population
 data:
+  population: SAF
   steps:
     - {step: read, dataset: ADTTE}
     - {step: join, dataset: ADSL, where: SAFFL == "Y", by: USUBJID, how: semi}
     - {step: param, value: TTLFU}
 template:
-  population: SAF
   name: km
   by: TRT01A
   time_unit: weeks
