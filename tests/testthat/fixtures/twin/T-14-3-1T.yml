@@ -8,8 +8,6 @@
 id: T-14-3-1T
 kind: table
 label: TEAEs by SOC / PT
-common:
-  population: SAF
 codelists:
   TRT01A:
     - value: Drug X
@@ -18,6 +16,7 @@ data:
   - id: rec_sub
     where: !r TRTEMFL == "Y"
 template:
+  population: SAF
   name: tflspec_v1/tflspec_hierarchy
   from: ADAE
   by: [TRT01A]
