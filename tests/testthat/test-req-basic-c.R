@@ -49,7 +49,7 @@ test_that("SR0217 tfl_template_to_spec() writes a removed argument as !unset", {
   root <- withr::local_tempdir("rbc")
   st <- file.path(root, "STUDY-RBC")
   dir.create(st)
-  writeLines(c("spec_version: 2", "study_id: STUDY-RBC"), file.path(st, "study.yml"))
+  writeLines(c("spec_version: 3", "study_id: STUDY-RBC"), file.path(st, "study.yml"))
   copy_series_templates(st, series = "tflspec_v1")
   f <- file.path(root, "T-1.yml")
   # the template's col_header argument removed: the style's header card goes

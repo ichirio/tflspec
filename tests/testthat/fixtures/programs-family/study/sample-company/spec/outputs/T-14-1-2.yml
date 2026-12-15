@@ -8,25 +8,24 @@ data:
   - id: adsl_saf
     from: ADSL
 analysis:
-  analyses:
-    - id: BIGN
-      method: categorical
-      data: adsl_saf
-      variables:
-        - TRT01A
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: DISP
-      label: Status at end of study
-      method: categorical
-      data: adsl_saf
-      by:
-        - TRT01A
-      variables:
-        - EOSSTT
-      statistics:
-        - 'n'
-        - p
-      purpose: PRIMARY OUTCOME MEASURE
+  - id: BIGN
+    method: categorical
+    data: adsl_saf
+    variables:
+      - TRT01A
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: DISP
+    label: Status at end of study
+    method: categorical
+    data: adsl_saf
+    by:
+      - TRT01A
+    variables:
+      - EOSSTT
+    statistics:
+      - 'n'
+      - p
+    purpose: PRIMARY OUTCOME MEASURE
 codelists:
   TRT01A:
     - value: Drug X

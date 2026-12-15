@@ -35,7 +35,7 @@ columns of the data frame.  The code is written as a literal block, its
 lines and indentation as they are:
 }
 \details{
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{spec_version: 2
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{spec_version: 3
 code_templates:
   - name: table_process
     code: |-

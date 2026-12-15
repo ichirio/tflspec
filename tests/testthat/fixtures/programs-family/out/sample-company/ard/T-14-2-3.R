@@ -56,7 +56,12 @@ advs_saf_sysbp <- advs |>
 
 # CI: Mean change (95% CI), one-sample t-test
 .ard_ci <- advs_saf_sysbp |>
-  cardx::ard_continuous_ci(by = TRT01A, variables = CHG) |>
+  tfl_ard_min_n(
+    cardx::ard_continuous_ci,
+    min_n = 2L,
+    by = TRT01A,
+    variables = CHG
+  ) |>
   fmt_ard(
     modifyList(fmt_default, list(estimate = 1L, conf.low = 1L, conf.high = 1L))
   ) |>

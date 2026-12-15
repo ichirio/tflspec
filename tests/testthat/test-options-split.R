@@ -6,7 +6,7 @@
 os_dir <- function(defaults = character(), options = character()) {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   dir.create(file.path(d, "spec"))
-  writeLines(c("spec_version: 2", "study_id: STUDY-OS"), file.path(d, "study.yml"))
+  writeLines(c("spec_version: 3", "study_id: STUDY-OS"), file.path(d, "study.yml"))
   if (length(defaults)) writeLines(defaults, file.path(d, "spec", "defaults.yml"))
   if (length(options)) writeLines(options, file.path(d, "spec", "options.yml"))
   d

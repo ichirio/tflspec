@@ -362,3 +362,14 @@ test_that("SR0918 tflspec_shift with by [TRT01A, SEX]: the RTF's header has the 
   expect_identical(sum(grepl("(N=", txt2, fixed = TRUE)), sum(grepl("(N=", txt, fixed = TRUE)))
   expect_identical(sum(grepl("\\bF\\b", txt2)), sum(grepl("\\bF\\b", txt)))
 })
+
+test_that("SR1190 code lists also go on a variable only the item's calls (ards:) use: tflspec_shift's post category in its list's order", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-post-cl"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl <- c("codelists:",
+          "  ANRIND: [{value: LOW}, {value: NORMAL}, {value: HIGH}]")
+  r <- shb_run(d, "S-6", shb_report("S-6", shb_tpl, more = cl), rtf = FALSE)
+  a <- r$ard[r$ard$analysis_id == "ALT" & r$ard$stat_name == "n" & shb_chr(r$ard$group3) == "ANRIND", ]
+  expect_identical(unique(shb_chr(a$group3_level)), c("LOW", "NORMAL", "HIGH"))
+})

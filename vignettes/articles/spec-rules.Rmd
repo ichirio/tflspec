@@ -31,7 +31,7 @@ for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
 dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-writeLines(c("spec_version: 2", "study_id: RULES-1", "keys: {id: USUBJID}"),
+writeLines(c("spec_version: 3", "study_id: RULES-1", "keys: {id: USUBJID}"),
            file.path(study, "study.yml"))
 writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
              "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
@@ -426,8 +426,7 @@ data:
     where: !r PARAMCD == "OS"
     then: !r tte_time("months")
 analysis:
-  analyses:
-    - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
+  - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
 figure:
   name: km_curves
   args:

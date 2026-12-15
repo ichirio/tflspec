@@ -17,26 +17,25 @@ data:
     subjects_in: adsl_sub
     where: !r TRTEMFL == "Y"
 analysis:
-  analyses:
-    - id: BIGN
-      label: Subjects per group
-      method: categorical
-      data: adsl_sub
-      variables:
-        - TRT01A
-    - id: AE
-      analysis_per: level
-      label: TEAE by SOC / PT
-      method: hierarchical
-      data: adae_sub
-      by:
-        - TRT01A
-      variables:
-        - AEBODSYS
-        - AEDECOD
-      denominator: adsl_sub
-      args: !r over_variables = TRUE
-      purpose: PRIMARY OUTCOME MEASURE
+  - id: BIGN
+    label: Subjects per group
+    method: categorical
+    data: adsl_sub
+    variables:
+      - TRT01A
+  - id: AE
+    analysis_per: level
+    label: TEAE by SOC / PT
+    method: hierarchical
+    data: adae_sub
+    by:
+      - TRT01A
+    variables:
+      - AEBODSYS
+      - AEDECOD
+    denominator: adsl_sub
+    args: !r over_variables = TRUE
+    purpose: PRIMARY OUTCOME MEASURE
 codelists:
   TRT01A:
     - value: Drug X
