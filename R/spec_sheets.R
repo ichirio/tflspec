@@ -394,9 +394,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     if (is.null(tpl) && is.list(o$template) && is.character(o$template$name)) {
       rr$template <- paste(.tpl_name_parts(o$template$name), collapse = " | ")
     }
-    # (the report's `common:`: its population is the planner's / templates' column,
-    # the other two the report row's)
-    for (k in c("treatment", "population_label")) if (!is.null(o$common[[k]])) rr[[k]] <- cell(o$common[[k]])
     for (k in c("file", "program")) if (!is.null(e[[k]])) rr[[k]] <- cell(e[[k]])
     # the report row: its kind, pattern, file and program here, its
     # rtfreporter arguments from page_rows() -- one row

@@ -517,7 +517,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     path_in <- "data"
     # (the set the sheets wrote on it, .rows_set(), of the report as read:
     # its place map under `analysis: data:` is its data map)
-    pop <- .rows_set(list(data = y[["analysis"]][["data"]], common = y[["common"]]))
+    pop <- .rows_set(list(data = y[["analysis"]][["data"]]))
   }
   # a report's analyses are its `analysis:` list (spec SR0120); in a map
   # only beside the step's other parts (a figure's analysis_data, DP-2)

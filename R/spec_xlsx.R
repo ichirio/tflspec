@@ -66,9 +66,6 @@ tfl_write_spec_xlsx <- function(dir, path) {
       e <- .entry_pop_inject(e, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
       add_rows("analysis_data", list(.flat_map(c(list(output_id = id), e), "analysis_data", id, note)))
     }
-    for (k in c("treatment", "population_label")) {
-      if (!is.null(o$common[[k]])) note(id, paste0("common.", k), "not rows (the workbook has no place for it)")
-    }
     for (e in o$ard$analyses %||% list()) {
       if (!is.null(e$denominator)) e$denominator <- .den_cell(e$denominator)
       if ("by" %in% names(e) && !length(e$by)) e$by <- tfl_unset()

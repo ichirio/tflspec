@@ -1189,8 +1189,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # the report's analysis set (the planner's column): on its data when the
   # data reads subjects' records, a listing's or a figure's (canon 11-15:
   # the set is the data's; the data's own wins); a table's on its subjects
-  # rows (A2-T); never in `common`
-  common <- list()
+  # rows (A2-T)
   # (the planner's set -- the report's own, .planner_set(), or one typed
   # in the sheet -- on the rows tfl_set_report_set() writes it on
   # (.set_row_taker()); a planner set its rows do not carry -- another set
@@ -1222,18 +1221,22 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # which the sheets wrote on it, .rows_set() -- its data's, else `common`'s;
   # one rule both ways, so that a row follows the report's set)
   if (!is.null(ard_part$analysis_data)) {
-    rset <- .rows_set(list(data = data, common = common))
+    rset <- .rows_set(list(data = data))
     ard_part$analysis_data <- lapply(ard_part$analysis_data, .entry_pop_strip, rset,
                                     .pop_from(ard$populations, rset))
-  }
-  for (k in c("treatment", "population_label")) {
-    if (nrow(rrow) && k %in% names(rrow) && !is.na(rrow[[k]][1L]) && nzchar(rrow[[k]][1L])) common[[k]] <- rrow[[k]][1L]
   }
   # (the report's rows of the tokens sheet are its top-level `tokens:`, not `page:`'s)
   pg <- page_of(id)
   tokens <- pg$tokens
   pg$tokens <- NULL
-  out <- tfl_output(id, kind, label = entry$label %||% NA, common = common,
+  # (an old report row's `population_label` cell is the report's
+  # {OUTPUT_POPULATION}, spec 9-3; its `treatment` cell was read by no
+  # program: the arm is the analyses' `by`)
+  ppl <- if (nrow(rrow) && "population_label" %in% names(rrow)) rrow$population_label[1L]
+  if (is.character(ppl) && !is.na(ppl) && nzchar(ppl) && is.null(tokens$OUTPUT_POPULATION)) {
+    tokens$OUTPUT_POPULATION <- ppl
+  }
+  out <- tfl_output(id, kind, label = entry$label %||% NA,
                     data = data, codelists = codelists, content = content,
                     page = pg, ard = ard_part, tokens = tokens %||% list(),
                     template = if (!is.null(tname)) list(name = tname))

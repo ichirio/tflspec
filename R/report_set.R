@@ -346,12 +346,8 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   }
   pops <- if (!is.null(study)) study$data$populations
   o <- output
-  # (the set the report has, its old `common:` read: the rows that carry it change)
+  # (the set the report has: the rows that carry it change)
   old <- .report_set(o, study$dir)
-  # (never `common:`: an old one is taken away, the set is written once)
-  if (is.list(o$common) && !is.null(o$common[["population"]])) {
-    o$common <- o$common[setdiff(names(o$common), "population")]
-  }
   val <- if (is.na(pop)) NULL else pop
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
   # (a style makes no rows: the report's own rows are its subjects rows, 3.)

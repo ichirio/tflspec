@@ -40,7 +40,7 @@ study's copy of the series (\code{tflplanner::tfl_copy_templates()}).
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
-o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+o <- tfl_output("T-9", "table",
                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 b <- tfl_template_to_spec(o, s)
 b$template$name
