@@ -40,6 +40,7 @@ test_that("SR0192 a top-level figure_style in a report SPEC is an error", {
 test_that("SR0193 a report SPEC's codelists is written once, at the top level", {
   o <- read_report(report_lines("codelists:", "  SEX: [{value: F, label: Female}]"))
   expect_identical(o$codelists$SEX[[1L]]$label, "Female")
+  # (`common:` itself is an old form now: it stops, whatever it holds -- spec 9-3)
   expect_error(read_report(report_lines("common:", "  codelists: {SEX: [F]}")),
-               "`common: codelists`: not a key")
+               class = "tflspec_spec_form")
 })
