@@ -65,9 +65,13 @@ is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
 the report's flat \verb{data:} list) in the report's built data; or, for a
-figure (and a listing or a records table that still has the map), a
+figure (and a records table that still has the map), a
 list (\code{source} -- \code{"ard"}, \code{"code"} or \code{"dataset"} -- and \code{object},
-\code{steps}, \code{code}, \code{dataset} ...).}
+\code{steps}, \code{code}, \code{dataset} ...).  A listing's records are a definition
+(\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
+arrange = ...)}): it prints the last one.  Its old map (\code{source =
+"dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
+stops (spec 9-3, SR0021).}
 
 \item{codelists}{The report's code lists, by variable: each a list of
 \verb{\{value, label\}} entries, or a reference to one of the study's lists,

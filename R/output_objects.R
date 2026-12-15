@@ -42,14 +42,16 @@
   data
 }
 
-# A listing's records (`data: {source: dataset, ...}`): the data part of
+# A listing's records (the `data:` row it prints, spec 9-3): the data part of
 # its program (tfl_listing_code(part = "data"): the dataset, or the
 # report's analysis data, its analysis set's subjects, its condition, its
 # code lists, its order) run from the study folder.  `ard`, `codelists`: the
 # study's ARD definition and the reports' code lists (.ard_spec_of_study())
 # when the caller has them already
 .listing_data_of <- function(o, study, dir = ".", ard = NULL, codelists = NULL) {
-  d <- o$data %||% list()
+  # (its printed row as the listing sheets say records, when it says no
+  # more, .records_code())
+  d <- .listing_map_of(o) %||% o$data %||% list()
   txt <- function(x) {
     v <- unlist(lapply(x, as.character))
     if (!length(v)) NA_character_ else paste(v, collapse = " | ")
@@ -93,7 +95,7 @@
   v <- intersect(gsub("^.|.$", "", q), by)[1L]
   if (!is.na(v)) {
     .ard_stop(sprintf("`by` names %s, which the dataset %s does not have.", sQuote(v, FALSE),
-                      paste(ro$data$dataset, collapse = "")))
+                      paste(unlist(.listing_row(ro)[["from"]]), collapse = "")))
   }
   stop(e)
 }

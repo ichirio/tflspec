@@ -140,8 +140,16 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   # the listing: its data, its columns as items, its spec and pages
   l1 <- outs[["L-1"]]
   expect_identical(l1$kind, "listing")
-  expect_identical(l1$data$dataset, "ADAE")
-  expect_identical(l1$data$sort, c("USUBJID", "ASTDT"))
+  # (its records: a data row of the sheet's dataset, condition and order, which
+  # it prints, spec 9-3)
+  expect_identical(l1$data, list(source = "dataset", data = "adae_sub"))
+  lr1 <- l1$ard$analysis_data
+  expect_length(lr1, 1L)
+  expect_identical(lr1[[1L]][c("id", "from", "arrange")],
+                   list(id = "adae_sub", from = "ADAE", arrange = c("USUBJID", "ASTDT")))
+  expect_identical(as.character(lr1[[1L]]$where), "TRTEMFL == \"Y\"")
+  expect_s3_class(lr1[[1L]]$where, "tfl_r")
+  expect_false(any(grepl("^  (source|dataset|sort):", readLines(file.path(to, "spec", "outputs", "L-1.yml")))))
   fns <- vapply(l1$content, `[[`, "", "fn")
   expect_identical(fns, c("plan_listing", "plan_paginate_rows"))
   cols <- l1$content[[1L]]$args$cols

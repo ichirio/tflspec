@@ -32,7 +32,8 @@ test_that("YAML <-> sheets: plan_listing()'s align and record are the listings r
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L))),
     align = "right", record = FALSE)))
   o <- spec_output("listing", "L-1", label = "AEs",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content)
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))), content = content)
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)

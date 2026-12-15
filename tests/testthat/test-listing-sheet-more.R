@@ -9,7 +9,9 @@ lsm_study <- function(content, env = parent.frame()) {
              file.path(d, "spec", "data.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("L-1", "listing", label = "Adverse events",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content, template = list(name = "tflspec_v1/standard_letter"))
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))),
+                  content = content, template = list(name = "tflspec_v1/standard_letter"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   d
 }
@@ -62,8 +64,9 @@ test_that("a listing the columns say whole: no content_more, as before", {
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
 })
 
-test_that("a listing's R data.steps: on the planner row, and back (#689)", {
-  step <- tfl_r("data <- dplyr::filter(data, SEX == \"F\")")
+test_that("a listing's rework (its records row's then): on the planner row, and back (#689)", {
+  then <- tfl_r("dplyr::filter(SEX == \"F\")")
+  step <- paste0("data <- data |>\n  ", then)
   content <- list(
     tfl_item("plan_listing", list(cols = list(
       tfl_call("listing_col", list(vars = list("USUBJID"), label = "Subject", width = 12L))))),
@@ -74,22 +77,31 @@ test_that("a listing's R data.steps: on the planner row, and back (#689)", {
              file.path(d, "spec", "data.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("L-1", "listing", label = "Adverse events",
-                  data = list(source = "dataset", dataset = "ADAE", steps = list(step)),
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE", then = then))),
                   content = content, template = list(name = "tflspec_v1/standard_letter"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
-  expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], as.character(step))
+  expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], step)
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
-  expect_length(back$data$steps, 1L)
-  expect_identical(as.character(back$data$steps[[1L]]), as.character(step))
-  expect_s3_class(back$data$steps[[1L]], "tfl_r")
+  expect_identical(back$data, list(source = "dataset", data = "adae_sub"))
+  expect_length(back$ard$analysis_data, 1L)
+  expect_identical(as.character(back$ard$analysis_data[[1L]]$then), as.character(then))
+  expect_s3_class(back$ard$analysis_data[[1L]]$then, "tfl_r")
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
-  code <- function(dir) tfl_content_code(tfl_read_outputs(dir)[["L-1"]], pipe = "|>")
-  expect_identical(code(to)[1L], as.character(step))
-  expect_identical(code(to)[seq_along(code(d))], code(d))
+  # the program: the rework in the records' data part, the same both ways
+  code <- function(dir) tfl_content_code(tfl_read_outputs(dir)[["L-1"]], pipe = "|>", study = dir)
+  expect_true(all(strsplit(step, "\n", fixed = TRUE)[[1L]] %in% code(to)))
+  expect_identical(code(to), code(d))
+  # a sheet's rework that is not one pipe on its records stops, saying where it goes
+  sh$planner$process_code[sh$planner$output_id %in% "L-1"] <- "data$X <- 1"
+  bad <- withr::local_tempdir()
+  copy_series_templates(bad, series = "tflspec_v1")
+  expect_error(suppressMessages(tfl_yaml_from_sheets(sh, bad, overwrite = TRUE)),
+               "write them as its data row's `then:`", fixed = TRUE)
 })
 
 test_that("a column given as a plain list is read as its listing_col() call", {

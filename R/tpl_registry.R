@@ -635,20 +635,29 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
     out$data$steps <- st
   }
   # a listing has no analysis set: the records of ADSL's subjects the
-  # subset keeps, a semi join after its own condition (its data's rework)
-  # (not a table of records that reads an analysis data of the ARD: its
-  # subjects are narrowed above)
-  if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
-    e <- tryCatch(str2lang(s), error = function(err) NULL)
-    w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  # subset keeps, a semi join after its own condition -- piped onto its
+  # records row (its `then`, spec 9-3: a listing's records are its data
+  # row); a records map of its own (not a table of records that reads an
+  # analysis data of the ARD: its subjects are narrowed above), its rework
+  e <- tryCatch(str2lang(s), error = function(err) NULL)
+  w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  join <- paste0(
+    "dplyr::inner_join(\n",
+    "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
+    "    by = \"USUBJID\",\n",
+    "    relationship = \"many-to-one\"\n",
+    "  )")
+  ad <- out$ard$analysis_data
+  rec <- if (identical(out$data$source, "dataset") && length(out$data[["data"]]) && length(ad)) {
+    match(as.character(out$data[["data"]]), vapply(ad, function(e) e$id %||% "", ""))
+  } else NA_integer_
+  if (!is.na(rec) && is.null(ad[[rec]]$population) && is.null(ad[[rec]]$subjects_in)) {
+    thn <- .na_scalar(unlist(ad[[rec]]$then))
+    ad[[rec]]$then <- tfl_r(if (is.na(thn)) join else paste0(thn, " |>\n", join))
+    out$ard$analysis_data <- ad
+  } else if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
     out$data$steps <- c(out$data$steps, list(tfl_r(paste0(
-      "# the subjects of the subset (ADSL)\n",
-      "data <- data |>\n",
-      "  dplyr::inner_join(\n",
-      "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
-      "    by = \"USUBJID\",\n",
-      "    relationship = \"many-to-one\"\n",
-      "  )"))))
+      "# the subjects of the subset (ADSL)\ndata <- data |>\n  ", join))))
   }
   out
 }
@@ -2002,16 +2011,19 @@ tpl_lab_shift <- function(ard, population, ..., codelists = NULL) {
       tfl_call("listing_col", args)
     })
     by <- .listing_by(a, ctx$given, cols)
-    data <- Filter(Negate(is.null), list(
-      source = "dataset", dataset = a$data,
+    # (its records: a data row, which the listing prints, spec 9-3 (SR0021))
+    sort <- if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)
+    row <- Filter(Negate(is.null), list(
+      id = .tpl_set_id(a), from = a$data,
       where = if (!is.null(a$where)) tfl_r(a$where),
-      sort = if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)))
+      arrange = if (length(sort)) as.character(unlist(sort))))
     content <- c(
       list(tfl_item("plan_listing", list(cols = if (is.null(by)) cols else by$cols,
                                          type = "multiline"))),
       by$items,
       list(tfl_item("plan_paginate_rows", c(list(max_rows = .listing_rows_a_page), by$paginate))))
-    list(data = data, content = content)
+    list(ard = list(analysis_data = list(row)),
+         data = list(source = "dataset", data = row$id), content = content)
   })
 
 # A listing divided by variables (`by`): the columns (a `by` variable the

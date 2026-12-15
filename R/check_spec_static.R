@@ -152,7 +152,9 @@
   if (length(both)) {
     add(part = "data", item = "data$data", level = "error",
         message = paste("the", o$kind %||% "report", .data_both_text(both)))
-  } else if (is.na(.na_scalar(unlist(map[["data"]])))) {
+  } else if (is.na(.na_scalar(unlist(map[["data"]]))) || !is.null(.listing_map_of(o))) {
+    # (a listing's records row that says what its data map said, spec 9-3:
+    # its set checked as the map's was)
     m <- .pop_unknown_text(.report_set(o, study$dir), pops)
     if (!is.null(m)) add(part = "data", item = "data$population", level = "error",
                          message = paste("the report's analysis set:", m))

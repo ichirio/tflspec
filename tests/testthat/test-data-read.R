@@ -89,14 +89,44 @@ test_that("a listing with a data: list prints its last definition; written back 
   txt <- readLines(out)
   expect_false(any(grepl("source: dataset", txt)))
   expect_identical(tfl_read_output(out)$data, o$data)
-  # a map that says more than that has no place beside the list: `analysis: data:`
-  o$data$where <- "AESER == 'Y'"
+  # a map that names a row other than the last has no place beside the
+  # list: `analysis: data:`, read back as it was
+  o$data$data <- "adsl_sub"
   tfl_write_output(o, out)
   txt2 <- readLines(out)
   expect_true(any(grepl("^data:", txt2)))
   expect_true(any(grepl("^  data:", txt2)))
   expect_identical(tfl_read_output(out)$data, o$data)
   expect_identical(tfl_read_output(out)$ard$analysis_data, o$ard$analysis_data)
+  # a map that says the records itself (`where`) is the old form (spec 9-3):
+  # written there, reading it back stops, naming the data: rows
+  o$data$where <- "AESER == 'Y'"
+  tfl_write_output(o, out)
+  expect_error(tfl_read_output(out), "a `data:` row (spec 1-10)", fixed = TRUE, class = "tflspec_old_form")
+})
+
+test_that("a listing's old data map stops where it is read, at data: or under analysis: data:", {
+  head <- c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_letter}")
+  for (lines in list(c("data: {source: dataset, dataset: ADAE}", "content: []"),
+                     c("data:", "  source: dataset", "  dataset: ADAE", "  where: !r AESER == \"Y\"",
+                       "  sort: [USUBJID]", "content: []"),
+                     c("data:", "  - {id: adae_sub, from: ADAE}", "analysis:", "  data:",
+                       "    source: dataset", "    sort: [USUBJID]", "content: []"))) {
+    f <- dr_write(c(head, lines))
+    e <- tryCatch(tfl_read_output(f), error = function(e) e)
+    unlink(f)
+    expect_s3_class(e, "tflspec_old_form")
+    expect_identical(e$form, "listing_data_map")
+    expect_match(conditionMessage(e), "write the listing's records as a `data:` row", fixed = TRUE)
+  }
+  # tfl_output() too; its own map (the row it prints) is no old form
+  expect_error(tfl_output("L-1", "listing", template = NULL,
+                          data = list(source = "dataset", dataset = "ADAE", population = "SAF")),
+               "a `data:` row", fixed = TRUE, class = "tflspec_old_form")
+  o <- tfl_output("L-1", "listing", template = NULL, data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
+  expect_identical(o$data, list(source = "dataset", data = "adae_sub"))
+  expect_false(tflspec:::.listing_map_old(list(source = "dataset", data = "adae_sub")))
 })
 
 test_that("the subjects definition takes the report's analysis set; a definition of its own set keeps it", {
