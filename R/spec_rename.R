@@ -84,8 +84,11 @@
 #' (`spec/outputs/`), its copy of the series (`spec/series/tflspec_v1/`: the
 #' template files' names, their `name:` and `extends:`, and `copied.yml`'s
 #' keys, source names and md5), the AI's draft report SPECs
-#' (`ai/spec/outputs/`) and the `extends:` of a company series copied into
-#' the study that names an old bundled template it has no file of.
+#' (`ai/spec/outputs/`), its TOC (`spec/toc.yml`) and the `extends:` of a
+#' company series copied into the study that names an old bundled template
+#' it has no file of (a name the company series has a file of is its own,
+#' and is left).  The study's Excel workbooks are not changed: an old name
+#' in a cell is listed (its file, sheet and cell), for a hand.
 #'
 #' The A4 page styles (`standard_a4`, `small_a4`) are removed: a report on
 #' one names `page_standard` (`page_small`) and gets `paper_size: A4` in its
@@ -93,12 +96,15 @@
 #' Letter one's name when the study has no copy of that, else it is moved
 #' to `spec/.backup/`.
 #'
-#' Running it again on the same study changes nothing.
+#' Running it again on the same study changes nothing (a workbook's old
+#' names are listed again until they are changed).
 #'
 #' @param study_dir The study's folder.
 #' @return A data frame, one row a name changed: `file` (relative to the
-#'   study folder, as it is now), `where` (`template`, `name`, `extends`,
-#'   `file name`, `copied.yml`, `removed`), `old`, `new`; invisibly.  Each
+#'   study folder, as it is now), `where` (`template`, `page`, `name`,
+#'   `extends`, `file name`, `copied.yml`, `removed`, or
+#'   `xlsx:<sheet>!<cell>` for a workbook's cell), `old`, `new`, `note`
+#'   (`"not changed"` for a workbook's cell, else `""`); invisibly.  Each
 #'   file's changes are also shown as a message.  No rows when the study has
 #'   no old names.
 #' @examples
@@ -123,21 +129,29 @@ tfl_spec_rename_templates <- function(study_dir) {
   reports <- unlist(lapply(c(file.path(spec, .study_file("outputs")), file.path(study_dir, "ai", "spec", "outputs")),
                            function(d) sort(list.files(d, "[.]ya?ml$", full.names = TRUE, recursive = TRUE))))
   for (f in reports) out <- rbind(out, .rename_report(f, study_dir))
+  # (the TOC: the names the AI's requests take, as a report's)
+  toc <- file.path(spec, .study_file("toc"))
+  if (file.exists(toc)) out <- rbind(out, .rename_report(toc, study_dir, page = FALSE))
+  out <- rbind(out, .rename_xlsx(study_dir))
   rownames(out) <- NULL
   if (!nrow(out)) {
     message(fn, ": no old template names in ", study_dir, ".")
   } else {
     for (f in unique(out$file)) {
       r <- out[out$file == f, , drop = FALSE]
-      message(f, ": ", paste(sprintf("%s -> %s", r$old, r$new), collapse = ", "))
+      x <- startsWith(r$where, "xlsx:")
+      pair <- sprintf("%s -> %s", r$old, r$new)
+      pair[x] <- sprintf("%s: %s -> %s", sub("^xlsx:", "", r$where[x]), r$old[x], r$new[x])
+      message(f, if (all(x)) " (not changed: change these cells by hand)", ": ", paste(pair, collapse = ", "))
     }
   }
   invisible(out)
 }
 
 # The result's rows
-.rename_rows <- function(file = character(), where = character(), old = character(), new = character()) {
-  data.frame(file = file, where = where, old = old, new = new, stringsAsFactors = FALSE)
+.rename_rows <- function(file = character(), where = character(), old = character(), new = character(),
+                         note = rep("", length(file))) {
+  data.frame(file = file, where = where, old = old, new = new, note = note, stringsAsFactors = FALSE)
 }
 
 # `f` relative to the study folder `study_dir`
@@ -160,9 +174,10 @@ tfl_spec_rename_templates <- function(study_dir) {
   writeLines(enc2utf8(lines), f, useBytes = TRUE)
 }
 
-# One report file (`f`): its `<series>/<old>` names rewritten, a report on a
-# removed A4 page style given `page: rtf_page: {paper_size: A4}`
-.rename_report <- function(f, study_dir) {
+# One report file (`f`; the TOC too): its `<series>/<old>` names
+# rewritten, a report on a removed A4 page style given `page: rtf_page:
+# {paper_size: A4}` (`page` FALSE: the TOC, whose entries hold no page)
+.rename_report <- function(f, study_dir, page = TRUE) {
   lines <- .read_utf8(f)
   txt <- paste(lines, collapse = "\n")
   rows <- .rename_rows()
@@ -177,7 +192,7 @@ tfl_spec_rename_templates <- function(study_dir) {
   }
   if (!nrow(rows)) return(rows)
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
-  if (a4) {
+  if (a4 && page) {
     p <- .rename_paper_a4(lines)
     lines <- p$lines
     if (p$done) rows <- rbind(rows, .rename_rows("", "page", "page: rtf_page: (no paper_size)",
@@ -344,4 +359,46 @@ tfl_spec_rename_templates <- function(study_dir) {
   body <- if (length(entries)) yaml::as.yaml(entries[order(names(entries))]) else "{}\n"
   .rename_write(c("# copied.yml: written by tflplanner (tfl_copy_templates(), tfl_recopy_templates());",
                   "# do not edit by hand.", sub("\n$", "", body)), f)
+}
+
+# The study's Excel workbooks (any .xlsx under its folder): each cell that
+# holds an old `<series>/<old>` name, listed and not changed
+.rename_xlsx <- function(study_dir) {
+  files <- sort(list.files(study_dir, "[.]xlsx$", recursive = TRUE, full.names = TRUE))
+  files <- files[!startsWith(basename(files), "~$")]
+  rows <- .rename_rows()
+  for (f in files) {
+    sheets <- tryCatch(readxl::excel_sheets(f), error = function(e) character())
+    for (sh in sheets) {
+      # (anchored at A1: a cell's row and column are its place in the sheet)
+      d <- tryCatch(suppressMessages(readxl::read_excel(f, sh, col_names = FALSE, col_types = "text",
+                                                        range = readxl::cell_limits(c(1L, 1L), c(NA, NA)))),
+                    error = function(e) NULL)
+      if (is.null(d) || !nrow(d)) next
+      for (j in seq_along(d)) {
+        v <- d[[j]]
+        for (old in names(.tpl_renamed)) {
+          hit <- which(!is.na(v) & grepl(.rename_re(old, series = TRUE), v, perl = TRUE))
+          if (!length(hit)) next
+          rows <- rbind(rows, .rename_rows(.rename_rel(f, study_dir),
+                                           sprintf("xlsx:%s!%s%d", sh, .rename_col(j), hit),
+                                           paste0(.tpl_renamed_series, "/", old),
+                                           paste0(.tpl_renamed_series, "/", .tpl_renamed[[old]]),
+                                           "not changed"))
+        }
+      }
+    }
+  }
+  rows
+}
+
+# A column's letters (1 -> A, 27 -> AA)
+.rename_col <- function(j) {
+  out <- ""
+  while (j > 0L) {
+    r <- (j - 1L) %% 26L
+    out <- paste0(LETTERS[r + 1L], out)
+    j <- (j - 1L) %/% 26L
+  }
+  out
 }

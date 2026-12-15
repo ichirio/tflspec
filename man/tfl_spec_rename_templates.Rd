@@ -11,8 +11,10 @@ tfl_spec_rename_templates(study_dir)
 }
 \value{
 A data frame, one row a name changed: \code{file} (relative to the
-study folder, as it is now), \code{where} (\code{template}, \code{name}, \code{extends},
-\verb{file name}, \code{copied.yml}, \code{removed}), \code{old}, \code{new}; invisibly.  Each
+study folder, as it is now), \code{where} (\code{template}, \code{page}, \code{name},
+\code{extends}, \verb{file name}, \code{copied.yml}, \code{removed}, or
+\verb{xlsx:<sheet>!<cell>} for a workbook's cell), \code{old}, \code{new}, \code{note}
+(\code{"not changed"} for a workbook's cell, else \code{""}); invisibly.  Each
 file's changes are also shown as a message.  No rows when the study has
 no old names.
 }
@@ -24,8 +26,11 @@ study's old names to the new ones, in one go: its report SPECs
 (\verb{spec/outputs/}), its copy of the series (\verb{spec/series/tflspec_v1/}: the
 template files' names, their \verb{name:} and \verb{extends:}, and \code{copied.yml}'s
 keys, source names and md5), the AI's draft report SPECs
-(\verb{ai/spec/outputs/}) and the \verb{extends:} of a company series copied into
-the study that names an old bundled template it has no file of.
+(\verb{ai/spec/outputs/}), its TOC (\code{spec/toc.yml}) and the \verb{extends:} of a
+company series copied into the study that names an old bundled template
+it has no file of (a name the company series has a file of is its own,
+and is left).  The study's Excel workbooks are not changed: an old name
+in a cell is listed (its file, sheet and cell), for a hand.
 }
 \details{
 The A4 page styles (\code{standard_a4}, \code{small_a4}) are removed: a report on
@@ -34,7 +39,8 @@ one names \code{page_standard} (\code{page_small}) and gets \code{paper_size: A4
 Letter one's name when the study has no copy of that, else it is moved
 to \verb{spec/.backup/}.
 
-Running it again on the same study changes nothing.
+Running it again on the same study changes nothing (a workbook's old
+names are listed again until they are changed).
 }
 \examples{
 d <- tempfile()
