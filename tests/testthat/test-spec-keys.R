@@ -201,7 +201,7 @@ test_that("a study one key stops is checked without it: the key once, the report
                "content:", "  - plan_cells: {categorical: '{n:.0f} ({p:.1%})'}"),
              file.path(d, "outputs", "T-SUM.yml"))
   invisible(copy_series_templates(d))
-  write_study_yml(d, c("spec_version: 2", "settings: {adam_levels: define_xml, rouding: r}"))
+  write_study_yml(d, c("spec_version: 3", "settings: {adam_levels: define_xml, rouding: r}"))
   r <- tfl_check_spec(d)
   hit <- grepl("rouding", paste(r$item, r$message))
   expect_identical(sum(hit), 1L)
@@ -264,7 +264,7 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
                "ggplot2_version: '4.0'", "last_step: content", "outputs: []",
                "ai: {assumptions: [a], mood: ok}", "common: {population: SAF, popn: x}",
                "data:", "  - {id: ADSL, from: ADSL, wherre: x}",
-               "analysis:", "  analyses:", "    - {id: AGE, methd: continuous}"), f)
+               "analysis:", "  - {id: AGE, methd: continuous}"), f)
   e <- keys_err(tfl_read_output(f))
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$file, "T-1.yml")
@@ -386,8 +386,8 @@ ak_read <- function(method, extra = character()) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - {id: adsl_sub, from: ADSL}",
-               "analysis:", "  analyses:", "    - id: A", paste0("      method: ", method),
-               "      data: adsl_sub", "      variables: [AGE]", paste0("      ", extra),
+               "analysis:", "  - id: A", paste0("    method: ", method),
+               "    data: adsl_sub", "    variables: [AGE]", paste0("    ", extra),
                "content: []"), f)
   tfl_read_output(f)
 }

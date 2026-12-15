@@ -59,10 +59,11 @@ test_that("an analysis item that is not a map: one error row for the report, not
     content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
-  r <- p[p$item == "analysis item 2", ]
+  # (the file's `analysis:` is a list of maps, SR0120: its reader stops, one row)
+  r <- p[p$output_id %in% "T-AGE" & p$level == "error", ]
   expect_identical(nrow(r), 1L)
-  expect_identical(c(r$output_id, r$part, r$level), c("T-AGE", "analysis", "error"))
-  expect_match(r$message, "^analysis item 2 of T-AGE is not a map \\(it is `not a map`\\)")
+  expect_identical(r$part, "file")
+  expect_match(r$message, "the list of the report's analyses, each a map", fixed = TRUE)
   # (not R's own error from a check that walks the items after it)
   expect_false(any(grepl("$ operator", p$message, fixed = TRUE)))
 })

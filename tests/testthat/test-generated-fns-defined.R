@@ -22,6 +22,8 @@ gf_reports <- list(
   km_1 = list("figure", list(by = "TRT01A")),
   `km_1#options` = list("figure", list(by = "TRT01A", risktable = FALSE, median_line = TRUE,
                                        conf_band = "pointwise")),
+  `km_1#summary` = list("figure", list(by = "TRT01A", summary_stats = list("n", "events", "median_ci",
+                                                   "hr_ci", "pvalue"))),
   `km_1#risktable_stats` = list("figure", list(by = "TRT01A",
                                                risktable_stats = list("n.risk", "cum.event"))),
   km_simple = list("figure", list(by = "TRT01A")),
@@ -48,6 +50,8 @@ gf_reports <- list(
   tflspec_listing = list("listing", list(from = "ADAE", columns = list(
     list(vars = list("USUBJID"), label = "Subject"),
     list(vars = list("AEDECOD"), label = "Preferred term")))),
+  tflspec_listing_summary = list("table", list(population = "SAF", from = "ADLB",
+    by = list("TRT01A"), param_var = "PARAMCD", across = "AVISIT")),
   tflspec_shift = list("table", list(by = list("TRT01A"))),
   tflspec_summary = list("table", list(by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),

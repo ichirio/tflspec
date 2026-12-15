@@ -52,15 +52,15 @@ test_that("a report's analysis row by id with a method's argument only reads, an
   cx_series(root, templates = list(two = cx_two))
   withr::local_options(tflspec.series_dir = root)
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  analyses:", "    - id: CI", "      conf.level: 0.9"), f)
+  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  - id: CI", "    conf.level: 0.9"), f)
   o <- tfl_read_output(f)
   r <- tfl_template_resolve(tflspec:::.output_to_list(o), study = cx_study)
   a <- Filter(function(a) identical(a$id, "CI"), r$ard$analyses)[[1L]]
   expect_identical(a$method, "ard_categorical_ci")
   expect_identical(a$conf.level %||% a$args$conf.level, 0.9)
   # (a row with its method still has its keys checked; a key of no method stops)
-  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  analyses:", "    - id: CI",
-               "      method: ard_categorical_ci", "      nonsense_key: 1"), f)
+  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  - id: CI",
+               "    method: ard_categorical_ci", "    nonsense_key: 1"), f)
   expect_error(tfl_read_output(f), "not a key")
 })
 

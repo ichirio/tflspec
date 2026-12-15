@@ -130,9 +130,9 @@ test_that("a report's analysis and data rows merge with the template's by id (P7
   writeLines(c("id: T-9", "kind: table", "label: Chain",
                "template: {name: tflspec_chain/base, by: TRT01A}",
                "data:", "  - {id: adae_sub, where: !r AESER == \"N\"}",
-               "analysis:", "  analyses:",
-               "    - {id: CAT, variables: [AGE]}",
-               "    - {id: NEW, method: categorical, data: adsl_sub, variables: [RACE]}"),
+               "analysis:",
+               "  - {id: CAT, variables: [AGE]}",
+               "  - {id: NEW, method: categorical, data: adsl_sub, variables: [RACE]}"),
              file.path(d, "outputs", "T-9.yml"))
   r <- fold_of(d, "T-9")
   ids <- vapply(r$ard$analyses, function(a) a$id, "")

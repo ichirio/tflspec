@@ -12,7 +12,7 @@ test_that("both part files round-trip to the built-in, exactly", {
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_ard_methods(tflspec:::.series_part("methods"), f)
   expect_identical(tfl_read_ard_methods(f), tflspec:::.series_part("methods"))
-  expect_identical(readLines(f)[1:2], c("spec_version: 2", "methods:"))
+  expect_identical(readLines(f)[1:2], c("spec_version: 3", "methods:"))
   g <- withr::local_tempfile(fileext = ".yml")
   tfl_write_ard_statistics(tflspec:::.series_part("statistics"), g)
   expect_identical(tfl_read_ard_statistics(g), tflspec:::.series_part("statistics"))
@@ -21,7 +21,7 @@ test_that("both part files round-trip to the built-in, exactly", {
 })
 
 test_that("a file given is the whole part: a one-row methods file gives one method", {
-  f <- part_file(c("spec_version: 2", "methods:",
+  f <- part_file(c("spec_version: 3", "methods:",
                    "  - {method: continuous, call: 'cards::ard_summary', kind: continuous}"))
   m <- tfl_read_ard_methods(f)
   expect_identical(m$method, "continuous")
@@ -38,19 +38,19 @@ test_that("a file given is the whole part: a one-row methods file gives one meth
 
 test_that("each check of the reader stops, saying the row and what to write", {
   env <- environment()
-  m <- function(...) part_file(c("spec_version: 2", "methods:", ...), env)
-  s <- function(...) part_file(c("spec_version: 2", "statistics:", ...), env)
+  m <- function(...) part_file(c("spec_version: 3", "methods:", ...), env)
+  s <- function(...) part_file(c("spec_version: 3", "statistics:", ...), env)
   # the spec_version: none, older, newer, not a number
   expect_error(tfl_read_ard_methods(part_file(c("methods:", "  - {method: a, call: f, kind: none}"))),
-               "no `spec_version`: write `spec_version: 2`")
+               "no `spec_version`: write `spec_version: 3`")
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: 1", "methods: []"))),
-               "spec_version 1: write `spec_version: 2`")
+               "spec_version 1: write `spec_version: 3`")
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: 9", "methods: []"))),
-               "spec_version 9; this tflspec reads up to 2")
+               "spec_version 9; this tflspec reads up to 3")
   expect_error(tfl_read_ard_methods(part_file(c("spec_version: two", "methods: []"))),
                "not a number")
   # the file's keys and the rows' shape
-  expect_error(tfl_read_ard_methods(part_file(c("spec_version: 2", "statistics: []"))),
+  expect_error(tfl_read_ard_methods(part_file(c("spec_version: 3", "statistics: []"))),
                "a key it does not take: `statistics`")
   expect_error(tfl_read_ard_methods(m("  method: continuous")), "a sequence of records")
   # a row's keys: a closed list, a typo named

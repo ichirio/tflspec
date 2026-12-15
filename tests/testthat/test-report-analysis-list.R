@@ -1,6 +1,6 @@
 # A report's `analysis:` is the list of its analyses, as a template's (spec
-# 2-8, 3-1).  The map `{analyses: [...]}` is read until the old forms stop it
-# (tflspec#1156); any other value stops -- a list was dropped before, with no
+# 2-8, 3-1).  The map `{analyses: [...]}` is an old form and
+# stops (tflspec#1156); any other value stops -- a list was dropped before, with no
 # word.
 
 al_write <- function(text) {
@@ -15,14 +15,13 @@ al_items <- c(
   "  - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}",
   "  - {id: AGE, method: continuous, data: adsl_sub, by: [TRT01A], variables: [AGE]}")
 
-test_that("a report's analysis: as a list reads as its map form did", {
+test_that("a report's analysis: is its list; the map of only analyses: is an old form (SR0120)", {
   as_list <- al_write(c("analysis:", al_items))
   as_map <- al_write(c("analysis:", "  analyses:", paste0("  ", al_items)))
   on.exit(unlink(c(as_list, as_map)), add = TRUE)
   a <- tfl_read_output(as_list)
-  b <- tfl_read_output(as_map)
   expect_identical(vapply(a$ard$analyses, function(x) x$id, ""), c("BIGN", "AGE"))
-  expect_identical(a$ard, b$ard)
+  expect_error(tfl_read_output(as_map), class = "tflspec_old_form")
   # (a file writes it back in the one form the readers know)
   out <- tempfile(fileext = ".yml")
   on.exit(unlink(out), add = TRUE)
@@ -39,7 +38,7 @@ test_that("an analysis: that is neither the list of analyses nor the map stops, 
   }
 })
 
-test_that("the template fold reads the list form too: the report's rows over its template's", {
+test_that("the template fold reads the list form (the map stops)'s rows over its template's", {
   own <- list(list(id = "EXTRA", method = "categorical", data = "adsl_sub", variables = list("SEX")))
   rep <- function(an) {
     list(id = "T-1", kind = "table", label = "Demographics",
@@ -48,8 +47,8 @@ test_that("the template fold reads the list form too: the report's rows over its
          analysis = an)
   }
   a <- tfl_template_resolve(rep(own), study = list(settings = list()))
-  b <- tfl_template_resolve(rep(list(analyses = own)), study = list(settings = list()))
-  expect_identical(a$ard, b$ard)
+  expect_error(tfl_template_resolve(rep(list(analyses = own)), study = list(settings = list())),
+               class = "tflspec_old_form")
   expect_true("EXTRA" %in% vapply(a$ard$analyses, function(x) x$id %||% NA_character_, ""))
   expect_error(tfl_template_resolve(rep("SEX"), study = list(settings = list())),
                "the list of the report's analyses", fixed = TRUE)

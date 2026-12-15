@@ -519,6 +519,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     # its place map under `analysis: data:` is its data map)
     pop <- .rows_set(list(data = y[["analysis"]][["data"]], common = y[["common"]]))
   }
+  # a report's analyses are its `analysis:` list (spec SR0120); in a map
+  # only beside the step's other parts (a figure's analysis_data, DP-2)
+  if (identical(path_in, c("analysis", "analyses")) && !.is_map(y[["analysis"]])) path_in <- "analysis"
+  if (length(path_in) == 2L && identical(path_in[1L], "analysis") && length(y[["analysis"]]) &&
+      !.is_map(y[["analysis"]])) y[["analysis"]] <- list(analyses = y[["analysis"]])
   if (is.null(content_fn)) rows <- .get_in(y, path_in) %||% list()
   else rows <- lapply(Filter(function(it) is.list(it) && identical(names(it), content_fn), y$content %||% list()), function(it) it[[1L]])
   id <- .na_scalar(part$output_id[1L])

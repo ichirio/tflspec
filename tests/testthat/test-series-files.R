@@ -111,10 +111,12 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   # tflspec_event and tflspec_listing_summary)
   expect_length(ts, 15L)
   # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # do km_1 and its samples, their figure drawn from the data's steps;
-  # tflspec_listing_summary's column headings have no N: no BIGN)
-  no_analysis <- c("tflspec_listing.yml", "km_1.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
-  no_bign <- "tflspec_listing_summary.yml"
+  # do km_1's samples, their figure drawn from the data's steps)
+  no_analysis <- c("tflspec_listing.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
+  # (km_1's analysis rows are its summary table's (SR0938), each with a
+  # `when:`: no BIGN, the figure counts its groups itself; nor does
+  # tflspec_listing_summary, whose column headings have no N)
+  no_bign <- c("km_1.yml", "tflspec_listing_summary.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -129,8 +131,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header: tflspec_trend and tflspec_box have no
-    # BIGN item; nor tflspec_listing_summary, no_bign above)
+    # (a figure without a header has no BIGN item: km_1, tflspec_trend,
+    # tflspec_box; nor tflspec_listing_summary, no_bign above)
     if (!nm %in% c("tflspec_trend.yml", "tflspec_box.yml")) {
       expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
     }
