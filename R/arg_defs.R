@@ -607,6 +607,8 @@
   # (an old built-in style name, bare or after a series: it is never read)
   old <- sub("^.*/", "", as.character(template)[1L])
   if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
+  # (an old name of the bundled series' templates, canon 12-14)
+  .tpl_old_name_check(template, sprintf("template %s", template), study_dir)
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
     stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)
