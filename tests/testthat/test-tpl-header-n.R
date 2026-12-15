@@ -157,8 +157,8 @@ hn_lab_study <- function(root) {
 # a study's report from a template: its ARD, the header's text
 hn_report <- function(d, name, args) {
   f <- file.path(d, "spec", "outputs", "T-HN.yml")
-  tfl_write_output(tfl_output("T-HN", "table", common = list(population = "SAF"),
-                              template = c(list(name = name), args)), f)
+  tfl_write_output(tfl_set_report_set(tfl_output("T-HN", "table",
+                              template = c(list(name = name), args)), "SAF"), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-HN", dir = d, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)

@@ -22,8 +22,8 @@ test_that("ae_pt_freq and ae_overview draw in a study of the default standard", 
   expect_identical(stub[[1L]]$args$name, "row_label")
   ids <- c(ae_pt_freq = "T-9-4", ae_overview = "T-9-5")
   for (nm in names(ids)) {
-    tfl_write_output(tfl_output(ids[[nm]], "table", common = list(population = "SAF"), label = nm,
-                                template = list(name = nm, population = "SAF", by = "TRT01A")),
+    tfl_write_output(tfl_set_report_set(tfl_output(ids[[nm]], "table", label = nm,
+                                template = list(name = nm, population = "SAF", by = "TRT01A")), "SAF"),
                      file.path(d, "spec", "outputs", paste0(ids[[nm]], ".yml")))
   }
   st <- tfl_read_study_spec(d)

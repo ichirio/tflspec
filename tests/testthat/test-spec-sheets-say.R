@@ -25,7 +25,7 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
 }
 
 rts_table <- function(id = "T-1", style = "standard_letter, tflspec_v1/standard_table_style", ...) {
-  c(paste0("id: ", id), "kind: table", "label: One", "common: {population: SAF}",
+  c(paste0("id: ", id), "kind: table", "label: One",
     paste0("template: {name: [tflspec_v1/", style, "]}"), ...,
     "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}")
 }
@@ -71,9 +71,9 @@ test_that("a study that lost nothing says nothing, and its list is the converter
 # -- item 2: a figure written as items -------------------------------------------
 
 rts_fig <- function(id = "F-1", top = NULL, data_extra = NULL) {
-  c(paste0("id: ", id), "kind: figure", "label: Fig one", "common: {population: SAF}",
+  c(paste0("id: ", id), "kind: figure", "label: Fig one",
     "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", top,
-    "data:", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
+    "data:", "  population: SAF", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
     "content:", "  - ggplot: {data: data, mapping: {x: AVAL, y: AGE}}", "  - geom_point: {size: 2}",
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
 }
@@ -87,7 +87,7 @@ test_that("a figure written as items comes back with its items and data, either 
     expect_length(b$content, 4L)
     expect_identical(b$content, a$content, info = fg)
     expect_identical(b$data$steps, a$data$steps, info = fg)
-    # (its analysis set `common: {population: SAF}` comes back on its data:
+    # (its analysis set, `population: SAF` on its data, stays there:
     # canon 11-15, a figure's set is its data's, A2-1)
     expect_identical(b$data[["population"]], "SAF", info = fg)
     expect_null(b$common[["population"]], info = fg)
@@ -255,8 +255,8 @@ rts_flat_study <- function(env = parent.frame()) {
                    "groups:", "  - id: AGEG", "    label: Age group", "    levels:",
                    "      - {level: Young, where: !r AGE < 65}", "      - {level: Old, where: !r AGE >= 65}"),
     "outputs/T-1.yml" = rts_table(),
-    "outputs/T-2.yml" = c(rts_table("T-2")[1:5], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
-                          rts_table("T-2")[-(1:5)])),
+    "outputs/T-2.yml" = c(rts_table("T-2")[1:4], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
+                          rts_table("T-2")[-(1:4)])),
     study = c("study_id: MIN-1", "title: minimal", "settings:",
               "  output_path: output/tfl", "  program_dir: programs/tfl",
               "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"),

@@ -349,8 +349,8 @@ test_that("in a study: the ARD program runs and the table is made from it", {
   .test_study_init(d, adam = "adam", study_id = "PC-1")
   copy_init_series(d)
   f <- file.path(d, "spec", "outputs", "T-9-3.yml")
-  tfl_write_output(tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "Liver tests",
-                              template = c(list(name = "param_change"), c(pc_args[-1L], list(population = "SAF")))),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-9-3", "table", label = "Liver tests",
+                              template = c(list(name = "param_change"), c(pc_args[-1L], list(population = "SAF")))), "SAF"),
                    f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE))
@@ -394,8 +394,8 @@ test_that("vs_change's table (removed) from param_change: a baseline block, its 
              cells = list(n = "{N:.0f}", `Mean (SD)` = "{mean:.1f} ({sd:.2f})", SE = "{se:.2f}",
                           `95% CI of the mean` = "{mean_lcl:.1f}, {mean_ucl:.1f}",
                           Median = "{median:.1f}", `Min, Max` = "{min:.0f}, {max:.0f}"))
-  o <- tfl_output("T-P", "table", common = list(population = "SAF"),
-                  template = c(list(name = "param_change"), pc))
+  o <- tfl_set_report_set(tfl_output("T-P", "table",
+                  template = c(list(name = "param_change"), pc)), "SAF")
   f <- file.path(d, "spec", "outputs", "T-P.yml")
   tfl_write_output(o, f)
   st <- tfl_read_study_spec(d)
@@ -466,8 +466,8 @@ pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", 
 # package's series with its standard_table_style's look taken away)
 pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
   a <- utils::modifyList(pc_args, args)
-  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"), content = content,
-                  template = if (template) c(list(name = "param_change"), a))
+  o <- tfl_set_report_set(tfl_output("T-PCH", "table", content = content,
+                  template = if (template) c(list(name = "param_change"), a)), "SAF")
   ro <- tfl_resolve_output(o, if (identical(extends, "none")) series_study(cards = FALSE) else pch_study())
   ard <- pc_ard(tfl_template_expand("param_change", a))
   p <- suppressMessages(tfl_content_run(ro, ard))
@@ -547,7 +547,7 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   pc_skip()
   st <- function(r) Filter(function(it) it$fn == "plan_stub", r$content)
   base <- list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))))
-  ro <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+  ro <- tfl_resolve_output(spec_output("table", "T-N",
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            pch_study())
   # merged by argument: the layers' item (name, before), the report's indent on top
@@ -558,7 +558,7 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   ard <- rtfreporter::normalize_ard(cards::bind_ard(
     cards::ard_tabulate(saf, variables = TRT01A),
     cards::ard_tabulate(saf, by = TRT01A, variables = c(AGEGR1, SEX))))
-  ro <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+  ro <- tfl_resolve_output(spec_output("table", "T-N",
                                       content = c(base, list(tfl_item("plan_stub", list(indent = 2L))))),
                            pch_study())
   p <- suppressMessages(tfl_content_run(ro, ard))
@@ -569,18 +569,18 @@ test_that("a table with its own plan_stub and no name takes the layers' name; ex
   expect_match(paste(tfl_content_code(ro), collapse = "\n"),
                "plan_stub(name = \"row_label\", before = TRUE, indent = 2)", fixed = TRUE)
   # no plan_stub below (a study whose copy writes no cards): as written
-  rn <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+  rn <- tfl_resolve_output(spec_output("table", "T-N",
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            series_study(cards = FALSE))
   expect_identical(st(rn)[[1L]]$args, list(indent = 2L))
   # the package's series as it is: its standard_table_style's stub, the report's
   # indent on top
-  rs <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+  rs <- tfl_resolve_output(spec_output("table", "T-N",
                                       content = list(tfl_item("plan_stub", list(indent = 2L)))),
                            series_study())
   expect_identical(st(rs)[[1L]]$args, list(name = "row_label", heading = "", before = TRUE, indent = 2L))
   # a report with no plan_stub: the layers' item, as before
-  r0 <- tfl_resolve_output(spec_output("table", "T-N", common = list(population = "SAF"),
+  r0 <- tfl_resolve_output(spec_output("table", "T-N",
                                       content = list(tfl_item("plan_paginate_rows", list(max_rows = 9L)))),
                            pch_study())
   expect_identical(st(r0)[[1L]]$args, list(name = "row_label", before = TRUE))
@@ -603,8 +603,8 @@ test_that("heading with no study plan_stub (extends: none, tpl_param_change()) b
   s <- series_study()
   set_series_cards(s$dir, "  - plan_stub: {name: stub_x, indent: 3}")
   s <- tfl_read_study_spec(s$dir)
-  o <- tfl_output("T-PCH", "table", common = list(population = "SAF"),
-                  template = c(list(name = "param_change"), utils::modifyList(pc_args, list(heading = "H"))))
+  o <- tfl_set_report_set(tfl_output("T-PCH", "table",
+                  template = c(list(name = "param_change"), utils::modifyList(pc_args, list(heading = "H")))), "SAF")
   ro <- tfl_resolve_output(o, s)
   st <- Filter(function(it) it$fn == "plan_stub", ro$content)
   expect_length(st, 1L)

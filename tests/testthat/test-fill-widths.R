@@ -8,7 +8,7 @@ test_that("a table with no widths gets them written, with an assumption; one wit
   invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
   copy_init_series(d)
   mk <- function(id, extra = list()) {
-    o <- spec_output("table", id, common = list(population = "SAF"))
+    o <- spec_output("table", id)
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                        population = "SAF", by = list("TRT01A"),
                                        variables = list("AGE"))))
@@ -50,7 +50,7 @@ test_that("a table whose widths come from the study's defaults is left alone, qu
   copy_init_series(d)
   # the study's style gives every table its widths (its copy of the series, canon 12-01 :515)
   set_series_cards(d, "  - plan_columns: {widths: {row_label: 2, .values: 1}}")
-  o <- spec_output("table", "T-3", common = list(population = "SAF"))
+  o <- spec_output("table", "T-3")
   o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AGE"))))
@@ -101,7 +101,7 @@ fw_code <- function(id, cols, var = "USUBJID") {
              content = list(tfl_item("plan_listing", list(type = "multiline", cols = cols))))
 }
 fw_tpl <- function(id, columns) {
-  tfl_output(id, "listing", label = id, common = list(population = "SAF"),
+  tfl_output(id, "listing", label = id,
              template = list(name = "listing", columns = columns, where = "AESER == \"Y\"", sort = c("TRT01A", "USUBJID"), data = "ADAE"))
 }
 fw_tpl_cols <- function(width = NULL) {
@@ -293,7 +293,7 @@ fw_tables <- function(ids, bad = character(), env = parent.frame()) {
   invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
   copy_init_series(d)
   for (id in ids) {
-    o <- spec_output("table", id, common = list(population = "SAF"))
+    o <- spec_output("table", id)
     o$ard <- list(analyses = list(list(id = "AGE", method = "continuous",
                                        dataset = if (id %in% bad) "NOSUCH" else "ADSL",
                                        population = "SAF", by = list("TRT01A"),

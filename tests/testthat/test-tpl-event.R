@@ -287,12 +287,12 @@ test_that("SR1168: a subjects analysis on a population-derived data with no subj
   evt_skip()
   d <- evt_study(withr::local_tempdir())
   sl <- tflspec::adsl
-  o <- spec_output("table", "T-D", common = list(population = "SAF"), label = "Deaths",
+  o <- tfl_set_report_set(spec_output("table", "T-D", label = "Deaths",
     ard = list(analysis_data = list(list(id = "adsl_dth", from = "ADSL", population = "SAF",
                                          where = "DTHFL == \"Y\"")),
                analyses = list(list(id = "DTH", method = "subjects", data = "adsl_dth",
                                     by = "TRT01A", variables = "DTH"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-D.yml"))
   st <- tfl_read_study_spec(d)
   a <- as.data.frame(suppressWarnings(suppressMessages(

@@ -95,8 +95,8 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
   .test_study_init(d, adam = "adam", study_id = "SP-1")
   copy_series_templates(d, series = "tflspec_v1")
   keep <- "PARAMCD == \"ALT\" & AVISIT %in% c(\"BASELINE\", \"CYCLE 2 DAY 1\")"
-  o <- spec_output("table", 
-    "T-LB", common = list(population = "SAF"), label = "ALT by subject",
+  o <- tfl_set_report_set(spec_output("table",
+    "T-LB", label = "ALT by subject",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
     ard = list(
       analysis_data = list(
@@ -111,7 +111,7 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(
         tfl_item("normalize_ard", list()),
         tfl_item("table_plan", list(cols = "AVISIT", rows = list(block = tfl_r("~ \"Summary\"")))),
-        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}"))))))))
+        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}")))))))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-LB.yml"))
   f <- tfl_run_output("T-LB", dir = d)
   expect_true(file.exists(f))
@@ -176,8 +176,9 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   copy_init_series(d)
   st <- tfl_read_study_spec(d)
   keep <- "PARAMCD == \"ALT\""
-  o <- spec_output("table", "T-LB", common = list(population = "SAF"),
+  o <- spec_output("table", "T-LB",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
+    ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"))),
     content = list(
       tfl_item("table_plan", list(cols = "AVISIT", rows = list(subject = tfl_r("~ \"{USUBJID}\"")), value = "AVAL")),
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(

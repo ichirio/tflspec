@@ -13,9 +13,8 @@ dd_study <- function(derive_lines, template) {
   writeLines(c("datasets:", "  - dataset: ADSL", "    path: data/adsl.rds", "populations:",
                "  - {id: SAF, dataset: ADSL, where: 'SAFFL == \"Y\"'}"), file.path(d, "data.yml"))
   y <- c("id: T-9", "kind: table", "label: Demographics",
-         "common: {population: SAF, treatment: TRT01A}",
          if (template) c("template:", "  name: demog",
-                         "  by: TRT01A", "  continuous: AGE", "  categorical: [AGEGR2, SEX]") else
+                         "  population: SAF", "  by: TRT01A", "  continuous: AGE", "  categorical: [AGEGR2, SEX]") else
            c("template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"),
          "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF", derive_lines,
          if (!template) c("analysis:",

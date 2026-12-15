@@ -46,9 +46,9 @@ tsr_output <- function(nm, use = nm) {
   # (demog, stf_t02_demog, summary and disposition take the analysis set from
   # the report's `population:`)
   if (nm %in% c("demog", "stf_t02_demog", "summary", "disposition")) args$population <- NULL
-  tfl_output(paste0("X-", gsub("_", "-", nm)), tp$kind[tp$name == nm], common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output(paste0("X-", gsub("_", "-", nm)), tp$kind[tp$name == nm],
              label = nm, template = list(name = use, args = args),
-             data = own)
+             data = own), "SAF")
 }
 
 # Child Rs, each building its share of the study's reports `ids` (they are

@@ -281,14 +281,14 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
                    vapply(built$layers, function(l) class(l$geom)[1L], ""))
   expect_identical(tplfig_png(env3$content), tplfig_png(built))
   # ADSL: no parameter, the event, the time
-  o2 <- tfl_output("F-9-adsl", "figure", common = list(population = "SAF"), label = "KM",
+  o2 <- tfl_set_report_set(tfl_output("F-9-adsl", "figure", label = "KM",
                    data = list(steps = list(
                      list(step = "read", dataset = "ADSL"),
                      list(step = "filter", expr = "SAFFL == \"Y\""),
                      list(step = "derive", variable = "CNSR",
                           expr = "as.integer(!(EOTSTT == \"DISCONTINUED\"))"))),
                    template = c(list(name = "km"), km_cumulative_args(
-                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks")))
+                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks"))), "SAF")
   y <- tplfig_check(o2, d, data)
   txt <- paste(y$a, collapse = "\n")
   expect_match(txt, "mutate(CNSR = as.integer(!(EOTSTT == \"DISCONTINUED\")))", fixed = TRUE)

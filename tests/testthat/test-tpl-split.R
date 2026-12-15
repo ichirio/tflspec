@@ -65,8 +65,8 @@ test_that("split on hierarchical changes the breaks of the table", {
   copy_init_series(d)
   run <- function(id, args) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
-                                template = c(list(name = "hierarchical"), do.call(ae_soc_args, args))), f)
+    tfl_write_output(tfl_set_report_set(tfl_output(id, "table",
+                                template = c(list(name = "hierarchical"), do.call(ae_soc_args, args))), "SAF"), f)
     st <- tfl_read_study_spec(d)
     ard <- suppressMessages(tfl_build_ard(st, output_id = id, dir = d, save = FALSE))
     ro <- tfl_resolve_output(tfl_read_output(f), st)

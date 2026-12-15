@@ -27,17 +27,17 @@ rt_study <- function(outputs, env = parent.frame()) {
 rt_table <- function(content, steps = NULL) {
   data <- list(source = "ard", object = "ard")
   if (!is.null(steps)) data$steps <- steps
-  tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+  tfl_output("T-1", "table", label = "One",
              data = data, content = content, template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 }
 
 rt_listing <- function(steps) {
-  tfl_output("L-1", "listing", label = "Subjects", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("L-1", "listing", label = "Subjects",
              data = list(source = "dataset", dataset = "ADSL", steps = steps),
              content = list(tfl_item("plan_listing", list(cols = list(
                tfl_call("listing_col", list(vars = "USUBJID")),
                tfl_call("listing_col", list(vars = "AGE")))))),
-             template = list(name = "tflspec_v1/standard_letter"))
+             template = list(name = "tflspec_v1/standard_letter")), "SAF")
 }
 
 rt_head <- tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))
@@ -102,13 +102,13 @@ rt_key <- function(items, sorted = FALSE) {
 rt_report <- function(d, id) suppressMessages(tfl_read_outputs(d))[[id]]
 
 # a report's data as the sheets give it back: a listing's analysis set is its
-# data's own, else `common: population` (the planner row's population
-# column, read back into data)
+# data's own (the planner row's population column, read back into data), after
+# the dataset it reads
 rt_data <- function(o) {
   d <- o$data
-  if (identical(o$kind, "listing") && is.list(d) && is.null(d$population) && !is.null(o$common$population)) {
-    at <- match("dataset", names(d), nomatch = length(d))
-    d <- append(d, list(population = o$common$population), after = at)
+  if (identical(o$kind, "listing") && is.list(d) && !is.null(d$population)) {
+    first <- intersect(c("source", "dataset"), names(d))
+    d <- d[c(first, "population", setdiff(names(d), c(first, "population")))]
   }
   d
 }
@@ -248,8 +248,8 @@ test_that("every table and listing template comes back as it was expanded", {
     ex <- tflspec:::.tpl_get(nm, "test")$example %||% tflspec:::.tpl_examples[[nm]] %||% list()
     pop <- ex$population %||% "SAF"
     ex$population <- NULL
-    o <- tfl_output("X-1", tt$kind[i], label = nm, common = list(population = pop),
-                    template = list(name = nm, args = ex))
+    o <- tfl_set_report_set(tfl_output("X-1", tt$kind[i], label = nm,
+                    template = list(name = nm, args = ex)), pop, s)
     e <- suppressMessages(suppressWarnings(tfl_template_to_spec(o, s)))
     f <- withr::local_tempfile(fileext = ".yml")
     tfl_write_output(e, f)

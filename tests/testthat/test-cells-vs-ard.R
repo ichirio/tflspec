@@ -59,8 +59,8 @@ cv_run <- function(d, o) {
   suppressMessages(tfl_content_run(ro, ard))
 }
 cv_demog <- function(...) {
-  tfl_output("T-9", "table", common = list(population = "SAF"), template = c(list(
-    name = "demog", population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX"), list(...)))
+  tfl_set_report_set(tfl_output("T-9", "table", template = c(list(
+    name = "demog", population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX"), list(...))), "SAF")
 }
 
 test_that("a report's categorical count cell naming p25 stops at the run, naming T-9", {

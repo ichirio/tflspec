@@ -16,8 +16,8 @@ pk_study <- function(root) {
 
 pk_report <- function(d, args) {
   f <- file.path(d, "spec", "outputs", "T-PK.yml")
-  tfl_write_output(tfl_output("T-PK", "table", common = list(population = "SAF"),
-                              template = c(list(name = "pk_conc"), args)), f)
+  tfl_write_output(tfl_set_report_set(tfl_output("T-PK", "table",
+                              template = c(list(name = "pk_conc"), args)), "SAF"), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)
   objs <- tflspec:::.parts_objects(ro, st, dir = d)

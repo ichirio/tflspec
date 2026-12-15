@@ -11,12 +11,12 @@ cl_study <- function(root) {
   .test_study_init(d, adam = "adam", study_id = "EX-1")
   copy_init_series(d)
   an <- list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub", by = "TRT01A", variables = "AGE")
-  ok <- spec_output("table", "T-OK", common = list(population = "SAF"), label = "Age",
+  ok <- tfl_set_report_set(spec_output("table", "T-OK", label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an)),
     content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = "variable")),
                    tfl_item("plan_cells", list(continuous = "{mean} ({sd})"))),
-    page = list(titles = list("1" = list(center = "Table 1"))))
+    page = list(titles = list("1" = list(center = "Table 1")))), "SAF")
   tfl_write_output(ok, file.path(d, "spec", "outputs", "T-OK.yml"))
   d
 }

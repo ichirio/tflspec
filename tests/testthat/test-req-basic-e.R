@@ -38,7 +38,7 @@ rbe_study <- function(env = parent.frame()) {
   writeLines(c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]"),
              file.path(d, "spec", "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-1", "kind: table", "label: One", "common: {population: SAF}",
+  writeLines(c("id: T-1", "kind: table", "label: One",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "codelists:", "  SEX: {list: SEX}",
                "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}"),
@@ -208,9 +208,9 @@ test_that("SR0616 what the sheets cannot move is written to spec/_not_converted.
 
 test_that("SR0617 a figure comes back as the designer's definition (design) or as its items (items)", {
   d <- rbe_study()
-  writeLines(c("id: F-1", "kind: figure", "label: Fig one", "common: {population: SAF}",
+  writeLines(c("id: F-1", "kind: figure", "label: Fig one",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
-               "data:", "  steps:", "    - {step: read, dataset: ADSL}",
+               "data:", "  population: SAF", "  steps:", "    - {step: read, dataset: ADSL}",
                "content:", "  - ggplot: {data: data, mapping: {x: AGE, y: AGE}}",
                "  - geom_point: {size: 2}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
@@ -269,8 +269,8 @@ test_that("SR0621 the YAML SPEC is made into the sheets", {
 
 test_that("SR0622 a report that uses a template is a row of the templates sheet, and stays one", {
   d <- rbe_study()
-  writeLines(c("id: T-9", "kind: table", "label: Summary", "common: {population: SAF}",
-               "template: {name: tflspec_v1/tflspec_summary, by: TRT01A, continuous: [AGE]}"),
+  writeLines(c("id: T-9", "kind: table", "label: Summary",
+               "template: {name: tflspec_v1/tflspec_summary, by: TRT01A, population: SAF, continuous: [AGE]}"),
              file.path(d, "spec", "outputs", "T-9.yml"))
   sh <- suppressMessages(tfl_sheets_from_yaml(d))
   expect_identical(sh$templates$output_id, "T-9")
@@ -289,7 +289,7 @@ test_that("SR0623 the column of a table sheet for the column header's values is 
 
 test_that("SR0631 a table argument the sheets cannot write is kept as YAML in content_more", {
   d <- rbe_study()
-  writeLines(c("id: T-2", "kind: table", "label: Two", "common: {population: SAF}",
+  writeLines(c("id: T-2", "kind: table", "label: Two",
                "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "content:",
                "  - normalize_ard: {keys: [TRT01A], drop_key_variables: true}",
