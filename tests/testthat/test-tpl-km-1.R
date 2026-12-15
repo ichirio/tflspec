@@ -373,7 +373,7 @@ kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
   writeLines(c("id: F-9", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/km_1",
-               "  param: OS", extra), file.path(d, "spec", "outputs", "F-9.yml"))
+               "  population: FAS", "  param: OS", extra), file.path(d, "spec", "outputs", "F-9.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, d, output_id = "F-9", save = FALSE))
   list(dir = d, study = st, ard = ard, adam = adam)
