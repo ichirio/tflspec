@@ -164,7 +164,7 @@ sf_study <- function(root, formats = NULL) {
 sf_report <- function(formats = NULL) {
   f <- tempfile(fileext = ".yml")
   writeLines(c("id: T-SF-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]", formats), f)
   f
 }

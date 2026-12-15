@@ -5,6 +5,7 @@ kind: table
 label: "Demographics: form 1, cards"
 template:
   name: tflspec_v1/tflspec_summary
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
   categorical: [AGEGR1, SEX, RACE]

@@ -50,13 +50,13 @@ e2e_reports <- function() {
       "id: F-1", "kind: figure", "label: Kaplan-Meier",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple",
+      "template:", "  name: tflspec_v1/km_simple", "  population: ITT", "  param: OS",
       "  by: TRT01A", "  time_unit: days")),
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+      "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
       "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
@@ -346,10 +346,10 @@ e2e_planner_reports <- function() {
             "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
             "    - {tox_dir: Low, param: Hemoglobin (g/L)}"),
     km = c("id: F-11", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_test/km_simple", "  time_unit: days",
+           "template:", "  name: tflspec_test/km_simple", "  population: ITT", "  param: OS", "  time_unit: days",
            "  by: TRT01A"),
     forest = c("id: F-12", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_test/forest_hr", "  subgroup_vars: [SEX]", "  ref: Control",
+               "template:", "  name: tflspec_test/forest_hr", "  param: OS", "  subgroup_vars: [SEX]", "  ref: Control",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }

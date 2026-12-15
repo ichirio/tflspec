@@ -141,7 +141,7 @@ test_that("a template's own default set is the report's set: the reader, the pag
   expect_identical(tfl_report_set(d, st), "SAF")
   expect_identical(tfl_report_set(tfl_output("T-O", "table", template = list(name = "orr"))), "ITT")
   expect_identical(tfl_report_set(tfl_output("T-S", "table", template = list(
-    name = "tflspec_v1/tflspec_summary", by = "TRT01A"))), "SAF")
+    name = "tflspec_v1/tflspec_hierarchy", by = "TRT01A"))), "SAF")
   # the page's heading, as the report program reads it (resolved)
   ro <- tfl_resolve_output(d, st)
   expect_identical(.report_set(ro, st$dir), "SAF")
@@ -248,7 +248,8 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
 })
 
 test_that("a template argument is read and written where it sits: flat in `template:` (one rule)", {
-  nm <- "tflspec_v1/tflspec_summary"
+  # (tflspec_hierarchy: its population keeps the default SAF; tflspec_summary's is required)
+  nm <- "tflspec_v1/tflspec_hierarchy"
   # (the arguments are flat in `template:`, the one form: no step sections)
   flat <- tfl_output("T-F", "table", template = list(name = nm, population = "ENR", by = "TRT01A"))
   expect_identical(.tpl_spec_of(flat)$args[c("population", "by")], list(population = "ENR", by = "TRT01A"))

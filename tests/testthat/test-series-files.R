@@ -294,7 +294,7 @@ test_that("SR0322 a layout's resolved SPEC names the actual data rows, not the a
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: T-1", "kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-               "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX]"), f)
+               "  population: SAF", "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX]"), f)
   o <- tfl_template_resolve(tflspec:::.series_read_yaml(f), study = list(settings = list()))
   a <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, function(x) x$id, ""))
   expect_identical(a$BIGN$data, "adsl_sub")
