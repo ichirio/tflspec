@@ -923,7 +923,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # ...`) as its data row's `then` (spec 1-10: R piped onto the end of the
 # data): each step's pipe after `data`, the steps joined by ` |>`.  A step
 # `data <- f(data, ...)` is `f(...)`.  NULL when a step is no such
-# statement (other R, or a step that is not R): no one pipe says them
+# statement (other R, or a step that is not R): no one pipe says them (other
+# R: a row of its code after the records row, .conv_output())
 .steps_as_then <- function(steps) {
   steps <- if (inherits(steps, "tfl_r")) list(steps) else steps
   if (!length(steps) || !all(vapply(steps, inherits, NA, "tfl_r"))) return(NULL)
@@ -951,6 +952,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   out <- lapply(steps, one)
   if (any(vapply(out, is.null, NA))) return(NULL)
   tfl_r(paste(unlist(out), collapse = " |>\n"))
+}
+
+# Steps that are all R text (statements on `data`)
+.steps_all_r <- function(steps) {
+  steps <- if (inherits(steps, "tfl_r")) list(steps) else steps
+  length(steps) > 0L && all(vapply(steps, inherits, NA, "tfl_r"))
 }
 
 # one report's file (`template`: a report on the templates sheet, whose data
@@ -981,6 +988,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # (a listing's records row, and the analysis data its sheet names)
   lrow <- list()
   lnamed <- NULL
+  lcode <- NULL
   content <- list()
   codelists <- list()
   extra <- list()
@@ -1084,17 +1092,25 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       content <- c(content, list(tfl_item("plan_paginate_rows", list(max_rows = as.integer(lr$max_rows[1L])))))
     }
     content <- c(content, more_items)
-    # (the rework steps, one R pipe on its records: the row's `then`)
+    # (the rework steps, one R pipe on its records: the row's `then`; R
+    # that is no one pipe: a row of code after the records row, below; a
+    # step that is not R: no row says it)
     if (length(steps)) {
       thn <- .steps_as_then(steps)
-      if (is.null(thn)) {
-        stop(sprintf(paste0("listing %s: its rework steps (process_code) are not one R pipe on its ",
-                            "records (`data <- data |> ...`): write them as its data row's `then:` ",
-                            "(spec 1-10)."), sQuote(id, FALSE)), call. = FALSE)
+      if (!is.null(thn)) {
+        lrow$then <- thn
+        note(id, "_tflplanner", id, "process_code", "the listing's rework kept as R text (its data row's then)",
+             prow$process_code[1L] %||% NA)
+      } else if (.steps_all_r(steps)) {
+        lcode <- if (inherits(steps, "tfl_r")) list(steps) else steps
+        note(id, "_tflplanner", id, "process_code",
+             "the listing's rework kept as R text (a data row of code after its records row)",
+             prow$process_code[1L] %||% NA)
+      } else {
+        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows ",
+                            "(spec 1-10): one pipe on its records as its data row's `then:`, other R ",
+                            "as a row of `code:` after it."), sQuote(id, FALSE)), call. = FALSE)
       }
-      lrow$then <- thn
-      note(id, "_tflplanner", id, "process_code", "the listing's rework kept as R text (its data row's then)",
-           prow$process_code[1L] %||% NA)
     }
   } else if (kind %in% c("figure", "listing")) {
     # a figure with no design, a listing with no rows yet: nothing of a
@@ -1216,23 +1232,44 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # <dataset in lower case>_sub; a sheet that names one of the report's
   # analysis data and says nothing more prints that row.  The planner's
   # set goes on the row when the sheet names none (as it went on the data)
+  # Rework steps that are R but no one pipe: the records row (`<id
+  # base>_base`, its order not on it) and after it a row of their code,
+  # which the listing prints -- the records, the steps, then the order, as
+  # a listing's program has them
   if (identical(kind, "listing") && length(lrow)) {
     rows <- ard_part$analysis_data %||% list()
-    if (!is.null(lnamed) && !length(setdiff(names(lrow), "from"))) {
-      data$data <- lnamed
-    } else if (!is.null(lrow$from)) {
-      ids <- vapply(rows, function(a) as.character(a$id %||% ""), "")
-      base <- if (!is.null(lnamed)) paste0(lnamed, "_lst") else paste0(tolower(lrow$from), "_sub")
+    ids <- vapply(rows, function(a) as.character(a$id %||% ""), "")
+    uniq <- function(base) {
       rid <- base
       k <- 1L
       while (rid %in% ids) {
         k <- k + 1L
         rid <- paste0(base, k)
       }
+      ids <<- c(ids, rid)
+      rid
+    }
+    if (!is.null(lnamed) && !length(setdiff(names(lrow), "from")) && is.null(lcode)) {
+      data$data <- lnamed
+    } else if (!is.null(lrow$from)) {
+      stem <- if (!is.null(lnamed)) paste0(lnamed, "_lst") else paste0(tolower(lrow$from), "_sub")
       if (is.null(lnamed) && is.null(lrow$population) && !isTRUE(template) && !is.null(entry$population)) {
         lrow <- c(lrow[1L], list(population = entry$population), lrow[-1L])
       }
-      ard_part$analysis_data <- c(rows, list(c(list(id = rid), lrow)))
+      if (is.null(lcode)) {
+        rid <- uniq(stem)
+        add <- list(c(list(id = rid), lrow))
+      } else {
+        bid <- uniq(paste0(lnamed %||% tolower(lrow$from), "_base"))
+        rid <- uniq(stem)
+        arr <- if (length(lrow$arrange)) .r_sort(paste(unlist(lrow$arrange), collapse = " | "))
+        code <- c(paste("data <-", bid),
+                  vapply(lcode, function(s) gsub("\r\n?", "\n", as.character(s)), ""),
+                  if (is.null(arr)) "data" else paste0("data |>\n  ", arr))
+        lrow$arrange <- NULL
+        add <- list(c(list(id = bid), lrow), list(id = rid, from = bid, code = tfl_r(paste(code, collapse = "\n"))))
+      }
+      ard_part$analysis_data <- c(rows, add)
       data$data <- rid
     }
   }

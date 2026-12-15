@@ -31,13 +31,22 @@ rt_table <- function(content, steps = NULL) {
              data = data, content = content, template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
 }
 
+# (a listing's records: its data rows, the last printed, spec 9-3; R steps
+# that are no one pipe: a row of their code after the records row, as the
+# converter writes them)
+rt_listing_code <- function(steps) {
+  tfl_r(paste(c("data <- adsl_base", vapply(steps, as.character, ""), "data"), collapse = "\n"))
+}
 rt_listing <- function(steps) {
-  tfl_output("L-1", "listing", label = "Subjects", common = list(population = "SAF"),
-             data = list(source = "dataset", dataset = "ADSL", steps = steps),
-             content = list(tfl_item("plan_listing", list(cols = list(
-               tfl_call("listing_col", list(vars = "USUBJID")),
-               tfl_call("listing_col", list(vars = "AGE")))))),
-             template = list(name = "tflspec_v1/standard_letter"))
+  o <- tfl_output("L-1", "listing", label = "Subjects", common = list(population = "SAF"),
+                  data = list(source = "dataset", data = "adsl_sub"),
+                  content = list(tfl_item("plan_listing", list(cols = list(
+                    tfl_call("listing_col", list(vars = "USUBJID")),
+                    tfl_call("listing_col", list(vars = "AGE")))))),
+                  template = list(name = "tflspec_v1/standard_letter"))
+  o$ard <- list(analysis_data = list(list(id = "adsl_base", from = "ADSL", population = "SAF"),
+                                     list(id = "adsl_sub", from = "adsl_base", code = rt_listing_code(steps))))
+  o
 }
 
 rt_head <- tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))
@@ -106,7 +115,9 @@ rt_report <- function(d, id) suppressMessages(tfl_read_outputs(d))[[id]]
 # column, read back into data)
 rt_data <- function(o) {
   d <- o$data
-  if (identical(o$kind, "listing") && is.list(d) && is.null(d$population) && !is.null(o$common$population)) {
+  # (a listing that prints a data row: its set is the row's, spec 9-3)
+  if (identical(o$kind, "listing") && is.list(d) && is.null(d$population) && is.null(d[["data"]]) &&
+      !is.null(o$common$population)) {
     at <- match("dataset", names(d), nomatch = length(d))
     d <- append(d, list(population = o$common$population), after = at)
   }
@@ -201,15 +212,16 @@ test_that("what the sheets cannot say is in content_more, what they can is on th
   sh <- suppressMessages(tfl_sheets_from_yaml(rt_study(list(rt_cases$normalize_ard))))
   tb <- sh$table$tables
   expect_match(tb$content_more[tb$output_id %in% "T-1"], "drop_key_variables: true", fixed = TRUE)
-  # (two R steps: R on the planner row, a separator line between them)
+  # (a listing's two R steps: its data row of code, on the analysis data
+  # sheet as R; nothing on the planner row, spec 9-3)
   sh <- suppressMessages(tfl_sheets_from_yaml(rt_study(list(rt_cases$listing_steps))))
-  pc <- sh$planner$process_code[sh$planner$output_id %in% "L-1"]
-  expect_identical(pc, paste("data <- data[data$AGE >= 18, ]", "# ---- step ----",
-                             "data <- data[order(data$AGE), ]", sep = "\n"))
-  expect_length(parse(text = pc), 2L)
-  sh <- suppressMessages(tfl_sheets_from_yaml(rt_study(list(rt_cases$listing_step))))
-  expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"],
-                   "data <- data[data$AGE >= 18, ]")
+  expect_true(is.na(sh$planner$process_code[sh$planner$output_id %in% "L-1"]))
+  ad <- sh$ard$analysis_data
+  pc <- ad$code[ad$output_id %in% "L-1" & ad$data_id %in% "adsl_sub"]
+  expect_identical(pc, paste("data <- adsl_base", "data <- data[data$AGE >= 18, ]",
+                             "data <- data[order(data$AGE), ]", "data", sep = "\n"))
+  expect_length(parse(text = pc), 4L)
+  expect_identical(sh$listing$listings$data[sh$listing$listings$output_id %in% "L-1"], "adsl_sub")
 })
 
 test_that("a cell edited after writing still takes effect next to content_more", {
@@ -396,20 +408,88 @@ test_that("several R steps are R in process_code, a separator line between them"
   # (an edit adding a step, as R: three steps)
   cell <- paste(tflspec:::.steps_cell(st), "# ---- step ----", "data$X <- 1", sep = "\n")
   expect_length(tflspec:::.steps_from_cell(cell), 3L)
-  # the table's and the listing's: R in the cell, the same steps after the trip
+  # the table's: R in the cell, the same steps after the trip; the
+  # listing's: R in its data row of code (spec 9-3), the same after the trip
   for (nm in c("table_steps", "listing_steps")) {
     o <- rt_cases[[nm]]
     d <- rt_study(list(o))
     r <- rt_trip(d)
     pc <- r$sh$planner$process_code[r$sh$planner$output_id %in% o$id]
-    expect_length(parse(text = pc), 2L)
+    if (identical(o$kind, "listing")) {
+      ad <- r$sh$ard$analysis_data
+      pc <- ad$code[ad$output_id %in% o$id & ad$data_id %in% "adsl_sub"]
+      expect_length(parse(text = pc), 4L)
+    } else {
+      expect_length(parse(text = pc), 2L)
+    }
     rt_same(d, r$to, o$id, info = nm)
   }
 })
 
+# a listing's rework steps on the sheets (the planner row's process_code):
+# one R pipe on its records, its data row's `then`; other R, a row of its
+# code after its records row -- the records, the steps, then the order, as
+# the listing's program had them: the same data (spec 9-3)
+test_that("a listing's R steps that are no one pipe: a row of their code after its records row, the same data", {
+  skip_if_not_installed("haven")
+  d <- rt_study(list(rt_cases$listing_step))
+  dir.create(file.path(d, "adam"))
+  a <- tflspec::adsl
+  a$AGEX <- NULL
+  haven::write_xpt(a, file.path(d, "adam", "adsl.xpt"))
+  sh <- suppressMessages(tfl_sheets_from_yaml(d))
+  # the sheets as a listing's were written: its dataset, its order, its
+  # steps in process_code (the second reads what the first made, the order
+  # what the steps made)
+  ls <- sh$listing$listings
+  at <- ls$output_id %in% "L-1"
+  ls$data[at] <- NA
+  ls$dataset[at] <- "ADSL"
+  ls$population_id[at] <- "SAF"
+  ls$sort[at] <- "AGEX | USUBJID"
+  sh$listing$listings <- ls
+  ad <- sh$ard$analysis_data
+  sh$ard$analysis_data <- ad[!ad$output_id %in% "L-1", , drop = FALSE]
+  pl <- sh$planner
+  steps <- c("data <- data[data$AGE >= 18, ]", "data$AGEX <- 100 - data$AGE")
+  pl$process_code[pl$output_id %in% "L-1"] <- paste(steps, collapse = "\n# ---- step ----\n")
+  sh$planner <- pl
+  r <- rt_trip(d, sh = sh)
+  b <- rt_report(r$to, "L-1")
+  expect_identical(b$data, list(source = "dataset", data = "adsl_sub"))
+  rows <- b$ard$analysis_data
+  expect_identical(vapply(rows, function(x) x$id, ""), c("adsl_base", "adsl_sub"))
+  expect_identical(rows[[2L]]$from, "adsl_base")
+  expect_identical(rows[[1L]][c("from", "population")], list(from = "ADSL", population = "SAF"))
+  expect_null(rows[[1L]]$arrange)
+  expect_identical(as.character(rows[[2L]]$code),
+                   paste(c("data <- adsl_base", steps, "data |>\n  dplyr::arrange(AGEX, USUBJID)"),
+                         collapse = "\n"))
+  # the data it prints: the records of the set, the steps, then the order
+  st <- tfl_read_study_spec(r$to)
+  # (its data read where the study keeps it)
+  got <- tflspec:::.listing_data_of(b, st, dir = d)
+  want <- a[a$SAFFL %in% "Y" & a$AGE >= 18, , drop = FALSE]
+  want$AGEX <- 100 - want$AGE
+  want <- want[order(want$AGEX, want$USUBJID), , drop = FALSE]
+  # (as values: the file read keeps its labels)
+  expect_identical(as.vector(got$USUBJID), as.vector(want$USUBJID))
+  expect_identical(as.numeric(got$AGEX), as.numeric(want$AGEX))
+  # a step that is not R: no data row says it, the convert stops
+  ls$content_more[at] <- tflspec:::.sheet_more_out(
+    list(tfl_item("rework", list(steps = list(list(op = "filter", where = "AGE > 18"))))), items = TRUE)
+  sh$listing$listings <- ls
+  pl$process_code[pl$output_id %in% "L-1"] <- NA
+  sh$planner <- pl
+  expect_error(rt_trip(d, sh = sh), "its rework steps are not R: write them as R on its data rows",
+               fixed = TRUE)
+})
+
 test_that("a step that is not R: process_code blank, the steps whole in content_more, said", {
   st <- list(tfl_r("data <- data[data$AGE >= 18, ]"), list(op = "filter", where = "AGE > 18"))
-  for (o in list(rt_listing(st), rt_table(list(rt_nz, rt_head), steps = st))) {
+  # (a table's; a listing's records are data rows, whose steps are R: a step
+  # that is not R stops its convert, the test above -- spec 9-3)
+  for (o in list(rt_table(list(rt_nz, rt_head), steps = st))) {
     d <- rt_study(list(o))
     r <- rt_trip(d)
     expect_true(is.na(r$sh$planner$process_code[r$sh$planner$output_id %in% o$id]), info = o$kind)

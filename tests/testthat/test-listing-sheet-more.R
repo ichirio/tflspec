@@ -96,12 +96,18 @@ test_that("a listing's rework (its records row's then): on the planner row, and 
   code <- function(dir) tfl_content_code(tfl_read_outputs(dir)[["L-1"]], pipe = "|>", study = dir)
   expect_true(all(strsplit(step, "\n", fixed = TRUE)[[1L]] %in% code(to)))
   expect_identical(code(to), code(d))
-  # a sheet's rework that is not one pipe on its records stops, saying where it goes
+  # a sheet's rework that is R but no one pipe on its records: the records
+  # row, then a row of its code, which the listing prints (spec 9-3)
   sh$planner$process_code[sh$planner$output_id %in% "L-1"] <- "data$X <- 1"
-  bad <- withr::local_tempdir()
-  copy_series_templates(bad, series = "tflspec_v1")
-  expect_error(suppressMessages(tfl_yaml_from_sheets(sh, bad, overwrite = TRUE)),
-               "write them as its data row's `then:`", fixed = TRUE)
+  two <- withr::local_tempdir()
+  copy_series_templates(two, series = "tflspec_v1")
+  suppressMessages(tfl_yaml_from_sheets(sh, two, overwrite = TRUE))
+  b2 <- tfl_read_outputs(two)[["L-1"]]
+  expect_identical(b2$data, list(source = "dataset", data = "adae_sub"))
+  expect_identical(b2$ard$analysis_data[[1L]], list(id = "adae_base", from = "ADAE"))
+  expect_identical(b2$ard$analysis_data[[2L]][c("id", "from")], list(id = "adae_sub", from = "adae_base"))
+  expect_identical(as.character(b2$ard$analysis_data[[2L]]$code),
+                   paste("data <- adae_base", "data$X <- 1", "data", sep = "\n"))
 })
 
 test_that("a column given as a plain list is read as its listing_col() call", {
