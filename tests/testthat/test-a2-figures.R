@@ -1,5 +1,5 @@
 # A2 (one population rule), GT's part: a figure of a report with an analysis
-# set (its data's `population:`; `common: population` until it goes; one
+# set (its data's `population:`; one
 # reader, .report_set()) reads the records of its subjects only -- the
 # subjects made once by the report's data part (.fig_subjects_part(), the
 # ARD programs' .ard_data_part()), every dataset the figure reads joined to
@@ -105,9 +105,9 @@ test_that("a design's read of the report's analysis data: made by the data part,
   expect_false(grepl("inner_join(", a2f_flat(r$code), fixed = TRUE))
 })
 
-test_that("one reader of a report's analysis set (.report_set()): its data's first, `common:` last", {
-  # (A2-T (canon 11-15): the data's set first, `common:` last until it goes;
-  # one reader, .report_set(), for every caller: the figure's subjects, the
+test_that("one reader of a report's analysis set (.report_set()): its data's first, no `common:` read", {
+  # (A2-T (canon 11-15): the data's set first, then its rows'; `common:` is
+  # read by none (an old form, spec 9-3); one reader, .report_set(), for every caller: the figure's subjects, the
   # report programs, the checks)
   subj <- function(pop) list(id = "adsl_sub", from = "ADSL", population = pop)
   o <- list(kind = "figure", common = list(population = "C"),
@@ -115,12 +115,10 @@ test_that("one reader of a report's analysis set (.report_set()): its data's fir
             ard = list(analysis_data = list(subj("E"))))
   # the data map's own first
   expect_identical(.report_set(o), "D")
-  # then the set its subjects rows carry, then `common:` until it goes
+  # then the set its subjects rows carry; `common:` is read by none
   o$data$population <- NULL
   expect_identical(.report_set(o), "E")
   o$ard$analysis_data <- list()
-  expect_identical(.report_set(o), "C")
-  o$common <- NULL
   expect_true(is.na(.report_set(o)))
   # a table's flat `data:` rows: its subjects row (a row of another's subjects is not one)
   t <- list(kind = "table", data = list(subj("SAF"), list(id = "adae_sub", from = "ADAE",
@@ -130,15 +128,16 @@ test_that("one reader of a report's analysis set (.report_set()): its data's fir
   t$data <- list(subj("SAF"), list(id = "adsl_itt", from = "ADSL", population = "ITT"))
   expect_true(is.na(.report_set(t)))
   t$common <- list(population = "C")
-  expect_identical(.report_set(t), "C")
+  expect_true(is.na(.report_set(t)))
   # a records part's own map, else the report's
   expect_identical(.data_population(list(population = "PKS"), t), "PKS")
-  expect_identical(.data_population(list(dataset = "ADAE"), t), "C")
+  t$data <- list(subj("SAF"))
+  expect_identical(.data_population(list(dataset = "ADAE"), t), "SAF")
   # the report programs': its spec's, by the same reader
   expect_identical(.rp_population(list(report = list(
     spec_output = list(data = list(source = "code", population = "SAF"))))), "SAF")
-  expect_identical(.rp_population(list(report = list(
-    spec_output = list(common = list(population = "SAF"))))), "SAF")
+  expect_true(is.na(.rp_population(list(report = list(
+    spec_output = list(common = list(population = "SAF")))))))
   expect_true(is.na(.rp_population(list(report = list(id = "F-1")))))
 })
 
@@ -160,12 +159,9 @@ a2f_prog <- function(x, r) {
 }
 
 # a report of the fixture with its analysis set on its data (the canon's
-# place), or in `common:` (until it goes)
-a2f_pop <- function(r, pop, where = c("data", "common")) {
-  where <- match.arg(where)
-  r$spec_output <- if (where == "data") {
-    list(id = r$id, kind = "figure", data = list(source = "code", population = pop))
-  } else list(id = r$id, kind = "figure", common = list(population = pop))
+# place)
+a2f_pop <- function(r, pop) {
+  r$spec_output <- list(id = r$id, kind = "figure", data = list(source = "code", population = pop))
   r
 }
 
@@ -189,8 +185,9 @@ test_that("a designed figure's program: the subjects in its data part, its reads
   # one data section: the subjects part brings no heading of its own
   expect_identical(sum(startsWith(p, "# ---- data ")), 1L)
   expect_identical(sum(startsWith(before, "# ---- data ")), 1L)
-  # the set in `common:` (until it goes): the same subjects, the same join
-  expect_identical(a2f_prog(x, a2f_pop(r, "SAF", "common")), p)
+  # the set in `common:` (an old form, read by none): no subjects, no join
+  r$spec_output <- list(id = r$id, kind = "figure", common = list(population = "SAF"))
+  expect_identical(a2f_prog(x, r), before)
   # a set the study does not define: no subjects, no join -- the program
   # stops there, naming the set and the study's sets (must-fix 1)
   p0 <- a2f_prog(x, a2f_pop(r, "NOPE"))

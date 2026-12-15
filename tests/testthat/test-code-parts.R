@@ -102,7 +102,7 @@ test_that("the writer checks what it writes", {
 
 test_that("a path where the makers take the code: the same programs as the data frame", {
   dir <- withr::local_tempdir()
-  x <- readRDS(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
+  x <- fx_inputs(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
   if (!is.null(x$study) && isTRUE(x$study_dir)) {
     x$study$dir <- test_path("fixtures", "programs-family", "study", "sample-company")
   }

@@ -10,7 +10,7 @@ sr_study <- function(rounding = "sas") {
   tfl_study_rounding(st, rounding)
 }
 sr_output <- function(content = list(), kind = "table") {
-  spec_output(kind, "T-9", common = list(population = "SAF"), content = c(list(
+  spec_output(kind, "T-9", content = c(list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_digits", list(AGE = 0))), content))
 }

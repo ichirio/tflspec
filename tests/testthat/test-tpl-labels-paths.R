@@ -41,7 +41,7 @@ tlp_labels <- function(x) {
 # YAML route's resolved report, `b` the code SPEC tfl_template_to_spec()
 # makes, written and read back and resolved; `b_spec` that code SPEC
 tlp_both <- function(d, id, tpl, codelists = list()) {
-  o <- tfl_output(id, "table", common = list(population = "SAF"), template = tpl, codelists = codelists)
+  o <- tfl_set_report_set(tfl_output(id, "table", template = tpl, codelists = codelists), "SAF")
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   tfl_write_output(o, f)
   invisible(copy_series_templates(d))

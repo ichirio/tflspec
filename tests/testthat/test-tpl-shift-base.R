@@ -44,8 +44,7 @@ shb_rec <- c("  - id: rec_sub",
 # name), `more` the report's other lines
 shb_report <- function(id, tpl, data = shb_rec, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: Shift from baseline",
-    "common:", "  population: SAF",
-    "template:", "  name: tflspec_v1/tflspec_shift", tpl,
+    "template:", "  name: tflspec_v1/tflspec_shift", "  population: SAF", tpl,
     if (length(data)) c("data:", data), more)
 }
 

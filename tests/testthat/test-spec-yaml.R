@@ -28,7 +28,7 @@ test_that("a report file reads: tags, nested calls, content items", {
   expect_s3_class(out, "tfl_output")
   expect_identical(out$id, "T-14-1-1")
   expect_identical(out$kind, "table")
-  expect_identical(out$common$population, "SAF")
+  expect_identical(tfl_report_set(out), "SAF")
   expect_identical(out$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
   fns <- vapply(out$content, `[[`, "", "fn")
   expect_identical(fns, c("table_plan", "plan_labels", "plan_cells", "plan_digits",
@@ -161,15 +161,13 @@ test_that("a file of several reports (outputs:, base:) is an old form: one repor
   writeLines(c(
     "base:",
     "  kind: table",
-    "  common: {population: SAF}",
     "  content:",
     "    - table_plan: {cols: TRT01A}",
     "outputs:",
     "  - id: T-A",
     "    label: A",
     "  - id: T-B",
-    "    label: B",
-    "    common: {population: ITT}"), f)
+    "    label: B"), f)
   e <- tryCatch(tfl_read_output(f), error = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
   expect_setequal(e$keys, c("base", "outputs"))

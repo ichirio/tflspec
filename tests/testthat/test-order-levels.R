@@ -102,8 +102,8 @@ test_that("a records dataset without TRT01AN gets the arms' order of ADSL", {
   want <- rev(arms)
   expect_false(identical(want, arms))
   put <- function(id, name, args) {
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
-                                template = c(list(name = name), args)),
+    tfl_write_output(tfl_set_report_set(tfl_output(id, "table",
+                                template = c(list(name = name), args)), "SAF"),
                      file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   put("T-LA", "lab_abnormal", list())
@@ -121,10 +121,10 @@ test_that("RACE follows RACEN, SEX follows SEXN, where ADSL has the pair", {
   skip_if_not_installed("cards")
   skip_if_not_installed("haven")
   out <- function(d) {
-    tfl_write_output(tfl_output("T-SU", "table", common = list(population = "SAF"),
+    tfl_write_output(tfl_set_report_set(tfl_output("T-SU", "table",
                                 template = list(name = "summary",
                                                 by = "TRT01A", continuous = "AGE",
-                                                            categorical = c("SEX", "RACE"))),
+                                                            categorical = c("SEX", "RACE"))), "SAF"),
                      file.path(d, "spec", "outputs", "T-SU.yml"))
     suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), d, output_id = "T-SU", save = FALSE)))
   }

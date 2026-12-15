@@ -9,7 +9,7 @@ ak_write <- function(lines) {
   f
 }
 
-ak_table <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "common: {population: SAF}", "data:", "  - {id: adsl_sub, from: ADSL}",
+ak_table <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
               "analysis:",
               "  - {id: SEX, method: categorical, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
               "content:", "  - table_plan: {cols: TRT01A}")
@@ -39,12 +39,12 @@ test_that("the old key `ard:` stops, saying to write `analysis:` (a report, a te
   expect_error(tfl_read_output(ak_write(c("id: T-1", "kind: table", "ard:", "content: []"))),
                "write `analysis:`", fixed = TRUE)
   # a template SPEC's part: on read, and on an object made in R
-  tpl <- c("id: T-2", "kind: table", "common: {population: SAF}",
+  tpl <- c("id: T-2", "kind: table",
            "template:", "  name: demog", "  ard: {by: TRT01A, continuous: [AGE]}")
   expect_error(tfl_read_output(ak_write(tpl)), "`template: {ard:}` is no longer read: write `template: {analysis:}`",
                fixed = TRUE)
   # (the arguments are flat under `template:` now: the same arguments read)
-  ok <- tfl_read_output(ak_write(c("id: T-2", "kind: table", "common: {population: SAF}",
+  ok <- tfl_read_output(ak_write(c("id: T-2", "kind: table",
                                    "template:", "  name: demog", "  by: TRT01A", "  continuous: [AGE]")))
   a <- tflspec:::.tpl_spec_of(ok)$args
   expect_identical(lapply(a[c("by", "continuous")], unlist), list(by = "TRT01A", continuous = "AGE"))

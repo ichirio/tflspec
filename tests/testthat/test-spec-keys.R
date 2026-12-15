@@ -196,8 +196,8 @@ test_that("a study one key stops is checked without it: the key once, the report
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE), d,
             recursive = TRUE)
-  writeLines(c("id: T-SUM", "kind: table", "label: Demographics", "common:", "  population: SAF",
-               "  treatment: TRT01A", "template:", "  name: tflspec_v1/tflspec_summary", "  by: [TRT01A]", "  continuous: [AGE]",
+  writeLines(c("id: T-SUM", "kind: table", "label: Demographics",
+               "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]",
                "content:", "  - plan_cells: {categorical: '{n:.0f} ({p:.1%})'}"),
              file.path(d, "outputs", "T-SUM.yml"))
   invisible(copy_series_templates(d))
@@ -269,7 +269,7 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$file, "T-1.yml")
   expect_setequal(e$keys, c("contnet", "layers", "ggplot2_version", "last_step", "outputs", "ai: mood",
-                            "common: popn", "data: ADSL: wherre", "analysis: analyses: AGE: methd"))
+                            "common", "data: ADSL: wherre", "analysis: analyses: AGE: methd"))
   p <- e$problems
   expect_identical(p$near[p$key == "contnet"], "content")
   expect_identical(p$kind[p$key == "ggplot2_version"], "kind")
@@ -277,6 +277,7 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_identical(p$form[p$key == "last_step"], "report_last_step")
   expect_identical(p$form[p$key == "layers"], "report_layers")
   expect_identical(p$form[p$key == "outputs"], "report_outputs")
+  expect_identical(p$form[p$key == "common"], "report_common")
   m <- conditionMessage(e)
   expect_match(m, "^T-1.yml: 9 keys it does not take:")
   expect_match(m, "`ggplot2_version`: a key of a figure report, not of a table one", fixed = TRUE)
@@ -438,7 +439,7 @@ test_that("a function the schema does not know: its formals; one that cannot be 
                  fixed = TRUE)
 })
 
-test_that("keys message: a table report's list leaves out `common`, which is still read", {
+test_that("keys message: a table report's list leaves out `common`, an old form that stops", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-1.yml")
   writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "zzz: 1"), f)
@@ -447,5 +448,8 @@ test_that("keys message: a table report's list leaves out `common`, which is sti
   expect_false(grepl("`common`", m, fixed = TRUE))
   writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
                "common: {population: SAF}"), f)
-  expect_s3_class(tfl_read_output(f), "tfl_output")
+  e <- keys_err(tfl_read_output(f))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_identical(e$problems$form, "report_common")
+  expect_match(conditionMessage(e), "tfl_set_report_set()", fixed = TRUE)
 })

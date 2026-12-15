@@ -220,8 +220,7 @@ test_that("tflspec_summary: nest moves rows, the header has the arms and N, labe
   mk <- function(id, content) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
     writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
-                 "common: {population: SAF, treatment: TRT01A}",
-                 "template:", "  name: tflspec_v1/tflspec_summary",
+                 "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF",
                  "  by: [TRT01A]", "  categorical: [SEX, RACE, ETHNIC]",
                  "  missing_row: false", sub("^  ", "", content)), f)
     invisible(copy_series_templates(d))

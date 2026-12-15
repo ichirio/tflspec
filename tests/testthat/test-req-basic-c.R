@@ -6,9 +6,9 @@ rbc_study <- function() {
 }
 
 rbc_demog <- function(args = list()) {
-  tfl_output("T-9", "table", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("T-9", "table",
              template = list(name = "demog",
-                             args = utils::modifyList(list(by = "TRT01A", continuous = "AGE"), args)))
+                             args = utils::modifyList(list(by = "TRT01A", continuous = "AGE"), args))), "SAF")
 }
 
 test_that("SR0212 tfl_template_routes() says where each argument's value comes from", {

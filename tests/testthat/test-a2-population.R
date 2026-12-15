@@ -93,7 +93,7 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   haven::write_xpt(ae, file.path(d, "adam", "adae.xpt"))
   .test_study_init(d, adam = "adam", study_id = "N-1")
   copy_series_templates(d, series = "tflspec_v1")
-  o <- spec_output("table", "T-N", common = list(population = "SAF"), label = "AE days",
+  o <- tfl_set_report_set(spec_output("table", "T-N", label = "AE days",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"),
                                     list(id = "adae_sub", from = "ADAE", subjects_in = "adsl_sub")),
                analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_sub",
@@ -101,7 +101,7 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
                                list(id = "DAYS", method = "cards::ard_summary", data = "adae_sub",
                                     by = "TRT01A", variables = "ASTDY"))),
     content = list(tfl_item("table_plan", list(cols = "TRT01A")),
-                   tfl_item("plan_col_header", list(header = "{col}\n(N={n})"))))
+                   tfl_item("plan_col_header", list(header = "{col}\n(N={n})")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-N.yml"))
   off <- tfl_check_spec(d, "T-N", adam = FALSE)
   # the study's data as they are (ADAE's TRT01A is ADSL's): as without data
@@ -126,8 +126,11 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
 })
 
 test_that("a listing's analysis set: its own, else the report's -- the sheets and the YAML alike (Q7)", {
-  o <- spec_output("listing", "L-1", common = list(population = "SAF"))
-  expect_identical(.data_population(list(dataset = "ADAE"), o), "SAF")
+  o <- spec_output("listing", "L-1")
+  o$data <- list(source = "dataset", data = "adae_sub")
+  o$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE")))
+  o <- tfl_set_report_set(o, "SAF")
+  expect_identical(.data_population(o$data, o), "SAF")
   expect_identical(.data_population(list(dataset = "ADAE", population = "ENR"), o), "ENR")
   expect_true(is.na(.data_population(list(dataset = "ADAE"), spec_output("listing", "L-2"))))
   d <- withr::local_tempdir()
@@ -137,22 +140,24 @@ test_that("a listing's analysis set: its own, else the report's -- the sheets an
                "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
              file.path(d, "spec", "data.yml"))
   cols <- list(tfl_item("plan_listing", list(cols = list(tfl_call("listing_col", list(vars = "USUBJID"))))))
-  # (a listing's records: its data row, spec 9-3)
-  put <- function(id, common, row) {
-    l <- spec_output("listing", id, common = common, content = cols)
+  # (a listing's records: its data row, spec 9-3; the report's set is written
+  # on the row by tfl_set_report_set())
+  put <- function(id, row, set = NULL) {
+    l <- spec_output("listing", id, content = cols)
     l$data <- list(source = "dataset", data = row$id)
     l$ard <- list(analysis_data = list(row))
+    if (!is.null(set)) l <- tfl_set_report_set(l, set)
     tfl_write_output(l, file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
-  put("L-1", list(population = "SAF"), list(id = "adae_sub", from = "ADAE"))
-  put("L-2", list(), list(id = "adae_sub", from = "ADAE", population = "SAF"))
-  put("L-3", list(), list(id = "adae_sub", from = "ADAE"))
+  put("L-1", list(id = "adae_sub", from = "ADAE"), set = "SAF")
+  put("L-2", list(id = "adae_sub", from = "ADAE", population = "SAF"))
+  put("L-3", list(id = "adae_sub", from = "ADAE"))
   copy_series_templates(d, series = "tflspec_v1")
   b <- tfl_sheets_from_yaml(d)
   ls <- b$listing$listings
   expect_identical(ls$population_id[match(c("L-1", "L-2"), ls$output_id)], c("SAF", "SAF"))
   expect_true(is.na(ls$population_id[ls$output_id == "L-3"]))
-  # the planner's population column: the data's set, else `common`'s
+  # the planner's population column: the data's set
   pl <- b$planner
   expect_identical(pl$population[match(c("L-1", "L-2"), pl$output_id)], c("SAF", "SAF"))
   expect_false(identical(pl$population[match("L-3", pl$output_id)], "SAF"))
@@ -185,13 +190,15 @@ test_that("a figure or listing of subjects' records with no analysis set: a warn
   expect_identical(p$level, "warning")
   expect_identical(p$item, "data$population")
   expect_match(p$message, "has no analysis set: write `population:` on its data", fixed = TRUE)
-  # the report's set, the data's own, or the text of all subjects: quiet
-  for (o in list(c(l, list(common = list(population = "SAF"))),
-                 c(l, list(common = list(population_label = "All subjects"))),
+  # the report's set, or the data's own: quiet; a text of all subjects (the
+  # report's `tokens: {OUTPUT_POPULATION}`) is no set: the warning stays
+  for (o in list(tfl_set_report_set(l, "SAF"),
                  list(kind = "listing", data = list(source = "dataset", data = "adae_sub"),
                       ard = ae(population = "SAF")))) {
     expect_identical(nrow(.check_static_rows(o, "L-1", st)), 0L)
   }
+  expect_identical(.check_static_rows(c(l, list(tokens = list(OUTPUT_POPULATION = "All subjects"))), "L-1", st)$level,
+                   "warning")
   # a figure of its own code, of its design's datasets: the same
   f <- list(kind = "figure", data = list(source = "code"), content = tfl_r("df <- adsl"))
   expect_identical(.check_static_rows(f, "F-1", st)$level, "warning")
@@ -203,7 +210,7 @@ test_that("a figure or listing of subjects' records with no analysis set: a warn
 
 test_that("a step that keeps a population's rows by the records' flag: an error, the set is the report's (R5, Q4)", {
   st <- a2_study()
-  f <- list(kind = "figure", common = list(population = "SAF"), data = list(source = "code", steps = list(
+  f <- list(kind = "figure", data = list(source = "code", population = "SAF", steps = list(
     list(step = "read", dataset = "ADTTE"),
     list(step = "param", value = "TTSKIN"),
     list(step = "flag", variable = "SAFFL"),
@@ -218,18 +225,13 @@ test_that("a step that keeps a population's rows by the records' flag: an error,
   saf <- Filter(function(x) identical(x$id, "SAF"), st$data$populations)
   expect_identical(p$message[1L], .step_keeps_population_text(
     3L, .step_keeps_population(list(step = "flag", variable = "SAFFL"), saf), "SAF"))
+  expect_identical(p$item, c("data$steps[3]", "data$steps[5]"))
   # no report set: the message says which to write (and Q3 says it has none)
-  f$common <- NULL
+  f$data$population <- NULL
   p2 <- .check_static_rows(f, "F-1", st)
   expect_true(any(grepl("write `data: {population: SAF}`", p2$message, fixed = TRUE)))
-  # the set on its data (the canon's place): the same, the set named
-  f$data$population <- "SAF"
-  p3 <- .check_static_rows(f, "F-1", st)
-  expect_identical(p3$item, c("data$steps[3]", "data$steps[5]"))
-  expect_match(p3$message[1L], "its data's `population:` (SAF)", fixed = TRUE)
-  f$data$population <- NULL
   # (a record flag, a population with no condition, no study: nothing)
-  f$common <- list(population = "SAF")
+  f$data$population <- "SAF"
   f$data$steps <- f$data$steps[c(1L, 2L, 4L)]
   expect_identical(nrow(.check_static_rows(f, "F-1", st)), 0L)
   f$data$steps[[3L]] <- list(step = "flag", variable = "SAFFL")
@@ -252,11 +254,11 @@ test_that("the page's analysis set line reads the data's set (canon 11-15)", {
                                             list(id = "FAS", label = "Full Analysis Set"))))
   fig <- list(kind = "figure", data = list(population = "SAF", source = "code"))
   expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Safety Analysis Set")
-  # the data's set wins over `common` (read only until it goes)
+  # a `common` is read by none: the data's set wins, and without it there is none
   fig$common <- list(population = "FAS")
   expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Safety Analysis Set")
   fig$data$population <- NULL
-  expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Full Analysis Set")
+  expect_null(.page_own_tokens(fig, st)$OUTPUT_POPULATION)
   # a report's data entries (a list of rows): the subjects row's set
   tab <- list(kind = "table", data = list(list(id = "adsl_sub", from = "ADSL", population = "FAS")))
   expect_identical(.page_own_tokens(tab, st)$OUTPUT_POPULATION, "Full Analysis Set")
@@ -292,8 +294,7 @@ test_that("a figure's set on its data and on its subjects row: the sheets write 
 })
 
 test_that("a report with only a population text has no analysis set (no `$` partial match)", {
-  o <- spec_output("listing", "L-1", common = list(population_label = "All subjects"))
-  expect_true(is.na(.out_population(o)))
+  o <- spec_output("listing", "L-1", tokens = list(OUTPUT_POPULATION = "All subjects"))
   expect_true(is.na(.data_population(list(source = "dataset", dataset = "ADAE"), o)))
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
@@ -312,7 +313,7 @@ test_that("a report with only a population text has no analysis set (no `$` part
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_null(back$data[["population"]])
   expect_null(back$ard$analysis_data[[1L]][["population"]])
-  expect_identical(back$common$population_label, "All subjects")
+  expect_identical(back$tokens$OUTPUT_POPULATION, "All subjects")
 })
 
 # ---- the Codex review of 2026-11-26 -------------------------------------------
@@ -388,8 +389,8 @@ test_that("a figure's set written in one place comes back in that place (Codex 4
 })
 
 test_that("a template report keeps its set through the sheets, as its template's set argument (Codex 4, A2-T)", {
-  l <- tfl_output("L-9", "listing", label = "Records", common = list(population = "SAF"),
-                  template = list(name = "tflspec_v1/tflspec_listing", from = "ADVS"))
+  l <- tfl_set_report_set(tfl_output("L-9", "listing", label = "Records",
+                  template = list(name = "tflspec_v1/tflspec_listing", from = "ADVS")), "SAF")
   r <- a2_back(a2_dir(list(l)))
   expect_identical(r$sheets$planner$population[match("L-9", r$sheets$planner$output_id)], "SAF")
   back <- r$back[["L-9"]]
@@ -417,16 +418,15 @@ test_that("the sheets take the data's set over the TOC's line; the check says th
 test_that("a data of one of the report's analysis data has that data's set; a set beside it is an error (Codex 2)", {
   rows <- list(list(id = "adsl_saf", from = "ADSL", population = "SAF"),
                list(id = "ae_all", from = "ADAE", subjects_in = "adsl_saf"))
-  o <- spec_output("listing", "L-1", common = list(population = "SCRF"))
+  o <- spec_output("listing", "L-1")
+  o$data <- list(source = "dataset", data = "ae_all")
+  o <- tfl_set_report_set(o, "SCRF")
   o$ard <- list(analysis_data = rows)
-  # the analysis data's set (of the subjects it keeps), not `common`'s, not the map's
+  # the analysis data's set (of the subjects it keeps), not the map's
   expect_identical(.data_population(list(source = "dataset", data = "ae_all"), o), "SAF")
   expect_identical(.data_population(list(source = "dataset", data = "ae_all", population = "SCRF"), o), "SAF")
-  # (its subjects row with no set: the report's `common` one, as the ARD
-  # program reads it until `common` goes; then none)
+  # (its subjects row with no set: none, whatever the report's map says)
   o$ard$analysis_data[[1L]]$population <- NULL
-  expect_identical(.data_population(list(source = "dataset", data = "ae_all"), o), "SCRF")
-  o$common <- NULL
   expect_true(is.na(.data_population(list(source = "dataset", data = "ae_all"), o)))
   # the one rule of its places: the analyses', the listings', the AI's, the check's
   expect_identical(.data_both("ae_all", NULL, "SAF"), "population")
@@ -560,12 +560,15 @@ test_that("a set on a figure's data map reaches its subjects row: the ARD reads 
   ad2 <- r2$sheets$ard$analysis_data
   expect_identical(ad2$population_id[ad2$data_id == "adsl_sub"], "SCRF")
   # a map that reads one of the report's analysis data: that data's set,
-  # its rows' (`common` until it goes), never the map's
-  l <- list(kind = "listing", common = list(population = "SCRF"),
-            data = list(source = "dataset", data = "advs_sub", population = "SAF"),
-            ard = list(analysis_data = f$ard$analysis_data))
-  expect_identical(.rows_set(l), "SCRF")
-  expect_identical(.data_population(l$data, l), "SCRF")
+  # its rows', never the map's
+  l <- list(kind = "listing",
+            data = list(source = "dataset", data = "advs_sub", population = "SCRF"),
+            ard = list(analysis_data = lapply(f$ard$analysis_data, function(a) {
+              a$population <- "SAF"
+              a
+            })))
+  expect_true(is.na(.rows_set(l)))
+  expect_identical(.data_population(l$data, l), "SAF")
 })
 
 test_that("the page's set is one the report's rows carry, else a warning (M1)", {

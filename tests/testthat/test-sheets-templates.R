@@ -4,14 +4,14 @@
 st_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 
 st_demog <- function(...) {
-  tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("T-9", "table", label = "Demographics",
              template = list(name = "demog", args = list(
                by = "TRT01A", continuous = c("AGE", "AGEU"), categorical = c("AGEGR1", "SEX"),
-               labels = c(AGE = "Age (years)", SEX = "Sex, n (%)"), ...)))
+               labels = c(AGE = "Age (years)", SEX = "Sex, n (%)"), ...))), "SAF")
 }
 
 st_code <- function() {
-  tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
+  tfl_output("T-8", "table", label = "Plain",
              content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
 }
 
@@ -56,12 +56,13 @@ test_that("a template report is a row of the templates sheet, read back as the s
   expect_identical(back[["T-9"]]$template$name, "demog")
   expect_identical(back[["T-9"]]$label, "Demographics")
   # (the sheet's population column is demog's set parameter, A2-T: the
-  # report's `common: population` is written there, never `common:`)
+  # report's set is written there, never `common:`)
   expect_null(back[["T-9"]]$common)
   a <- back[["T-9"]]$template$args
   expect_identical(a$population, "SAF")
   a$population <- NULL
   b <- o$template$args
+  b$population <- NULL
   expect_identical(a[sort(names(a))], b[sort(names(b))])
   # the code report is as ever: its rows, its ARD
   expect_true("T-8" %in% sh$planner$output_id)
