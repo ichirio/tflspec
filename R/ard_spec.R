@@ -1151,7 +1151,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' variable's own (`BMIBL:sd=3`) with its own list.  An integer is
 #' that many decimals, `xx.x%` is `label_round(1, scale = 100)`,
 #' `xx.x*1000` is `label_round(1, scale = 1000)`, `4s` (significant
-#' digits) is `function(x) rtfreporter::fmt_signif(x, 4L)` and
+#' digits) is `function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")` and
 #' `pvalue` the program's `fmt_pvalue()` (`<0.001`, or 3 decimals by the
 #' study's rounding);
 #' a parameter's own (`PARAMCD:AUC:mean=2`, a nested key of the YAML's

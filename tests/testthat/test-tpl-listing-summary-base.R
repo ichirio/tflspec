@@ -179,3 +179,64 @@ test_that("t_listing_summary: a report's id: summary card replaces the summary p
   expect_false(grepl("Summary Statistics", txt, fixed = TRUE))
   expect_false(grepl("Median", txt, fixed = TRUE))
 })
+
+# Where each text first is in `txt` (a row's or a heading's order)
+lsb_at <- function(txt, x) vapply(x, function(v) regexpr(v, txt, fixed = TRUE)[[1L]], 1L, USE.NAMES = FALSE)
+
+test_that("t_listing_summary: a code list's columns in its order, a parameter's own formats with it (SR1113, SR1115, SR1120, SR1124)", {
+  lsb_skip()
+  d <- lsb_study(file.path(tempdir(), "lsb-cl"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl <- c("codelists:", "  PARAMCD: [{value: TMAX}, {value: CMAX}, {value: AUCLST}]")
+  tpl <- c(lsb_tpl, "  formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2, AUCLST: {mean: 4s}}",
+           "  subject_vars: [AGE]", "  subject: '{USUBJID}/{AGE}'", "  page_heading: 'Analyte: {PARCAT1} / {TRT01A}'")
+  r <- lsb_run(d, "P-3", lsb_report("P-3", tpl, cl))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  at <- lsb_at(txt, c("TMAX", "CMAX", "AUCLST"))
+  expect_true(all(at > 0L))
+  expect_false(is.unsorted(at))
+  par <- lsb_chr(r$ard$group3_level)
+  # the parameter's own formats, its level a factor's
+  m <- r$ard[par == "AUCLST" & r$ard$stat_name == "mean", ]
+  expect_identical(unlist(m$stat_fmt), rtfreporter::fmt_signif(unlist(m$stat), 4L))
+  # the row's heading with an ADSL variable (SR1113), the page's name (SR1124)
+  one <- lsb_adpp()$USUBJID[1L]
+  age <- tflspec::adsl$AGE[match(one, tflspec::adsl$USUBJID)]
+  expect_match(txt, paste0(one, "/", age), fixed = TRUE)
+  expect_match(txt, "Analyte: DRUGX / ", fixed = TRUE)
+})
+
+test_that("t_listing_summary: no code list, the columns and the rows in the data's order, then the cells' (SR1114, SR1116, SR1118)", {
+  lsb_skip()
+  d <- lsb_study(file.path(tempdir(), "lsb-order"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- lsb_run(d, "P-4", lsb_report("P-4", lsb_tpl))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_false(is.unsorted(lsb_at(txt, c("CMAX", "AUCLST", "TMAX"))))
+  sl <- tflspec::adsl
+  sl <- sl[match(unique(lsb_adpp()$USUBJID), sl$USUBJID), ]
+  g <- sl$USUBJID[sl$TRT01A == sl$TRT01A[1L]]
+  expect_false(is.unsorted(lsb_at(txt, as.character(g))))
+  expect_false(is.unsorted(lsb_at(txt, c(as.character(g[length(g)]), "Summary Statistics", "Mean (SD)",
+                                         "Median", "Min, Max"))))
+})
+
+test_that("t_listing_summary: analysis_ids, decimal_align, split_at and max_rows (SR1105, SR1126 to SR1128)", {
+  res <- function(...) {
+    tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
+      by = "TRT01A", across = "PARAMCD", param_var = "PARCAT1", ...)))
+  }
+  item <- function(r, fn) {
+    hit <- Filter(function(i) identical(i$fn, fn), r$content)
+    if (length(hit)) hit[[1L]]$args
+  }
+  r <- res()
+  expect_identical(item(r, "plan_columns")$decimal, ".values")
+  expect_null(item(r, "plan_paginate_cols"))
+  r <- res(analysis_ids = list(DRUGX = "PK_X"), decimal_align = FALSE, split_at = "TMAX", max_rows = 12)
+  expect_match(r$ard$analyses[[1L]]$analysis_per, "DRUGX=PK_X", fixed = TRUE)
+  expect_null(item(r, "plan_columns"))
+  expect_identical(item(r, "plan_paginate_cols")$at, "TMAX")
+  expect_equal(item(r, "plan_paginate_rows")$max_rows, 12)
+})

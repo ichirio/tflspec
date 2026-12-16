@@ -24,12 +24,15 @@
 #' percent), `xx.x*1000` (times 1000) or `pvalue` (`<0.001`, else 3
 #' decimals).  In the ARD a parameter's own format is a step after the
 #' format step, `cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun =
-#' 2L, filter = group2_level == "AUCLST")` (its group the place of PARAMCD
-#' in `by`), and `4s` is `function(x) rtfreporter::fmt_signif(x, 4L)`, the
-#' rule a table's `{mean:.4s}` prints by.
+#' 2L, filter = sapply(group2_level, as.character) %in% "AUCLST")` (its group
+#' the place of PARAMCD in `by`), and `4s` is `function(x)
+#' dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")`, the rule a table's
+#' `{mean:.4s}` prints by.  An analysis inside `ard_stack()`,
+#' `ard_strata()` or `ard_pairwise()` takes no parameter's own formats.
 #'
 #' @param formats The map (a named list, as YAML reads it), or the
-#'   analyses sheet's text.  `NULL` or an empty map: none.
+#'   analyses sheet's text.  `NULL`, an empty map or an empty cell (`NA`,
+#'   `""`): none.
 #' @param route `"ard"` (default): the analysis's `formats` text, as the ARD
 #'   definition's `analyses` sheet holds it (`N=0 | mean=1 | AGE:sd=2 |
 #'   PARAMCD:AUCLST:mean=2`: a nested key `PARAMCD:<value>:<statistic>`, a
@@ -92,7 +95,8 @@ tfl_formats <- function(formats, route = c("ard", "plan_digits"), by = NULL) {
 # character vector, `stat` / `name:stat` -> format, checked: the names, a
 # format each (.fmt_ok())
 .formats_flat <- function(formats) {
-  if (is.null(formats) || inherits(formats, "tfl_unset") || !length(formats)) {
+  if (is.null(formats) || inherits(formats, "tfl_unset") || !length(formats) ||
+      (is.atomic(formats) && is.null(names(formats)) && all(is.na(formats) | !nzchar(formats)))) {
     return(stats::setNames(character(), character()))
   }
   # the sheet's text (`mean=1 | PARAMCD:AUC:mean=2`), or its parts as a sequence
