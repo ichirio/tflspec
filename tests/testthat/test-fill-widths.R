@@ -96,8 +96,9 @@ fw_cols <- function(...) {
 }
 fw_code <- function(id, cols, var = "USUBJID") {
   spec_output("listing", id, label = id,
-             data = list(source = "dataset", dataset = "ADAE", population = "SAF",
-                         where = tfl_r("AESER == \"Y\""), sort = list("TRT01A", var)),
+             data = list(source = "dataset", data = "adae_sub"),
+             ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "SAF",
+                                                  where = tfl_r("AESER == \"Y\""), arrange = c("TRT01A", var)))),
              content = list(tfl_item("plan_listing", list(type = "multiline", cols = cols))))
 }
 fw_tpl <- function(id, columns) {

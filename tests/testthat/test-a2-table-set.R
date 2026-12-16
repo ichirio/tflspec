@@ -62,12 +62,13 @@ test_that(".report_set() / tfl_report_set(): a table's set is the set its subjec
   expect_identical(tfl_report_set(tt$C), "PKS")
   # no set (T-14-0-1): none
   expect_true(is.na(tfl_report_set(spec_output("table", "T-0", content = ts_content))))
-  # a figure's and a listing's map: unchanged (A2-1)
+  # a figure's map, a listing's records row: unchanged (A2-1; spec 9-3)
   f <- spec_output("figure", "F-1", content = tfl_r("df <- adsl"))
   f$data <- list(source = "code", population = "SAF")
   expect_identical(tfl_report_set(f), "SAF")
   l <- spec_output("listing", "L-1")
-  l$data <- list(source = "dataset", dataset = "ADAE", population = "ENR")
+  l$data <- list(source = "dataset", data = "adae_sub")
+  l$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "ENR")))
   expect_identical(tfl_report_set(l), "ENR")
 })
 
@@ -178,11 +179,13 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_identical(pk$ard$analysis_data[[1L]]$population, "PKS")
   # no subjects row: none written, said
   expect_warning(tfl_set_report_set(spec_output("table", "T-0"), "SAF"), "no data row that makes its subjects")
-  # 1. a figure's or listing's map: its key
-  l <- tfl_set_report_set(spec_output("listing", "L-1"), "SAF")
-  l$data <- list(source = "dataset", dataset = "ADAE")
+  # 1. a figure's map: its key; a listing's records row (spec 9-3): its key
+  l <- spec_output("listing", "L-1")
+  l$data <- list(source = "dataset", data = "adae_sub")
+  l$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "SAF")))
   l2 <- tfl_set_report_set(l, "ENR")
-  expect_identical(l2$data$population, "ENR")
+  expect_identical(l2$ard$analysis_data[[1L]]$population, "ENR")
+  expect_identical(l2$data, l$data)
   expect_null(l2$common$population)
   expect_identical(tfl_set_report_set(l2, "ENR"), l2)
   # (the writer's rows are the reader's: a row of the set on ADPC, with no

@@ -91,7 +91,9 @@ test_that("expanded: subset on the set's ADSL; a records data takes its subjects
   l <- tfl_template_expand("listing", list(data = "ADAE", subset = "PART == \"Part 1\"",
                                            columns = list(list(vars = "USUBJID"))))
   expect_null(l$data$where)
-  expect_match(as.character(l$data$steps[[1L]]),
+  expect_null(l$data$steps)
+  # (a semi join piped onto its records row, spec 9-3)
+  expect_match(as.character(l$ard$analysis_data[[1L]]$then),
                "adsl |> dplyr::filter(PART == \"Part 1\") |> dplyr::select(USUBJID)", fixed = TRUE)
 })
 

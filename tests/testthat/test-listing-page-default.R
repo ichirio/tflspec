@@ -30,7 +30,7 @@
   }
   ext <- paste0("template: {name: tflspec_v1/", tpl, "}")
   writeLines(c("id: L-1", "kind: listing", "label: AEs", ext,
-               "data: {source: dataset, dataset: ADAE, population: SAF, where: !r 'AESEV == \"MILD\"'}",
+               "data: [{id: adae_sub, from: ADAE, population: SAF, where: !r 'AESEV == \"MILD\"'}]",
                extra, "content:", content,
                # (no running header or footer: the page breaks are the plain ones)
                "page:", "  titles: {'1': {center: Listing 1}}",
