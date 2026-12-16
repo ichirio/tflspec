@@ -28,6 +28,28 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 - The SPEC mirrors rtfreporter's API and has no shapes of its own. A change of
   shape starts in rtfreporter.
 
+## How an AI agent works here (Copilot, Claude and others)
+
+The main chat belongs to the developer.  Keep it free for talking with them,
+and hand the work to subagents.
+
+- **The main agent coordinates.**  It plans, briefs subagents, reads their
+  results, checks them, and reports to the developer.  It does not spend the
+  main chat on long edits, test runs or searches.
+- **Subagents do the work**: code changes, tests, lint, searches, reviews.
+  In VS Code use subagents (`runSubagent`, or custom agents in
+  `.github/agents/`); in the Copilot app or Copilot CLI use background
+  sessions, each in its own worktree and branch.  Run independent tasks in
+  parallel; give each one its own branch, never two on one branch.
+- **Brief each subagent fully**: the goal, the repository, branch and files,
+  what "done" means (tests, lint), what it must not touch, and
+  where to write its report.  A subagent sees only its brief.
+- **Report briefly**: what was done, what is left, and the questions.  The
+  developer decides design questions and anything that changes behaviour or
+  another person's area; the agent recommends but does not decide them.
+- Check a subagent's result before reporting it (read the diff, run the
+  tests it claims).  One small PR per task.
+
 ## Pull requests
 
 - Branch from `main` and open the pull request against `main`. (The
