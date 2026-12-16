@@ -79,6 +79,12 @@
     s("forest", "errorbar_width", "0.25", "the ends of an interval (rows)"),
     s("forest", "line_width", "0.5", "the interval (mm)"),
     s("forest", "ref_line_colour", "grey50", "the line at 1"),
+    # ---- an estimate over x (trend), boxes (box)
+    s("trend", "errorbar_width", "0.2", "the ends of the limits (x's units)"),
+    s("trend", "band_alpha", "0.2", "the limits as a band: its opacity"),
+    s("box", "mean_shape", "5", "the mean's point"),
+    s("box", "point_size", "1", "all the records' points"),
+    s("box", "point_alpha", "0.4", "their opacity"),
     # ---- waterfall
     s("waterfall", "bar_width", "0.8", ""),
     s("waterfall", "ref_lines", "20,-30", "threshold lines (%)"),

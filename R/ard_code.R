@@ -381,17 +381,19 @@
 
 # A statistic's function as the setup writes it: on its line when it fits
 # in 80 characters (`lead`: what comes before it), else its body a block of
-# its own, `function(x) {` ... `}`
+# its own, `function(x) {` ... `}` (a head with more arguments, `conf.level
+# = 0.95`, as it is)
 .fun_block <- function(f, lead) {
   vapply(seq_along(f), function(i) {
-    if (lead[i] + nchar(f[i]) <= 78L || !startsWith(f[i], "function(x) ")) return(f[i])
-    body <- trimws(substring(f[i], nchar("function(x) ") + 1L))
+    head <- regmatches(f[i], regexpr("^function\\(x(, [^()]*)?\\) ", f[i]))
+    if (lead[i] + nchar(f[i]) <= 78L || !length(head)) return(f[i])
+    body <- trimws(substring(f[i], nchar(head) + 1L))
     if (startsWith(body, "(") && endsWith(body, ")")) {
       inner <- substr(body, 2L, nchar(body) - 1L)
       ok <- tryCatch(identical(str2lang(body)[[1L]], as.name("(")), error = function(e) FALSE)
       if (ok) body <- inner
     }
-    paste0("function(x) {\n  ", body, "\n}")
+    paste0(head, "{\n  ", body, "\n}")
   }, "")
 }
 
@@ -709,18 +711,25 @@
             pop, paste(keep, collapse = ", "), q(subj)))
 }
 
-.stat_arg <- function(method, stats) {
+# The statistics an analysis asks for, as the `statistic` argument of its
+# call.  `level`: the item's `conf.level` (its text), given to the computed
+# statistics that take one (.level_stats(), SR1241); the functions' own
+# default is written as none.
+.stat_arg <- function(method, stats, level = NULL) {
   s <- .split_bar(stats)
   if (!length(s)) return(NULL)
   switch(method,
     continuous = {
       # cards' own statistics and those computed by tfl_stats, in the
       # order asked
-      own <- !s %in% .computed_stats()
-      run <- cumsum(c(TRUE, own[-1L] != own[-length(own)]))
+      of <- ifelse(s %in% .computed_stats(), "tfl_stats", "cards")
+      if (!is.null(level)) of[s %in% .level_stats(but = level)] <- "level"
+      run <- cumsum(c(TRUE, of[-1L] != of[-length(of)]))
       parts <- lapply(split(seq_along(s), run), function(i) {
-        if (own[i[1L]]) .cl("cards::continuous_summary_fns", list(.cl("c", q(s[i]))))
-        else sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "cards") return(.cl("cards::continuous_summary_fns", list(.cl("c", q(s[i])))))
+        mine <- sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "tfl_stats") return(mine)
+        .cl("purrr::map", list(mine, "purrr::partial", conf.level = level))
       })
       if (length(parts) == 1L) {
         p <- parts[[1L]]
@@ -755,11 +764,15 @@
     vars <- sprintf("cards::any_of(%s)", .lay(.c_str(.split_bar(r$variables)), width = Inf))
   }
   strata <- .vars(r$strata)
-  user <- as.list(vapply(.split_args(r$args), own_r, ""))
+  # (a confidence level the asked statistics take is theirs, not the call's)
+  level <- if (identical(kind, "continuous")) .stats_level(stats, r$args)
+  args <- .split_args(r$args)
+  if (!is.null(level)) args <- args[!grepl("^conf\\.level\\s*=", args)]
+  user <- as.list(vapply(args, own_r, ""))
   own <- c(if (!is.null(strata)) list(strata = strata),
            if (!is.null(den)) list(denominator = den))
   st <- if (!has("statistic")) .stat_arg(if (identical(form, "subjects"))
-    "categorical" else kind, stats)
+    "categorical" else kind, stats, level)
   if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)

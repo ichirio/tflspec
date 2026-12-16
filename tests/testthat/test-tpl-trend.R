@@ -106,3 +106,71 @@ test_that("f_trend draws t_by_visit's ARD: the same analyses (a parameter each)"
   expect_setequal(unique(dat$TRT01A), c("Drug X", "Control"))
   expect_false("BASELINE" %in% dat$AVISIT)
 })
+
+test_that("SR1233 SR1234 SR1235 SR1236 SR1237: the axes' range, breaks, texts and titles, and the reference lines", {
+  code <- tr_code(tr_tpl)
+  expect_false(grepl("coord_cartesian|scale_y_|scale_x_|geom_hline|axis.text.x", code))
+  code <- tr_code(c(tr_tpl, "  y_min: 0", "  y_breaks: [0, 5, 10]", "  ref_y: [0, 8]", "  x_angle: 45",
+                    "  y_label: A title of more than thirty characters here", "  axis_title_width: 30"))
+  expect_match(code, "coord_cartesian(ylim = c(0, NA))", fixed = TRUE)
+  expect_match(code, "scale_y_continuous(breaks = c(0, 5, 10))", fixed = TRUE)
+  expect_match(code, "geom_hline\\(\\s*yintercept = c\\(0, 8\\)")
+  expect_match(code, "axis.text.x = element_text(angle = 45, hjust = 1)", fixed = TRUE)
+  expect_match(code, "A title of more than thirty\\ncharacters here", fixed = TRUE)
+  # the breaks of a log axis, and of a continuous x (a discrete one has its values)
+  expect_match(tr_code(c(tr_tpl, "  log_y: true", "  y_breaks: [1, 10]")), "scale_y_log10(breaks = c(1, 10))",
+               fixed = TRUE)
+  expect_match(tr_code(c(tr_tpl, "  x: ATPTN", "  x_type: continuous", "  x_breaks: [0, 2]")),
+               "scale_x_continuous(breaks = c(0, 2))", fixed = TRUE)
+  expect_false(grepl("scale_x_", tr_code(c(tr_tpl, "  x_breaks: [0, 2]"))))
+})
+
+test_that("SR1238 SR1239 SR1240 SR1242: the groups' shapes and line types, the N in the legend, the limits' form", {
+  code <- tr_code(c(tr_tpl, "  shapes: {Drug X: triangle, Control: square}", "  linetypes: {Drug X: solid, Control: dashed}",
+                    "  interval: ribbon", "  legend_n: true"))
+  expect_match(code, "shape = TRT01A", fixed = TRUE)
+  expect_match(code, "linetype = TRT01A", fixed = TRUE)
+  expect_match(code, "scale_shape_manual\\(\\s*values = c\\(`?\"?Drug X")
+  expect_match(code, "scale_linetype_manual(", fixed = TRUE)
+  expect_match(code, "labels = tfl_legend_n(ard, \"TRT01A\")", fixed = TRUE)
+  expect_match(code, "geom_ribbon(", fixed = TRUE)
+  expect_false(grepl("geom_errorbar", code))
+  o <- tr_resolve(c(tr_tpl, "  legend_n: true"))
+  expect_true("BIGN" %in% vapply(o$ard$analyses, `[[`, "", "id"))
+  code <- tr_code(c(tr_tpl, "  interval: none"))
+  expect_false(grepl("geom_errorbar|geom_ribbon", code))
+  expect_match(code, "y = \"Mean\"", fixed = TRUE)
+})
+
+test_that("SR1241: conf_level is the level of the mean's limits, in the ARD and the title", {
+  args <- function(...) as.character(tr_resolve(c(tr_tpl, ...))$ard$analyses[[1L]]$args %||% "")
+  expect_identical(args("  conf_level: 0.9"), "conf.level = 0.9")
+  # (a statistic that has no level takes none)
+  expect_identical(args("  conf_level: 0.9", "  lower: p25", "  upper: p75"), "")
+  expect_match(tr_code(c(tr_tpl, "  conf_level: 0.9")), "y = \"Mean (90% CI)\"", fixed = TRUE)
+  bds_skip()
+  skip_if_not_installed("patchwork")
+  d <- bds_study(withr::local_tempdir())
+  r <- bds_run(d, "F-1", tr_report("F-1", c(tr_tpl, "  conf_level: 0.9")), rtf = FALSE)
+  got <- bds_helpers()$ard_stats(r$ard, "SYSBP", variable = "CHG", stats = c("mean_lcl", "mean_ucl"),
+                                 by = c("TRT01A", "AVISIT"))
+  sl <- tflspec::adsl
+  x <- bds_advs()
+  x <- x[x$PARAMCD == "SYSBP" & !is.na(x$CHG) & x$AVISIT == "CYCLE 2 DAY 1" &
+           x$USUBJID %in% sl$USUBJID[sl$SAFFL %in% "Y" & sl$TRT01A %in% "Drug X"], "CHG", drop = TRUE]
+  want <- as.numeric(stats::t.test(x, conf.level = 0.9)$conf.int)
+  g <- got[got$TRT01A == "Drug X" & got$AVISIT == "CYCLE 2 DAY 1", ]
+  expect_equal(c(g$mean_lcl, g$mean_ucl), want)
+})
+
+test_that("SR1252 SR1260: an axis title is the variable's label in the study's code lists, else its name", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  title <- function(labels, ...) {
+    writeLines(tr_report("F-1", c(tr_tpl, ...)), f)
+    o <- tfl_template_resolve(.series_read_yaml(f), study = structure(list(), variable_labels = labels))
+    sub(".*labs\\(x = \"([^\"]+)\".*", "\\1", gsub("\\s+", " ", paste(tfl_content_code(o), collapse = "\n")))
+  }
+  expect_identical(title(c(AVISIT = "Analysis Visit")), "Analysis Visit")
+  expect_identical(title(c(AVAL = "Analysis Value")), "AVISIT")
+  expect_identical(title(c(AVISIT = "Analysis Visit"), "  x_label: Visit"), "Visit")
+})

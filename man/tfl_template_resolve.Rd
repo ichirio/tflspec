@@ -120,6 +120,11 @@ between words, so that a line is no longer than \code{n} characters; a
 \code{width} that is nothing or \code{!unset}: \code{x} as it is.}
 \item{\verb{pick: x, from: m, else: d}}{for each name in the list \code{x}, its
 text in the map \code{m}, else in the map \code{d}, else the name itself.}
+\item{\code{label: x}}{the label of the variable named \code{x}: the study's code
+list \code{variable} (its codes the variables' names), else the name
+itself.}
+\item{\code{percent: x}}{the number \code{x} as percent, without the sign: \code{"95"}
+for 0.95 (a confidence level in a title).}
 }
 Each gives nothing for an empty \code{x}.  A value that is nothing drops its
 key, its list element, and an item whose map is left empty; so a content

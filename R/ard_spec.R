@@ -1049,6 +1049,25 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d$statistic[!is.na(d$fun)]
 }
 
+# The computed statistics whose function takes a confidence level
+# (`conf.level`, SR1241); `but`: without those whose default it is already
+.level_stats <- function(but = NULL) {
+  d <- tfl_ard_statistics("continuous")
+  d <- d[!is.na(d$fun) & startsWith(d$fun, "function("), ]
+  dflt <- lapply(d$fun, function(f) as.list(str2lang(f)[[2L]])[["conf.level"]])
+  keep <- !vapply(dflt, is.null, NA)
+  if (!is.null(but)) keep <- keep & !vapply(dflt, identical, NA, tryCatch(str2lang(but), error = function(e) NULL))
+  d$statistic[keep]
+}
+
+# An analysis's confidence level (`conf.level` of its `args`, as text) when
+# one of its statistics takes it; NULL when none does
+.stats_level <- function(stats, args) {
+  v <- tryCatch(.args_list(args), error = function(e) list())[["conf.level"]]
+  if (is.null(v) || !any(.split_bar(stats) %in% .level_stats())) return(NULL)
+  paste(deparse(v, width.cutoff = 500L), collapse = " ")
+}
+
 .fmt_ok <- function(f) {
   grepl("^(x+(\\.x+)?(%|[*][1-9][0-9]*)?|[0-9]+|pvalue)$", f)
 }

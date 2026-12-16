@@ -40,6 +40,13 @@
     given <- tryCatch(.args_given(a$args[i]), error = function(e) character())
     known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
                "denominator", "statistic")
+    # (the level of a computed statistic, SR1241: the statistic's argument)
+    stats <- if (is.na(a$statistics[i]) && !is.na(k)) keys$statistics[k] else a$statistics[i]
+    if (!is.null(.stats_level(stats, a$args[i]))) {
+      known <- c(known, "conf.level")
+      p <- .arg_value_problem("conf.level", .args_list(a$args[i])[["conf.level"]], "number", "", "tfl_stats")
+      if (!is.null(p)) out <- c(out, sprintf("%s: conf.level %s", tag, p))
+    }
     if ("..." %in% names(fm) && !.dots_checked(call)) {
       # (a name R matches by its beginning is the function's own argument)
       out <- c(out, .passed_args_unknown(

@@ -412,12 +412,13 @@ fmt_pvalue <- function(x, na = NA_character_) {
 
 # A statistic that needs `n` values: missing (NA) for fewer non-missing
 # values, never an error or a NaN (the statistics catalog's `min_n`,
-# SR1167).  What the study's tfl_stats lists it for.
+# SR1167).  What the study's tfl_stats lists it for.  `...`: the
+# statistic's own arguments (a limit's conf.level).
 #   se = tfl_min_n(function(x) stats::sd(x) / sqrt(length(x)), 2L)
 tfl_min_n <- function(f, n) {
   force(f)
   force(n)
-  function(x) if (sum(!is.na(x)) < n) NA_real_ else f(x)
+  function(x, ...) if (sum(!is.na(x)) < n) NA_real_ else f(x, ...)
 }
 
 # An ARD method that needs `min_n` values in a group (the methods catalog's
