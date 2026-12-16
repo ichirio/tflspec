@@ -36,7 +36,6 @@ data <- local({
 })
 
 # ---- report ----------------------------------------------------------------
-TRUE
 # the table, as spec/outputs/T-14-2-2.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
 bign <- bign_values(data)

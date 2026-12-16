@@ -30,7 +30,6 @@ data <- ard |> normalize_ard()
 data <- data[order(data$variable), , drop = FALSE]
 
 # ---- report ----------------------------------------------------------------
-TRUE
 # the table, as spec/outputs/T-14-1-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
 bign <- bign_values(data)

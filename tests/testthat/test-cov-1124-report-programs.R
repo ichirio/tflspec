@@ -140,6 +140,15 @@ test_that("a Rework that leaves no `data` makes the report part a stop()", {
   expect_true(any(grepl("the data.steps leave no `data`", code, fixed = TRUE)))
 })
 
+test_that("a Rework that keeps `data` writes no bare TRUE line (tflplanner#876)", {
+  x <- rpc_inputs("sample")
+  r <- x$reports[["T-14-1-1"]]
+  r$process <- "data <- data"
+  code <- paste(rpc_program(x, r), collapse = "\n")
+  expect_false(grepl("(^|\\n)[[:space:]]*(TRUE|FALSE)[[:space:]]*(\\n|$)", code))
+  expect_false(grepl("leave no `data`", code, fixed = TRUE))
+})
+
 test_that("a Rework with no table sheets is normalized with normalize_ard()'s defaults", {
   x <- rpc_inputs("edited")
   id <- "T-14-0-1"
