@@ -38,7 +38,7 @@ test_that("a heading given by name: A (the call) = B (the items)", {
   tab <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
   a <- tab(do.call(tpl_demog, c(list(ard), args)))
   x <- tfl_template_expand("demog", args)
-  b <- tab(suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
+  b <- tab(suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content),
                                             rtfreporter::normalize_ard(ard))))
   expect_identical(b, a)
   expect_true(any(grepl("Age (years) [a]", unlist(lapply(a, as.character)), fixed = TRUE)))

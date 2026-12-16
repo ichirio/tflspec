@@ -113,7 +113,8 @@ test_that("a code SPEC's figure program runs to a ggplot", {
   km <- fk_spec(fk_lines()$km, d)
   bign <- cards::ard_tabulate(tt, variables = "TRT01A")
   bign$analysis_id <- "BIGN"
-  p <- tfl_content_run(km, list(adtte_sub = tt, ard = bign))
+  st <- tfl_read_study_spec(d)
+  p <- tfl_content_run(tfl_resolve_output(km, st), list(adtte_sub = tt, ard = bign), study = st)
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
 })
