@@ -123,7 +123,7 @@
     nm <- c(sprintf("%s: join: %s has more than one row of a %s", id, j$data, paste(j$by, collapse = ", ")),
             sprintf("%s: join: %s is already in it", id, names(j$vars)))
     stats::setNames(c(sprintf("!anyDuplicated(%s[%s])", j$data, .lay(.c_str(j$by), width = Inf)),
-                      sprintf("!%s %%in%% names(%s)", q(names(j$vars)), base)), q(nm))
+                      sprintf("!%s %%in%% names(%s)", q(names(j$vars)), base)), nm)
   }))
   steps <- vapply(joins, function(j) {
     cols <- ifelse(names(j$vars) == j$vars, j$vars, paste(names(j$vars), "=", j$vars))
