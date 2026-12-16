@@ -155,6 +155,12 @@ as_special <- list(
   data.id = function() list("adae_one", "adae_two"),
   data.from = function() list("ADSL", "adsl_sub"),
   data.population = function() list("SAF", "ITT", tfl_unset()),
+  # (a row's variables from another of its report's rows, SR1195)
+  data.join = function() {
+    list(list(data = "adsl_sub", vars = list(BASE_AGE = "AGE"), by = "USUBJID"),
+         list(data = "adsl_sub", vars = list("AGE", "SEX"), by = "USUBJID"))
+  },
+  data.levels = function() list(list(SEX = c("F", "M")), list(SEX = c("M", "F"), RACE = c("WHITE", "ASIAN"))),
   data.subjects_in = function() list("adsl_sub", "none", tfl_unset()),
   data.code = function() list(tfl_r("adae_sub <- adae")),
   data.then = function() list(tfl_r("head(10)")),
