@@ -4303,11 +4303,16 @@
         if (length(unique(a$analysis_id)) > 1L) keys$analysis_id <- a$analysis_id
         for (g in by) {
           v <- rep(NA_character_, nrow(a))
+          lev <- character()
           for (col in gcols) {
             at <- chr(a[[col]]) %in% g
-            v[at] <- chr(a[[paste0(col, "_level")]])[at]
+            l <- a[[paste0(col, "_level")]][at]
+            v[at] <- chr(l)
+            lev <- c(lev, unlist(lapply(if (is.list(l)) l else list(l), levels)))
           }
-          keys[[g]] <- v
+          lev <- unique(lev)
+          ordered <- length(lev) && all(is.na(v) | v %in% lev) && anyNA(suppressWarnings(as.numeric(lev)))
+          keys[[g]] <- if (ordered) factor(v, intersect(lev, v)) else v
         }
         vars <- unique(a$variable)
         if (length(vars) > 1L) keys$variable <- a$variable

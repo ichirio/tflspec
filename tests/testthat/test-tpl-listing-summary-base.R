@@ -206,6 +206,18 @@ test_that("t_listing_summary: a code list's columns in its order, a parameter's 
   expect_match(txt, "Analyte: DRUGX / ", fixed = TRUE)
 })
 
+test_that("t_listing_summary: one page column, its name by the column's, printed once (SR1124)", {
+  lsb_skip()
+  d <- lsb_study(file.path(tempdir(), "lsb-one"))
+  on.exit(unlink(d, recursive = TRUE))
+  tpl <- c("  from: ADPP", "  by: [TRT01A]", "  across: PARAMCD", "  page_heading: 'Arm: {TRT01A}'")
+  r <- lsb_run(d, "P-5", lsb_report("P-5", tpl))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  arm <- unique(tflspec::adsl$TRT01A[match(lsb_adpp()$USUBJID, tflspec::adsl$USUBJID)])
+  n <- vapply(paste("Arm:", arm), function(x) lengths(regmatches(txt, gregexpr(x, txt, fixed = TRUE))), 1L)
+  expect_true(all(n == 1L))
+})
+
 test_that("t_listing_summary: no code list, the columns and the rows in the data's order, then the cells' (SR1114, SR1116, SR1118)", {
   lsb_skip()
   d <- lsb_study(file.path(tempdir(), "lsb-order"))

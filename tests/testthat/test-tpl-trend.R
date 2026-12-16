@@ -79,7 +79,7 @@ test_that("f_trend on two arms and on one: its ARD as dplyr's, its RTF", {
     got <- bds_helpers()$ard_stats(r$ard, "SYSBP", variable = "CHG", stats = c("N", "mean", "mean_lcl"),
                                    by = c("TRT01A", "AVISIT"))
     want <- bds_direct("SYSBP", "CHG", one_arm = one)
-    got <- got[order(got$TRT01A, got$AVISIT), ]
+    got <- got[order(as.character(got$TRT01A), as.character(got$AVISIT)), ]
     want <- want[order(want$TRT01A, want$AVISIT), ]
     expect_identical(as.integer(got$N), want$N, info = one)
     expect_equal(got$mean, want$mean, info = one)

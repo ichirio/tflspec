@@ -272,6 +272,7 @@ tfl_content_run <- function(output, data, study = NULL) {
     return(objs[[length(objs)]])
   }
   for (it in output$content) .schema_need_version(it)
+  output$content[] <- lapply(output$content, .page_heading_item)
   # the study's code lists the content names (`!r study$codelists$SEX`): their
   # values, as the program's setup has them
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
@@ -446,6 +447,21 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                    study_dir = .series_study_dir(study))
 }
 
+# A BY page's heading names its page columns, `{TRT01A}`, one column or
+# several.  rtfreporter takes a single column's value as `{value}` only: so
+# it is written.
+.page_heading_item <- function(it) {
+  # (a list when the report file wrote `page_by: [TRT01A]`)
+  by <- unlist(it$args$page_by)
+  h <- it$args$heading
+  if (!identical(.schema_fn_name(it$fn %||% ""), "plan_paginate_rows") ||
+      !is.character(by) || length(by) != 1L || !is.character(h) || length(h) != 1L) {
+    return(it)
+  }
+  it$args$heading <- gsub(paste0("{", by, "}"), "{value}", h, fixed = TRUE)
+  it
+}
+
 # What tfl_content_code() writes.  `piped`: the plan starts from `data` as
 # its input (`plan <- data |> table_plan(...)`: a content object's `from:`),
 # not as table_plan()'s first argument.
@@ -502,6 +518,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     return(.content_objects_code(output, data, plan, pipe, template, study))
   }
   for (it in output$content) .schema_need_version(it)
+  output$content[] <- lapply(output$content, .page_heading_item)
   if (identical(output$kind, "listing")) output$content <- .content_listing_labels(output$content)
   # the study's rounding is the setup's option, not a report's item
   if (!is.null(attr(output, "study_rounding"))) {

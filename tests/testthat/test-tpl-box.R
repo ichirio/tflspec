@@ -121,7 +121,7 @@ test_that("f_box on two arms and on one: its boxes, whiskers and outliers as pla
     want <- bx_direct("SYSBP", "AVAL", one_arm = one)
     got <- bds_helpers()$ard_stats(r$ard, "SYSBP", variable = "AVAL", stats = c("N", "p25", "median", "p75"),
                                    by = c("TRT01A", "AVISIT"))
-    got <- got[order(got$TRT01A, got$AVISIT), ]
+    got <- got[order(as.character(got$TRT01A), as.character(got$AVISIT)), ]
     expect_identical(as.integer(got$N), want$N, info = one)
     expect_equal(got$p25, want$p25, info = one)
     expect_equal(got$median, want$median, info = one)
@@ -133,8 +133,10 @@ test_that("f_box on two arms and on one: its boxes, whiskers and outliers as pla
     p <- tfl_content_run(tfl_resolve_output(o, st), list(ard = r$ard), study = st)
     expect_s3_class(p, "patchwork")
     box <- p[[1L]]
+    # the groups in the analysis set's order, as every figure of the study
+    if (!one) expect_identical(levels(box$data$TRT01A), c("Drug X", "Control"))
     b <- as.data.frame(box$layers[[1L]]$layer_data(box$data))
-    b <- b[order(b$TRT01A, b$AVISIT), ]
+    b <- b[order(as.character(b$TRT01A), as.character(b$AVISIT)), ]
     expect_equal(b$whisker_low, want$whisker_low, info = one)
     expect_equal(b$whisker_high, want$whisker_high, info = one)
     expect_identical(sum(!is.na(box$data$outlier)), sum(want$n_out), info = one)

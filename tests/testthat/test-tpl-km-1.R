@@ -460,8 +460,8 @@ test_that("SR0941 tfl_km_summary(): the digits, NE, <0.0001, and the rows' order
   expect_identical(r[[1L]], c("", "N", "Events", "Median (95% CI)"))
   expect_identical(r[[2L]], c("A", "10", "5", "12.3 (8.0, NE)"))
   expect_identical(r[[3L]], c("B", "9", "3", "NE (20.0, NE)"))
-  expect_identical(r[[4L]], c("HR (95% CI), B vs A", "0.46 (0.12, 1.50)", "", ""))
-  expect_identical(r[[5L]], c("p-value", "<0.0001", "", ""))
+  expect_identical(as.character(r[[4L]]), c("HR (95% CI), B vs A", "0.46 (0.12, 1.50)"))
+  expect_identical(as.character(r[[5L]]), c("p-value", "<0.0001"))
   expect_identical(tflspec:::.kms_p(0.12345), "0.1235")
   l <- tfl_km_summary(ard, stats = c("n", "pvalue"), labels = list(n = "Subjects"), position = "bottom_left")
   expect_s3_class(l, "LayerInstance")
@@ -484,6 +484,21 @@ test_that("SR0162 tfl_km_summary(): drawn, the table keeps its corner (not the w
   tbl <- grid::getGrob(ann, "tfl_km_summary_table")
   expect_false(is.null(tbl))
   expect_identical(tbl$vp$valid.just, c(0, 0))
+})
+
+test_that("SR0162 tfl_km_summary(): the comparisons' long headings do not widen the groups' columns", {
+  one <- list(c("", "N"), c("A", "10"))
+  long <- structure(c("HR (95% CI), a long arm name vs another", "0.69 (0.45, 1.05)"), compare = TRUE)
+  inches <- function(rows) {
+    w <- tflspec:::.kms_grob(rows, "bottom_left", 3)$children[[1L]]$vp$width
+    grid::convertWidth(w, "inches", valueOnly = TRUE)
+  }
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  wide <- list(c("", "a heading as wide as the comparisons are"), c("A", "10"))
+  expect_gt(inches(c(one, list(long))), inches(one))
+  # under wide columns the comparisons take no more room
+  expect_equal(inches(c(wide, list(long))), max(inches(wide), inches(list(long))))
 })
 
 test_that("SR0940 tfl_check_groups(): the data as they are, or a stop that says why", {

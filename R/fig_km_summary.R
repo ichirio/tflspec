@@ -227,8 +227,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
       out[[length(out) + 1L]] <- unname(c(g, cells))
     }
   }
-  width <- max(2L, length(gstats) + 1L)
-  pad <- function(x) c(x, rep("", width - length(x)))
+  compare <- function(x) structure(x, compare = TRUE)
   for (s in cstats) {
     if (s %in% c("hr", "hr_ci")) {
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
@@ -239,7 +238,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
                   digits$hr_ci)
-        out[[length(out) + 1L]] <- pad(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
+        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
       }
     } else {
       lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")
@@ -248,16 +247,14 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         stop("tfl_km_summary(): the log-rank test of the ARD stopped: ", err[!is.na(err)][1L],
              ".", call. = FALSE)
       }
-      out[[length(out) + 1L]] <- pad(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+      out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
     }
   }
   out
 }
 
-# The rows as a grob: a frame of text cells (the first column left, the
-# others right), on a white ground, at the corner of the panel
-.kms_grob <- function(rows, position, size) {
-  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+# Rows of text cells as a frame: the first column left, the others right
+.kms_frame <- function(rows, gp) {
   fr <- grid::frameGrob()
   pad <- grid::unit(c(0.1, 0.4, 0.1, 0.4), "char")
   for (i in seq_along(rows)) {
@@ -268,15 +265,33 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
       fr <- grid::packGrob(fr, tg, row = i, col = j, border = pad)
     }
   }
+  fr
+}
+
+# The rows as a grob: the groups' rows, and under them the comparisons' in
+# columns of their own (their long headings do not push the groups' columns
+# out of the panel), on a white ground, at the corner of the panel
+.kms_grob <- function(rows, position, size) {
+  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+  compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
+  parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
+  w <- do.call(grid::unit.pmax, lapply(parts, grid::grobWidth))
+  h <- lapply(parts, grid::grobHeight)
+  placed <- lapply(seq_along(parts), function(i) {
+    grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
+      x = 0, y = if (i == 1L) 1 else 0, width = grid::grobWidth(parts[[i]]), height = h[[i]],
+      just = c("left", if (i == 1L) "top" else "bottom")))
+  })
   right <- position %in% c("top_right", "bottom_right")
   top <- position %in% c("top_right", "top_left")
   vp <- grid::viewport(x = if (right) 0.98 else 0.02, y = if (top) 0.98 else 0.02,
-                       width = grid::grobWidth(fr), height = grid::grobHeight(fr),
+                       width = w, height = Reduce(`+`, h),
                        just = c(if (right) "right" else "left", if (top) "top" else "bottom"))
   # (the corner viewport on an inner tree: annotation_custom() sets the
   # outer tree's vp to the whole panel, which would put the table, and its
   # white ground over the curves, in the panel's middle)
-  table <- grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
+  table <- grid::gTree(children = do.call(grid::gList, c(
+                         list(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA))), placed)),
                        vp = vp, name = "tfl_km_summary_table")
   grid::gTree(children = grid::gList(table), name = "tfl_km_summary")
 }
