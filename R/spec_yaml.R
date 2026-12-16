@@ -63,9 +63,13 @@
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a
-#'   figure (and a listing or a records table that still has the map), a
+#'   figure (and a records table that still has the map), a
 #'   list (`source` -- `"ard"`, `"code"` or `"dataset"` -- and `object`,
-#'   `steps`, `code`, `dataset` ...).
+#'   `steps`, `code`, `dataset` ...).  A listing's records are a definition
+#'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
+#'   arrange = ...)`): it prints the last one.  Its old map (`source =
+#'   "dataset"` with `dataset`, `population`, `where`, `sort` or `steps`)
+#'   stops (spec 9-3, SR0021).
 #' @param ard The report's part of the study ARD, made in the ARD stage
 #'   before any report (a list: `analyses`, and `analysis_data` for a figure);
 #'   `NULL` none.  A table's or listing's definitions are `data:` in a file.
@@ -174,6 +178,9 @@ tfl_output <- function(id, kind = "table",
   }
   if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
   if (length(common)) .old_form_stop("report_common", paste0("tfl_output(): ", id))
+  if (identical(kind, "listing") && .listing_map_old(data)) {
+    .old_form_stop("listing_data_map", paste0("tfl_output(): ", id))
+  }
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
     stop("tfl_output(): `content` is a list of tfl_item(), or one tfl_r() (the content as code).",
@@ -723,6 +730,43 @@ tfl_read_output <- function(path) {
   Filter(is.list, rows)
 }
 
+# The data row a listing prints (its data map's `data`, spec 9-3: its
+# records are that row -- `from`, `where`, `arrange` ...); NULL when none
+.listing_row <- function(o) {
+  d <- o[["data"]]
+  id <- .na_scalar(if (is.list(d) && !is.null(names(d))) unlist(d[["data"]]))
+  if (is.na(id)) return(NULL)
+  for (r in rev(.data_rows(o))) if (identical(.na_scalar(unlist(r[["id"]])), id)) return(r)
+  NULL
+}
+
+# A listing's printed row as the listing sheets' columns say records: its
+# dataset (`from`), set, condition, order (`arrange`) and rework (its `then`,
+# one step on `data`) -- what the program of a listing of the sheets reads
+# (tfl_listing_code()), so a row of these keys makes the program it made
+# before it was a row (spec 9-3: its id `<dataset in lower case>_sub`).
+# NULL for a row that says more (its subjects from another row, added
+# columns ...), reads another row or has another id: the program reads it
+# as the analysis data it is (`data`)
+.listing_row_keys <- c("id", "from", "population", "where", "arrange", "then")
+.listing_map_of <- function(o) {
+  if (!identical(o[["kind"]], "listing")) return(NULL)
+  r <- .listing_row(o)
+  if (is.null(r) || !all(names(r) %in% .listing_row_keys)) return(NULL)
+  from <- .na_scalar(unlist(r[["from"]]))
+  ids <- vapply(.data_rows(o), function(a) .na_scalar(unlist(a[["id"]])), "")
+  if (is.na(from) || from %in% ids) return(NULL)
+  # (the row's id the one the sheets' converter gives it, so the sheets
+  # make the same row again; a row of another id is printed as the
+  # analysis data it is)
+  if (!identical(.na_scalar(unlist(r[["id"]])), paste0(tolower(from), "_sub"))) return(NULL)
+  thn <- .na_scalar(unlist(r[["then"]]))
+  Filter(Negate(is.null), list(
+    source = "dataset", dataset = from, population = r[["population"]], where = r[["where"]],
+    sort = r[["arrange"]],
+    steps = if (!is.na(thn)) list(tfl_r(paste0("data <- data |>\n  ", thn)))))
+}
+
 # .adata_pop() of the data `id` among a report's data rows as the file says
 # them (`id`, `from`, `population`, `subjects_in`)
 .rows_adata_pop <- function(rows, id) {
@@ -822,6 +866,12 @@ tfl_read_output <- function(path) {
 # and a table's `data: {source: ard}` map (a table reads its ARD, said nowhere)
 .data_list_in <- function(y, who) {
   if (!y$kind %in% .kind_tabular()) return(y)
+  # (a listing's records are its `data:` rows, spec 9-3 (SR0021): its old
+  # map stops, at `data:` or under `analysis: data:`)
+  if (identical(y$kind, "listing") &&
+      (.listing_map_old(y[["data"]]) || .listing_map_old(y[["analysis"]]$data))) {
+    .old_form_stop("listing_data_map", who)
+  }
   ad0 <- y[["analysis"]]$analysis_data
   if (is.list(ad0) && length(names(ad0)) && .data_map_is_rework(ad0) && identical(y$kind, "table")) {
     stop(who, ": ", .rework_old_line, call. = FALSE)
@@ -832,9 +882,10 @@ tfl_read_output <- function(path) {
          call. = FALSE)
   }
   # (DP-2: place pending, see S1)  The map form that has no place beside the
-  # list: a listing's where / sort is written under `analysis: data:` (DP-5 moves
-  # it); a table's rework steps are the content's `rework:` item.  Both come
-  # into the model's `data` map here, and leave it in .output_to_list()
+  # list: a listing's map that names a row other than the last is written
+  # under `analysis: data:` (its where / sort stopped above: its rows say
+  # them); a table's rework steps are the content's `rework:` item.  Both
+  # come into the model's `data` map here, and leave it in .output_to_list()
   m <- y[["analysis"]]$data
   if (is.list(m) && length(names(m))) {
     if (identical(y$kind, "table") && .data_map_is_rework(m)) stop(who, ": ", .rework_old_line, call. = FALSE)
@@ -894,6 +945,16 @@ tfl_read_output <- function(path) {
 # steps}`, are the file's `content: rework:` item (the first of the list);
 # the model keeps them as the report's `data` map
 .rework_old_line <- "a table's rework steps: write them under `content: rework:`."
+
+# A listing's old data map (spec 9-3, SR0021): a map that says its records
+# itself -- `dataset`, `population`, `where`, `sort` or `steps` -- where the
+# records are now a `data:` row.  The model's own map, `{source: dataset,
+# data: <id>}` (the row it prints), is no old form
+.listing_map_keys_old <- c("dataset", "population", "where", "sort", "steps")
+.listing_map_old <- function(m) {
+  is.list(m) && !inherits(m, c("tfl_r", "tfl_unset")) && length(names(m)) > 0L &&
+    any(.listing_map_keys_old %in% names(m))
+}
 .data_map_is_rework <- function(m) {
   is.list(m) && !(as.character(m$source %||% "ard") %in% c("dataset", "code")) &&
     (!is.null(m$steps) || !identical(as.character(m$object %||% "ard"), "ard"))
@@ -1143,9 +1204,9 @@ tfl_write_output <- function(x, path) {
   if (length(defs)) {
     ard$analysis_data <- NULL
     y$data <- lapply(.calls_out(defs), .seqs_out, .seq_keys$analysis_data)
-    # a map that says more than that (a listing's where / sort, a table's
-    # rework steps) has no place beside the list: `analysis: data:`
-    # (DP-2: place pending, see S1)  a listing's map: `analysis: data:`
+    # a map that says more than that (a listing's map that names a row
+    # other than the last) has no place beside the list: `analysis: data:`
+    # (a listing's records are its rows, spec 9-3: no where / sort on it)
     if (!is.null(x$data) && !.data_map_trivial(x) && !rw_out) ard$data <- x$data
   }
   if (length(ard)) y[["analysis"]] <- .ard_seqs_out(.calls_out(ard))

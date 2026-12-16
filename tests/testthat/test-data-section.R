@@ -26,10 +26,11 @@ ds_output <- function(nm, id = paste0("X-", gsub("_", "-", nm)), population = "S
     a$population <- population
   }
   o <- tfl_output(id, tp$kind[tp$name == nm], label = nm, template = c(list(name = nm), a))
-  # (a listing has no set parameter: its set is its data map's, the one that
-  # makes its subjects)
+  # (a listing has no set parameter: its set is on the data row that makes its
+  # records, spec 9-3)
   if (identical(o$kind, "listing")) {
-    o$data <- list(population = population)
+    o$data <- list(source = "dataset", data = "adae_sub")
+    o$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = population)))
     return(o)
   }
   # (another template with no set parameter: the set goes on the subjects row it

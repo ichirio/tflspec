@@ -338,7 +338,7 @@ as_study <- function(root) {
              file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   writeLines(c("id: L-1", "kind: listing", "label: Adverse events",
                "template: {name: tflspec_v1/standard_letter}",
-               "data: {source: dataset, dataset: ADAE, population: SAF}",
+               "data: [{id: adae_sub, from: ADAE, population: SAF}]",
                "content:", "  - plan_listing:", "      cols:",
                "        - {fn: listing_col, args: {vars: [USUBJID], label: Subject}}",
                "        - {fn: listing_col, args: {vars: [AEDECOD], label: Preferred term}}",

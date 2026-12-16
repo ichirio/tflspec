@@ -354,6 +354,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # templates row, its style the `pattern` cell, P10)
     sty <- style_of(o)
     tpl <- if (!isTRUE(attr(o, "expanded")) && is.null(sty)) .tpl_spec_of(o)
+    # (a listing's printed row that says no more than the listing sheets'
+    # columns: its listings row and the planner's process_code, as the
+    # sheets say a listing's records -- not an analysis_data row; the
+    # converter makes the row again, .conv_output())
+    lmap <- if (is.null(tpl)) .listing_map_of(o)
+    if (!is.null(lmap)) {
+      rid <- .na_scalar(unlist(o$data[["data"]]))
+      o$ard$analysis_data <- Filter(function(a) !identical(.na_scalar(unlist(a[["id"]])), rid),
+                                    o$ard$analysis_data)
+      o$data <- lmap
+    }
     # (a table's or listing's steps: R in process_code; a step that is not
     # R, all of them as YAML in its content_more, the cell blank)
     tl <- o$kind %in% .kind_tabular()
