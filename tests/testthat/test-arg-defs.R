@@ -5,7 +5,7 @@ cols <- c("name", "label_en", "label_ja", "help_en", "help_ja", "step", "group",
 
 test_that("tfl_arg_defs() takes fn or template, one of them", {
   expect_error(tfl_arg_defs(), "one of them")
-  expect_error(tfl_arg_defs(fn = "data", template = "tflspec_v1/tflspec_summary"), "one of them")
+  expect_error(tfl_arg_defs(fn = "data", template = "tflspec_v1/t_summary"), "one of them")
 })
 
 test_that("the data row's and the analysis item's keys are defined", {
@@ -106,7 +106,7 @@ test_that("a template's params: are read the same way, tags kept", {
   old <- options(tflspec.series_dir = dir)
   on.exit(options(old), add = TRUE)
   writeLines(c(
-    "template: demog",
+    "name: demog",
     "label: Demographics",
     "params:",
     "  by:",
@@ -167,7 +167,7 @@ test_that("fixed_rows: the rows a template writes next to a table param's \"{nam
   expect_identical(fr$where, "TRUE")
   expect_identical(attr(fr, "position"), "before")
   expect_null(tflspec:::.arg_fixed_rows(body, "by"))
-  d <- tfl_arg_defs(template = "tflspec_v1/forest_hr")
+  d <- tfl_arg_defs(template = "tflspec_v1/f_forest_hr")
   fx <- d$fixed_rows[[which(d$name == "conditions")]]
   expect_identical(fx$subgroup, "ALL")
   expect_null(d$fixed_rows[[which(d$name == "by")]])
@@ -213,7 +213,7 @@ test_that("a union's input: the first member that is not r, the exceptions writt
     c("plan_columns", "row_title", "pick"),       # list<column>|list<integer>
     c("rtf_border", "top", "pick"),               # logical|enum[..]|call<..>
     c("plan_listing", "wrap", "pick"),            # logical|string
-    c("tfl_image", "width_in", "text"),           # number|enum[fit]
+    c("rtfplot", "render_width", "text"),         # number|enum[fit]
     c("rtf_figures", "width_twips", "text"),      # integer|enum[fit]
     c("plan_sort", "keys", "text"),               # list<string>|logical (the dots' type)
     c("scale_x_continuous", "breaks", "text"),    # list<number>|call<..>|r
@@ -241,7 +241,7 @@ test_that("a union's input: the first member that is not r, the exceptions writt
     expect_identical(row(k[1L], k[2L])$input, k[3L], label = paste(k[1L], k[2L]))
   }
   # the other members' fixed values join the field's
-  expect_identical(row("tfl_image", "width_in")$values[[1L]], "fit")
+  expect_identical(row("rtfplot", "render_width")$values[[1L]], "fit")
   expect_identical(row("rtf_border", "top")$values[[1L]],
                    c("TRUE", "FALSE", "single", "double", "thick", "dash", "dot", "none"))
   expect_identical(row("plan_cell_style", "bold")$values[[1L]], c("TRUE", "FALSE"))

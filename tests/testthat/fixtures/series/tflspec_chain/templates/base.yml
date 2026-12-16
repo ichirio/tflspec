@@ -1,0 +1,66 @@
+# The root: its params, data rows, analysis rows, a card and a page.
+name: base
+label: Base
+params:
+  population:
+    type: string
+    input: pick
+    choices: populations
+    default: !series population_safety
+    step: data
+    tier: usual
+    description: The analysis set.
+  by:
+    type: list<column>
+    input: pick
+    choices: vars(adsl_sub)
+    required: true
+    step: analysis
+    tier: required
+    description: The groups across.
+  total:
+    type: logical
+    input: pick
+    choices: fixed
+    default: false
+    step: analysis
+    tier: usual
+    description: A Total column.
+  heading:
+    type: string
+    input: text
+    default: Characteristic
+    step: content
+    tier: other
+    description: The label column's heading.
+  note:
+    type: string
+    input: text
+    default: from base
+    step: content
+    tier: other
+    description: A note.
+data:
+  - id: adsl_sub
+    from: ADSL
+    population: "{population}"
+  - id: adae_sub
+    from: ADAE
+    where: !r AESER == "Y"
+analysis:
+  - id: BIGN
+    method: categorical
+    data: adsl_sub
+    variables: ["{by}"]
+  - id: CAT
+    method: categorical
+    data: adsl_sub
+    by: ["{by}"]
+    overall: "{total}"
+    variables: [SEX]
+    statistics: [n, N, p]
+content:
+  - table_plan: {cols: "{by}", rows: {group: variable}}
+page:
+  titles: ~
+  footnotes: ~

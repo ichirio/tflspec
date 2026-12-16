@@ -1,0 +1,3 @@
+"output_id","variable","when","template"
+NA,"categorical","n == 0","0"
+NA,"categorical",NA,"{n:.0f} ({p:.1f%})"

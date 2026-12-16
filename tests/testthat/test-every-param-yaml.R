@@ -15,39 +15,79 @@
 # (the purpose templates left tflspec_v1, canon 2026-11-24: not shipped, not
 # walked here)
 ep_reports <- list(
-  forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
-                "  data:", "    subgroup_vars: [SEX]",
-                "  analysis:", "    by: TRT01A",
-                "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
-  km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  data:", "    by: TRT01A"),
-  km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  analysis:", "    by: TRT01A"),
-  tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
-                        "  data:", "    from: ADAE",
-                        "  analysis:", "    by: [TRT01A]", "    hierarchy: [AEBODSYS, AEDECOD]"),
-  tflspec_listing = c("kind: listing", "template:", "  name: tflspec_v1/tflspec_listing",
-                      "  data:", "    from: ADAE",
-                      "  content:", "    columns:", "      - {vars: [USUBJID], label: Subject}",
-                      "      - {vars: [AEDECOD], label: Preferred term}"),
-  tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
-                    "  analysis:", "    by: [TRT01A]"),
-  tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  analysis:", "    by: [TRT01A]", "    continuous: [AGE]", "    categorical: [SEX]")
+  # (a report template: t_summary with other defaults; its analysis
+  # variables are the report's)
+  t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
+                     "  continuous: [AGE]", "  categorical: [SEX]"),
+  f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr",
+                "  param: OS", "  subgroup_vars: [SEX]",
+                "  by: TRT01A",
+                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
+  f_km = c("kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  population: ITT", "  param: OS", "  by: TRT01A"),
+  f_km_fn = c("kind: figure", "template:", "  name: tflspec_v1/f_km_fn",
+                "  population: ITT", "  param: OS", "  by: TRT01A"),
+  # (the samples of series functions, tflspec_v1/R: their reports as
+  # test-sample-fns.R and inst/examples/dm-three-forms write them)
+  sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",
+                   "  by: [TRT01A]"),
+  sample_dm_rows = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_rows",
+                     "  by: [TRT01A]"),
+  sample_km_fn = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_fn",
+                   "  by: [TRT01A]", "  population: ITT"),
+  sample_km_hybrid = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_hybrid",
+                       "  by: [TRT01A]", "  population: ITT"),
+  sample_shift_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_shift_fn",
+                      "  by: [TRT01A]", "  conditions:",
+                      "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
+                      "  where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
+  t_event = c("kind: table", "template:", "  name: tflspec_v1/t_event",
+                    "  from: ADAE", "  by: [TRT01A]", "  events:",
+                    "    - {id: ANY, label: Any TEAE}",
+                    "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
+  t_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/t_hierarchy",
+                        "  from: ADAE",
+                        "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
+  l_records = c("kind: listing", "template:", "  name: tflspec_v1/l_records",
+                      "  from: ADAE",
+                      "  columns:", "    - {vars: [USUBJID], label: Subject}",
+                      "    - {vars: [AEDECOD], label: Preferred term}"),
+  t_shift = c("kind: table", "template:", "  name: tflspec_v1/t_shift",
+                    "  by: [TRT01A]"),
+  t_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_by_visit",
+                       "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
+  f_trend = c("kind: figure", "template:", "  name: tflspec_v1/f_trend",
+                    "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
+  f_box = c("kind: figure", "template:", "  name: tflspec_v1/f_box",
+                  "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
+  t_summary = c("kind: table", "template:", "  name: tflspec_v1/t_summary",
+                      "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,
 # name, value) each, for it and for the case with it absent
 ep_with <- list(
-  tflspec_listing.by_break = list(list("content", "by", "AESEV")),
-  tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
-  km_1.legend_inside = list(list("content", "legend_position", "inside"))
+  l_records.by_break = list(list("content", "by", "AESEV")),
+  l_records.by_heading = list(list("content", "by", "AESEV")),
+  f_km.legend_inside = list(list("content", "legend_position", "inside")),
+  # (the summary table's corner and headings: only with the table, SR0937)
+  f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
+  f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
+  # (the Total column's heading: only with the column)
+  t_summary.total_label = list(list("analysis", "total", TRUE)),
+  t_dm_baseline.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
+  sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
+  t_shift.total_label = list(list("analysis", "total", TRUE)),
+  t_event.total_label = list(list("analysis", "total", TRUE)),
+  sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
+  t_by_visit.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it"
+  l_records.formats = "a listing counts nothing: formats is kept as every template has it"
 )
 
 # Cases a GitHub issue holds (each skipped with its number), by
@@ -66,8 +106,9 @@ ep_templates <- function() {
   sl <- tfl_series_list()
   sl <- sl[sl$source == "package", , drop = FALSE]
   unlist(lapply(seq_len(nrow(sl)), function(i) {
-    f <- list.files(file.path(sl$path[i], "templates"), "[.]yml$")
-    paste0(sl$name[i], "/", sub("[.]yml$", "", f))
+    f <- sub("[.]yml$", "", list.files(file.path(sl$path[i], "templates"), "[.]yml$"))
+    f <- setdiff(f, .style_def_names(sl$name[i]))
+    paste0(sl$name[i], "/", f)
   }))
 }
 
@@ -77,8 +118,9 @@ ep_study <- function(root) {
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   for (nm in names(ep_reports)) {
     txt <- ep_reports[[nm]]
-    # (a template with a denominator: a second data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name == "denominator")) {
+    # (a template with a denominator or a header N's data row: a second
+    # data row it may name)
+    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
       at <- grep("^data:$", txt)
       txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
         c("data:", "  - id: adsl_all", "    from: ADSL", txt)
@@ -92,13 +134,14 @@ ep_study <- function(root) {
   d
 }
 
-# a param's value in a report's template, by its step
+# a param's value in a report's template (its arguments one list, written
+# flat under `template:`; `step` is the param's, not where it is written)
 ep_put <- function(o, step, name, v) {
   if (is.null(v)) {
-    o$template[[step]][[name]] <- NULL
-    if (!length(o$template[[step]])) o$template[[step]] <- NULL
+    o$template$args[[name]] <- NULL
+    if (!length(o$template$args)) o$template$args <- NULL
   } else {
-    o$template[[step]][name] <- list(v)
+    o$template$args[name] <- list(v)
   }
   o
 }
@@ -162,7 +205,7 @@ ep_walk_tpl <- function(d, tpl, first_only = FALSE) {
     a0 <- absent_cache[[ak]]
     for (v in vals) {
       got <- run(ep_put(o1, def$step, def$name, v))
-      rb <- got$back$template[[def$step]][[def$name]]
+      rb <- got$back$template$args[[def$name]]
       err <- grep("^ERROR:", got$code, value = TRUE)
       rows[[length(rows) + 1L]] <- data.frame(
         fn = tpl, arg = def$name, value = as_key(v),

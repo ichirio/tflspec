@@ -10,9 +10,10 @@ tfl_arg_defs(fn = NULL, template = NULL, study_dir = NULL)
 \item{fn}{A function of the schema (\code{"plan_cells"}), or \code{"data"} (the keys
 of a \verb{data:} row) or \code{"analysis"} (the keys of an analysis item).}
 
-\item{template}{A template, \code{"<series>/<template>"} (\code{"tflspec_v1/tflspec_summary"}).
-Its file is found in the series folders: the option \code{tflspec.series_dir},
-tflplanner's home \verb{standards/series/}, the series tflspec ships.}
+\item{template}{A template, \code{"<series>/<template>"} (\code{"tflspec_v1/t_summary"}).
+Its file is found in the series folders: the option \code{tflspec.series_dir}
+(tflplanner sets it to its home's \verb{standards/series/}), the company
+packages' (the option \code{tflspec.series_packages}), the series tflspec ships.}
 
 \item{study_dir}{A study folder: the template is read from the study's
 copy (\code{tflplanner::tfl_copy_templates()}) instead, a template of the study's own
@@ -127,9 +128,10 @@ another argument, a malformed \code{passes_to}, a label or help that is
 neither a text nor \verb{\{en: , ja: \}}, and a choice word outside the 14.
 }
 \description{
-One definition of every argument, for the code SPEC's cards and the
+One definition of every argument, for the function cards and the
 templates' cards alike: the screen (tflplanner) and the AI kit read this
-table only.  A code SPEC's card is a schema function (\code{inst/spec/schema.yml})
+table only.  A function card calls a function of the function dictionary
+(\code{inst/spec/schema.yml})
 or one of its two row cards (\code{"data"}, \code{"analysis"}); a template is one
 large card made from its \verb{params:}.
 }

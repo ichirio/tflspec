@@ -1633,7 +1633,8 @@ Round 16:
     plot_annotation()`, `& theme()`) are named plots (`p_km` is `km`) and
     `wrap_plots`.
   - `ggsave()`'s width / height (in its `units`, as inches), `dpi`, the
-    file and its format are the `tfl_image` item.
+    file and its format are the `rtfplot` item (`render_width`,
+    `render_height`, `render_dpi`, `format`, `file`).
   - Every other line is the data part, one code step in the program's
     order; `library()` and `print()` are left out.
   - The attributes `objects` (the names read in place) and `problems`

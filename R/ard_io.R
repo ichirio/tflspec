@@ -254,7 +254,14 @@ tfl_read_ard <- function(path, format = NULL) {
                                               colClasses = "character")
          else {
            .ard_need("haven", "tfl_read_ard() of an .xpt file")
-           as.data.frame(haven::read_xpt(path))
+           x <- as.data.frame(haven::read_xpt(path))
+           # (the columns as the ARD had them: haven's own metadata off --
+           # label, format.sas, width, and haven_meta from haven 2.6)
+           x[] <- lapply(x, function(v) {
+             for (a in c("label", "format.sas", "width", "display_width", "haven_meta")) attr(v, a) <- NULL
+             v
+           })
+           x
          }
     back <- c(OUTID = "output_id", ANID = "analysis_id", POPID = "population_id",
               VARIABLE = "variable", VARLVL = "variable_level",

@@ -30,7 +30,7 @@ for every kind; the sheets' population column, the page's set line and
 the checks read the same.
 }
 \examples{
-o <- tfl_output("T-1", "table", ard = list(
+o <- tfl_output("T-1", "table", template = NULL, ard = list(
   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
   analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
                        variables = "TRT01A"))))

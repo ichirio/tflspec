@@ -37,7 +37,8 @@ name, a facet's variables as its columns (\code{facet_grid(SEX ~ TRTA)} is
 an element, \code{theme()}, \code{unit()}, \code{rel()}, \code{sec_axis()} ...) as
 \verb{\{fn:, args:\}} with its arguments named and any that is no constant as
 \code{!r} in it, \code{1:5} as the numbers.
-
+}
+\details{
 ggplot2's spellings of before 3.4 / 3.5 are read as ggplot2 4.0 writes
 them, where ggplot2 takes the old one as the new: a line's \code{size} is its
 \code{linewidth} (\code{geom_line()}, \code{geom_hline()}, \code{element_rect()} ...),

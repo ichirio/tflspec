@@ -30,8 +30,36 @@ test_that("check: an unknown key, a missing fail or message, a check that is not
   expect_error(chk_run(list(a = list(fail = list(value = "{a}"), message = "m")), env),
                "is a list of items")
   expect_error(chk_run(list("a"), env), "item 1 is a map")
-  expect_error(chk_run(list(list(fail = list(first = "{a}"), message = "m")), env),
+  expect_error(chk_run(list(list(fail = list(nth = "{a}"), message = "m")), env),
                "item 1 fail: write one operation")
+})
+
+test_that("check: args names the params the rule asks for: the required-argument error", {
+  chk <- list(list(fail = list("if" = "{a}", "else" = TRUE), message = "Give a or b.", args = list("a", "b")))
+  e <- tryCatch(chk_run(chk, list(a = NULL, b = NULL)), error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_identical(conditionMessage(e), "who(): t/x: Give a or b.")
+  expect_identical(e$args, c("a", "b"))
+  expect_true(e$any)
+  expect_null(chk_run(chk, list(a = TRUE, b = NULL)))
+  expect_error(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list(1))),
+                       list(a = TRUE)), "item 1: args lists the template's params")
+  # (a param a template below unset: the rule asks for the others; none
+  # left, the plain error)
+  e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z", "a"))),
+                        list(a = TRUE)), error = identity)
+  expect_identical(e$args, "a")
+  e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z"))),
+                        list(a = TRUE)), error = identity)
+  expect_false(inherits(e, "tflspec_template_args_missing"))
+  expect_identical(conditionMessage(e), "who(): t/x: m")
+  # t_summary: neither continuous nor categorical, the screen's note
+  e <- tryCatch(tfl_template_resolve(list(id = "T-1", kind = "table",
+                                          template = list(name = "tflspec_v1/t_summary",
+                                                          population = "SAF", by = "TRT01A"))),
+                error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_setequal(e$args, c("continuous", "categorical"))
 })
 
 test_that("given: true only for an argument the report set; unknown names stop", {
@@ -51,25 +79,25 @@ test_that("given: true only for an argument the report set; unknown names stop",
 
 lck_resolve <- function(...) {
   tfl_template_resolve(list(id = "X", kind = "listing", template = c(
-    list(name = "tflspec_v1/tflspec_listing", from = "ADAE",
+    list(name = "tflspec_v1/l_records", from = "ADAE",
          columns = list(list(vars = "USUBJID"))), list(...))))
 }
 
-test_that("tflspec_listing: by_break block needs exactly one by variable", {
+test_that("l_records: by_break block needs exactly one by variable", {
   expect_error(lck_resolve(by = c("TRT01A", "AESEV"), by_break = "block"),
-               "tflspec_v1/tflspec_listing: by_break: block needs exactly one `by` variable; got TRT01A, AESEV\\.")
+               "tflspec_v1/l_records: by_break: block needs exactly one `by` variable; got TRT01A, AESEV\\.")
   expect_no_error(lck_resolve(by = "TRT01A", by_break = "block"))
   expect_no_error(lck_resolve(by = c("TRT01A", "AESEV"), by_break = "page"))
 })
 
-test_that("tflspec_listing: by_heading is not used with by_break block", {
+test_that("l_records: by_heading is not used with by_break block", {
   expect_error(lck_resolve(by = "TRT01A", by_break = "block", by_heading = "Arm: {value}"),
                "by_heading is not used with by_break: block")
   expect_no_error(lck_resolve(by = "TRT01A", by_break = "page", by_heading = "Arm: {value}"))
   expect_no_error(lck_resolve(by = "TRT01A", by_heading = "Arm: {value}"))
 })
 
-test_that("tflspec_listing: by_break and by_heading need by", {
+test_that("l_records: by_break and by_heading need by", {
   expect_error(lck_resolve(by_break = "block"), "by_break and by_heading need `by`\\.")
   expect_error(lck_resolve(by_break = "page"), "by_break and by_heading need `by`\\.")
   expect_error(lck_resolve(by_heading = "Arm: {value}"), "by_break and by_heading need `by`\\.")

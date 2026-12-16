@@ -93,8 +93,7 @@ test_that("a model item with `from:` writes `name <- from |> method(args)`", {
   named <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, list(name = "fit_age"))))
   expect_match(named, "\nfit_age <- adsl_sub |>\n  (stats::)?lm\\(")
   # without `from:`, `name:` gives the name only: today's `data = ` form
-  plain <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, list(from = NULL, name = "fit_age", args = "formula = AGE ~ SEX",
-                                                                  population_id = "SAF"))))
+  plain <- b5_code(b5_spec(b5_base(), utils::modifyList(fit, list(from = NULL, name = "fit_age", args = "formula = AGE ~ SEX", population_id = "SAF"))))
   expect_match(plain, "\nfit_age <- (stats::)?lm\\(formula = AGE ~ SEX, data = ")
 })
 
@@ -212,6 +211,7 @@ test_that("the sheets carry name and from, and the YAML comes back from them", {
   to <- tempfile("b5-back")
   dir.create(to)
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to))
   back <- tfl_read_outputs(to)[["T-B5"]]$ard$analyses
   b <- stats::setNames(back, vapply(back, function(e) e$id, ""))
@@ -226,7 +226,7 @@ test_that("the sheets carry name and from, and the YAML comes back from them", {
 # ---- the figure plots -------------------------------------------------------
 
 b5_fig <- function(..., input = "df") {
-  tfl_output("F-1", "figure", content = list(tfl_plot("km", list(...), input = input, form = "map")))
+  spec_output("figure", "F-1", content = list(tfl_plot("km", list(...), input = input, form = "map")))
 }
 b5_fig_lines <- function(o) {
   x <- .fig_content_code(o)
@@ -244,7 +244,7 @@ test_that("a plot with `from:` writes `plot <- input |> first(...) + ...`", {
   # one call
   expect_identical(b5_fig_lines(b5_fig(tfl_item("ggplot", list()))), c("content <- df |>", "  ggplot()"))
   # two plots: the named one pipes, the other is as before
-  two <- tfl_output("F-1", "figure", content = list(
+  two <- spec_output("figure", "F-1", content = list(
     tfl_plot("a", list(tfl_item("ggplot", list()), tfl_item("geom_point", list())), input = "df", form = "map"),
     tfl_plot("b", list(tfl_item("ggplot", list()), tfl_item("geom_line", list()))),
     tfl_item("wrap_plots", list(plots = c("a", "b")))))

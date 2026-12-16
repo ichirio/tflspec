@@ -62,7 +62,9 @@ ea_base <- list(
   ard_total_n = list(by = "TRT01A"),
   ard_stack = list(by = "TRT01A"),
   ard_strata = list(by = "TRT01A"),
-  ard_stats_oneway_test = list(by = "TRT01A"),
+  # (no by: its groups are the formula's terms; cardx would hand a by to
+  # oneway.test())
+  ard_stats_oneway_test = list(),
   plan_append = list(name = "Part 2", data = list(source = "ard"),
                      content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
 )

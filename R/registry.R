@@ -80,7 +80,7 @@ pp_shape_names <- c(
 pp_default_options <- function(type = NA) {
   base <- list(
     data_expr = "{ds}",
-    id_var = "USUBJID",
+    id_var = .subject_key(),
     fig_path = 'file.path("output", "{plot_id}.png")',
     time_unit = "as_is",
     x_max = "", x_by = "", y_min = "", y_max = "", y_by = "",
@@ -94,6 +94,9 @@ pp_default_options <- function(type = NA) {
   st <- .fs_all(type)
   st <- lapply(st, function(v) if (is.na(v)) "" else v)
   for (k in names(st)) base[[k]] <- st[[k]]
+  # (a company's style with no axis_title_width row: the option is still
+  # one, blank -- pp_title_width() then takes the built-in width)
+  if (is.null(base$axis_title_width)) base$axis_title_width <- ""
   base
 }
 

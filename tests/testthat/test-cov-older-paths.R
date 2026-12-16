@@ -9,7 +9,7 @@
 # lb_sub is made from lb_base, which reads ADLB with a set and a where
 cov_dp_study <- function(d) {
   data <- tplfig_study(d, c("adsl", "adlb"), "PATHS-1")
-  mk <- function(id) tfl_output(id, "table", data = list(
+  mk <- function(id) spec_output("table", id, data = list(
     list(id = "lb_base", from = "ADLB", population = "SAF", where = 'PARAMCD == "NOSUCH"'),
     list(id = "lb_sub", from = "lb_base")),
     ard = list(analyses = list(list(id = "LB", method = "cards::ard_tabulate",
@@ -18,7 +18,7 @@ cov_dp_study <- function(d) {
     tfl_write_output(mk(id), file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   # a third: its data on the analysis set ALL, which has no condition
-  tfl_write_output(tfl_output("T-C", "table", data = list(list(id = "lb_all", from = "ADLB", population = "ALL")),
+  tfl_write_output(spec_output("table", "T-C", data = list(list(id = "lb_all", from = "ADLB", population = "ALL")),
                               ard = list(analyses = list(list(id = "LB", method = "cards::ard_tabulate",
                                                               data = "lb_all", variables = "ANRIND")))),
                    file.path(d, "spec", "outputs", "T-C.yml"))

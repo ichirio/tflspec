@@ -18,20 +18,19 @@ A data frame: \code{param}, \code{step} (\code{"data"}, \code{"analysis"}, \code
 \code{"unset"} or \code{"removed (<param>: <value>)"}), \code{key} (its reference to
 the study standard, the key read when one was), \code{fallback} (the value
 when the study has none), \code{fixed} (\code{TRUE}: the template fixes it) and
-\code{reaches} (for \code{extends}: the items the study's layers add under the
-template).
+\code{reaches} (\code{NA}; kept for the column's readers).
 }
 \description{
 Where each value of a template report comes from, as the report
 resolves (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}): one row a parameter of its template,
-then the plan arguments a parameter's stop value took out of the study's
-layers, then the report's \code{extends} and \code{style}.  The program's notes
-and an input form's labels read this one record.
+then the plan arguments a parameter's stop value took out of the cards
+of the report's style, then its \code{style}.  The program's notes and an
+input form's labels read this one record.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
-o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+o <- tfl_output("T-9", "table",
                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 r <- tfl_template_routes(o, s)
 r[r$route != "template", c("param", "value", "route")]

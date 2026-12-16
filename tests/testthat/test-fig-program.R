@@ -17,7 +17,7 @@ test_that("a program's objects of constants are read in place of their names", {
     'print(p)')
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content), c("ggplot", "geom_line", "geom_point",
-                                        "scale_colour_manual", "scale_x_continuous", "tfl_image"))
+                                        "scale_colour_manual", "scale_x_continuous", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "sm")
   pos <- x$content[[2]]$args$position
   expect_identical(pos$fn, "position_dodge")
@@ -58,7 +58,7 @@ test_that("a theme object of several terms is its terms; theme_set() is the plot
             'ggplot(d, aes(x, y)) + geom_point() + my_theme')
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content),
-                   c("ggplot", "theme_classic", "geom_point", "theme_bw", "theme", "tfl_image"))
+                   c("ggplot", "theme_classic", "geom_point", "theme_bw", "theme", "rtfplot"))
   expect_identical(x$content[[5]]$args$legend.position, "bottom")
   expect_identical(x$data$steps, list())
 })
@@ -67,16 +67,16 @@ test_that("ggsave() gives the image's size in inches, its dpi, format and file",
   x <- tfl_fig_content_from_r(c('p <- ggplot(d, aes(x, y)) + geom_point()',
                                 'ggsave("f1.png", p, width = 25.4, height = 12.7, units = "cm", dpi = 300)'))
   img <- x$content[[length(x$content)]]
-  expect_identical(img$fn, "tfl_image")
-  expect_equal(img$args$width_in, 10)
-  expect_equal(img$args$height_in, 5)
-  expect_identical(img$args$dpi, 300L)
+  expect_identical(img$fn, "rtfplot")
+  expect_equal(img$args$render_width, 10)
+  expect_equal(img$args$render_height, 5)
+  expect_identical(img$args$render_dpi, 300L)
   expect_identical(img$args$format, "png")
   # the plot saved is the figure, not the last made
   x <- tfl_fig_content_from_r(c('p1 <- ggplot(d, aes(x, y)) + geom_point()',
                                 'p2 <- ggplot(d, aes(x, y)) + geom_line()',
                                 'ggsave(filename = "f.pdf", plot = p1)'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "rtfplot"))
   expect_identical(x$content[[3]]$args$format, "pdf")
 })
 
@@ -86,7 +86,7 @@ test_that("plots arranged by patchwork are named plots and wrap_plots", {
             'fig <- p_km / p_risk + plot_layout(heights = c(3, 1))',
             'fig')
   x <- tfl_fig_content_from_r(code)
-  expect_identical(fns_of(x$content), c("km", "risk", "wrap_plots", "tfl_image"))
+  expect_identical(fns_of(x$content), c("km", "risk", "wrap_plots", "rtfplot"))
   expect_true(inherits(x$content[[1]], "tfl_plot"))
   w <- x$content[[3]]$args
   expect_identical(w$plots, c("km", "risk"))
@@ -95,7 +95,7 @@ test_that("plots arranged by patchwork are named plots and wrap_plots", {
   x <- tfl_fig_content_from_r(c('a <- ggplot(d, aes(x, y)) + geom_point()',
                                 'b <- ggplot(d, aes(x, y)) + geom_line()',
                                 'wrap_plots(a, b, nrow = 1) + plot_annotation(title = "T")'))
-  expect_identical(fns_of(x$content), c("a", "b", "wrap_plots", "plot_annotation", "tfl_image"))
+  expect_identical(fns_of(x$content), c("a", "b", "wrap_plots", "plot_annotation", "rtfplot"))
   expect_identical(x$content[[3]]$args$plots, c("a", "b"))
   # p1 + p2 is the arrangement, not a term of p1
   x <- tfl_fig_content_from_r(c('a <- ggplot(d, aes(x, y)) + geom_point()',

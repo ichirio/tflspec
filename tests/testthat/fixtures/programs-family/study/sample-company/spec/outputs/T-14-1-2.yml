@@ -1,33 +1,30 @@
 id: T-14-1-2
 kind: table
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: Subject disposition
-common:
-  population: SAF
-extends:
-  - defaults
 data:
   - id: adsl_saf
     from: ADSL
+    population: SAF
 analysis:
-  analyses:
-    - id: BIGN
-      method: categorical
-      data: adsl_saf
-      variables:
-        - TRT01A
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: DISP
-      label: Status at end of study
-      method: categorical
-      data: adsl_saf
-      by:
-        - TRT01A
-      variables:
-        - EOSSTT
-      statistics:
-        - 'n'
-        - p
-      purpose: PRIMARY OUTCOME MEASURE
+  - id: BIGN
+    method: categorical
+    data: adsl_saf
+    variables:
+      - TRT01A
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: DISP
+    label: Status at end of study
+    method: categorical
+    data: adsl_saf
+    by:
+      - TRT01A
+    variables:
+      - EOSSTT
+    statistics:
+      - 'n'
+      - p
+    purpose: PRIMARY OUTCOME MEASURE
 codelists:
   TRT01A:
     - value: Drug X
@@ -47,9 +44,9 @@ content:
         EOSSTT: Status at end of study, n (%)
   - plan_paginate_rows:
       max_rows: 24
+tokens:
+  OUTPUT_TITLE: Subject Disposition
+  OUTPUT_POPULATION: Safety Analysis Set
 page:
-  tokens:
-    OUTPUT_TITLE: Subject Disposition
-    OUTPUT_POPULATION: Safety Analysis Set
 note: Disposition
 

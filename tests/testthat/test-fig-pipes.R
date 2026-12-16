@@ -17,7 +17,7 @@ test_that("the data piped into ggplot() (%>%, |>, a dot) is the data part's obje
             '  geom_line(aes(group = USUBJID)) +',
             '  theme_bw()')
   x <- tfl_fig_content_from_r(code)
-  expect_identical(fns_of(x$content), c("ggplot", "geom_line", "theme_bw", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_line", "theme_bw", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "plot_data")
   expect_identical(x$data$steps[[1]]$code,
                    'plot_data <- adlb %>% filter(PARAMCD == "ALT")')
@@ -28,7 +28,7 @@ test_that("the data piped into ggplot() (%>%, |>, a dot) is the data part's obje
                                 'ggsave("f.png", p, width = 6, height = 4)'))
   expect_identical(x$content[[1]]$args$data, "p_data")
   expect_identical(x$data$steps[[1]]$code, "p_data <- dplyr::filter(adlb, AVISITN > 0)")
-  expect_identical(x$content[[3]]$args$width_in, 6)
+  expect_identical(x$content[[3]]$args$render_width, 6)
   # a dot where the data goes; the data computed in ggplot()'s own argument
   x <- tfl_fig_content_from_r(c('adsl %>% mutate(OLD = AGE >= 65) %>%',
                                 '  ggplot(data = ., aes(AGE, fill = OLD)) + geom_histogram(binwidth = 5)'))
@@ -99,7 +99,7 @@ test_that("terms in a list, NULL, { } and if () on the program's flags are the t
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content),
                    c("ggplot", "geom_point", "geom_hline", "geom_vline", "geom_abline", "geom_rug",
-                     "labs", "theme_bw", "theme", "tfl_image"))
+                     "labs", "theme_bw", "theme", "rtfplot"))
   expect_setequal(attr(x, "objects"), c("refs", "show_ref", "show_n"))
   expect_identical(x$data$steps, list())
   # a condition of the data stays R, as it is
@@ -120,7 +120,7 @@ test_that("a step on a flag (if (flag) p <- p + ...) is the branch the flag take
             'p')
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content),
-                   c("ggplot", "geom_line", "geom_ribbon", "scale_y_continuous", "tfl_image"))
+                   c("ggplot", "geom_line", "geom_ribbon", "scale_y_continuous", "rtfplot"))
   expect_setequal(attr(x, "objects"), c("show_ci", "log_y"))
   expect_identical(x$data$steps, list())
 })
@@ -133,14 +133,14 @@ test_that("theme_update() is the session's theme with its settings; ggplot2:: is
             '  ggplot2::labs(colour = NULL)')
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content),
-                   c("ggplot", "theme_bw", "theme", "geom_point", "labs", "tfl_image"))
+                   c("ggplot", "theme_bw", "theme", "geom_point", "labs", "rtfplot"))
   expect_identical(x$content[[1]]$args$mapping, list(x = "x", y = "y", colour = "g"))
   expect_identical(x$content[[3]]$args$legend.position, "top")
   expect_identical(nrow(attr(x, "problems")), 0L)
   # without theme_set(): ggplot2's default theme, then the settings
   x <- tfl_fig_content_from_r(c('theme_update(legend.position = "none")',
                                 'ggplot(d, aes(x, y)) + geom_point()'))
-  expect_identical(fns_of(x$content), c("ggplot", "theme_grey", "theme", "geom_point", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "theme_grey", "theme", "geom_point", "rtfplot"))
 })
 
 test_that("a piped program written back draws its figure", {

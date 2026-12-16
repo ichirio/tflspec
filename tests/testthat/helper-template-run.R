@@ -2,8 +2,8 @@
 # bundled data, a catalog template's report, and child Rs that build the
 # reports side by side.
 
-# a study of the bundled ADaM data (spec/defaults.yml as tfl_ai_study_init()
-# writes it), in `root`/study
+# a study of the bundled ADaM data (tflplanner::tfl_ai_study_init()'s files), in
+# `root`/study
 tsr_study <- function(root) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
@@ -13,7 +13,13 @@ tsr_study <- function(root) {
   }
   # (pk_conc's concentrations: helper-pk.R)
   haven::write_xpt(tflspec:::.ai_chr(pk_adpc(tflspec::adsl)), file.path(d, "adam", "adpc.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "TSR-1")
+  .test_study_init(d, adam = "adam", study_id = "TSR-1")
+  # (its copy of the series: one that writes its own page and cards, those
+  # tflplanner::tfl_ai_study_init() wrote in spec/defaults.yml before plan 23 P4 -- the
+  # golden files' page; a new study takes the series' page, canon 582c662)
+  root <- tflspec:::.study_series_root(d)
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  file.copy(test_path("fixtures", "ai-init", "series", "tflspec_v1"), root, recursive = TRUE)
   d
 }
 
@@ -40,9 +46,13 @@ tsr_output <- function(nm, use = nm) {
   # (demog, stf_t02_demog, summary and disposition take the analysis set from
   # the report's `population:`)
   if (nm %in% c("demog", "stf_t02_demog", "summary", "disposition")) args$population <- NULL
-  tfl_output(paste0("X-", gsub("_", "-", nm)), tp$kind[tp$name == nm], common = list(population = "SAF"),
-             label = nm, template = list(name = use, args = args),
-             data = own)
+  o <- tfl_output(paste0("X-", gsub("_", "-", nm)), tp$kind[tp$name == nm],
+                  label = nm, template = list(name = use, args = args), data = own)
+  # (the set SAF where the report's data says it, tfl_set_report_set(); a
+  # template with no set argument and no data of the report's own -- km_table,
+  # listing, stat_block -- has no place for it: its rows' sets are its own)
+  if (is.null(own) && is.na(tflspec:::.tpl_set_param(use, NULL))) return(o)
+  tfl_set_report_set(o, "SAF")
 }
 
 # Child Rs, each building its share of the study's reports `ids` (they are

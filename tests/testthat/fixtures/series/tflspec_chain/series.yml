@@ -1,0 +1,7 @@
+# tflspec_chain: a test-only series of template definitions that extend each
+# other (R/tpl_chain.R; test-tpl-chain.R).  base <- child <- grandchild; empty
+# is a definition with its name only.
+name: tflspec_chain
+label: test-only definitions linked by extends
+values:
+  population_safety: SAF

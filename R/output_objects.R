@@ -24,9 +24,13 @@
   # the ARD program run from the study folder (tfl_ard_code(part = "data"))
   ids <- unique(unlist(lapply(steps, function(s)
     if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
+  # (data rows, not steps: every row, by its id; the content reads them by name)
+  if (!length(steps) && length(o$data) && is.null(names(o$data))) {
+    ids <- unique(c(ids, unlist(lapply(o$data, function(r) if (is.list(r)) r$id))))
+  }
   if (length(ids)) {
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old), add = TRUE)
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old), add = TRUE)
     code <- tfl_ard_code(study, o$id, part = "data", data = ids)
     env <- new.env(parent = globalenv())
     eval(parse(text = tfl_helpers_code()), env)
@@ -38,14 +42,16 @@
   data
 }
 
-# A listing's records (`data: {source: dataset, ...}`): the data part of
+# A listing's records (the `data:` row it prints, spec 9-3): the data part of
 # its program (tfl_listing_code(part = "data"): the dataset, or the
 # report's analysis data, its analysis set's subjects, its condition, its
 # code lists, its order) run from the study folder.  `ard`, `codelists`: the
 # study's ARD definition and the reports' code lists (.ard_spec_of_study())
 # when the caller has them already
 .listing_data_of <- function(o, study, dir = ".", ard = NULL, codelists = NULL) {
-  d <- o$data %||% list()
+  # (its printed row as the listing sheets say records, when it says no
+  # more, .records_code())
+  d <- .listing_map_of(o) %||% o$data %||% list()
   txt <- function(x) {
     v <- unlist(lapply(x, as.character))
     if (!length(v)) NA_character_ else paste(v, collapse = " | ")
@@ -55,9 +61,9 @@
                   population_id = txt(d[["population"]]), where = txt(d[["where"]]),
                   sort = txt(d[["sort"]]),
                   stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
-  old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard)), check = FALSE)
+  old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   if (is.null(ard)) {
     s <- .ard_spec_of_study(study, output_id = o$id)
     ard <- s$spec
@@ -89,7 +95,7 @@
   v <- intersect(gsub("^.|.$", "", q), by)[1L]
   if (!is.na(v)) {
     .ard_stop(sprintf("`by` names %s, which the dataset %s does not have.", sQuote(v, FALSE),
-                      paste(ro$data$dataset, collapse = "")))
+                      paste(unlist(.listing_row(ro)[["from"]]), collapse = "")))
   }
   stop(e)
 }

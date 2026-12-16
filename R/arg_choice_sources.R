@@ -69,7 +69,7 @@
 #' The closed list of choice sources
 #'
 #' The 14 words a definition's `choices:` may use (an argument of a template
-#' or of the code SPEC's schema, [tfl_arg_defs()]' `choices` column): where
+#' or of the function dictionary, [tfl_arg_defs()]' `choices` column): where
 #' a pick's choices come from.  This is the one list; tflplanner and the AI
 #' kit read it here.
 #'

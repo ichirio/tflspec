@@ -1,13 +1,13 @@
 # The column headers' N and the percentages' denominator are two params of
-# tflspec_summary, tflspec_hierarchy and tflspec_shift (canon 11-28,
+# t_summary, t_hierarchy and t_shift (canon 11-28,
 # CANON-6): col_header_n_data (the data row BIGN counts, default adsl_sub)
 # and denominator (the data row the other analyses divide by; empty: the
 # same row).  Fictional data only.
 
 # (each template's required arguments besides by)
-hnd_need <- list(tflspec_summary = list(categorical = "SEX"),
-                 tflspec_hierarchy = list(from = "ADAE", hierarchy = c("AEBODSYS", "AEDECOD")),
-                 tflspec_shift = list())
+hnd_need <- list(t_summary = list(population = "SAF", categorical = "SEX"),
+                 t_hierarchy = list(from = "ADAE", hierarchy = c("AEBODSYS", "AEDECOD")),
+                 t_shift = list())
 
 hnd_res <- function(template, ...) {
   suppressWarnings(tfl_template_resolve(list(id = "X", kind = "table", template = c(list(
@@ -20,7 +20,7 @@ hnd_items <- function(r) {
                   vapply(a, function(x) x$id, ""))
 }
 
-hnd_tpls <- c(summary = "tflspec_summary", hierarchy = "tflspec_hierarchy", shift = "tflspec_shift")
+hnd_tpls <- c(summary = "t_summary", hierarchy = "t_hierarchy", shift = "t_shift")
 # (each template's first analysis with percentages: summary's SEX,
 # hierarchy's first level, shift's SHIFT)
 hnd_pct <- function(it) {
@@ -59,7 +59,7 @@ test_that("a denominator row of one row a subject and parameter keeps its distin
   r <- tfl_template_resolve(list(
     id = "X", kind = "table",
     data = list(list(id = "rec_den", from = "rec_sub", distinct = c("USUBJID", "PARAMCD"))),
-    template = list(name = "tflspec_v1/tflspec_shift", by = "TRT01A", denominator = "rec_den",
+    template = list(name = "tflspec_v1/t_shift", by = "TRT01A", denominator = "rec_den",
                     col_header_n_data = "adsl_sub")))
   rows <- r$ard$analysis_data
   den <- rows[[match("rec_den", vapply(rows, function(e) e$id, ""))]]
@@ -69,7 +69,7 @@ test_that("a denominator row of one row a subject and parameter keeps its distin
     id = "X", kind = "table",
     data = list(list(id = "rec_den", from = "rec_sub", distinct = c("USUBJID", "PARAMCD"),
                      keep = c("PARAMCD", "TRT01A", "PARCAT1"))),
-    template = list(name = "tflspec_v1/tflspec_shift", by = "TRT01A", denominator = "rec_den",
+    template = list(name = "tflspec_v1/t_shift", by = "TRT01A", denominator = "rec_den",
                     col_header_n_data = "adsl_sub")))
   rows <- r$ard$analysis_data
   den <- rows[[match("rec_den", vapply(rows, function(e) e$id, ""))]]
@@ -100,9 +100,9 @@ hnd_study <- function(d) {
                      ABLFL = "", AVISIT = "WEEK 2", stringsAsFactors = FALSE)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(adlb, file.path(d, "adam", "adlb.xpt"))
-  invisible(utils::capture.output(tfl_ai_study_init(d, adam = "adam", study_id = "FIC-1")))
-  file.copy(test_path("fixtures", "twin", "defaults-sample01.yml"),
-            file.path(d, "spec", "defaults.yml"), overwrite = TRUE)
+  invisible(utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FIC-1")))
+  # (the sample-01 copy of the series: its page and cards)
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
   d
 }
 
@@ -110,12 +110,11 @@ hnd_study <- function(d) {
 # after rec_sub's; its code SPEC written, its ARD (and RTF)
 hnd_run <- function(d, id, tpl = character(), data = character(), rtf = FALSE) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  writeLines(c(paste0("id: ", id), "kind: table", "label: Shift", "common:", "  population: SAF",
-               "template:", "  name: tflspec_v1/tflspec_shift", "  analysis:", "    by: [TRT01A]",
-               "    post_total: true", tpl,
-               "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data,
-               "style: compact"), f)
-  invisible(copy_series_templates(d))
+  writeLines(c(paste0("id: ", id), "kind: table", "label: Shift",
+               "template:", "  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A]",
+               "  post_total: true", tpl,
+               "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data), f)
+  invisible(copy_series_templates(d, series = "tflspec_v1"))
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -139,7 +138,7 @@ hnd_stat <- function(a, stat) {
 }
 
 hnd_den <- c("  - id: rec_den", "    from: rec_sub", "    distinct: [USUBJID, PARAMCD]")
-hnd_tested <- c("    col_header_n_data: adsl_sub", "    denominator: rec_den")
+hnd_tested <- c("  col_header_n_data: adsl_sub", "  denominator: rec_den")
 
 test_that("the subjects tested as the denominator: BIGN the arm's, each parameter's N its own", {
   hnd_skip()

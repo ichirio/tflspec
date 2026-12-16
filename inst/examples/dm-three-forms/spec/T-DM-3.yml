@@ -1,0 +1,13 @@
+# Form 3 (a sample): the analysis and the content are series functions,
+# sample_dm_ard_rows() and sample_dm_table().
+id: T-DM-3
+kind: table
+label: "Demographics: form 3, an analysis function and a content function"
+template:
+  name: tflspec_v1/sample_dm_fn
+  by: [TRT01A]
+  dm_rows:
+    - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}
+    - {analysis_id: AGEGR1, variable: AGEGR1, type: categorical}
+    - {analysis_id: SEX, variable: SEX, type: categorical}
+    - {analysis_id: RACE, variable: RACE, type: categorical}

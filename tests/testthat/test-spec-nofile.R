@@ -6,6 +6,7 @@ nf_study <- function(file = TRUE, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  drop_series_codelists(d)
   if (file) {
     writeLines("RACE: [{value: WHITE, label: White}, {value: ASIAN, label: Asian}]",
                file.path(d, "codelists.yml"))
@@ -58,6 +59,7 @@ test_that("the sheets of a study with the file have no row with no report; the r
   f <- withr::local_tempfile(fileext = ".xlsx")
   expect_no_error(suppressMessages(tfl_write_specs(f, table = sh$table)))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   expect_no_error(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   expect_length(list.files(to, "^codelists[.]ya?ml$", recursive = TRUE), 0L)
   # the workbook of the flat view has no such row either
@@ -121,5 +123,6 @@ test_that("tfl_write_study_part() has no codelists part", {
   s <- suppressMessages(tfl_read_study_spec(nf_study()))
   expect_error(tfl_write_study_part(s, "codelists", withr::local_tempfile(fileext = ".yml")),
                "should be one of")
-  expect_false("codelists" %in% eval(formals(tfl_write_study_part)$part))
+  # (`part` has no default: a call with none stops)
+  expect_error(tfl_write_study_part(s), "`part` is required")
 })

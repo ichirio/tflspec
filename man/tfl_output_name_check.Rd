@@ -27,7 +27,7 @@ block: the report as it would be is checked, and a move that gives an
 error row is not kept.
 }
 \examples{
-out <- tfl_output("F-1", "figure", content = list(
+out <- tfl_output("F-1", "figure", template = NULL, content = list(
   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
 tfl_output_name_check(out)

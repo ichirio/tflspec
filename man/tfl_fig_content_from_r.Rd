@@ -65,7 +65,7 @@ column, and \code{...} is the arguments given there.  A call inside a loop
 function's definition with it.  \code{p \%+\% ast} is \code{p} with that data, and
 \code{last_plot()} the plot made last.
 \item \strong{\code{ggsave()}}'s width, height (in its \code{units}), dpi and file are the
-\code{tfl_image} item's.
+\code{rtfplot} item's (\code{render_width}, \code{render_height}, \code{render_dpi}, \code{format}, \code{file}).
 \item \strong{Every other line} (reading and deriving the data, an object of the
 data's) is the data part: one code step, in the program's order.
 \code{library()} / \code{require()} and \code{print()} are left out.

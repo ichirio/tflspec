@@ -93,7 +93,7 @@ test_that("YAML: data.yml records: and a report's records: id; the any row in it
              "  - {id: TESAE, dataset: ADAE, where: !r TRTEMFL == \"Y\" & AESER == \"Y\", ",
              "label: Treatment-emergent SAEs, any_label: Any SAE}\n"),
       file = file.path(d, "spec", "data.yml"), append = TRUE)
-  o <- tfl_output("T-SAE", "table",
+  o <- spec_output("table", "T-SAE",
     ard = list(analyses = list(list(id = "AE", method = "cards::ard_stack_hierarchical",
       records = "TESAE", population = "SAF", by = "TRT01A",
       variables = c("AEBODSYS", "AEDECOD"), denominator = "population",
@@ -112,6 +112,7 @@ test_that("YAML: data.yml records: and a report's records: id; the any row in it
   nz <- Filter(function(it) identical(it$fn, "normalize_ard"), res$content)[[1L]]
   expect_identical(nz$args$overall, "Any SAE")
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   back <- tfl_sheets_from_yaml(out)
   expect_identical(back$ard$records, sh$ard$records)

@@ -46,7 +46,6 @@
 #'   data, to tell whether a figure changed between two runs).
 #' @export
 tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
-  q <- function(x) ifelse(is.na(x), "NA", encodeString(as.character(x), quote = "\""))
   vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
   df_code <- function(name, d) {
     d <- d[setdiff(names(d), "note")]
@@ -96,7 +95,21 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     .fig_unit_guard(),
     "",
     helpers,
-    ""))
+    "",
+    # (the figure functions a report's `figure:` calls, and what they use:
+    # tflspec's own, written here; their style is the tables above, 6-2-7)
+    .fn_defs_lines(c("km_curves", "forest_hr", "tfl_km_summary"),
+                   shims = list(tfl_fig_style = c(
+      "function() list(",
+      "  settings = tfl_settings,",
+      "  colors = data.frame(",
+      "    palette = rep(names(tfl_palettes), lengths(tfl_palettes)),",
+      "    value = unlist(lapply(tfl_palettes, function(p)",
+      "      if (is.null(names(p))) rep(NA_character_, length(p)) else names(p)),",
+      "      use.names = FALSE),",
+      "    colour = unlist(tfl_palettes, use.names = FALSE),",
+      "    stringsAsFactors = FALSE),",
+      "  markers = tfl_markers)")))))
 }
 
 #' @rdname tfl_fig_setup_code

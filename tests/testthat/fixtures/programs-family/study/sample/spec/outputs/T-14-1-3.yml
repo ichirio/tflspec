@@ -1,32 +1,29 @@
 id: T-14-1-3
 kind: table
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: 'Age group and sex: the ARD keeps cards'' default n, N and p; the table prints
   n (%) and leaves the N rows out'
-common:
-  population: SAF
-extends:
-  - defaults
 data:
   - id: adsl_saf
     from: ADSL
+    population: SAF
 analysis:
-  analyses:
-    - id: BIGN
-      method: categorical
-      data: adsl_saf
-      variables:
-        - TRT01A
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: CAT
-      label: Age group and sex
-      method: categorical
-      data: adsl_saf
-      by:
-        - TRT01A
-      variables:
-        - AGEGR1
-        - SEX
-      purpose: PRIMARY OUTCOME MEASURE
+  - id: BIGN
+    method: categorical
+    data: adsl_saf
+    variables:
+      - TRT01A
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: CAT
+    label: Age group and sex
+    method: categorical
+    data: adsl_saf
+    by:
+      - TRT01A
+    variables:
+      - AGEGR1
+      - SEX
+    purpose: PRIMARY OUTCOME MEASURE
 codelists:
   TRT01A:
     - value: Drug X
@@ -52,9 +49,9 @@ content:
         SEX: Sex, n (%)
   - plan_paginate_rows:
       max_rows: 24
+tokens:
+  OUTPUT_TITLE: Age Group and Sex
+  OUTPUT_POPULATION: Safety Analysis Set
 page:
-  tokens:
-    OUTPUT_TITLE: Age Group and Sex
-    OUTPUT_POPULATION: Safety Analysis Set
 note: 'Age group and sex: the ARD''s n, N and p, the table''s n (%)'
 

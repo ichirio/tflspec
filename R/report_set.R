@@ -177,10 +177,22 @@
   tryCatch({
     tf <- .template_file(name, study_dir)
     series <- .tr_series(name, tf, study_dir, ".tpl_set_default()")
-    y <- .series_resolve(.series_read_yaml(tf), series, NULL, name)
+    y <- .series_resolve(.tpl_def(name, study_dir), series, NULL, name)
     d <- y$params[[sp]]$default
     if (is.character(d) && length(d) == 1L) .na_scalar(d) else NA_character_
   }, error = function(e) NA_character_)
+}
+
+# Does a template make no data rows (a style, which a report written as its
+# own code names, canon 12-01 :519)?  Its report's own rows then make its
+# subjects, as for a report of no template.  A template that cannot be
+# read: FALSE.  `study_dir`: the study's copy first
+.tpl_makes_no_rows <- function(name, study_dir = NULL) {
+  if (!.tpl_is_file_name(name)) return(FALSE)
+  y <- NULL
+  if (!is.null(study_dir)) y <- tryCatch(.template_read(name, study_dir), error = function(e) NULL)
+  if (is.null(y)) y <- tryCatch(.template_read(name), error = function(e) NULL)
+  !is.null(y) && !length(y$data)
 }
 
 # The set a template report says (NA when it names no template with a set
@@ -263,7 +275,7 @@
 #' @return The set's id (`"SAF"`), `NA` for none.
 #' @seealso [tfl_set_report_set()] to write it.
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
 #'   analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
 #'                        variables = "TRT01A"))))
@@ -286,11 +298,11 @@ tfl_report_set <- function(output, study = NULL) {
 #'     none and its subjects rows carry the set (then those rows, 3);
 #'   \item a template report: its template's set parameter (the one that
 #'     fills the template's subjects row, found from the template, not by a
-#'     name), where `template:` gives it (`args:`, a part, a step section
+#'     name), where `template:` gives it (directly under it, a part, a step section
 #'     such as `data:`), else where a new argument goes -- never a second
 #'     copy; a template with none: a report data row of the template's
 #'     subjects row's id, over the template's (`study` needed);
-#'   \item a report of its own rows (a code SPEC's table): the rows that
+#'   \item a report of its own rows (a report SPEC's table): the rows that
 #'     carry the report's current set (a row of no other's subjects that
 #'     names it); none: every row that makes its subjects -- of ADSL or of
 #'     the set's dataset, of no other's subjects and no code -- and names
@@ -317,7 +329,7 @@ tfl_report_set <- function(output, study = NULL) {
 #' @return The report, its set written.
 #' @seealso [tfl_report_set()]
 #' @examples
-#' o <- tfl_output("T-1", "table", ard = list(
+#' o <- tfl_output("T-1", "table", template = NULL, ard = list(
 #'   analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF"))))
 #' o <- tfl_set_report_set(o, "FAS")
 #' o$ard$analysis_data[[1]]$population
@@ -334,18 +346,15 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   }
   pops <- if (!is.null(study)) study$data$populations
   o <- output
-  # (the set the report has, its old `common:` read: the rows that carry it change)
+  # (the set the report has: the rows that carry it change)
   old <- .report_set(o, study$dir)
-  # (never `common:`: an old one is taken away, the set is written once)
-  if (is.list(o$common) && !is.null(o$common[["population"]])) {
-    o$common <- o$common[setdiff(names(o$common), "population")]
-  }
   val <- if (is.na(pop)) NULL else pop
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
-  if (!is.null(ts)) {
+  # (a style makes no rows: the report's own rows are its subjects rows, 3.)
+  if (!is.null(ts) && !.tpl_makes_no_rows(ts$name, study$dir)) {
     sp <- .tpl_set_param(ts$name, study$dir)
     if (!is.na(sp)) {
-      # (where `template:` gives it -- `args:`, a part, a step section --,
+      # (where `template:` gives it -- directly under it, a part, a step section --,
       # else where a new argument goes: written once, .tpl_arg_put())
       o$template <- .tpl_arg_put(o$template, sp, val, study$dir)
       # (a report row over the template's subjects row names no set of its
@@ -401,9 +410,23 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   takes <- .set_row_taker(rows, old, unique(c(.pop_from(pops, pop), .pop_from(pops, old))), fn, o$id,
                           replace = TRUE)
   rows_carry <- any(vapply(rows, function(a) takes(a) && .set_row_carries(a), NA))
-  if (is.list(d) && !is.null(names(d)) && .set_on_data(o$kind, d) &&
+  # (a listing's set is on its records row, below: its map says no set, spec 9-3)
+  if (is.list(d) && !is.null(names(d)) && !identical(o$kind, "listing") && .set_on_data(o$kind, d) &&
       (!is.null(d[["population"]]) || !rows_carry)) {
     o$data[["population"]] <- val
+    return(o)
+  }
+  # (a listing's records row that takes its subjects from no other row and
+  # carries no set: the set goes on it, as it went on the listing's data
+  # map, spec 9-3)
+  lrow <- if (identical(o$kind, "listing")) .listing_row(o)
+  if (!is.null(lrow) && is.null(lrow[["subjects_in"]]) && !rows_carry) {
+    rid <- .na_scalar(unlist(lrow[["id"]]))
+    put <- function(rows) lapply(rows, function(a) {
+      if (is.list(a) && identical(.na_scalar(unlist(a[["id"]])), rid)) a[["population"]] <- val
+      a
+    })
+    if (is.list(o$ard$analysis_data)) o$ard$analysis_data <- put(o$ard$analysis_data)
     return(o)
   }
   set_rows <- function(rows) lapply(rows, function(a) {

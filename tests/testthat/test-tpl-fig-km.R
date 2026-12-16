@@ -86,6 +86,10 @@ test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the 
            label = "the subjects with no AVAL or CNSR have no place on a curve: left out, with a warning",
            warn = "km: {n} subjects with a missing AVAL or CNSR were left out")), at - 1L)
     want$call_steps <- want$call_steps + 3L
+    # (the axis titles' width, a parameter since canon 11-28: the
+    # template's default, 50; where it sits among the settings aside)
+    want$plot$axis_title_width <- 50
+    if (setequal(names(x$plot), names(want$plot))) want$plot <- want$plot[names(x$plot)]
     for (k in c("content", "plot", "data", "call_steps")) {
       expect_identical(x[[k]], want[[k]], info = paste(nm, k))
     }
@@ -212,7 +216,8 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tplkm_ttdisc(adsl)), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "KMD-1")
+  .test_study_init(d, adam = "adam", study_id = "KMD-1")
+  copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
   own <- list(tfl_item("labs", list(caption = "Log-rank test.")))
@@ -235,6 +240,8 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
   expect_match(txt, "y_label = \"Cumulative Percentage of Subjects Discontinued\"", fixed = TRUE)
   # (y_label is not the call's last argument: the variant's defaults follow it; the call ends before the item)
   expect_match(txt, "\\) \\+\\s+labs\\(caption = ")
+  # (the axis titles' width, the study's figure style's: written)
+  expect_match(txt, "axis_title_width = 50", fixed = TRUE)
   expect_match(txt, "labs(caption = \"Log-rank test.\")", fixed = TRUE)
   items <- paste(tfl_content_code(x$ro, template = "items"), collapse = "\n")
   expect_match(items, "ggsurvfit(fit, type = \"risk\"", fixed = TRUE)
@@ -274,20 +281,22 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
                    vapply(built$layers, function(l) class(l$geom)[1L], ""))
   expect_identical(tplfig_png(env3$content), tplfig_png(built))
   # ADSL: no parameter, the event, the time
-  o2 <- tfl_output("F-9-adsl", "figure", common = list(population = "SAF"), label = "KM", extends = "defaults",
+  o2 <- tfl_set_report_set(tfl_output("F-9-adsl", "figure", label = "KM",
                    data = list(steps = list(
                      list(step = "read", dataset = "ADSL"),
                      list(step = "filter", expr = "SAFFL == \"Y\""),
                      list(step = "derive", variable = "CNSR",
                           expr = "as.integer(!(EOTSTT == \"DISCONTINUED\"))"))),
-                   template = list(name = "km", args = km_cumulative_args(
-                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks")))
+                   template = c(list(name = "km"), km_cumulative_args(
+                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks"))), "SAF")
   y <- tplfig_check(o2, d, data)
   txt <- paste(y$a, collapse = "\n")
   expect_match(txt, "mutate(CNSR = as.integer(!(EOTSTT == \"DISCONTINUED\")))", fixed = TRUE)
   expect_match(txt, "\"km\",", fixed = TRUE)
   expect_match(txt, "time = TRTDURD", fixed = TRUE)
   expect_match(txt, "by = TRT01A", fixed = TRUE)
+  # (the axis titles' width, the study's figure style's: written)
+  expect_match(txt, "axis_title_width = 50", fixed = TRUE)
   expect_false(grepl("PARAMCD", txt, fixed = TRUE))
   # the report's whole program's end: its PNG and RTF
   st <- tfl_read_study_spec(d)
@@ -309,8 +318,8 @@ test_that("the study's figure style: a km parameter's study value, in the call",
   on.exit(options(op))
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = km_survival_args(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
+  o <- tfl_output("F-9", "figure",
+                  template = c(list(name = "km"), km_survival_args(by = "TRT01A")), data = list(steps = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "PFS"))))
   ro <- tfl_resolve_output(o, s)
   tp <- attr(ro, "template")
   expect_true("censor_shape" %in% tp$study)
@@ -338,7 +347,8 @@ test_that("FDA STF Figures 1, 4 and 13: report definitions on km, built in a stu
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(tt), file.path(d, "adam", "adtte.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "STF-KM")
+  .test_study_init(d, adam = "adam", study_id = "STF-KM")
+  copy_series_templates(d, series = "tflspec_v1")
   data <- lapply(c(adsl = "adsl", adtte = "adtte"), function(x)
     as.data.frame(haven::read_xpt(file.path(d, "adam", paste0(x, ".xpt")))))
   rd <- system.file("extdata", "report-definitions", package = "tflspec")
@@ -365,8 +375,8 @@ test_that("km keeps the data stage as arguments", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   s <- tfl_read_study_spec(d)
   # the layout km keeps them as arguments
-  o <- tfl_output("F-9", "figure", extends = "none",
-                  template = list(name = "km", args = list(by = "TRT01A", param = "PFS")))
+  o <- tfl_output("F-9", "figure",
+                  template = list(name = "km", by = "TRT01A", param = "PFS"))
   expect_true(attr(tfl_resolve_output(o, s), "template")$ok)
 })
 
@@ -377,4 +387,12 @@ test_that(".tpl_plot_over(): the template's add is joined once", {
   expect_identical(vapply(once$add, `[[`, "", "fn"),
                    c("scale_x_continuous", "scale_y_continuous", "annotate"))
   expect_identical(tflspec:::.tpl_plot_over(b, once)$add, once$add)
+})
+
+test_that("SR0808 km_simple without by is an error naming the template and the argument", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
+               "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = list(settings = list())),
+               "tflspec_v1/f_km_fn needs by", fixed = TRUE)
 })

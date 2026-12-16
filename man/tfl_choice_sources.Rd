@@ -27,7 +27,7 @@ old word and what to write instead.
 }
 \description{
 The 14 words a definition's \verb{choices:} may use (an argument of a template
-or of the code SPEC's schema, \code{\link[=tfl_arg_defs]{tfl_arg_defs()}}' \code{choices} column): where
+or of the function dictionary, \code{\link[=tfl_arg_defs]{tfl_arg_defs()}}' \code{choices} column): where
 a pick's choices come from.  This is the one list; tflplanner and the AI
 kit read it here.
 }

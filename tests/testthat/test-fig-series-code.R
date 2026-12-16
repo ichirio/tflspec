@@ -14,16 +14,16 @@ sfc_report <- function(text) {
 sfc_km <- function() {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
-    "  analysis:", "    by: TRT01A", "  data:", "    time_unit: months"))
+    "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS",
+    "  by: TRT01A", "  time_unit: months"))
 }
 
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-    "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-    "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+    "  by: TRT01A", "  comparison: Drug X",
+    "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 sfc_adtte <- function() {
@@ -41,11 +41,11 @@ test_that("every series figure template's figure: is in the content table, table
   tb <- .fig_content_table()
   expect_identical(names(tb), names(.fig_content_fns()))
   for (k in names(tb)) expect_identical(tfl_figure_fn(k), .fig_content_fns()[[k]])
-  dir <- dirname(.template_file("tflspec_v1/km_simple"))
+  dir <- dirname(.template_file("tflspec_v1/f_km_fn"))
   figs <- character()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
-    if (!is.null(t$figure)) figs <- c(figs, t$figure)
+    if (!is.null(t[["figure"]])) figs <- c(figs, t[["figure"]])
   }
   expect_setequal(figs, names(tb))
   # the params a table lists are the function's own
@@ -60,11 +60,12 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_identical(o$figure, "km_curves")
   code <- tfl_content_code(o)
   expect_identical(code, tfl_content_code(o, template = "call"))
-  expect_true(any(grepl("^# template tflspec_v1/km_simple", code)))
+  expect_true(any(grepl("^# template tflspec_v1/f_km_fn", code)))
   expect_true(any(code == "km_fit <- ggsurvfit::survfit2("))
   expect_true(any(code == "  survival::Surv(AVAL, CNSR == 0) ~ TRT01A,"))
-  expect_true(any(code == "  data = adtte_sub"))
-  expect_true(any(code == "content <- tflspec::km_curves("))
+  expect_true(any(code == "  data = adtte_sub,"))
+  expect_true(any(code == "  conf.type = \"log-log\""))
+  expect_true(any(code == "content <- km_curves("))
   expect_true(any(code == "  km_fit = km_fit,"))
   expect_true(any(code == "  ard = ard,"))
   expect_true(any(code == "    time_unit = \"months\","))
@@ -79,9 +80,9 @@ test_that("a forest_hr report's program calls forest_hr() on the ARD with its co
   code <- tfl_content_code(o)
   # (the look params with a default, forest_hr()'s, written as every
   # template argument with a value is)
-  expect_identical(code[-1L], c("content <- tflspec::forest_hr(", "  ard = ard,", "  params = list(",
+  expect_identical(code[-1L], c("content <- forest_hr(", "  ard = ard,", "  params = list(",
                                 "    comparison = \"Drug X\",", "    size_by_n = FALSE,",
-                                "    bold_headings = FALSE", "  )", ")"))
+                                "    bold_headings = FALSE,", "    axis_title_width = 50", "  )", ")"))
   expect_false(any(grepl("km_fit", code, fixed = TRUE)))
   expect_true(isTRUE(attr(.content_fig_code_out(o), "ard")))
 })
@@ -151,7 +152,7 @@ test_that("km_simple's legend choices and y_label default are km_curves()'s", {
   skip_if_not_installed("ggplot2", "3.5.2")
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
-  t <- .series_read_yaml(.template_file("tflspec_v1/km_simple"))
+  t <- .series_read_yaml(.template_file("tflspec_v1/f_km_fn"))
   expect_identical(t$params$legend$type, "enum[inside|bottom|none]")
   expect_identical(t$params$legend$default, "bottom")
   d <- sfc_adtte()
@@ -161,4 +162,88 @@ test_that("km_simple's legend choices and y_label default are km_curves()'s", {
   for (lg in c("inside", "bottom", "none")) {
     expect_no_error(ggplot2::ggplot_build(km_curves(fit, params = list(legend = lg))))
   }
+})
+
+# ---- axis_title_width (tflspec#603-4, canon 11-28) ---------------------------------
+
+sfc_t90 <- "Mean Change from Baseline in Diastolic Blood Pressure (mmHg) with 95% Confidence Intervals"
+sfc_t90_50 <- "Mean Change from Baseline in Diastolic Blood\nPressure (mmHg) with 95% Confidence Intervals"
+
+# km_simple with more arguments (lines, as written)
+sfc_km_with <- function(...) {
+  sfc_report(c(
+    "id: F-1", "kind: figure", "label: Kaplan-Meier",
+    "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS",
+    "  by: TRT01A", "  time_unit: months", paste0("  ", c(...))))
+}
+
+# a params line of the call as the program writes it
+sfc_line <- function(name, value, last = FALSE) {
+  v <- if (is.character(value)) encodeString(value, quote = "\"") else format(value)
+  paste0("    ", name, " = ", v, if (!last) ",")
+}
+
+test_that("km_simple writes a long axis title wrapped at axis_title_width, the study's figure style's by default", {
+  o <- tfl_template_resolve(sfc_km_with(sprintf("y_label: \"%s\"", sfc_t90)), study = sfc_study)
+  expect_identical(attr(o, "args")$axis_title_width, 50)
+  code <- tfl_content_code(o)
+  # the program shows the title as drawn: "\n" inside the literal
+  expect_true(sfc_line("y_label", sfc_t90_50) %in% code)
+  expect_true(sfc_line("axis_title_width", 50) %in% code)
+  expect_true(sfc_line("x_label", "Time ({time_unit})") %in% code)
+  expect_no_error(parse(text = code, keep.source = FALSE))
+  # a short title as written; the default too
+  code <- tfl_content_code(tfl_template_resolve(sfc_km(), study = sfc_study))
+  expect_true(sfc_line("y_label", "Survival Probability") %in% code)
+  expect_true(sfc_line("axis_title_width", 50) %in% code)
+  # the report's own width
+  code <- tfl_content_code(tfl_template_resolve(
+    sfc_km_with(sprintf("y_label: \"%s\"", sfc_t90), "axis_title_width: 30"), study = sfc_study))
+  expect_true(sfc_line("axis_title_width", 30) %in% code)
+  expect_true(sfc_line("y_label", paste("Mean Change from Baseline in", "Diastolic Blood Pressure",
+                                        "(mmHg) with 95% Confidence", "Intervals", sep = "\n")) %in% code)
+  # the study's figure style: its axis_title_width is the default
+  st <- structure(sfc_study, figure_style = list(settings = list(
+    list(key = "axis_title_width", value = "40"))))
+  o <- tfl_template_resolve(sfc_km_with(sprintf("y_label: \"%s\"", sfc_t90)), study = st)
+  expect_identical(attr(o, "args")$axis_title_width, 40)
+  expect_identical(attr(o, "origins")[["axis_title_width"]], "study")
+  code <- tfl_content_code(o)
+  expect_true(sfc_line("axis_title_width", 40) %in% code)
+  expect_true(sfc_line("y_label", tflspec:::.fig_wrap_title(sfc_t90, 40)) %in% code)
+})
+
+test_that("km_simple's axis_title_width: !unset keeps the title one line, and says so to km_curves()", {
+  o <- tfl_template_resolve(sfc_km_with(sprintf("y_label: \"%s\"", sfc_t90), "axis_title_width: !unset"),
+                            study = sfc_study)
+  code <- tfl_content_code(o)
+  expect_true(sfc_line("y_label", sfc_t90) %in% code)
+  # (written NULL: left out, km_curves() would wrap at its default)
+  expect_true("    axis_title_width = NULL," %in% code)
+  expect_false(any(grepl("\\n", code, fixed = TRUE)))
+  # the code SPEC the report is: the figure's arguments keep it
+  expect_true("axis_title_width" %in% names(.fig_content_key(o)$args))
+  expect_null(.fig_content_key(o)$args$axis_title_width)
+})
+
+test_that("km_curves() and forest_hr() wrap their axis titles at axis_title_width; NULL: no wrap", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  skip_if_not_installed("ggsurvfit")
+  skip_if_not_installed("survival")
+  d <- sfc_adtte()
+  fit <- ggsurvfit::survfit2(ggsurvfit::Surv_CNSR(AVAL, CNSR) ~ TRT01A, data = d)
+  y_of <- function(p) ggplot2::get_labs(p)$y
+  expect_identical(y_of(km_curves(fit, params = list(y_label = sfc_t90))), sfc_t90_50)
+  expect_identical(y_of(km_curves(fit, params = list(y_label = sfc_t90, axis_title_width = 50))), sfc_t90_50)
+  expect_identical(y_of(km_curves(fit, params = list(y_label = sfc_t90, axis_title_width = NULL))), sfc_t90)
+  expect_identical(y_of(km_curves(fit, params = list(y_label = sfc_t90, axis_title_width = tfl_unset()))),
+                   sfc_t90)
+  # what the program wrote wrapped is drawn the same
+  expect_identical(y_of(km_curves(fit, params = list(y_label = sfc_t90_50))), sfc_t90_50)
+  expect_identical(y_of(km_curves(fit, params = list(y_label = "Survival Probability"))),
+                   "Survival Probability")
+  x <- ggplot2::get_labs(km_curves(fit, params = list(time_unit = "months", x_label = paste(
+    "Time from Randomization to Death from Any Cause ({time_unit})"), axis_title_width = 30)))$x
+  expect_identical(x, "Time from Randomization to\nDeath from Any Cause (Months)")
+  expect_error(km_curves(fit, params = list(axis_title_width = 0)), "positive whole number")
 })

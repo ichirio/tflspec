@@ -23,4 +23,4 @@ fields:
   - {key: keys, type: map, label: {en: "Keys", ja: "キー"}}
   - {key: created, type: timestamp, label: {en: "Created", ja: "作成"}}
   - {key: updated, type: timestamp, label: {en: "Updated", ja: "更新"}}
-  - {key: tflplanner, type: map, label: {en: "tflplanner", ja: "tflplanner"}}
+  - {key: tflplanner, type: text, label: {en: "tflplanner", ja: "tflplanner"}}

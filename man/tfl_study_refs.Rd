@@ -35,7 +35,7 @@ it is not listed here.  \code{\link[=tfl_check_spec]{tfl_check_spec()}} gives an
 each name or code the study has not got.
 }
 \examples{
-o <- tfl_output("T-1", "table",
+o <- tfl_output("T-1", "table", template = NULL,
   codelists = list(SEX = list(list = "SEX"),
                    AGEGR1 = list(list = "AGEGR1", codes = list(">=65", "<65"))),
   content = list(tfl_item("plan_labels", list(RACE = tfl_r("study$codelists$RACE")))))

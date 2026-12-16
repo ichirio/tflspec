@@ -31,7 +31,7 @@
   }
   subj <- .tpl_subj_id()
   set <- paste0(tolower(a$data), "_sub")
-  where <- c(sprintf("PARAMCD == \"%s\" & AVISIT == \"%s\"", a$param, a$visit), a$where)
+  where <- c(sprintf("PARAMCD == %s & AVISIT == %s", q(a$param), q(a$visit)), a$where)
   model <- sprintf("formula = %s ~ %s, method = \"lm\"", a$response,
                    paste(c(a$by, a$covariates), collapse = " + "))
   # cardx's label of the model: with covariates, "adjusted"
@@ -58,7 +58,7 @@
       # an arm minus it (emmeans' trt.vs.ctrl, or revpairwise for Tukey)
       list(id = "LSDIFF", method = "custom", data = set, code = paste(c(
         if (is.null(a$ref)) sprintf("ref <- levels(factor(data$%s))[1L]", a$by) else
-          sprintf("ref <- \"%s\"", a$ref),
+          sprintf("ref <- %s", q(a$ref)),
         "message(\"ancova: the reference arm is \", ref)",
         "ref_data <- data |>",
         "  # the reference arm first (a relevel): each difference is an arm minus it",
@@ -90,7 +90,7 @@
         "  df = \"Degrees of Freedom\", conf.low = \"CI Lower Bound\", conf.high = \"CI Upper Bound\",",
         "  p.value = \"p-value\", conf.level = \"CI Confidence Level\", method = \"method\")",
         "cards::as_card(dplyr::tibble(",
-        sprintf("  group1 = \"%s\", variable = \"contrast\",", a$by),
+        sprintf("  group1 = %s, variable = \"contrast\",", q(a$by)),
         "  variable_level = rep(as.list(as.character(diffs$contrast)), length(stat)),",
         "  context = \"emmeans_contrast\", stat_name = rep(names(stat), each = nrow(diffs)),",
         "  stat_label = unname(labels[stat_name]),",
@@ -116,7 +116,7 @@
       LSMEAN = sprintf("%s: LS mean", a$response),
       DIFF = sprintf("Difference in LS means (vs %s)", a$ref %||% "the reference arm")))),
     tfl_item("plan_col_header", list(header = list(
-      list(line = "1", cols = ".values", span = "each", text = "{col}\n(N={n})")))))
+      list(line = "1", cols = ".values", span = "each", text = paste0("{col}\n", .table_look()$n))))))
   list(ard = ard, data = list(source = "ard", object = "ard"), content = content)
 }
 

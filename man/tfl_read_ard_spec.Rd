@@ -16,7 +16,9 @@ tfl_ard_spec(x, statistics = NULL, methods = NULL)
 refusing it.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
-\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
+\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
+or the path of its part file (\code{ard_statistics.yml}, \code{ard_methods.yml}:
+\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}), the whole catalog.}
 
 \item{x}{A list of the sheets (data frames).}
 }

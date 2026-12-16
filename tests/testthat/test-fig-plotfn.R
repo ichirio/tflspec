@@ -23,7 +23,7 @@ lab_fn <- c('lab_plot <- function(data, param, ylab = "Value") {',
 test_that("a call of the program's plot function is read as the lines it runs", {
   x <- tfl_fig_content_from_r(c(lab_fn, 'p <- lab_plot(adlb, "ALT", "ALT (U/L)")',
                                 'ggsave("f.png", p, width = 6, height = 4)'))
-  expect_identical(fns_of(x$content), c("ggplot", "stat_summary", "labs", "theme_bw", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "stat_summary", "labs", "theme_bw", "rtfplot"))
   # (the function's local data named for the call; its definition not kept)
   expect_identical(x$data$steps[[1]]$code, 'd_alt <- adlb %>% filter(PARAMCD == "ALT")')
   expect_identical(x$content[[1]]$args$data, "d_alt")
@@ -41,7 +41,7 @@ test_that("a call of the program's plot function is read as the lines it runs", 
 test_that("two calls arranged by patchwork are two plots, their data apart", {
   x <- tfl_fig_content_from_r(c(lab_fn, 'lab_plot(adlb, "ALT") / lab_plot(adlb, "AST")'))
   expect_true(all(vapply(x$content[1:2], inherits, NA, "tfl_plot")))
-  expect_identical(fns_of(x$content)[3:4], c("wrap_plots", "tfl_image"))
+  expect_identical(fns_of(x$content)[3:4], c("wrap_plots", "rtfplot"))
   expect_identical(x$content[[1]]$items[[1]]$args$data, "d_alt")
   expect_identical(x$content[[2]]$items[[1]]$args$data, "d_ast")
   expect_identical(x$data$steps[[1]]$code,
@@ -59,7 +59,7 @@ test_that("a column named by an argument (.data[[ ]], !!sym(), {{ }}) is the col
     '    ggtitle(title)',
     '}',
     'prof(adlb, "CHG", "TRTA", title = "Change from baseline")'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_line", "facet_wrap", "ggtitle", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_line", "facet_wrap", "ggtitle", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "adlb")
   expect_identical(x$content[[1]]$args$mapping$y, "CHG")
   expect_identical(x$content[[2]]$args$mapping$colour, "TRTA")
@@ -83,8 +83,8 @@ test_that("a plot function that saves its plot: the save is the program's", {
     '  ggsave(paste0("f_", tolower(param), ".png"), p, width = 6, height = 4)',
     '}',
     'fig("ALT")'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "tfl_image"))
-  expect_identical(x$content[[3]]$args$width_in, 6)
+  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "rtfplot"))
+  expect_identical(x$content[[3]]$args$render_width, 6)
   expect_identical(x$data$steps[[1]]$code, 'p_alt_data <- adlb[adlb$PARAMCD == "ALT", ]')
 })
 
@@ -104,18 +104,18 @@ test_that("p %+% data is p with that data; last_plot() the plot made last", {
     'p_alt <- ggplot(alt, aes(AVISITN, AVAL)) + geom_point() + labs(y = "ALT")',
     'p_ast <- p_alt %+% ast + labs(y = "AST")',
     'p_ast'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "labs", "labs", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "labs", "labs", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "ast")
   expect_identical(x$content[[4]]$args$y, "AST")
   # %+% a term: as +
   x <- tfl_fig_content_from_r(c('p <- ggplot(alt, aes(AVISITN, AVAL))', 'p %+% geom_point()'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "alt")
   # last_plot()
   x <- tfl_fig_content_from_r(c('ggplot(alt, aes(AVISITN, AVAL)) + geom_point()',
                                 'last_plot() + theme_minimal()',
                                 'ggsave("f.png", width = 5, height = 4)'))
-  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "theme_minimal", "tfl_image"))
+  expect_identical(fns_of(x$content), c("ggplot", "geom_point", "theme_minimal", "rtfplot"))
 })
 
 test_that("a program's plot function reads and draws as the program does", {

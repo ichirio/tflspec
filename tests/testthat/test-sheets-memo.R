@@ -9,14 +9,17 @@
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SM-3")
+  .test_study_init(d, adam = "adam", study_id = "SM-3")
+  # (its copy of the series, until the AI's study init copies one: plan 22.5)
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   d
 }
 
 .memo_listing <- function(id = "L-LB") {
-  tfl_output(id, "listing", common = list(population = "SAF"),
-    data = list(source = "dataset", dataset = "ADLB", population = "SAF"),
-    content = list(tfl_item("plan_listing", list(cols = c("USUBJID", "AVISIT", "AVAL")))))
+  tfl_output(id, "listing",
+    data = list(source = "dataset", data = "adlb_sub"),
+    ard = list(analysis_data = list(list(id = "adlb_sub", from = "ADLB", population = "SAF"))),
+    content = list(tfl_item("plan_listing", list(cols = c("USUBJID", "AVISIT", "AVAL")))), template = list(name = "tflspec_v1/page_standard"))
 }
 
 .memo_runs <- function() tflspec:::.sheets_memo$runs

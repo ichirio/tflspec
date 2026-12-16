@@ -68,15 +68,18 @@ ne_study <- function(where = 'SEX != "F"', where2 = "AGE != 0") {
   d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "NE-1")
-  o <- tfl_output("T-NE", "table", common = list(population = "SAF"), label = "Age",
+  .test_study_init(d, adam = "adam", study_id = "NE-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_set_report_set(spec_output("table", "T-NE", label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF",
                                                  where = where)),
                analyses = list(list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE"),
                                list(id = "AGE2", method = "cards::ard_summary", data = "adsl_sub",
                                     by = "TRT01A", variables = "AGE", where = where2))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
+    # (a continuous cell: the study style's cells are categorical only)
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")),
+                   tfl_item("plan_cells", list(continuous = "{mean:.1f}")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-NE.yml"))
   d
 }
@@ -183,7 +186,7 @@ test_that("no file, no study folder, a dataset not listed: no warning, no error"
   expect_identical(nrow(tflspec:::.check_ne_na_rows(st, TRUE, "T-NE")), 0L)
 })
 
-test_that("the data are read for a `!=` condition only, each dataset once", {
+test_that("the data are read for the data checks only, each dataset once", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   real <- tflspec:::.ai_read_adam
@@ -193,12 +196,13 @@ test_that("the data are read for a `!=` condition only, each dataset once", {
     n$k <- n$k + 1L
     real(...)
   }, .package = "tflspec")
-  # no `!=` anywhere: nothing is read
+  # no `!=` anywhere: read once, for the n of subjects check of the summaries
   d <- ne_study(where = 'SEX == "M"', where2 = "AGE > 0")
   ne_write_data(d)
   tfl_check_spec(d, "T-NE")
-  expect_identical(n$k, 0L)
+  expect_identical(n$k, 1L)
   # two `!=` conditions of one dataset: one read
+  n$k <- 0L
   d <- ne_study()
   ne_write_data(d)
   p <- tfl_check_spec(d, "T-NE")

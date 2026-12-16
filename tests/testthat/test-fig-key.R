@@ -5,12 +5,12 @@
 fk_lines <- function() {
   list(
     km = c("id: F-21", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  data:", "    time_unit: months",
-           "  analysis:", "    by: TRT01A"),
+           "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
+           "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  data:", "    subgroup_vars: [SEX]",
-               "  analysis:", "    by: TRT01A", "    comparison: Drug X",
-               "    conditions:", "      - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
+               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+               "  by: TRT01A", "  comparison: Drug X",
+               "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
 fk_adtte <- function() {
@@ -43,7 +43,8 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   on.exit(unlink(d, recursive = TRUE))
   tplfig_study(d, c("adsl", "adtte"), id = "FK-1")
   km <- fk_spec(fk_lines()$km, d)
-  expect_null(km$template)
+  # (B names the style its template's chain folds on, canon 12-01 :520)
+  expect_identical(km$template$name, "tflspec_v1/page_standard+style_figure")
   expect_identical(km$figure$name, "km_curves")
   # the model's arguments, then the function's params
   expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))
@@ -51,8 +52,10 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$time_unit, "months")
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
+  # (axis_title_width: the study's figure style's, 50, as resolved)
   expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE)))
+                                                                    bold_headings = FALSE,
+                                                                    axis_title_width = 50)))
 })
 
 test_that("the key goes through YAML and the sheets, and writes the same call as the template's path", {
@@ -83,6 +86,7 @@ test_that("the key goes through YAML and the sheets, and writes the same call as
     expect_equal(sh$figures[[spec$id]]$figure, spec$figure, info = k)
     out <- file.path(tempdir(), paste0("fig-key-out-", k))
     unlink(out, recursive = TRUE)
+    copy_series_templates(out, series = "tflspec_v1")
     suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
     g <- list.files(out, paste0("^", spec$id, "[.]yml$"), recursive = TRUE, full.names = TRUE)
     expect_length(g, 1L)
@@ -115,12 +119,12 @@ test_that("a code SPEC's figure program runs to a ggplot", {
 })
 
 test_that("an unknown figure name, a missing model argument, and figure: with content: stop", {
-  o <- tfl_output("F-9", "figure")
-  o$figure <- list(name = "waterfall", args = list())
+  o <- spec_output("figure", "F-9")
+  o$figure <- list(name = "waterfall")
   expect_error(tfl_content_code(o), "km_curves, forest_hr")
   o$figure <- list(name = "km_curves", args = list(by = "TRT01A"))
   expect_error(tfl_content_code(o), "needs time, censor")
-  o$figure <- list(name = "forest_hr", args = list())
+  o$figure <- list(name = "forest_hr")
   o$content <- list(tfl_item("ggplot", list()))
   expect_error(tfl_content_code(o), "no `content:`")
 })

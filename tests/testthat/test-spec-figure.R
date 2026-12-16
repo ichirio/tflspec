@@ -17,14 +17,14 @@ test_that("a figure report's code is its design's", {
   design <- list(
     data = list(list(step = "read", dataset = "ADSL")),
     layers = list(list(layer = "point", x = "AGE", y = "WEIGHTBL")))
-  out <- tfl_output("F-1", "figure",
+  out <- spec_output("figure", "F-1",
                     data = list(source = "code", steps = design$data),
                     content = list(tfl_item("point", list(x = "AGE", y = "WEIGHTBL"))))
   # (a report's content is its program's part: no head, the study's setup
   # has the helpers -- the design written as a report's, .fig_script_head())
   old <- options(tflspec.fig_in_program = TRUE)
   want <- as.character(tfl_fig_design_code(design, plot_id = "F-1", save = FALSE,
-                                           name = "content", order_arms = TRUE))
+                                           name = "content"))
   options(old)
   expect_identical(tfl_content_code(out), want)
   skip_if_not_installed("ggplot2")

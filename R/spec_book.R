@@ -28,13 +28,6 @@
                         report = c("output_path", "program_dir"),
                         listing = character())
 
-# The kind a sheet belongs to (NA when none does).
-.spec_kind_of <- function(sheet) {
-  k <- .spec_kind_sheets()
-  hit <- vapply(k, function(s) tolower(sheet) %in% s, NA)
-  if (any(hit)) names(k)[hit][1L] else NA_character_
-}
-
 #' What each column of a spec workbook means
 #'
 #' The help the spec workbooks carry as comments on their header cells, as

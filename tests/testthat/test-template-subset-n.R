@@ -12,16 +12,16 @@ sn_study <- function(root) {
                  list("adpc", pk_adpc(sl)))) {
     haven::write_xpt(tflspec:::.ai_chr(x[[2L]]), file.path(d, "adam", paste0(x[[1L]], ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SN-1")
+  .test_study_init(d, adam = "adam", study_id = "SN-1")
+  copy_init_series(d)
   list(dir = d, adsl = sl)
 }
 
 # the output built to its RTF text
 sn_rtf <- function(d, id, name, args, kind = "table") {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  tfl_write_output(tfl_output(id, kind, common = list(population = if (kind == "table") "SAF"),
-                              extends = "defaults",
-                              template = list(name = name, args = args)), f)
+  o <- tfl_output(id, kind, template = c(list(name = name), args))
+  tfl_write_output(if (kind == "table") tfl_set_report_set(o, "SAF") else o, f)
   out <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   expect_true(file.exists(out))
   paste(readLines(out, warn = FALSE), collapse = "\n")

@@ -1,89 +1,87 @@
 id: T-14-1-5
 kind: table
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: Demographics, race's Asian sub-categories nested under Asian (screened subjects
   by arm, Total; ASIANSUB derived for demonstration)
-common:
-  population: ENR
-extends:
-  - defaults
 data:
   - id: adsl_enr
     from: ADSL
+    population: ENR
     derive: !r ARMGRP = dplyr::if_else(ARMNRS %in% "SCREEN FAILURE", "Screen Failure",
       as.character(ARM)) | ASIANSUB = dplyr::case_when(RACE == "ASIAN" & COUNTRY ==
       "CHN" ~ "CHINESE", RACE == "ASIAN" & COUNTRY == "JPN" ~ "JAPANESE", RACE ==
       "ASIAN" & COUNTRY == "KOR" ~ "KOREAN", RACE == "ASIAN" ~ "OTHER")
   - id: adsl_enr_1
     from: ADSL
+    population: ENR
 analysis:
-  analyses:
-    - id: BIGN
-      method: categorical
-      data: adsl_enr
-      variables:
-        - ARMGRP
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: RACE
-      label: Race
-      method: categorical
-      data: adsl_enr
-      by:
-        - ARMGRP
-      overall: true
-      variables:
-        - RACE
-      statistics:
-        - 'n'
-        - p
-      denominator: adsl_enr
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: ASIANSUB
-      label: Asian sub-category
-      method: categorical
-      data: adsl_enr
-      by:
-        - ARMGRP
-      overall: true
-      variables:
-        - ASIANSUB
-      statistics:
-        - 'n'
-        - p
-      denominator: adsl_enr
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: CONT
-      label: Continuous
-      method: continuous
-      data: adsl_enr
-      by:
-        - ARMGRP
-      overall: true
-      variables:
-        - AGE
-      statistics:
-        - 'N'
-        - mean
-        - sd
-        - median
-        - min
-        - max
-      purpose: PRIMARY OUTCOME MEASURE
-    - id: CAT
-      label: Categorical
-      method: categorical
-      data: adsl_enr
-      by:
-        - ARMGRP
-      overall: true
-      variables:
-        - AGEGR1
-        - SEX
-        - ETHNIC
-      statistics:
-        - 'n'
-        - p
-      denominator: adsl_enr
-      purpose: PRIMARY OUTCOME MEASURE
+  - id: BIGN
+    method: categorical
+    data: adsl_enr
+    variables:
+      - ARMGRP
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: RACE
+    label: Race
+    method: categorical
+    data: adsl_enr
+    by:
+      - ARMGRP
+    overall: true
+    variables:
+      - RACE
+    statistics:
+      - 'n'
+      - p
+    denominator: adsl_enr
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: ASIANSUB
+    label: Asian sub-category
+    method: categorical
+    data: adsl_enr
+    by:
+      - ARMGRP
+    overall: true
+    variables:
+      - ASIANSUB
+    statistics:
+      - 'n'
+      - p
+    denominator: adsl_enr
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: CONT
+    label: Continuous
+    method: continuous
+    data: adsl_enr
+    by:
+      - ARMGRP
+    overall: true
+    variables:
+      - AGE
+    statistics:
+      - 'N'
+      - mean
+      - sd
+      - median
+      - min
+      - max
+    purpose: PRIMARY OUTCOME MEASURE
+  - id: CAT
+    label: Categorical
+    method: categorical
+    data: adsl_enr
+    by:
+      - ARMGRP
+    overall: true
+    variables:
+      - AGEGR1
+      - SEX
+      - ETHNIC
+    statistics:
+      - 'n'
+      - p
+    denominator: adsl_enr
+    purpose: PRIMARY OUTCOME MEASURE
 codelists:
   ARMGRP:
     - value: Drug X
@@ -162,6 +160,9 @@ content:
         RACE: Asian
   - plan_paginate_rows:
       max_rows: 45
+tokens:
+  OUTPUT_TITLE: Demographic Characteristics, with the Asian Sub-categories of Race
+  OUTPUT_POPULATION: All Screened Subjects
 page:
   footer:
     '1':
@@ -172,8 +173,5 @@ page:
         derived for demonstration from the country (China, Japan, Korea; an Asian
         subject of another country: Other); they are not in the source data.  As an
         EDC collects them, each race has its own sub-category column.'
-  tokens:
-    OUTPUT_TITLE: Demographic Characteristics, with the Asian Sub-categories of Race
-    OUTPUT_POPULATION: All Screened Subjects
 note: Demographics; race's Asian sub-categories nested under Asian
 

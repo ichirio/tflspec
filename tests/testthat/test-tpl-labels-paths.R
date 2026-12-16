@@ -13,7 +13,8 @@ tlp_study <- function(d, adsl = NULL) {
     ds$advs <- tflspec:::.ai_chr(tflspec::advs)
   }
   for (x in names(ds)) haven::write_xpt(ds[[x]], file.path(d, "adam", paste0(x, ".xpt")))
-  tfl_ai_study_init(d, adam = "adam", study_id = "LBL-1")
+  .test_study_init(d, adam = "adam", study_id = "LBL-1")
+  copy_init_series(d)
   d
 }
 
@@ -40,7 +41,7 @@ tlp_labels <- function(x) {
 # YAML route's resolved report, `b` the code SPEC tfl_template_to_spec()
 # makes, written and read back and resolved; `b_spec` that code SPEC
 tlp_both <- function(d, id, tpl, codelists = list()) {
-  o <- tfl_output(id, "table", common = list(population = "SAF"), template = tpl, codelists = codelists)
+  o <- tfl_set_report_set(tfl_output(id, "table", template = tpl, codelists = codelists), "SAF")
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   tfl_write_output(o, f)
   invisible(copy_series_templates(d))
@@ -57,41 +58,40 @@ tlp_both <- function(d, id, tpl, codelists = list()) {
 
 # Each template with a labels argument (series and the package's own), its
 # arguments and the heading the program says (the series' demog left
-# tflspec_v1, canon 2026-11-24: tflspec_summary is its basic template)
+# tflspec_v1, canon 2026-11-24: t_summary is its basic template)
 tlp_cases <- list(
-  "tflspec_v1/tflspec_summary" = list(
-    tpl = list(name = "tflspec_v1/tflspec_summary",
-               analysis = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
-               content = list(labels = list(AGE = "Age (years)", SEX = "Sex"),
-                              value_labels = list(SEX = list(F = "Female", M = "Male")))),
+  "tflspec_v1/t_summary" = list(
+    tpl = list(name = "tflspec_v1/t_summary",
+               by = "TRT01A", continuous = "AGE", categorical = "SEX",
+               labels = list(AGE = "Age (years)", SEX = "Sex"),
+                              value_labels = list(SEX = list(F = "Female", M = "Male"))),
     line = "variable = c(AGE = \"Age (years)\", SEX = \"Sex\"),"),
   demog = list(
-    tpl = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                           labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"))),
+    tpl = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                           labels = list(AGE = "Age (years)", SEX = "Sex, n (%)")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex, n (%)\"))"),
   summary = list(
-    tpl = list(name = "summary", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                             labels = list(AGE = "Age (years)", SEX = "Sex"))),
+    tpl = list(name = "summary", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                             labels = list(AGE = "Age (years)", SEX = "Sex")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex\"))"),
   stf_t02_demog = list(
-    tpl = list(name = "stf_t02_demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                                                   labels = list(AGE = "Age (years)", SEX = "Sex"))),
+    tpl = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
+                                                   labels = list(AGE = "Age (years)", SEX = "Sex")),
     line = "plan_labels(variable = c(AGE = \"Age (years)\", SEX = \"Sex\"))"),
   disposition = list(
-    tpl = list(name = "disposition", args = list(by = "TRT01A", categorical = "EOSSTT",
-                                                 labels = list(EOSSTT = "Status, n (%)"))),
+    tpl = list(name = "disposition", by = "TRT01A", categorical = "EOSSTT",
+                                                 labels = list(EOSSTT = "Status, n (%)")),
     line = "plan_labels(variable = c(EOSSTT = \"Status, n (%)\"))"),
   shift = list(
-    tpl = list(name = "shift", args = list(population = "SAF",
-                                           param_labels = list(ALT = "Alanine aminotransferase (U/L)"))),
+    tpl = list(name = "shift", population = "SAF",
+                                           param_labels = list(ALT = "Alanine aminotransferase (U/L)")),
     line = "plan_labels(PARAMCD = c(ALT = \"Alanine aminotransferase (U/L)\"))"),
   lab_shift = list(
-    tpl = list(name = "lab_shift", args = list(population = "SAF", visit = "V", params = "ALT",
-                                               param_labels = list(ALT = "Alanine aminotransferase (U/L)"))),
+    tpl = list(name = "lab_shift", population = "SAF", visit = "V", params = "ALT",
+                                               param_labels = list(ALT = "Alanine aminotransferase (U/L)")),
     line = "plan_labels(PARAMCD = c(ALT = \"Alanine aminotransferase (U/L)\"))"),
   param_change = list(
-    tpl = list(name = "param_change", args = list(population = "SAF", by = "TRT01A", data = "ADVS",
-                                                  param_labels = list(SYSBP = "Systolic BP (mmHg)"))),
+    tpl = list(name = "param_change", population = "SAF", by = "TRT01A", param_labels = list(SYSBP = "Systolic BP (mmHg)"), data = "ADVS"),
     line = "PARAMCD = c(SYSBP = \"Systolic BP (mmHg)\")")
 )
 
@@ -124,7 +124,7 @@ test_that("a series template's labels: the sheets write the planner's plan_label
   # the sheets write them -- the twin of tflplanner#711)
   arms <- list(TRT01A = list(list(value = "Drug X", label = "Drug X 200 mg"),
                              list(value = "Control", label = "Control 100 mg")))
-  for (nm in "tflspec_v1/tflspec_summary") {
+  for (nm in "tflspec_v1/t_summary") {
     id <- paste0("T-", gsub("[^A-Za-z0-9]", "-", nm))
     x <- tlp_both(d, id, tlp_cases[[nm]]$tpl, codelists = arms)
     sh <- suppressWarnings(tfl_sheets_from_spec(x$study, stats::setNames(list(tfl_read_output(x$file)), id),
@@ -167,10 +167,10 @@ test_that("the generated program runs: the plan of a tiny made-up ADSL, its head
                      TRT01A = rep(c("Drug A", "Placebo"), 3), AGE = c(34, 51, 47, 62, 29, 58),
                      SEX = c("F", "M", "M", "F", "F", "M"), SAFFL = "Y", stringsAsFactors = FALSE)
   d <- tlp_study(withr::local_tempdir(), adsl = adsl)
-  tpl <- list(name = "tflspec_v1/tflspec_summary",
-              analysis = list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
-              content = list(labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"),
-                             value_labels = list(SEX = list(F = "Female", M = "Male"))))
+  tpl <- list(name = "tflspec_v1/t_summary",
+              by = "TRT01A", continuous = "AGE", categorical = "SEX",
+              labels = list(AGE = "Age (years)", SEX = "Sex, n (%)"),
+                             value_labels = list(SEX = list(F = "Female", M = "Male")))
   x <- tlp_both(d, "T-RUN", tpl)
   ard <- suppressMessages(tfl_build_ard(x$study, output_id = "T-RUN", dir = d, save = FALSE))
   code <- suppressMessages(tfl_content_code(x$b))

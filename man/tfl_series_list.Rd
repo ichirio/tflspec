@@ -11,7 +11,8 @@ tfl_series_list(dir = NULL)
 }
 \value{
 A data frame -- \code{name}, \code{label}, \code{released}, \code{path}, \code{source}
-(\code{"dir"}, \code{"option"}, \code{"user"} or \code{"package"}).
+(\code{"dir"}, \code{"option"}, \code{"company"} -- a company package's, the option
+\code{tflspec.series_packages} -- or \code{"package"}, tflspec's own).
 }
 \description{
 \code{tfl_series_list()} lists the series in the source folders

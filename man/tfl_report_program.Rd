@@ -16,7 +16,8 @@ tfl_report_program(
   date = Sys.Date(),
   generator = paste("tflspec", utils::packageVersion("tflspec")),
   part = c("program", "data"),
-  todo = TRUE
+  todo = TRUE,
+  tokens = NULL
 )
 }
 \arguments{
@@ -29,7 +30,9 @@ tfl_report_program(
 
 \item{standards}{The company's inputs: a list with any of
 \code{code_templates} (\code{name}, \code{code}: \code{table_data}, \code{table_process},
-\code{figure_plot}), \code{ard_statistics}, \code{ard_methods} and \code{settings} (\code{key},
+\code{figure_plot}; a template it does not give is none), \code{ard_statistics},
+\code{ard_methods} (each a data frame or the path of its part file,
+\code{\link[=tfl_read_code_templates]{tfl_read_code_templates()}}, \code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}) and \code{settings} (\code{key},
 \code{value}: \code{listing_type}).  One left out is tflspec's own
 (\code{\link[=tfl_builtin_standards]{tfl_builtin_standards()}}, \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
 \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}, \code{"multiline"}).}
@@ -54,6 +57,11 @@ preview runs it.}
 
 \item{todo}{\code{part = "data"}: \code{FALSE} gives \code{NULL} instead of a TODO that
 stops when nothing makes the data.}
+
+\item{tokens}{Token values for the report, a named list of text
+(\code{list(OUTPUT_SECTION = "14.1")}), at the same layer as the report's
+own \verb{tokens:} (as \code{\link[=tfl_report_code]{tfl_report_code()}} takes them): \code{report$output} is a
+YAML report (\code{\link[=tfl_output]{tfl_output()}}); a name it says in its \verb{tokens:} too stops.}
 }
 \value{
 The program, one element per line (an element may hold more

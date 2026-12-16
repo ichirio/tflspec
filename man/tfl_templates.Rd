@@ -16,9 +16,8 @@ A data frame.  Without \code{source}, one row a template: \code{name},
 \code{kind}, \code{layout}, \code{params} (its parameters, comma-separated),
 \code{package} (the package that registered it: tflspec, or a company's,
 \code{\link[=tfl_template]{tfl_template()}}), \code{call} (the function its program calls, the A use),
-\code{label}, \code{ai} and \code{aliases} (its catalog aliases,
-comma-separated, or \code{NA}).  With \code{source}, one row an item: \code{source},
-\code{item} (its number there), \code{title}, \code{alias}, \code{template} (the template
+\code{label} and \code{ai}.  With \code{source}, one row an item: \code{source},
+\code{item} (its number there), \code{title}, \code{template} (the template
 that writes it, \code{NA} when none does yet), \code{status} (\code{"same"}: the
 template writes it; \code{"close"}: the template writes it, other defaults
 or a column it lacks would match the collection exactly; \code{"missing"};
@@ -33,10 +32,8 @@ records).  Both are \code{NULL} by default; see \code{\link[=tfl_param]{tfl_para
 \details{
 A template is one program; the items of a published collection -- FDA's
 Standard Safety Tables and Figures IG v2, PhUSE CSS's white papers,
-CDISC ARS's examples -- are in the templates' catalog, each with an
-alias (\code{stf_t14_ae_soc_pt}) that runs its template wherever a template's
-name is taken (\code{\link[=tfl_tpl]{tfl_tpl()}}, a report's \verb{template: \{name: \}}, the
-template sheet), as itself.  \code{source} lists a collection's every item,
+CDISC ARS's examples -- are in the templates' catalog, each with the
+template that writes it.  \code{source} lists a collection's every item,
 whichever template writes it, and those none writes yet.  The catalog
 keeps each item's number and a short title of our own, not the
 publications' text; the templates are tflspec's, not endorsed or
@@ -54,7 +51,7 @@ The catalog's collections, as published:
 \item CDISC ARS: Clinical Data Interchange Standards Consortium (CDISC). Analysis Results Standard, v1.0, 19 April 2024. \url{https://www.cdisc.org/standards/foundational/analysis-results-standard} (accessed 2026-10-28). Copyright CDISC. Its examples: github.com/cdisc-org/analysis-results-standard (content CC BY 4.0, code MIT); cited by number only. CDISC is a trademark of the Clinical Data Interchange Standards Consortium.
 }
 
-The aliases follow the numbering of these publications, and the titles are short descriptions of our own, not their text. The templates are tflspec's, not endorsed or recommended by FDA, PhUSE or CDISC.
+The item numbers follow the numbering of these publications, and the titles are short descriptions of our own, not their text. The templates are tflspec's, not endorsed or recommended by FDA, PhUSE or CDISC.
 }
 
 \examples{

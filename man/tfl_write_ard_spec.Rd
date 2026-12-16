@@ -18,7 +18,9 @@ tfl_write_ard_spec(
 \item{path}{The workbook to write.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
-\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
+\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
+or the path of its part file (\code{ard_statistics.yml}, \code{ard_methods.yml}:
+\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}), the whole catalog.}
 
 \item{catalogs}{\code{TRUE} also writes the catalogs the spec is checked
 against, as the sheets \verb{_methods} and \verb{_statistics} (for reference: the

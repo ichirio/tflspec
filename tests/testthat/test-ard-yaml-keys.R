@@ -84,3 +84,58 @@ test_that("a data row's subjects_in: none keeps all, as a blank does (#927)", {
   expect_false(startsWith(none, "ERROR:"))
   expect_identical(none, yk_code(d, data = list(id = "adae_x", from = "ADAE")))
 })
+
+test_that("SR0865: a value or a model item's code: !r is the object, under its name, not in the ARD", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  val <- yk_code(d, list(id = "NSUBJ", type = "value", data = "adsl_sub",
+                         code = tfl_r("nrow(data)")))
+  expect_false(startsWith(val, "ERROR:"))
+  nm <- tflspec:::.ard_item_names("NSUBJ")
+  expect_match(val, sprintf("# NSUBJ: a value, kept as %s (not in the ARD)\n%s <- nrow(adsl_sub)",
+                            nm, nm), fixed = TRUE)
+  mod <- yk_code(d, list(id = "FIT", type = "model", data = "adsl_sub",
+                         code = tfl_r("stats::lm(AGE ~ SEX, data = data)")))
+  expect_false(startsWith(mod, "ERROR:"))
+  expect_match(mod, paste0("# FIT: a model, kept as fit \\(not in the ARD\\)\n",
+                           "fit <- (stats::)?lm\\(AGE ~ SEX, data = adsl_sub\\)"))
+  # (neither is bound into the report's ARD)
+  bound <- function(txt) regmatches(txt, regexpr("ard <- bind_items\\([^)]*\\)", txt))
+  expect_false(grepl(nm, bound(val), fixed = TRUE))
+  expect_false(grepl("\\bfit\\b", bound(mod)))
+})
+
+test_that("SR0886: a value or a model item with method: custom stops the ARD program, saying the fix", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  for (ty in c("value", "model")) {
+    got <- yk_code(d, list(id = "age_stats", type = ty, method = "custom", data = "adsl_sub",
+                           code = tfl_r("nrow(data)")))
+    expect_match(got, sprintf(paste0("item `age_stats`: a `type: %s` item cannot have `method: custom`. ",
+                                     "To make an object, delete `method:`; to make an ARD, delete `type:`."),
+                              ty), fixed = TRUE)
+    expect_true(startsWith(got, "ERROR:"))
+  }
+})
+
+test_that("SR0886: tfl_check_spec() gives a value item with method: custom as an error", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o$ard$analyses[[length(o$ard$analyses) + 1L]] <-
+    list(id = "age_stats", type = "value", method = "custom", data = "adsl_sub",
+         code = tfl_r("nrow(data)"))
+  tfl_write_output(o, f)
+  ch <- tfl_check_spec(d, output_id = "T-14-1-1")
+  hit <- ch[grepl("a `type: value` item cannot have `method: custom`", ch$message, fixed = TRUE), ]
+  expect_identical(nrow(hit), 1L)
+  expect_identical(hit$level, "error")
+  expect_match(hit$message, "item `age_stats`:.*delete `method:`.*delete `type:`")
+})

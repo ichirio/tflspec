@@ -28,6 +28,7 @@ Depends:
 Imports:
     ggplot2 (>= 3.5.2),
     grDevices,
+    grid,
     jsonlite (>= 2.0.0),
     openxlsx (>= 4.2.5),
     readxl (>= 1.2.0),
@@ -55,10 +56,8 @@ Suggests:
     jsonvalidate,
     magrittr,
     mmrm (>= 0.3.18),
-    officer,
     parameters,
     patchwork,
-    pdftools,
     purrr (>= 1.0.1),
     rstudioapi,
     scales,

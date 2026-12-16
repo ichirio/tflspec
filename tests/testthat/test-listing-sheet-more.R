@@ -7,8 +7,11 @@ lsm_study <- function(content, env = parent.frame()) {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADAE", "    path: data/adae.rds"),
              file.path(d, "spec", "data.yml"))
-  o <- tfl_output("L-1", "listing", label = "Adverse events", extends = "none",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content)
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-1", "listing", label = "Adverse events",
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))),
+                  content = content, template = list(name = "tflspec_v1/page_standard"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   d
 }
@@ -38,6 +41,7 @@ test_that("the items the sheets cannot say: in content_more, and back", {
   # (said by the columns: the blank row, the type)
   expect_identical(ls$blank_row[ls$output_id %in% "L-1"], "TRUE")
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
@@ -54,13 +58,15 @@ test_that("a listing the columns say whole: no content_more, as before", {
   expect_true(is.null(ls$content_more) || all(is.na(ls$content_more)))
   expect_identical(ls$max_rows[ls$output_id %in% "L-1"], "20")
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
 })
 
-test_that("a listing's R data.steps: on the planner row, and back (#689)", {
-  step <- tfl_r("data <- dplyr::filter(data, SEX == \"F\")")
+test_that("a listing's rework (its records row's then): on the planner row, and back (#689)", {
+  then <- tfl_r("dplyr::filter(SEX == \"F\")")
+  step <- paste0("data <- data |>\n  ", then)
   content <- list(
     tfl_item("plan_listing", list(cols = list(
       tfl_call("listing_col", list(vars = list("USUBJID"), label = "Subject", width = 12L))))),
@@ -69,22 +75,39 @@ test_that("a listing's R data.steps: on the planner row, and back (#689)", {
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
   writeLines(c("datasets:", "  - dataset: ADAE", "    path: data/adae.rds"),
              file.path(d, "spec", "data.yml"))
-  o <- tfl_output("L-1", "listing", label = "Adverse events", extends = "none",
-                  data = list(source = "dataset", dataset = "ADAE", steps = list(step)),
-                  content = content)
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("L-1", "listing", label = "Adverse events",
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE", then = then))),
+                  content = content, template = list(name = "tflspec_v1/page_standard"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
-  expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], as.character(step))
+  expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], step)
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   back <- tfl_read_outputs(to)[["L-1"]]
-  expect_length(back$data$steps, 1L)
-  expect_identical(as.character(back$data$steps[[1L]]), as.character(step))
-  expect_s3_class(back$data$steps[[1L]], "tfl_r")
+  expect_identical(back$data, list(source = "dataset", data = "adae_sub"))
+  expect_length(back$ard$analysis_data, 1L)
+  expect_identical(as.character(back$ard$analysis_data[[1L]]$then), as.character(then))
+  expect_s3_class(back$ard$analysis_data[[1L]]$then, "tfl_r")
   expect_setequal(lsm_key(back$content), lsm_key(tfl_read_outputs(d)[["L-1"]]$content))
-  code <- function(dir) tfl_content_code(tfl_read_outputs(dir)[["L-1"]], pipe = "|>")
-  expect_identical(code(to)[1L], as.character(step))
-  expect_identical(code(to)[seq_along(code(d))], code(d))
+  # the program: the rework in the records' data part, the same both ways
+  code <- function(dir) tfl_content_code(tfl_read_outputs(dir)[["L-1"]], pipe = "|>", study = dir)
+  expect_true(all(strsplit(step, "\n", fixed = TRUE)[[1L]] %in% code(to)))
+  expect_identical(code(to), code(d))
+  # a sheet's rework that is R but no one pipe on its records: the records
+  # row, then a row of its code, which the listing prints (spec 9-3)
+  sh$planner$process_code[sh$planner$output_id %in% "L-1"] <- "data$X <- 1"
+  two <- withr::local_tempdir()
+  copy_series_templates(two, series = "tflspec_v1")
+  suppressMessages(tfl_yaml_from_sheets(sh, two, overwrite = TRUE))
+  b2 <- tfl_read_outputs(two)[["L-1"]]
+  expect_identical(b2$data, list(source = "dataset", data = "adae_sub"))
+  expect_identical(b2$ard$analysis_data[[1L]], list(id = "adae_base", from = "ADAE"))
+  expect_identical(b2$ard$analysis_data[[2L]][c("id", "from")], list(id = "adae_sub", from = "adae_base"))
+  expect_identical(as.character(b2$ard$analysis_data[[2L]]$code),
+                   paste("data <- adae_base", "data$X <- 1", "data", sep = "\n"))
 })
 
 test_that("a column given as a plain list is read as its listing_col() call", {

@@ -1,57 +1,13 @@
-# Template SPEC in Excel, many reports at once: sheet `templates` (one row
-# a report: its template and the arguments that are one value) and sheet
-# `template_rows` (the arguments that are lists: one row a value).
-# Prototype: the form is to be decided on these examples (DM and AE).
-
-#' Read reports' template SPECs from a workbook
-#'
-#' A workbook of two sheets, many reports at once:
-#' \describe{
-#'   \item{`templates`}{one row a report: `output_id`, `kind`, `label`,
-#'     `population`, `template`, `by`, `where`, and `args` -- the other
-#'     arguments of one value, `name = value; name = value`.}
-#'   \item{`template_rows`}{the arguments that are lists, one row a value:
-#'     `output_id`, `param` (`continuous`, `categorical`, `hierarchy` ...),
-#'     `value` (`AGE`) and `label` (its heading, for `labels`).}
-#' }
-#' A template's condition rows (its `conditions`: a row a condition) are
-#' rows of a third sheet, `conditions` (the ARD definition's: `output_id`,
-#' `analysis_id`, `row`, then a column a key), with `analysis_id` blank --
-#' the report's template's rows, not an analysis's.  An argument that is a
-#' map (`formats`, `analysis_ids`) has no place on the sheets: it stays in
-#' the report's YAML file.
-#'
-#' @param path The workbook.
-#' @return A list of reports, by id: each `id`, `kind`, `label`,
-#'   `extends` and `template` (`name`, `args`), as a report file
-#'   ([tfl_write_template_yaml()]) holds it.  The `population` column is
-#'   the argument of the template's set parameter (the one that fills its
-#'   subjects row's set; [tfl_report_set()]).
-#' @examples
-#' f <- system.file("extdata", "template-spec", "templates.xlsx", package = "tflspec")
-#' r <- tfl_read_template_sheets(f)
-#' str(r[["T-14-1-1"]]$template)
-#' @export
-tfl_read_template_sheets <- function(path) {
-  fn <- "tfl_read_template_sheets()"
-  sh <- readxl::excel_sheets(path)
-  if (!"templates" %in% sh) .ard_stop(sprintf("%s: %s has no sheet `templates`.", fn, basename(path)))
-  rd <- function(s) {
-    d <- as.data.frame(readxl::read_excel(path, sheet = s, col_types = "text"),
-                       stringsAsFactors = FALSE)
-    d[!is.na(d$output_id) & nzchar(d$output_id), , drop = FALSE]
-  }
-  t <- rd("templates")
-  rows <- if ("template_rows" %in% sh) rd("template_rows") else NULL
-  conds <- if ("conditions" %in% sh) rd("conditions") else NULL
-  .tpl_sheets_decode(t, rows, conds)
-}
+# Template reports on the report SPEC's sheets (tfl_sheets_from_spec(),
+# tfl_yaml_from_sheets()): sheet `templates` (one row a report: its
+# template and the arguments that are one value) and sheet `template_rows`
+# (the arguments that are lists: one row a value).
 
 # The sheets (as data frames of text) as the reports' template SPECs: the
 # templates sheet `t`, the template_rows `rows`, and the conditions sheet
 # `conds` (a template's condition rows: its analysis_id blank)
 .tpl_sheets_decode <- function(t, rows, conds = NULL) {
-  fn <- "tfl_read_template_sheets()"
+  fn <- "tfl_yaml_from_sheets()"
   val <- function(x) if (is.null(x) || is.na(x) || !nzchar(trimws(x))) NULL else trimws(x)
   out <- list()
   for (i in seq_len(nrow(t))) {
@@ -88,13 +44,21 @@ tfl_read_template_sheets <- function(path) {
     cd <- .tpl_cond_rows_in(conds, id)
     if (length(cd)) args$conditions <- cd
     out[[id]] <- list(id = id, kind = val(t$kind[i]) %||% "table", label = val(t$label[i]),
-                      extends = NULL, template = list(name = val(t$template[i]), args = args))
+                      extends = NULL, template = list(name = .tpl_sheet_name_in(val(t$template[i]), id),
+                                                       args = args))
   }
   out
 }
 
+# A `template` cell as read: one name, or several by " | " (canon 12-08)
+# kept as one (.tpl_name_in()); NULL for none
+.tpl_sheet_name_in <- function(x, who) {
+  if (is.null(x) || is.na(x) || !nzchar(trimws(x))) return(NULL)
+  .tpl_name_in(trimws(strsplit(x, "|", fixed = TRUE)[[1L]]), who)
+}
+
 # A report's template SPEC as its rows of the two sheets: the form
-# tfl_read_template_sheets() reads.  `population`, `by` and `where` of one
+# .tpl_sheets_decode() reads.  `population`, `by` and `where` of one
 # value are the sheet's own columns; other arguments of one value are in the
 # `args` cell (`name = value; name = value`); a list of values is a row a
 # value on `template_rows`, the heading of a value (`labels`) in its row's
@@ -157,13 +121,15 @@ tfl_read_template_sheets <- function(path) {
     for (x in labels) if (identical(x$param, p) && identical(x$value, v)) { l <- x$label; break }
     rws[[length(rws) + 1L]] <- list(output_id = id, param = p, value = v, label = l)
   }
+  # (several templates, canon 12-08: one cell, the names by " | ")
+  tcell <- paste(.tpl_name_parts(spec$name), collapse = " | ")
   row <- list(output_id = id, kind = kind, label = label, population = cols$population,
-              template = spec$name, by = cols$by, where = cols$where,
+              template = tcell, by = cols$by, where = cols$where,
               args = if (length(cells)) paste(cells, collapse = "; "))
   # read back: what is not the same is named
   f <- function(x) if (is.null(x) || is.na(x)) NA_character_ else x
   t1 <- data.frame(output_id = id, kind = f(kind), label = f(label), population = f(row$population),
-                   template = f(spec$name), by = f(row$by), where = f(row$where),
+                   template = f(tcell), by = f(row$by), where = f(row$where),
                    args = f(row$args), stringsAsFactors = FALSE)
   r1 <- if (length(rws)) data.frame(output_id = vapply(rws, `[[`, "", "output_id"),
                                     param = vapply(rws, `[[`, "", "param"),
@@ -215,6 +181,18 @@ tfl_read_template_sheets <- function(path) {
   tpl
 }
 
+# A template report's own items, which no sheet holds -- its cards
+# (`content:`), analysis rows and data -- from its file `f` being written
+# over, when that file names the same template; else the report as it is
+# (tfl_sheets_from_spec() says they stay in YAML)
+.tpl_own_back <- function(out, f) {
+  old <- if (file.exists(f)) tryCatch(tfl_read_output(f), error = function(e) NULL)
+  ot <- if (inherits(old, "tfl_output")) tryCatch(.tpl_spec_of(old), error = function(e) NULL)
+  if (is.null(ot) || !identical(ot$name, out$template$name)) return(out)
+  for (k in c("content", "ard", "data")) if (length(old[[k]])) out[k] <- list(old[[k]])
+  out
+}
+
 # A template's `conditions` written as rows: a data frame, or a list of
 # maps (a row a condition)
 .tpl_is_cond_rows <- function(v) {
@@ -252,18 +230,4 @@ tfl_read_template_sheets <- function(path) {
     u <- u[order(names(u))]
     list(names = names(u), value = as.character(u))
   })
-}
-
-#' Write a report's template SPEC as its YAML file
-#'
-#' @param report One report of [tfl_read_template_sheets()].
-#' @param path The file (`spec/outputs/<id>.yml`).
-#' @return `path`, invisibly.
-#' @export
-tfl_write_template_yaml <- function(report, path) {
-  r <- report
-  r$template$args <- lapply(r$template$args, function(v) if (length(names(v))) as.list(v) else v)
-  writeLines(yaml::as.yaml(Filter(Negate(is.null), r), indent.mapping.sequence = TRUE),
-             path, useBytes = TRUE)
-  invisible(path)
 }

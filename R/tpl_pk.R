@@ -59,7 +59,6 @@
   subj <- .tpl_subj_id()
   set <- .tpl_set_id(a)
   tm <- a$time
-  q <- function(x) sprintf("\"%s\"", gsub("\"", "\\\"", x, fixed = TRUE))
   order <- if (length(a$time_order)) sprintf("%s = reorder_by(%s, %s)", tm, tm, a$time_order)
   # a BLQ record is -Inf in the listing's value (its cell prints blq_label;
   # the test is TRUE only: a blank flag is NA in study$adam);
@@ -159,7 +158,7 @@
 tpl_pk_conc <- function(data, ard, population, ..., codelists = NULL) {
   x <- tfl_template_expand("pk_conc", c(list(population = population), list(...)),
                            codelists = codelists)
-  o <- tfl_output("tpl-pk_conc", kind = "table", extends = "none", data = x$data,
+  o <- tfl_output("tpl-pk_conc", kind = "table", template = NULL, data = x$data,
                   content = x$content)
   tfl_content_run(o, list(data = data, ard = ard))
 }

@@ -5,7 +5,7 @@ sp_fn <- tflspec:::.spec_part$fn
 sp_yaml <- function() {
   f <- tempfile(fileext = ".yml")
   writeLines(c(
-    "id: T-PK", "kind: table", "label: Concentrations",
+    "id: T-PK", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: Concentrations",
     "data: {source: dataset, dataset: ADPC}",
     "content:",
     "  - table_plan:",
@@ -92,10 +92,11 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-1")
+  .test_study_init(d, adam = "adam", study_id = "SP-1")
+  copy_series_templates(d, series = "tflspec_v1")
   keep <- "PARAMCD == \"ALT\" & AVISIT %in% c(\"BASELINE\", \"CYCLE 2 DAY 1\")"
-  o <- tfl_output(
-    "T-LB", "table", common = list(population = "SAF"), label = "ALT by subject",
+  o <- tfl_set_report_set(spec_output("table",
+    "T-LB", label = "ALT by subject",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
     ard = list(
       analysis_data = list(
@@ -110,7 +111,7 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(
         tfl_item("normalize_ard", list()),
         tfl_item("table_plan", list(cols = "AVISIT", rows = list(block = tfl_r("~ \"Summary\"")))),
-        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}"))))))))
+        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}")))))))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-LB.yml"))
   f <- tfl_run_output("T-LB", dir = d)
   expect_true(file.exists(f))
@@ -137,7 +138,8 @@ test_that("a records table with a part goes to the workbook and back: content_mo
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-2")
+  .test_study_init(d, adam = "adam", study_id = "SP-2")
+  copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_read_output(sp_yaml())
   o$data$population <- "SAF"
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-PK.yml"))
@@ -148,6 +150,7 @@ test_that("a records table with a part goes to the workbook and back: content_mo
   expect_match(more, paste0(sp_fn, ":"), fixed = TRUE)
   expect_identical(sh$planner$datasets[sh$planner$output_id %in% "T-PK"], "ADPC")
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T-PK[.]yml$", recursive = TRUE, full.names = TRUE)
   b <- tfl_read_output(f[1L])
@@ -169,11 +172,13 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-3")
+  .test_study_init(d, adam = "adam", study_id = "SP-3")
+  copy_init_series(d)
   st <- tfl_read_study_spec(d)
   keep <- "PARAMCD == \"ALT\""
-  o <- tfl_output("T-LB", "table", common = list(population = "SAF"),
+  o <- spec_output("table", "T-LB",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
+    ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"))),
     content = list(
       tfl_item("table_plan", list(cols = "AVISIT", rows = list(subject = tfl_r("~ \"{USUBJID}\"")), value = "AVAL")),
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(

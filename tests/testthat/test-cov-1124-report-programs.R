@@ -9,7 +9,7 @@ rpc_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
 # a fixture study's values, its spec reading from the fixture's study folder
 rpc_inputs <- function(study) {
-  x <- readRDS(rpc_fx("in", paste0(study, ".rds")))
+  x <- fx_inputs(rpc_fx("in", paste0(study, ".rds")))
   if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rpc_fx("study", study)
   x
 }
@@ -180,8 +180,7 @@ test_that("a table of records: its records as `data`, then its ARD", {
 
 test_that("a table template's records are the resolved template's", {
   x <- rpc_inputs("sample")
-  o <- tfl_output("L-T", "listing", template = list(name = "listing", args = list(
-    data = "ADAE", columns = list(list(vars = "USUBJID", label = "Subject")))))
+  o <- tfl_output("L-T", "listing", template = list(name = "listing", columns = list(list(vars = "USUBJID", label = "Subject")), data = "ADAE"))
   code <- .rp_table_objects_code(o, x$study)
   expect_true(length(code) > 0L)
   expect_true(any(grepl("adae", unlist(code), fixed = TRUE)))

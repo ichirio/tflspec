@@ -10,7 +10,7 @@ sr_study <- function(root) {
 }
 
 sr_report <- function(name) {
-  list(id = "T-1", kind = "table", template = list(name = name, analysis = list(by = "TRT01A")))
+  list(id = "T-1", kind = "table", template = list(name = name, by = "TRT01A"))
 }
 
 test_that("the retired templates are not shipped; their replacements are", {
@@ -22,13 +22,13 @@ test_that("the retired templates are not shipped; their replacements are", {
     by <- .series_retired[[nm]]
     if (!is.na(by)) expect_true(file.exists(file.path(dir, paste0(sub("^.*/", "", by), ".yml"))), info = nm)
   }
-  expect_identical(.series_retired_note("tflspec_v1/tflspec_summary"), "")
+  expect_identical(.series_retired_note("tflspec_v1/t_summary"), "")
   expect_identical(.series_retired_note("acme_v1/demog"), "")
   expect_identical(.series_retired_note(NA_character_), "")
   expect_identical(.series_retired_note("tflspec_v1/demog"),
-                   "tflspec_v1/demog was retired from the series (2026-11-24); use tflspec_v1/tflspec_summary instead")
+                   "tflspec_v1/demog was retired from the series (2026-11-24); use tflspec_v1/t_summary instead")
   expect_match(.series_retired_note("tflspec_v1/orr_subgroup"),
-               "no replacement yet; use tflspec_v1/tflspec_summary", fixed = TRUE)
+               "no replacement yet; use tflspec_v1/t_summary", fixed = TRUE)
 })
 
 test_that("a study with no copy of a retired template: the stop names it retired and its replacement", {
@@ -37,12 +37,12 @@ test_that("a study with no copy of a retired template: the stop names it retired
   err <- tryCatch(tfl_template_resolve(sr_report("tflspec_v1/demog"), study = st), error = conditionMessage)
   expect_match(err, "tflspec_v1/demog is not copied into the study", fixed = TRUE)
   expect_match(err, "tflspec_v1/demog was retired from the series", fixed = TRUE)
-  expect_match(err, "use tflspec_v1/tflspec_summary instead", fixed = TRUE)
+  expect_match(err, "use tflspec_v1/t_summary instead", fixed = TRUE)
   expect_false(grepl("tfl_copy_templates(", err, fixed = TRUE))
   # no study folder: the series folders, the same sentence
   expect_error(tfl_template_resolve(sr_report("tflspec_v1/ae_soc_pt"), study = list()),
-               "use tflspec_v1/tflspec_hierarchy instead", fixed = TRUE)
-  expect_error(tfl_arg_defs(template = "tflspec_v1/listing"), "use tflspec_v1/tflspec_listing instead",
+               "use tflspec_v1/t_hierarchy instead", fixed = TRUE)
+  expect_error(tfl_arg_defs(template = "tflspec_v1/listing"), "use tflspec_v1/l_records instead",
                fixed = TRUE)
   # (any other missing template: as before, no sentence)
   err <- tryCatch(tfl_template_resolve(sr_report("tflspec_v1/no_such"), study = st), error = conditionMessage)
