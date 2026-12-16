@@ -514,3 +514,30 @@ test_that("a source() the guard cannot follow is a failure unless listed", {
                           "prog [study_setup]: file.path(a, \"x.R\")",
                           "prog [study_setup]: file:programs/missing.R"))
 })
+
+test_that("SR1265 SR1266 the sample templates' own functions read with no typo or own-function warning", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- gf_study(withr::local_tempdir("gfsample"))
+  nms <- c("sample_dm_fn", "sample_dm_rows", "sample_shift_fn")
+  for (nm in nms) {
+    o <- tfl_output(gf_id(nm), gf_reports[[nm]][[1L]], label = nm, template = list(
+      name = paste0("tflspec_v1/", nm), args = gf_reports[[nm]][[2L]]))
+    tfl_write_output(o, file.path(d, "spec", "outputs", paste0(gf_id(nm), ".yml")))
+  }
+  st <- tfl_read_study_spec(d)
+  w <- character()
+  withCallingHandlers({
+    for (nm in nms) {
+      tflspec:::.ard_spec_of_study(st, output_id = gf_id(nm))
+      tfl_ard_code(st, output_id = gf_id(nm), save = FALSE)
+    }
+  }, warning = function(x) {
+    w <<- c(w, conditionMessage(x))
+    invokeRestart("muffleWarning")
+  }, message = function(m) invokeRestart("muffleMessage"))
+  expect_false(any(grepl("a typo\\?|own function", w)))
+  # (the series defines them: no "defined nowhere" row in the check)
+  p <- suppressWarnings(tfl_check_spec(d, adam = FALSE))
+  expect_false(any(grepl("no function of this name is defined", p$message, fixed = TRUE)))
+})

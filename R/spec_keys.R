@@ -474,9 +474,14 @@
                 fn = fn))
   }
   f <- .method_fun(m)
-  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn))
+  # (a study's own function -- a plain name, not a keyword, that the schema
+  # does not know: `own`; its arguments are its own, so a key that takes
+  # any is no typo of the analysis's keys; spec: SR1265)
+  own_fn <- is.na(k) && !grepl("::", fn, fixed = TRUE)
+  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn, own = own_fn))
   fm <- names(formals(f))
-  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm && by_kind(TRUE), fn = fn)
+  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm && by_kind(TRUE), fn = fn,
+       own = own_fn)
 }
 
 # An analysis item's keys where its function takes any key (`ak`,
@@ -545,7 +550,9 @@
         next
       }
       if (ak$any) {
-        .analysis_keys_near_warn(a, ak, file, path)
+        # (a study's own function: what it takes is not known here, so no key
+        # it is given is a typo)
+        if (!isTRUE(ak$own)) .analysis_keys_near_warn(a, ak, file, path)
       } else {
         p <- rbind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
                                       label = if (is.na(ak$fn)) "an analysis" else

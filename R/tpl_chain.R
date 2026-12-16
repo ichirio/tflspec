@@ -744,7 +744,9 @@
 # template (an error, .tpl_dangling_rows()); a chain of more than
 # .tpl_chain_note_depth definitions (a note).  None for a report on no series
 # template, or one whose definition cannot be read (its resolve says why).
-.tpl_chain_check_rows <- function(o, study, id) {
+# `outs`: the study's reports by id, or NULL (a figure's ARD source report
+# is then read from the study's folder).
+.tpl_chain_check_rows <- function(o, study, id, outs = NULL) {
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
   if (is.null(ts) || !grepl("/", ts$name, fixed = TRUE)) return(.check_rows())
   def <- tryCatch(.tpl_def(ts$name, study$dir), error = function(e) NULL)
@@ -753,7 +755,18 @@
   rows <- list()
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
-  if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
+  if (!is.null(res)) {
+    src_ids <- .tpl_fig_source_ids(o, study, id, outs)
+    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids)
+    # (a source table that is not in the study: one row, not one a card)
+    if (!is.null(attr(src_ids, "missing"))) {
+      rows[[length(rows) + 1L]] <- .check_rows(
+        output_id = id, part = "page", item = "report: ard_source", level = "error",
+        message = sprintf(paste0("`ard_source: table:%s` names a report the study does not have: ",
+                                 "the figure reads that table's ARD. Name a table of the study."),
+                          attr(src_ids, "missing")))
+    }
+  }
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
@@ -795,11 +808,40 @@
               message = msg)
 }
 
+# The analysis ids a figure's cards may name besides its own: a figure
+# whose ARD is a table's (`page: report: ard_source: table:<id>`) reads
+# that report's ARD, so its analysis rows' ids (spec 3-11-5 of the planner,
+# SR1206), with the attribute `source` (that id).  NA: the ids are not
+# known (an ARD taken in, `import:`; a source whose rows make their ids or
+# that does not read) -- no card is checked; with the attribute `missing`
+# when the source table is not in the study.  character(): no other ids.
+.tpl_fig_source_ids <- function(o, study, id, outs = NULL) {
+  if (!identical(as.character(o$kind %||% "")[1L], "figure")) return(character())
+  src <- tryCatch(.reads_fig_source(o, id, FALSE), error = function(e) NULL)
+  if (is.null(src)) return(character())
+  if (identical(src$kind, "import")) return(NA_character_)
+  if (!identical(src$kind, "table") || identical(src$id, id)) return(character())
+  f <- if (!is.null(study$dir)) file.path(.outputs_dir(study$dir), paste0(src$id, ".yml"))
+  if (!src$id %in% names(outs) && !(length(f) && file.exists(f))) {
+    return(structure(NA_character_, missing = src$id))
+  }
+  so <- outs[[src$id]] %||% tryCatch(tfl_read_output(f), error = function(e) NULL)
+  an <- if (inherits(so, "tfl_output")) {
+    tryCatch(.reads_analyses(so, study)$analyses, error = function(e) NULL)
+  }
+  if (!is.list(an) || !is.null(names(an))) return(NA_character_)
+  if (any(vapply(an, function(a) is.list(a) && !is.null(a[["analyses"]]), NA))) return(NA_character_)
+  structure(as.character(unlist(lapply(an, function(a) if (is.list(a)) as.character(unlist(a[["id"]]))[1L]))),
+            source = src$id)
+}
+
 # A resolved template report's (`out`) ids that name nothing: an analysis
 # row's `data:` that is no data row's id, a card's `analysis_id` that is no
 # analysis row's id (not when an analysis row makes its ids, `analyses:
-# {per: }`).  An error row each.
-.tpl_dangling_rows <- function(out, id, template) {
+# {per: }`).  An error row each.  `more_ids`: the ids of the ARD the report
+# reads besides its own (a figure's source table's, .tpl_fig_source_ids());
+# NA: not known, no card is checked.
+.tpl_dangling_rows <- function(out, id, template, more_ids = character()) {
   row_ids <- function(rows) {
     if (!is.list(rows) || !is.null(names(rows))) return(character())
     as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r[["id"]]))[1L])))
@@ -821,6 +863,10 @@
     }
   }
   per <- is.list(an) && any(vapply(an, function(a) is.list(a) && !is.null(a[["analyses"]]), NA))
+  if (anyNA(more_ids)) per <- TRUE
+  src <- attr(more_ids, "source")
+  own_ids <- an_ids
+  an_ids <- unique(c(an_ids, more_ids))
   cards <- out$content
   if (!per && is.list(cards) && !inherits(cards, "tfl_r")) {
     for (it in cards) {
@@ -829,8 +875,14 @@
       ref <- trimws(unlist(strsplit(a, ",", fixed = TRUE)))
       for (r in setdiff(ref[nzchar(ref) & !grepl("{", ref, fixed = TRUE)], an_ids)) {
         item <- c(item, sprintf("content: %s: analysis_id", it$fn))
-        msg <- c(msg, sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s).", r,
-                              if (length(an_ids)) paste(an_ids, collapse = ", ") else "none"))
+        msg <- c(msg, if (is.null(src)) {
+          sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s).", r,
+                  if (length(an_ids)) paste(an_ids, collapse = ", ") else "none")
+        } else {
+          sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s; of %s, the ARD it reads: %s).",
+                  r, if (length(own_ids)) paste(own_ids, collapse = ", ") else "none", src,
+                  if (length(more_ids)) paste(more_ids, collapse = ", ") else "none")
+        })
       }
     }
   }
