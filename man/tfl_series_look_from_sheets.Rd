@@ -41,13 +41,13 @@ files of one series:
 \details{
 \itemize{
 \item the page rows (\code{page}, \code{report}, \code{header}, \code{footer}, \code{titles},
-\code{footnotes}) are the \verb{page:} of \code{templates/standard_letter.yml},
-complete (the series' standard page style; its other page styles,
-\code{small_letter}, \code{standard_a4}, \code{small_a4}, are left as they are).  A band's lines are its
+\code{footnotes}) are the \verb{page:} of \code{templates/page_standard.yml},
+complete (the series' standard page style; its other page style,
+\code{page_small}, is left as it is).  A band's lines are its
 \code{first} block, but the lines numbered above every report row's line of
 that band in the sheets, which are its \code{last} block (a report's own
 lines print between the two);
-\item the table rows are the \verb{content:} of \code{templates/standard_table_style.yml},
+\item the table rows are the \verb{content:} of \code{templates/style_table.yml},
 complete: the cards, each with its \verb{id:} (\code{cells}, \code{stub} ...; a
 report's card of the same id replaces it).  A table's making card
 \code{normalize_ard()} is not written for it: every table's content starts
@@ -89,7 +89,7 @@ sheets <- list(table = list(
                     font_size_half_points = "18")))
 r <- tfl_series_look_from_sheets(sheets, file.path(d, "series", "tflspec_v1"))
 basename(r$paths)
-# a report on the series' standard_letter takes that page
+# a report on the series' page_standard takes that page
 o <- tfl_read_outputs(d)[["T-14-1-1"]]
 o$template$name
 pg <- tfl_resolve_output(o, tfl_read_study_spec(d))$page

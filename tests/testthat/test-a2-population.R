@@ -118,7 +118,7 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
   expect_identical(nrow(p), nrow(off) + 1L)
   # (Codex review 2026-11-26, decided by the coordinator 11-26) an N the
   # header does not show: not looked at (a header of its own without {n}:
-  # since tflspec#1117 the series' standard_table_style shows "(N={n})")
+  # since tflspec#1117 the series' style_table shows "(N={n})")
   o$content[[2L]] <- tfl_item("plan_col_header", list(header = "{col}"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-N.yml"))
   p <- tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae))
@@ -390,11 +390,11 @@ test_that("a figure's set written in one place comes back in that place (Codex 4
 
 test_that("a template report keeps its set through the sheets, as its template's set argument (Codex 4, A2-T)", {
   l <- tfl_set_report_set(tfl_output("L-9", "listing", label = "Records",
-                  template = list(name = "tflspec_v1/tflspec_listing", from = "ADVS")), "SAF")
+                  template = list(name = "tflspec_v1/l_records", from = "ADVS")), "SAF")
   r <- a2_back(a2_dir(list(l)))
   expect_identical(r$sheets$planner$population[match("L-9", r$sheets$planner$output_id)], "SAF")
   back <- r$back[["L-9"]]
-  expect_identical(back$template$name, "tflspec_v1/tflspec_listing")
+  expect_identical(back$template$name, "tflspec_v1/l_records")
   expect_identical(back$template$args[["population"]], "SAF")
   expect_null(back$common[["population"]])
 })

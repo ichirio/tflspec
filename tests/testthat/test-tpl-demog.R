@@ -350,12 +350,12 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_true(all(from[fns %in% c("plan_col_header", "plan_blanks", "plan_stub", "plan_style", "plan_cells")] ==
                     "template:demog"))
   # a study with none of them: today's output, nothing made
-  # (its copy of the series with a standard_table_style of no cards, canon 12-01 :515)
+  # (its copy of the series with a style_table of no cards, canon 12-01 :515)
   d2 <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d2, recursive = TRUE)
-  writeLines(c("name: standard_table_style", "label: Standard table look"),
-             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "standard_table_style.yml"))
+  writeLines(c("name: style_table", "label: Standard table look"),
+             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "style_table.yml"))
   s2 <- tfl_read_study_spec(d2)
   r2 <- tfl_resolve_output(o, s2)
   # (the old study header is the layouts' own default on spec-v3, canon CG-5)
@@ -514,7 +514,7 @@ test_that("widths auto: a report with no code list for the arms takes them from 
   o3 <- b1_out("demog", c(list(by = "TRT01A"), list(continuous = "AGE")))
   tfl_write_output(o3, file.path(d, "spec", "outputs", "T-9.yml"))
   ro3 <- tfl_resolve_output(tfl_read_outputs(d)[["T-9"]], st)
-  # (no widths of its own: the style's plan_columns stays, standard_table_style's
+  # (no widths of its own: the style's plan_columns stays, style_table's
   # 40 / 18, canon 12-06 -- not one from the ARD)
   pc3 <- b1_item(list(content = tflspec:::.tpl_auto_widths(ro3, ard)), "plan_columns")
   expect_length(pc3, 1L)
