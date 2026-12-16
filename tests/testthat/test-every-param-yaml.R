@@ -75,6 +75,10 @@ ep_with <- list(
   # (the summary table's corner and headings: only with the table, SR0937)
   f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
+  # (the comparison's and the summary's params: only with what they change)
+  f_km.ref_group = list(list("content", "summary_stats", list("hr"))),
+  f_km.strata = list(list("content", "summary_stats", list("hr"))),
+  f_km.formats = list(list("content", "summary_stats", list("median", "hr"))),
   # (the Total column's heading: only with the column)
   t_summary.total_label = list(list("analysis", "total", TRUE)),
   t_dm_baseline.total_label = list(list("analysis", "total", TRUE)),
