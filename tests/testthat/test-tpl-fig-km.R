@@ -61,6 +61,8 @@ test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the 
     want <- before[[nm]]
     want$content <- lapply(want$content, function(it) {
       it$from <- "template:km"
+      # (the median line dashed, the figure style's since SR1216)
+      if (identical(it$args$linetype, "twodash")) it$args$linetype <- "dashed"
       it
     })
     # (the time's unit: now the call's first step, the steps the same)
