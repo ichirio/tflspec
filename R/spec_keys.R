@@ -62,8 +62,9 @@
     part("options", c("rounding", "tokens", "options")),
     # a template definition (R/tpl_chain.R; plan 21): it extends its style
     # (`style:` an old form); its kinds come from its blocks and cards
-    # (inst/spec/kinds.yml), `kind:` an old form
-    part("template", c("name", "label", "extends", "params", "groups", "derive", "check", "data",
+    # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
+    # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
+    part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
                        "analysis", "content", "page", "figure", "figure_style")))
 })
 

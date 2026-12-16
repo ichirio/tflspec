@@ -31,16 +31,25 @@ ssc_source_templates <- function() {
           "style_table", "style_figure")
   setdiff(sort(sub("[.]yml$", "", list.files(d, "[.]yml$"))), st)
 }
+test_that("SR1198: a template's `ai: false` is read (the samples), a template without it is TRUE", {
+  d <- tfl_series_dir("tflspec_v1")
+  rows <- tflspec:::.series_template_rows(dirname(d), basename(d))
+  sample <- startsWith(rows$template, "sample_")
+  expect_true(any(sample))
+  expect_false(any(rows$ai[sample]))
+  expect_true(all(rows$ai[!sample]))
+})
+
 test_that(".series_templates() lists the study's copied templates with label and kind", {
   root <- ssc_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   st <- ssc_study(root)
   none <- tflspec:::.series_templates(st)
-  expect_identical(names(none), c("series", "template", "label", "kind", "file"))
+  expect_identical(names(none), c("series", "template", "label", "kind", "ai", "file"))
   expect_identical(nrow(none), 0L)
   invisible(copy_series_templates(st, series = "tflspec_v1"))
   x <- tflspec:::.series_templates(st)
-  expect_identical(names(x), c("series", "template", "label", "kind", "file"))
+  expect_identical(names(x), c("series", "template", "label", "kind", "ai", "file"))
   expect_identical(x$template, ssc_source_templates())
   expect_identical(unique(x$series), "tflspec_v1")
   expect_true(all(x$kind %in% c("table", "listing", "figure")))
