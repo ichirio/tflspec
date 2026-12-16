@@ -114,10 +114,10 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   # (a listing counts nothing: l_records has no analysis step; nor
   # do f_km's samples, their figure drawn from the data's steps)
   no_analysis <- c("l_records.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
-  # (f_km's analysis rows are its summary table's (SR0938), each with a
-  # `when:`: no BIGN, the figure counts its groups itself; nor does
-  # t_listing_summary and t_pk_conc, whose column headings have no N)
-  no_bign <- c("f_km.yml", "t_listing_summary.yml", "t_pk_conc.yml")
+  # (f_km's analysis rows are its summary table's (SR0938) and its
+  # legend's N, each with a `when:`; t_listing_summary and t_pk_conc have
+  # no BIGN: their column headings have no N)
+  no_bign <- c("t_listing_summary.yml", "t_pk_conc.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -132,8 +132,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header has no BIGN item: f_km, f_trend,
-    # f_box; nor t_listing_summary, no_bign above)
+    # (a figure without a header has no BIGN item: f_trend, f_box; nor
+    # t_listing_summary, no_bign above)
     if (!nm %in% c("f_trend.yml", "f_box.yml")) {
       expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
     }
