@@ -75,13 +75,26 @@ test_that("SR1267 case 1: no death, the code lists' rows, no missing row: the he
   expect_true(sme_has(r))
   expect_true(any(grepl("(N=3)", r$rows, fixed = TRUE)))
   expect_false(any(grepl("DTHCAUS|ADVERSE EVENT", r$rows)))
-  # SR1269: a rule above the sentence, meeting the column header's
-  expect_true(sme_ruled(r))
   # (the ARD as with records: n = 0, N = the denominator, p = 0)
   expect_identical(sme_stat(r, "DTHFL", "n"), c(0L, 0L))
   expect_identical(as.numeric(sme_stat(r, "DTHFL", "N")), c(3, 3))
   expect_identical(as.numeric(sme_stat(r, "DTHFL", "p")), c(0, 0))
   expect_identical(as.numeric(sme_stat(r, "DTHCAUS", "n", "DISEASE PROGRESSION")), c(0, 0))
+})
+
+test_that("SR1269: a rule above the sentence, meeting the column header's; the sentence one cell across", {
+  sme_skip()
+  skip_if_not("border_top" %in% names(formals(rtfreporter::plan_empty)),
+              "rtfreporter without plan_empty(border_top = )")
+  d <- sme_study(file.path(tempdir(), "sme-r"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-R", c("  categorical: [DTHFL]", "  missing_row: false"))
+  expect_true(sme_ruled(r))
+  row <- r$raw[grepl(sme_text, r$raw, fixed = TRUE)]
+  expect_identical(lengths(regmatches(row, gregexpr("\\cellx", row, fixed = TRUE))), 1L)
+  # empty_text empty: no sentence, no rule of its own
+  r <- sme_run(d, "S-R2", c("  categorical: [DTHFL]", "  missing_row: false", "  empty_text: \"\""))
+  expect_false(sme_has(r))
 })
 
 test_that("SR1267 case 2/3: where leaves no subject, the headers' N from another row; continuous only too", {
