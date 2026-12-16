@@ -506,33 +506,21 @@ test_that("Cohen's d's reference level and small-sample correction reach effects
   expect_equal(g, effectsize::hedges_g(AGE ~ SEX, data = pop)$Hedges_g, tolerance = 1e-10)
 })
 
-test_that("a name a function takes in `...` and drops is said, with method.args as the hint", {
+test_that("a name a confirmed `ignored` `...` would drop stops, with method.args as the hint", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
   skip_if_not_installed("survival")
-  # what the installed code does with `...`
-  expect_true(.dots_ignored("cardx::ard_survival_survfit"))
-  expect_true(.dots_ignored("cardx::ard_tabulate_max"))
-  expect_true(.dots_ignored("cards::ard_tabulate_value"))
-  expect_false(.dots_ignored("cardx::ard_stats_t_test"))      # passed on
-  expect_false(.dots_ignored("cards::ard_summary"))           # checked
-  expect_false(.dots_ignored("cardx::ard_regression"))        # passed on
+  # (inst/dict/dots.csv: ard_survival_survfit()'s data.frame method, confirmed)
+  expect_identical(.dots_judge("cardx::ard_survival_survfit"), "ignored")
   km <- function(args) list(
     method = "km", dataset = "ADTTE", population_id = "SAF", variables = "TRTA",
     args = paste("y = \"survival::Surv(AVAL, 1 - CNSR)\", times = 60,", args))
-  # conf.type beside times is dropped: the intervals stay "log"
-  expect_warning(exact_spec(km("conf.type = \"log-log\"")), paste0(
-    "ard_survival_survfit\\(\\) has no argument `conf.type`, and drops what its ",
-    "`...` take without a word .*it would be ignored -- `conf.type` is ",
-    "survival::survfit\\(\\)'s: write it in `method.args = list\\(conf.type = ...\\)`"))
-  expect_no_warning(exact_spec(km("method.args = list(conf.type = \"log-log\")")))
-  # a misspelt name of the function's own: no method.args hint
-  w <- tryCatch(exact_spec(list(
-    method = "cardx::ard_tabulate_max", dataset = "ADAE", population_id = "SAF",
-    by = "TRTA", variables = "AESEV", args = "id = USUBJID, denominater = ADSL")),
-    warning = function(w) conditionMessage(w))
-  expect_match(w, "ard_tabulate_max\\(\\) has no argument `denominater`, and drops")
-  expect_false(grepl("method.args", w, fixed = TRUE))
+  # conf.type beside times would be dropped (the intervals stay "log"): it stops
+  expect_error(exact_spec(km("conf.type = \"log-log\"")), paste0(
+    "ard_survival_survfit\\(\\) has no argument `conf.type` and its `...` takes no other ",
+    "\\(it has: .*\\) -- `conf.type` is survival::survfit\\(\\)'s: write it in ",
+    "`method.args = list\\(conf.type = ...\\)`"))
+  expect_no_error(exact_spec(km("method.args = list(conf.type = \"log-log\")")))
 })
 
 test_that("a model's argument beside ard_regression()'s own points to method.args", {

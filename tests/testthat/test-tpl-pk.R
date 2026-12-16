@@ -16,8 +16,8 @@ pk_study <- function(root) {
 
 pk_report <- function(d, args) {
   f <- file.path(d, "spec", "outputs", "T-PK.yml")
-  tfl_write_output(tfl_output("T-PK", "table", common = list(population = "SAF"),
-                              template = c(list(name = "pk_conc"), args)), f)
+  tfl_write_output(tfl_set_report_set(tfl_output("T-PK", "table",
+                              template = c(list(name = "pk_conc"), args)), "SAF"), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)
   objs <- tflspec:::.parts_objects(ro, st, dir = d)
@@ -126,7 +126,7 @@ test_that("a pk_conc report's widths are the style's: its plan_columns is in the
               "rtfreporter without the parts verb")
   s <- pk_study(withr::local_tempdir())
   r <- pk_report(s$dir, list(population = "SAF", blq = "BLQFL == \"Y\"", split_at = "4 hr"))
-  # standard_table_style's plan_columns (40 / 18, canon 12-06) is in the resolved
+  # style_table's plan_columns (40 / 18, canon 12-06) is in the resolved
   # report, so a report writes none of its own (the style's fixed widths win
   # over "auto")
   pc <- Filter(function(it) identical(it$fn, "plan_columns"), r$ro$content)

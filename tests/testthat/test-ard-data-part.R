@@ -92,8 +92,8 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
   tfl_write_output(l, file.path(out, "L-1.yml"))
   l2 <- l
   l2$id <- "L-2"
-  l2$data <- list(source = "dataset", dataset = "ADAE", population = "SAF")
-  l2$ard <- NULL
+  l2$data <- list(source = "dataset", data = "adae_sub")
+  l2$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "SAF")))
   tfl_write_output(l2, file.path(out, "L-2.yml"))
   b <- tfl_sheets_from_yaml(d)
   ls <- b$listing$listings
@@ -104,7 +104,8 @@ test_that("a YAML study: the listing's data and analysis set through the sheets;
   invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
   back <- tfl_read_outputs(to)
   expect_identical(back[["L-1"]]$data$data, "adae_ser")
-  expect_identical(back[["L-2"]]$data$population, "SAF")
+  expect_identical(back[["L-2"]]$data$data, "adae_sub")
+  expect_identical(back[["L-2"]]$ard$analysis_data, list(list(id = "adae_sub", from = "ADAE", population = "SAF")))
   # a KM figure from its analysis data (the OS records)
   f <- spec_output("figure", "F-1", content = list())
   f$data <- list(steps = list(list(step = "read", data = "adtte_os")))

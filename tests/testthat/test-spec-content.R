@@ -320,7 +320,7 @@ test_that("an old-style Rework (it normalizes itself) builds the table it built 
   }
 })
 
-test_that("a table of records, a report's own data code, a listing and a figure keep their steps alone", {
+test_that("a table of records, a report's own data code and a figure keep their steps alone; a listing's map with steps stops", {
   tp <- list(tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))))
   # source: dataset -- no ARD to normalize
   out <- spec_output("table", "T-1",
@@ -341,10 +341,10 @@ test_that("a table of records, a report's own data code, a listing and a figure 
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))
   expect_identical(unique(tfl_content_run(out, ard)$data$variable), "SEX")
-  # a listing with steps
-  out <- spec_output("listing", "L-1",
-    data = list(source = "ard", object = "ard", steps = list(tfl_r("data <- ard"))), content = tp)
-  expect_identical(no_bign(tfl_content_code(out, pipe = "|>"))[1:2], c("data <- ard", ""))
+  # a listing's map with steps is an old form: its steps are its row's `then:` (spec 9-3, SR0021)
+  expect_error(spec_output("listing", "L-1",
+    data = list(source = "ard", object = "ard", steps = list(tfl_r("data <- ard"))), content = tp),
+    class = "tflspec_old_form")
 })
 
 test_that("a Rework starts from the output's own object name", {

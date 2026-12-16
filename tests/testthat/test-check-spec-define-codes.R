@@ -20,7 +20,7 @@ dc_study <- function(codelists = NULL, meta = TRUE, study_lists = NULL, env = pa
   writeLines(if (length(defaults)) defaults else "codelists: {}", file.path(d, "spec", "defaults.yml"))
   # (its copy of the series: the report names its kind's style)
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-CL", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: T-CL", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                if (length(codelists)) c("codelists:", paste0("  ", codelists)),
                "content: []"),
              file.path(d, "spec", "outputs", "T-CL.yml"))
@@ -93,7 +93,7 @@ test_that("two datasets map a column to different lists: the report's datasets' 
     "    - {codelist: CL.LB, value: LOW}",
     "    - {codelist: CL.VS, value: ABNORMAL}"), file.path(d, "spec", "defaults.yml"))
   put <- function(data) {
-    writeLines(c("id: T-CL", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", data,
+    writeLines(c("id: T-CL", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", data,
                  "codelists:", "  AVALC: [HIGH, ABNORMAL]", "content: []"),
                file.path(d, "spec", "outputs", "T-CL.yml"))
   }
@@ -138,7 +138,7 @@ test_that("a template report: its own dataset's list (the template's data rows),
   # a shift table on ADLB (the template's `from` default) whose list has
   # ABNORMAL, a code of ADVS's list only
   writeLines(c("id: T-SH", "kind: table", "label: Shift",
-               "template:", "  name: tflspec_v1/tflspec_shift",
+               "template:", "  name: tflspec_v1/t_shift",
                "  from: ADLB",
                "  by: [TRT01A]",
                "codelists:", "  ANRIND: [HIGH, ABNORMAL]"), f)
@@ -154,10 +154,10 @@ test_that("a template report: its own dataset's list (the template's data rows),
   expect_match(w$message, "adam_meta maps ADLB.ANRIND to it", fixed = TRUE)
 })
 
-test_that("a listing's records map (data: {source: dataset}): that dataset's list", {
+test_that("a listing's records row (data: [{id, from}]): that dataset's list", {
   d <- dc_two_lists()
-  writeLines(c("id: L-CL", "kind: listing", "template: {name: tflspec_v1/standard_letter}",
-               "data: {source: dataset, dataset: ADVS}",
+  writeLines(c("id: L-CL", "kind: listing", "template: {name: tflspec_v1/page_standard}",
+               "data: [{id: advs_sub, from: ADVS}]",
                "codelists:", "  ANRIND: [HIGH, ABNORMAL]",
                "content: []"), file.path(d, "spec", "outputs", "L-CL.yml"))
   w <- dc_rows(d)
@@ -200,8 +200,11 @@ test_that("the define's codes of a column, by the datasets; a list written in pl
                        analyses = list(list(id = "X", dataset = "ADVS"), list(id = "Y", data = "b"))))
   expect_identical(.report_datasets(o), c("ADLB", "ADVS"))
   expect_identical(.report_datasets(list()), character())
-  # (a listing's records map; a table's rework map is not a dataset)
-  expect_identical(.report_datasets(list(data = list(source = "dataset", dataset = "ADAE"))), "ADAE")
+  # (a listing's records row; a records table's map; a table's rework map is not a dataset)
+  expect_identical(.report_datasets(list(kind = "listing", data = list(source = "dataset", data = "adae_sub"),
+                                         ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))),
+                   "ADAE")
+  expect_identical(.report_datasets(list(kind = "table", data = list(source = "dataset", dataset = "ADAE"))), "ADAE")
   expect_identical(.report_datasets(list(data = list(source = "ard", steps = list()))), character())
   expect_identical(.inplace_codes(list(list(value = "A", label = "a"), list(value = "B"))), c("A", "B"))
   expect_identical(.inplace_codes(c(F = "Female")), "F")

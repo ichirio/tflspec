@@ -528,6 +528,10 @@ tfl_schema_check <- function(item) {
                    c("...", "plan", ".plan", "data", if (is.null(ent$figure)) "x"))
   known <- unique(c(known, names(ent$args)))
   if (!is.null(dots) && identical(dots$style, "positional")) known <- c(known, dots$key)
+  # what its `...` is, when a person confirmed it (inst/dict/dots.csv): a
+  # name of none of its arguments is then a value (variadic) or an error
+  # (ignored); `reads` names are the schema's, as the formals' are
+  dk <- if ("..." %in% names(f)) .dots_kind(fn, ent$package) else character()
   for (a in names(args)) {
     v <- args[[a]]
     if (inherits(v, "tfl_unset")) next
@@ -575,6 +579,11 @@ tfl_schema_check <- function(item) {
       } else if (!is.null(dots) && identical(dots$style, "named")) {
         msg <- .schema_fits(v, .schema_type(dots$type), a)
         if (!is.null(msg)) bad(a, msg)
+      } else if (identical(dk, "variadic")) {
+        next                                 # its `...` is a list of values (1-20-4-5)
+      } else if (identical(dk, "ignored")) {
+        bad(a, sprintf("%s has no argument `%s` and takes no other%s", fn, a,
+                       if (length(known)) paste0(" (it has: ", paste(known, collapse = ", "), ")") else ""))
       } else if (!is.null(f) && "..." %in% names(f) && is.null(ent)) {
         next                                 # a function of `...` the schema does not cover
       } else {
@@ -790,7 +799,7 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
-  # an object made by a call (km_1's `x: !r survfit2(...)`), and a figure
+  # an object made by a call (f_km's `x: !r survfit2(...)`), and a figure
   # style value the program reads (!r tfl_num("censor_size", "km"),
   # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
   if (inherits(v, "tfl_r")) {

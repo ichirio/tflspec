@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_shift: the series base template for a shift table, a
+# tflspec_v1/t_shift: the series base template for a shift table, a
 # category at baseline (rows) by the same after it (columns under each
 # group), a page a parameter.  The package's sample data (fictional) only.
 
@@ -44,8 +44,7 @@ shb_rec <- c("  - id: rec_sub",
 # name), `more` the report's other lines
 shb_report <- function(id, tpl, data = shb_rec, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: Shift from baseline",
-    "common:", "  population: SAF",
-    "template:", "  name: tflspec_v1/tflspec_shift", tpl,
+    "template:", "  name: tflspec_v1/t_shift", "  population: SAF", tpl,
     if (length(data)) c("data:", data), more)
 }
 
@@ -100,7 +99,7 @@ shb_direct <- function() {
   stats::setNames(n$n, paste(n$TRT01A, n$PARAMCD, n$ANRIND, n$BNRIND, sep = " / "))
 }
 
-test_that("tflspec_shift: the worst record by then, counts as dplyr's, a page a parameter", {
+test_that("t_shift: the worst record by then, counts as dplyr's, a page a parameter", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-main"))
   on.exit(unlink(d, recursive = TRUE))
@@ -127,10 +126,10 @@ test_that("tflspec_shift: the worst record by then, counts as dplyr's, a page a 
   expect_true(any(grepl("Total", txt, fixed = TRUE)))
 })
 
-test_that("tflspec_shift: the Total row and column, on and off, and their calls", {
+test_that("t_shift: the Total row and column, on and off, and their calls", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_shift", by = "TRT01A", ...)))
+      name = "tflspec_v1/t_shift", by = "TRT01A", ...)))
   }
   calls <- function(r) length(r$ard$analyses[[2L]]$ards)
   total <- function(r) {
@@ -189,10 +188,10 @@ test_that("tflspec_shift: the Total row and column, on and off, and their calls"
   expect_false(any(none$ard$variable == "ANRIND"))
 })
 
-test_that("tflspec_shift: the Total column across the groups (total), its counts the groups' summed over all the groups' N (#1147)", {
+test_that("t_shift: the Total column across the groups (total), its counts the groups' summed over all the groups' N (#1147)", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_shift", by = "TRT01A", ...)))
+      name = "tflspec_v1/t_shift", by = "TRT01A", ...)))
   }
   plan_total <- function(r) Filter(function(i) identical(i$fn, "plan_total"), r$content)
   # off by default (the series' total): no overall, as before
@@ -254,7 +253,7 @@ test_that("tflspec_shift: the Total column across the groups (total), its counts
                      fixed = TRUE))
 })
 
-test_that("tflspec_shift: total with the Total row and post_total -- the Total group's own Total row and Total column, the row its own label (#1147)", {
+test_that("t_shift: total with the Total row and post_total -- the Total group's own Total row and Total column, the row its own label (#1147)", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-all2"))
   on.exit(unlink(d, recursive = TRUE))
@@ -299,7 +298,7 @@ test_that("tflspec_shift: total with the Total row and post_total -- the Total g
   }
 })
 
-test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code lists", {
+test_that("t_shift: missing_row off, analysis_ids, and the study's code lists", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-opts"))
   on.exit(unlink(d, recursive = TRUE))
@@ -320,20 +319,20 @@ test_that("tflspec_shift: missing_row off, analysis_ids, and the study's code li
   }
 })
 
-test_that("tflspec_shift: by is required", {
+test_that("t_shift: by is required", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
-                                         template = list(name = "tflspec_v1/tflspec_shift"))),
+                                         template = list(name = "tflspec_v1/t_shift"))),
                "needs by")
 })
 
 # the default header's cells of a report of the template with `by`
 shb_header <- function(by) {
   r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
-    name = "tflspec_v1/tflspec_shift", by = by)))
+    name = "tflspec_v1/t_shift", by = by)))
   Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]$args$header
 }
 
-test_that("SR0918 tflspec_shift: one by keeps its two header lines; two by, a spanner line each", {
+test_that("SR0918 t_shift: one by keeps its two header lines; two by, a spanner line each", {
   expect_identical(shb_header("TRT01A"), list(
     list(line = "1", cols = "row_label"),
     list(line = "1", cols = ".values", span = "TRT01A", text = "{col1} (N={n})"),
@@ -347,7 +346,7 @@ test_that("SR0918 tflspec_shift: one by keeps its two header lines; two by, a sp
   expect_identical(cell("3", ".values")[[1L]]$span, "each")
 })
 
-test_that("SR0918 tflspec_shift with by [TRT01A, SEX]: the RTF's header has the arms (N) over F and M; sep :: the same", {
+test_that("SR0918 t_shift with by [TRT01A, SEX]: the RTF's header has the arms (N) over F and M; sep :: the same", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-by2"))
   on.exit(unlink(d, recursive = TRUE))
@@ -361,4 +360,15 @@ test_that("SR0918 tflspec_shift with by [TRT01A, SEX]: the RTF's header has the 
   txt2 <- readLines(r2$rtf, warn = FALSE)
   expect_identical(sum(grepl("(N=", txt2, fixed = TRUE)), sum(grepl("(N=", txt, fixed = TRUE)))
   expect_identical(sum(grepl("\\bF\\b", txt2)), sum(grepl("\\bF\\b", txt)))
+})
+
+test_that("SR1190 code lists also go on a variable only the item's calls (ards:) use: t_shift's post category in its list's order", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-post-cl"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl <- c("codelists:",
+          "  ANRIND: [{value: LOW}, {value: NORMAL}, {value: HIGH}]")
+  r <- shb_run(d, "S-6", shb_report("S-6", shb_tpl, more = cl), rtf = FALSE)
+  a <- r$ard[r$ard$analysis_id == "ALT" & r$ard$stat_name == "n" & shb_chr(r$ard$group3) == "ANRIND", ]
+  expect_identical(unique(shb_chr(a$group3_level)), c("LOW", "NORMAL", "HIGH"))
 })

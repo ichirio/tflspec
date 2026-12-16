@@ -15,18 +15,18 @@
 # (the purpose templates left tflspec_v1, canon 2026-11-24: not shipped, not
 # walked here)
 ep_reports <- list(
-  # (a report template: tflspec_summary with other defaults; its analysis
+  # (a report template: t_summary with other defaults; its analysis
   # variables are the report's)
-  demog_baseline = c("kind: table", "template:", "  name: tflspec_v1/demog_baseline",
+  t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
-  forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/forest_hr",
-                "  subgroup_vars: [SEX]",
+  f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr",
+                "  param: OS", "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
                 "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),
-  km_1 = c("kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01A"),
-  km_simple = c("kind: figure", "template:", "  name: tflspec_v1/km_simple",
-                "  by: TRT01A"),
+  f_km = c("kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  population: ITT", "  param: OS", "  by: TRT01A"),
+  f_km_fn = c("kind: figure", "template:", "  name: tflspec_v1/f_km_fn",
+                "  population: ITT", "  param: OS", "  by: TRT01A"),
   # (the samples of series functions, tflspec_v1/R: their reports as
   # test-sample-fns.R and inst/examples/dm-three-forms write them)
   sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",
@@ -41,50 +41,53 @@ ep_reports <- list(
                       "  by: [TRT01A]", "  conditions:",
                       "    - {analysis_id: SH_ALT, param: ALT}", "    - {analysis_id: SH_HGB, param: HGB}",
                       "  where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""),
-  tflspec_event = c("kind: table", "template:", "  name: tflspec_v1/tflspec_event",
+  t_event = c("kind: table", "template:", "  name: tflspec_v1/t_event",
                     "  from: ADAE", "  by: [TRT01A]", "  events:",
                     "    - {id: ANY, label: Any TEAE}",
                     "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
-  tflspec_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/tflspec_hierarchy",
+  t_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/t_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
-  tflspec_listing = c("kind: listing", "template:", "  name: tflspec_v1/tflspec_listing",
+  l_records = c("kind: listing", "template:", "  name: tflspec_v1/l_records",
                       "  from: ADAE",
                       "  columns:", "    - {vars: [USUBJID], label: Subject}",
                       "    - {vars: [AEDECOD], label: Preferred term}"),
-  tflspec_shift = c("kind: table", "template:", "  name: tflspec_v1/tflspec_shift",
+  t_shift = c("kind: table", "template:", "  name: tflspec_v1/t_shift",
                     "  by: [TRT01A]"),
-  tflspec_by_visit = c("kind: table", "template:", "  name: tflspec_v1/tflspec_by_visit",
+  t_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_by_visit",
                        "  population: SAF", "  from: ADLB", "  param: [ALT]", "  by: [TRT01A]"),
-  tflspec_trend = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_trend",
+  f_trend = c("kind: figure", "template:", "  name: tflspec_v1/f_trend",
                     "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
-  tflspec_box = c("kind: figure", "template:", "  name: tflspec_v1/tflspec_box",
+  f_box = c("kind: figure", "template:", "  name: tflspec_v1/f_box",
                   "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
-  tflspec_summary = c("kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-                      "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
+  t_summary = c("kind: table", "template:", "  name: tflspec_v1/t_summary",
+                      "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
 # params a case needs beside the one walked, by `template.param`: (step,
 # name, value) each, for it and for the case with it absent
 ep_with <- list(
-  tflspec_listing.by_break = list(list("content", "by", "AESEV")),
-  tflspec_listing.by_heading = list(list("content", "by", "AESEV")),
-  km_1.legend_inside = list(list("content", "legend_position", "inside")),
+  l_records.by_break = list(list("content", "by", "AESEV")),
+  l_records.by_heading = list(list("content", "by", "AESEV")),
+  f_km.legend_inside = list(list("content", "legend_position", "inside")),
+  # (the summary table's corner and headings: only with the table, SR0937)
+  f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
+  f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the Total column's heading: only with the column)
-  tflspec_summary.total_label = list(list("analysis", "total", TRUE)),
-  demog_baseline.total_label = list(list("analysis", "total", TRUE)),
+  t_summary.total_label = list(list("analysis", "total", TRUE)),
+  t_dm_baseline.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
-  tflspec_shift.total_label = list(list("analysis", "total", TRUE)),
-  tflspec_event.total_label = list(list("analysis", "total", TRUE)),
+  t_shift.total_label = list(list("analysis", "total", TRUE)),
+  t_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
-  tflspec_by_visit.total_label = list(list("analysis", "total", TRUE))
+  t_by_visit.total_label = list(list("analysis", "total", TRUE))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  tflspec_listing.formats = "a listing counts nothing: formats is kept as every template has it"
+  l_records.formats = "a listing counts nothing: formats is kept as every template has it"
 )
 
 # Cases a GitHub issue holds (each skipped with its number), by

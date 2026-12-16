@@ -45,6 +45,12 @@
 .fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
 # tflspec's own items, written as the code they stand for
 .fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
+# An item that reads the report's ARD (the schema's `reads: ard`), or one that is given
+# `ard` (`!r ard`) -- f_km's tfl_km_summary(ard = ard, ...) (SR0162)
+.fig_item_reads_ard <- function(it) {
+  if (.fn_reads_ard(it$fn)) return(TRUE)
+  any(vapply(it$args, function(a) inherits(a, "tfl_r") && identical(as.character(unclass(a)), "ard"), NA))
+}
 
 #' A plot of a figure's content: its name and its items
 #'
@@ -96,6 +102,12 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   if (inherits(first, "tfl_plot")) return(TRUE)
   fn <- .schema_fn_name(first$fn %||% "")
   .fig_is_p_fn(fn) || identical(fn, ".r")
+}
+
+# The same of a report, its template's series' own functions known
+# (sample_km_fn's sample_km_plot: its definition says it makes a plot)
+.fig_is_cards <- function(output, study_dir = NULL) {
+  .with_series_fns(output, .fig_new_content(output$content), study_dir)
 }
 
 # The content as plots (each a name and its items), then the items that
@@ -1114,6 +1126,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
           ard <- TRUE
           next
         }
+        if (.fig_item_reads_ard(it)) ard <- TRUE
         terms <- c(terms, .fig_term_text(.fig_item_lang(it)))
         joins <- c(joins, if (!is.null(p$input)) .fig_fn_join(fn) else "+")
         pk <- if (grepl("::", it$fn, fixed = TRUE)) sub("::.*$", "", it$fn) else .fig_fn_package(fn)

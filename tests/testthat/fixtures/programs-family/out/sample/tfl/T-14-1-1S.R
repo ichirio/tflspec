@@ -108,7 +108,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-1-1S.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "SD = Standard Deviation."),

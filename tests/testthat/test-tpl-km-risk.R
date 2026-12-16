@@ -35,12 +35,12 @@ test_that("in a study: A (the data steps, the call) = B (the design) = the templ
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "KMR-1")
   for (nm in c("km_survival", "km_cumulative")) {
-    o <- tfl_output(paste0("F-9-", nm), "figure", common = list(population = "SAF"), label = "KM",
+    o <- tfl_set_report_set(tfl_output(paste0("F-9-", nm), "figure", label = "KM",
                     data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                              list(step = "param", value = "PFS"))),
                     template = km_form_template(nm, by = "TRT01A"),
                     content = list(tfl_item("geom_vline", list(xintercept = 6, linetype = "dotted")),
-                                   tfl_item("labs", list(y = "Progression-free"))))
+                                   tfl_item("labs", list(y = "Progression-free")))), "SAF")
     x <- tplfig_check(o, d, data)
     expect_match(paste(x$a, collapse = "\n"),
                  "content <- tflspec::tfl_tpl(adtte_sub, \"km\",", fixed = TRUE, info = nm)
@@ -70,10 +70,10 @@ test_that("in a study: km with plot: risk_title, the code carries it and rebuild
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "KMR-2")
   mk <- function(id, plot) {
-    o <- tfl_output(id, "figure", common = list(population = "SAF"), label = "KM",
+    o <- tfl_set_report_set(tfl_output(id, "figure", label = "KM",
                     data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                              list(step = "param", value = "PFS"))),
-                    template = km_form_template("km_survival", by = "TRT01A"))
+                    template = km_form_template("km_survival", by = "TRT01A")), "SAF")
     o$plot <- plot
     o
   }
@@ -89,11 +89,11 @@ test_that("in a study: km with plot: risk_title, the code carries it and rebuild
 
 # a report of the km layout in a study, written as one of the removed forms
 km_plot_report <- function(nm, plot = NULL) {
-  o <- tfl_output(paste0("F-9-", nm), "figure", common = list(population = "SAF"), label = "KM",
+  o <- tfl_set_report_set(tfl_output(paste0("F-9-", nm), "figure", label = "KM",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
                   template = km_form_template(nm, by = "TRT01A", ci = "band",
-                                              median_line = TRUE, censor_marks = TRUE))
+                                              median_line = TRUE, censor_marks = TRUE)), "SAF")
   if (length(plot)) o$plot <- plot
   o
 }

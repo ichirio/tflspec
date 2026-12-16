@@ -14,7 +14,7 @@ tfl_study_value(study, key, output = NULL)
 
 \item{output}{The report: the cards of its style's chain are read (a
 registry template's report: the style of the study's series it
-names, else its kind's page and look); \code{NULL}: \code{standard_table_style}
+names, else its kind's page and look); \code{NULL}: \code{style_table}
 of the study's one series.}
 }
 \value{

@@ -7,13 +7,13 @@ ts_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", p
 
 ts_output <- function(content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))),
                       args = list()) {
-  tfl_output("T-9", "table", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("T-9", "table",
              codelists = list(TRT01A = list(list(value = "Drug X"), list(value = "Control"))),
              content = content,
              template = list(name = "demog", args = utils::modifyList(list(
                by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX"),
                labels = c(AGE = "Age (years)", AGEGR1 = "Age group, n (%)", SEX = "Sex, n (%)")),
-               args)))
+               args))), "SAF")
 }
 
 ts_ard <- function() {
@@ -107,11 +107,11 @@ test_that("A (the template's call) = B (its items) = the items written out, as t
 })
 
 test_that("a study's default for a parameter that says where it is: taken, and a SPEC's other value says so", {
-  # (the study's default cards: its copied series' standard_table_style, plan 23 P4)
+  # (the study's default cards: its copied series' style_table, plan 23 P4)
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
-  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard_table_style.yml")
+  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "style_table.yml")
   l <- readLines(f)
   l <- sub('na: "-"}', 'na: "-", continuous: {n: "{N:.0f}", Median: "{median:.1f}"}}', l, fixed = TRUE)
   writeLines(l, f)
@@ -164,8 +164,8 @@ test_that("every template as a template SPEC: resolved as its items written out 
     ex <- .tpl_examples[[nm]]
     # (demog's analysis set is the report's `population:`, not an argument)
     if (nm %in% c("demog", "stf_t02_demog", "summary", "disposition")) ex$population <- NULL
-    o <- tfl_output(paste0("X-", nm), tp$kind[tp$name == nm], common = list(population = "SAF"),
-                    template = list(name = nm, args = ex), data = own)
+    o <- tfl_set_report_set(tfl_output(paste0("X-", nm), tp$kind[tp$name == nm],
+                    template = list(name = nm, args = ex), data = own), "SAF", s)
     ro <- tfl_resolve_output(o, s)
     w <- tfl_template_to_spec(o, s)
     # (B names the style A folds on and writes what differs from it, plan 23
@@ -190,8 +190,8 @@ test_that("every template as a template SPEC: resolved as its items written out 
 
 test_that("shift: the study's plan_stub(name, before) keeps the template's stub columns (vars)", {
   s <- ts_study()
-  o <- tfl_output("X-shift", "table", common = list(population = "SAF"),
-                  template = list(name = "shift", args = .tpl_examples$shift))
+  o <- tfl_set_report_set(tfl_output("X-shift", "table",
+                  template = list(name = "shift", args = .tpl_examples$shift)), "SAF")
   st <- Filter(function(it) identical(it$fn, "plan_stub"), tfl_resolve_output(o, s)$content)
   expect_length(st, 1L)
   # (a page a parameter: the parameter in the titles, not in the stub)
@@ -204,11 +204,11 @@ test_that("shift: the study's plan_stub(name, before) keeps the template's stub 
 # a report's own column header over a template's keeps the template's stub heading (#635)
 hs_form <- list(ae_soc_pt = ae_soc_args, ae_ser_soc_pt = ae_ser_args, ae_disc_soc_pt = ae_disc_args)
 hs_output <- function(header = NULL, template = "ae_soc_pt") {
-  tfl_output("T-9", "table", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("T-9", "table",
              content = if (!is.null(header)) list(tfl_item("plan_col_header", list(header = header))) else
                list(tfl_item("plan_paginate_rows", list(max_rows = 24L))),
              template = list(name = if (template %in% names(hs_form)) "hierarchical" else template,
-                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE", col_header = tfl_unset()) else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF")))
+                             args = if (template == "demog") list(by = "TRT01A", continuous = "AGE", col_header = tfl_unset()) else if (template %in% names(hs_form)) hs_form[[template]](population = "SAF") else list(population = "SAF"))), "SAF")
 }
 hs_header <- function(o, s = ts_study()) {
   ro <- tfl_resolve_output(o, s)
