@@ -1334,6 +1334,36 @@
   out
 }
 
+# Which of a figure's top items `top` (rows of `a`, their own names `given`,
+# NA none) its ARD program makes: those that make an ARD, the steps made from
+# one, and the figure's objects (.ard_object_items()) one of them reads,
+# itself or through another (its name in a cell of the item or of one of its
+# sub-items, `rows` all of the report's); every one when none makes an ARD
+# (.no_report_ard_stop() says it)
+.ard_items_needed <- function(a, rows, top, given) {
+  nm <- ifelse(is.na(given), vapply(a$analysis_id[top], .ard_model_name, ""), given)
+  if (!any(vapply(top, function(i) .item_type(a[i, ]) == "ard", NA))) return(rep(TRUE, length(top)))
+  need <- !top %in% rows[.ard_object_items(a[rows, , drop = FALSE])]
+  parent <- a$parent %||% rep(NA_character_, nrow(a))
+  cells <- vapply(top, function(i) {
+    of <- a$analysis_id[i]
+    repeat {
+      more <- setdiff(a$analysis_id[rows[parent[rows] %in% of]], of)
+      if (!length(more)) break
+      of <- c(of, more)
+    }
+    r <- a[rows[a$analysis_id[rows] %in% of], setdiff(names(a), c("analysis_id", "label")), drop = FALSE]
+    x <- unlist(lapply(r, as.character), use.names = FALSE)
+    paste(x[!is.na(x)], collapse = "\n")
+  }, "")
+  word <- paste0("(?<![\\w.])\\Q", nm, "\\E(?![\\w.])")
+  repeat {
+    read <- vapply(word, function(w) any(grepl(w, cells[need], perl = TRUE)), NA, USE.NAMES = FALSE)
+    if (!any(read & !need)) return(need)
+    need <- need | read
+  }
+}
+
 # The names of a report's objects (.ard_object_items()) as its program gives them
 .ard_object_names <- function(x, output_id) {
   a <- x$analyses
@@ -1595,11 +1625,15 @@
     avoid <- c(taken, ard_names, paste0(ard_names, "_conditions"), paste0(ard_names, "_one"),
                "ard", "ards", "report_id", if (length(lv)) .cl_name(names(lv)),
                .ard_helper_names)
-    for (j in seq_along(top)) {
+    # (a figure's value or model no item that makes an ARD reads is the
+    # figure's own, made by its program: not made here, SR1203)
+    need <- if (o %in% x$figures) .ard_items_needed(a, rows, top, given_nm[top]) else
+      rep(TRUE, length(top))
+    for (j in which(need)) {
       i <- top[j]
       it <- .ard_item_made(xo, a, i, data_name[[as.character(i)]], ard_names[j], avoid, keys, subj)
       avoid <- it$avoid
-      code <- c(code, if (j > 1L || several) "", it$lines)
+      code <- c(code, if (j > which(need)[1L] || several) "", it$lines)
     }
     # the report's ARD is the object named `ard` (canon 11-29), the one
     # thing that joins the study ARD: the items that make an ARD bound into

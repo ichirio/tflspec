@@ -115,6 +115,11 @@ each: the statistics a table's cells show.}
 \item{\code{unique: x}}{the elements of the list \code{x} once each, in order
 (\verb{unique: ["\{a\}", "\{b\}"]}: those of \code{a}, then those of \code{b} not in
 \code{a}).}
+\item{\verb{wrap: x, width: n}}{the text \code{x} with line breaks, at the spaces
+between words, so that a line is no longer than \code{n} characters; a
+\code{width} that is nothing or \code{!unset}: \code{x} as it is.}
+\item{\verb{pick: x, from: m, else: d}}{for each name in the list \code{x}, its
+text in the map \code{m}, else in the map \code{d}, else the name itself.}
 }
 Each gives nothing for an empty \code{x}.  A value that is nothing drops its
 key, its list element, and an item whose map is left empty; so a content

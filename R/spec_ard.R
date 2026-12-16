@@ -101,6 +101,8 @@
   # study's, SR1204)
   no_ard <- .figs_no_ard(spec$analyses, outs)
   if (length(no_ard)) spec$no_ard <- no_ard
+  # (the figures: their program makes the values and the models it draws)
+  spec$figures <- .fig_ids(outs)
   list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
 }
@@ -109,9 +111,13 @@
 # ARD: only values and models, objects of the figure itself
 .figs_no_ard <- function(a, outputs) {
   if (is.null(a) || !nrow(a)) return(character())
-  figs <- unlist(lapply(outputs, function(o) if (identical(o$kind, "figure")) o$id))
-  ids <- intersect(unique(a$output_id), figs)
+  ids <- intersect(unique(a$output_id), .fig_ids(outputs))
   ids[!vapply(ids, function(id) any(.items_make_ard(a[a$output_id %in% id, , drop = FALSE])), NA)]
+}
+
+# The ids of the figures of `outputs`
+.fig_ids <- function(outputs) {
+  as.character(unlist(lapply(outputs, function(o) if (identical(o$kind, "figure")) o$id)))
 }
 
 # Whether each analysis row makes an ARD (its type: none said, "ard")

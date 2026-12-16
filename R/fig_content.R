@@ -1158,6 +1158,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     head, d$code,
     if (length(pre)) c(pre, ""),
     section("plot"),
+    .fig_cards_style(output),
     .fig_factor_dodge(body),
     .fig_image_save(output, parts$image, name))
   code <- .code_lines(code)
@@ -1173,6 +1174,16 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   # of the arms, and its items may call the setup's theme_tfl(), which no
   # head carries
   .fig_code_out(code, d$reads, unique(libs), needs, ard = ard)
+}
+
+# The figure style of a card figure's template, where its style (the series'
+# or the study's copy of it) differs from tflspec's own: the tables the
+# cards' tfl_setting(), tfl_num(), scales and theme read, set before them
+.fig_cards_style <- function(output) {
+  fs <- attr(output, "figure_style", exact = TRUE)
+  if (!length(fs)) return(NULL)
+  c("# the figure style of the template's style (its figure_style:)",
+    unlist(.fig_style_code(fs), use.names = FALSE), "")
 }
 
 # `target <- a +` then each term on its line

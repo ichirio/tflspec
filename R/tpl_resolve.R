@@ -107,6 +107,11 @@
 #'   \item{`unique: x`}{the elements of the list `x` once each, in order
 #'     (`unique: ["{a}", "{b}"]`: those of `a`, then those of `b` not in
 #'     `a`).}
+#'   \item{`wrap: x, width: n`}{the text `x` with line breaks, at the spaces
+#'     between words, so that a line is no longer than `n` characters; a
+#'     `width` that is nothing or `!unset`: `x` as it is.}
+#'   \item{`pick: x, from: m, else: d`}{for each name in the list `x`, its
+#'     text in the map `m`, else in the map `d`, else the name itself.}
 #' }
 #' Each gives nothing for an empty `x`.  A value that is nothing drops its
 #' key, its list element, and an item whose map is left empty; so a content
@@ -559,7 +564,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
                        pairs = c("key", "value"), given = character(), tokens = character(),
-                       unique = character())
+                       unique = character(), wrap = "width",
+                       pick = c("from", "else"))
 
 .tr_derive <- function(derive, env, params, template, origins = character()) {
   if (is.null(derive)) return(env)
@@ -659,7 +665,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       v <- unique(as.character(unlist(x, use.names = FALSE)))
       v <- v[!is.na(v) & nzchar(v)]
       if (length(v)) v
-    })
+    },
+    wrap = if (n) .fig_wrap_title(x, .tr_fill(d$width, env)),
+    pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)))
+}
+
+# `pick:` -- the text of each name of the list x in the map `from`, else in
+# the map `other`, else the name itself
+.tr_derive_pick <- function(x, from, other) {
+  vapply(as.character(unlist(x, use.names = FALSE)), function(k) {
+    as.character(unlist(from[[k]] %||% other[[k]] %||% k))[1L]
+  }, "", USE.NAMES = FALSE)
 }
 
 # `tokens:` -- the names of the {name} / {name:format} spots in the texts of
@@ -1411,7 +1427,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # a value with its "{name}" spots filled in
 .tr_fill <- function(x, env, shadow = character()) {
   if (is.null(x) || inherits(x, "tfl_unset")) return(x)
-  if (inherits(x, "tfl_r")) return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow)))
+  if (inherits(x, "tfl_r")) {
+    # (`!r "{x}"` with x nothing: nothing, as "{x}" is)
+    w <- .tr_whole(as.character(unclass(x)), env, shadow)
+    if (w$hit && is.null(w$value)) return(NULL)
+    return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow)))
+  }
   if (is.character(x) && is.null(attributes(x))) {
     if (length(x) == 1L) {
       w <- .tr_whole(x, env, shadow)
