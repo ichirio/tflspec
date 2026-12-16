@@ -28,6 +28,7 @@ Depends:
 Imports:
     ggplot2 (>= 3.5.2),
     grDevices,
+    grid,
     jsonlite (>= 2.0.0),
     openxlsx (>= 4.2.5),
     readxl (>= 1.2.0),

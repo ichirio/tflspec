@@ -186,7 +186,7 @@ test_that("a catalog of one's own is used for the call, then let go", {
                              group = "own", label = "10% trimmed mean",
                              fmt = "xx.x",
                              fun = "function(x) mean(x, trim = 0.1)",
-                             note = NA))
+                             note = NA, min_n = NA))
   expect_s3_class(tfl_ard_spec(x, statistics = st), "tfl_ard_spec")
   code <- tfl_ard_code(x, statistics = st)
   expect_true(any(grepl("trimmed = function(x) mean(x, trim = 0.1)", code,

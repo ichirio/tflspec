@@ -29,9 +29,9 @@ clr_put <- function(d, codelists) {
   y <- readLines(f)
   i <- grep("^codelists:", y)
   j <- grep("^content:", y)
-  own <- c("    - id: OWN", "      method: custom", "      data: adsl_sub", "      by: [TRT01A]",
-           "      variables: [SEX]",
-           "      code: \"cards::ard_tabulate(data, by = TRT01A, variables = SEX)\"")
+  own <- c("  - id: OWN", "    method: custom", "    data: adsl_sub", "    by: [TRT01A]",
+           "    variables: [SEX]",
+           "    code: \"cards::ard_tabulate(data, by = TRT01A, variables = SEX)\"")
   # (the analysis once: a second call changes the lists only)
   if (any(grepl("- id: OWN", y, fixed = TRUE))) own <- character()
   writeLines(c(y[seq_len(i - 1L)], own, "codelists:", paste0("  ", codelists), y[j:length(y)]), f)
@@ -259,9 +259,9 @@ test_that("a template that adds codes to a reference: the code SPEC writes the l
   d <- clr_study(clr_trt)
   st <- tfl_read_study_spec(d)
   demog <- function(levels) {
-    tfl_output("T-9", "table", common = list(population = "SAF"), codelists = list(SEX = list(list = "SEX")),
+    tfl_set_report_set(tfl_output("T-9", "table", codelists = list(SEX = list(list = "SEX")),
                template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX",
-                 categorical_levels = list(SEX = levels)))
+                 categorical_levels = list(SEX = levels))), "SAF")
   }
   expect_message(cs <- tfl_template_to_spec(demog(c("F", "M", "U")), st),
                  "T-9: the template adds codes to SEX, a reference to the study's list SEX", fixed = TRUE)

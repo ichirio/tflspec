@@ -948,6 +948,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .ard_read_vars <- function(a) {
   cols <- unlist(lapply(c("by", "strata", "variables"), function(cn)
     unlist(lapply(a[[cn]], .split_bar))))
+  # (an item's calls, ards:, read their own by, strata and variables)
+  calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
+  cols <- c(cols, unlist(lapply(calls, function(e)
+    unlist(lapply(unlist(e[intersect(c("by", "strata", "variables"), names(e))]), .split_bar)))))
   r <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
   r <- r[!is.na(r) & nzchar(r)]
   # (`args` is the argument list of a call: `over_variables = TRUE, worst =
@@ -1223,7 +1227,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   }
   x <- .as_spec(spec, "ard", "tfl_ard_code")
   if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
-  a <- .records_expand(x, x$analyses)
+  a <- .item_attach(x, .records_expand(x, x$analyses))
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
   # tfl_build_ard() runs it: every `pkg::` kept)
@@ -1397,11 +1401,11 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     # keeps the fingerprints it had (their codes and order only:
     # a label-only change leaves the ARD up to date)
     if (length(lv <- .codelist_codes_only(
-      .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
+      .codelist_levels(codelists, output_id, .ard_read_vars(.item_attach(spec, a))))))
       .fp_lines(lv, "codelists"),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
-                                     .ard_read_vars(a))))
+                                     .ard_read_vars(.item_attach(spec, a)))))
       .fp_lines(un, "under"),
     # an analysis whose ARD relevel_ard() puts in the lists'
     # order (an ARD made before it is made again; ": codes"

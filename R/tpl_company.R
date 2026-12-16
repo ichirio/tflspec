@@ -215,8 +215,8 @@ tfl_template_run <- function(name, x, ..., codelists = NULL, sets = NULL) {
   unique(do.call(rbind, rows))
 }
 
-# The datasets a template's items read: its analysis data's, its data's
-# (a listing's dataset, a figure's read step)
+# The datasets a template's items read: its analysis data's (a listing's
+# records row's too), its data's (a records map's dataset, a figure's read step)
 .tpl_data_read <- function(x) {
   ad <- x$ard$analysis_data %||% list()
   ids <- vapply(ad, function(e) e$id %||% "", "")

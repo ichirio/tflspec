@@ -11,7 +11,9 @@ A data frame: \code{method}, \code{label}, \code{call}, \code{kind}, \code{defau
 \code{statistics}, \code{formats}, \code{note}, \code{form} (a method that calls no
 function: \code{subjects}, \code{code}; blank: it calls \code{call}) and
 \code{blank_as_missing} (\code{true}: the report program counts a blank text value
-as missing, not as a level).
+as missing, not as a level) and \code{min_n} (the values a group needs: a
+group with fewer non-missing values of a variable gives missing
+statistics, never an error; blank: no limit, SR1167).
 }
 \description{
 An analysis's \code{method} is one of these keywords, or the name of any

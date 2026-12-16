@@ -298,7 +298,8 @@
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "missing_level", "tte_time")
+                       "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
+                       "tfl_check_groups")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -357,7 +358,7 @@
   c(if (nrow(cst)) c(
       "# statistics cards does not compute itself (company standards)",
       paste("tfl_stats <-", .lay(.cl("list", stats::setNames(
-        as.list(.fun_block(cst$fun, nchar(cst$statistic) + 5L)), cst$statistic)),
+        as.list(.min_n_funs(cst)), cst$statistic)),
         lead = 13L)),
       ""),
     "# each statistic's format (company standards), as cards' fmt_fun takes",
@@ -366,6 +367,17 @@
     paste("fmt_default <-", .lay(.cl("list", stats::setNames(
       as.list(vapply(dflt, .fmt_r, "")), names(dflt))), lead = 15L)),
     "")
+}
+
+# The statistics' functions as the setup writes them (.fun_block()); one with
+# a `min_n` (the values it needs, SR1167) in tfl_min_n(): missing for fewer
+# non-missing values, whatever its function does on them
+.min_n_funs <- function(cst) {
+  n <- if ("min_n" %in% names(cst)) trimws(as.character(cst$min_n)) else rep(NA_character_, nrow(cst))
+  has <- !is.na(n) & nzchar(n)
+  f <- .fun_block(cst$fun, nchar(cst$statistic) + 5L + ifelse(has, 10L, 0L))
+  f[has] <- sprintf("tfl_min_n(%s, %sL)", f[has], n[has])
+  f
 }
 
 # A statistic's function as the setup writes it: on its line when it fits
@@ -785,8 +797,15 @@
   # a program without one does not carry it)
   if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
         "worst" %in% .args_given(r$args)) call_as <- "ard_hierarchical_worst"
-  .cl(call_as, c(
+  # a method that needs values in a group (`min_n`, SR1167): the program
+  # calls it through tfl_ard_min_n(), which gives a group with fewer values
+  # missing statistics instead of the method's error (the ARS model shows
+  # the call itself)
+  min_n <- .method_col(keys, k, "min_n")
+  guard <- isTRUE(program) && nzchar(min_n) && !is.na(suppressWarnings(as.integer(min_n)))
+  .cl(if (guard) "tfl_ard_min_n" else call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
+    if (guard) list(call_as, min_n = paste0(as.integer(min_n), "L")),
     if (!is.null(by)) list(by = by),
     if (!identical(.ard_fn_col(fn, "shape"), "data") && !is.null(vars))
       list(variables = vars),

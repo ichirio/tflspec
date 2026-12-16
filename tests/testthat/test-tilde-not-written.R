@@ -5,7 +5,7 @@
 # tfl_item() drops a `~` argument (.drop_null()).  Fictional values only.
 
 # a study whose copy of its series has the `defaults` cards in
-# standard_table_style (the layer below), a report T-1 with `report` cards
+# style_table (the layer below), a report T-1 with `report` cards
 tn_resolve <- function(defaults = character(), report = character(), env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   dir.create(file.path(d, "outputs"))
@@ -13,7 +13,7 @@ tn_resolve <- function(defaults = character(), report = character(), env = paren
   # (the copy's own look taken away: the layer below is `defaults` alone)
   clear_series_cards(d)
   set_series_cards(d, c("    - plan_stub: {name: row_label}", if (length(defaults)) paste0("  ", defaults)))
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", "  - table_plan: {cols: ARM}", report),
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content:", "  - table_plan: {cols: ARM}", report),
              file.path(d, "outputs", "T-1.yml"))
   s <- tfl_read_study_spec(d)
   tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], s)
@@ -25,7 +25,7 @@ tn_args <- function(r, fn) {
 tn_read <- function(cards, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:", "  - table_plan: {cols: ARM}", cards), f)
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content:", "  - table_plan: {cols: ARM}", cards), f)
   tfl_read_output(f)
 }
 
@@ -96,7 +96,7 @@ test_that("a dots verb: `~` keeps the layer's key; with an empty base it is not 
 test_that("a later card's `~` does not wipe the earlier card's value (a template report)", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-2.yml")
-  writeLines(c("id: T-2", "kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
+  writeLines(c("id: T-2", "kind: table", "template:", "  name: tflspec_v1/t_summary",
                "content:", "  - plan_labels: {AGE: Age}", "  - plan_labels: {AGE: ~, SEX: Sex}"), f)
   o <- suppressMessages(tfl_read_output(f))
   expect_identical(o$content[[1L]]$args, list(AGE = "Age", SEX = "Sex"))

@@ -31,7 +31,7 @@ for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
 dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-writeLines(c("spec_version: 2", "study_id: RULES-1", "keys: {id: USUBJID}"),
+writeLines(c("spec_version: 3", "study_id: RULES-1", "keys: {id: USUBJID}"),
            file.path(study, "study.yml"))
 writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
              "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
@@ -47,8 +47,8 @@ its own copy of a template. A study made in tflplanner has the copy of
 its series from the start. For a study made another way, as here,
 `tflplanner::tfl_copy_templates()` copies the series, whole, into
 `spec/series/tflspec_v1/`. A template extends the series' styles
-(the page styles such as `standard_letter`, and the looks such as
-`standard_table_style`), so the copy holds them too.
+(the page styles such as `page_standard`, and the looks such as
+`style_table`), so the copy holds them too.
 tflspec reads only the layout of the copy, and the short helper below
 makes the same layout. It copies the whole series folder: the
 `series.yml`, the templates and the part files (`options.yml`,
@@ -131,7 +131,8 @@ data:
     from: ADSL
     code: !r 'adsl |> dplyr::filter(SAFFL == "Y", AGE >= 18)'
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
+  population: SAF
   by: TRT01A
   continuous: [AGE]
   categorical: [SEX, RACE]
@@ -148,7 +149,7 @@ it, so the program has only the report's R.
 
 ### The shift template's `rec_sub` line
 
-The `tflspec_v1/tflspec_shift` template counts the subjects of a lab
+The `tflspec_v1/t_shift` template counts the subjects of a lab
 test by the normal range indicator at baseline (`BNRIND`) and after it
 (`ANRIND`). It does not choose the records. The report's `rec_sub` line
 does: `where:` keeps the records to choose from, and `then:` picks one
@@ -167,7 +168,7 @@ data:
     where: !r PARAMCD %in% c("ALT", "HGB") & AVISIT != "WORST POST-BASELINE" & is.na(ABLFL)
     then: !r 'dplyr::arrange(match(ANRIND, c("HIGH", "LOW", "NORMAL"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'
 template:
-  name: tflspec_v1/tflspec_shift
+  name: tflspec_v1/t_shift
   by: TRT01A
 ```
 
@@ -202,7 +203,7 @@ tpl <- function(name) {
   readLines(system.file("series", "tflspec_v1", "templates", paste0(name, ".yml"),
                         package = "tflspec"))
 }
-x <- tpl("tflspec_summary")
+x <- tpl("t_summary")
 cat(x[grep("id: CONT", x, fixed = TRUE) + 0:1], sep = "\n")
 ```
 
@@ -215,7 +216,7 @@ first level (here the body systems), `L2` the second (the preferred
 terms):
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_hierarchy")
+x <- tpl("t_hierarchy")
 cat(x[grep("id: HIER$", x) + 0:1], sep = "\n")
 ```
 
@@ -227,7 +228,7 @@ data:
   - id: rec_sub
     where: !r TRTEMFL == "Y"
 template:
-  name: tflspec_v1/tflspec_hierarchy
+  name: tflspec_v1/t_hierarchy
   from: ADAE
   by: TRT01A
   hierarchy: [AEBODSYS, AEDECOD]
@@ -248,7 +249,7 @@ id is the value (`ALT`, `HGB`), or the value's entry in the param
 `analysis_ids`:
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_shift")
+x <- tpl("t_shift")
 cat(x[grep("id: SHIFT", x, fixed = TRUE) + 0:1], sep = "\n")
 ```
 
@@ -268,7 +269,7 @@ another). That row should have one row a subject in each column, as
 `adsl_sub` has:
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_hierarchy")
+x <- tpl("t_hierarchy")
 i <- grep("id: BIGN", x, fixed = TRUE)
 cat(x[i:(i + 5L)], sep = "\n")
 ```
@@ -299,7 +300,7 @@ data:
     from: rec_sub
     distinct: [USUBJID, PARAMCD]
 template:
-  name: tflspec_v1/tflspec_shift
+  name: tflspec_v1/t_shift
   analysis:
     denominator: rec_den
 ```
@@ -412,7 +413,7 @@ model argument, stops with a message.
 ```{cat, engine.opts = list(file = file.path(outputs, "F-1.yml"), lang = "yaml")}
 id: F-1
 kind: figure
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
 label: Overall survival
 data:
   - id: adsl_sub
@@ -425,8 +426,7 @@ data:
     where: !r PARAMCD == "OS"
     then: !r tte_time("months")
 analysis:
-  analyses:
-    - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
+  - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
 figure:
   name: km_curves
   args:
@@ -454,7 +454,7 @@ figure:
 ```
 
 `tfl_template_to_spec()` writes this key for the series templates
-`tflspec_v1/km_simple` and `tflspec_v1/forest_hr`. `tfl_figure_fn()`
+`tflspec_v1/f_km_fn` and `tflspec_v1/f_forest_hr`. `tfl_figure_fn()`
 returns the function of a name.
 
 The functions can also be called directly. Here is the call above on the

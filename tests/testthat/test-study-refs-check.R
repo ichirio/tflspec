@@ -105,7 +105,7 @@ test_that("a template's default reference is pruned and not reported; the report
   local_test_series()
   d <- srf_study(srf_trt)
   # (the study has SEX, not RACE or ETHNIC: demog's default value_labels name all three)
-  tmpl <- c("id: T-DM", "kind: table", "label: Demographics", "common:", "  population: SAF",
+  tmpl <- c("id: T-DM", "kind: table", "label: Demographics",
             "template:", "  name: tflspec_test/demog",
             "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX, RACE]")
   f <- file.path(d, "spec", "outputs", "T-DM.yml")

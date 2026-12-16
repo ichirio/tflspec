@@ -171,8 +171,8 @@ test_that("a study made by .test_study_init() carries the sample standard's toke
   expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
-  o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
+  o <- tfl_set_report_set(tfl_output("T-DM", "table", label = "Demographics",
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)
   expect_identical(sum(grepl("has no value", ck$message)), 0L)
@@ -190,7 +190,8 @@ test_that("a new study's empty options.yml: its series copy's options.yml tokens
              file.path(d, "spec", "options.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("T-1", "table", label = "Table 1",
-                  template = list(name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE"),
+                  template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                                  by = "TRT01A", continuous = "AGE"),
                   tokens = list(OUTPUT_TITLE = "Demographics", OUTPUT_POPULATION = "Safety"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   s <- tfl_read_study_spec(d)

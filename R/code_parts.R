@@ -22,7 +22,7 @@
 #' lines and indentation as they are:
 #'
 #' ```yaml
-#' spec_version: 2
+#' spec_version: 3
 #' code_templates:
 #'   - name: table_process
 #'     code: |-
