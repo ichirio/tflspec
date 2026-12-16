@@ -82,7 +82,7 @@ test_that("a forest_hr report's program calls forest_hr() on the ARD with its co
   # template argument with a value is)
   expect_identical(code[-1L], c("content <- forest_hr(", "  ard = ard,", "  params = list(",
                                 "    comparison = \"Drug X\",", "    size_by_n = FALSE,",
-                                "    bold_headings = FALSE,", "    axis_title_width = 50", "  )", ")"))
+                                "    bold_headings = FALSE,", "    conf_level = 0.95,", "    axis_title_width = 50", "  )", ")"))
   expect_false(any(grepl("km_fit", code, fixed = TRUE)))
   expect_true(isTRUE(attr(.content_fig_code_out(o), "ard")))
 })
