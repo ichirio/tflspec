@@ -97,7 +97,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ae_max_grade", list(population = "SAF", grade_levels = mg_lv))
   ard <- mg_ard(x)
   a <- mg_tab(tpl_ae_max_grade(ard, "SAF", grade_levels = mg_lv))
-  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content), ard))
+  b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content), ard))
   expect_identical(mg_tab(b), a)
 })
 

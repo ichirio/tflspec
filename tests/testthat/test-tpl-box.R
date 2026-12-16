@@ -129,7 +129,8 @@ test_that("f_box on two arms and on one: its boxes, whiskers and outliers as pla
     # the figure's boxes: the content run on the ARD
     # (bds_run() left the report's code SPEC in its file)
     o <- tfl_read_output(file.path(d, "spec", "outputs", "F-1.yml"))
-    p <- tfl_content_run(o, list(ard = r$ard), study = d)
+    st <- tfl_read_study_spec(d)
+    p <- tfl_content_run(tfl_resolve_output(o, st), list(ard = r$ard), study = st)
     expect_s3_class(p, "patchwork")
     box <- p[[1L]]
     b <- as.data.frame(box$layers[[1L]]$layer_data(box$data))

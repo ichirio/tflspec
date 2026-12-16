@@ -79,7 +79,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ae_eair", list(population = "SAF"))
   ard <- eair_ard(x)
   ta <- eair_tab(tpl_ae_eair(ard, "SAF"))
-  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content), ard))
+  b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content), ard))
   expect_identical(eair_tab(b), ta)
   hd <- Filter(function(it) it$fn == "plan_col_header", x$content)[[1L]]$args$header
   expect_identical(hd[[4L]]$text, "n (EAIR per 100 PY)")

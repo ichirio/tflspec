@@ -159,7 +159,7 @@ test_that("A (the call) = B (the items as the report's content)", {
     x <- tfl_template_expand("lab_abnormal", a)
     ard <- la_ard(x, la_crit())
     ta <- la_tab(do.call(tpl_lab_abnormal, c(list(ard), a)))
-    b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
+    b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content),
                                           rtfreporter::normalize_ard(ard)))
     expect_identical(la_tab(b), ta, info = a$category)
   }
