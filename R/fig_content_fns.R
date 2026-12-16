@@ -274,9 +274,9 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 
 # Each level's legend text: the level and its N from BIGN ("Drug X (N=20)")
 # (the rows of the by variable, when the ARD names its variable)
-.km_legend_labels <- function(lv, ard, by = NULL) {
+.km_legend_labels <- function(lv, ard, by = NULL, id = "BIGN") {
   if (is.null(ard) || !NROW(ard)) return(lv)
-  b <- .fig_fn_rows(ard, "BIGN")
+  b <- .fig_fn_rows(ard, id)
   if (!all(c("variable_level", "stat_name", "stat") %in% names(b))) return(lv)
   keep <- .fig_fn_chr(b$stat_name) == "n"
   if (!is.null(by) && "variable" %in% names(b)) keep <- keep & .fig_fn_chr(b$variable) == by
@@ -284,6 +284,33 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
   n <- stats::setNames(.fig_fn_num(b$stat), .fig_fn_chr(b$variable_level))
   n <- n[!duplicated(names(n))]
   ifelse(lv %in% names(n), sprintf("%s (N=%s)", lv, format(n[lv], trim = TRUE, scientific = FALSE)), lv)
+}
+
+#' Each group's name with its N, for a figure's legend
+#'
+#' The labels of a colour, fill or line type scale: each group with its
+#' number of subjects from the report's ARD, `Drug X (N=20)`.  A group the
+#' analysis does not have keeps its name.  The series template f_km gives
+#' it to its scales when `legend_n` is `true`.
+#'
+#' @param ard The report's ARD (a data frame with `analysis_id`).
+#' @param by The group variable's name, as the ARD has it (`variable`).
+#' @param id The analysis of the groups' numbers of subjects (its statistic
+#'   `n`).
+#' @return A function of the groups' names that gives their labels, for a
+#'   ggplot2 scale's `labels`.
+#' @examples
+#' if (requireNamespace("cards", quietly = TRUE)) {
+#'   ard <- cards::ard_tabulate(data.frame(ARM = c("A", "A", "B")), variables = ARM)
+#'   ard$analysis_id <- "BIGN"
+#'   tfl_legend_n(ard, "ARM")(c("A", "B"))
+#' }
+#' @export
+tfl_legend_n <- function(ard, by, id = "BIGN") {
+  if (!is.data.frame(ard) || !id %in% .fig_fn_chr(ard$analysis_id)) {
+    stop("tfl_legend_n(): the ARD has no analysis ", id, " (the groups' numbers of subjects).", call. = FALSE)
+  }
+  function(x) unname(.km_legend_labels(as.character(x), ard, by, id))
 }
 
 # ---- forest_hr ----------------------------------------------------------------------
