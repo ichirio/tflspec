@@ -164,6 +164,12 @@ plan <- ard |>
     na = "-"
   ) |>
   # (template t_summary)
+  plan_empty(
+    text = "No observations meet the reporting criteria.",
+    when = "all_zero",
+    position = "replace"
+  ) |>
+  # (template t_summary)
   plan_col_header(
     data.frame(
       line = c("1", "1", "2", "2"),

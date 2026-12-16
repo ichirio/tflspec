@@ -187,11 +187,14 @@ test_that("SR1267 case 7: t_dm_baseline has the sentence; a study's older copy w
   e <- Filter(function(i) identical(i$fn, "plan_empty"), r$content)
   expect_identical(e[[1L]]$args$text, sme_text)
   sme_skip()
-  # (the sample-01 copy of the series, made before empty_text)
-  old <- test_path("fixtures", "twin", "series")
-  expect_false(any(grepl("empty_text", readLines(file.path(old, "tflspec_v1", "templates", "t_summary.yml")))))
-  d <- sme_study(file.path(tempdir(), "sme-7"), series = old)
+  # (a study whose copy of the series was made before empty_text: the
+  # installed series, its t_summary.yml the one before)
+  old <- test_path("fixtures", "t_summary-before-empty-text.yml")
+  expect_false(any(grepl("empty_text", readLines(old))))
+  d <- sme_study(file.path(tempdir(), "sme-7"))
   on.exit(unlink(d, recursive = TRUE))
+  file.copy(old, file.path(d, "spec", "series", "tflspec_v1", "templates", "t_summary.yml"),
+            overwrite = TRUE)
   r <- sme_run(d, "S-7", c("  categorical: [DTHFL]", "  missing_row: false"))
   expect_false(sme_has(r))
   expect_true(any(grepl("^Y 0 0", r$rows)))
