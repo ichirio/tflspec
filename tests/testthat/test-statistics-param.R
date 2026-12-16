@@ -1,10 +1,10 @@
-# tflspec_summary's `statistics` param: the continuous analysis computes the
+# t_summary's `statistics` param: the continuous analysis computes the
 # statistics its cells name, then those `statistics` adds -- no fixed list.
 # A name the catalog has not got stops, saying how to add one: a row in the
 # standard's ard_statistics.yml (tfl_read_ard_statistics()).
 
 sp_report <- function(id, analysis = list(), content = list()) {
-  tpl <- c(list(name = "tflspec_v1/tflspec_summary"),
+  tpl <- c(list(name = "tflspec_v1/t_summary", population = "SAF"),
            utils::modifyList(list(by = "TRT01A", continuous = "AGE", categorical = "SEX"),
                              analysis), content)
   list(id = id, kind = "table", label = "Summary", template = tpl)
@@ -15,7 +15,7 @@ sp_cont <- function(out) {
   a[[match("AGE", vapply(a, function(r) r$id %||% "", ""))]]
 }
 
-test_that("tflspec_summary: the ARD has the statistics the cells name, then `statistics`", {
+test_that("t_summary: the ARD has the statistics the cells name, then `statistics`", {
   st <- list(settings = list(output_path = "output/tfl"))
   # the default cells: the six, in the cells' order
   b <- tfl_template_resolve(sp_report("T-1"), study = st)
@@ -32,7 +32,7 @@ test_that("tflspec_summary: the ARD has the statistics the cells name, then `sta
   expect_identical(sp_cont(tfl_template_resolve(nm, study = st))$statistics,
                    c("N", "mean", "p5", "p95"))
   # the param: a pick of the statistics, as an analysis's statistics
-  d <- tfl_arg_defs(template = "tflspec_v1/tflspec_summary")
+  d <- tfl_arg_defs(template = "tflspec_v1/t_summary")
   p <- d[d$name == "statistics", ]
   expect_identical(p$type, "list<string>")
   expect_identical(unlist(p$choices), "stats")
@@ -69,7 +69,8 @@ test_that("a name not in the catalog stops, naming the catalog and how to add on
   own <- rbind(tfl_ard_statistics(), data.frame(
     statistic = "gmean_pos", kind = "continuous", group = "study",
     label = "Geometric mean (values > 0)", fmt = "xx.xx",
-    fun = "function(x) exp(mean(log(x[x > 0])))", note = NA_character_))
+    fun = "function(x) exp(mean(log(x[x > 0])))", note = NA_character_,
+    min_n = NA_character_))
   expect_s3_class(tfl_ard_spec(x, statistics = own), "tfl_ard_spec")
 })
 
@@ -93,8 +94,8 @@ test_that("a study's ard_statistics.yml row is computed for a summary asking for
   f <- file.path(d, "ard_statistics.yml")
   tfl_write_ard_statistics(cat, f)
   o <- tfl_output("T-9", "table", template = list(
-    name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE", categorical = "SEX",
-    statistics = "gmean_pos",
+    name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE",
+    categorical = "SEX", statistics = "gmean_pos",
     cells = list(n = "{N}", Mean = "{mean}", `Q1, Q3` = "{p25}, {p75}")))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9.yml"))
   st <- tfl_read_study_spec(d)

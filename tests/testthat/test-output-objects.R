@@ -10,20 +10,20 @@ oo_read <- function(lines) {
 }
 
 oo_table <- function() oo_read(c(
-  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: AE",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub",
   "    where: TRTEMFL == \"Y\" & USUBJID %in% adsl_sub$USUBJID",
-  "analysis:", "  analyses:",
-  "    - id: BIGN", "      method: categorical", "      data: adsl_sub", "      variables: [TRT01A]",
-  "    - id: AE", "      method: hierarchical", "      data: adae_sub", "      denominator: adsl_sub",
-  "      variables: [AEBODSYS, AEDECOD]",
-  "    - id: KM_FIT", "      type: model", "      method: survfit", "      data: adsl_sub",
+  "analysis:",
+  "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
+  "  - id: AE", "    method: hierarchical", "    data: adae_sub", "    denominator: adsl_sub",
+  "    variables: [AEBODSYS, AEDECOD]",
+  "  - id: KM_FIT", "    type: model", "    method: survfit", "    data: adsl_sub",
   "content:", "  - table_plan: {rows: [AEBODSYS]}"))
 
 oo_figure <- function(plots = "[km, risk]") oo_read(c(
-  "id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM",
+  "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "label: KM",
   "data:", "  steps:", "    - {step: read, dataset: ADTTE}",
   "    - {step: survfit, name: fit, time: AVAL, censor: CNSR}",
   "content:",
@@ -140,7 +140,7 @@ test_that("a rename rewrites the fields that name it, lists the R that reads it"
 test_that("a template report: the template's rows are fixed, the report's own are not", {
   out <- oo_read(c(
     "id: T-3", "kind: table", "label: DM",
-    "template:", "  name: tflspec_v1/tflspec_summary", "  continuous: [AGE]",
+    "template:", "  name: tflspec_v1/t_summary", "  continuous: [AGE]",
     "data:", "  - id: adsl_sub", "    where: AGE > 1",
     "  - id: adsl_old", "    from: adsl_sub", "    where: AGE >= 65"))
   x <- tfl_output_objects(out)
@@ -192,7 +192,7 @@ test_that("check: a figure's name nothing above makes; a name below, twice, a da
   expect_identical(p$item, "km$ggsurvfit(x)")
   expect_match(p$message, "`fitt`, which nothing above", fixed = TRUE)
   # a table's named block is not stopped (it will be a block of every content)
-  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: x",
+  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: x",
                   "content:", "  - table_plan: {rows: [PARAM]}",
                   "  - blk:", "      - plan_cells: {categorical: \"{n}\"}"))
   expect_identical(nrow(tflspec:::.check_object_rows(t1, "T-9")), 0L)

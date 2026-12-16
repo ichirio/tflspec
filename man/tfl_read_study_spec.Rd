@@ -85,7 +85,7 @@ two things kept apart:
 \itemize{
 \item \verb{codelists:} the study's code lists for display, by name (\verb{SEX: [\{value: F, label: Female\}, ...]}; the lists of value-level metadata too).  A
 report or a template refers to one by its name, in R (a content
-argument \verb{!r study$codelists$SEX}, as a \code{tflspec_v1/tflspec_summary}
+argument \verb{!r study$codelists$SEX}, as a \code{tflspec_v1/t_summary}
 report's \code{value_labels} names \code{SEX}, \code{RACE}, \code{ETHNIC} and \code{AGEGR1}); a
 reference to a list the study has not got is left out when the report is
 resolved.  No list reaches a report through its template: a report's code
@@ -114,8 +114,8 @@ the code lists it maps to each dataset's variables, and of those only
 of the part file \code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  The
 study's page and content defaults are its copy of the series
 (\verb{spec/series/<series>/templates/}: the page in its page styles,
-\code{standard_letter.yml} and the others, the table's cards, each with an
-\verb{id:}, in \code{standard_table_style.yml}), which every report reaches
+\code{page_standard.yml} and the others, the table's cards, each with an
+\verb{id:}, in \code{style_table.yml}), which every report reaches
 through the template it
 names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
 places stop with the classed error below, each saying where it moved:

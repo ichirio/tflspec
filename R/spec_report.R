@@ -298,8 +298,6 @@
   own <- list()
   lab <- output$label
   if (is.character(lab) && length(lab) == 1L && !is.na(lab) && nzchar(lab)) own$OUTPUT_TITLE <- lab
-  # (`common: population_label` is the text when there is no set, and wins
-  # when there is one, until `common:` goes)
   # (the report's analysis set as its data says it, .report_set(): a
   # template report read as written, its set argument; P8: the one set its
   # merged data rows carry -- two or more distinct sets give no value, the
@@ -310,8 +308,6 @@
     pl <- if (length(def)) def[[1L]]$label
     own$OUTPUT_POPULATION <- if (is.character(pl) && length(pl) == 1L && nzchar(pl)) pl else pop
   }
-  ppl <- output$common$population_label
-  if (is.character(ppl) && length(ppl) == 1L && !is.na(ppl) && nzchar(ppl)) own$OUTPUT_POPULATION <- ppl
   own
 }
 

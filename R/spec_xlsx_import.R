@@ -84,11 +84,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
 
   # the page of a scope: a report's `page:`; the defaults' is the study's
-  # `standard_letter` page of its copied series (.study_default_page()), which
+  # `page_standard` page of its copied series (.study_default_page()), which
   # the workbook does not change: a change to the default rows stops
   page_orig <- list()
-  page_fixed <- paste0("the default page rows are the study's page, the style `standard_letter` of its ",
-                       "copied series (spec/series/<series>/templates/standard_letter.yml); change it there, not in ",
+  page_fixed <- paste0("the default page rows are the study's page, the style `page_standard` of its ",
+                       "copied series (spec/series/<series>/templates/page_standard.yml); change it there, not in ",
                        "the workbook.")
   page_get <- function(rel) {
     y <- get_file(rel)
@@ -517,8 +517,13 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
     path_in <- "data"
     # (the set the sheets wrote on it, .rows_set(), of the report as read:
     # its place map under `analysis: data:` is its data map)
-    pop <- .rows_set(list(data = y[["analysis"]][["data"]], common = y[["common"]]))
+    pop <- .rows_set(list(data = y[["analysis"]][["data"]]))
   }
+  # a report's analyses are its `analysis:` list (spec SR0120); in a map
+  # only beside the step's other parts (a figure's analysis_data, DP-2)
+  if (identical(path_in, c("analysis", "analyses")) && !.is_map(y[["analysis"]])) path_in <- "analysis"
+  if (length(path_in) == 2L && identical(path_in[1L], "analysis") && length(y[["analysis"]]) &&
+      !.is_map(y[["analysis"]])) y[["analysis"]] <- list(analyses = y[["analysis"]])
   if (is.null(content_fn)) rows <- .get_in(y, path_in) %||% list()
   else rows <- lapply(Filter(function(it) is.list(it) && identical(names(it), content_fn), y$content %||% list()), function(it) it[[1L]])
   id <- .na_scalar(part$output_id[1L])

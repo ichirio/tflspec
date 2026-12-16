@@ -34,7 +34,7 @@ The ARD methods (\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) and the ARD 
 data frame (a blank cell is left out):
 }
 \details{
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{spec_version: 2
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{spec_version: 3
 methods:
   - method: continuous
     label: Summary statistics

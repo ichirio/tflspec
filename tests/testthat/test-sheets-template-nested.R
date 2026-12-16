@@ -10,8 +10,8 @@
 tn_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 
 tn_code <- function() {
-  tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+  tfl_output("T-8", "table", label = "Plain",
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/page_standard+style_table"))
 }
 
 tn_demog <- function() {

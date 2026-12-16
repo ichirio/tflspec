@@ -17,8 +17,8 @@ sr0612_study <- function(env = parent.frame()) {
                "  ARMS: [{value: A, label: Arm A}, {value: B, label: Arm B}]"),
              file.path(d, "spec", "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-1", "kind: table", "label: One", "common: {population: SAF}",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: T-1", "kind: table", "label: One",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "codelists:", "  SEX: {list: SEX}", "  TRT01A: {list: ARMS}",
                "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}"),
              file.path(d, "spec", "outputs", "T-1.yml"))

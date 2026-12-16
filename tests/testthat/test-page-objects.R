@@ -307,7 +307,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
 test_that("a listing beside a table: its records from a study dataset, a check note for what is not placed", {
   d <- po_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  m <- spec_output("table", "M-9", label = "AEs and their listing", common = list(population = "SAF"))
+  m <- spec_output("table", "M-9", label = "AEs and their listing")
   m$ard <- list(analyses = list(list(id = "AE", method = "categorical", dataset = "ADAE",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AESEV"))))

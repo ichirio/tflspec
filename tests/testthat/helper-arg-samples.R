@@ -192,47 +192,47 @@ as_special <- list(
   `tflspec_v1/*.by` = function(def) {
     if (identical(def$type, "column")) list("TRT01P") else list("TRT01P", c("TRT01A", "SEX"))
   },
-  # (a table whose own table_plan has the columns TRT01A; tflspec_shift's
+  # (a table whose own table_plan has the columns TRT01A; t_shift's
   # header spans one by column.  tflspec_test/: the test series'
   # templates, helper-series.R)
   `tflspec_test/lab_tox_shift.by` = function() list("TRT01A"),
   `tflspec_test/orr_subgroup.by` = function() list("TRT01A"),
-  `tflspec_v1/tflspec_shift.by` = function() list("TRT01P"),
+  `tflspec_v1/t_shift.by` = function() list("TRT01P"),
   `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
-  `tflspec_v1/tflspec_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
+  `tflspec_v1/t_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
   # (the BDS templates: the sample ADLB's parameters and statistics)
-  `tflspec_v1/tflspec_by_visit.from` = function() list("ADLB"),
-  `tflspec_v1/tflspec_by_visit.param` = function() list(c("AST", "HGB")),
-  `tflspec_v1/tflspec_by_visit.statistics` = function() list(c("N", "mean", "sd")),
-  `tflspec_v1/tflspec_by_visit.analysis_ids` = function() list(list(ALT = "ALT_V"), tfl_unset()),
-  `tflspec_v1/tflspec_trend.from` = function() list("ADLB"),
-  `tflspec_v1/tflspec_trend.param` = function() list("AST"),
-  `tflspec_v1/tflspec_trend.value` = function() list("AVAL"),
-  `tflspec_v1/tflspec_trend.param_var` = function() list("PARAM"),
-  `tflspec_v1/tflspec_trend.estimate` = function() list("median"),
-  `tflspec_v1/tflspec_trend.lower` = function() list("min"),
-  `tflspec_v1/tflspec_trend.upper` = function() list("max"),
-  `tflspec_v1/tflspec_trend.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
-  `tflspec_v1/tflspec_box.from` = function() list("ADLB"),
-  `tflspec_v1/tflspec_box.param` = function() list("AST"),
-  `tflspec_v1/tflspec_box.value` = function() list("CHG"),
-  `tflspec_v1/tflspec_box.param_var` = function() list("PARAM"),
-  `tflspec_v1/tflspec_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
-  `tflspec_v1/forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
-  `tflspec_v1/forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
-  `tflspec_v1/forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
-  `tflspec_v1/km_1.param` = function() list("PFS"),
-  `tflspec_v1/km_1.where` = function() list(tfl_r("SEX == \"F\"")),
-  `tflspec_v1/km_1.time` = function() list("ADY"),
-  `tflspec_v1/km_1.censor` = function() list("PARAMN"),
-  `tflspec_v1/km_1.conf_level` = function() list(0.9),
+  `tflspec_v1/t_by_visit.from` = function() list("ADLB"),
+  `tflspec_v1/t_by_visit.param` = function() list(c("AST", "HGB")),
+  `tflspec_v1/t_by_visit.statistics` = function() list(c("N", "mean", "sd")),
+  `tflspec_v1/t_by_visit.analysis_ids` = function() list(list(ALT = "ALT_V"), tfl_unset()),
+  `tflspec_v1/f_trend.from` = function() list("ADLB"),
+  `tflspec_v1/f_trend.param` = function() list("AST"),
+  `tflspec_v1/f_trend.value` = function() list("AVAL"),
+  `tflspec_v1/f_trend.param_var` = function() list("PARAM"),
+  `tflspec_v1/f_trend.estimate` = function() list("median"),
+  `tflspec_v1/f_trend.lower` = function() list("min"),
+  `tflspec_v1/f_trend.upper` = function() list("max"),
+  `tflspec_v1/f_trend.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
+  `tflspec_v1/f_box.from` = function() list("ADLB"),
+  `tflspec_v1/f_box.param` = function() list("AST"),
+  `tflspec_v1/f_box.value` = function() list("CHG"),
+  `tflspec_v1/f_box.param_var` = function() list("PARAM"),
+  `tflspec_v1/f_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
+  `tflspec_v1/f_forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
+  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
+  `tflspec_v1/f_forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
+  `tflspec_v1/f_km.param` = function() list("PFS"),
+  `tflspec_v1/f_km.where` = function() list(tfl_r("SEX == \"F\"")),
+  `tflspec_v1/f_km.time` = function() list("ADY"),
+  `tflspec_v1/f_km.censor` = function() list("PARAMN"),
+  `tflspec_v1/f_km.conf_level` = function() list(0.9),
   # (log-log is the KM method's default in the sample standard, log is survfit's
   # own: the step writes the first, and nothing for the second)
-  `tflspec_v1/km_1.conf_type` = function() list("plain", "arcsin"),
+  `tflspec_v1/f_km.conf_type` = function() list("plain", "arcsin"),
   `tflspec_v1/sample_km_fn.conf_type` = function() list("plain", "arcsin"),
   `tflspec_v1/sample_km_hybrid.conf_type` = function() list("plain", "arcsin"),
-  `tflspec_v1/km_1.colours` = function() list(c(`Drug A` = "#1F77B4", `Drug B` = "#D62728")),
-  `tflspec_v1/km_1.linetypes` = function() list(c(`Drug A` = "solid", `Drug B` = "dashed")),
+  `tflspec_v1/f_km.colours` = function() list(c(`Drug A` = "#1F77B4", `Drug B` = "#D62728")),
+  `tflspec_v1/f_km.linetypes` = function() list(c(`Drug A` = "solid", `Drug B` = "dashed")),
   `tflspec_test/lab_tox_shift.conditions` = function() list(list(
     list(tox_dir = "High", param = "Bilirubin (umol/L)"))),
   `tflspec_test/listing.from` = function() list("ADLB"),
@@ -240,9 +240,9 @@ as_special <- list(
   `tflspec_test/listing.by` = function() list("AESEV", tfl_unset()),
   `tflspec_test/orr_subgroup.category` = function() list("AVALC", tfl_unset()),
   `tflspec_test/orr_subgroup.responder` = function() list("Non-response", tfl_unset()),
-  `tflspec_v1/tflspec_hierarchy.from` = function() list("ADLB"),
+  `tflspec_v1/t_hierarchy.from` = function() list("ADLB"),
   # (rows whose column is an enum[...]: its values, not "A" and "B")
-  `tflspec_v1/tflspec_event.events` = function() list(data.frame(
+  `tflspec_v1/t_event.events` = function() list(data.frame(
     id = c("A", "B"), label = c("A", "B"), where = c("A", "B"), data = c("rec_sub", "adsl_sub"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_rows.dm_rows` = function() list(data.frame(
@@ -253,24 +253,24 @@ as_special <- list(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
     statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
-  `tflspec_v1/tflspec_event.from` = function() list("ADLB"),
-  `tflspec_v1/tflspec_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
-  `tflspec_v1/tflspec_listing.from` = function() list("ADLB"),
-  `tflspec_v1/tflspec_listing.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),
-  `tflspec_v1/tflspec_listing.sort` = function() list(c("AESEV", "AEDECOD"), tfl_unset()),
-  `tflspec_v1/tflspec_listing.columns` = function() list(list(
+  `tflspec_v1/t_event.from` = function() list("ADLB"),
+  `tflspec_v1/t_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
+  `tflspec_v1/l_records.from` = function() list("ADLB"),
+  `tflspec_v1/l_records.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),
+  `tflspec_v1/l_records.sort` = function() list(c("AESEV", "AEDECOD"), tfl_unset()),
+  `tflspec_v1/l_records.columns` = function() list(list(
     list(vars = "USUBJID", label = "Subject"), list(vars = "AESEV", label = "Severity"))),
-  `tflspec_v1/tflspec_listing.by` = function() list("AESEV", tfl_unset()),
-  `tflspec_v1/tflspec_shift.from` = function() list("ADAE"),
+  `tflspec_v1/l_records.by` = function() list("AESEV", tfl_unset()),
+  `tflspec_v1/t_shift.from` = function() list("ADAE"),
   `tflspec_v1/sample_shift_fn.from` = function() list("ADAE"),
-  `tflspec_v1/tflspec_shift.baseline` = function() list("BTOXGR", tfl_unset()),
-  `tflspec_v1/tflspec_shift.post` = function() list("ATOXGR", tfl_unset()),
-  `tflspec_v1/tflspec_shift.param_var` = function() list("PARAM", tfl_unset()),
-  `tflspec_v1/tflspec_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
+  `tflspec_v1/t_shift.baseline` = function() list("BTOXGR", tfl_unset()),
+  `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
+  `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
+  `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
   # (statistics of the catalog the default cells do not name: the ARD has more)
-  `tflspec_v1/tflspec_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
-  # (the layouts that extend tflspec_summary have its statistics param)
-  `tflspec_v1/demog_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  # (the layouts that extend t_summary have its statistics param)
+  `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
 
@@ -332,22 +332,20 @@ as_study <- function(root) {
   t1 <- readLines(system.file("extdata", "spec-yaml", "outputs", "T-14-1-1.yml", package = "tflspec"))
   at <- grep("^    from: ADSL$", t1)
   t1 <- append(t1, c("  - id: adae_sub", "    from: ADAE"), at)
-  t1 <- append(t1, c("    - id: AE", "      method: cards::ard_tabulate", "      data: adae_sub",
-                     "      by: [TRT01A]", "      variables: [AESEV]"), grep("^codelists:", t1) - 1L)
+  t1 <- append(t1, c("  - id: AE", "    method: cards::ard_tabulate", "    data: adae_sub",
+                     "    by: [TRT01A]", "    variables: [AESEV]"), grep("^codelists:", t1) - 1L)
   writeLines(t1,
              file.path(d, "spec", "outputs", "T-14-1-1.yml"))
   writeLines(c("id: L-1", "kind: listing", "label: Adverse events",
-               "template: {name: tflspec_v1/standard_letter}",
-               "common: {population: SAF}",
-               "data: {source: dataset, dataset: ADAE, population: SAF}",
+               "template: {name: tflspec_v1/page_standard}",
+               "data: [{id: adae_sub, from: ADAE, population: SAF}]",
                "content:", "  - plan_listing:", "      cols:",
                "        - {fn: listing_col, args: {vars: [USUBJID], label: Subject}}",
                "        - {fn: listing_col, args: {vars: [AEDECOD], label: Preferred term}}",
                "page:", "  titles: {'1': {center: Listing 1}}"),
              file.path(d, "spec", "outputs", "L-1.yml"))
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
-               "common: {population: SAF}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
                # (the designer's form: a layer reads the `df` a `read` step makes)
                "data:", "  source: code", "  population: SAF",
                "  steps:", "    - {step: read, dataset: ADSL}",

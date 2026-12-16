@@ -1,5 +1,5 @@
 # A study of the package's sample BDS data (fictional) for the series
-# templates tflspec_by_visit and tflspec_trend (their tests share it).
+# templates t_by_visit and f_trend (their tests share it).
 
 bds_skip <- function() {
   skip_on_cran()

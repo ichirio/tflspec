@@ -198,7 +198,7 @@
     km = .tpl_km_style_value(path[1L]),
     {
       # (the range is merged already: an `!unset` in it took the value away;
-      # no range given: the study's series' standard_table_style cards, P5 --
+      # no range given: the study's series' style_table cards, P5 --
       # never defaults.yml)
       items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
       if (inherits(items, "tfl_r") || !length(items)) return(NULL)
@@ -601,7 +601,7 @@
 #' YAML file): the report as a report SPEC that prints the same as the
 #' template report (A = B).  Its `template:` names the style the template
 #' report folds on -- the style in its template's chain
-#' (`<series>/standard_letter+standard_table_style`, `<series>/small_letter`
+#' (`<series>/page_standard+style_table`, `<series>/page_small`
 #' ...), or the style a registry template takes (its `style` argument,
 #' else its kind's page and look; a registry template's own fixed set, as
 #' stf_t02_demog's, folds on no style of the series: its kind's page and
@@ -625,7 +625,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
-#' o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+#' o <- tfl_output("T-9", "table",
 #'                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 #' b <- tfl_template_to_spec(o, s)
 #' b$template$name
@@ -674,11 +674,6 @@ tfl_template_to_spec <- function(output, study) {
   fo$codelists <- rcl
   af <- .report_fold_registry(fo, study)
   output$ard <- .merge_ard(e$x$ard, output$ard)
-  # the report's analysis set is on the subjects rows the template made
-  # (A2-T: the set lives on the data), never in `common:`
-  if (is.list(output$common) && !is.null(output$common[["population"]])) {
-    output$common <- output$common[setdiff(names(output$common), "population")]
-  }
   own <- if (.tpl_composes(output$data, e$x)) .tpl_compose_data(output$data, e$x) else output$data
   output$data <- .merge_map(e$x$data %||% list(), own %||% list())
   output$content <- af$content

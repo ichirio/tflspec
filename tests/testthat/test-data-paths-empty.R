@@ -12,9 +12,9 @@ ed_study <- function(d) {
 
 ed_shift <- function(d, where) {
   f <- file.path(d, "spec", "outputs", "T-ED.yml")
-  tfl_write_output(tfl_output("T-ED", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-ED", "table",
                               template = list(name = "shift",
-                                              population = "SAF", where = where)), f)
+                                              population = "SAF", where = where)), "SAF"), f)
   st <- tfl_read_study_spec(d)
   tryCatch(suppressMessages(tfl_build_ard(st, output_id = "T-ED", dir = d, save = FALSE)),
            error = function(e) e)
