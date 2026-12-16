@@ -69,11 +69,14 @@ test_that("a forest_hr report sets each look param and the call carries it", {
     "content <- forest_hr(", "  ard = ard,", "  params = list(",
     "    comparison = \"Drug X\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
+    "    overall_label = \"All subjects\",",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",
     "    x_breaks = c(0.25, 0.5, 1, 2, 4),",
     "    size_by_n = TRUE,",
     "    bold_headings = TRUE,",
+    "    n_text = TRUE,",
     "    n_by_arm = c(\"Drug X\", \"Control\"),",
+    "    hr_cell = \"{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})\",",
     "    conf_level = 0.95,", "    axis_title_width = 50",
     "  )", ")"))
   expect_no_error(parse(text = code, keep.source = FALSE))
