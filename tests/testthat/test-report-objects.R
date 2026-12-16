@@ -20,7 +20,7 @@ ro_study <- function() {
 # a figure: a data row, a model, a value made from it, a card that draws it
 ro_yaml <- function(id = "F-1", population = "    population: SAF", more = character()) c(
   paste0("id: ", id), "kind: figure", "label: Ages",
-  "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
+  "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
   "data:", "  - id: adsl_sub", "    from: ADSL", population, "    where: AGE > 40",
   "analysis:",
   "  - id: AGE_FIT", "    type: model", "    data: adsl_sub",
@@ -137,7 +137,7 @@ test_that("SR1204: a figure with no item that makes an ARD: built, and nothing j
   expect_identical(unique(tools::file_path_sans_ext(files)), "F-2")
   # a table with no ARD item still stops: its ARD is what it prints
   ro_write(d, c("id: T-1", "kind: table", "label: T",
-                "template: {name: tflspec_v1/standard_letter}", "data:", "  - {id: adsl_sub, from: ADSL}",
+                "template: {name: tflspec_v1/page_standard}", "data:", "  - {id: adsl_sub, from: ADSL}",
                 "analysis:", "  - {id: FIT, type: model, data: adsl_sub, method: stats::lm, args: AGE ~ SEX}",
                 "content:", "  - table_plan: {rows: [SEX]}"), "T-1")
   expect_error(tfl_ard_code(tfl_read_study_spec(d), "T-1"), class = "tflspec_no_report_ard")

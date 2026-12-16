@@ -1,6 +1,6 @@
 # Form 2 (a sample): the analysis is a series function,
 # sample_dm_ard_rows(), on a definition table (one row an analysis
-# variable); the content is tflspec_summary's cards.
+# variable); the content is t_summary's cards.
 id: T-DM-2
 kind: table
 label: "Demographics: form 2, an analysis function and content cards"

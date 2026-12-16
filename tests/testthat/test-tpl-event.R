@@ -1,4 +1,4 @@
-# SR0945-SR0960 (spec 3-23): tflspec_v1/tflspec_event, the subjects meeting
+# SR0945-SR0960 (spec 3-23): tflspec_v1/t_event, the subjects meeting
 # each condition (a row): an AE overview and an analysis-sets table from its
 # own arguments only.  The package's sample data (fictional) only.
 
@@ -27,7 +27,7 @@ evt_study <- function(d, arms = NULL) {
 evt_run <- function(d, id, tpl, rtf = TRUE, top = NULL) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(c(paste0("id: ", id), "kind: table", "label: Subjects by condition",
-               "template:", "  name: tflspec_v1/tflspec_event", tpl, top), f)
+               "template:", "  name: tflspec_v1/t_event", tpl, top), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = FALSE)))
   list(ard = as.data.frame(ard),
@@ -138,9 +138,9 @@ test_that("SR0957: total adds the Total column, all the groups' subjects", {
 
 test_that("SR0955, SR0956: events and by are required; from is needed only when a row reads the records", {
   rep <- function(tpl) list(id = "X", kind = "table",
-                            template = c(list(name = "tflspec_v1/tflspec_event"), tpl))
+                            template = c(list(name = "tflspec_v1/t_event"), tpl))
   ev <- list(list(id = "SAF", label = "Safety", where = tfl_r("SAFFL == \"Y\""), data = "adsl_sub"))
-  a <- tfl_arg_defs(template = "tflspec_v1/tflspec_event")
+  a <- tfl_arg_defs(template = "tflspec_v1/t_event")
   expect_true(all(a$required[a$name %in% c("events", "by")]))
   dflt <- stats::setNames(a$default, a$name)
   for (p in c("events", "from", "where")) expect_null(dflt[[p]], info = p)
@@ -161,7 +161,7 @@ test_that("SR0955, SR0956: events and by are required; from is needed only when 
 # the template resolved from a report of its own arguments (no study)
 evt_resolve <- function(...) {
   tfl_template_resolve(list(id = "X", kind = "table",
-                            template = c(list(name = "tflspec_v1/tflspec_event"), list(...))))
+                            template = c(list(name = "tflspec_v1/t_event"), list(...))))
 }
 evt_rows <- function(...) list(...)
 
@@ -169,7 +169,7 @@ test_that("SR0948: a row's data is one of rec_sub, adsl_sub; the error names the
   for (bad in c("ADSL", "adae")) {
     ev <- evt_rows(list(id = "SAF", label = "Safety", where = tfl_r("SAFFL == \"Y\""), data = bad))
     e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
-    expect_match(e, "tflspec_event's events", fixed = TRUE, info = bad)
+    expect_match(e, "t_event's events", fixed = TRUE, info = bad)
     expect_match(e, "row SAF", fixed = TRUE, info = bad)
     expect_match(e, "rec_sub, adsl_sub", fixed = TRUE, info = bad)
     expect_match(e, bad, fixed = TRUE, info = bad)
@@ -251,7 +251,7 @@ test_that("SR1166: events given as a data.frame are checked as a list of rows is
   ev <- data.frame(id = c("A", "B"), label = c("a", "b"), data = c("adsl_sub", "ADSL"),
                    stringsAsFactors = FALSE)
   e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
-  expect_match(e, "tflspec_event's events", fixed = TRUE)
+  expect_match(e, "t_event's events", fixed = TRUE)
   expect_match(e, "row B", fixed = TRUE)
   expect_match(e, "rec_sub, adsl_sub", fixed = TRUE)
   ev$data[2L] <- "rec_sub"
@@ -413,6 +413,6 @@ test_that("SR0960: no record counts, severity breakdowns or risk differences in 
   d <- evt_study(withr::local_tempdir())
   r <- evt_run(d, "E-13", evt_ae, rtf = FALSE)
   expect_true(all(r$ard$stat_name %in% c("n", "N", "p")))
-  a <- tfl_arg_defs(template = "tflspec_v1/tflspec_event")
+  a <- tfl_arg_defs(template = "tflspec_v1/t_event")
   expect_false(any(grepl("severity|risk|diff|grade|records|n_events", a$name)))
 })

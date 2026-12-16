@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_box: the distribution of a value over an ordered x, a
+# tflspec_v1/f_box: the distribution of a value over an ordered x, a
 # box a group; the box (quartiles, mean, N) from the ARD, the whiskers and
 # the outliers from the subjects' records; the N table under the x axis
 # (canon 12-11).  The package's sample data (fictional) only; the study:
@@ -7,7 +7,7 @@
 
 bx_report <- function(id, tpl) {
   c(paste0("id: ", id), "kind: figure", "label: Vital signs, box plot",
-    "template:", "  name: tflspec_v1/tflspec_box", tpl)
+    "template:", "  name: tflspec_v1/f_box", tpl)
 }
 
 bx_tpl <- c("  population: SAF", "  from: ADVS", "  param: SYSBP", "  by: TRT01A", "  value: AVAL")
@@ -21,7 +21,7 @@ bx_resolve <- function(tpl) {
 
 bx_code <- function(tpl) paste(tfl_content_code(bx_resolve(tpl)), collapse = "\n")
 
-test_that("tflspec_box's boxes read the ARD; its whiskers and outliers the records", {
+test_that("f_box's boxes read the ARD; its whiskers and outliers the records", {
   o <- bx_resolve(bx_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"SYSBP\"")
@@ -47,7 +47,7 @@ test_that("tflspec_box's boxes read the ARD; its whiskers and outliers the recor
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("tflspec_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
+test_that("f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
   code <- bx_code(c(bx_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  whiskers: range", "  mean_point: false", "  y_label: Systolic BP"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)
@@ -62,16 +62,16 @@ test_that("tflspec_box's options: log y, no N table, a continuous x, whiskers to
   expect_match(code, "aes(y = mean)", fixed = TRUE)
 })
 
-test_that("tflspec_box: population, from, param, by and value are required (canon 12-11)", {
+test_that("f_box: population, from, param, by and value are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by", "value")) {
     tpl <- bx_tpl[!startsWith(bx_tpl, paste0("  ", p, ":"))]
     expect_error(bx_resolve(tpl), p, info = p)
   }
 })
 
-test_that("tflspec_box's params it shares with tflspec_trend are defined alike (canon 12-11)", {
-  tr <- tfl_arg_defs(template = "tflspec_v1/tflspec_trend")
-  bx <- tfl_arg_defs(template = "tflspec_v1/tflspec_box")
+test_that("f_box's params it shares with f_trend are defined alike (canon 12-11)", {
+  tr <- tfl_arg_defs(template = "tflspec_v1/f_trend")
+  bx <- tfl_arg_defs(template = "tflspec_v1/f_box")
   shared <- c("population", "where", "subject_where", "from", "param", "by", "x", "param_var",
               "formats", "x_type", "log_y", "colours", "x_label", "legend_position", "legend_title",
               "n_table", "n_title", "n_height")
@@ -110,7 +110,7 @@ bx_direct <- function(param, var, one_arm = FALSE) {
   out[order(out$TRT01A, out$AVISIT), ]
 }
 
-test_that("tflspec_box on two arms and on one: its boxes, whiskers and outliers as plain R's, its RTF", {
+test_that("f_box on two arms and on one: its boxes, whiskers and outliers as plain R's, its RTF", {
   bds_skip()
   skip_if_not_installed("patchwork")
   for (one in c(FALSE, TRUE)) {

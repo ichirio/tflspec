@@ -38,12 +38,12 @@ trc_study <- function(content, env = parent.frame()) {
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  # (the defaults normalize the ARD: the copied series' standard_table_style cards)
+  # (the defaults normalize the ARD: the copied series' style_table cards)
   copy_series_templates(d, series = "tflspec_v1")
-  series_style_put(d, "tflspec_v1", "standard_table_style", "content",
+  series_style_put(d, "tflspec_v1", "style_table", "content",
                             tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
   o <- tfl_output("T-1", "table", label = "One",
-                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+                  data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/page_standard+style_table"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }
@@ -384,7 +384,7 @@ test_that("a verb in two layers builds the same table as one call", {
   skip_if_not_installed("cards")
   run <- function(ard, content) {
     o <- tfl_output("T-1", "table", data = list(source = "ard"),
-                    content = c(list(tfl_item("normalize_ard", list())), content), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+                    content = c(list(tfl_item("normalize_ard", list())), content), template = list(name = "tflspec_v1/page_standard+style_table"))
     suppressMessages(rtfreporter::plan_apply(spec_content_run(o, ard), "pages"))
   }
   # plan_columns: the widths and titles, then the cell format

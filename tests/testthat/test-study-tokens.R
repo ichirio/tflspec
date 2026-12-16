@@ -190,7 +190,7 @@ test_that("a new study's empty options.yml: its series copy's options.yml tokens
              file.path(d, "spec", "options.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("T-1", "table", label = "Table 1",
-                  template = list(name = "tflspec_v1/tflspec_summary", population = "SAF",
+                  template = list(name = "tflspec_v1/t_summary", population = "SAF",
                                   by = "TRT01A", continuous = "AGE"),
                   tokens = list(OUTPUT_TITLE = "Demographics", OUTPUT_POPULATION = "Safety"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))

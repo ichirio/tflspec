@@ -17,7 +17,7 @@ dr_study <- function(rows, codelists = character()) {
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
   writeLines(c("id: F-1", "kind: figure", "label: Rows",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
                codelists, "data:", rows,
                "analysis:", "  - {id: SEX, method: categorical, data: adsl_sub, variables: [SEX]}",
                "content:", "  - ggplot: {data: !r adsl_sub}", "  - geom_bar: {mapping: {x: SEX}}"),

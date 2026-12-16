@@ -20,7 +20,7 @@ The B use of a report's template SPEC (\verb{template: \{name, args\}} in its
 YAML file): the report as a report SPEC that prints the same as the
 template report (A = B).  Its \verb{template:} names the style the template
 report folds on -- the style in its template's chain
-(\verb{<series>/standard_letter+standard_table_style}, \verb{<series>/small_letter}
+(\verb{<series>/page_standard+style_table}, \verb{<series>/page_small}
 ...), or the style a registry template takes (its \code{style} argument,
 else its kind's page and look; a registry template's own fixed set, as
 stf_t02_demog's, folds on no style of the series: its kind's page and

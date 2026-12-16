@@ -252,26 +252,26 @@
 }
 
 # A kind's style in the series (canon 12-07, 12-08): the standard page style
-# and the kind's look, as one name (.tpl_name_in(): "standard_letter+
-# standard_table_style") -- what a report of the kind written as its own
+# and the kind's look, as one name (.tpl_name_in(): "page_standard+
+# style_table") -- what a report of the kind written as its own
 # items names, and the style a registry template's report folds on.
 # .kind_look(): the look alone, whose cards are the study's defaults; NA
 # for a listing (its look is its layout's)
 .kind_look <- function(kind) {
-  switch(kind %||% "table", table = "standard_table_style", figure = "standard_figure_style",
+  switch(kind %||% "table", table = "style_table", figure = "style_figure",
          NA_character_)
 }
 .kind_style <- function(kind) {
   lk <- .kind_look(kind)
   paste(c(.page_style_default, if (!is.na(lk)) lk), collapse = "+")
 }
-# (as a report writes it: `[<series>/standard_letter, <series>/standard_table_style]`)
+# (as a report writes it: `[<series>/page_standard, <series>/style_table]`)
 .kind_style_shown <- function(kind, series = "<series>") {
   p <- .tpl_name_parts(paste0(series, "/", .kind_style(kind)))
   if (length(p) > 1L) paste0("[", paste(p, collapse = ", "), "]") else p
 }
 # (the study's page: the series' standard page style)
-.page_style_default <- "standard_letter"
+.page_style_default <- "page_standard"
 
 # A report that names no template stops (canon 12-01 :520: a report uses
 # one template), naming the style a report SPEC report takes: a classed

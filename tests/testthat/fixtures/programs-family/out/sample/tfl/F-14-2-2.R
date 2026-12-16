@@ -99,7 +99,7 @@ doc <- rtf_document(
   file = "output/tfl/F-14-2-2.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "x = censored.  The number at risk is that of Table 14.2.2."),

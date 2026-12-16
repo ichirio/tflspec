@@ -84,11 +84,11 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   }
 
   # the page of a scope: a report's `page:`; the defaults' is the study's
-  # `standard_letter` page of its copied series (.study_default_page()), which
+  # `page_standard` page of its copied series (.study_default_page()), which
   # the workbook does not change: a change to the default rows stops
   page_orig <- list()
-  page_fixed <- paste0("the default page rows are the study's page, the style `standard_letter` of its ",
-                       "copied series (spec/series/<series>/templates/standard_letter.yml); change it there, not in ",
+  page_fixed <- paste0("the default page rows are the study's page, the style `page_standard` of its ",
+                       "copied series (spec/series/<series>/templates/page_standard.yml); change it there, not in ",
                        "the workbook.")
   page_get <- function(rel) {
     y <- get_file(rel)

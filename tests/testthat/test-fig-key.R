@@ -5,10 +5,10 @@
 fk_lines <- function() {
   list(
     km = c("id: F-21", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  population: ITT", "  param: OS", "  time_unit: months",
+           "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -44,7 +44,7 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   tplfig_study(d, c("adsl", "adtte"), id = "FK-1")
   km <- fk_spec(fk_lines()$km, d)
   # (B names the style its template's chain folds on, canon 12-01 :520)
-  expect_identical(km$template$name, "tflspec_v1/standard_letter+standard_figure_style")
+  expect_identical(km$template$name, "tflspec_v1/page_standard+style_figure")
   expect_identical(km$figure$name, "km_curves")
   # the model's arguments, then the function's params
   expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))

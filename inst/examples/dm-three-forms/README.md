@@ -7,12 +7,12 @@ series (`tflspec_v1/R/`).
 
 | Report | Template | Analysis | Content |
 |---|---|---|---|
-| `T-DM-1` | `tflspec_summary` | cards (an analysis a variable) | cards |
+| `T-DM-1` | `t_summary` | cards (an analysis a variable) | cards |
 | `T-DM-2` | `sample_dm_rows` | a function, `sample_dm_ard_rows()`, on a definition table (one row an analysis variable) | cards |
 | `T-DM-3` | `sample_dm_fn` | the same function | a function, `sample_dm_table()` |
 
 Form 1, cards for both, is the default and the template to use
-(`tflspec_summary`): its generated program shows each analysis and each
+(`t_summary`): its generated program shows each analysis and each
 step of the table, readable to an R programmer. Forms 2 and 3 are samples
 of how a company defines its own functions (any R, a card once its
 definition is in the dictionary); their programs call the functions, and

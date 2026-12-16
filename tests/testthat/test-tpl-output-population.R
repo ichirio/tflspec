@@ -1,5 +1,5 @@
 # A report built from a series template has no `common:`;
-# its analysis set is on its subjects data entry (tflspec_summary's adsl_sub), and the
+# its analysis set is on its subjects data entry (t_summary's adsl_sub), and the
 # header's {OUTPUT_POPULATION} prints that set's label (data.yml's)
 
 test_that("a template report's {OUTPUT_POPULATION} is its subjects entry's set label", {
@@ -12,7 +12,7 @@ test_that("a template report's {OUTPUT_POPULATION} is its subjects entry's set l
   # (the series' table style, whose header prints {OUTPUT_POPULATION}: the
   # study's settings.style, its own set standard, would print none)
   o <- tfl_output("T-DM", "table", label = "Demographics",
-                  template = list(name = "tflspec_v1/tflspec_summary",
+                  template = list(name = "tflspec_v1/t_summary",
                                   population = "SAF", by = "TRT01A", continuous = "AGE"))
   tfl_write_output(o, file.path(sd, "spec", "outputs", "T-DM.yml"))
   invisible(copy_series_templates(sd))

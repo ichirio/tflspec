@@ -48,6 +48,7 @@
     t("options", c("rounding"), "text"),
     t("options", c("tokens", "options"), "map"),
     t("template", c("name", "label", "figure"), "any"),
+    t("template", "ai", "logical"),
     t("template", "extends", "text|list"),
     t("template", c("params", "groups", "derive", "check", "data", "analysis", "content", "page",
                     "figure_style"), "any"))

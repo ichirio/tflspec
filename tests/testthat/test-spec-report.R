@@ -93,7 +93,7 @@ test_that("after the study's setup code, a YAML report says what its sheets say"
   sheets <- tfl_report_code(rp_sheets(), "T-1", content = "plan", setup = TRUE)
   yaml <- tfl_report_code(o, content = "plan", setup = TRUE, study = study)
   expect_identical(yaml, sheets)
-  expect_true(any(grepl("header = header_standard", yaml, fixed = TRUE)))
+  expect_true(any(grepl("header = header_page_standard", yaml, fixed = TRUE)))
   expect_error(tfl_report_code(tfl_resolve_output(o, study), setup = TRUE, study = study),
                "as read")
 })

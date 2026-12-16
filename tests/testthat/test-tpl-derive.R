@@ -70,11 +70,11 @@ test_that("derive: an unknown operation, an option an operation has not, an argu
 
 test_that("derived names are not arguments: no card, not in args, a report cannot give one", {
   rep <- function(...) list(id = "X", kind = "table", template = c(list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...)))
   r <- tfl_template_resolve(rep())
   expect_false(any(grepl("^hierarchy_", names(attr(r, "args")))))
-  expect_false(any(grepl("^hierarchy_", tfl_arg_defs(template = "tflspec_v1/tflspec_hierarchy")$name)))
+  expect_false(any(grepl("^hierarchy_", tfl_arg_defs(template = "tflspec_v1/t_hierarchy")$name)))
   expect_error(tfl_template_resolve(rep(hierarchy_sort = "label")),
                "has no argument hierarchy_sort")
   # a step whose derived arguments are nothing is left out
