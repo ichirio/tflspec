@@ -33,6 +33,9 @@ test_that("the generators take their defaults from the style", {
 })
 
 test_that("SR1251 a style written before a key has tflspec's row of it, its own rows first", {
+  # (the setup's code sets the option; the tests after this one read it)
+  op <- options(tflspec.fig_style = NULL)
+  on.exit(options(op), add = TRUE)
   old <- tflspec:::.fig_style_builtin()
   old$settings <- old$settings[!old$settings$key %in% c("errorbar_width", "mean_shape"), ]
   old$settings$value[old$settings$key == "base_size"] <- "9"
