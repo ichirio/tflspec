@@ -74,7 +74,7 @@ test_that("a forest_hr report sets each look param and the call carries it", {
     "    size_by_n = TRUE,",
     "    bold_headings = TRUE,",
     "    n_by_arm = c(\"Drug X\", \"Control\"),",
-    "    axis_title_width = 50",
+    "    conf_level = 0.95,", "    axis_title_width = 50",
     "  )", ")"))
   expect_no_error(parse(text = code, keep.source = FALSE))
   # each one alone, written under `template:` (a flat argument) as well
