@@ -48,9 +48,22 @@ test_that("SR1251 a style written before a key has tflspec's row of it, its own 
   expect_identical(e$tfl_num("base_size"), 9)
   expect_identical(tflspec:::.fs_get("mean_shape", "box", s), "5")
   expect_identical(tflspec:::.fs_get("base_size", NA, s), "9")
-  # a key the style has for every type is its own, not tflspec's row of one
-  one <- list(settings = data.frame(type = NA_character_, key = "theme", value = "classic"))
-  expect_identical(tflspec:::.fs_get("theme", "swimmer", tflspec:::.fs_fill(one)), "classic")
+})
+
+test_that("SR1271 a style's settings: no row, the bundled value; its row without a type first; an empty value stays", {
+  bundled <- tflspec:::.fig_style_builtin()
+  # (theme: the bundled style has a row for every type and one for swimmer;
+  # a style as its YAML gives it, a row a list)
+  s <- tflspec:::.fig_style_study(list(settings = list(
+    list(key = "theme", value = "classic"),
+    list(type = "km", key = "censor_size", value = ""))))
+  get <- function(...) tflspec:::.fs_get(..., style = s)
+  expect_identical(get("line_width", "km"), tflspec:::.fs_get("line_width", "km", bundled))
+  expect_identical(get("mean_shape", "box"), tflspec:::.fs_get("mean_shape", "box", bundled))
+  expect_false(identical(tflspec:::.fs_get("theme", "swimmer", bundled), "classic"))
+  expect_identical(get("theme", "swimmer"), "classic")
+  expect_true(get("censor_size", "km") %in% c("", NA))
+  expect_identical(sum(s$settings$key %in% "censor_size"), 1L)
 })
 
 test_that("a style workbook reads back", {
