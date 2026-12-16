@@ -352,6 +352,21 @@ test_that("SR0941 tfl_km_summary(): the digits, NE, <0.0001, and the rows' order
                "pvalue compare the groups.*take pvalue out of summary_stats")
 })
 
+test_that("SR0162 tfl_km_summary(): drawn, the table keeps its corner (not the whole panel over the curves)", {
+  ard <- tibble::tibble(analysis_id = "EVENTS", group1 = "ARM", group1_level = list("A", "A"),
+                        variable = "CNSR", variable_level = list(0, 0), stat_name = c("n", "N"),
+                        stat = list(5, 10), error = list(NULL, NULL))
+  p <- ggplot2::ggplot(data.frame(x = 0:1, y = 1:0), ggplot2::aes(x, y)) + ggplot2::geom_step() +
+    tfl_km_summary(ard, stats = "n", position = "bottom_left")
+  g <- ggplot2::ggplotGrob(p)
+  panel <- g$grobs[[which(g$layout$name == "panel")]]
+  ann <- grid::getGrob(panel, "tfl_km_summary", grep = TRUE, global = TRUE)
+  ann <- if (inherits(ann, "grob")) ann else ann[[1L]]
+  tbl <- grid::getGrob(ann, "tfl_km_summary_table")
+  expect_false(is.null(tbl))
+  expect_identical(tbl$vp$valid.just, c(0, 0))
+})
+
 test_that("SR0940 tfl_check_groups(): the data as they are, or a stop that says why", {
   d <- data.frame(ARM = c("A", "B", NA))
   expect_identical(tfl_check_groups(d, "ARM"), d)
