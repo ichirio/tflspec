@@ -217,6 +217,7 @@ id: T-14-1-1
 kind: table
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX]
@@ -230,6 +231,7 @@ id: F-14-2-1
 kind: figure
 template:
   name: tflspec_v1/f_km_fn
+  from: ADTTE
   by: TRT01A
 ```
 
@@ -268,7 +270,9 @@ gives defaults. It has two kinds of content and nothing else:
 
 - `params:`: for a param of the layout, the key `default:` (and `required`
   and `tier`, see below). Give no `type:`. A param that no definition above
-  types is an error in `tfl_check_spec()`.
+  types is an error in `tfl_check_spec()`.  Always write the source dataset
+  (`from:`, the param with `choices: study_data`), also when the layout's
+  default is the one meant: the definition then names the dataset it reads.
 - `data:`: rows by `id:`, to set a key of a data row of the layout (the
   records kept, a filter).
 
@@ -292,8 +296,8 @@ the dataset (`from`, default `ADAE`), the levels (`hierarchy`, default
 `[AEBODSYS, AEDECOD]`), the label of the first row (`any_row_label`) and
 the records that are kept (`where`, the data row `rec_sub`'s `where:`;
 none by default, canon 12-07) as params. The dataset and the levels are
-already the ones this table needs, so the report template sets two
-defaults.
+already the ones this table needs. The report template still writes the
+dataset, and sets two other defaults.
 
 `inst/series/tflspec_v1/templates/ae_rel_soc_pt.yml`:
 
@@ -302,6 +306,7 @@ name: ae_rel_soc_pt
 label: Related TEAEs by SOC and PT
 extends: t_hierarchy
 params:
+  from: {default: ADAE}
   where: {default: !r TRTEMFL == "Y" & AEREL == "RELATED"}
   any_row_label: {default: "Any related TEAE"}
 ```
@@ -318,6 +323,7 @@ codelists:
     - value: Control
 template:
   name: tflspec_v1/ae_rel_soc_pt
+  from: ADAE
   population: SAF
   by: [TRT01A]
 ```

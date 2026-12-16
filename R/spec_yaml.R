@@ -91,7 +91,13 @@
 #'   `content` and `page` over it ([tfl_resolve_output()],
 #'   [tfl_template_to_spec()]).  `NULL`: none, a report built in R that is
 #'   not resolved against a study.  A report's old `extends =` and
-#'   `style =` stop: its template names its style.
+#'   `style =` stop: its template names its style.  The template's source
+#'   dataset (its argument that picks one of the study's datasets, `from`)
+#'   is written with its default when not given, so the report says which
+#'   dataset it reads.
+#' @param study The study the report is for, whose copy of the template
+#'   gives that default: a [tfl_read_study_spec()] or the study folder;
+#'   `NULL`: the series folders ([tfl_series_dir()]).
 #' @return `tfl_r()`: a string of class `tfl_r`; `tfl_unset()`: an object
 #'   of class `tfl_unset`; the rest: lists of class `tfl_call`, `tfl_item`,
 #'   `tfl_output`.
@@ -150,7 +156,7 @@ tfl_output <- function(id, kind = "table",
                        label = NA_character_, common = NULL,
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
-                       population = NULL, tokens = list(), ...) {
+                       population = NULL, tokens = list(), study = NULL, ...) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
@@ -164,6 +170,20 @@ tfl_output <- function(id, kind = "table",
                         "its kind's style, \"tflspec_v1/standard_<kind>\"); NULL for none."), id),
          call. = FALSE)
   }
+  out <- .output_new(id, kind, label = label, common = common, data = data, codelists = codelists,
+                     content = content, page = page, ard = ard, template = template,
+                     population = population, tokens = tokens, ...)
+  # (the source dataset always in the report, SR1286: not when a file is
+  # read, .output_new() -- the report is then what its file says)
+  if (is.list(out$template)) out$template <- .tpl_source_in(out$template, study)
+  out
+}
+
+# A report's object as given: tfl_output() without the source dataset's
+# default written (a report read from its file or from the sheets)
+.output_new <- function(id, kind = "table", label = NA_character_, common = NULL,
+                        data = NULL, codelists = list(), content = list(), page = list(),
+                        ard = NULL, template = NULL, population = NULL, tokens = list(), ...) {
   kind <- match.arg(kind, .kinds())
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
@@ -602,7 +622,7 @@ tfl_read_output <- function(path) {
     # (a resolved report, the fold's: its repeats are the layers' override)
     content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
   }
-  out <- tfl_output(
+  out <- .output_new(
     id = y$id, kind = y$kind, label = y$label,
     template = .tpl_spec_in(.calls_in(y$template), who, yaml = TRUE),
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),

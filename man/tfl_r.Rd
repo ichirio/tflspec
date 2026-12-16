@@ -29,6 +29,7 @@ tfl_output(
   template,
   population = NULL,
   tokens = list(),
+  study = NULL,
   ...
 )
 }
@@ -97,12 +98,19 @@ template's chain folded with the report's own \code{data}, \code{analysis},
 \code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
 \code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}).  \code{NULL}: none, a report built in R that is
 not resolved against a study.  A report's old \verb{extends =} and
-\verb{style =} stop: its template names its style.}
+\verb{style =} stop: its template names its style.  The template's source
+dataset (its argument that picks one of the study's datasets, \code{from})
+is written with its default when not given, so the report says which
+dataset it reads.}
 
 \item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
 
 \item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
 the report's own tokens, written as its top-level \verb{tokens:}.}
+
+\item{study}{The study the report is for, whose copy of the template
+gives that default: a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} or the study folder;
+\code{NULL}: the series folders (\code{\link[=tfl_series_dir]{tfl_series_dir()}}).}
 
 \item{...}{Nothing is read here: an old report key (\code{extends}, \code{style},
 \code{settings}, \code{layers}, \code{last_step} ...) stops with its old-form line, any

@@ -6,6 +6,7 @@ kind: table
 label: "Demographics: form 2, an analysis function and content cards"
 template:
   name: tflspec_v1/sample_dm_rows
+  from: ADSL
   by: [TRT01A]
   dm_rows:
     - {analysis_id: AGE, variable: AGE, type: continuous, statistics: "N|mean|sd|median|min|max"}

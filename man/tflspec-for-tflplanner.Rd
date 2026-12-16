@@ -125,6 +125,7 @@
 \alias{.tpl_set_param}
 \alias{.tpl_shift_params}
 \alias{.tpl_shown}
+\alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
 \alias{.yaml_flow_tags}

@@ -35,6 +35,7 @@ there too, next to `name:`:
 ```yaml
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
@@ -186,6 +187,7 @@ kind: table
 label: Demographic characteristics
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
@@ -239,6 +241,7 @@ kind: table
 label: Demographic characteristics, shorter pages
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
