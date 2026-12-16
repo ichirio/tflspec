@@ -429,7 +429,10 @@ listing of other columns with a summary is two reports, a
 - `population`, `from`, `by` and `across` are required: the analysis
   set, the dataset of the records, the groups (a page each; the summary
   is by them too) and the variable whose values are the columns, in the
-  order of the study's code list.
+  order of the study's code list. With no code list the columns are in
+  the order they first come in the data: a subject whose first visit is
+  missing can put that visit late, so give a code list when the order
+  matters. A value with no record has no column.
 - `where`, `subject_where`: the records kept (the analyte, the visits,
   `ANL01FL`) and the subjects kept besides the analysis set.
 - `param_var`: a variable of the records that divides the pages and the

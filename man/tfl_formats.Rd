@@ -8,7 +8,8 @@ tfl_formats(formats, route = c("ard", "plan_digits"), by = NULL)
 }
 \arguments{
 \item{formats}{The map (a named list, as YAML reads it), or the
-analyses sheet's text.  \code{NULL} or an empty map: none.}
+analyses sheet's text.  \code{NULL}, an empty map or an empty cell (\code{NA},
+\code{""}): none.}
 
 \item{route}{\code{"ard"} (default): the analysis's \code{formats} text, as the ARD
 definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AGE:sd=2 | PARAMCD:AUCLST:mean=2}: a nested key \verb{PARAMCD:<value>:<statistic>}, a
@@ -49,9 +50,10 @@ A format is a number of decimals (\code{1}), a number of significant digits
 (\verb{4s}), or one only the ARD reads: \code{xx.x}, \verb{xx.x\%} (a proportion as a
 percent), \code{xx.x*1000} (times 1000) or \code{pvalue} (\verb{<0.001}, else 3
 decimals).  In the ARD a parameter's own format is a step after the
-format step, \code{cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun = 2L, filter = group2_level == "AUCLST")} (its group the place of PARAMCD
-in \code{by}), and \verb{4s} is \code{function(x) rtfreporter::fmt_signif(x, 4L)}, the
-rule a table's \verb{\{mean:.4s\}} prints by.
+format step, \code{cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun = 2L, filter = sapply(group2_level, as.character) \%in\% "AUCLST")} (its group
+the place of PARAMCD in \code{by}), and \verb{4s} is \code{function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")}, the rule a table's
+\verb{\{mean:.4s\}} prints by.  An analysis inside \code{ard_stack()},
+\code{ard_strata()} or \code{ard_pairwise()} takes no parameter's own formats.
 }
 \examples{
 f <- list(N = 0, mean = 1, "AGE:sd" = 2, AUCLST = list(mean = 2, sd = "4s"))

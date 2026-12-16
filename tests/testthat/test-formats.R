@@ -10,6 +10,9 @@ test_that("tfl_formats(): the ARD's text and plan_digits()' arguments (SR1185, S
                    "N=0 | mean=1 | sd=2 | AGE:sd=3 | PARAMCD:AUCLST:mean=2 | PARAMCD:AUCLST:sd=4s")
   expect_identical(tfl_formats(NULL), NA_character_)
   expect_identical(tfl_formats(list()), NA_character_)
+  # (the sheet's empty cell)
+  expect_identical(tfl_formats(NA_character_), NA_character_)
+  expect_identical(tfl_formats(""), NA_character_)
   pd <- tfl_formats(f, "plan_digits", by = c("TRT01A", "PARAMCD"))
   expect_identical(pd$continuous, list(N = 0L, mean = 1L, sd = 2L))
   expect_identical(pd$AGE, list(sd = 3L))
@@ -36,18 +39,22 @@ test_that("tfl_formats() stops what a route cannot say", {
 })
 
 test_that("4s is fmt_signif() in the ARD program; the ARD check takes it", {
-  expect_identical(tflspec:::.fmt_r("4s"), "function(x) rtfreporter::fmt_signif(x, 4L)")
-  expect_identical(tflspec:::.fmt_r("12s"), "function(x) rtfreporter::fmt_signif(x, 12L)")
+  expect_identical(tflspec:::.fmt_r("4s"), "function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), \"\")")
+  expect_identical(tflspec:::.fmt_r("12s"), "function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 12L), \"\")")
+  # a missing value stays missing, as with cards' own formats
+  f <- eval(parse(text = tflspec:::.fmt_r("4s")))
+  expect_identical(f(c(12.3456, NA)), c("12.35", NA))
   expect_true(all(tflspec:::.fmt_ok(c("4s", "1s", "xx.x", "2", "pvalue"))))
   expect_false(any(tflspec:::.fmt_ok(c("0s", "s", "4.5s"))))
 })
 
 # A spec of one by_visit-like analysis of cards' ADLB: AVAL by the arm, the
 # parameter and the visit, with `formats`
-fmt_lb_spec <- function(formats, by = "TRTA | PARAMCD | AVISIT", variables = "AVAL", post = NA) {
+fmt_lb_spec <- function(formats, by = "TRTA | PARAMCD | AVISIT", variables = "AVAL", post = NA,
+                        study = list()) {
   S <- .ard_spec_sheets
   tfl_ard_spec(list(
-    study = exact_sheet(list(list(key = "id", value = "USUBJID")), S$study),
+    study = exact_sheet(c(list(list(key = "id", value = "USUBJID")), study), S$study),
     datasets = exact_sheet(list(list(dataset = "ADSL", path = "adam/ADSL.rds"),
                                 list(dataset = "ADLB", path = "adam/ADLB.rds")), S$datasets),
     populations = exact_sheet(list(list(population_id = "SAF", dataset = "ADSL",
@@ -78,10 +85,10 @@ test_that("a parameter's own formats (PARAMCD in by): its rows only, after the f
   sp <- fmt_lb_spec(sprintf("mean=1 | sd=2 | PARAMCD:%s:mean=3 | PARAMCD:%s:sd=4s", p1, p1))
   code <- paste(tfl_ard_code(sp, save = FALSE), collapse = "\n")
   expect_match(code, sprintf(paste0("update_ard_fmt_fun(stat_names = \"mean\", fmt_fun = 3L, ",
-                                    "filter = group2_level == \"%s\")"), p1), fixed = TRUE)
+                                    "filter = sapply(group2_level, as.character) %%in%% \"%s\")"), p1), fixed = TRUE)
   expect_match(code, sprintf(paste0("update_ard_fmt_fun(stat_names = \"sd\", fmt_fun = ",
-                                    "function(x) rtfreporter::fmt_signif(x, 4L), ",
-                                    "filter = group2_level == \"%s\")"), p1), fixed = TRUE)
+                                    "function(x) na_if(rtfreporter::fmt_signif(x, 4L), \"\"), ",
+                                    "filter = sapply(group2_level, as.character) %%in%% \"%s\")"), p1), fixed = TRUE)
   expect_match(code, "apply_fmt_fun(replace = TRUE)", fixed = TRUE)
   expect_silent(parse(text = code))
   # (the parameter's own is not a variable's: the call's fmt_fun has none)
@@ -92,7 +99,8 @@ test_that("a parameter's own formats (PARAMCD in by): its rows only, after the f
   expect_gt(length(m$fmt), 0L)
   expect_identical(m$fmt, vapply(m$stat, dec, "", d = 3L))
   s <- fmt_lb_pick(a, p1, "sd")
-  expect_identical(s$fmt, rtfreporter::fmt_signif(unlist(s$stat), 4L))
+  # (a missing sd has no text)
+  expect_identical(s$fmt, dplyr::na_if(rtfreporter::fmt_signif(unlist(s$stat), 4L), ""))
   # every other parameter: the statistics' formats
   for (p in params[-1L]) {
     m <- fmt_lb_pick(a, p, "mean")
@@ -128,4 +136,47 @@ test_that("4s on the ARD's route: the statistic's stat_fmt is fmt_signif()'s", {
     m <- fmt_lb_pick(a, p, "mean")
     expect_identical(m$fmt, rtfreporter::fmt_signif(unlist(m$stat), 3L))
   }
+})
+
+test_that("4s rounds by the study's rounding in a program of its own", {
+  rnd <- list(list(key = "rounding", value = "sas"))
+  code <- function(f) paste(tfl_ard_code(fmt_lb_spec(f, study = rnd), save = FALSE), collapse = "\n")
+  expect_match(code("mean=3s"), "options(rtfreporter.rounding = \"sas\", cards.round_type = \"round-half-up\")",
+               fixed = TRUE)
+  expect_match(code("mean=3"), "options(cards.round_type = \"round-half-up\")", fixed = TRUE)
+})
+
+test_that("a parameter's own formats with a code list of PARAMCD (its levels a factor, SR1186)", {
+  skip_on_cran()
+  skip_if_not_installed("cards")
+  skip_if_not_installed("dplyr")
+  adam <- exact_data()
+  dir <- exact_dir(adam)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  params <- rev(sort(unique(as.character(adam$ADLB$PARAMCD))))
+  p1 <- params[2L]
+  sp <- fmt_lb_spec(sprintf("mean=1 | PARAMCD:%s:mean=3", p1), by = "TRTA | PARAMCD")
+  cl <- list(codelists = data.frame(output_id = "T", variable = "PARAMCD", value = params,
+                                    label = NA_character_, order = seq_along(params)))
+  a <- suppressMessages(suppressWarnings(tfl_build_ard(sp, dir = dir, save = FALSE, codelists = cl)))
+  expect_true(is.factor(a$group2_level[[1L]]))
+  for (p in params[1:2]) {
+    m <- fmt_lb_pick(a, p, "mean")
+    expect_identical(m$fmt, vapply(m$stat, cards::label_round(if (p == p1) 3L else 1L), ""), info = p)
+  }
+})
+
+test_that("inside a stack a nested key is a variable's own; with PARAMCD in by it stops (SR1186)", {
+  S <- .ard_spec_sheets
+  stack <- function(by, formats) {
+    sp <- fmt_lb_spec(NA)
+    sp$analyses <- exact_sheet(list(
+      list(output_id = "T", analysis_id = "ST", population_id = "SAF", dataset = "ADLB",
+           method = "cards::ard_stack", by = by),
+      list(output_id = "T", analysis_id = "LB", parent = "ST", method = "continuous",
+           variables = "AVAL", statistics = "mean | sd", formats = formats)), S$analyses)
+    paste(tfl_ard_code(tfl_ard_spec(unclass(sp)), save = FALSE), collapse = "\n")
+  }
+  expect_identical(stack("TRTA", "PARAMCD:AVAL:sd=3"), stack("TRTA", "AVAL:sd=3"))
+  expect_error(stack("TRTA | PARAMCD", "PARAMCD:ALB:sd=3"), "T / LB: formats: a parameter's own")
 })

@@ -109,7 +109,7 @@ default in \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}) are in the c
 variable's own (\code{BMIBL:sd=3}) with its own list.  An integer is
 that many decimals, \verb{xx.x\%} is \code{label_round(1, scale = 100)},
 \code{xx.x*1000} is \code{label_round(1, scale = 1000)}, \verb{4s} (significant
-digits) is \code{function(x) rtfreporter::fmt_signif(x, 4L)} and
+digits) is \code{function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")} and
 \code{pvalue} the program's \code{fmt_pvalue()} (\verb{<0.001}, or 3 decimals by the
 study's rounding);
 a parameter's own (\code{PARAMCD:AUC:mean=2}, a nested key of the YAML's
