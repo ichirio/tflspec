@@ -500,7 +500,7 @@ test_that("a report's data row `!unset {id: x}` reads for a table and a figure, 
   expect_identical(tflspec:::.unset_out(tfl_unset()), structure("", tag = "!unset"))
 })
 
-test_that("a named plot's own cards carry when:", {
+test_that("SR1263: a named plot's own cards carry when:", {
   f <- tw_figure()
   at <- match("  - ggplot: {}", f)
   f[at + 0:5] <- c("  - p1:", "      - ggplot: {}", "      - geom_point: {}", "        when: \"{flag}\"",

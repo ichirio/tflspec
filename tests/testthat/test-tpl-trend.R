@@ -142,12 +142,14 @@ test_that("SR1238 SR1239 SR1240 SR1242: the groups' shapes and line types, the N
   expect_match(code, "y = \"Mean\"", fixed = TRUE)
 })
 
-test_that("SR1241: conf_level is the level of the mean's limits, in the ARD and the title", {
+test_that("SR1241 SR1264: conf_level is the level of the mean's limits, in the ARD and the title", {
   args <- function(...) as.character(tr_resolve(c(tr_tpl, ...))$ard$analyses[[1L]]$args %||% "")
   expect_identical(args("  conf_level: 0.9"), "conf.level = 0.9")
   # (a statistic that has no level takes none)
   expect_identical(args("  conf_level: 0.9", "  lower: p25", "  upper: p75"), "")
   expect_match(tr_code(c(tr_tpl, "  conf_level: 0.9")), "y = \"Mean (90% CI)\"", fixed = TRUE)
+  # (SR1264: percent, no trailing zeros)
+  expect_match(tr_code(c(tr_tpl, "  conf_level: 0.975")), "y = \"Mean (97.5% CI)\"", fixed = TRUE)
   bds_skip()
   skip_if_not_installed("patchwork")
   d <- bds_study(withr::local_tempdir())
