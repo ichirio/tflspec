@@ -58,7 +58,7 @@
 #' * `codelists:` the study's code lists for display, by name (`SEX: [{value:
 #'   F, label: Female}, ...]`; the lists of value-level metadata too).  A
 #'   report or a template refers to one by its name, in R (a content
-#'   argument `!r study$codelists$SEX`, as a `tflspec_v1/tflspec_summary`
+#'   argument `!r study$codelists$SEX`, as a `tflspec_v1/t_summary`
 #'   report's `value_labels` names `SEX`, `RACE`, `ETHNIC` and `AGEGR1`); a
 #'   reference to a list the study has not got is left out when the report is
 #'   resolved.  No list reaches a report through its template: a report's code
@@ -90,8 +90,8 @@
 #' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
 #' study's page and content defaults are its copy of the series
 #' (`spec/series/<series>/templates/`: the page in its page styles,
-#' `standard_letter.yml` and the others, the table's cards, each with an
-#' `id:`, in `standard_table_style.yml`), which every report reaches
+#' `page_standard.yml` and the others, the table's cards, each with an
+#' `id:`, in `style_table.yml`), which every report reaches
 #' through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
@@ -920,9 +920,9 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' The styles a report may name in `template:` (`<series>/<name>`): the
 #' style definitions of the study's copied series
 #' (`spec/series/<series>/templates/<name>.yml`, else the installed
-#' series'), such as `tflspec_v1`'s page styles `standard_letter`,
-#' `small_letter`, `standard_a4`, `small_a4` and its looks
-#' `standard_table_style`, `standard_figure_style`.  A style is a definition of a style's keys only
+#' series'), such as `tflspec_v1`'s page styles `page_standard`,
+#' `page_small` and its looks
+#' `style_table`, `style_figure`.  A style is a definition of a style's keys only
 #' (`name`, `label`, `extends`, `page`, `content`, `figure_style`).  A
 #' study's extra style is a definition file added to its copy.
 #'

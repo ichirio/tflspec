@@ -21,14 +21,14 @@ ssc_study <- function(root, id = "STUDY-W") {
 
 ssc_copy <- function(st, ...) file.path(st, "spec", "series", "tflspec_v1", ...)
 
-ssc_basic <- c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec_listing", "km_1")
+ssc_basic <- c("t_summary", "t_hierarchy", "t_shift", "l_records", "f_km")
 
 # the package's tflspec_v1 templates, as its folder has them
 ssc_source_templates <- function() {
   d <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
   # (the series' styles left out: the look a template extends, no template)
-  st <- c("standard_letter", "small_letter", "standard_a4", "small_a4",
-          "standard_table_style", "standard_figure_style")
+  st <- c("page_standard", "page_small",
+          "style_table", "style_figure")
   setdiff(sort(sub("[.]yml$", "", list.files(d, "[.]yml$"))), st)
 }
 test_that(".series_templates() lists the study's copied templates with label and kind", {

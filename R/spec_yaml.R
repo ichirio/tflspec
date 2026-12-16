@@ -82,10 +82,10 @@
 #'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
 #' @param template The report's template, required:
 #'   `list(name = , <argument> = ...)`, its name a series' definition
-#'   (`"tflspec_v1/tflspec_summary"`, `<series>/<name>`: a layout or a
+#'   (`"tflspec_v1/t_summary"`, `<series>/<name>`: a layout or a
 #'   style; several definitions of one series as a vector, a page style
-#'   and a look: `c("tflspec_v1/standard_letter",
-#'   "tflspec_v1/standard_table_style")`) or a registered template's, its arguments beside the name (or
+#'   and a look: `c("tflspec_v1/page_standard",
+#'   "tflspec_v1/style_table")`) or a registered template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
@@ -98,7 +98,7 @@
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 #' out <- tfl_output("T-1", "table", content = list(it),
-#'                   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+#'                   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' out$content[[1]]$fn
 #' @export
 tfl_r <- function(code) {
@@ -229,10 +229,10 @@ tfl_output <- function(id, kind = "table",
 # a style of the study's copy of the series now (spec 1-10-4, no alias)
 .tpl_old_style_names <- c(
   tfl_standard = paste0("the series' standard look is the template's default style ",
-                        "(standard: the copy's standard_letter and the kind's look); remove `style`"),
-  tfl_small = paste0("the small look is the series page style small_letter of the study's copy ",
-                     "(spec/series/<series>/templates/small_letter.yml), with the kind's look; ",
-                     "write `style: small_letter+standard_table_style`"))
+                        "(standard: the copy's page_standard and the kind's look); remove `style`"),
+  tfl_small = paste0("the small look is the series page style page_small of the study's copy ",
+                     "(spec/series/<series>/templates/page_small.yml), with the kind's look; ",
+                     "write `style: page_small+style_table`"))
 .tpl_old_style_stop <- function(style, who) {
   if (!is.character(style) || length(style) != 1L || is.na(style) ||
       !style %in% names(.tpl_old_style_names)) return(invisible())
@@ -1160,8 +1160,8 @@ tfl_write_output <- function(x, path) {
 }
 
 # A report's several templates written as a report file writes them, on
-# one line: `template:` `name: [<series>/standard_letter,
-# <series>/standard_table_style]` (yaml writes the list a line a name)
+# one line: `template:` `name: [<series>/page_standard,
+# <series>/style_table]` (yaml writes the list a line a name)
 .tpl_name_flow <- function(txt) {
   x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
   at <- which(x == "template:")

@@ -9,7 +9,7 @@ ak_write <- function(lines) {
   f
 }
 
-ak_table <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+ak_table <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
               "analysis:",
               "  - {id: SEX, method: categorical, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
               "content:", "  - table_plan: {cols: TRT01A}")

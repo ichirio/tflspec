@@ -152,7 +152,7 @@ ard <- bign_drop(ard)
 plan <- ard |>
   normalize_ard() |>
   table_plan(cols = "TRT01A", rows = c(group = "variable")) |>
-  # (template tflspec_summary)
+  # (template t_summary)
   plan_cells(
     categorical = list(n == 0 ~ "0", "{n} ({p:.1f%})"),
     continuous = list(
@@ -163,7 +163,7 @@ plan <- ard |>
     ),
     na = "-"
   ) |>
-  # (template tflspec_summary)
+  # (template t_summary)
   plan_col_header(
     data.frame(
       line = c("1", "1", "2", "2"),
@@ -182,7 +182,7 @@ plan <- ard |>
     last = TRUE,
     counted = TRUE
   ) |>
-  # (template tflspec_summary)
+  # (template t_summary)
   plan_paginate_rows(max_rows = 30, split = "group_safe") |>
   # (study default)
   plan_columns(widths = c(row_label = 40, .values = 18)) |>

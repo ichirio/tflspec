@@ -14,15 +14,15 @@
 # styles of the series that replaced them, by kind.  A name in this map is
 # never read: a style lookup that is given one stops (.old_style_stop()).
 .old_style_names <- list(
-  tfl_small = c(table = "[small_letter, standard_table_style]", listing = "small_letter"),
-  tfl_standard = c(table = "[standard_letter, standard_table_style]", listing = "standard_letter",
-                   figure = "[standard_letter, standard_figure_style]"))
+  tfl_small = c(table = "[page_small, style_table]", listing = "page_small"),
+  tfl_standard = c(table = "[page_standard, style_table]", listing = "page_standard",
+                   figure = "[page_standard, style_figure]"))
 
 # What the new styles do not hold: next's `tfl_small` also set plan_style's
-# font size and plan_paginate_rows 42; the page style `small_letter` is
+# font size and plan_paginate_rows 42; the page style `page_small` is
 # page-only, so the study adds those cards if it wants them
 .old_style_more <- paste0("(`tfl_small` also set `plan_style` font size and `plan_paginate_rows` 42, ",
-                          "which `small_letter` does not: add those cards if wanted)")
+                          "which `page_small` does not: add those cards if wanted)")
 
 # Stop on the old style name `name` (a name of .old_style_names) given at
 # `where`; `kind` ("table", "listing", "figure"; NULL: not known) names
@@ -55,12 +55,12 @@
     c("patterns_dir", "spec/patterns/<name>.yml (a layer a report extends)",
       paste0("a pattern's page is a style of the study's copy of the series (",
              "spec/series/<series>/templates/<name>.yml with its `page:`), which ",
-             "a report names as its template; its content the copied series' standard_table_style.yml ",
+             "a report names as its template; its content the copied series' style_table.yml ",
              "`content:` cards or the reports' own; move it there and remove the folder"),
       "380, 433, 11-29 page sets"),
     c("sheet_pattern", "a sheets' `pattern` cell (a page configuration of the sheets, or a pattern file)",
       paste0("a report's template is the `template` cell of its row on the `report` sheet ",
-             "(`<series>/small_letter | <series>/standard_table_style`: styles of the study's copy ",
+             "(`<series>/page_small | <series>/style_table`: styles of the study's copy ",
              "of the series, spec/series/<series>/templates/<name>.yml); blank the `pattern` cell"),
       "380, 12-01 :516, plan 23 P10 (Q-C)"),
     c("sheet_style_rows", "the page sheets' `@<name>` rows (a page configuration of the sheets)",
@@ -71,7 +71,7 @@
 
     c("sheet_study_rows", "a row with no `output_id` on the page and table sheets (a study-wide look row)",
       paste0("move them into the study's series with tfl_series_look_from_sheets(sheets, ",
-             "\"spec/series/<series>\") (it writes spec/series/<series>/templates/standard_letter.yml and standard_table_style.yml), ",
+             "\"spec/series/<series>\") (it writes spec/series/<series>/templates/page_standard.yml and style_table.yml), ",
              "or edit those files (the Page tab); the sheets hold reports only"),
       "12-04 sheets hold reports only, #1078"),
 
@@ -113,7 +113,7 @@
       "spec SR0120"),
     c("defaults_page", "spec/defaults.yml `page:` holding the page's own keys (rtf_page, header ...)",
       paste0("the study's page is its copy of the series: write it in spec/series/<series>/templates/",
-             "standard_letter.yml `page:` (and the other page styles it uses; a study's other style: a ",
+             "page_standard.yml `page:` (and the other page styles it uses; a study's other style: a ",
              "definition of its own there); the tokens go under study.yml `tokens:`; remove the key"),
       "380, 11-29 page sets"),
     # (spec/defaults.yml by step: canon 11-28 CANON-1; the page sets
@@ -130,7 +130,7 @@
       "12-01 :516, plan 23"),
     c("defaults_content", "spec/defaults.yml `content:` (the study's default cards and its sets)",
       paste0("the study's default cards are its copy of the series: write them in ",
-             "spec/series/<series>/templates/standard_table_style.yml `content:`, each with an `id:` ",
+             "spec/series/<series>/templates/style_table.yml `content:`, each with an `id:` ",
              "(a set's: a style of its own there); remove the key"),
       "12-01 :516, plan 23 P4"),
     c("defaults_data", "spec/defaults.yml `data:` (the study's data defaults and its sets)",
@@ -214,7 +214,7 @@
     c("settings_rounding", "study.yml `settings: rounding`",
       .rounding_instead("sas", "and remove the setting"), "368, 369, 378"),
     c("content_rounding", paste0("a `plan_digits: {rounding: }` card in the study's content ",
-                                 "(its copy of the series' standard_table_style.yml `content:`)"),
+                                 "(its copy of the series' style_table.yml `content:`)"),
       .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"),
     # (a template definition's keys, R/tpl_chain.R; plan 14 and 8.2 row 4)
     c("template_defaults", "a template definition's `defaults:` block",
@@ -228,32 +228,32 @@
              "inst/spec/kinds.yml), and a report says its own `kind:`"),
       "12-01 per-kind styles"),
     c("template_style", "a template definition's `style:`",
-      paste0("write `extends: [<its page style>, <its look>]` ([standard_letter, standard_table_style], ",
-             "small_letter ...: definitions of the same series); a definition extends its styles"),
+      paste0("write `extends: [<its page style>, <its look>]` ([page_standard, style_table], ",
+             "page_small ...: definitions of the same series); a definition extends its styles"),
       "12-01 per-kind styles"),
     c("settings_style", "study.yml `settings: style`",
-      paste0("the study's page is its copy of the series' `standard_letter` (spec/series/<series>/",
-             "templates/standard_letter.yml `page:`); a report names another page style as its ",
-             "template (`template: {name: [<series>/small_letter, <series>/standard_table_style]}`); ",
+      paste0("the study's page is its copy of the series' `page_standard` (spec/series/<series>/",
+             "templates/page_standard.yml `page:`); a report names another page style as its ",
+             "template (`template: {name: [<series>/page_small, <series>/style_table]}`); ",
              "remove the setting"),
       "12-01 :516"),
     c("old_style_name", "an old built-in style name (`tfl_small`, `tfl_standard`)",
-      paste0("a style is a definition of the series: a page style (`standard_letter`, ",
-             "`small_letter` for `tfl_small`) and the kind's look (`standard_table_style`, ",
-             "`standard_figure_style`), by the report's kind; ", .old_style_more),
+      paste0("a style is a definition of the series: a page style (`page_standard`, ",
+             "`page_small` for `tfl_small`) and the kind's look (`style_table`, ",
+             "`style_figure`), by the report's kind; ", .old_style_more),
       "12-01 :516, per-kind styles"),
     c("report_extends", "a report's `extends:`",
       paste0("a report names its template, `template: {name: <series>/<template>}`; what `extends:` ",
              "laid under it (spec/defaults.yml) is the study's copy of the series (",
-             "spec/series/<series>/templates/standard_letter.yml, standard_table_style.yml ...); remove the key"),
+             "spec/series/<series>/templates/page_standard.yml, style_table.yml ...); remove the key"),
       "12-01 :520"),
     c("report_style", "a report's `style:`",
       paste0("name the style as the report's template, `template: {name: <series>/<style>}` ",
-             "(small_letter ...: a definition of the study's copy of the series); remove the key"),
+             "(page_small ...: a definition of the study's copy of the series); remove the key"),
       "12-01 :516, :520"),
     c("template_style_name", "a template's `style:` naming a built-in look (`tfl_standard`, `tfl_small`)",
       paste0("a look is a style of the study's copy of the series: `style: ",
-             "small_letter+standard_table_style` (spec/series/<series>/templates/small_letter.yml) for ",
+             "page_small+style_table` (spec/series/<series>/templates/page_small.yml) for ",
              "the small one; the standard one is the default, remove `style`"),
       "spec 1-10-4, 12-01 :516"),
     c("report_last_step", "a report's `last_step:`",
@@ -268,7 +268,7 @@
     c("template_preset", "a report's bare `template: <name>` (a figure design's preset)",
       paste0("name a template of the study's series, `template: {name: <series>/<template>}` ",
              "(km_simple, forest_hr ...); a figure the design draws names ",
-             "`[<series>/standard_letter, <series>/standard_figure_style]`"),
+             "`[<series>/page_standard, <series>/style_figure]`"),
       "G3, plan 23 P11"),
     c("series_styles", "series.yml `styles:` (the series' page sets)",
       paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",

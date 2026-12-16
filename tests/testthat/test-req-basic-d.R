@@ -13,7 +13,7 @@ rbd_ard_code <- function(lines, env = parent.frame()) {
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adae), file.path(d, "adam", "adae.xpt"))
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "RB-1"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-R", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", lines),
+  writeLines(c("id: T-R", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", lines),
              file.path(d, "spec", "outputs", "T-R.yml"))
   tfl_ard_code(tfl_read_study_spec(d), "T-R", save = FALSE)
 }
@@ -34,9 +34,9 @@ rbd_series <- function(root, name, tpl, label) {
   sy <- readLines(system.file("series", "tflspec_v1", "series.yml", package = "tflspec"), warn = FALSE)
   writeLines(sub("^name: tflspec_v1$", paste0("name: ", name), sy), file.path(d, "series.yml"))
   # (the styles its template extends)
-  file.copy(list.files(file.path(tfl_series_dir("tflspec_v1"), "templates"), "^standard.*[.]yml$",
+  file.copy(list.files(file.path(tfl_series_dir("tflspec_v1"), "templates"), "^(page|style)_.*[.]yml$",
                        full.names = TRUE), file.path(d, "templates"))
-  writeLines(c(paste0("name: ", tpl), "label: A table", "extends: [standard_letter, standard_table_style]",
+  writeLines(c(paste0("name: ", tpl), "label: A table", "extends: [page_standard, style_table]",
                "data:", "  - id: adsl_sub", "    from: ADSL",
                "analysis:", "  - id: CAT", "    method: categorical", "    data: adsl_sub",
                "    by: [TRT01A]", "    variables: [SEX]",
@@ -149,7 +149,7 @@ test_that("SR0519 a function definition may carry the attributes of the table", 
 test_that("SR0531 an argument's input is one of the five forms", {
   inp <- unique(c(unlist(lapply(c("plan_cells", "plan_labels", "plan_sort", "ard_summary"),
                                 function(f) tfl_arg_defs(fn = f)$input)),
-                  tfl_arg_defs(template = "tflspec_v1/tflspec_summary")$input))
+                  tfl_arg_defs(template = "tflspec_v1/t_summary")$input))
   expect_true(all(inp %in% c("pick", "text", "condition", "table", "r")))
   expect_true(all(c("pick", "text", "table") %in% inp))
 })
@@ -174,7 +174,7 @@ test_that("SR0603 the classes of the table print a summary", {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   objs <- list(
     tfl_code = tfl_fig_km(),
-    tfl_output = tfl_output("T-1", "table", template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style"))),
+    tfl_output = tfl_output("T-1", "table", template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table"))),
     tfl_item = tfl_item("plan_total", list(label = "All")),
     tfl_series = tfl_series_read("tflspec_v1"),
     tfl_review = tfl_review_spec(st),

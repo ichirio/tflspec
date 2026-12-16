@@ -1,5 +1,5 @@
-# tflspec_v1/demog_baseline: a report template that changes only its
-# parent's defaults (spec 3-1-7, SR0323; canon 2026-12-11): tflspec_summary
+# tflspec_v1/t_dm_baseline: a report template that changes only its
+# parent's defaults (spec 3-1-7, SR0323; canon 2026-12-11): t_summary
 # with the groups (by: TRT01A), the values' labels from the study's code
 # lists and the missing row as its defaults; no report number, title or
 # analysis variables.  The package's sample data (fictional) only.
@@ -15,20 +15,20 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("demog_baseline is tflspec_summary with only by, value_labels, missing_row and population's defaults", {
-  f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "demog_baseline.yml")
+test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults", {
+  f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "t_dm_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
   # processing, no page -- no title, no report number)
   expect_setequal(names(y), c("name", "label", "extends", "params"))
-  expect_identical(y$extends, "tflspec_summary")
+  expect_identical(y$extends, "t_summary")
   expect_setequal(names(y$params), c("population", "by", "value_labels", "missing_row"))
   for (p in names(y$params)) {
     expect_true(all(names(y$params[[p]]) %in% c("default", "required", "tier", "unset", "help", "description")), info = p)
   }
 
-  kid <- tfl_arg_defs(template = "tflspec_v1/demog_baseline")
-  mum <- tfl_arg_defs(template = "tflspec_v1/tflspec_summary")
+  kid <- tfl_arg_defs(template = "tflspec_v1/t_dm_baseline")
+  mum <- tfl_arg_defs(template = "tflspec_v1/t_summary")
   expect_identical(kid$name, mum$name)
   own <- c("population", "by", "value_labels", "missing_row")
   # every other param is the parent's, whole
@@ -40,7 +40,7 @@ test_that("demog_baseline is tflspec_summary with only by, value_labels, missing
   expect_false(kid$required[kid$name == "by"])
   expect_true(mum$required[mum$name == "by"])
   expect_true(dflt$missing_row)
-  # (a safety report: the safety set by default, where tflspec_summary has none)
+  # (a safety report: the safety set by default, where t_summary has none)
   expect_true(mum$required[mum$name == "population"])
   expect_false(kid$required[kid$name == "population"])
   vl <- dflt$value_labels
@@ -60,7 +60,7 @@ test_that("demog_baseline is tflspec_summary with only by, value_labels, missing
 
 # A study of the sample data with tflspec_v1 copied (its codelists: the
 # study's lists) and the two reports: the child with its analysis
-# variables, and tflspec_summary with the child's defaults written out
+# variables, and t_summary with the child's defaults written out
 db_study <- function(env = parent.frame()) {
   d <- as_study(withr::local_tempdir(.local_envir = env))
   vars <- c("  continuous: [AGE]", "  categorical: [AGEGR1, SEX, RACE]")
@@ -68,8 +68,8 @@ db_study <- function(env = parent.frame()) {
     writeLines(c(paste0("id: ", id), "kind: table", "label: Demographics", "template:", lines),
                file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
-  rep("DB-1", c("  name: tflspec_v1/demog_baseline", vars))
-  rep("DS-1", c("  name: tflspec_v1/tflspec_summary", vars,
+  rep("DB-1", c("  name: tflspec_v1/t_dm_baseline", vars))
+  rep("DS-1", c("  name: tflspec_v1/t_summary", vars,
                 "  population: SAF", "  by: [TRT01A]", "  missing_row: true", "  value_labels:",
                 paste0("    ", db_lists, ": !r study$codelists$", db_lists)))
   d
@@ -92,7 +92,7 @@ db_body <- function(f) {
   x[!grepl("[0-9]{2}:[0-9]{2}\\\\cell|\\\\creatim|^\\{\\\\header", x)]
 }
 
-test_that("a demog_baseline report builds its ARD and RTF, the same as tflspec_summary with its defaults written", {
+test_that("a t_dm_baseline report builds its ARD and RTF, the same as t_summary with its defaults written", {
   db_skip()
   d <- db_study()
   b <- db_build(d, "DB-1")
@@ -120,11 +120,11 @@ test_that("a demog_baseline report builds its ARD and RTF, the same as tflspec_s
   expect_match(txt, ">=65 years", fixed = TRUE)
 })
 
-test_that("a demog_baseline report changes a default as any report does", {
+test_that("a t_dm_baseline report changes a default as any report does", {
   db_skip()
   d <- db_study()
   writeLines(c("id: DB-2", "kind: table", "label: Demographics", "template:",
-               "  name: tflspec_v1/demog_baseline", "  by: [TRT01P]", "  missing_row: false",
+               "  name: tflspec_v1/t_dm_baseline", "  by: [TRT01P]", "  missing_row: false",
                "  categorical: [SEX]"),
              file.path(d, "spec", "outputs", "DB-2.yml"))
   st <- tfl_read_study_spec(d)
@@ -134,11 +134,11 @@ test_that("a demog_baseline report changes a default as any report does", {
   expect_identical(unlist(cat_item[[1L]]$by), "TRT01P")
 })
 
-test_that("a demog_baseline report with a categorical variable passes tfl_check_spec and builds (its labels from the study's code lists, SR0930)", {
+test_that("a t_dm_baseline report with a categorical variable passes tfl_check_spec and builds (its labels from the study's code lists, SR0930)", {
   db_skip()
   d <- db_study()
   writeLines(c("id: DB-3", "kind: table", "label: Demographics", "template:",
-               "  name: tflspec_v1/demog_baseline", "  categorical: [SEX]"),
+               "  name: tflspec_v1/t_dm_baseline", "  categorical: [SEX]"),
              file.path(d, "spec", "outputs", "DB-3.yml"))
   r <- as.data.frame(suppressWarnings(suppressMessages(tfl_check_spec(d, build = TRUE))))
   r <- r[r$output_id %in% c("DB-1", "DB-3", "DS-1"), , drop = FALSE]

@@ -470,7 +470,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       function(it) names(it$args))))
     groups <- groups[nzchar(groups) & !startsWith(groups, ".")]
     # (a reference to the study's code lists, `!r study$codelists$SEX` -- a
-    # template's default, demog_baseline's value_labels -- is checked as its
+    # template's default, t_dm_baseline's value_labels -- is checked as its
     # value, the study's list, as the program's setup and tfl_content_run()
     # have it: R the check would refuse in a slot of texts)
     checked <- tryCatch(.study_refs_eval(ro$content, attr(ro, "study_codelists")),

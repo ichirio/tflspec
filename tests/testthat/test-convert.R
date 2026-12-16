@@ -19,7 +19,7 @@ conv_study <- function(dir) {
   tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
-                        file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/small_letter+standard_table_style", NA),
+                        file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/page_small+style_table", NA),
                         stringsAsFactors = FALSE),
     header = data.frame(output_id = c("T-1", "T-1"), line = c("1", "2"),
                         left = c("Acme", "Protocol: {STUDY_ID}"), right = c("DRAFT", NA),
@@ -109,10 +109,10 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   t1 <- outs[["T-1"]]
   expect_identical(t1$kind, "table")
   expect_null(t1$extends)
-  expect_identical(t1$template, list(name = "tflspec_v1/small_letter+standard_table_style"))
+  expect_identical(t1$template, list(name = "tflspec_v1/page_small+style_table"))
   # (a report of no template cell: its kind's standard style)
-  expect_identical(outs[["L-1"]]$template, list(name = "tflspec_v1/standard_letter"))
-  expect_identical(outs[["F-1"]]$template, list(name = "tflspec_v1/standard_letter+standard_figure_style"))
+  expect_identical(outs[["L-1"]]$template, list(name = "tflspec_v1/page_standard"))
+  expect_identical(outs[["F-1"]]$template, list(name = "tflspec_v1/page_standard+style_figure"))
   # (its set on its subjects row, A2-T: never `common:`)
   expect_null(t1$common$population)
   expect_identical(t1$ard$analysis_data[[1L]]$population, "SAF")
@@ -382,7 +382,7 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  series_style_put(to, "tflspec_v1", "standard_letter", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "page_standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o8 <- tfl_read_outputs(to)[["T-8"]]
   o <- tfl_resolve_output(o8, st)
@@ -418,7 +418,7 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   # (the sheets say no header or footer: the study's page, its series'
   # standard, is made one with none)
-  series_style_put(to, "tflspec_v1", "standard_letter", "page", stats::setNames(list(), character()))
+  series_style_put(to, "tflspec_v1", "page_standard", "page", stats::setNames(list(), character()))
   st <- tfl_read_study_spec(to)
   o <- tfl_read_outputs(to)[["T-7"]]
   # the YAML holds the text itself
@@ -492,7 +492,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   before <- conv_series_files(to)
-  msg <- "tfl_series_look_from_sheets\\(.*spec/series/<series>/templates/standard_letter[.]yml and standard_table_style[.]yml"
+  msg <- "tfl_series_look_from_sheets\\(.*spec/series/<series>/templates/page_standard[.]yml and style_table[.]yml"
   for (sh in c("header", "footer", "cells", "tables")) {
     s <- conv_sheets(from)
     d <- s$table[[sh]]
