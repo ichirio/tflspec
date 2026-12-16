@@ -242,8 +242,9 @@ tfl_content_run <- function(output, data, study = NULL) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
   # (a template not applied yet: its cards are not the report's, and a figure
-  # would draw nothing)
-  tpl <- .tpl_spec_of(output)
+  # would draw nothing; a resolved report of a registered template still
+  # names it)
+  tpl <- if (!isTRUE(attr(output, "resolved"))) .tpl_spec_of(output)
   if (!is.null(tpl)) {
     .ard_stop(sprintf(paste0("tfl_content_run(): the template of %s (%s) is not applied yet; give the report ",
                              "resolved, tfl_resolve_output(output, study)."),
