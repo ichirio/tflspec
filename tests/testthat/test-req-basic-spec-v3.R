@@ -40,13 +40,13 @@ test_that("SR0120 a report's analysis: is written as the list of its analyses", 
 test_that("SR0120 a template file's analysis: written as the map stops too", {
   d <- withr::local_tempdir()
   copy_series_templates(d, series = "tflspec_v1")
-  f <- list.files(d, "^tflspec_summary[.]yml$", recursive = TRUE, full.names = TRUE)[1L]
+  f <- list.files(d, "^t_summary[.]yml$", recursive = TRUE, full.names = TRUE)[1L]
   x <- readLines(f)
   at <- grep("^analysis:", x)
   nxt <- at + which(!grepl("^( |$)", x[(at + 1L):length(x)]))[1L]
   writeLines(c(x[seq_len(at)], "  analyses:", paste0("  ", x[(at + 1L):(nxt - 1L)]), x[nxt:length(x)]), f)
   rep <- list(id = "T-1", kind = "table", label = "Demographics",
-              template = list(name = "tflspec_v1/tflspec_summary", population = "SAF",
+              template = list(name = "tflspec_v1/t_summary", population = "SAF",
                               by = "TRT01A", categorical = list("SEX")))
   expect_error(tfl_template_resolve(rep, study = structure(list(settings = list()), study_dir = d)),
                class = "tflspec_old_form")

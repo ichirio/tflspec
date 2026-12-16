@@ -23,7 +23,7 @@ series_templates <- function(dir = series_dir(), layered = FALSE) {
   ys <- stats::setNames(lapply(fs, series_read), basename(fs))
   ys <- Filter(function(y) !tflspec:::.tpl_is_style_def(y), ys)
   # (a layout that extends another layout -- sample_dm_rows over
-  # tflspec_summary -- writes only what it changes: its file is not a whole
+  # t_summary -- writes only what it changes: its file is not a whole
   # template; `layered = TRUE` for those alone)
   # (`extends:` one name or several, canon 12-07)
   on_layout <- vapply(ys, function(y) any(paste0(unlist(y$extends) %||% "", ".yml") %in% names(ys)), NA)
@@ -38,11 +38,11 @@ series_styles <- function(dir = series_dir()) {
   Filter(function(y) tflspec:::.tpl_is_style_def(y), ys)
 }
 
-test_that("the series' styles: four page styles and two looks, none extending another", {
+test_that("the series' styles: two page styles and two looks, none extending another", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   st <- series_styles()
-  pages <- c("standard_letter", "small_letter", "standard_a4", "small_a4")
-  expect_setequal(names(st), paste0(c(pages, "standard_table_style", "standard_figure_style"), ".yml"))
+  pages <- c("page_standard", "page_small")
+  expect_setequal(names(st), paste0(c(pages, "style_table", "style_figure"), ".yml"))
   expect_true(all(vapply(st, function(y) is.null(y$extends), TRUE)))
   # (a page style the whole page, every value written; a look no page)
   for (p in paste0(pages, ".yml")) {
@@ -51,12 +51,11 @@ test_that("the series' styles: four page styles and two looks, none extending an
                       "margin_left_in", "margin_right_in"))
     expect_setequal(names(st[[p]]$page$rtf_style), c("font", "font_size_half_points"))
   }
-  expect_identical(st[["small_a4.yml"]]$page$rtf_page$paper_size, "A4")
-  expect_identical(st[["small_letter.yml"]]$page$rtf_page$margin_left_in, 0.5)
-  expect_identical(st[["small_letter.yml"]]$page$rtf_style$font_size_half_points, 14L)
-  expect_null(st[["standard_table_style.yml"]]$page)
-  expect_null(st[["standard_figure_style.yml"]]$page)
-  expect_false(is.null(st[["standard_figure_style.yml"]]$figure_style))
+  expect_identical(st[["page_small.yml"]]$page$rtf_page$margin_left_in, 0.5)
+  expect_identical(st[["page_small.yml"]]$page$rtf_style$font_size_half_points, 14L)
+  expect_null(st[["style_table.yml"]]$page)
+  expect_null(st[["style_figure.yml"]]$page)
+  expect_false(is.null(st[["style_figure.yml"]]$figure_style))
   # each layout extends one of them
   lay <- unlist(lapply(series_templates(), function(y) unlist(y$extends) %||% ""))
   expect_true(all(paste0(lay, ".yml") %in% names(st)))
@@ -74,13 +73,13 @@ series_spots <- function(x) {
 test_that("a definition that extends a layout (the samples of series functions, a report template) folds and reads", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   lay <- series_templates(layered = TRUE)
-  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "demog_baseline.yml"))
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_dm_baseline.yml"))
   for (nm in names(lay)) {
     a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
     expect_true(nrow(a) > 0L, info = nm)
     # (the samples change the processing: their own params for the analysis
     # variables; the report template keeps its layout's)
-    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm == "demog_baseline.yml", info = nm)
+    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm == "t_dm_baseline.yml", info = nm)
   }
 })
 
@@ -107,16 +106,16 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
-  # the 2 that extend a layout below; tflspec_by_visit, tflspec_trend, tflspec_box,
-  # tflspec_event and tflspec_listing_summary)
+  # the 2 that extend a layout below; t_by_visit, f_trend, f_box,
+  # t_event and t_listing_summary)
   expect_length(ts, 15L)
-  # (a listing counts nothing: tflspec_listing has no analysis step; nor
-  # do km_1's samples, their figure drawn from the data's steps)
-  no_analysis <- c("tflspec_listing.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
-  # (km_1's analysis rows are its summary table's (SR0938), each with a
+  # (a listing counts nothing: l_records has no analysis step; nor
+  # do f_km's samples, their figure drawn from the data's steps)
+  no_analysis <- c("l_records.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
+  # (f_km's analysis rows are its summary table's (SR0938), each with a
   # `when:`: no BIGN, the figure counts its groups itself; nor does
-  # tflspec_listing_summary, whose column headings have no N)
-  no_bign <- c("km_1.yml", "tflspec_listing_summary.yml")
+  # t_listing_summary, whose column headings have no N)
+  no_bign <- c("f_km.yml", "t_listing_summary.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -131,9 +130,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header has no BIGN item: km_1, tflspec_trend,
-    # tflspec_box; nor tflspec_listing_summary, no_bign above)
-    if (!nm %in% c("tflspec_trend.yml", "tflspec_box.yml")) {
+    # (a figure without a header has no BIGN item: f_km, f_trend,
+    # f_box; nor t_listing_summary, no_bign above)
+    if (!nm %in% c("f_trend.yml", "f_box.yml")) {
       expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
     }
   }
@@ -145,15 +144,15 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
   expect_length(ts, 20L)
-  for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "tflspec_shift", "tflspec_summary",
-               "tflspec_hierarchy")) {
+  for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "t_shift", "t_summary",
+               "t_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
     ids <- vapply(a, function(x) x$id, character(1))
     den <- unlist(lapply(a, function(x) x$denominator))
     expect_identical(sum(ids == "BIGN"), 1L, info = nm)
     # (the shipped three: the header's N and the percentages' denominator
     # two params, canon 11-28 CANON-6; the test series': the BIGN item)
-    if (startsWith(nm, "tflspec_")) {
+    if (startsWith(nm, "t_")) {
       expect_identical(unique(den), "{denominator_row}", info = nm)
       expect_identical(a[[match("BIGN", ids)]]$data, "{col_header_n_data}", info = nm)
     } else {
@@ -165,13 +164,13 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
                    "rows<tox_dir,param>")
   expect_null(lab$params$graded_params)
   shift <- lab$analysis[[2]]
-  for (f in c("orr_subgroup.yml", "forest_hr.yml")) {
+  for (f in c("orr_subgroup.yml", "f_forest_hr.yml")) {
     t <- ts[[f]]
     expect_null(t$params$overall_row, info = f)
     expect_identical(t$params$subgroup_vars$type, "list<column>", info = f)
   }
   expect_identical(shift$analyses$per, c("PARAMCD", "tox_dir"))
-  tsh <- ts[["tflspec_shift.yml"]]
+  tsh <- ts[["t_shift.yml"]]
   expect_true(isTRUE(tsh$params$by$required))
   expect_identical(tsh$params$from$default, "ADLB")
   expect_identical(as.character(unlist(tsh$params$count_cell$default)), "count_cell")
@@ -184,27 +183,27 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(ls$from$required)
   expect_null(ls$columns$required)
   expect_identical(ls$columns$tier, "other")
-  tl <- ts[["tflspec_listing.yml"]]
+  tl <- ts[["l_records.yml"]]
   expect_true(isTRUE(tl$params$from$required))
   expect_true(isTRUE(tl$params$columns$required))
   expect_identical(tl$params$columns$type, "rows<vars,label,width,collapse_repeats>")
   expect_identical(tl$params$by_break$default, "page")
   # its look the style it extends (plan 21: `style:` an old form)
   expect_null(tl$style)
-  expect_identical(tl$extends, "small_letter")
+  expect_identical(tl$extends, "page_small")
   expect_identical(ts[["listing.yml"]]$extends, tl$extends)
-  cmp <- ts[["forest_hr.yml"]]$params$comparison
+  cmp <- ts[["f_forest_hr.yml"]]$params$comparison
   expect_identical(cmp$type, "string")
   expect_identical(cmp$input, "pick")
   expect_identical(cmp$step, "analysis")
   expect_identical(cmp$tier, "usual")
   expect_identical(cmp$description, "The arm compared against the reference")
   # the time's unit is the study helper's, not a division written in the template
-  expect_identical(as.character(ts[["km_simple.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
-  expect_null(ts[["km_simple.yml"]]$data[[2]]$derive)
-  expect_null(ts[["km_simple.yml"]]$params$days_per_month)
-  expect_null(ts[["km_1.yml"]]$params$days_per_month)
-  expect_match(ts[["forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
+  expect_identical(as.character(ts[["f_km_fn.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
+  expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
+  expect_null(ts[["f_km_fn.yml"]]$params$days_per_month)
+  expect_null(ts[["f_km.yml"]]$params$days_per_month)
+  expect_match(ts[["f_forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
   expect_equal(ts[["ae_soc_pt.yml"]]$params$min_pct$default, 0)
   expect_identical(ts[["orr_subgroup.yml"]]$data[[1]]$population,
                    "population_efficacy")
@@ -297,17 +296,17 @@ test_that("every series template's time_unit enum is the quick figures' pp_time_
 test_that("SR0322 a layout's resolved SPEC names the actual data rows, not the argument", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c("id: T-1", "kind: table", "template:", "  name: tflspec_v1/tflspec_summary",
-               "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX]"), f)
+  writeLines(c("id: T-1", "kind: table", "template:", "  name: tflspec_v1/t_summary",
+               "  population: SAF", "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX]"), f)
   o <- tfl_template_resolve(tflspec:::.series_read_yaml(f), study = list(settings = list()))
   a <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, function(x) x$id, ""))
   expect_identical(a$BIGN$data, "adsl_sub")
   expect_identical(a$SEX$denominator, "adsl_sub")
 })
 
-test_that("SR0691 standard_letter's header status is the {STATUS} token, DRAFT by default", {
+test_that("SR0691 page_standard's header status is the {STATUS} token, DRAFT by default", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
-  st <- series_styles()[["standard_letter.yml"]]
+  st <- series_styles()[["page_standard.yml"]]
   expect_identical(st$page$header$first[["1"]]$right, "{STATUS}")
   opts <- series_read(file.path(series_dir(), "options.yml"))
   expect_identical(opts$tokens$STATUS, "DRAFT")

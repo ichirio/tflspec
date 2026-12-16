@@ -12,8 +12,8 @@
 # standards and small ones), which a series' templates extend
 test_series_styles <- function() {
   file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
-            paste0(c("standard_letter", "small_letter", "standard_a4", "small_a4",
-                     "standard_table_style", "standard_figure_style"), ".yml"))
+            paste0(c("page_standard", "page_small",
+                     "style_table", "style_figure"), ".yml"))
 }
 
 # `with`: tflspec_v1 layouts the test series holds too (km_simple ...), for
@@ -32,7 +32,7 @@ local_test_series <- function(env = parent.frame(), with = character()) {
   stopifnot(length(ok) == 5L, all(ok))
   # (the styles they extend: the package's, as a series holds its own)
   ok <- file.copy(test_series_styles(), file.path(d, "templates"))
-  stopifnot(length(ok) == 6L, all(ok))
+  stopifnot(length(ok) == 4L, all(ok))
   if (length(with)) {
     ok <- file.copy(file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
                               paste0(with, ".yml")), file.path(d, "templates"))

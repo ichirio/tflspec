@@ -9,7 +9,7 @@ rpc_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
 # a fixture study's values, its spec reading from the fixture's study folder
 rpc_inputs <- function(study) {
-  x <- readRDS(rpc_fx("in", paste0(study, ".rds")))
+  x <- fx_inputs(rpc_fx("in", paste0(study, ".rds")))
   if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rpc_fx("study", study)
   x
 }
@@ -138,6 +138,15 @@ test_that("a Rework that leaves no `data` makes the report part a stop()", {
   r$process <- "x <- 1"
   code <- rpc_program(x, r)
   expect_true(any(grepl("the data.steps leave no `data`", code, fixed = TRUE)))
+})
+
+test_that("a Rework that keeps `data` writes no bare TRUE line (tflplanner#876)", {
+  x <- rpc_inputs("sample")
+  r <- x$reports[["T-14-1-1"]]
+  r$process <- "data <- data"
+  code <- paste(rpc_program(x, r), collapse = "\n")
+  expect_false(grepl("(^|\\n)[[:space:]]*(TRUE|FALSE)[[:space:]]*(\\n|$)", code))
+  expect_false(grepl("leave no `data`", code, fixed = TRUE))
 })
 
 test_that("a Rework with no table sheets is normalized with normalize_ard()'s defaults", {

@@ -3,10 +3,10 @@
 # field is "not given" (the template's default); "(none)" is !unset.
 # Fictional study settings only.
 
-# a tflspec_hierarchy report on ADAE; `...` more arguments (heading = ...)
+# a t_hierarchy report on ADAE; `...` more arguments (heading = ...)
 lg_hier <- function(...) {
   list(id = "X", kind = "table", label = "Records by hierarchy", template = c(list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...)))
 }
 
@@ -20,7 +20,7 @@ lg_keys <- function(o) {
 
 lg_msg <- "Leave heading out for the template's default, or write !unset for none."
 
-test_that("tflspec_hierarchy: heading given empty, with an empty entry or as a map stops", {
+test_that("t_hierarchy: heading given empty, with an empty entry or as a map stops", {
   bad <- list(
     blank = list(value = "", why = "an empty entry"),
     blank_in_list = list(value = list(""), why = "an empty entry"),
@@ -34,25 +34,25 @@ test_that("tflspec_hierarchy: heading given empty, with an empty entry or as a m
     b <- bad[[nm]]
     err <- tryCatch(tfl_template_resolve(lg_hier(heading = b$value)), error = conditionMessage)
     expect_true(is.character(err), info = nm)
-    expect_match(err, "tflspec_v1/tflspec_hierarchy's heading is a list (list<string>); the report gives",
+    expect_match(err, "tflspec_v1/t_hierarchy's heading is a list (list<string>); the report gives",
                  fixed = TRUE, info = nm)
     expect_match(err, b$why, fixed = TRUE, info = nm)
     expect_match(err, lg_msg, fixed = TRUE, info = nm)
   }
 })
 
-test_that("tflspec_hierarchy: the map a rows field writes, read from YAML, stops", {
+test_that("t_hierarchy: the map a rows field writes, read from YAML, stops", {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: X", "kind: table", "label: Records by hierarchy",
-               "template:", "  name: tflspec_v1/tflspec_hierarchy", "  from: ADAE",
+               "template:", "  name: tflspec_v1/t_hierarchy", "  from: ADAE",
                "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]",
                "  heading: {'- Body system': '', '- Term': ''}"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f)),
                "the report gives a map (name: value)", fixed = TRUE)
 })
 
-test_that("tflspec_hierarchy: heading left out is the default; !unset is none; plan_sort keys as before", {
+test_that("t_hierarchy: heading left out is the default; !unset is none; plan_sort keys as before", {
   keys <- c(".overall", "-n@group1", "group1", ".depth", "-n", "label")
   o <- tfl_template_resolve(lg_hier())
   expect_null(attr(o, "args")$heading)
@@ -70,29 +70,29 @@ test_that("tflspec_hierarchy: heading left out is the default; !unset is none; p
   }
 })
 
-test_that("tflspec_hierarchy: a required list argument (hierarchy, by) is checked too", {
+test_that("t_hierarchy: a required list argument (hierarchy, by) is checked too", {
   hier <- function(by, hierarchy) {
     list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = by, hierarchy = hierarchy))
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = by, hierarchy = hierarchy))
   }
   expect_error(tfl_template_resolve(hier("TRT01A", list(""))),
-               "tflspec_v1/tflspec_hierarchy's hierarchy is a list (list<column>); the report gives an empty entry",
+               "tflspec_v1/t_hierarchy's hierarchy is a list (list<column>); the report gives an empty entry",
                fixed = TRUE)
   expect_error(tfl_template_resolve(hier(c(arm = "TRT01A"), "AEDECOD")),
-               "tflspec_v1/tflspec_hierarchy's by is a list (list<column>); the report gives a map",
+               "tflspec_v1/t_hierarchy's by is a list (list<column>); the report gives a map",
                fixed = TRUE)
 })
 
-test_that("km_1: x_breaks as a map, empty or with an NA entry stops", {
+test_that("f_km: x_breaks as a map, empty or with an NA entry stops", {
   kmc <- function(x_breaks) {
     list(id = "F-9", kind = "figure", label = "Kaplan-Meier", template = list(
-      name = "tflspec_v1/km_1", by = "TRT01P", param = "OS",
+      name = "tflspec_v1/f_km", by = "TRT01P", param = "OS",
       x_breaks = x_breaks))
   }
   kst <- list(settings = list())
   # "0\n30" read as "name | text" rows: {"0": "", "30": ""}
   expect_error(tfl_template_resolve(kmc(list(`0` = "", `30` = "")), study = kst),
-               "tflspec_v1/km_1's x_breaks is a list (list<number>); the report gives a map",
+               "tflspec_v1/f_km's x_breaks is a list (list<number>); the report gives a map",
                fixed = TRUE)
   expect_error(tfl_template_resolve(kmc(list()), study = kst), "an empty list", fixed = TRUE)
   expect_error(tfl_template_resolve(kmc(list(0, NA)), study = kst), "an NA entry", fixed = TRUE)

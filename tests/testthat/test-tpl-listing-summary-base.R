@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_listing_summary: the series base template for a
+# tflspec_v1/t_listing_summary: the series base template for a
 # listing of one value a subject and a variable's values across, with their
 # summary under the same columns, a page a group (and analyte).  Fictional
 # data only: the package's sample ADSL and a small ADPP made here.
@@ -41,7 +41,7 @@ lsb_study <- function(d) {
 # A report of the template: `tpl` the lines under `template:` (after its name)
 lsb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK parameters by subject",
-    "template:", "  name: tflspec_v1/tflspec_listing_summary", "  population: SAF", tpl, more)
+    "template:", "  name: tflspec_v1/t_listing_summary", "  population: SAF", tpl, more)
 }
 
 lsb_tpl <- c("  from: ADPP", "  by: [TRT01A]", "  param_var: PARCAT1", "  across: PARAMCD")
@@ -63,10 +63,10 @@ lsb_chr <- function(v) {
     as.character(x[[1L]]), "")
 }
 
-test_that("tflspec_listing_summary: resolves to a listing, its summary part and the ARD item", {
+test_that("t_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+      name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
       by = "TRT01A", across = "PARAMCD", ...)))
   }
   r <- res(param_var = "PARCAT1")
@@ -103,7 +103,7 @@ test_that("tflspec_listing_summary: resolves to a listing, its summary part and 
   hd <- Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]
   expect_match(paste(unlist(hd$args), collapse = " "), "Subject", fixed = TRUE)
   # required: population, from, by, across (SR1130)
-  base <- list(name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+  base <- list(name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
                by = "TRT01A", across = "PARAMCD")
   for (a in c("population", "from", "by", "across")) {
     expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = base[names(base) != a])),
@@ -111,7 +111,7 @@ test_that("tflspec_listing_summary: resolves to a listing, its summary part and 
   }
 })
 
-test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own formats, the RTF's two parts", {
+test_that("t_listing_summary: the ARD by analyte, a parameter's own formats, the RTF's two parts", {
   lsb_skip()
   d <- lsb_study(file.path(tempdir(), "lsb-main"))
   on.exit(unlink(d, recursive = TRUE))
@@ -149,10 +149,10 @@ test_that("tflspec_listing_summary: the ARD by analyte, a parameter's own format
   expect_match(txt, "AUCLST", fixed = TRUE)
 })
 
-test_that("tflspec_listing_summary: the ARD computes the statistics the cells name, then statistics", {
+test_that("t_listing_summary: the ARD computes the statistics the cells name, then statistics", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_listing_summary", population = "SAF", from = "ADPP",
+      name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
       by = "TRT01A", across = "PARAMCD", ...)))
   }
   st <- function(r) as.character(unlist(r$ard$analyses[[1L]]$statistics))
@@ -164,7 +164,7 @@ test_that("tflspec_listing_summary: the ARD computes the statistics the cells na
   expect_identical(st(res(cells = cl, statistics = list("sd", "N"))), c("N", "mean", "sd"))
 })
 
-test_that("tflspec_listing_summary: a report's id: summary card replaces the summary part (SR1112)", {
+test_that("t_listing_summary: a report's id: summary card replaces the summary part (SR1112)", {
   lsb_skip()
   d <- lsb_study(file.path(tempdir(), "lsb-part"))
   on.exit(unlink(d, recursive = TRUE))

@@ -14,14 +14,14 @@ sfc_report <- function(text) {
 sfc_km <- function() {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
+    "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS",
     "  by: TRT01A", "  time_unit: months"))
 }
 
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -41,7 +41,7 @@ test_that("every series figure template's figure: is in the content table, table
   tb <- .fig_content_table()
   expect_identical(names(tb), names(.fig_content_fns()))
   for (k in names(tb)) expect_identical(tfl_figure_fn(k), .fig_content_fns()[[k]])
-  dir <- dirname(.template_file("tflspec_v1/km_simple"))
+  dir <- dirname(.template_file("tflspec_v1/f_km_fn"))
   figs <- character()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
@@ -60,7 +60,7 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_identical(o$figure, "km_curves")
   code <- tfl_content_code(o)
   expect_identical(code, tfl_content_code(o, template = "call"))
-  expect_true(any(grepl("^# template tflspec_v1/km_simple", code)))
+  expect_true(any(grepl("^# template tflspec_v1/f_km_fn", code)))
   expect_true(any(code == "km_fit <- ggsurvfit::survfit2("))
   expect_true(any(code == "  survival::Surv(AVAL, CNSR == 0) ~ TRT01A,"))
   expect_true(any(code == "  data = adtte_sub,"))
@@ -152,7 +152,7 @@ test_that("km_simple's legend choices and y_label default are km_curves()'s", {
   skip_if_not_installed("ggplot2", "3.5.2")
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
-  t <- .series_read_yaml(.template_file("tflspec_v1/km_simple"))
+  t <- .series_read_yaml(.template_file("tflspec_v1/f_km_fn"))
   expect_identical(t$params$legend$type, "enum[inside|bottom|none]")
   expect_identical(t$params$legend$default, "bottom")
   d <- sfc_adtte()
@@ -173,7 +173,7 @@ sfc_t90_50 <- "Mean Change from Baseline in Diastolic Blood\nPressure (mmHg) wit
 sfc_km_with <- function(...) {
   sfc_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple",
+    "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS",
     "  by: TRT01A", "  time_unit: months", paste0("  ", c(...))))
 }
 

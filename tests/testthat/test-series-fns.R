@@ -24,7 +24,7 @@ fns_study <- function(r_dir = TRUE, env = parent.frame(), report = character()) 
   if (!r_dir) unlink(file.path(sd, "demo_v1", "R"), recursive = TRUE)
   # (a closed series, one a study (#1083): demo_v1 holds the styles its
   # template extends, copies of tflspec_v1's, and is the study's one series)
-  for (f in c("standard_letter.yml", "standard_figure.yml")) {
+  for (f in c("page_standard.yml", "standard_figure.yml")) {
     file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", f), file.path(sd, "demo_v1", "templates"))
   }
   # (and, as a study's copy does, the part SPEC files, tflspec_v1's: SR0422)
@@ -115,11 +115,11 @@ test_that("a template's analysis row that writes a key tflspec reads, a formal o
   fns_write(d, "spec/series/demo_v1/R/demo_ard.R",
             c("#' @section tflspec:", "#' ```yaml", "#' stage: mapping", "#' ```",
               "demo_ard <- function(data, variables, conditions = NULL, statistics = c(\"n\", \"N\")) data"))
-  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "standard_table_style.yml"),
+  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "style_table.yml"),
             file.path(d, "spec", "series", "demo_v1", "templates"))
   tpl <- function(row) {
     fns_write(d, "spec/series/demo_v1/templates/demo_ard.yml",
-              c("name: demo_ard", "label: Demo ARD", "extends: [standard_letter, standard_table_style]",
+              c("name: demo_ard", "label: Demo ARD", "extends: [page_standard, style_table]",
                 "data:", "  - id: adsl_sub", "    from: ADSL",
                 "analysis:", "  - id: A1", "    method: demo_ard", "    data: adsl_sub",
                 "    variables: [AGE]", row))
@@ -173,7 +173,7 @@ test_that("its own series' reports see the function; others do not", {
   expect_true(inherits(r, "tfl_output"))
   # (out of a report's scope, and in another series' report's, no such function)
   expect_null(tfl_schema("demo_curves"))
-  tl <- tfl_output("T-1", "table", template = list(name = "tflspec_v1/tflspec_summary"))
+  tl <- tfl_output("T-1", "table", template = list(name = "tflspec_v1/t_summary"))
   expect_null(tflspec:::.with_series_fns(tl, tfl_schema("demo_curves"), study_dir = d))
   expect_identical(tflspec:::.with_series_fns(r, tfl_schema("demo_curves"))$package, "demoseries")
   # a card's argument of the wrong type: the normal check

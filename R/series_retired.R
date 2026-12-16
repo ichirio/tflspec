@@ -5,10 +5,10 @@
 # it would otherwise be told to copy a template that is not there.  A
 # study with its copy keeps working (it reads only its copies).
 .series_retired <- c(
-  "tflspec_v1/demog" = "tflspec_v1/tflspec_summary",
-  "tflspec_v1/ae_soc_pt" = "tflspec_v1/tflspec_hierarchy",
-  "tflspec_v1/lab_tox_shift" = "tflspec_v1/tflspec_shift",
-  "tflspec_v1/listing" = "tflspec_v1/tflspec_listing",
+  "tflspec_v1/demog" = "tflspec_v1/t_summary",
+  "tflspec_v1/ae_soc_pt" = "tflspec_v1/t_hierarchy",
+  "tflspec_v1/lab_tox_shift" = "tflspec_v1/t_shift",
+  "tflspec_v1/listing" = "tflspec_v1/l_records",
   # (no basic response template yet: tflspec_response is planned)
   "tflspec_v1/orr_subgroup" = NA_character_
 )
@@ -22,6 +22,6 @@
   }
   by <- .series_retired[[template]]
   sprintf("%s was retired from the series (2026-11-24); %s", template,
-          if (is.na(by)) "it has no replacement yet; use tflspec_v1/tflspec_summary" else
+          if (is.na(by)) "it has no replacement yet; use tflspec_v1/t_summary" else
             paste("use", by, "instead"))
 }

@@ -39,9 +39,8 @@ tnd_ard <- function(d, id, lines) {
 
 tnd_lines <- function(id, template, tpl, data = character()) {
   c(paste0("id: ", id), "kind: table", "label: Total column",
-    "common:", "  population: SAF",
     "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
-    "template:", paste0("  name: tflspec_v1/", template), tpl,
+    "template:", paste0("  name: tflspec_v1/", template), "  population: SAF", tpl,
     if (length(data)) c("data:", data))
 }
 
@@ -61,24 +60,24 @@ tnd_n_arm <- function() {
   sum(s$SAFFL %in% "Y" & !is.na(s$TRT01A) & nzchar(as.character(s$TRT01A)))
 }
 
-test_that("SR1099 SR0738: tflspec_summary: the Total's denominator is the heading's N, the subjects with an arm", {
+test_that("SR1099 SR0738: t_summary: the Total's denominator is the heading's N, the subjects with an arm", {
   tnd_skip()
   s <- tnd_adsl()
   expect_true(any(s$SAFFL %in% "Y" & is.na(s$TRT01A)))
   d <- tnd_study(file.path(tempdir(), "tnd-sum"))
   on.exit(unlink(d, recursive = TRUE))
-  ard <- tnd_ard(d, "S-1", tnd_lines("S-1", "tflspec_summary", c(
+  ard <- tnd_ard(d, "S-1", tnd_lines("S-1", "t_summary", c(
     "  by: [TRT01A]", "  categorical: [SEX]", "  continuous: [AGE]", "  total: true")))
   r <- tnd_check(ard)
   expect_identical(r$den, r$head)
   expect_identical(r$head, as.numeric(tnd_n_arm()))
 })
 
-test_that("SR1099 SR0759: tflspec_hierarchy: the Total's denominator is the heading's N, the subjects with an arm", {
+test_that("SR1099 SR0759: t_hierarchy: the Total's denominator is the heading's N, the subjects with an arm", {
   tnd_skip()
   d <- tnd_study(file.path(tempdir(), "tnd-hier"))
   on.exit(unlink(d, recursive = TRUE))
-  ard <- tnd_ard(d, "H-1", tnd_lines("H-1", "tflspec_hierarchy", c(
+  ard <- tnd_ard(d, "H-1", tnd_lines("H-1", "t_hierarchy", c(
     "  from: ADAE", "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]", "  total: true"),
     c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\"")))
   r <- tnd_check(ard)
@@ -86,7 +85,7 @@ test_that("SR1099 SR0759: tflspec_hierarchy: the Total's denominator is the head
   expect_identical(r$head, as.numeric(tnd_n_arm()))
 })
 
-test_that("SR1099 SR0779: tflspec_shift: the Total's denominator is the heading's N, the subjects with an arm", {
+test_that("SR1099 SR0779: t_shift: the Total's denominator is the heading's N, the subjects with an arm", {
   tnd_skip()
   d <- file.path(tempdir(), "tnd-shift")
   dir.create(file.path(d, "adam"), recursive = TRUE)
@@ -98,8 +97,8 @@ test_that("SR1099 SR0779: tflspec_shift: the Total's denominator is the heading'
   rule <- paste0("dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
                  "dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)")
   ard <- tnd_ard(d, "SH-1", c(
-    "id: SH-1", "kind: table", "label: Shift", "common:", "  population: SAF",
-    "template:", "  name: tflspec_v1/tflspec_shift", "  by: [TRT01A]", "  total: true", "data:", c(
+    "id: SH-1", "kind: table", "label: Shift",
+    "template:", "  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A]", "  total: true", "data:", c(
     "  - id: rec_sub",
     paste0("    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\" & ",
            "AVISIT != \"WORST POST-BASELINE\""),

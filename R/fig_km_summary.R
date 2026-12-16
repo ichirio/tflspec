@@ -1,7 +1,7 @@
 # ============================================================================
 #  The KM figure's summary table: its numbers from the ARD (SR0162)
 # ----------------------------------------------------------------------------
-#  tfl_km_summary() is a layer of a KM figure (km_1's card `id: summary`,
+#  tfl_km_summary() is a layer of a KM figure (f_km's card `id: summary`,
 #  spec 3-14-16): a small table inside the panel of each group's N, events
 #  and median (CI), and under them the comparison -- the hazard ratio (CI)
 #  of each group against the first, the log-rank p-value.  Every number is
@@ -37,7 +37,7 @@
 #' with `probs = 0.5`), `EVENTS` (events `n` and subjects `N`,
 #' `cards::ard_tabulate_value()` of the censoring variable's value 0), `COX`
 #' (`cardx::ard_regression()` of a Cox model, exponentiated) and `LOGRANK`
-#' (`cardx::ard_survival_survdiff()`), as the series template km_1 makes
+#' (`cardx::ard_survival_survdiff()`), as the series template f_km makes
 #' them.
 #'
 #' The median and its interval have 1 decimal, `NE` when not reached; the
@@ -241,8 +241,12 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   vp <- grid::viewport(x = if (right) 0.98 else 0.02, y = if (top) 0.98 else 0.02,
                        width = grid::grobWidth(fr), height = grid::grobHeight(fr),
                        just = c(if (right) "right" else "left", if (top) "top" else "bottom"))
-  grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
-              vp = vp, name = "tfl_km_summary")
+  # (the corner viewport on an inner tree: annotation_custom() sets the
+  # outer tree's vp to the whole panel, which would put the table, and its
+  # white ground over the curves, in the panel's middle)
+  table <- grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
+                       vp = vp, name = "tfl_km_summary_table")
+  grid::gTree(children = grid::gList(table), name = "tfl_km_summary")
 }
 
 #' Stop when the data have fewer groups than an analysis needs
@@ -251,7 +255,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 #' groups -- a hazard ratio, a log-rank test: the data as they are when
 #' the column `by` has at least `min` groups (its values found in the
 #' data, missing ones aside), else a stop that says why the groups are
-#' needed.  The series template km_1 puts it on its records when its
+#' needed.  The series template f_km puts it on its records when its
 #' summary asks for a comparison (SR0940).
 #'
 #' @param data A data frame.

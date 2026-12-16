@@ -16,21 +16,21 @@
   invisible(.test_study_init(d, adam = "adam", study_id = "XYZ"))
   sp <- file.path(d, "spec")
   copy_series_templates(d, series = "tflspec_v1")
-  # (the study's default cards are its copy's standard_table_style, a table's)
+  # (the study's default cards are its copy's style_table, a table's)
   if (length(defaults)) set_series_cards(d, defaults)
   # (a set of the content step: a definition of the copy, the listing style
   # with the cards, which the report names)
-  tpl <- "standard_letter"
+  tpl <- "page_standard"
   if (length(style)) {
     root <- tflspec:::.study_series_root(d)
-    writeLines(c("name: paged", "extends: standard_letter", "content:"),
+    writeLines(c("name: paged", "extends: page_standard", "content:"),
                file.path(root, "tflspec_v1", "templates", "paged.yml"))
     set_series_cards(d, style, template = "paged")
     tpl <- "paged"
   }
   ext <- paste0("template: {name: tflspec_v1/", tpl, "}")
-  writeLines(c("id: L-1", "kind: listing", "label: AEs", "common: {population: SAF}", ext,
-               "data: {source: dataset, dataset: ADAE, population: SAF, where: !r 'AESEV == \"MILD\"'}",
+  writeLines(c("id: L-1", "kind: listing", "label: AEs", ext,
+               "data: [{id: adae_sub, from: ADAE, population: SAF, where: !r 'AESEV == \"MILD\"'}]",
                extra, "content:", content,
                # (no running header or footer: the page breaks are the plain ones)
                "page:", "  titles: {'1': {center: Listing 1}}",
@@ -128,7 +128,7 @@ test_that("the listing template has one page size item, 22 rows", {
   skip_lp()
   d <- .lp_study(.lp_cols)
   on.exit(unlink(d, recursive = TRUE))
-  writeLines(c("id: L-1", "kind: listing", "label: AEs", "common: {population: SAF}",
+  writeLines(c("id: L-1", "kind: listing", "label: AEs",
                "template:",
                "  name: listing",
                "  data: ADAE", "  columns: [{vars: [USUBJID], label: Subject}]",

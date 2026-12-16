@@ -194,6 +194,7 @@ reference:
       - tfl_content_run
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
+      - tfl_spec_rename_templates
       - tfl_write_spec_xlsx
       - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml

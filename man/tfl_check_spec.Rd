@@ -29,8 +29,8 @@ above only.}
 \item{adam}{Where the data for the data check come from.  \code{TRUE}
 (default): the study's own datasets, from the paths of \code{spec/data.yml}
 (from the study folder), read as the study's program reads them and
-only when needed: a study with no \code{!=} condition reads no data, and a
-dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
+only when needed: a study with no \code{!=} condition and no n of subjects
+reads no data, and a dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
 data as \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}'s \code{adam} takes it (\code{\link[=tfl_read_adam]{tfl_read_adam()}}: a
 folder or a named list of data frames).  The check: a condition of the
 ARD definition (a \code{where} of the populations, records, analysis data or
@@ -48,7 +48,17 @@ row when the two data carry the variable and its value differs for a
 subject (the subject counted under one group in the N, another in the
 rows).  Only a table whose header shows the N (\code{{n}} in a column
 header that gives no values of its own) is looked at, and only the
-datasets of such tables are read.
+datasets of such tables are read.  And an analysis whose n is a count
+of subjects (\code{continuous}, \code{categorical}, \code{dichotomous}, \code{missing},
+\code{mean_ci}, \code{proportion_ci}): after its data's steps that can be run
+here (the conditions, a \code{derive} of \code{NAME = expression}, \code{arrange},
+\code{distinct}), a group of its by, strata or per where a subject has more
+than one record gives a \code{warning} row with the number of such groups,
+one of them, and what to check (the subject variable, the group
+variables, the data row's where, duplicates in the data).  Not for the
+methods that count records or events or each subject once themselves,
+data with no subject variable, or a step that cannot be run here
+(\code{then}, \code{code}, condition rows).
 
 A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
 \code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part
@@ -188,7 +198,7 @@ if (requireNamespace("haven", quietly = TRUE)) {
   writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
              file.path(d, "spec", "options.yml"))
   tfl_write_output(
-    tfl_output("T-DM", "table", common = list(population = "SAF"),
+    tfl_output("T-DM", "table",
                template = list(name = "demog", args = list(population = "SAF"))),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)

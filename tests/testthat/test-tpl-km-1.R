@@ -1,4 +1,4 @@
-# The series template km_1: a KM figure whose content is ggsurvfit's
+# The series template f_km: a KM figure whose content is ggsurvfit's
 # cards (the code SPEC form), its data two data rows (spec 2-7, #1156).
 # Fictional data only.
 
@@ -8,8 +8,8 @@ kmc_report <- function(...) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
-               "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: OS", ...), f)
+               "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  by: TRT01P", "  param: OS", ...), f)
   .series_read_yaml(f)
 }
 
@@ -17,7 +17,7 @@ kmc_fns <- function(o) vapply(o$content, function(it) .schema_fn_name(it$fn), ""
 
 kmc_rows <- function(o) stats::setNames(o$data, vapply(o$data, `[[`, "", "id"))
 
-test_that("km_1 resolves: its data two rows filled in, its content the cards", {
+test_that("f_km resolves: its data two rows filled in, its content the cards", {
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
   expect_s3_class(o, "tfl_output")
   expect_identical(o$kind, "figure")
@@ -39,30 +39,25 @@ test_that("km_1 resolves: its data two rows filled in, its content the cards", {
   # each card passes the schema (the fit and the figure style's values as R)
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
   # no R in derive: the template's derive: holds no !r (spec 6-8-6)
-  d <- .series_read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "km_1.yml"))$derive
+  d <- .series_read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "f_km.yml"))$derive
   expect_false(any(rapply(d, function(x) inherits(x, "tfl_r"), how = "unlist")))
-  # the parameter: not required, OS by default (C5), a report's own value;
+  # the parameter: required, no default (canon 12-11), a report's own value;
   # none (!unset) is no KM: it stops
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
-  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P"), f)
-  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
-  expect_identical(as.character(kmc_rows(o)$adtte_sub$where), "PARAMCD == \"OS\"")
-  expect_identical(attr(o, "origins")[["param"]], "template")
-  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: PFS"), f)
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  by: TRT01P"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study), "needs param", fixed = TRUE)
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  by: TRT01P", "  param: PFS"), f)
   o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$where), "PARAMCD == \"PFS\"")
-  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-               "  by: TRT01P", "  param: !unset"), f)
-  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
-               paste0("tfl_template_resolve(): tflspec_v1/km_1's param cannot be none (!unset): ",
-                      "the template needs a value (unset: stop). Leave param out for the template's ",
-                      "default, or give a value."), fixed = TRUE)
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  by: TRT01P", "  param: !unset"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study), "param", fixed = TRUE)
 })
 
-test_that("km_1's filters: where on adtte_sub after the parameter, subject_where on adsl_sub (canon 12-07)", {
+test_that("f_km's filters: where on adtte_sub after the parameter, subject_where on adsl_sub (canon 12-07)", {
   r <- kmc_rows(tfl_template_resolve(kmc_report("  where: !r AGEGR1 == \"<65\"",
                                                 "  subject_where: !r SEX == \"F\""), study = kmc_study))
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AGEGR1 == \"<65\")")
@@ -76,7 +71,7 @@ test_that("km_1's filters: where on adtte_sub after the parameter, subject_where
   expect_identical(unlist(r$adtte_sub$arrange), "USUBJID")
 })
 
-test_that("km_1' program is the card chain, ggsurvfit() + ... + add_risktable()", {
+test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()", {
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
   code <- tfl_content_code(o)
   flat <- function(x) gsub("\\s+\\)", ")", gsub("\\(\\s+", "(", gsub("\\s+", " ", paste(x, collapse = "\n"))))
@@ -113,7 +108,7 @@ test_that("km_1' program is the card chain, ggsurvfit() + ... + add_risktable()"
   expect_true(any(grepl("Time (Days)", code3, fixed = TRUE)))
 })
 
-test_that("km_1' x label follows each of the four time units", {
+test_that("f_km' x label follows each of the four time units", {
   for (u in c("days", "weeks", "months", "years")) {
     o <- tfl_template_resolve(kmc_report(paste0("  time_unit: ", u)), study = kmc_study)
     code <- tfl_content_code(o)
@@ -121,14 +116,18 @@ test_that("km_1' x label follows each of the four time units", {
   }
 })
 
-test_that("km_1' set: the argument population -- its default, a value, the report's row (A2)", {
-  # the default: the series' efficacy set, an argument as any other
+test_that("f_km' set: the argument population -- required, a series name or a value, the report's row (A2)", {
+  # required: no default (canon 12-11); the series' efficacy set by its name
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
   expect_identical(kmc_rows(o)$adsl_sub$population, "FAS")
   expect_identical(attr(o, "args")$population, "FAS")
-  expect_identical(attr(o, "origins")[["population"]], "series")
+  expect_identical(attr(o, "origins")[["population"]], "report")
   # a value given as the template's argument
-  o <- tfl_template_resolve(kmc_report("  population: SAF"), study = kmc_study)
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km",
+               "  by: TRT01P", "  param: OS", "  population: SAF"), f)
+  o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
   expect_identical(kmc_rows(o)$adsl_sub$population, "SAF")
   expect_identical(attr(o, "origins")[["population"]], "report")
   # the report's own adsl_sub row
@@ -138,7 +137,7 @@ test_that("km_1' set: the argument population -- its default, a value, the repor
   expect_identical(kmc_rows(o)$adsl_sub$population, "SAF")
 })
 
-test_that("km_1' figure builds on the package's sample data", {
+test_that("f_km' figure builds on the package's sample data", {
   skip_on_cran()
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
@@ -164,8 +163,8 @@ test_that("km_1' figure builds on the package's sample data", {
                  c("  conf_type: plain"))
   for (extra in states) {
     f <- tempfile(fileext = ".yml")
-    writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/km_1",
-                 "  by: TRT01P", paste0("  param: ", param), extra), f)
+    writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km",
+                 "  population: FAS", "  by: TRT01P", paste0("  param: ", param), extra), f)
     o <- tfl_template_resolve(.series_read_yaml(f), study = kmc_study)
     unlink(f)
     expect_identical(kmc_rows(o)$adsl_sub$population, "FAS")
@@ -177,8 +176,8 @@ test_that("km_1' figure builds on the package's sample data", {
   }
 })
 
-# ---- km_1's parameters: each one's effect on the program
-test_that("km_1 with the defaults writes the cards in this order", {
+# ---- f_km's parameters: each one's effect on the program
+test_that("f_km with the defaults writes the cards in this order", {
   code <- tfl_content_code(tfl_template_resolve(kmc_report(), study = kmc_study))
   at <- function(pat) grep(pat, code, fixed = TRUE)[1L]
   pos <- c(at("ggsurvfit("), at("add_censor_mark("), at("scale_colour_tfl("), at("scale_fill_tfl("),
@@ -194,7 +193,7 @@ test_that("km_1 with the defaults writes the cards in this order", {
   expect_true(any(grepl("conf.type = \"log-log\"", code, fixed = TRUE)))
 })
 
-test_that("km_1's analysis params reach the fit; the data params its rows", {
+test_that("f_km's analysis params reach the fit; the data params its rows", {
   code <- function(...) tfl_content_code(tfl_template_resolve(kmc_report(...), study = kmc_study))
   has <- function(x, pat) any(grepl(pat, x, fixed = TRUE))
   x <- code("  time: ADY", "  censor: PARAMN", "  conf_level: 0.9", "  conf_type: plain")
@@ -209,13 +208,13 @@ test_that("km_1's analysis params reach the fit; the data params its rows", {
   st <- file.path(root, "STUDY-K")
   dir.create(st)
   write_study_yml(st, c("study_id: STUDY-K"))
-  copy_series_templates(st, "tflspec_v1/km_1")
+  copy_series_templates(st, "tflspec_v1/f_km")
   set_series_values(st, "tflspec_v1", list(conf_type = "plain"))
   expect_true(has(tfl_content_code(tfl_template_resolve(kmc_report(), study = st), study = st),
                   "conf.type = \"plain\""))
 })
 
-test_that("km_1's content params make, or drop, their cards", {
+test_that("f_km's content params make, or drop, their cards", {
   code <- function(...) {
     a <- c(...)
     tfl_content_code(tfl_template_resolve(kmc_report(if (length(a)) a), study = kmc_study))
@@ -263,11 +262,11 @@ test_that("km_1's content params make, or drop, their cards", {
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
 })
 
-test_that("km_1 reads the series' value for the risk table's headings", {
+test_that("f_km reads the series' value for the risk table's headings", {
   expect_identical(tfl_series_read("tflspec_v1")$values$risktable_labels, list(n.risk = "Number at Risk"))
 })
 
-test_that("km_1's look is the figure style's km rows, read by the program (canon 12-07)", {
+test_that("f_km's look is the figure style's km rows, read by the program (canon 12-07)", {
   v <- tfl_series_read("tflspec_v1")$values
   expect_length(intersect(names(v), c("line_width", "censor_shape", "censor_size", "risk_text_size",
                                       "sd_missing")), 0L)
@@ -285,10 +284,10 @@ test_that("km_1's look is the figure style's km rows, read by the program (canon
   expect_identical(env$tfl_setting("censor_shape", "km"), "plus")
 })
 
-# ---- km_1's summary table (SR0162, SR0937-SR0941)
+# ---- f_km's summary table (SR0162, SR0937-SR0941)
 kms_analyses <- function(o) vapply(o$ard$analyses %||% list(), function(a) a$id, "")
 
-test_that("SR0937 km_1's summary is off by default: no card, no analysis rows", {
+test_that("SR0937 f_km's summary is off by default: no card, no analysis rows", {
   o <- tfl_template_resolve(kmc_report(), study = kmc_study)
   expect_false("tfl_km_summary" %in% kmc_fns(o))
   expect_length(kms_analyses(o), 0L)
@@ -353,6 +352,21 @@ test_that("SR0941 tfl_km_summary(): the digits, NE, <0.0001, and the rows' order
                "pvalue compare the groups.*take pvalue out of summary_stats")
 })
 
+test_that("SR0162 tfl_km_summary(): drawn, the table keeps its corner (not the whole panel over the curves)", {
+  ard <- tibble::tibble(analysis_id = "EVENTS", group1 = "ARM", group1_level = list("A", "A"),
+                        variable = "CNSR", variable_level = list(0, 0), stat_name = c("n", "N"),
+                        stat = list(5, 10), error = list(NULL, NULL))
+  p <- ggplot2::ggplot(data.frame(x = 0:1, y = 1:0), ggplot2::aes(x, y)) + ggplot2::geom_step() +
+    tfl_km_summary(ard, stats = "n", position = "bottom_left")
+  g <- ggplot2::ggplotGrob(p)
+  panel <- g$grobs[[which(g$layout$name == "panel")]]
+  ann <- grid::getGrob(panel, "tfl_km_summary", grep = TRUE, global = TRUE)
+  ann <- if (inherits(ann, "grob")) ann else ann[[1L]]
+  tbl <- grid::getGrob(ann, "tfl_km_summary_table")
+  expect_false(is.null(tbl))
+  expect_identical(tbl$vp$valid.just, c(0, 0))
+})
+
 test_that("SR0940 tfl_check_groups(): the data as they are, or a stop that says why", {
   d <- data.frame(ARM = c("A", "B", NA))
   expect_identical(tfl_check_groups(d, "ARM"), d)
@@ -362,7 +376,7 @@ test_that("SR0940 tfl_check_groups(): the data as they are, or a stop that says 
 })
 
 # a study of the package's sample data (SAMPLE-01's ADSL and ADTTE) with the
-# package's own tflspec_v1, and one report F-9 of km_1 with `extra` lines:
+# package's own tflspec_v1, and one report F-9 of f_km with `extra` lines:
 # its resolved report, its ARD and the figure
 kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
   d <- withr::local_tempdir(.local_envir = env)
@@ -373,14 +387,14 @@ kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
   .test_study_init(d, adam = "adam", study_id = "SAMPLE-01")
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
-  writeLines(c("id: F-9", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/km_1",
-               "  param: OS", extra), file.path(d, "spec", "outputs", "F-9.yml"))
+  writeLines(c("id: F-9", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  param: OS", extra), file.path(d, "spec", "outputs", "F-9.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, d, output_id = "F-9", save = FALSE))
   list(dir = d, study = st, ard = ard, adam = adam)
 }
 
-test_that("SR0162 SR0937 SR0939 km_1's summary on SAMPLE-01: 2 groups, the numbers the ARD's", {
+test_that("SR0162 SR0937 SR0939 f_km's summary on SAMPLE-01: 2 groups, the numbers the ARD's", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
   b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, events, median_ci, hr_ci, pvalue]"))
@@ -411,7 +425,7 @@ test_that("SR0162 SR0937 SR0939 km_1's summary on SAMPLE-01: 2 groups, the numbe
   expect_no_error(suppressWarnings(suppressMessages(ggplot2::ggplot_build(p))))
 })
 
-test_that("SR0940 km_1's summary on SAMPLE-01, 1 group: per group only builds; a comparison stops", {
+test_that("SR0940 f_km's summary on SAMPLE-01, 1 group: per group only builds; a comparison stops", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx")) skip_if_not_installed(p)
   b <- kms_build(c("  by: STUDYID", "  summary_stats: [n, events, median_ci]"))
@@ -427,7 +441,7 @@ test_that("SR0940 km_1's summary on SAMPLE-01, 1 group: per group only builds; a
 
 # ---- the review's fixes: the setup, the ARD, the reference level, conf_level
 
-# the ARD of the four analyses km_1 makes, from a data frame of ARM, AVAL and
+# the ARD of the four analyses f_km makes, from a data frame of ARM, AVAL and
 # CNSR (0 the event), as cardx makes them
 kms_synth <- function(d, level = 0.95, type = "log-log") {
   f <- survival::Surv(AVAL, CNSR == 0) ~ ARM
@@ -571,7 +585,7 @@ test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and 
   expect_true(grepl("conf_level = 0.9", code, fixed = TRUE))
 })
 
-test_that("SR0938 SR0941 km_1's rows on SAMPLE-01 with conf_type plain and conf_level 0.9: the fit's and coxph's intervals", {
+test_that("SR0938 SR0941 f_km's rows on SAMPLE-01 with conf_type plain and conf_level 0.9: the fit's and coxph's intervals", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
   b <- kms_build(c("  by: TRT01P", "  summary_stats: [median_ci, hr_ci]", "  conf_type: plain",
@@ -613,7 +627,7 @@ test_that("SR0162 a figure that gives `ard` to tfl_km_summary() reads the ARD: t
   expect_false(.reads_items_use_ard(o$content))
 })
 
-test_that("SR0162 the program of km_1's F-9 reads the ARD it gives tfl_km_summary(): ard <- read_ard()", {
+test_that("SR0162 the program of f_km's F-9 reads the ARD it gives tfl_km_summary(): ard <- read_ard()", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx")) skip_if_not_installed(p)
   b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, median_ci]"))
@@ -630,12 +644,13 @@ test_that("SR0162 the program of km_1's F-9 reads the ARD it gives tfl_km_summar
   expect_true(any(grepl("tfl_km_summary(", code, fixed = TRUE)))
 })
 
-test_that("SR0823 km_1 without by is an error naming the template and the argument", {
+test_that("SR0823 f_km without by is an error naming the template and the argument", {
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
-               "template:", "  name: tflspec_v1/km_1"), f)
+               "template:", "  name: tflspec_v1/f_km", "  population: FAS",
+               "  param: OS"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f), study = kmc_study),
-               "tflspec_v1/km_1 needs by", fixed = TRUE)
+               "tflspec_v1/f_km needs by", fixed = TRUE)
 })
 
 test_that("SR0940 tfl_check_groups() is a study helper: the ARD program's data row finds it without tflspec", {

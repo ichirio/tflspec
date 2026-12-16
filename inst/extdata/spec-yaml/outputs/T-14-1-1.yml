@@ -3,14 +3,12 @@
 # data (adsl: Drug X vs Control).
 id: T-14-1-1
 kind: table
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: Demographics
-common:
-  population: SAF
-  treatment: TRT01A
 data:
   - id: adsl_sub
     from: ADSL
+    population: SAF
 analysis:
   - id: BIGN
     method: cards::ard_tabulate

@@ -157,8 +157,9 @@
   }
   subs <- lapply(.tpl_extends_names(y[["extends"]]), function(p) {
     pf <- file.path(dir, paste0(p, ".yml"))
+    .tpl_old_extends_check(p, dir, sprintf("template %s: %s extends %s", template, nm, p))
     # (the file by its exact name: on a file system that does not tell the
-    # letter case, `Standard_letter` would find standard_letter.yml)
+    # letter case, `Standard_letter` would find page_standard.yml)
     if (!file.exists(pf) || !paste0(p, ".yml") %in% list.files(dir)) {
       miscased <- list.files(dir)[tolower(list.files(dir)) == tolower(paste0(p, ".yml"))]
       stop(sprintf(paste0("template %s: %s extends %s, and there is no %s%s (a definition extends ",
@@ -233,7 +234,7 @@
 # A figure style block as a style definition writes it (`figure_style:`,
 # spec/defaults.yml's form: settings, colors, markers as lists of records;
 # R/fig_style.R .fig_style_study()) as the catalog's tables that differ
-# from tflspec's own (NULL: none).  standard_figure_style holds tflspec's own, so
+# from tflspec's own (NULL: none).  style_figure holds tflspec's own, so
 # a figure on it differs in none (plan 21.11).
 .tpl_fig_style_diff <- function(fs) {
   if (!is.list(fs) || !length(fs)) return(NULL)
@@ -243,8 +244,8 @@
   if (length(d)) d
 }
 
-# The keys a style definition holds (plan 12.2, canon 12-07: standard_letter, standard_table_style,
-# small_letter ...): a page, its cards (a study's copy of standard_table_style
+# The keys a style definition holds (plan 12.2, canon 12-07: page_standard, style_table,
+# page_small ...): a page, its cards (a study's copy of style_table
 # holds the study's, plan 23 P4), a figure's style, its name and the one
 # it extends -- no params, data or analysis rows (a layout's)
 .tpl_style_keys <- c("name", "label", "extends", "page", "content", "figure_style")
@@ -254,15 +255,15 @@
 
 # Which definitions of a chain (`defs`, root first) are styles: it and every
 # definition it extends hold a style's keys only, and one of them a page,
-# a figure's style or cards (standard_letter, a page, is one;
-# standard_table_style, cards only, a parent of several `extends:`, canon
+# a figure's style or cards (page_standard, a page, is one;
+# style_table, cards only, a parent of several `extends:`, canon
 # 12-07, is one; a definition with its name only is none,
 # and so is a child with a page only of a layout)
 # The styles a chain folds on (`defs` and `chain` root first, `is_style`
 # .tpl_style_flags()): its style definitions no other one of them extends,
 # joined by "+" in the chain's order -- one name for a chain of styles each
 # extending the one before (the last), the page and the look of a layout
-# on two (`standard_letter+standard_table_style`, a name .tpl_def() reads
+# on two (`page_standard+style_table`, a name .tpl_def() reads
 # as the two, canon 12-08); NA when the chain has none
 .tpl_chain_style <- function(defs, chain, is_style) {
   at <- which(is_style)
@@ -357,8 +358,8 @@
     shown <- if (is.character(p) && length(p) == 1L) p else
       tryCatch(paste(deparse(unclass(p)), collapse = " "), error = function(e) "?")
     stop(sprintf(paste0("%s: `extends:` names the definition it extends, of the same series ",
-                        "(`extends: standard_letter`), or a list of them whose steps do not overlap ",
-                        "(`extends: [standard_letter, standard_table_style]`), not %s."), file, shown),
+                        "(`extends: page_standard`), or a list of them whose steps do not overlap ",
+                        "(`extends: [page_standard, style_table]`), not %s."), file, shown),
          call. = FALSE)
   }
   invisible()

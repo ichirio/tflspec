@@ -20,7 +20,7 @@ tfl_output(
   id,
   kind = "table",
   label = NA_character_,
-  common = list(),
+  common = NULL,
   data = NULL,
   codelists = list(),
   content = list(),
@@ -58,20 +58,20 @@ of tflspec's \code{spec/kinds.yml}.}
 
 \item{label}{The report's label (\code{NA}: none).}
 
-\item{common}{What several steps of the report read, a list with the keys
-\code{population} (an analysis set's id, the one filter of the report's
-subjects), \code{treatment} (the report's arm variable) and \code{population_label}
-(the text \code{{OUTPUT_POPULATION}} prints when the report has no set, or
-to replace the set's label); a report may have none of them.  Any other
-key stops.  The old \code{population} argument stops: write
-\code{common = list(population = )}.}
+\item{common}{Removed: a report has no \code{common:} (spec 9-3); its set
+is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set's label the report's
+\code{tokens = list(OUTPUT_POPULATION = )}.  Given, it stops.}
 
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
 the report's flat \verb{data:} list) in the report's built data; or, for a
-figure (and a listing or a records table that still has the map), a
+figure (and a records table that still has the map), a
 list (\code{source} -- \code{"ard"}, \code{"code"} or \code{"dataset"} -- and \code{object},
-\code{steps}, \code{code}, \code{dataset} ...).}
+\code{steps}, \code{code}, \code{dataset} ...).  A listing's records are a definition
+(\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
+arrange = ...)}): it prints the last one.  Its old map (\code{source =
+"dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
+stops (spec 9-3, SR0021).}
 
 \item{codelists}{The report's code lists, by variable: each a list of
 \verb{\{value, label\}} entries, or a reference to one of the study's lists,
@@ -89,9 +89,9 @@ before any report (a list: \code{analyses}, and \code{analysis_data} for a figur
 
 \item{template}{The report's template, required:
 \verb{list(name = , <argument> = ...)}, its name a series' definition
-(\code{"tflspec_v1/tflspec_summary"}, \verb{<series>/<name>}: a layout or a
+(\code{"tflspec_v1/t_summary"}, \verb{<series>/<name>}: a layout or a
 style; several definitions of one series as a vector, a page style
-and a look: \code{c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")}) or a registered template's, its arguments beside the name (or
+and a look: \code{c("tflspec_v1/page_standard", "tflspec_v1/style_table")}) or a registered template's, its arguments beside the name (or
 as \code{args = list(...)}).  The report is the
 template's chain folded with the report's own \code{data}, \code{analysis},
 \code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
@@ -134,7 +134,7 @@ for an argument that is itself a constructor's result.
 \item \code{tfl_item()}: one layer of \verb{content:} -- a function (\code{fn}), its
 arguments by name (\code{args}), and where it came from (\code{from}: \code{"own"},
 \code{"defaults"} or \code{"pattern:<name>"}).
-\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label}, \code{common},
+\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label},
 \code{extends}, \code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
 \code{page}.
 }
@@ -142,6 +142,6 @@ arguments by name (\code{args}), and where it came from (\code{from}: \code{"own
 \examples{
 it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 out <- tfl_output("T-1", "table", content = list(it),
-                  template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+                  template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 out$content[[1]]$fn
 }
