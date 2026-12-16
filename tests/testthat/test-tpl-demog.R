@@ -13,8 +13,8 @@ b1_fda <- function(...) utils::modifyList(
 b1_item <- function(x, fn) Filter(function(it) identical(it$fn, fn), x$content)
 b1_out <- function(name, args, ..., id = "T-9") {
   # (no `extends`: the template's, stf_t02_demog's content step fixed to none)
-  tfl_output(id, "table", common = list(population = "SAF"),
-             template = c(list(name = name), args), ...)
+  tfl_set_report_set(tfl_output(id, "table",
+             template = c(list(name = name), args), ...), "SAF")
 }
 
 # A study folder on the sample ADSL (factors as text), with a few values missing:
@@ -146,9 +146,9 @@ test_that("population is a shown data-step parameter, the template's set (A2-T Q
   expect_null(p$default)
   expect_true(p$required)
   s <- b1_study()
-  # (the set from `common: population` until it goes: the argument filled, not a study default)
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = c(list(name = "demog"), b1_args()[-1L]))
+  # (the set written by tfl_set_report_set(): the argument filled, not a study default)
+  o <- tfl_set_report_set(tfl_output("T-9", "table",
+                  template = c(list(name = "demog"), b1_args()[-1L])), "SAF")
   r <- tfl_resolve_output(o, s)
   expect_identical(r$ard$analysis_data[[1L]]$population, "SAF")
   expect_false("population" %in% attr(r, "template")$study)
@@ -160,8 +160,9 @@ test_that("population is a shown data-step parameter, the template's set (A2-T Q
   # no set anywhere: the template's own, SAF
   o4 <- tfl_output("T-9", "table", template = c(list(name = "demog"), b1_args()[-1L]))
   expect_identical(tfl_resolve_output(o4, s)$ard$analysis_data[[1L]]$population, "SAF")
-  # the argument and another `common: population`: written twice
-  o3 <- tfl_output("T-9", "table", common = list(population = "ITT"), template = c(list(name = "demog"), b1_args()))
+  # the argument and another set beside it (the report's data map): written twice
+  o3 <- tfl_output("T-9", "table", template = c(list(name = "demog"), b1_args()))
+  o3$data <- list(source = "code", population = "ITT")
   expect_error(tfl_resolve_output(o3, s), "the set is written twice")
 })
 
@@ -349,12 +350,12 @@ test_that("the study standard reaches demog through its references; other verbs 
   expect_true(all(from[fns %in% c("plan_col_header", "plan_blanks", "plan_stub", "plan_style", "plan_cells")] ==
                     "template:demog"))
   # a study with none of them: today's output, nothing made
-  # (its copy of the series with a standard_table_style of no cards, canon 12-01 :515)
+  # (its copy of the series with a style_table of no cards, canon 12-01 :515)
   d2 <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d2, recursive = TRUE)
-  writeLines(c("name: standard_table_style", "label: Standard table look"),
-             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "standard_table_style.yml"))
+  writeLines(c("name: style_table", "label: Standard table look"),
+             file.path(tflspec:::.study_series_root(d2), "tflspec_v1", "templates", "style_table.yml"))
   s2 <- tfl_read_study_spec(d2)
   r2 <- tfl_resolve_output(o, s2)
   # (the old study header is the layouts' own default on spec-v3, canon CG-5)
@@ -418,7 +419,7 @@ test_that("style: stf_t02_demog is fixed; its set's name is always its set", {
 })
 
 test_that("flat args read; every parameter in one part", {
-  mk <- function(t) tfl_output("T-1", "table", common = list(population = "SAF"), template = t)
+  mk <- function(t) tfl_set_report_set(tfl_output("T-1", "table", template = t), "SAF")
   flat <- tflspec:::.tpl_spec_of(mk(list(name = "demog", by = "TRT01A", total_label = "All")))
   expect_identical(flat$args$total_label, "All")
   for (n in c("demog", "stf_t02_demog")) {
@@ -429,11 +430,11 @@ test_that("flat args read; every parameter in one part", {
   }
   # a report runs end to end and reads back
   d <- b1_folder(na = FALSE)
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = list(
+  o <- tfl_set_report_set(tfl_output("T-9", "table", template = list(
     name = "demog", by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE"), total = TRUE,
     total_label = "All subjects", blanks = FALSE, widths = c(40, 20, 20, 20)),
     codelists = list(TRT01A = list(list(value = "Drug X", label = "Drug X"),
-                                   list(value = "Control", label = "Control"))))
+                                   list(value = "Control", label = "Control")))), "SAF")
   r <- b1_run(d, o)
   expect_identical(tfl_read_outputs(d)[["T-9"]]$template$args$total_label, "All subjects")
   expect_true("All subjects" %in% names(r$table))
@@ -513,7 +514,7 @@ test_that("widths auto: a report with no code list for the arms takes them from 
   o3 <- b1_out("demog", c(list(by = "TRT01A"), list(continuous = "AGE")))
   tfl_write_output(o3, file.path(d, "spec", "outputs", "T-9.yml"))
   ro3 <- tfl_resolve_output(tfl_read_outputs(d)[["T-9"]], st)
-  # (no widths of its own: the style's plan_columns stays, standard_table_style's
+  # (no widths of its own: the style's plan_columns stays, style_table's
   # 40 / 18, canon 12-06 -- not one from the ARD)
   pc3 <- b1_item(list(content = tflspec:::.tpl_auto_widths(ro3, ard)), "plan_columns")
   expect_length(pc3, 1L)
@@ -592,7 +593,7 @@ b1_unset_loop <- function(name, base) {
     }
     if (identical(p, "style")) {
       # the style set is a layer of the report: none when unset (the FDA look's font is the set's)
-      o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = c(list(name = name), args[-1L]))
+      o <- tfl_set_report_set(tfl_output("T-9", "table", template = c(list(name = name), args[-1L])), "SAF")
       r <- tfl_resolve_output(o, s)
       expect_false(any(vapply(r$content, function(it) identical(it$args$font, "Arial"), NA)), info = info)
       expect_identical(r$page$rtf_page$orientation, "landscape", info = info)  # (the series page's)

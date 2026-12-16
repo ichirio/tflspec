@@ -20,7 +20,7 @@ test_that("a design's preset written as a template is the design's preset, not a
 
 test_that("codelists written as plain values are read as {value, label} (E9)", {
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM", "codelists:",
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "label: KM", "codelists:",
                "  TRT01P: [Placebo, Drug A]",
                "  SEX:", "    - {value: F, label: Female}"), f)
   o <- tfl_read_output(f)
@@ -60,6 +60,21 @@ test_that("ai: ask_when was removed: it stops as an old form, `run` replaces it"
   write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
   expect_no_message(s <- tflspec:::.ai_spec_settings(d2))
   expect_identical(s$max_rounds, 2L)
+})
+
+test_that("ai: connection and repair_rounds (the API route) are read; repair_rounds defaults to 2", {
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(d)
+  write_study_yml(d, c("study_id: X", "ai:", "  connection: x", "  repair_rounds: 1"))
+  s <- tflspec:::.ai_spec_settings(d)
+  expect_identical(s$connection, "x")
+  expect_identical(s$repair_rounds, 1L)
+  d2 <- file.path(withr::local_tempdir(), "study")
+  dir.create(d2)
+  write_study_yml(d2, c("study_id: X", "ai:", "  max_rounds: 2"))
+  s2 <- tflspec:::.ai_spec_settings(d2)
+  expect_identical(s2$repair_rounds, 2L)
+  expect_null(s2$connection)
 })
 
 test_that("a report number in a cell with a line break: its key", {
@@ -129,7 +144,8 @@ test_that("a listing's columns get widths from their variables and headers", {
   o <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(cols = list(
     col("USUBJID", "Subject"), col("ASTDT", "Start date"), col("ASTDY", "Study day of onset"),
     col(c("AEBODSYS", "AEDECOD"), "SOC / PT"), col("ASTDY", "Day", width = 6))))))
-  o$data <- list(source = "dataset", dataset = "ADAE")
+  o$data <- list(source = "dataset", data = "adae_sub")
+  o$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE")))
   w <- vapply(.ai_listing_widths(o, vars)$content[[1L]]$args$cols, function(cl) cl$args$width, 1)
   expect_identical(unname(w), c(12, 10, 18, 20, 6))
   # a table is not touched

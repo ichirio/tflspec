@@ -3,7 +3,7 @@
 # style helper, the figure style part, the set's extends, no study templates
 # (migration batch 0b)
 
-# (`cards`: the content lines of the study's copy of standard_table_style, the
+# (`cards`: the content lines of the study's copy of style_table, the
 # study standard's cards, in place of the fixture's)
 sr_study <- function(settings = list(), cards = NULL, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
@@ -12,8 +12,8 @@ sr_study <- function(settings = list(), cards = NULL, env = parent.frame()) {
   write_study_yml(d, list(study_id = "SR-1", settings = c(list(treatment = "TRT01P"), settings)))
   copy_series_templates(d, series = "tflspec_v1")
   if (!is.null(cards)) {
-    writeLines(c("name: standard_table_style", "label: Standard table look", "content:", cards),
-               file.path(d, "series", "tflspec_v1", "templates", "standard_table_style.yml"))
+    writeLines(c("name: style_table", "label: Standard table look", "content:", cards),
+               file.path(d, "series", "tflspec_v1", "templates", "style_table.yml"))
   }
   tfl_read_study_spec(d)
 }
@@ -29,7 +29,7 @@ sr_register <- function(name, params) {
   invisible(name)
 }
 sr_resolve <- function(name, args, s) {
-  tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
+  tfl_resolve_output(tfl_output("T-9", "table",
                                 template = c(list(name = name), args)), s)
 }
 
@@ -91,12 +91,12 @@ test_that("a reference to a verb's argument reads the study's copy of standard_t
   expect_identical(.tpl_study_read("plan_cells.continuous.n", NULL, s2), "{N:.0f}")
   expect_null(.tpl_study_read("plan_cells.continuous.x", NULL, s2))
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s2))
-  # (a copy whose standard_table_style has no cards: none)
+  # (a copy whose style_table has no cards: none)
   s3 <- sr_study(cards = character())
   expect_null(.tpl_study_read("plan_cells.categorical", NULL, s3))
   # the report's own field
-  expect_identical(.tpl_study_read("output.common.population", list(common = list(population = "SAF")), s), "SAF")
-  expect_null(.tpl_study_read("output.common.population", list(common = list()), s))
+  expect_identical(.tpl_study_read("output.data.population", list(data = list(population = "SAF")), s), "SAF")
+  expect_null(.tpl_study_read("output.data.population", list(data = list()), s))
 })
 
 test_that("a key the reader cannot follow stops where the parameter is declared", {
@@ -156,7 +156,8 @@ test_that("the figure style the study keeps: defaults.yml's figure_style:, the b
   copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
   expect_identical(.tpl_study_read("figure_style.km.theme", NULL, s), "classic")
-  expect_identical(.tpl_study_read("figure_style.base_size", NULL, s), "12")
+  # (a number's text is the number, as a parameter of type number takes it)
+  expect_identical(.tpl_study_read("figure_style.base_size", NULL, s), 12)
   # a key the study's table lacks: the built-in one
   expect_identical(.tpl_study_read("figure_style.km.censor_shape", NULL, s),
                    .fs_get("censor_shape", "km", .fig_style_builtin()))
@@ -177,8 +178,8 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(.tpl_get("demog", "test")$extends, "defaults")
   expect_identical(.tpl_get("stf_t02_demog", "test")$extends_fixed, "content")
   s <- sr_study()
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                  template = list(name = "demog", by = "TRT01A", continuous = "AGE"))
+  o <- tfl_set_report_set(tfl_output("T-9", "table",
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE")), "SAF")
   ro1 <- tfl_resolve_output(o, s)
   # demog's set is [defaults] (canon 1.27): the study's content is laid under
   # the template's items -- a verb it does not make reaches it ...
@@ -205,8 +206,8 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_true(all(startsWith(fromn, "template:") | fromn == "own"))
   expect_identical(ron$page, ro1$page)
   # stf_t02_demog: no defaults content, its style:stf_t02 items, the page kept
-  o2 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE"))
+  o2 <- tfl_set_report_set(tfl_output("T-9", "table",
+                   template = list(name = "stf_t02_demog", by = "TRT01A", continuous = "AGE")), "SAF")
   ro2 <- tfl_resolve_output(o2, s)
   from2 <- vapply(making(ro2$content), function(it) it$from %||% "", "")
   expect_false("defaults" %in% from2)
@@ -216,16 +217,16 @@ test_that("the set's extends: demog, summary, disposition, ae_overview, param_ch
   expect_identical(ro2$page$rtf_page$orientation, "landscape")
   # (extends [defaults], batch 2 (ii)): summary has the same set as demog: the
   # study's content is laid under its items, its own items marked template:summary
-  o0 <- tfl_output("T-9", "table", common = list(population = "SAF"),
-                   template = list(name = "summary", by = "TRT01A", continuous = "AGE"))
+  o0 <- tfl_set_report_set(tfl_output("T-9", "table",
+                   template = list(name = "summary", by = "TRT01A", continuous = "AGE")), "SAF")
   from0 <- vapply(tfl_resolve_output(o0, s1)$content, function(it) it$from %||% "", "")
   expect_true("defaults" %in% from0)
   expect_true("template:summary" %in% from0)
   expect_identical(tfl_resolve_output(o0, s)$page, ro1$page)
   # another template of the same study is not migrated: the old order
-  o3 <- tfl_output("T-10", "table", common = list(population = "SAF"),
+  o3 <- tfl_set_report_set(tfl_output("T-10", "table",
                    template = list(name = "hierarchical", population = "SAF",
-                                                                  hierarchy = c("AEBODSYS", "AEDECOD")))
+                                                                  hierarchy = c("AEBODSYS", "AEDECOD"))), "SAF")
   expect_true("defaults" %in% vapply(tfl_resolve_output(o3, s)$content,
                                       function(it) it$from %||% "", ""))
 })

@@ -1,7 +1,7 @@
 # ============================================================================
 #  A shift table's corner with a denominator of each parameter's own
 # ----------------------------------------------------------------------------
-#  The corner call of an item with analyses per a column (tflspec_shift's
+#  The corner call of an item with analyses per a column (t_shift's
 #  `analyses: {per: [PARAMCD]}`) counts that column as its variable, by the
 #  groups only (`by: [TRT01A], variables: [PARAMCD]`).  With a denominator of
 #  the analysis set's subjects that is right: each parameter's subjects over

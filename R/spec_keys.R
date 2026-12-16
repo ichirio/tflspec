@@ -2,8 +2,8 @@
 #  The keys each SPEC file takes: one closed list (canon 11-28 :465,
 #  spec-keys-v2.md 2-4).  Every reader, writer and check reads it: study.yml
 #  (its top level, `settings:`, `ai:`, `keys:`) and a report file (its top
-#  level, its `ai:`; its `common:`, the maps of its analysis step and its
-#  data lines by .common_keys and .yaml_known_keys).  A key a file does not
+#  level, its `ai:`; the maps of its analysis step and its data lines by
+#  .yaml_known_keys).  A key a file does not
 #  take stops at read time: every such key of one file in one classed
 #  error, `tflspec_spec_keys` (of the family `tflspec_spec_form`, as
 #  `tflspec_old_form` is), its fields `file`, `keys` (the key paths) and
@@ -23,9 +23,8 @@
 # the order the writer writes them (canon 11-28 CANON-3): the file's form
 # (spec_version, spec SR0011: read and checked, not held), who it is (id,
 # kind, label), the layers it picks (template, style, extends), the named
-# things several steps use (codelists, common), the steps (data, analysis,
-# content, page), the rest, the run control (last_step).  `common` until
-# it goes (A2-T T4); `last_step` takes only `page` until the steps are
+# things several steps use (codelists), the steps (data, analysis,
+# content, page), the rest, the run control (last_step).  `last_step` takes only `page` until the steps are
 # built (canon 11-10 :338).  `step`: a report key that is one of its steps
 # (what a report's code list is used in: .cl_step_parts()); `obj`, the name
 # the read tfl_output() object holds it under (`analysis:` is `$ard`).
@@ -40,13 +39,13 @@
                        "adam_levels_file", "adam_levels_applied", "treatment", "sd_missing",
                        "formats", "format_sets", "params")),
     part("ai", c("run", "review", "language", "requests_per_chat", "carry", "max_rounds",
-                 "shell_footnotes", "shell_code")),
+                 "connection", "repair_rounds", "shell_footnotes", "shell_code")),
     part("keys", c("id", "source", "study_id")),
     part("report", "spec_version"),
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", "template", step = TRUE),
     part("report", "codelists", field = TRUE),
-    part("report", c("common", "data"), field = TRUE, step = TRUE),
+    part("report", "data", field = TRUE, step = TRUE),
     part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
     part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
@@ -63,8 +62,9 @@
     part("options", c("rounding", "tokens", "options")),
     # a template definition (R/tpl_chain.R; plan 21): it extends its style
     # (`style:` an old form); its kinds come from its blocks and cards
-    # (inst/spec/kinds.yml), `kind:` an old form
-    part("template", c("name", "label", "extends", "params", "groups", "derive", "check", "data",
+    # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
+    # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
+    part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
                        "analysis", "content", "page", "figure", "figure_style")))
 })
 
@@ -95,6 +95,7 @@
     c("keys", "rounding", "ard_study_rounding"),
     c("keys", "output", "ard_study_output"),
     c("report", "population", "population"),
+    c("report", "common", "report_common"),
     c("report", "settings", "report_settings"),
     c("report", "ard", "ard_key"),
     c("report", "layers", "report_layers"),
@@ -169,10 +170,8 @@
 }
 
 # Keys still read but no longer written, by part: never in the list of the
-# keys a map takes (a draft is told the form to write).  A report's
-# `common:` (its set on the subjects data row, its label in `tokens:`)
-# until tflspec#1156 (2)(3) makes it an old form.
-.spec_keys_unlisted <- list(report = "common")
+# keys a map takes (a draft is told the form to write).  None now.
+.spec_keys_unlisted <- list()
 
 # The keys of the map `x` (`part`, at `path` in `file`) that it does not
 # take: a frame of .spec_keys_rows().  `kind`, a report's kind; `ok`, the
@@ -191,7 +190,7 @@
   takes <- sprintf("%s takes %s.", label %||% .spec_keys_label(part, kind),
                    paste0("`", shown, "`", collapse = ", "))
   # (a report's maps: its `note:` holds a memo; study.yml, a `#` comment)
-  memo <- if (part %in% c("report", "report_ai", "common", "analysis", "data")) {
+  memo <- if (part %in% c("report", "report_ai", "analysis", "data")) {
     "under `note:` or in a `#` comment"
   } else {
     "in a `#` comment"
@@ -504,7 +503,7 @@
 # The problems of a report's keys (`y`, its file read as a list; `file`):
 # the top-level keys (.spec_keys, by its kind), `last_step` other than
 # `page`, a registered template's old `ard:` part, the keys of its `ai:`,
-# `common:`, its analysis step's maps and its data lines, and a key whose
+# its analysis step's maps and its data lines, and a key whose
 # value has the shape of its twin's (`plot` / `plots`), or a `content:`
 # written as a map
 .output_key_problems <- function(y, file) {
@@ -522,10 +521,6 @@
                       form = "template_ard"))
   }
   if (.is_map(y[["ai"]])) p <- rbind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
-  if (.is_map(y[["common"]])) {
-    p <- rbind(p, .spec_keys_find(y[["common"]], "common", file, "common", ok = .common_keys,
-                                  label = "`common:`"))
-  }
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
   if (named(an)) {

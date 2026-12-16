@@ -26,11 +26,11 @@ The chain can be any depth. The code reads the chain and merges it from the
 root down (section 5 has the merge rules). There are three roles.
 
 - A **style definition** holds the page or the look, not both: a page
-  style (`standard_letter` ...) or a kind's look (`standard_table_style`,
-  `standard_figure_style`). It has no processing.
+  style (`page_standard` ...) or a kind's look (`style_table`,
+  `style_figure`). It has no processing.
 - A **layout template** is a processing definition and its parameter
   definitions. It extends a page style and a look side by side
-  (`extends: [standard_letter, standard_table_style]`; their steps may not
+  (`extends: [page_standard, style_table]`; their steps may not
   overlap). The
   processing has up to four steps: `data`, `analysis`, `content` and `page`.
   The parameters are the arguments of that processing.
@@ -50,7 +50,7 @@ What each step does:
   last item of the figure's content.
 - `page` only places: which object goes where, and titles, footnotes, page
   breaks. It holds no drawing size. The size of a figure is in the style's
-  `figure_style:` (`width`, `height` in `standard_figure_style.yml`).
+  `figure_style:` (`width`, `height` in `style_figure.yml`).
 
 A figure layout such as `km_simple` has `figure: km_curves`, which names the
 drawing, and has no `content` cards of its own.
@@ -66,7 +66,7 @@ parameters set it: `col_header_n_data` (default `adsl_sub`), the data row
 the `BIGN` item counts for the column headers, and `denominator`, the data
 row the percentages divide by. When `denominator` is empty, the percentages
 use `col_header_n_data`. A derived name, `denominator_row`, holds the
-result (see `tflspec_summary.yml`).
+result (see `t_summary.yml`).
 
 ## 2. Shipped layout templates
 
@@ -74,23 +74,23 @@ Seven layout templates ship in `inst/series/tflspec_v1/templates/`.
 
 | File | Makes |
 |------|-------|
-| `tflspec_summary.yml` | continuous and categorical summary tables |
-| `tflspec_hierarchy.yml` | records counted in a hierarchy (such as SOC and PT) |
-| `tflspec_shift.yml` | shift tables |
-| `tflspec_listing.yml` | listings |
-| `km_1.yml` | Kaplan-Meier figure, drawn from the data's steps |
-| `km_simple.yml` | Kaplan-Meier figure |
-| `forest_hr.yml` | forest plot of hazard ratios |
+| `t_summary.yml` | continuous and categorical summary tables |
+| `t_hierarchy.yml` | records counted in a hierarchy (such as SOC and PT) |
+| `t_shift.yml` | shift tables |
+| `l_records.yml` | listings |
+| `f_km.yml` | Kaplan-Meier figure, drawn from the data's steps |
+| `f_km_fn.yml` | Kaplan-Meier figure |
+| `f_forest_hr.yml` | forest plot of hazard ratios |
 
 The other files are not layout templates. The style definitions are the
-page styles `standard_letter`, `small_letter`, `standard_a4` and
-`small_a4` (every page value written, so that a company's series changes
-them there), and the looks `standard_table_style` and
-`standard_figure_style`. The `sample_*` files show how a series
+page styles `page_standard` and `page_small` (Letter paper; a report
+on A4 sets `paper_size` in its `page:`; every page value written, so that a company's series changes
+them there), and the looks `style_table` and
+`style_figure`. The `sample_*` files show how a series
 function is called (and `sample_dm_rows` and `sample_shift_fn` extend a
 layout). A company may delete the samples from its copy.
 
-The examples below use `tflspec_summary` (a table) and `km_simple` (a figure).
+The examples below use `t_summary` (a table) and `km_simple` (a figure).
 Read one of them next to this guide.
 
 `series.yml` in the same folder holds the series' shared values (`values:`)
@@ -118,12 +118,12 @@ A definition file has these top-level keys. They are a closed list, the part
 "template" of `R/spec_keys.R`: `name`, `label`, `extends`, `params`,
 `groups`, `derive`, `check`, `data`, `analysis`, `content`, `page`, `figure`
 and `figure_style`. A key that is not in the list stops with a message. This
-is the start of `tflspec_summary.yml`:
+is the start of `t_summary.yml`:
 
 ```yaml
-name: tflspec_summary
+name: t_summary
 label: Summary
-extends: [standard_letter, standard_table_style]
+extends: [page_standard, style_table]
 params:    # section 4
   ...
 data:      # the steps, with "{param}" spots
@@ -142,13 +142,13 @@ same series (the same folder). The series is closed: a name is never looked
 for in another series.
 
 A `"{name}"` in the steps is replaced by the value of the param `name`.
-`derive:` and `check:` blocks (as in `tflspec_hierarchy.yml`) compute helper
+`derive:` and `check:` blocks (as in `t_hierarchy.yml`) compute helper
 values and stop with a message when parameters do not fit together.
 
 ## 4. Params
 
 Each param is an argument definition under `params:`. These are the keys, as
-in `tflspec_summary.yml`:
+in `t_summary.yml`:
 
 ```yaml
 params:
@@ -216,20 +216,20 @@ changes, flat under `template:`. It has no step sections (`analysis:`,
 id: T-14-1-1
 kind: table
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX]
 ```
 
 This is the report that `tests/testthat/test-every-param-yaml.R` uses for
-`tflspec_summary` (`ep_reports`). For a figure, `km_simple`:
+`t_summary` (`ep_reports`). For a figure, `km_simple`:
 
 ```yaml
 id: F-14-2-1
 kind: figure
 template:
-  name: tflspec_v1/km_simple
+  name: tflspec_v1/f_km_fn
   by: TRT01A
 ```
 
@@ -286,7 +286,7 @@ without `unset: stop` the layout's stop on a blank value is lost.
 ### Worked example: related TEAEs by SOC and PT
 
 This table counts the related treatment-emergent events (`TRTEMFL == "Y"`
-and `AEREL == "RELATED"`) by SOC and PT. It is `tflspec_hierarchy` with
+and `AEREL == "RELATED"`) by SOC and PT. It is `t_hierarchy` with
 other defaults (read its header and its `rec_sub` row). The layout takes
 the dataset (`from`, default `ADAE`), the levels (`hierarchy`, default
 `[AEBODSYS, AEDECOD]`), the label of the first row (`any_row_label`) and
@@ -300,7 +300,7 @@ defaults.
 ```yaml
 name: ae_rel_soc_pt
 label: Related TEAEs by SOC and PT
-extends: tflspec_hierarchy
+extends: t_hierarchy
 params:
   where: {default: !r TRTEMFL == "Y" & AEREL == "RELATED"}
   any_row_label: {default: "Any related TEAE"}
@@ -389,8 +389,8 @@ Add your template to them:
    cannot make, add it to `helper-arg-samples.R` as `<name>.<param>`. A
    report template needs them for the params it gives a default (another
    value than the default, as `ae_rel_soc_pt.from`) and for those its
-   layout has there already (copy `tflspec_hierarchy.hierarchy` and
-   `tflspec_hierarchy.analysis_ids` under the new name).
+   layout has there already (copy `t_hierarchy.hierarchy` and
+   `t_hierarchy.analysis_ids` under the new name).
 3. Write `tests/testthat/test-tpl-<name>.R`. Model it on
    `test-tpl-hierarchy.R` (a table; its helpers `hier_study()`,
    `hier_report()` and `hier_run()` are the steps below) or `test-tpl-km-1.R`

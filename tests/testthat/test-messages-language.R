@@ -26,7 +26,9 @@ test_that("a dataset with no path in data.yml is not a missing file", {
 })
 
 test_that("a missing `by` variable is named, in any language and either quotes", {
-  ro <- structure(list(data = list(dataset = "ADAE")),
+  # (the listing's printed row names its dataset, spec 9-3)
+  ro <- structure(list(data = list(source = "dataset", data = "adae_sub"),
+                       ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE")))),
                   template = list(args = list(by = c("AESEV", "NOSUCH"))))
   want <- "`by` names 'NOSUCH', which the dataset ADAE does not have"
   for (m in c("object 'NOSUCH' not found",

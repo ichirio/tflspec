@@ -85,10 +85,11 @@ adsl_enr <- adsl_sub |>
       fmt_fun = everything() ~ fmt_default
     ),
   adsl_enr |>
+    filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
     ard_tabulate(
       variables = RACE,
-      denominator = adsl_enr,
+      denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),
       fmt_fun = everything() ~ fmt_default
     )
@@ -109,10 +110,11 @@ adsl_enr <- adsl_sub |>
       fmt_fun = everything() ~ fmt_default
     ),
   adsl_enr |>
+    filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
     ard_tabulate(
       variables = ASIANSUB,
-      denominator = adsl_enr,
+      denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),
       fmt_fun = everything() ~ fmt_default
     )
@@ -133,6 +135,7 @@ adsl_enr <- adsl_sub |>
       fmt_fun = everything() ~ fmt_default
     ),
   adsl_enr |>
+    filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     ard_summary(
       variables = AGE,
       statistic = ~ continuous_summary_fns(
@@ -157,10 +160,11 @@ adsl_enr <- adsl_sub |>
       fmt_fun = everything() ~ fmt_default
     ),
   adsl_enr |>
+    filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
     ard_tabulate(
       variables = c(AGEGR1, SEX, ETHNIC),
-      denominator = adsl_enr,
+      denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),
       fmt_fun = everything() ~ fmt_default
     )

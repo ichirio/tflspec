@@ -195,7 +195,7 @@
 #' @examples
 #' o <- tfl_output("T-1", "table", content = list(
 #'   tfl_item("table_plan", list(cols = "TRT01A"))),
-#'   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+#'   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_data_code(o, st)
 #' @export
@@ -242,6 +242,11 @@ tfl_data_code <- function(output, study, ard = TRUE) {
 }
 
 .records_code <- function(o, data, name, ard_spec, codelists = NULL) {
+  # (a listing's own records, its printed row: as the listing sheets say
+  # records when it says no more, the program it made as a data map)
+  if (is.null(data[["dataset"]]) && identical(data[["data"]], o$data[["data"]])) {
+    data <- .listing_map_of(o) %||% data
+  }
   txt <- function(x) {
     v <- unlist(lapply(x, as.character))
     if (!length(v)) NA_character_ else paste(v, collapse = " | ")

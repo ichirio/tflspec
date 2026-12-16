@@ -184,6 +184,7 @@ reference:
       - tfl_check_build
       - tfl_check_reports
       - tfl_check_fix_text
+      - tfl_spec_r_exprs
       - tfl_study_refs
       - tfl_check_study_refs
       - tfl_data_code
@@ -192,6 +193,7 @@ reference:
       - tfl_content_run
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
+      - tfl_spec_rename_templates
       - tfl_write_spec_xlsx
       - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
@@ -335,6 +337,8 @@ reference:
       - tfl_figure_fn
       - km_curves
       - forest_hr
+      - tfl_km_summary
+      - tfl_check_groups
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:

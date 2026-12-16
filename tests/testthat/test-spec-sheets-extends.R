@@ -1,6 +1,6 @@
 # What a report extends goes through the sheets as its template (plan 23
 # P10): the report row's `template` cell names the style of the study's
-# series it is written on (`tflspec_v1/small_letter | tflspec_v1/standard_table_style`), always filled, and
+# series it is written on (`tflspec_v1/page_small | tflspec_v1/style_table`), always filled, and
 # comes back as `template: {name: ...}`.  The row's `extends` and `pattern`
 # cells are old forms (canon 11-12 :380, 12-01 :516): a filled one stops the
 # conversion, naming its form.
@@ -22,8 +22,8 @@ ex_study <- function(styles) {
 }
 
 # (as the report sheet's cell writes them)
-ex_styles <- list("T-std" = "tflspec_v1/standard_letter | tflspec_v1/standard_table_style",
-                  "T-small" = "tflspec_v1/small_letter | tflspec_v1/standard_table_style")
+ex_styles <- list("T-std" = "tflspec_v1/page_standard | tflspec_v1/style_table",
+                  "T-small" = "tflspec_v1/page_small | tflspec_v1/style_table")
 
 ex_tpl <- function(d, id) tfl_read_outputs(d)[[id]]$template
 

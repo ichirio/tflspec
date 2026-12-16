@@ -346,12 +346,8 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   }
   pops <- if (!is.null(study)) study$data$populations
   o <- output
-  # (the set the report has, its old `common:` read: the rows that carry it change)
+  # (the set the report has: the rows that carry it change)
   old <- .report_set(o, study$dir)
-  # (never `common:`: an old one is taken away, the set is written once)
-  if (is.list(o$common) && !is.null(o$common[["population"]])) {
-    o$common <- o$common[setdiff(names(o$common), "population")]
-  }
   val <- if (is.na(pop)) NULL else pop
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
   # (a style makes no rows: the report's own rows are its subjects rows, 3.)
@@ -414,9 +410,23 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   takes <- .set_row_taker(rows, old, unique(c(.pop_from(pops, pop), .pop_from(pops, old))), fn, o$id,
                           replace = TRUE)
   rows_carry <- any(vapply(rows, function(a) takes(a) && .set_row_carries(a), NA))
-  if (is.list(d) && !is.null(names(d)) && .set_on_data(o$kind, d) &&
+  # (a listing's set is on its records row, below: its map says no set, spec 9-3)
+  if (is.list(d) && !is.null(names(d)) && !identical(o$kind, "listing") && .set_on_data(o$kind, d) &&
       (!is.null(d[["population"]]) || !rows_carry)) {
     o$data[["population"]] <- val
+    return(o)
+  }
+  # (a listing's records row that takes its subjects from no other row and
+  # carries no set: the set goes on it, as it went on the listing's data
+  # map, spec 9-3)
+  lrow <- if (identical(o$kind, "listing")) .listing_row(o)
+  if (!is.null(lrow) && is.null(lrow[["subjects_in"]]) && !rows_carry) {
+    rid <- .na_scalar(unlist(lrow[["id"]]))
+    put <- function(rows) lapply(rows, function(a) {
+      if (is.list(a) && identical(.na_scalar(unlist(a[["id"]])), rid)) a[["population"]] <- val
+      a
+    })
+    if (is.list(o$ard$analysis_data)) o$ard$analysis_data <- put(o$ard$analysis_data)
     return(o)
   }
   set_rows <- function(rows) lapply(rows, function(a) {
