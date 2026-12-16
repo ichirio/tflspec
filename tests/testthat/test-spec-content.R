@@ -176,8 +176,8 @@ test_that("a Rework comes after normalize_ard() and before the plan, as written,
   env$ard <- ard
   eval(parse(text = c("library(rtfreporter)", code)), env)
   pages <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
-  expect_identical(pages(env$plan), pages(tfl_content_run(out, ard)))
-  expect_false("RACE" %in% tfl_content_run(out, ard)$data$variable)
+  expect_identical(pages(env$plan), pages(spec_content_run(out, ard)))
+  expect_false("RACE" %in% spec_content_run(out, ard)$data$variable)
   # the pipe operator follows `pipe`
   expect_identical(no_bign(tfl_content_code(out, pipe = "%>%"))[1L], "data <- ard %>% normalize_ard()")
   bad <- out
@@ -214,7 +214,7 @@ test_that("a Rework does not normalize a second time: the defaults' normalizatio
                                         normalize = FALSE)))
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  p <- suppressMessages(tfl_content_run(out, ard))
+  p <- suppressMessages(spec_content_run(out, ard))
   # the Rework's labels are there, on the normalized data
   expect_true("Sex (n)" %in% p$data$.label)
   expect_identical(p$data$.label[p$data$variable == "SEX"][1L], "Sex (n)")
@@ -244,24 +244,24 @@ test_that("a Rework keeps the content's normalize_ard() arguments; with none, `d
   o <- mk("data <- data[data$variable != \"RACE\", ]")
   expect_identical(no_bign(tfl_content_code(o, pipe = "|>"))[1L], "data <- ard |> normalize_ard(drop_key_variables = TRUE)")
   plain <- mk("data <- data", norm = list())
-  expect_identical(pages(tfl_content_run(mk("data <- data"), ard)),
-                   pages(tfl_content_run(mk(NULL), ard)))
-  expect_identical(tfl_content_run(mk("data <- data"), ard)$data,
+  expect_identical(pages(spec_content_run(mk("data <- data"), ard)),
+                   pages(spec_content_run(mk(NULL), ard)))
+  expect_identical(spec_content_run(mk("data <- data"), ard)$data,
                    rtfreporter::normalize_ard(ard, drop_key_variables = TRUE))
-  expect_false(identical(tfl_content_run(plain, ard)$data,
+  expect_false(identical(spec_content_run(plain, ard)$data,
                          rtfreporter::normalize_ard(ard, drop_key_variables = TRUE)))
-  expect_identical(pages(run_code(o)), pages(tfl_content_run(o, ard)))
+  expect_identical(pages(run_code(o)), pages(spec_content_run(o, ard)))
   # no normalize_ard() item: the ARD as it is, a Rework that normalizes itself
   o <- mk("data <- normalize_ard(data)", norm = NULL)
   code <- no_bign(tfl_content_code(o, pipe = "|>"))
   expect_identical(code[1:2], c("data <- ard", "data <- normalize_ard(data)"))
-  expect_identical(pages(run_code(o)), pages(tfl_content_run(o, ard)))
-  expect_identical(tfl_content_run(o, ard)$data, tfl_content_run(mk(NULL, norm = list()), ard)$data)
-  expect_identical(tfl_content_run(o, ard)$data, rtfreporter::normalize_ard(ard))
+  expect_identical(pages(run_code(o)), pages(spec_content_run(o, ard)))
+  expect_identical(spec_content_run(o, ard)$data, spec_content_run(mk(NULL, norm = list()), ard)$data)
+  expect_identical(spec_content_run(o, ard)$data, rtfreporter::normalize_ard(ard))
   # (a Rework that does not normalize it is rtfreporter's error, as in a program)
   o <- mk("data <- data[data$variable == \"SEX\", ]", norm = NULL)
   expect_identical(no_bign(tfl_content_code(o, pipe = "|>"))[1L], "data <- ard")
-  expect_error(tfl_content_run(o, ard), "NORMALIZED")
+  expect_error(spec_content_run(o, ard), "NORMALIZED")
 })
 
 test_that("a Rework that never mentions `data` is an error, on both routes", {
@@ -274,15 +274,15 @@ test_that("a Rework that never mentions `data` is an error, on both routes", {
       tfl_item("normalize_ard", list()),
       tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable")))))
   expect_error(tfl_content_code(out), "the data.steps leave no `data`")
-  expect_error(tfl_content_run(out, ard), "the data.steps leave no `data`")
+  expect_error(spec_content_run(out, ard), "the data.steps leave no `data`")
   # `data` anywhere in the steps is enough (a plain check)
   out$data$steps <- list(tfl_r("ard <- ard[ard$variable != \"RACE\", ]\ndata <- data"))
   expect_error(tfl_content_code(out), NA)
-  expect_error(tfl_content_run(out, ard), NA)
+  expect_error(spec_content_run(out, ard), NA)
   # code that does not parse is not judged here: R's own message comes with the run
   out$data$steps <- list(tfl_r("ard <- (ard"))
   expect_error(tfl_content_code(out), NA)
-  expect_error(tfl_content_run(out, ard), "unexpected|end of input")
+  expect_error(spec_content_run(out, ard), "unexpected|end of input")
 })
 
 test_that("an old-style Rework (it normalizes itself) builds the table it built before", {
@@ -311,7 +311,7 @@ test_that("an old-style Rework (it normalizes itself) builds the table it built 
       o <- spec_output("table", "T-1",
                       data = list(source = "ard", object = "ard", steps = list(tfl_r(st[k]))),
                       content = items)
-      expect_identical(pages(tfl_content_run(o, ard)), expected[[k]])
+      expect_identical(pages(spec_content_run(o, ard)), expected[[k]])
       env <- study_env()
       env$ard <- ard
       eval(parse(text = c("library(rtfreporter)", tfl_content_code(o, pipe = "|>"))), env)
@@ -340,7 +340,7 @@ test_that("a table of records, a report's own data code and a figure keep their 
                      "plan <- table_plan(data, cols = \"ARM\", rows = c(group = \"variable\"))"))
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))
-  expect_identical(unique(tfl_content_run(out, ard)$data$variable), "SEX")
+  expect_identical(unique(spec_content_run(out, ard)$data$variable), "SEX")
   # a listing's map with steps is an old form: its steps are its row's `then:` (spec 9-3, SR0021)
   expect_error(spec_output("listing", "L-1",
     data = list(source = "ard", object = "ard", steps = list(tfl_r("data <- ard"))), content = tp),
@@ -362,7 +362,7 @@ test_that("a Rework starts from the output's own object name", {
   env$ard_t1 <- ard
   eval(parse(text = c("library(rtfreporter)", code)), env)
   pages <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
-  expect_identical(pages(env$plan), pages(tfl_content_run(out, ard)))
+  expect_identical(pages(env$plan), pages(spec_content_run(out, ard)))
   out$content <- out$content[-1L]
   expect_identical(no_bign(tfl_content_code(out, pipe = "|>"))[1L], "data <- ard_t1")
 })
@@ -375,13 +375,13 @@ test_that("the content as the report's own code is written as it is and runs to 
   expect_identical(no_bign(tfl_content_code(out)), c("data <- ard[ard$x > 1, , drop = FALSE]", "",
                                             "content <- nrow(data)",
                                             "content <- data.frame(n = content * 10)"))
-  expect_identical(tfl_content_run(out, data.frame(x = 1:3)), data.frame(n = 20))
+  expect_identical(spec_content_run(out, data.frame(x = 1:3)), data.frame(n = 20))
   # (what the content leaves is held to the content contract, tflspec#1018)
   out$content <- tfl_r("content <- nrow(data)")
-  expect_error(tfl_content_run(out, data.frame(x = 1:3)), "`content` is integer", fixed = TRUE,
+  expect_error(spec_content_run(out, data.frame(x = 1:3)), "`content` is integer", fixed = TRUE,
                class = "tfl_content_contract")
   out$content <- tfl_r("plan <- 1")
-  expect_error(tfl_content_run(out, data.frame(x = 1)), "leaves no `content`")
+  expect_error(spec_content_run(out, data.frame(x = 1)), "leaves no `content`")
 })
 
 test_that("a data step of the report's own code is that code, whatever else data says", {
@@ -394,7 +394,7 @@ test_that("a data step of the report's own code is that code, whatever else data
   expect_identical(tfl_content_code(out), c("data <- local({", "  df <- ard",
                                             "  data <- df[df$x > 1, , drop = FALSE]", "  data", "})",
                                             "", "content <- data.frame(n = nrow(data))"))
-  expect_identical(tfl_content_run(out, data.frame(x = 1:3)), data.frame(n = 2L))
+  expect_identical(spec_content_run(out, data.frame(x = 1:3)), data.frame(n = 2L))
 })
 
 test_that("a nested variable with no heading keeps its place after its parent, back from the content (#273)", {

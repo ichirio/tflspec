@@ -96,7 +96,34 @@ A report's `data:` is a list of data lines. Each line makes one named
 data set in the ARD program (`adsl_sub`, `adlb_sub` ...). Its keys run in
 a fixed order: `from`, the subjects (`population` or `subjects_in`), the
 records `where` keeps, the columns `add` brings from the subjects' data,
-`derive`, `keep` and `distinct`.
+the columns `join` brings from another line, `derive`, `arrange`, `keep`,
+`distinct` and `levels`.
+
+### `join:` and `levels:`
+
+```yaml
+data:
+  - id: base_alt
+    from: ADLB
+    where: PARAMCD == "ALT" & ABLFL == "Y"
+  - id: adsl_sub
+    from: ADSL
+    population: SAF
+    join: {data: base_alt, vars: {ALT: AVAL}}
+    levels: {SEX: [M, F], AGEGR1: {order_by: AGEGR1N}}
+```
+
+`join:` adds variables of a line above it by a key: `data` is the line,
+`vars` the variables (`{<new name>: <variable>}`, or a list to keep the
+names), `by` the key (the subject when it is not written). A list of maps
+joins several lines. A key with two rows in the joined line, or a name the
+line already has, is an error.
+
+`levels:` gives the order of a variable's values: the values themselves,
+or `order_by:` another variable. The report then puts no code list of the
+study on that variable. A value that is not listed stops the program; a
+missing or blank one is `NA`. A report that gives one variable both
+`levels:` and `codelists:` is an error: keep one.
 
 ### `then:` is R at the end of the line
 

@@ -288,7 +288,7 @@ test_that("the preview (tfl_content_run) and the program give the figure's arms 
                     content = list(tfl_item("point", list(x = "TRT01P", y = "AVAL"))))
   # the program has the step, so does the preview's code
   expect_true(any(grepl("order_levels()", tfl_content_code(out), fixed = TRUE)))
-  p <- tfl_content_run(out, list(adtte = lv_adtte()))
+  p <- spec_content_run(out, list(adtte = lv_adtte()))
   expect_identical(levels(p$layers[[1]]$data$TRT01P), c("Placebo", "Drug B", "Drug A"))
   # the same through the program's own text, run with the helpers
   env <- new.env(parent = .fig_pkg_env("ggplot2"))

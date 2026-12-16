@@ -31,7 +31,7 @@ test_that("a listing: the code, run, is the plan made directly, and listing_spec
   env <- new.env()
   env$adae <- ae
   eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, data = "adae", pipe = "|>"))), env)
-  direct <- tfl_content_run(out, ae)
+  direct <- spec_content_run(out, ae)
   pages <- function(p) suppressMessages(rtfreporter::plan_apply(p))
   expect_identical(pages(env$plan), pages(direct))
   # what a workbook's listing made before: listing_spec() and as_rtftables()

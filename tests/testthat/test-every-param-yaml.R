@@ -90,6 +90,11 @@ ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it"
 )
 
+# Values that stop with a message of their own, as they should
+ep_stops <- c(
+  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
+)
+
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
 ep_issues <- character()
@@ -223,7 +228,9 @@ ep_problems <- function(r) {
   if (is.null(r) || !nrow(r)) return(character())
   key <- paste(sub("^.*/", "", r$fn), r$arg, sep = ".")
   allowed <- key %in% names(ep_allow) | paste0(key, "=", r$value) %in% names(ep_allow)
-  bad <- !r$read | nzchar(r$error) | (!r$changed & !r$unset & !allowed)
+  stop_of <- unname(ep_stops[paste0(key, "=", ifelse(r$unset, "!unset", r$value))])
+  said <- !is.na(stop_of) & mapply(function(m, e) grepl(m, e, fixed = TRUE), ifelse(is.na(stop_of), "", stop_of), r$error)
+  bad <- !r$read | (nzchar(r$error) & !said) | (!r$changed & !r$unset & !allowed)
   r <- r[bad, , drop = FALSE]
   if (!nrow(r)) return(character())
   sprintf("%s(%s = %s): %s", r$fn, r$arg, substr(r$value, 1L, 80L),

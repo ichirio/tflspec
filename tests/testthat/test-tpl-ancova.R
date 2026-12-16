@@ -126,7 +126,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ancova", an_args)
   ard <- suppressMessages(an_ard(x))
   ta <- an_tab(do.call(tpl_ancova, c(list(ard), an_args)))
-  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
+  b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content),
                                         rtfreporter::normalize_ard(ard)))
   expect_identical(an_tab(b), ta)
 })

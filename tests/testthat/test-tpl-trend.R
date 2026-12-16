@@ -99,7 +99,8 @@ test_that("f_trend draws t_by_visit's ARD: the same analyses (a parameter each)"
   writeLines(tr_report("F-1", tr_tpl), f)
   o <- tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(d))
   ard <- bv$ard[bv$ard$analysis_id != "BIGN", , drop = FALSE]
-  p <- tfl_content_run(o, list(ard = ard), study = d)
+  st <- tfl_read_study_spec(d)
+  p <- tfl_content_run(tfl_resolve_output(o, st), list(ard = ard), study = st)
   expect_s3_class(p, "patchwork")
   dat <- p[[1L]]$data
   expect_setequal(unique(dat$TRT01A), c("Drug X", "Control"))

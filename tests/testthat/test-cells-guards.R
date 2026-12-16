@@ -16,7 +16,7 @@ test_that("guards under a row's label are written and run as formulas", {
   ard <- do.call(rbind, lapply(seq_len(nrow(ard)), function(i) data.frame(
     ard[i, ], variable = "AVAL", stat_name = c("N", "mean", "sd"), stat = c(10, 1.23456, 2.34567),
     .kind = "continuous", .label = "AVAL", stringsAsFactors = FALSE, row.names = NULL)))
-  tb <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o, ard)), "table"))
+  tb <- as.data.frame(rtfreporter::plan_apply(suppressMessages(spec_content_run(o, ard)), "table"))
   ms <- tb[tb$label == "Mean (SD)", ]
   expect_identical(ms$A[ms$param == "ALT"], "1.2 (2.35)")
   expect_identical(ms$A[ms$param == "BILI"], "1.23 (2.346)")

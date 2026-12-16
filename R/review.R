@@ -402,7 +402,7 @@ summary.tfl_review <- function(object, ...) {
     ds <- .adata_dataset(ad, dcol)
     pop <- .adata_pop(ad, dcol)
     wh <- c(rows$where, a$where[i])
-    extra <- c(.derive_names(rows$derive),
+    extra <- c(.derive_names(rows$derive), .join_names(rows[["join"]]),
                unlist(lapply(rows$add, .split_bar)), pop_derive(pop))
   } else {
     ds <- a$dataset[i]
@@ -831,7 +831,7 @@ summary.tfl_review <- function(object, ...) {
     if (is.null(cols)) next
     pop <- .adata_pop(ado, ad$data_id[i])
     above <- rows[-nrow(rows), , drop = FALSE]
-    avail <- c(cols$name, .derive_names(above$derive),
+    avail <- c(cols$name, .derive_names(above$derive), .join_names(above[["join"]]),
                unlist(lapply(above$add, .split_bar)),
                .derive_names(pops$derive[pops$population_id %in% pop]),
                .derive_names(x$datasets$derive[toupper(x$datasets$dataset) %in% toupper(ds)]))
@@ -839,11 +839,13 @@ summary.tfl_review <- function(object, ...) {
     pds <- pops$dataset[match(pop, pops$population_id)]
     pcols <- if (length(pds) && !is.na(pds[1L])) .facts_cols(facts, pds[1L])
     from_pop <- c(pcols$name, .derive_names(pops$derive[pops$population_id %in% pop]))
+    # (what its join adds and its derive makes: after its condition)
+    later <- c(.join_names(ad[["join"]][i]), .derive_names(ad$derive[i]))
     for (cn in c("add", "keep", "distinct")) {
       have <- if (cn == "add") {
         if (is.null(pcols)) next
         from_pop
-      } else c(avail, .derive_names(ad$derive[i]))
+      } else c(avail, later)
       for (v in setdiff(.bar_names(ad[[cn]][i]), have)) {
         add(.rv("A01", o, "analysis_data", ad$data_id[i], cn,
                 args = c(ad$data_id[i], v, ds)))
@@ -851,7 +853,11 @@ summary.tfl_review <- function(object, ...) {
     }
     # `arrange` runs after derive and before keep: its columns are those so far;
     # an element that is not X, -X or desc(X) is reported as it stands
-    have_arr <- c(avail, .derive_names(ad$derive[i]), .split_bar(ad$add[i]))
+    have_arr <- c(avail, later, .split_bar(ad$add[i]))
+    for (v in setdiff(.levels_reads(ad[["levels"]][i] %||% NA), c(have_arr, pcols$name))) {
+      add(.rv("A01", o, "analysis_data", ad$data_id[i], "levels",
+              args = c(ad$data_id[i], v, ds)))
+    }
     for (piece in .split_bar(ad$arrange[i] %||% NA)) {
       v <- if (grepl(.arrange_re, piece)) sub("^(-|desc[(])([^)]*)[)]?$", "\\2", piece) else piece
       if (!v %in% have_arr) {

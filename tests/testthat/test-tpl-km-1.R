@@ -420,8 +420,13 @@ test_that("SR0162 SR0937 SR0939 f_km's summary on SAMPLE-01: 2 groups, the numbe
   expect_equal(num("Drug A", "conf.low"), unname(q$lower[1L, 1L]), tolerance = 1e-6)
   expect_equal(num("Drug B", "conf.low"), unname(q$lower[2L, 1L]), tolerance = 1e-6)
   # the figure builds with the table
-  p <- suppressWarnings(suppressMessages(tfl_content_run(o, c(data, list(ard = b$ard)), study = b$study)))
+  data <- c(data, list(ard = b$ard))
+  # (the report as read, its template not applied: an error that says what to call, SR1249)
+  expect_error(tfl_content_run(o, data, study = b$study), "not applied yet.*tfl_resolve_output")
+  ro <- tfl_resolve_output(o, b$study)
+  p <- suppressWarnings(suppressMessages(tfl_content_run(ro, data, study = b$study)))
   expect_true(inherits(p, "ggplot"))
+  expect_gt(length(p$layers), 0L)
   expect_no_error(suppressWarnings(suppressMessages(ggplot2::ggplot_build(p))))
 })
 
@@ -667,4 +672,20 @@ test_that("SR0940 tfl_check_groups() is a study helper: the ARD program's data r
 
 test_that("SR0937 tfl_km_summary()'s position defaults to the template's: bottom_left", {
   expect_identical(eval(formals(tfl_km_summary)$position)[1L], "bottom_left")
+})
+
+test_that("f_km's program draws the curves from a design list too (a figure read from the planner's sheets)", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards")) skip_if_not_installed(p)
+  b <- kms_build("  by: TRT01P")
+  o <- tfl_read_outputs(b$dir)[["F-9"]]
+  r <- list(id = "F-9", type = "figure", program = "F-9.R", file = "F-9.rtf",
+            adata = list(ids = c("adsl_sub", "adtte_sub"), reads = character()), ard_source = list(kind = "none"),
+            output = o, spec_output = o, design = tflspec:::.sheets_of_study(b$dir)$figures[["F-9"]],
+            size = list(width_in = 7, height_in = 4))
+  code <- tfl_report_program(r, study = b$study, shared = list(ard = tflspec:::.ard_spec_of_study(b$study)$spec))
+  code <- paste(code, collapse = "\n")
+  expect_match(code, "adtte_sub <- adtte", fixed = TRUE)
+  expect_match(code, "content <- ggsurvfit(", fixed = TRUE)
+  expect_match(code, "add_risktable(", fixed = TRUE)
 })

@@ -196,7 +196,8 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' report's own code that leaves a named list, with a layout (see
 #' [tfl_read_output()], "Several objects in one report").
 #'
-#' @param output A report ([tfl_output()]), resolved.
+#' @param output A report ([tfl_output()]), resolved: one whose template is
+#'   not applied yet ([tfl_resolve_output()]) is an error.
 #' @param data The data the content starts from: the ARD (or the normalized
 #'   ARD when the content has no `normalize_ard()` item).  With
 #'   `data.steps` (a table's Rework), the object the output names
@@ -239,6 +240,15 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
+  }
+  # (a template not applied yet: its cards are not the report's, and a figure
+  # would draw nothing; a resolved report of a registered template still
+  # names it)
+  tpl <- if (!isTRUE(attr(output, "resolved"))) .tpl_spec_of(output)
+  if (!is.null(tpl)) {
+    .ard_stop(sprintf(paste0("tfl_content_run(): the template of %s (%s) is not applied yet; give the report ",
+                             "resolved, tfl_resolve_output(output, study)."),
+                      output$id, paste(tpl$name, collapse = ", ")))
   }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
