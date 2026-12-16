@@ -576,7 +576,7 @@
   if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
   # (a report whose template does not resolve: its program says why)
   ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
-  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_new_content(ro$content)
+  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_is_cards(ro, y$study$dir)
   if (cards) list(figure = TRUE, cards = TRUE) else r$design
 }
 
