@@ -233,6 +233,12 @@ as_special <- list(
   `tflspec_v1/f_km.censor` = function() list("PARAMN"),
   `tflspec_v1/f_km.conf_level` = function() list(0.9),
   `tflspec_v1/f_forest_hr.conf_level` = function() list(0.9),
+  # (a log axis about 1; a text of the row's statistics)
+  `tflspec_v1/f_forest_hr.x_min` = function() list(0.2),
+  `tflspec_v1/f_forest_hr.x_max` = function() list(4),
+  `tflspec_v1/f_forest_hr.hr_cell` = function() list("{estimate:.1f} [{conf.low:.1f}-{conf.high:.1f}]"),
+  `tflspec_v1/f_forest_hr.min_events` = function() list(5L, tfl_unset()),
+  `tflspec_v1/f_forest_hr.strata` = function() list("SEX", tfl_unset()),
   # (log-log is the KM method's default in the sample standard, log is survfit's
   # own: the step writes the first, and nothing for the second)
   `tflspec_v1/f_km.conf_type` = function() list("plain", "arcsin"),

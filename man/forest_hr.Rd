@@ -19,13 +19,30 @@ not the reference).
 \item \code{subgroup_labels}: the headings, named by the subgroup
 (\code{list(SEX = "Sex")}; \code{NULL}: the common ADaM variables' labels,
 else the subgroup's name).
+\item \code{overall_label}: the overall row's name (\code{"All subjects"}).
+\item \code{heading}: the heading of the rows' names (\code{NULL}: none).
 \item \code{favours}: two labels under the axis, left and right of 1
 (\code{c("Favours Drug X", "Favours Control")}; \code{NULL}: none).
+\item \code{x_label}: the x axis's title (\code{NULL}: \verb{Hazard Ratio (95\% CI)}, the
+level of \code{conf_level}).
 \item \code{x_breaks}: the x axis's breaks (\code{NULL}: ggplot2's).
+\item \code{x_min}, \code{x_max}: where the x axis starts (below 1) and ends (above
+1).  \code{NULL} for both: from the data, even about 1; for one: the other
+end's mirror about 1.  Only what is shown: an interval that goes
+beyond an end has an arrow there, and its text does not change.
 \item \code{size_by_n}: \code{TRUE}: a point's size by its N (\code{FALSE}).
 \item \code{bold_headings}: \code{TRUE}: the headings bold (\code{FALSE}).
+\item \code{n_text}: \code{FALSE}: no N column (\code{TRUE}).
 \item \code{n_by_arm}: arms whose events / subjects are shown, a column each
 (\code{NULL}: none).
+\item \code{hr_header}: the heading of the hazard ratio's column (\code{NULL}:
+\verb{HR (95\% CI)}, the level of \code{conf_level}).
+\item \code{hr_cell}: the hazard ratio's text, of \code{estimate}, \code{conf.low} and
+\code{conf.high} (\code{"\{estimate:.2f\} (\{conf.low:.2f\}, \{conf.high:.2f\})"}).
+\item \code{min_events}: the smallest number of events of the comparison arm and
+the reference together for which a row's hazard ratio is shown; a row
+with fewer is \code{NC}, with its N (\code{NULL}: every row that can be
+estimated).
 \item \code{conf_level}: the level of the intervals the ARD holds, which the
 column's heading and the x axis's title say (\code{0.95}: 95\% CI).
 \item \code{axis_title_width}: the number of characters after which the x
@@ -44,8 +61,10 @@ model, exponentiated, one per condition row (the rows tagged
 overall).  A row a condition, in the ARD's order: the hazard ratio of
 the comparison arm and its interval, a dashed line at 1; a heading row
 above each subgroup's levels.  At the right: N (the model's subjects)
-and the hazard ratio (95\% CI); an interval that cannot be estimated is
-\code{NE}.
+and the hazard ratio with its interval; an interval that cannot be estimated is
+\code{NE}, a row with fewer events than \code{min_events} \code{NC}.  The point, the
+interval's line, the line at 1 and the theme are the figure style
+standard's (\code{\link[=tfl_fig_style]{tfl_fig_style()}}, its \code{forest} rows).
 }
 \examples{
 \dontshow{if (requireNamespace("cardx", quietly = TRUE) && requireNamespace("survival", quietly = TRUE) && requireNamespace("broom.helpers", quietly = TRUE)) withAutoprint(\{ # examplesIf}

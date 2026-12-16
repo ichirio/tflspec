@@ -183,3 +183,117 @@ test_that("forest_hr()'s text rounds by the study's rule, as a table's {x:.2f}",
   options(rtfreporter.rounding = "r")
   expect_true(grepl("0.12 (0.06, ", forest_hr(hr)$data$txt, fixed = TRUE))
 })
+
+# Two conditions' HR rows: the overall row of 30 events, a subgroup of 6
+.fcf_hr_rows <- function() {
+  one <- function(sub, lvl, arm, st) data.frame(
+    analysis_id = "HR", group1 = "subgroup", group1_level = sub, group2 = "subgroup_lvl", group2_level = lvl,
+    variable = "TRT01A", variable_level = arm, stat_name = names(st), stat = unname(st),
+    stringsAsFactors = FALSE)
+  rbind(one("ALL", "ALL", "Control", c(n_obs = 20, n_event = 16)),
+        one("ALL", "ALL", "Drug X", c(estimate = 0.8, conf.low = 0.5, conf.high = 1.25, n_obs = 20, n_event = 14)),
+        one("SEX", "F", "Control", c(n_obs = 5, n_event = 4)),
+        one("SEX", "F", "Drug X", c(estimate = 0.6, conf.low = 0.05, conf.high = 12, n_obs = 4, n_event = 2)))
+}
+.fcf_heading <- function(p) {
+  ys <- ggplot2::ggplot_build(p)$plot$scales$get_scales("y")
+  c(utils::tail(ys$labels, 1L), utils::tail(ys$secondary.axis$labels, 1L))
+}
+.fcf_layer <- function(p, geom) Filter(function(l) inherits(l$geom, geom), p$layers)
+
+test_that("SR1228: x_min and x_max are the axis's ends, with an arrow on an interval beyond them", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  hr <- .fcf_hr_rows()
+  p0 <- forest_hr(hr)
+  expect_length(.fcf_layer(p0, "GeomSegment"), 0L)
+  p <- forest_hr(hr, list(x_min = 0.2, x_max = 4))
+  r <- ggplot2::ggplot_build(p)$layout$panel_params[[1L]]$x.range
+  expect_equal(10^r, c(0.2, 4))
+  a <- .fcf_layer(p, "GeomSegment")[[1L]]$data
+  # (the subgroup's interval, 0.05 to 12, both ends; the overall row none)
+  expect_equal(a$xend, c(0.2, 4))
+  expect_length(unique(a$y), 1L)
+  # what is shown only: the text and the rows' estimates are the same
+  expect_identical(p$data$txt, p0$data$txt)
+  expect_equal(p$data$conf.high, p0$data$conf.high)
+  # one end: the other its mirror about 1
+  r <- ggplot2::ggplot_build(forest_hr(hr, list(x_max = 5)))$layout$panel_params[[1L]]$x.range
+  expect_equal(10^r, c(0.2, 5))
+  expect_error(forest_hr(hr, list(x_min = 2)), "x_min is a hazard ratio between 0 and 1")
+  expect_error(forest_hr(hr, list(x_max = 0.5)), "x_max is a hazard ratio above 1")
+})
+
+test_that("SR1229, SR1230: the axis title, the columns' headings and texts", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  hr <- .fcf_hr_rows()
+  p <- forest_hr(hr, list(x_label = "HR (log scale)", hr_header = "Hazard ratio", n_text = FALSE,
+                          hr_cell = "{estimate:.1f} [{conf.low:.2f}-{conf.high:.1f}]",
+                          overall_label = "Overall", heading = "Subgroup"))
+  expect_identical(p$labels$x %||% ggplot2::get_labs(p)$x, "HR (log scale)")
+  expect_identical(trimws(.fcf_heading(p)), c("Subgroup", "Hazard ratio"))
+  expect_identical(p$data$label[1L], "Overall")
+  expect_identical(trimws(p$data$txt), c("0.8 [0.50-1.2]", "0.6 [0.05-12.0]"))
+  expect_match(.fcf_heading(forest_hr(hr))[2L], "^N ")
+  expect_error(forest_hr(hr, list(hr_cell = "{hr:.2f}")), "hr_cell of the forest plot: {hr} is not", fixed = TRUE)
+})
+
+test_that("SR1231: a row with fewer events than min_events is NC, with its N; NE stays NE", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  hr <- .fcf_hr_rows()
+  p <- forest_hr(hr, list(min_events = 10, n_by_arm = c("Drug X", "Control")))
+  expect_match(p$data$txt[1L], "0.80 (0.50, 1.25)", fixed = TRUE)
+  expect_match(p$data$txt[2L], "^9 +2/4 +4/5 +NC")
+  expect_true(is.na(p$data$estimate[2L]))
+  # (6 events: shown at 6)
+  expect_match(forest_hr(hr, list(min_events = 6))$data$txt[2L], "0.60 (0.05, 12.00)", fixed = TRUE)
+  hr$stat[hr$stat_name == "conf.high" & hr$group1_level == "SEX"] <- NA
+  expect_match(forest_hr(hr, list(min_events = 6))$data$txt[2L], "NE")
+})
+
+test_that("SR1232: the point, the interval's line and the line at 1 are the figure style's", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  hr <- .fcf_hr_rows()
+  look <- function(p) {
+    pt <- .fcf_layer(p, "GeomPoint")[[1L]]$aes_params
+    ln <- .fcf_layer(p, "GeomVline")[[1L]]$aes_params
+    list(pt$shape, pt$size, ln$linetype, ln$colour)
+  }
+  expect_equal(look(forest_hr(hr)), list(15, 2.5, "dashed", "grey50"))
+  st <- tfl_fig_style()
+  st$settings$value[st$settings$type %in% "forest" & st$settings$key == "point_shape"] <- "diamond"
+  st$settings$value[st$settings$type %in% "forest" & st$settings$key == "ref_line_colour"] <- "red"
+  old <- options(tflspec.fig_style = st)
+  on.exit(options(old), add = TRUE)
+  expect_equal(look(forest_hr(hr)), list(23, 2.5, "dashed", "red"))
+})
+
+test_that("SR1227 SR1226: strata stratify the overall row's model only; the numbers are coxph's", {
+  skip_on_cran()
+  for (p in c("survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  adam <- tfl_example_adam()
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  for (x in c("ADSL", "ADTTE")) {
+    haven::write_xpt(.ai_chr(adam[[x]]), file.path(d, "adam", paste0(tolower(x), ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "SAMPLE-01")
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
+  writeLines(c("id: F-9", "kind: figure", "label: Forest", "template:", "  name: tflspec_v1/f_forest_hr",
+               "  population: FAS", "  param: OS", "  by: TRT01P", "  ref: Drug A", "  strata: [SEX]",
+               "  conf_level: 0.9", "  subgroup_vars: [AGEGR1]", "  conditions:",
+               "    - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}"),
+             file.path(d, "spec", "outputs", "F-9.yml"))
+  st <- tfl_read_study_spec(d)
+  ard <- suppressMessages(tfl_build_ard(st, d, output_id = "F-9", save = FALSE))
+  adtte <- merge(adam$ADTTE[adam$ADTTE$PARAMCD == "OS", setdiff(names(adam$ADTTE), c("TRT01P", "SEX", "AGEGR1"))],
+                 adam$ADSL[adam$ADSL$FASFL == "Y", c("USUBJID", "TRT01P", "SEX", "AGEGR1")], by = "USUBJID")
+  adtte$ARM <- relevel(factor(adtte$TRT01P), ref = "Drug A")
+  want <- function(f, data) unname(summary(survival::coxph(f, data = data), conf.int = 0.9)$conf.int[1L, c(1L, 3L, 4L)])
+  got <- .forest_hr_rows(ard)
+  expect_equal(unlist(got[1L, c("estimate", "conf.low", "conf.high")], use.names = FALSE),
+               want(survival::Surv(AVAL, CNSR == 0) ~ ARM + survival::strata(SEX), adtte), tolerance = 1e-6)
+  expect_equal(unlist(got[2L, c("estimate", "conf.low", "conf.high")], use.names = FALSE),
+               want(survival::Surv(AVAL, CNSR == 0) ~ ARM, adtte[adtte$AGEGR1 == "<65", ]), tolerance = 1e-6)
+  expect_identical(as.integer(got$n_obs[1L]), nrow(adtte))
+})

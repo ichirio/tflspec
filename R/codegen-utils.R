@@ -50,8 +50,8 @@ vec_code <- function(x, width = 70) {
 # column as it is, `{col:.1f}` the column with that many decimals by the
 # study's rounding (fmt_num(), a study helper).  `known` are the columns
 # the template may name; `what` names its owner in a stop ("the rate step
-# (rt)").  A line break in the template is a line break in the label.
-.cell_template_code <- function(tpl, known, what) {
+# (rt)"), `key` the argument.  A line break in the template is a line break in the label.
+.cell_template_code <- function(tpl, known, what, key = "label_cell") {
   # (a typed \n is a line break too: a one-line field cannot hold a real one)
   tpl <- gsub("\\n", "\n", as.character(tpl), fixed = TRUE)
   re <- "[{][^{}]+[}]"
@@ -60,8 +60,8 @@ vec_code <- function(x, width = 70) {
   nms <- vapply(toks, `[[`, "", "name")
   bad <- setdiff(nms, known)
   if (length(bad)) {
-    stop(sprintf("label_cell of %s: %s is not one of its columns; write %s (a format as {%s:.1f}).",
-                 what, paste0("{", bad, "}", collapse = ", "), paste0("{", known, "}", collapse = ", "),
+    stop(sprintf("%s of %s: %s is not one of its columns; write %s (a format as {%s:.1f}).",
+                 key, what, paste0("{", bad, "}", collapse = ", "), paste0("{", known, "}", collapse = ", "),
                  known[1L]), call. = FALSE)
   }
   parts <- character()
@@ -73,8 +73,8 @@ vec_code <- function(x, width = 70) {
     } else {
       d <- regmatches(sp, regexec("^[.]([0-9]{1,2})f$", sp))[[1L]]
       if (!length(d)) {
-        stop(sprintf("label_cell of %s: {%s:%s} -- a format is .<decimals>f ({%s:.1f}).",
-                     what, nms[i], sp, nms[i]), call. = FALSE)
+        stop(sprintf("%s of %s: {%s:%s} -- a format is .<decimals>f ({%s:.1f}).",
+                     key, what, nms[i], sp, nms[i]), call. = FALSE)
       }
       parts <- c(parts, sprintf("fmt_num(%s, %s)", nms[i], as.integer(d[2L])))
     }

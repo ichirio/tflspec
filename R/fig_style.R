@@ -73,6 +73,12 @@
     s("km", "risk_text_size", "3.5", "number at risk text (ggsurvfit's default)"),
     s("km", "width", "8.33", "2500 x 1438 px at 300 dpi"),
     s("km", "height", "4.79", ""),
+    # ---- forest plot
+    s("forest", "point_shape", "solid_square", "the estimate's point"),
+    s("forest", "point_size", "2.5", ""),
+    s("forest", "errorbar_width", "0.25", "the ends of an interval (rows)"),
+    s("forest", "line_width", "0.5", "the interval (mm)"),
+    s("forest", "ref_line_colour", "grey50", "the line at 1"),
     # ---- waterfall
     s("waterfall", "bar_width", "0.8", ""),
     s("waterfall", "ref_lines", "20,-30", "threshold lines (%)"),
