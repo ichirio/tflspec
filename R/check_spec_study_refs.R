@@ -44,7 +44,7 @@
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' st <- tfl_read_study_spec(d)
 #' o <- tfl_output("T-1", "table", codelists = list(SEX = list(list = "GENDER")),
-#'                 template = list(name = "tflspec_v1/standard_table"))
+#'                 template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' tfl_check_study_refs(st, list(o))
 #' @export
 tfl_check_study_refs <- function(study, outputs) {

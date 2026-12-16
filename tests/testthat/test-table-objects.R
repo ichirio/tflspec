@@ -44,7 +44,7 @@ to_run <- function(code, objects) {
 }
 
 test_that("a table's object in the map form is read, and written back as it was", {
-  txt <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:",
+  txt <- c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content:",
            "  - name: ard2", "    from: ard", "    calls:", "      - normalize_ard: {}",
            "  - name: plan", "    from: ard2", "    calls:",
            "      - table_plan: {cols: ARM, rows: {group: variable}}",
@@ -63,7 +63,7 @@ test_that("a table's object in the map form is read, and written back as it was"
   # read -> write -> read: the same text again
   expect_identical(to_roundtrip(r$back)$lines, r$lines)
   # a listing's content too
-  lo <- to_read_text(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/standard_listing}", "content:", "  - name: plan", "    from: adae",
+  lo <- to_read_text(c("id: L-1", "kind: listing", "template: {name: tflspec_v1/page_standard}", "content:", "  - name: plan", "    from: adae",
                        "    calls:", "      - plan_paginate_rows: {max_rows: 22}"))
   expect_identical(lo$content[[1L]]$input, "adae")
   expect_identical(to_roundtrip(lo)$back$content, lo$content)
@@ -79,7 +79,7 @@ test_that("a content with no object is read and written as the flat list it is",
 })
 
 test_that("the read stops of a table's object are the figure's", {
-  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}", "content:", ...))
+  bad <- function(...) to_read_text(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content:", ...))
   expect_error(bad("  - {name: plan, calls: [], from_x: a}"), "from_x")
   expect_error(bad("  - {name: plan, from: ard}"), "calls")
   expect_error(bad("  - {name: plan, calls: []}"), "calls")
@@ -173,7 +173,7 @@ test_that("a content that holds objects runs as its program does; it is not meas
   # (tflspec#1025: the objects are made in order, the last is the plan)
   o <- to_out(tfl_plot("data", list(tfl_item("normalize_ard", list())), input = "ard", form = "map"),
               tfl_plot("plan", to_calls(), input = "data", form = "map"))
-  p <- tfl_content_run(o, to_ard())
+  p <- spec_content_run(o, to_ard())
   expect_s3_class(p, "table_plan")
   expect_identical(to_pages(p), to_pages(to_run(to_code(o), list(ard = to_ard()))$plan))
   expect_error(.content_table_pipeline(o$content), "not run or measured")

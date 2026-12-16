@@ -18,7 +18,7 @@
 # (several plan_listing items, a report's own code).
 .ai_listing_cols <- function(o) {
   if (!identical(o$kind, "listing") || inherits(o$content, "tfl_r")) return(NULL)
-  at <- which(vapply(o$content %||% list(), function(it) identical(it$fn, "plan_listing"), NA))
+  at <- which(vapply(o$content %||% list(), function(it) .card_is_head(it$fn, "listing"), NA))
   if (length(at) == 1L) {
     cols <- o$content[[at]]$args$cols %||% list()
     if (!length(cols)) return(NULL)
@@ -64,7 +64,7 @@
   if (!is.function(fit)) stop("rtfreporter has no fit_listing_widths()", call. = FALSE)
   ro <- tfl_resolve_output(o, st)
   pl <- .content_table_pipeline(ro$content, "listing")
-  step <- Filter(function(cl) identical(cl$fun, "plan_listing"), pl$steps)
+  step <- Filter(function(cl) .card_is_head(cl$fun, "listing"), pl$steps)
   if (length(step) != 1L) stop("the report has no one plan_listing()", call. = FALSE)
   a <- lapply(step[[1L]]$args, .spec_eval, env = emptyenv())
   nm <- names(a) %||% rep("", length(a))
@@ -72,7 +72,7 @@
   # a column the plan hides (the `listing` template's `by` variable it does
   # not print, plan_hide()) prints nothing and needs no width: left out of
   # the fit, so the printed columns share the page, and NA for it
-  hidden <- unlist(lapply(Filter(function(cl) identical(cl$fun, "plan_hide"), pl$steps), function(cl) {
+  hidden <- unlist(lapply(Filter(function(cl) .card_has_role(.schema_fn_name(cl$fun), "hide"), pl$steps), function(cl) {
     unlist(lapply(cl$args, .spec_eval, env = emptyenv()))
   }))
   shown <- !vapply(cols, function(cl) length(cl$vars) > 0L && all(cl$vars %in% hidden), NA)

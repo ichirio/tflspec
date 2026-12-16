@@ -5,7 +5,7 @@ cols <- c("name", "label_en", "label_ja", "help_en", "help_ja", "step", "group",
 
 test_that("tfl_arg_defs() takes fn or template, one of them", {
   expect_error(tfl_arg_defs(), "one of them")
-  expect_error(tfl_arg_defs(fn = "data", template = "tflspec_v1/tflspec_summary"), "one of them")
+  expect_error(tfl_arg_defs(fn = "data", template = "tflspec_v1/t_summary"), "one of them")
 })
 
 test_that("the data row's and the analysis item's keys are defined", {
@@ -167,7 +167,7 @@ test_that("fixed_rows: the rows a template writes next to a table param's \"{nam
   expect_identical(fr$where, "TRUE")
   expect_identical(attr(fr, "position"), "before")
   expect_null(tflspec:::.arg_fixed_rows(body, "by"))
-  d <- tfl_arg_defs(template = "tflspec_v1/forest_hr")
+  d <- tfl_arg_defs(template = "tflspec_v1/f_forest_hr")
   fx <- d$fixed_rows[[which(d$name == "conditions")]]
   expect_identical(fx$subgroup, "ALL")
   expect_null(d$fixed_rows[[which(d$name == "by")]])

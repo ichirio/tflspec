@@ -10,7 +10,7 @@
 #    tfl_arg_defs(fn = "plan_cells")             a schema function's args
 #    tfl_arg_defs(fn = "data")                   the keys of a data: row
 #    tfl_arg_defs(fn = "analysis")               the keys of an analysis item
-#    tfl_arg_defs(template = "tflspec_v1/tflspec_summary") a template's params:
+#    tfl_arg_defs(template = "tflspec_v1/t_summary") a template's params:
 # ============================================================================
 
 # the 5 input forms: pick (choose from a list; one or several follows the
@@ -484,6 +484,10 @@
                  description = "The records kept."),
     derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
                   description = "Columns made: name = R."),
+    join = list(type = "map<string,string>", input = "table", tier = "other",
+                description = "Variables of another row added by a key: {data, vars, by}; by: the subject when not given."),
+    levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
+                  description = "A variable's values in order, or {order_by: <variable>}; no code list is put on it."),
     keep = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                 description = "The columns kept (USUBJID and add: always)."),
     distinct = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))",
@@ -607,8 +611,10 @@
   # (an old built-in style name, bare or after a series: it is never read)
   old <- sub("^.*/", "", as.character(template)[1L])
   if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
+  # (an old name of the bundled series' templates, canon 12-14)
+  .tpl_old_name_check(template, sprintf("template %s", template), study_dir)
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
-    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
+    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/t_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)
   }
   parts <- strsplit(template, "/", fixed = TRUE)[[1L]]
@@ -617,7 +623,7 @@
                  encodeString(parts[1L], quote = "\"")), call. = FALSE)
   }
   if (!is.null(study_dir)) {
-    f <- file.path(.study_series_root(study_dir), parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(.study_series_root(study_dir), parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
     # (a retired template: its replacement, not a copy that cannot be made)
     note <- .series_retired_note(template)
@@ -627,12 +633,12 @@
   dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]
   for (d in dirs) {
-    f <- file.path(d, parts[1L], "templates", paste0(parts[2L], ".yml"))
+    f <- .series_template_file(file.path(d, parts[1L]), parts[2L])
     if (file.exists(f)) return(f)
   }
   note <- .series_retired_note(template)
   stop(sprintf("template %s: no file %s in the series folders (%s).%s", template,
-               file.path(parts[1L], "templates", paste0(parts[2L], ".yml")),
+               .series_template_file(parts[1L], parts[2L]),
                paste(dirs, collapse = ", "), if (nzchar(note)) paste0(" ", note, ".") else ""),
        call. = FALSE)
 }
@@ -640,7 +646,7 @@
 # The `groups:` of the series a template file belongs to (its folder's
 # series.yml, next to templates/); NULL when it writes none
 .arg_series_groups <- function(file) {
-  f <- file.path(dirname(dirname(file)), "series.yml")
+  f <- .series_spec_file(dirname(dirname(file)))
   if (!file.exists(f)) return(NULL)
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
 }
@@ -663,7 +669,7 @@
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
-#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/tflspec_summary"`).
+#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
 #'   (tflplanner sets it to its home's `standards/series/`), the company
 #'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
@@ -824,6 +830,9 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
                           ent$visible)
   args <- .arg_formal_defaults(args, ent$formal_defaults)
+  # (an argument the schema says is not offered, `offered: false`, is no field: the cards and
+  # the AI kit do not show it -- plan_digits()' `rounding`, options.yml's)
+  args <- args[!vapply(args, function(d) is.list(d) && isFALSE(d$offered), NA)]
   step <- if (fn %in% .arg_page_fns) "page" else .arg_step_for_stage(ent$stage)
   out <- .arg_table(args, step, fn, ent[["groups"]])
   attr(out, "fn") <- .fn_def_row(fn)

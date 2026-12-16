@@ -4,7 +4,8 @@
 # leaves them as they are.
 
 pp_fx_in <- function(study) {
-  x <- readRDS(test_path("fixtures", "programs-family", "in", paste0(study, ".rds")))
+  # (read as today's program tests read them: helper-programs-family.R)
+  x <- fx_inputs(test_path("fixtures", "programs-family", "in", paste0(study, ".rds")))
   if (!is.null(x$study) && isTRUE(x$study_dir)) {
     x$study$dir <- test_path("fixtures", "programs-family", "study", study)
   }

@@ -25,8 +25,8 @@ test_that("a table's own R content is written after a company's normalization, n
 
 test_that("a template's `style:` naming a built-in look of before the series stops, saying where it went (H2)", {
   for (sty in c("tfl_small", "tfl_standard")) {
-    e <- tryCatch(tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
-                             template = list(name = "demog", style = sty, by = "TRT01A")),
+    e <- tryCatch(tfl_set_report_set(tfl_output("T-9", "table", label = "Demographics",
+                             template = list(name = "demog", style = sty, by = "TRT01A")), "SAF"),
                   error = function(e) e)
     expect_s3_class(e, "tflspec_old_form")
     expect_identical(e$form, "template_style_name")
@@ -34,10 +34,10 @@ test_that("a template's `style:` naming a built-in look of before the series sto
   }
   expect_match(conditionMessage(tryCatch(
     tfl_output("T-9", "table", template = list(name = "demog", style = "tfl_small")),
-    error = function(e) e)), "small_table", fixed = TRUE)
+    error = function(e) e)), "page_small", fixed = TRUE)
   # (a style of the series is read as it was)
-  expect_no_error(tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
-                             template = list(name = "demog", style = "small_table", by = "TRT01A")))
+  expect_no_error(tfl_set_report_set(tfl_output("T-9", "table", label = "Demographics",
+                             template = list(name = "demog", style = "page_small", by = "TRT01A")), "SAF"))
 })
 
 test_that("the flat workbook's import stops on a report's `pattern` and `extends` cells, as the converter does (M4)", {

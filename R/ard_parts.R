@@ -9,7 +9,7 @@
 #  function is given the file it needs (canon 12-04), as `methods =` /
 #  `statistics =` or `standards$ard_methods` / `standards$ard_statistics`,
 #  a path or the data frame (.spec_part_file(), R/part_files.R).  A file given is the whole part:
-#  it is never merged row by row with the built-in.  The format, the read
+#  it is never merged row by row with another.  The format, the read
 #  and the check are tflspec's; the copy into a study is tflplanner's
 #  (canon 1.43).
 # ============================================================================
@@ -23,7 +23,7 @@
 #' data frame (a blank cell is left out):
 #'
 #' ```yaml
-#' spec_version: 2
+#' spec_version: 3
 #' methods:
 #'   - method: continuous
 #'     label: Summary statistics
@@ -47,10 +47,11 @@
 #' `standards$ard_statistics` / `standards$ard_methods` of the program
 #' makers ([tfl_ard_program()], [tfl_setup_program()]) -- as its path, in
 #' place of the data frame.  The file is the whole part: a one-row methods
-#' file gives one method, never merged with the built-in.
+#' file gives one method, never merged with another.
 #'
-#' The package's sample standard has both, written from the built-in:
-#' `system.file("extdata", "standard", "ard_methods.yml", package = "tflspec")`.
+#' The core series `tflspec_v1` has both beside its `series.yml` (canon
+#' 12-12: the standards are the series', none is tflspec's):
+#' `file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")`.
 #'
 #' @param file The part file (`ard_methods.yml`, `ard_statistics.yml`).
 #' @return `tfl_read_ard_methods()`, `tfl_read_ard_statistics()`: a data
@@ -63,7 +64,7 @@
 #' tfl_read_ard_methods(f)[, c("method", "call", "kind")]
 #'
 #' s <- tfl_read_ard_statistics(
-#'   system.file("extdata", "standard", "ard_statistics.yml", package = "tflspec"))
+#'   file.path(tfl_series_dir("tflspec_v1"), "ard_statistics.yml"))
 #' head(s[, c("statistic", "kind", "fmt")])
 #' @export
 tfl_read_ard_methods <- function(file) .spec_part_read(file, "methods")
@@ -99,6 +100,15 @@ tfl_write_ard_statistics <- function(x, file) .spec_part_write(x, file, "statist
     i <- i[1L]
     .ard_stop(sprintf("%s: row %d, `%s` %s: `kind` %s is not a kind of the ARD %s: %s.", where, i,
                       p$key, d[[p$key]][[i]], d$kind[[i]], part, paste(kinds, collapse = ", ")))
+  }
+  if ("min_n" %in% names(d)) {
+    for (i in which(!blank(d$min_n))) {
+      n <- suppressWarnings(as.numeric(d$min_n[[i]]))
+      if (is.na(n) || n < 1 || n != round(n)) {
+        .ard_stop(sprintf("%s: row %d, `%s` %s: `min_n` %s is not a whole number of values (1 or more).",
+                          where, i, p$key, d[[p$key]][[i]], d$min_n[[i]]))
+      }
+    }
   }
   if ("fun" %in% names(d)) {
     for (i in which(!blank(d$fun))) {

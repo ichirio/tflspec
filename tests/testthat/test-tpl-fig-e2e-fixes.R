@@ -31,8 +31,8 @@ e2e_study <- function(d, data, id, template, args) {
   }
   .test_study_init(d, adam = "adam", study_id = "E2E-1")
   copy_series_templates(d, series = "tflspec_v1")
-  o <- tfl_output(id, "figure", common = list(population = "SAF"),
-                  template = c(list(name = template), args))
+  o <- tfl_set_report_set(tfl_output(id, "figure",
+                  template = c(list(name = template), args)), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", paste0(id, ".yml")))
   invisible(d)
 }

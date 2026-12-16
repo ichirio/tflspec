@@ -57,14 +57,14 @@
 #'     codelists = ctx$codelists, population = ctx$population))
 #' tfl_templates()[, c("name", "package")]
 #' @export
-tfl_template <- function(name, kind = c("table", "figure", "listing"), layout, params,
+tfl_template <- function(name, kind = "table", layout, params,
                          body, label = NULL, call = NULL, example = NULL, ai = FALSE,
                          extends = NULL, extends_fixed = character()) {
   fn <- "tfl_template()"
   if (!is.character(name) || length(name) != 1L || !grepl("^[A-Za-z][A-Za-z0-9_.]*$", name)) {
     .ard_stop(sprintf("%s: `name` is one name of letters, digits, '_' and '.'.", fn))
   }
-  kind <- match.arg(kind)
+  kind <- match.arg(kind, .kinds())
   if (!is.character(layout) || length(layout) != 1L || !nzchar(layout)) {
     .ard_stop(sprintf("%s: `layout` is the layout's name (\"summary\").", fn))
   }
@@ -215,8 +215,8 @@ tfl_template_run <- function(name, x, ..., codelists = NULL, sets = NULL) {
   unique(do.call(rbind, rows))
 }
 
-# The datasets a template's items read: its analysis data's, its data's
-# (a listing's dataset, a figure's read step)
+# The datasets a template's items read: its analysis data's (a listing's
+# records row's too), its data's (a records map's dataset, a figure's read step)
 .tpl_data_read <- function(x) {
   ad <- x$ard$analysis_data %||% list()
   ids <- vapply(ad, function(e) e$id %||% "", "")

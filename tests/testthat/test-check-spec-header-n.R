@@ -76,10 +76,10 @@ test_that("in tfl_check_spec(): the report's row, gone with a BIGN by the column
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   r <- hn_report(list(hn_pop))
-  o <- tfl_output("T-POP", "table", common = list(population = "SAF"), label = "Populations",
+  o <- tfl_set_report_set(tfl_output("T-POP", "table", label = "Populations",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = r$ard$analyses),
-    content = r$content, template = list(name = "tflspec_v1/standard_table"))
+    content = r$content, template = list(name = "tflspec_v1/page_standard+style_table")), "SAF")
   f <- file.path(d, "spec", "outputs", "T-POP.yml")
   tfl_write_output(o, f)
   p <- tfl_check_spec(d, "T-POP", adam = FALSE)
@@ -117,16 +117,16 @@ test_that("a template report's header N is its template's: no row, never an anal
   .test_study_init(d, adam = "adam", study_id = "HN-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
-  invisible(copy_series_templates(d, "tflspec_v1/tflspec_hierarchy"))
+  invisible(copy_series_templates(d, "tflspec_v1/t_hierarchy"))
   outs <- file.path(d, "spec", "outputs")
   # a catalog template whose header says {n} and that makes no BIGN (its N
   # from its own ARD, `header_n`), and a series one (its BIGN, counted on
   # col_header_n_data's row): no header-N row for either
-  tfl_write_output(tfl_output("T-AE1", "table", label = "AEs", common = list(population = "SAF"),
-                              template = list(name = "hierarchical", args = tflspec:::.tpl_examples$hierarchical)),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-AE1", "table", label = "AEs",
+                              template = list(name = "hierarchical", args = tflspec:::.tpl_examples$hierarchical)), "SAF"),
                    file.path(outs, "T-AE1.yml"))
   ser <- tfl_output("T-AE2", "table", label = "AEs",
-                    template = list(name = "tflspec_v1/tflspec_hierarchy",
+                    template = list(name = "tflspec_v1/t_hierarchy",
                                     args = list(population = "SAF", from = "ADAE", by = "TRT01A",
                                                 hierarchy = c("AEBODSYS", "AEDECOD"))))
   tfl_write_output(ser, file.path(outs, "T-AE2.yml"))

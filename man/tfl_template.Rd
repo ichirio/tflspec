@@ -6,7 +6,7 @@
 \usage{
 tfl_template(
   name,
-  kind = c("table", "figure", "listing"),
+  kind = "table",
   layout,
   params,
   body,

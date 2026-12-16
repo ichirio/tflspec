@@ -84,12 +84,23 @@ tfl_time_unit_days <- function() {
   if (!is.null(used)) d <- d[names(d) %in% used]
   if (!length(d)) return(character())
   c("# the days in a week, a month, a year (the study's setup may set them)",
-    sprintf("if (!exists(%s)) %s <- %s", encodeString(names(d), quote = "\""),
+    sprintf("if (!exists(%s)) %s <- %s", q(names(d)),
             names(d), as.character(unname(d))))
 }
 
 .fig_legends <- c("none", "right", "bottom", "top", "inside", "inside_tl",
                   "inside_br", "inside_bl")
+
+# the label of a rate / count step's rows: its label_cell (a one-cell
+# template, .cell_template_code()), by default on one line, and the columns
+# it may name
+.fig_label_cells <- list(rate = "{rate:.1f}% ({x}/{n})", count = "{pct:.0f}%")
+.fig_label_cols <- list(rate = c("rate", "x", "n", "lcl", "ucl"), count = c("pct", "n"))
+# its code (`v`: the step's field reader, .fv())
+.fig_label_code <- function(v, step) {
+  .cell_template_code(v("label_cell"), .fig_label_cols[[step]],
+                      sprintf("the %s step (%s)", step, v("name")))
+}
 
 # every piece: its section, label, help and fields
 # every piece: built once, then kept (see .fig_cached()); a field lookup
@@ -205,14 +216,22 @@ tfl_time_unit_days <- function() {
         .ff("name", "text", "Name", "rt"),
         .ff("category", "variable", "Category", "AVALC", required = TRUE),
         .ff("responders", "text", "Counted as response", "CR, PR", required = TRUE),
-        .ff("by", "variables", "By", required = TRUE))),
+        .ff("by", "variables", "By", required = TRUE),
+        .ff("label_cell", "text", "Label", .fig_label_cells$rate,
+            help = paste0("The label's text: {rate}, {x}, {n}, {lcl} and {ucl}, each with a format ",
+                          "if wanted ({rate:.1f}: one decimal, the study's rounding). ",
+                          "A line break in it makes two lines.")))),
     count = list(section = "data", label = "Counts and percents",
       help = "n and % of each category within each group: n, pct, and a label 'pct%'.",
       fields = rbind(
         .ff("name", "text", "Name", "ct"),
         .ff("category", "variable", "Category", "AVALC", required = TRUE),
         .ff("by", "variables", "By", required = TRUE),
-        .ff("levels", "text", "Categories, in order", help = "| between them; others follow"))),
+        .ff("levels", "text", "Categories, in order", help = "| between them; others follow"),
+        .ff("label_cell", "text", "Label", .fig_label_cells$count,
+            help = paste0("The label's text: {pct} and {n}, each with a format if wanted ",
+                          "({pct:.0f}: no decimal, the study's rounding). ",
+                          "A line break in it makes two lines.")))),
     subset = list(section = "data", label = "Another dataset (as an object)",
       help = "Rows of another dataset (or of `df`), by name, for layers that draw them: the assessments of a swimmer plot, the ongoing subjects ...",
       fields = rbind(
@@ -467,6 +486,8 @@ tfl_fig_objects <- function(design) {
     .ff("title", "text", "Figure title"),
     .ff("x_label", "text", "X label"),
     .ff("y_label", "text", "Y label"),
+    .ff("axis_title_width", "number", "Axis title width",
+        help = "The number of characters after which an axis title wraps onto a new line; blank: the figure style's (50); !unset: no wrap."),
     .ff("x_min", "number", "X min"),
     .ff("x_max", "number", "X max"),
     .ff("x_by", "number", "X step"),
@@ -669,9 +690,13 @@ print.tfl_fig_design <- function(x, ...) {
 #' @export
 tfl_write_fig_design <- function(design, path) {
   x <- .fig_design_list(design)
-  # (a figure's items: their `!r` and `!unset` written as tags)
-  txt <- if (length(x$content)) yaml::as.yaml(x, indent.mapping.sequence = TRUE,
-                                              handlers = .yaml_out_handlers()) else yaml::as.yaml(x)
+  # (a figure's items, and a plot's `!unset` -- axis_title_width: no wrap:
+  # their `!r` and `!unset` written as tags)
+  txt <- if (length(x$content) || .fig_has_unset(x)) {
+    yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
+  } else {
+    yaml::as.yaml(x)
+  }
   writeLines(enc2utf8(txt), path, useBytes = TRUE)
   invisible(path)
 }
@@ -679,9 +704,16 @@ tfl_write_fig_design <- function(design, path) {
 #' @rdname tfl_fig_design
 #' @export
 tfl_read_fig_design <- function(path) {
-  x <- .yaml_read(path, handlers = list(r = tfl_r))
+  x <- .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
   # (a design file is read in the study it is in, when it is in one)
   .fig_design_from_list(x, .study_dir_of_file(path))
+}
+
+# Whether a design list holds an `!unset` anywhere (its plot's, a panel's)
+.fig_has_unset <- function(x) {
+  if (inherits(x, "tfl_unset")) return(TRUE)
+  is.list(x) && !inherits(x, c("tfl_r", "tfl_call", "tfl_item")) &&
+    any(vapply(x, .fig_has_unset, NA))
 }
 
 .fig_design_from_list <- function(x, study_dir = NULL) {
@@ -690,7 +722,7 @@ tfl_read_fig_design <- function(path) {
     return(tfl_fig_design(layers = list(list(
       layer = "figure", type = x$type, style = x$style, args = x$args %||% list()))))
   }
-  # (a template SPEC map that is its kind's style, `<series>/standard_figure`,
+  # (a template SPEC map that is its kind's style, `<series>/style_figure`,
   # is no design template: the design is its own, .fig_design_of_output())
   if (is.list(x$template) && .tpl_is_style_name(x$template$name, study_dir)) x$template <- NULL
   # its size (before 0.0.24.9102 the design's): its report's now
@@ -721,6 +753,13 @@ tfl_read_fig_design <- function(path) {
   d <- f$default[f$field == field]
   if (!length(d) || is.na(d)) NULL else d
 }
+# The width a figure's axis titles wrap at: its `axis_title_width`, else the
+# figure style standard's (.fs_title_width()); NULL (no wrap) when the
+# figure says `!unset`
+.fig_title_width <- function(plot) {
+  if (inherits(plot[["axis_title_width"]], "tfl_unset")) return(NULL)
+  .pv(plot, "axis_title_width") %||% .fs_title_width()
+}
 .lgl <- function(v) isTRUE(as.logical(v))
 .split_vals <- function(v) {
   if (is.null(v)) return(character())
@@ -739,12 +778,6 @@ tfl_read_fig_design <- function(path) {
   parts <- parts[grepl("=", parts, fixed = TRUE)]
   stats::setNames(trimws(sub("^[^=]*=", "", parts)), trimws(sub("=.*$", "", parts)))
 }
-.args_code <- function(x) {
-  x <- x[!vapply(x, is.null, logical(1))]
-  if (!length(x)) return("")
-  paste(paste(names(x), "=", unlist(x)), collapse = ", ")
-}
-
 # the data part: the steps, in order, as pipes -- one an object: `df` from
 # a read, or the object a named step makes (a fit, summary statistics ...),
 # which the steps after it change; and the datasets it reads.  The
@@ -797,7 +830,7 @@ tfl_read_fig_design <- function(path) {
   # the design joins ADSL: a dataset read is ordered by ADSL's arms where it
   # has no number of its own
   adsl_joined <- any(vapply(steps, function(z) {
-    identical(z$step, "join") && identical(toupper(.fv(z, "dataset", "join") %||% ""), "ADSL")
+    identical(z$step, "join") && identical(toupper(.fv(z, "dataset", "join") %||% ""), .subject_data())
   }, NA))
   for (i in seq_along(steps)) {
     s <- steps[[i]]
@@ -861,7 +894,7 @@ tfl_read_fig_design <- function(path) {
             # order_levels(); the code lists, set later, win); then, in a
             # report with an analysis set, its subjects' records only
             c(pp_ds_name(ds), if (order) .order_levels_step(
-              NULL, if (adsl_joined && ds != "ADSL") pp_ds_name("ADSL")),
+              NULL, if (adsl_joined && ds != .subject_data()) pp_ds_name(.subject_data())),
               if (!is.null(subjects)) .fig_subjects_join(subjects))
           }
         }
@@ -880,9 +913,9 @@ tfl_read_fig_design <- function(path) {
         semi <- identical(v("how"), "semi")
         sel <- paste(c(by, if (!semi) vars), collapse = ", ")
         # ADSL's arms it brings in their numeric order
-        ord <- order && !semi && ds == "ADSL" && any(grepl("^(TRT|ARM|ACTARM)", vars))
+        ord <- order && !semi && ds == .subject_data() && any(grepl("^(TRT|ARM|ACTARM)", vars))
         add(paste0(if (semi) "semi_join" else "left_join", "(\n    ", pp_ds_name(ds),
-                   if (ord) " |> order_levels()",
+                   if (ord) paste0(" |> ", .order_levels_step(NULL)),
                    if (!is.null(w)) paste0(" |> filter(", w, ")"),
                    " |> select(", sel, "),\n    by = ", q(by), "\n  )"))
       },
@@ -975,7 +1008,7 @@ tfl_read_fig_design <- function(path) {
   parts <- strsplit(paste0(warn, "\u0001"), "{n}", fixed = TRUE)[[1L]]
   parts[length(parts)] <- sub("\u0001$", "", parts[length(parts)])
   # the text's pieces with the count between them
-  msg <- c(rbind(encodeString(parts, quote = "\""), sprintf("n_before - nrow(%s)", dst)))
+  msg <- c(rbind(q(parts), sprintf("n_before - nrow(%s)", dst)))
   msg <- msg[-length(msg)]
   msg <- paste(msg[msg != "\"\""], collapse = ", ")
   c(if (!is.null(label)) paste("#", label),
@@ -1008,7 +1041,7 @@ tfl_read_fig_design <- function(path) {
 # set.  A set the study does not define, or whose subjects cannot be made,
 # stops (no figure of every subject: the rule of the template's analysis
 # set, .tpl_population_check(), and of the ARD programs).
-.fig_subjects_part <- function(x, output_id, pop, data = character()) {
+.fig_subjects_part <- function(x, output_id, pop, data = character(), items = NULL, levels = NULL) {
   pop <- .na_scalar(pop)
   if (is.na(pop)) return(NULL)
   pops <- x$populations
@@ -1016,7 +1049,8 @@ tfl_read_fig_design <- function(path) {
   if (!pop %in% ids) .fig_subjects_stop(.fig_subjects_unknown(output_id, pop, ids))
   k <- match(pop, pops$population_id)
   ds <- pops$dataset[k]
-  made <- .ard_data_part(x, output_id, data = data, population_id = pop)
+  # (its own objects after its data, when it has some: .ard_objects_part())
+  made <- .ard_data_part(x, output_id, data = data, population_id = pop, items = items, levels = levels)
   obj <- unname(attr(made, "renamed")[paste0("pop_", .r_name(pop))])
   if (!length(obj) || is.na(obj)) {
     # (no object of its own: the analysis data that is the set itself --
@@ -1028,7 +1062,7 @@ tfl_read_fig_design <- function(path) {
     made_ids <- sub(" <- .*$", "", grep("^[A-Za-z.][A-Za-z0-9._]* <- ", unlist(made), value = TRUE))
     same <- ad$data_id[ad$data_id %in% made_ids & toupper(ad$from) %in% toupper(ds) &
                          ad$population_id %in% pop & na(ad$subjects_in) & na(ad$where) &
-                         na(ad$code)]
+                         na(ad$code) & na(ad$join) & na(ad$levels)]
     plain <- is.na(pops$where[k]) && is.na(pops$derive[k] %||% NA)
     obj <- if (length(same)) same[1L] else if (plain) .r_name(ds) else NA_character_
   }
@@ -1038,7 +1072,7 @@ tfl_read_fig_design <- function(path) {
                                       "subject."), output_id, pop))
   }
   list(code = .fig_subjects_lines(made), subjects = list(object = obj, dataset = ds,
-                                                         id = .study_value(x, "id", "USUBJID")))
+                                                         id = .subject_key(x)))
 }
 
 # The data part's lines as a figure's subjects part: its lines only, no
@@ -1217,7 +1251,7 @@ tfl_read_fig_design <- function(path) {
           "    rate  = 100 * x / n,\n",
           "    lcl   = 100 * mapply(function(x, n) binom.test(x, n)$conf.int[1], x, n),\n",
           "    ucl   = 100 * mapply(function(x, n) binom.test(x, n)$conf.int[2], x, n),\n",
-          "    label = paste0(fmt_num(rate, 1), \"%\\n(\", x, \"/\", n, \")\")\n",
+          "    label = ", .fig_label_code(v, "rate"), "\n",
           "  )"), "")
       },
       count = {
@@ -1227,7 +1261,7 @@ tfl_read_fig_design <- function(path) {
         out <- c(out, paste0(v("name"), " <- ", src, " |>\n",
           sprintf("  count(%s, %s) |>\n", paste(by, collapse = ", "), cat),
           sprintf("  group_by(%s) |>\n", paste(by, collapse = ", ")),
-          "  mutate(pct = 100 * n / sum(n), label = paste0(fmt_num(pct, 0), \"%\")) |>\n",
+          "  mutate(pct = 100 * n / sum(n), label = ", .fig_label_code(v, "count"), ") |>\n",
           "  ungroup()",
           if (length(lv)) sprintf(" |>\n  mutate(%s = factor(%s, levels = unique(c(intersect(%s, %s), sort(%s)))))",
                                   cat, cat, vec_code(lv), cat, cat)), "")
@@ -1328,14 +1362,6 @@ tfl_read_fig_design <- function(path) {
   }
   # several numbers: one a line
   paste0("paste0(\n    ", paste(pieces, collapse = ",\n    "), "\n  )")
-}
-
-# aes(...) of a layer: its variable fields (NULL ones left out)
-.aes <- function(...) {
-  a <- list(...)
-  a <- a[!vapply(a, is.null, logical(1))]
-  if (!length(a)) return(NULL)
-  sprintf("aes(%s)", paste(names(a), "=", unlist(a), collapse = ", "))
 }
 
 .fig_layer_code <- function(l, i, plot, ggplot2_version = NULL) {
@@ -1733,7 +1759,7 @@ tfl_read_fig_design <- function(path) {
 # reads are the records of the report's subjects.
 .fig_design_body <- function(design, gg, setup = FALSE, name = "fig",
                              levels = NULL, codelists_head = TRUE,
-                             order = isTRUE(setup) || length(levels) > 0L) {
+                             order = TRUE) {
   plot <- design$plot
   d <- .fig_steps_code(design$data, levels, order = order, subjects = attr(design, "subjects"))
   head <- if (length(levels) && codelists_head) .codelists_head(levels)
@@ -1774,10 +1800,14 @@ tfl_read_fig_design <- function(path) {
   needs <- setdiff(unique(c(unlist(lapply(lc, `[[`, "package")), add_res$pkgs)), "ggplot2")
   if (any(kinds %in% c("km_curve", "km_ci", "censor_mark"))) libs <- unique(c(libs, "ggsurvfit"))
   uses_pd <- any(vapply(layers, function(l) .lgl(l$dodge), logical(1)))
-  # (an axis title written empty is no title: NULL, not the variable's name)
+  # (an axis title written empty is no title: NULL, not the variable's
+  # name; one longer than the figure's axis_title_width is written wrapped,
+  # .fig_wrap_title())
+  tw <- .fig_title_width(plot)
   lab <- function(f) {
     if (f != "title" && identical(plot[[f]], "")) return("NULL")
     x <- .pv(plot, f)
+    if (!is.null(x) && f != "title") x <- .fig_wrap_title(x, tw)
     if (!is.null(x)) q(x)
   }
   labs_args <- c(if (!is.null(lab("x_label"))) paste("x =", lab("x_label")),
@@ -1906,7 +1936,7 @@ tfl_read_fig_design <- function(path) {
 .fig_save_code <- function(plot, plot_id, name = "fig", width_in = 7.5, height_in = 4.5) {
   n <- function(f) .pv(plot, f)
   c(section("saving the figure"),
-    sprintf("fig_path   <- file.path(\"output\", %s)", q(paste0(pp_file_name(plot_id), ".png"))),
+    sprintf("fig_path   <- file.path(\"output\", %s)", q(paste0(.file_safe(plot_id), ".png"))),
     sprintf("fig_width  <- %s", width_in),
     sprintf("fig_height <- %s", height_in),
     sprintf("fig_dpi    <- %s", n("dpi")),
@@ -1931,10 +1961,6 @@ tfl_read_fig_design <- function(path) {
 #' @param save `FALSE` leaves out saving the PNG: the code makes the
 #'   figure only (a report program writes it into its RTF, at its size on
 #'   the page: [tfl_fig_page_size()]).
-#' @param order_arms `TRUE` puts the arms in their numeric order with
-#'   `order_levels()` (a study helper, see [tfl_helpers_code()]), first step of
-#'   each dataset read; the default, `NULL`, does so with `setup = TRUE` or
-#'   `codelists`, the code that needs the helpers.
 #' @param width_in,height_in The saved PNG's size in inches (`save`): a
 #'   report's figure is its page's ([tfl_fig_page_size()]).
 #' @param name The name the figure is given.
@@ -1946,8 +1972,9 @@ tfl_read_fig_design <- function(path) {
 #'   [tfl_helpers_code()]); a list with labels also gives the legend of the
 #'   colour variable its labels (`labels = cl_<variable>` in the scales).  The arms
 #'   are first put in their numeric order by `order_levels()` (`TRT01P` by
-#'   `TRT01PN`), first step of each dataset read (see `order_arms`); a code
-#'   list wins.
+#'   `TRT01PN`; a study helper, see [tfl_helpers_code()]), first step of each
+#'   dataset read, as the tables' data steps do -- with or without `setup`
+#'   and code lists; a code list wins.
 #'
 #' The script has two sections: `# ---- data ----` (the steps' pipes, one
 #' an object; the axis breaks; a panel's data) and `# ---- plot ----` (the
@@ -1961,14 +1988,15 @@ tfl_read_fig_design <- function(path) {
 #' @export
 tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
                                 setup = FALSE, save = TRUE, name = "fig",
-                                codelists = NULL, width_in = 7.5, height_in = 4.5,
-                                order_arms = NULL) {
+                                codelists = NULL, width_in = 7.5, height_in = 4.5) {
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   gg <- .fig_target_version(ggplot2_version, design)
   # the report's code lists (its rows of the codelists sheet): on the
   # figure's data, last of its data steps
   lv <- .codelist_levels(codelists, plot_id)
-  order <- if (is.null(order_arms)) isTRUE(setup) || length(lv) > 0L else isTRUE(order_arms)
+  # the arms in their numeric order (order_levels()), first of each read:
+  # the tables' rule, in every program a design writes
+  order <- TRUE
   if (length(design$plots)) {
     return(.fig_compose_code(design, plot_id, gg, setup = setup,
                              save = save, name = name, levels = lv,
@@ -1981,8 +2009,8 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
     # with the study's setup the script is the program's part, as a report's
     # content is: the same rule for its head and its needs line
     if (isTRUE(setup)) {
-      old <- options(tflspec.fig_in_program = TRUE)
-      on.exit(options(old), add = TRUE)
+      old <- .ctx_set(list(fig_in_program = TRUE))
+      on.exit(.ctx_set(old), add = TRUE)
     }
     fn <- getExportedValue("tflspec", .fig_fun(w$type))
     args <- lapply(w$args %||% list(), function(v) if (is.list(v)) unlist(v) else v)
@@ -2252,6 +2280,11 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
     miss <- setdiff(vars, where)
     if (length(miss)) add(part, field, paste0("no variable ", paste(miss, collapse = ", "), " in ", what))
   }
+  # a rate / count step's label_cell: the stop its program would make
+  check_label <- function(part, v, k) {
+    tryCatch(.fig_label_code(v, k),
+             error = function(e) add(part, "label_cell", conditionMessage(e)))
+  }
   # the steps, in order, each on the objects .fig_step_io() says: a step
   # on rows changes the object it reads (or makes another), a named step
   # makes one (its columns as far as known)
@@ -2298,11 +2331,13 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
         rate = {
           by <- .split_vals(v("by"))
           need_var(part, "by", c(v("category"), by), df_cols)
+          check_label(part, v, k)
           c(by, "n", "x", "rate", "lcl", "ucl", "label")
         },
         count = {
           by <- .split_vals(v("by"))
           need_var(part, "by", c(v("category"), by), df_cols)
+          check_label(part, v, k)
           c(by, v("category"), "n", "pct", "label")
         },
         ard_stats = {
@@ -2382,11 +2417,18 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
     if (!nrow(r) && nm %in% routed) next
     if (!nrow(r)) { add("plot", nm, "is not a figure setting"); next }
     v <- design$plot[[nm]]
+    # (`!unset`: the setting's processing is not done -- no value to check)
+    if (inherits(v, "tfl_unset")) next
     if (r$kind == "choice" && !is.na(r$choices) &&
         !as.character(v) %in% strsplit(r$choices, " | ", fixed = TRUE)[[1L]]) {
       add("plot", nm, paste0("'", v, "' is not one of ", r$choices))
     }
-    if (r$kind == "number" && suppressWarnings(anyNA(as.numeric(v)))) add("plot", nm, "is not a number")
+    if (r$kind == "number" && suppressWarnings(anyNA(as.numeric(v)))) {
+      add("plot", nm, "is not a number")
+    } else if (nm == "axis_title_width") {
+      # (the stop its program would make: a positive whole number)
+      tryCatch(.fig_wrap_title("x", v), error = function(e) add("plot", nm, conditionMessage(e)))
+    }
   }
   if (!is.null(design$plot$colour_by)) need_var("plot", "colour_by", design$plot$colour_by)
   kinds <- vapply(design$layers, function(l) l$layer %||% "", "")
@@ -2663,7 +2705,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   }
   read <- function(ds) list(step = "read", dataset = ds)
   keep_param <- function(p) list(step = "param", value = p)
-  join_step <- function(vars, ds = "ADSL") if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
+  join_step <- function(vars, ds = .subject_data()) if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
   bor_join <- function() list(step = "join", dataset = response_data,
                               where = sprintf("PARAMCD == %s", q(response)), vars = "BOR = AVALC")
   bor_levels <- function() list(step = "levels", variable = "BOR", levels = "CR | PR | SD | PD | NE")
@@ -2765,7 +2807,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
           list(layer = "ref_label", y = "20, -30", label = "{y}%")))
     },
     swimmer = {
-      data <- data %||% "ADSL"
+      data <- data %||% .subject_data()
       resp <- template != "swimmer_bar"
       assess <- template %in% c("swimmer_assessment", "swimmer_full")
       full <- template == "swimmer_full"
@@ -3014,7 +3056,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   lab <- .forest_sub_labels(subgroups, subgroup_labels)
   sub <- if (length(subgroups)) c(
     "    subgroup = case_when(",
-    paste0(sprintf("      !is.na(%s) ~ \"%s\"", subgroups, subgroups), ","),
+    paste0(sprintf("      !is.na(%s) ~ %s", subgroups, q(subgroups)), ","),
     "      TRUE ~ \"All subjects\"",
     "    ),") else "    subgroup = \"All subjects\","
   lvl <- if (length(subgroups)) sprintf("coalesce(%s, \"All subjects\")",
@@ -3025,7 +3067,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
     # the arm to show is an arm the model compared with the reference (the
     # reference has an estimate but no interval)
     if (!is.null(comparison)) c(
-      sprintf("if (!%s %%in%% est[[\"%s\"]][!is.na(est$conf.low)]) {", q(comparison), group),
+      sprintf("if (!%s %%in%% est[[%s]][!is.na(est$conf.low)]) {", q(comparison), q(group)),
       sprintf("  stop(\"forest_hr: `comparison` (%s) is the reference arm or not an arm of the data\",",
               comparison),
       "       call. = FALSE)",

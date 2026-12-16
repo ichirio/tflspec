@@ -4,7 +4,7 @@
 # RTFs are the same.  The templates are the catalog's (.tpl_examples: a
 # template added without an example fails test-template-company.R), so a
 # new template is held to this too, and two series templates (a table on
-# standard_table, a listing on small_listing).  (The study, the report and
+# style_table, a listing on small_listing).  (The study, the report and
 # the child Rs: helper-template-run.R.)
 
 test_that("every template: its RTF as a template report = as the code SPEC tfl_template_to_spec() writes", {
@@ -17,13 +17,13 @@ test_that("every template: its RTF as a template report = as the code SPEC tfl_t
   cat_names <- setdiff(names(tflspec:::.tpl_examples), tsr_without)
   reports <- lapply(stats::setNames(cat_names, cat_names), tsr_output)
   # (series templates: the style each folds on is the one its chain has)
-  reports[["tflspec_v1/tflspec_summary"]] <- tfl_output(
+  reports[["tflspec_v1/t_summary"]] <- tfl_output(
     "X-ser-summary", "table", label = "series summary", template = list(
-      name = "tflspec_v1/tflspec_summary",
+      name = "tflspec_v1/t_summary",
       args = list(population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX")))
-  reports[["tflspec_v1/tflspec_listing"]] <- tfl_output(
+  reports[["tflspec_v1/l_records"]] <- tfl_output(
     "X-ser-listing", "listing", label = "series listing", template = list(
-      name = "tflspec_v1/tflspec_listing",
+      name = "tflspec_v1/l_records",
       args = list(population = "SAF", from = "ADAE", columns = list(
         list(vars = "USUBJID", label = "Subject"), list(vars = "AEDECOD", label = "Term")))))
   names_ <- names(reports)
@@ -78,13 +78,13 @@ test_that("every template: its RTF as a template report = as the code SPEC tfl_t
   }
   expect_setequal(r$id, unname(ids))
   # B names the style A folds on and writes what differs from it (canon
-  # 11-10 :394, 12-01 :530 (3)): demog's style its kind's standard_table;
+  # 11-10 :394, 12-01 :530 (3)): demog's style its kind's style_table;
   # stf_t02_demog's own fixed set is no style of the series, so it names
-  # standard_table and takes its header and footer away; a series
+  # style_table and takes its header and footer away; a series
   # template's the style its chain has
-  want <- c(demog = "tflspec_v1/standard_table", stf_t02_demog = "tflspec_v1/standard_table",
-            `tflspec_v1/tflspec_summary` = "tflspec_v1/standard_table",
-            `tflspec_v1/tflspec_listing` = "tflspec_v1/small_listing")
+  want <- c(demog = "tflspec_v1/page_standard+style_table", stf_t02_demog = "tflspec_v1/page_standard+style_table",
+            `tflspec_v1/t_summary` = "tflspec_v1/page_standard+style_table",
+            `tflspec_v1/l_records` = "tflspec_v1/page_small")
   for (nm in intersect(names(want), names_)) {
     f <- Filter(file.exists, file.path(got$sds, "spec", "outputs", paste0(ids[[nm]], ".yml")))
     b <- tfl_read_output(f[1L])

@@ -95,14 +95,20 @@
 
 # The report's analysis data ids (ard.analysis_data), in its order
 .own_adata_ids <- function(output) {
-  ids <- vapply(output$ard$analysis_data %||% list(), function(a) {
+  ids <- vapply(.output_data_rows(output), function(a) {
     if (is.list(a)) as.character(a$id %||% NA_character_)[1L] else NA_character_
   }, "")
   unique(ids[!is.na(ids) & nzchar(ids)])
 }
 
-# Whether the report has analyses of its own (an ARD to read)
-.own_has_analyses <- function(output) length(output$ard$analyses %||% list()) > 0L
+# Whether the report has analyses of its own (an ARD to read): any item;
+# a figure's, one that makes an ARD (its values and models are its own
+# objects, SR1204)
+.own_has_analyses <- function(output) {
+  an <- output$ard$analyses %||% list()
+  if (!identical(output$kind, "figure")) return(length(an) > 0L)
+  any(vapply(an, function(a) is.list(a) && as.character(a$type %||% "ard")[1L] %in% "ard", NA))
+}
 
 # The objects a report's own content reads, from the study's files in the
 # study folder `dir`, by name: a figure's datasets its read steps name
@@ -113,9 +119,11 @@
 .own_content_data <- function(output, study, dir = ".") {
   data <- if (identical(output$kind, "figure")) .contents_fig_data(output, study, dir) else list()
   ids <- setdiff(.own_adata_ids(output), names(data))
-  if (length(ids)) {
-    old <- options(tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-    on.exit(options(old), add = TRUE)
+  # (and its own objects, its value and model items, made after them)
+  items <- .rows_df(.output_analysis_rows(output)$analyses, .ard_spec_sheets$analyses)
+  if (length(ids) || length(.ard_object_items(items))) {
+    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old), add = TRUE)
     code <- tfl_ard_code(study, output$id, part = "data", data = ids)
     # the helpers and the code in one environment, as a program has them in
     # one (its global one): adam_codes() reads the `study$adam_meta` the
@@ -151,14 +159,14 @@
 
 # What a report's own code finds by name, as in its program: the packages
 # the program has attached -- the study setup's library() lines (cards,
-# dplyr, rtfreporter: tfl_builtin_standards()'s setup_code) and, for a
+# dplyr, rtfreporter: the core series' setup_code.yml) and, for a
 # figure, fig_setup.R's (ggplot2, patchwork) -- whether or not the session
 # has attached them (#1057: plan_style() was not found without
 # library(rtfreporter)).  Each package's exports in an environment of its
 # own, the last attached nearest the code, as on a program's search path;
 # then the session's global environment.  Made once a session.
 .own_code_parent <- function(fig = FALSE) {
-  code <- tfl_builtin_standards()$setup_code$code
+  code <- .series_part("setup_code")$code
   pkgs <- sub("^library\\((\\w+)\\)$", "\\1", grep("^library\\(\\w+\\)$", code, value = TRUE))
   if (fig) pkgs <- c(pkgs, setdiff(c("ggplot2", "patchwork"), pkgs))
   key <- paste(pkgs, collapse = ",")

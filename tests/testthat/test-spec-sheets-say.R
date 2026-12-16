@@ -24,9 +24,9 @@ rts_study <- function(files = list(), study = NULL, env = parent.frame()) {
   d
 }
 
-rts_table <- function(id = "T-1", style = "standard_table", ...) {
-  c(paste0("id: ", id), "kind: table", "label: One", "common: {population: SAF}",
-    paste0("template: {name: tflspec_v1/", style, "}"), ...,
+rts_table <- function(id = "T-1", style = "page_standard, tflspec_v1/style_table", ...) {
+  c(paste0("id: ", id), "kind: table", "label: One",
+    paste0("template: {name: [tflspec_v1/", style, "]}"), ...,
     "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}")
 }
 
@@ -71,9 +71,9 @@ test_that("a study that lost nothing says nothing, and its list is the converter
 # -- item 2: a figure written as items -------------------------------------------
 
 rts_fig <- function(id = "F-1", top = NULL, data_extra = NULL) {
-  c(paste0("id: ", id), "kind: figure", "label: Fig one", "common: {population: SAF}",
-    "template: {name: tflspec_v1/standard_figure}", top,
-    "data:", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
+  c(paste0("id: ", id), "kind: figure", "label: Fig one",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", top,
+    "data:", "  population: SAF", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
     "content:", "  - ggplot: {data: data, mapping: {x: AVAL, y: AGE}}", "  - geom_point: {size: 2}",
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
 }
@@ -87,7 +87,7 @@ test_that("a figure written as items comes back with its items and data, either 
     expect_length(b$content, 4L)
     expect_identical(b$content, a$content, info = fg)
     expect_identical(b$data$steps, a$data$steps, info = fg)
-    # (its analysis set `common: {population: SAF}` comes back on its data:
+    # (its analysis set, `population: SAF` on its data, stays there:
     # canon 11-15, a figure's set is its data's, A2-1)
     expect_identical(b$data[["population"]], "SAF", info = fg)
     expect_null(b$common[["population"]], info = fg)
@@ -123,7 +123,7 @@ test_that("what a figure of items has no place for is named in the notes, by rep
 test_that("options.yml options: are named in the notes; a report's style goes through its template cell", {
   d <- rts_study(list(
     "options.yml" = c("options:", "  rtfreporter.png_device: ragg"),
-    "outputs/T-1.yml" = rts_table("T-1", "small_table"),
+    "outputs/T-1.yml" = rts_table("T-1", "page_small, tflspec_v1/style_table"),
     "outputs/T-2.yml" = rts_table("T-2")))
   x <- rts_trip(d)
   nc <- x$sh$not_converted
@@ -135,10 +135,11 @@ test_that("options.yml options: are named in the notes; a report's style goes th
   # the style a report names: its template cell, and back (plan 23 P10)
   rp <- x$sh$table$report
   expect_identical(rp$template[match(c("T-1", "T-2"), rp$output_id)],
-                   c("tflspec_v1/small_table", "tflspec_v1/standard_table"))
+                   c("tflspec_v1/page_small | tflspec_v1/style_table",
+                     "tflspec_v1/page_standard | tflspec_v1/style_table"))
   outs <- tfl_read_outputs(x$to)
-  expect_identical(outs[["T-1"]]$template, list(name = "tflspec_v1/small_table"))
-  expect_identical(outs[["T-2"]]$template, list(name = "tflspec_v1/standard_table"))
+  expect_identical(outs[["T-1"]]$template, list(name = "tflspec_v1/page_small+style_table"))
+  expect_identical(outs[["T-2"]]$template, list(name = "tflspec_v1/page_standard+style_table"))
 })
 
 test_that("a study with none of them has no such note", {
@@ -254,8 +255,8 @@ rts_flat_study <- function(env = parent.frame()) {
                    "groups:", "  - id: AGEG", "    label: Age group", "    levels:",
                    "      - {level: Young, where: !r AGE < 65}", "      - {level: Old, where: !r AGE >= 65}"),
     "outputs/T-1.yml" = rts_table(),
-    "outputs/T-2.yml" = c(rts_table("T-2")[1:5], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
-                          rts_table("T-2")[-(1:5)])),
+    "outputs/T-2.yml" = c(rts_table("T-2")[1:4], "page:", "  titles:", "    1: {center: Own, row_height_twips: 500}",
+                          rts_table("T-2")[-(1:4)])),
     study = c("study_id: MIN-1", "title: minimal", "settings:",
               "  output_path: output/tfl", "  program_dir: programs/tfl",
               "  file: '{output_id}.rtf'", "keys:", "  id: USUBJID"),
@@ -264,7 +265,7 @@ rts_flat_study <- function(env = parent.frame()) {
 
 # the study's page (its copied series' standard): lines with heights
 rts_flat_page <- function(d) {
-  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml")
+  f <- file.path(.study_series_root(d), "tflspec_v1", "templates", "page_standard.yml")
   l <- readLines(f)
   at <- grep("^page:", l)
   writeLines(c(l[seq_len(at - 1L)], "page:",
@@ -299,7 +300,7 @@ test_that("an unedited write and import changes nothing: the lines' heights stay
   expect_identical(msgs, character())
   expect_identical(rts_parsed(d), before)
   # the heights are there (the study's page: its series' standard)
-  y <- yaml::read_yaml(file.path(.study_series_root(d), "tflspec_v1", "templates", "standard.yml"),
+  y <- yaml::read_yaml(file.path(.study_series_root(d), "tflspec_v1", "templates", "page_standard.yml"),
                        handlers = .yaml_handlers())
   pg <- y$page
   expect_identical(pg$header[["1"]]$row_height_twips, 360L)

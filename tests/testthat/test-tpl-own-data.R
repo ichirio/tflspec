@@ -27,17 +27,17 @@ test_that("own data steps come before the template's call steps; the same figure
   st <- tfl_read_study_spec(d)
   args <- list(by = "TRT01A", time_unit = "weeks", x_max = 52, x_step = 4, y_type = "risk")
   # the template's own data step (the layout km's; its types take the report's)
-  o1 <- tfl_output("F-9-tpl", "figure", common = list(population = "SAF"), label = "KM",
-                   template = c(list(name = "km"), c(args, list(param = "TTDISC"))))
+  o1 <- tfl_set_report_set(tfl_output("F-9-tpl", "figure", label = "KM",
+                   template = c(list(name = "km"), c(args, list(param = "TTDISC")))), "SAF")
   r1 <- tfl_resolve_output(o1, st)
   n_call <- attr(r1, "template")$call_steps
   expect_gt(n_call, 0L)
   steps <- r1$data$steps
   own_steps <- utils::head(steps, length(steps) - n_call)
   # the same data stage, said by the report
-  o2 <- tfl_output("F-9-own", "figure", common = list(population = "SAF"), label = "KM",
+  o2 <- tfl_set_report_set(tfl_output("F-9-own", "figure", label = "KM",
                    template = c(list(name = "km"), args),
-                   data = list(steps = own_steps))
+                   data = list(steps = own_steps)), "SAF")
   r2 <- tfl_resolve_output(o2, st)
   expect_identical(length(r2$data$steps), length(steps))
   expect_identical(utils::tail(r2$data$steps, n_call), utils::tail(steps, n_call))

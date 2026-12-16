@@ -52,7 +52,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
     note(NA_character_, "groups", "condition-defined groups (data.yml groups:) have no sheet in this workbook")
   }
   # (the study's look -- its copied series' `standard` page and
-  # `standard_table` cards -- is a series edit, made in that series' copy: no
+  # `style_table` cards -- is a series edit, made in that series' copy: no
   # rows with a blank output_id, #1078; the study's own tokens are such rows)
   .flat_tokens(.study_tokens(s, fields = FALSE), NA_character_, add_rows)
   # each report
@@ -65,9 +65,6 @@ tfl_write_spec_xlsx <- function(dir, path) {
     for (e in o$ard$analysis_data %||% list()) {
       e <- .entry_pop_inject(e, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
       add_rows("analysis_data", list(.flat_map(c(list(output_id = id), e), "analysis_data", id, note)))
-    }
-    for (k in c("treatment", "population_label")) {
-      if (!is.null(o$common[[k]])) note(id, paste0("common.", k), "not rows (the workbook has no place for it)")
     }
     for (e in o$ard$analyses %||% list()) {
       if (!is.null(e$denominator)) e$denominator <- .den_cell(e$denominator)

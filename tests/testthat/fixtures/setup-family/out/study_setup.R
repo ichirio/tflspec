@@ -173,7 +173,7 @@ options(
     ANALYSIS_TYPE = "Week 16 Analysis"
   )
 )
-header_standard <- rtf_header(
+header_page_small <- rtf_header(
   list(
     c(l = "{COMPANY}", r = "{STATUS}"),
     c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
@@ -182,25 +182,17 @@ header_standard <- rtf_header(
   ),
   drop_empty_rows = TRUE
 )
-footer_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
-header_standard_letter <- rtf_header(
+footer_page_small <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
+header_page_standard <- rtf_header(
   list(
     c(l = "{COMPANY}", r = "{STATUS}"),
-    c(l = "PROTOCOL: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
-    c(c = ""),
+    c(l = "Protocol: {STUDY_ID}", r = "Page {PAGE} of {TOTAL_PAGES}"),
     c(c = "{OUTPUT_LABEL}"),
-    c(c = "{OUTPUT_TITLE}"),
-    c(c = "({OUTPUT_POPULATION})")
+    c(c = "{OUTPUT_TITLE}")
   ),
   drop_empty_rows = TRUE
 )
-footer_standard_letter <- rtf_footer(list(c(l = "{PROGRAM}       Generated on: {DATETIME}")))
-header_wide <- rtf_header(
-  list(
-    c(l = "{COMPANY} -- {ANALYSIS_TYPE}", r = "Page {PAGE} of {TOTAL_PAGES}")
-  ),
-  drop_empty_rows = TRUE
-)
+footer_page_standard <- rtf_footer(list(c(l = "{PROGRAM}       Run on: {DATETIME}")))
 
 # what was made, with which study setup, and -- a figure printing an
 # ARD's numbers -- from which definition of that ARD (tflplanner reads it);

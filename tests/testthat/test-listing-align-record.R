@@ -32,7 +32,8 @@ test_that("YAML <-> sheets: plan_listing()'s align and record are the listings r
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L))),
     align = "right", record = FALSE)))
   o <- spec_output("listing", "L-1", label = "AEs",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content)
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))), content = content)
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
@@ -56,7 +57,7 @@ test_that("a YAML listing's plan_listing(align, record) runs in rtfreporter", {
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L)),
                 tfl_call("listing_col", list(vars = list("AEDECOD"), width = 12L))),
     align = "center", record = FALSE))))
-  got <- suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, d)))
+  got <- suppressMessages(rtfreporter::plan_apply(spec_content_run(o, d)))
   ref <- rtfreporter::as_rtftables(d, listing = rtfreporter::listing_spec(
     list(rtfreporter::listing_col("USUBJID", width = 12), rtfreporter::listing_col("AEDECOD", width = 12)),
     align = "center", record = FALSE))

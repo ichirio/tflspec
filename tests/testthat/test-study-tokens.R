@@ -171,9 +171,41 @@ test_that("a study made by .test_study_init() carries the sample standard's toke
   expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
-  o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
+  o <- tfl_set_report_set(tfl_output("T-DM", "table", label = "Demographics",
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)
   expect_identical(sum(grepl("has no value", ck$message)), 0L)
+})
+
+test_that("a new study's empty options.yml: its series copy's options.yml tokens fill the header (STATUS)", {
+  # a study as tflplanner's "New study -> Start empty" makes it: options.yml
+  # tokens COMPANY and ANALYSIS_TYPE only, its copy of tflspec_v1 (whose
+  # options.yml says STATUS: DRAFT), one table on a tflspec_v1 template
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
+  .test_study_init(d, adam = "adam", study_id = "NEW-1")
+  writeLines(c("rounding: sas", "tokens:", "  COMPANY: Company", "  ANALYSIS_TYPE: Final Analysis"),
+             file.path(d, "spec", "options.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_output("T-1", "table", label = "Table 1",
+                  template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                                  by = "TRT01A", continuous = "AGE"),
+                  tokens = list(OUTPUT_TITLE = "Demographics", OUTPUT_POPULATION = "Safety"))
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
+  s <- tfl_read_study_spec(d)
+  expect_identical(s$series_tokens$STATUS, "DRAFT")
+  r <- tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], s)
+  # the study's own value first, then the series' default
+  expect_identical(r$tokens$STATUS, "DRAFT")
+  expect_identical(r$tokens$COMPANY, "Company")
+  expect_match(paste(tfl_report_code(r, content = "plan", study = s), collapse = "\n"),
+               "STATUS = \"DRAFT\"", fixed = TRUE)
+  ck <- tfl_check_spec(d)
+  expect_identical(grep("has no value", ck$message, value = TRUE), character())
+  # the study's own STATUS wins over the series'
+  writeLines(c("rounding: sas", "tokens: {COMPANY: Company, STATUS: FINAL}"), file.path(d, "spec", "options.yml"))
+  s <- tfl_read_study_spec(d)
+  expect_identical(tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], s)$tokens$STATUS, "FINAL")
 })

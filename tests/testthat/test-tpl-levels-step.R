@@ -18,8 +18,8 @@ lvs_study <- function(root, data = c("adsl", "adlb")) {
 
 lvs_report <- function(d, name, args, population = "SAF", codelists = list()) {
   f <- file.path(d, "spec", "outputs", "T-LV.yml")
-  tfl_write_output(tfl_output("T-LV", "table", common = list(population = population),
-                              codelists = codelists, template = c(list(name = name), args)), f)
+  tfl_write_output(tfl_set_report_set(tfl_output("T-LV", "table",
+                              codelists = codelists, template = c(list(name = name), args)), population), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-LV", dir = d, save = FALSE))
   list(st = st, ard = ard, ro = tfl_resolve_output(tfl_read_output(f), st),

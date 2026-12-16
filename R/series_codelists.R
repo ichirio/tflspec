@@ -26,7 +26,7 @@
   attr(out, "problems") <- NULL
   from <- stats::setNames(rep("study", length(study_cl)), names(study_cl))
   for (s in .study_series_copies(spec)) {
-    y <- tryCatch(.series_read_yaml(file.path(spec, "series", s, "series.yml")), error = function(e) NULL)
+    y <- tryCatch(.series_read_yaml(.series_spec_file(file.path(spec, .study_file("series"), s))), error = function(e) NULL)
     cl <- y$codelists
     if (!length(cl)) next
     src <- paste("series", s)
@@ -75,10 +75,10 @@
 
 # the folders under <spec>/series that hold a series.yml (a study's copies)
 .study_series_copies <- function(spec) {
-  root <- file.path(spec, "series")
+  root <- file.path(spec, .study_file("series"))
   if (!dir.exists(root)) return(character())
   s <- sort(list.dirs(root, full.names = FALSE, recursive = FALSE))
-  s[file.exists(file.path(root, s, "series.yml"))]
+  s[file.exists(.series_spec_file(file.path(root, s)))]
 }
 
 .cl_problem <- function(list, code, level, message, source) {

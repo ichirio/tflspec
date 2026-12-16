@@ -6,7 +6,7 @@
 # spec/_assumptions.yml written from its rows: each a mapping, its id and
 # kind first, an empty field left out; the path
 .ai_asm_write <- function(d, rows) {
-  f <- file.path(d, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", d)
   ord <- c("id", "kind", "output_id", "where", "item", "assumption", "value", "question",
            "status", "note")
   ord <- c(intersect(ord, names(rows)), setdiff(names(rows), ord))
@@ -27,7 +27,7 @@
                       assumption = character(), value = character(),
                       question = character(), stringsAsFactors = FALSE)
   if (isTRUE(all)) for (k in extra) empty[[k]] <- character()
-  f <- file.path(dir, "spec", "_assumptions.yml")
+  f <- .study_path("assumptions", dir)
   if (!file.exists(f)) return(empty)
   y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   if (!is.list(y) || !length(y)) return(empty)
@@ -57,20 +57,21 @@
   do.call(rbind, c(list(empty), rows))
 }
 
-.ai_review_kinds <- c("figure", "table", "listing")
-
 # The levels, one a kind (figure, table, listing): 0 to 3, or NA where the
 # agent does not build that kind ("none": the person's check).  One value
-# is every kind's; a kind not said keeps the default.
+# is every kind's; a kind not said keeps the default.  The kinds are the
+# defaults' (.ai_spec_defaults$review: the kinds.yml kinds, highest level
+# first).
 .ai_review_levels <- function(x) {
   d <- .ai_spec_defaults$review
-  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(.ai_review_kinds)), .ai_review_kinds)
-  bad <- setdiff(names(x), .ai_review_kinds)
+  kinds <- names(d)
+  if (!is.list(x)) x <- stats::setNames(rep(list(x), length(kinds)), kinds)
+  bad <- setdiff(names(x), kinds)
   if (length(bad)) {
     .ard_stop(sprintf("study.yml ai: review: the kinds are %s; not %s.",
-                      paste(.ai_review_kinds, collapse = ", "), paste(bad, collapse = ", ")))
+                      paste(kinds, collapse = ", "), paste(bad, collapse = ", ")))
   }
-  vapply(.ai_review_kinds, function(k) {
+  vapply(kinds, function(k) {
     vs <- unlist(if (is.null(x[[k]])) d[[k]] else x[[k]])
     if (length(vs) > 1L) {
       .ard_stop(sprintf("study.yml ai: review: %s is one value, 0 to 3 or none; not a list (%s).",
@@ -96,7 +97,7 @@
 # (tflplanner:::.ai_check_table_run()); several stop, as a report's fold does
 .ai_facts_series <- function(st) {
   root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(file.path(root, "*", "series.yml")))) return(.style_series_default)
+  if (!is.null(root) && !length(Sys.glob(.series_spec_file(file.path(root, "*"))))) return(.style_series_default)
   .report_fold_series(st)
 }
 
@@ -122,12 +123,14 @@
 }
 
 # The agent's settings: the package's defaults, under study.yml's
-# `ai:` keys (run, requests_per_chat, carry, max_rounds, language ...)
+# `ai:` keys (run, requests_per_chat, carry, max_rounds, connection, repair_rounds, language ...)
 .ai_spec_defaults <- list(
   run = "one",                           # "one": one request, its questions, its build, then a menu; "batch": all the requests, the questions at the end
   requests_per_chat = 0L,               # stop after this many requests in one chat (0: no limit)
   carry = c("all", "dataset", "section"),  # a decision applies without asking when its scope is one of these (and the agent is sure)
   max_rounds = 3L,                      # asking again about one item: this many times, then "to confirm"
+  connection = NULL,                    # the API route: the name of the saved AI API connection (none: not set)
+  repair_rounds = 2L,                   # the API route: how many times a check's problems go back to the AI by themselves
   shell_footnotes = "footer",           # the shell's footnotes: the page's "footer" band, or the "table"'s footnotes
 
   language = "en",
@@ -150,12 +153,12 @@
   # a spec/defaults.yml or not, which holds no page)
   st <- .study_spec_or_null(study_dir)
   pg <- if (!is.null(st)) {
-    .page_config_flat(list(page = .style_def_page("standard", .ai_facts_series(st), st$dir)))
+    .page_config_flat(list(page = .style_def_page(.page_style_default, .ai_facts_series(st), st$dir)))
   }
   if (length(pg)) s$titles_in_header <- .page_output_tokens_used(pg)
-  for (f in file.path(study_dir, c(file.path("spec", "defaults.yml"), "study.yml"))) {
+  for (f in .study_path(c("defaults", "study"), study_dir)) {
     y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
-    if (is.list(y) && identical(basename(f), "defaults.yml")) {
+    if (is.list(y) && identical(basename(f), .study_file("defaults"))) {
       # (its keys as the study's read stops on them: `ai:` among them)
       .spec_keys_raise(.defaults_yml_key_problems(y))
       next
@@ -169,6 +172,8 @@
     }
   }
   s$max_rounds <- as.integer(s$max_rounds)
+  s$repair_rounds <- .ai_repair_rounds(s$repair_rounds)
+  if (!is.null(s$connection)) s$connection <- as.character(unlist(s$connection))[1L]
   s$carry <- as.character(unlist(s$carry))
   s$review <- .ai_review_levels(s$review)
   s$run <- .ai_run(s$run)
@@ -187,6 +192,16 @@
                       format(if (is.na(v)) "" else v)))
   }
   v
+}
+
+# study.yml ai: repair_rounds, checked: an integer >= 0
+.ai_repair_rounds <- function(x) {
+  v <- suppressWarnings(as.numeric(unlist(x))[1L])
+  if (is.na(v) || v < 0 || v != round(v)) {
+    .ard_stop(sprintf("study.yml ai: repair_rounds is a whole number, 0 or more; not %s.",
+                      format(paste(unlist(x), collapse = " "))))
+  }
+  as.integer(v)
 }
 
 # study.yml ai: requests_per_chat, checked: an integer >= 0

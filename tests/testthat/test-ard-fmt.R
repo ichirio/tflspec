@@ -31,7 +31,7 @@ fmt_text <- function(a) {
 
 # the same spec with every format after the call
 fmt_after <- function(sp, dir, ...) {
-  testthat::local_mocked_bindings(.takes_fmt_fun = function(fn) FALSE,
+  testthat::local_mocked_bindings(.takes_fmt_fun = function(fn, form = "") FALSE,
                                   .package = "tflspec")
   code <- tfl_ard_code(sp, save = FALSE, ...)
   expect_false(any(!startsWith(code, "#") & grepl("~ (fmt_default|modifyList)", code)))

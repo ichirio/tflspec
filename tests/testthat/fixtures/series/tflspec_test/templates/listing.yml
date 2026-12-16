@@ -3,7 +3,7 @@
 # series (canon 2026-11-24); kept here for the engine coverage only it has.
 name: listing
 label: Listing of records
-extends: small_listing
+extends: page_small
 params:
   from:
     type: string

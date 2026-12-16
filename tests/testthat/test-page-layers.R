@@ -78,14 +78,14 @@ test_that("a band prints style first, the merged body, style last", {
                    c("Sponsor", "T1", "T2 own", "Last"))
 })
 
-# a fictional study with its own copy of tflspec_v1/tflspec_summary, the
+# a fictional study with its own copy of tflspec_v1/t_summary, the
 # copy's page: written as a custom template would
 pl_study <- function(root, page) {
   st <- file.path(root, "STUDY-PL")
   dir.create(st)
-  writeLines(c("spec_version: 2", "study_id: STUDY-PL"), file.path(st, "study.yml"))
-  copy_series_templates(st, "tflspec_v1/tflspec_summary")
-  f <- list.files(st, "^tflspec_summary[.]yml$", recursive = TRUE, full.names = TRUE)
+  writeLines(c("spec_version: 3", "study_id: STUDY-PL"), file.path(st, "study.yml"))
+  copy_series_templates(st, "tflspec_v1/t_summary")
+  f <- list.files(st, "^t_summary[.]yml$", recursive = TRUE, full.names = TRUE)
   stopifnot(length(f) == 1L)
   x <- readLines(f, encoding = "UTF-8", warn = FALSE)
   at <- grep("^page:", x)
@@ -98,7 +98,7 @@ pl_report <- function(page = NULL) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]", page), f)
   tflspec:::.series_read_yaml(f)
 }
@@ -111,13 +111,16 @@ test_that("a template's page: and the report's page: merge in tfl_template_resol
   out <- tfl_template_resolve(pl_report(c("page:", "  rtf_page: {margin_left_in: 0.5}",
                                           "  footnotes:", "    2: {right: Fictional right}")),
                               study = st)
-  expect_identical(out$page$rtf_page, list(orientation = "landscape", margin_left_in = 0.5))
+  # (over the series' page_standard, every page value written)
+  expect_identical(out$page$rtf_page[c("orientation", "margin_left_in")],
+                   list(orientation = "landscape", margin_left_in = 0.5))
   expect_identical(out$page$footnotes,
                    list(`1` = list(left = "Fictional note 1"),
                         `2` = list(left = "Fictional note 2", right = "Fictional right")))
   # no report page: the template's
   d <- tfl_template_resolve(pl_report(), study = st)
-  expect_identical(d$page$rtf_page, list(orientation = "landscape"))
+  expect_identical(d$page$rtf_page$orientation, "landscape")
+  expect_identical(d$page$rtf_page$margin_left_in, 0.75)
   expect_identical(attr(d, "page_template")$rtf_page, list(orientation = "landscape"))
 })
 
@@ -129,7 +132,7 @@ test_that("tfl_page_origins() says which layer gave each resolved field", {
   s <- tfl_read_study_spec(st)
   rf <- file.path(root, "T-PL-1.yml")
   writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]",
                "page:", "  rtf_page: {margin_left_in: 0.5}",
                "  footnotes:", "    2: {right: Fictional right}"), rf)
@@ -167,6 +170,20 @@ test_that("a shipped template (page: {titles: ~, footnotes: ~}) gives the report
   out <- tfl_template_resolve(pl_report(c("page:", "  rtf_page: {orientation: landscape}",
                                           "  titles:", "    1: {center: Fictional title}",
                                           "  footnotes:", "    1: {left: Fictional note}")))
-  expect_identical(out$page[names(rp)], rp)
+  # (rtf_page over the series' page_standard, every value written)
+  expect_identical(out$page[c("titles", "footnotes")], rp[c("titles", "footnotes")])
+  expect_identical(out$page$rtf_page[c("paper_size", "orientation", "margin_left_in")],
+                   list(paper_size = "letter", orientation = "landscape", margin_left_in = 0.75))
   expect_null(attr(out, "page_template"))
+})
+
+test_that("SR0687 a report replaces or deletes the header's lines by line number", {
+  tpl <- list(header = list(first = list(`1` = list(left = "Fictional A1", right = "Fictional B1"),
+                                         `2` = list(left = "Fictional A2"),
+                                         `3` = list(center = "Fictional C3"))))
+  rep <- list(header = list(first = list(`1` = list(left = "Changed A1"),
+                                         `3` = tflspec::tfl_unset())))
+  pg <- pl_resolve(tpl, rep)
+  expect_identical(pg$header, list(`1` = list(left = "Changed A1", right = "Fictional B1"),
+                                   `2` = list(left = "Fictional A2")))
 })

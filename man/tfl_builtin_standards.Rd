@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_programs.R
 \name{tfl_builtin_standards}
 \alias{tfl_builtin_standards}
-\title{tflspec's built-in company inputs}
+\title{The core series' company inputs}
 \usage{
 tfl_builtin_standards()
 }
@@ -12,26 +12,27 @@ A list of three data frames: \code{about} (\code{key}, \code{value}),
 \code{note}).
 }
 \description{
-The company's inputs the study's programs read when a company has none
-of its own: \code{about} (the standards' name, version, owner and date,
-which a new study's \code{company_setup.R} names), \code{setup_code} (the lines
-of R a new study's \code{company_setup.R} starts with, one a row, each with a
-note: the packages every program uses, \code{options(warn = 1)} and the days
-in a week, a month and a year, \code{\link[=tfl_time_unit_days]{tfl_time_unit_days()}}) and
-\code{code_templates} (the code a report program writes where the report says
-none: \code{table_data} takes a table's rows of the study ARD, \code{table_process}
-normalizes them, \code{figure_plot} is a figure's plot before it is written,
-\code{setup} the code every report of a new study runs first, blank here).
-The figure style's are \code{\link[=tfl_fig_style]{tfl_fig_style()}}, the ARD catalogs'
-\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}} and \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}.
+The company's inputs the study's programs read when they are given none:
+\code{about} (the standards' name, version, owner and date, which a new
+study's \code{company_setup.R} names), \code{setup_code} (the lines of R a new
+study's \code{company_setup.R} starts with, one a row, each with a note: the
+packages every program uses, \code{options(warn = 1)} and the days in a week,
+a month and a year, \code{\link[=tfl_time_unit_days]{tfl_time_unit_days()}}) and \code{code_templates} (the
+code a report program writes where the report says none: \code{table_data}
+takes a table's rows of the study ARD, \code{table_process} normalizes them,
+\code{figure_plot} is a figure's plot before it is written, \code{setup} the code
+every report of a new study runs first, blank here).  The figure
+style's are \code{\link[=tfl_fig_style]{tfl_fig_style()}}, the ARD catalogs' \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}
+and \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}.
 }
 \details{
-Each part but \code{about} is a part SPEC file of a company's standard, read
-and written by its own functions: \code{setup_code} is \code{setup_code.yml}
-(\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{code_templates} \code{code_templates.yml}
-(\code{\link[=tfl_read_code_templates]{tfl_read_code_templates()}}), the ARD catalogs \code{ard_statistics.yml} and
-\code{ard_methods.yml} (\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}).  The package's sample
-standard has them, written from these: \verb{inst/extdata/standard/}.
+\code{setup_code} and \code{code_templates} are part SPEC files of the series, not
+tflspec's (canon 12-12): \code{setup_code.yml} (\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}) and
+\code{code_templates.yml} (\code{\link[=tfl_read_code_templates]{tfl_read_code_templates()}}) of the core series
+\code{tflspec_v1}, read through its folder (\code{\link[=tfl_series_dir]{tfl_series_dir()}}); beside them
+are its \code{ard_statistics.yml} and \code{ard_methods.yml}
+(\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}) and \code{options.yml}.  A study reads its own copy
+of the series' files; a file the series has not is an error.
 }
 \examples{
 tfl_builtin_standards()$setup_code$code

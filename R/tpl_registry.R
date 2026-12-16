@@ -37,7 +37,7 @@
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
 #'     the cards of the report's style chain in the study's copy of the
 #'     series (`"plan_cells.continuous"`; a named-dots argument's own name
-#'     as the last part); with no report, the series' `standard_table.yml`
+#'     as the last part); with no report, the series' `style_table.yml`
 #'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
@@ -433,8 +433,9 @@ tfl_param <- function(name, default = NULL, required = FALSE, doc = NULL, study 
 .tpl_args <- function(t, args, fn) {
   unknown <- setdiff(names(args), names(t$params))
   if (length(unknown)) {
-    .ard_stop(sprintf("%s: template %s has no parameter %s.", fn, t$name,
-                      paste(sQuote(unknown, FALSE), collapse = ", ")))
+    .ard_stop(sprintf("%s: template %s has no parameter %s.%s", fn, t$name,
+                      paste(sQuote(unknown, FALSE), collapse = ", "),
+                      if ("rounding" %in% unknown) paste0(" ", .rounding_set_once()) else ""))
   }
   # a parameter given, NULL too ("none"), else the template's default; a
   # map of headings given by name changes those names only (`RACE: ~`, a
@@ -634,31 +635,34 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
     out$data$steps <- st
   }
   # a listing has no analysis set: the records of ADSL's subjects the
-  # subset keeps, a semi join after its own condition (its data's rework)
-  # (not a table of records that reads an analysis data of the ARD: its
-  # subjects are narrowed above)
-  if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
-    e <- tryCatch(str2lang(s), error = function(err) NULL)
-    w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  # subset keeps, a semi join after its own condition -- piped onto its
+  # records row (its `then`, spec 9-3: a listing's records are its data
+  # row); a records map of its own (not a table of records that reads an
+  # analysis data of the ARD: its subjects are narrowed above), its rework
+  e <- tryCatch(str2lang(s), error = function(err) NULL)
+  w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  join <- paste0(
+    "dplyr::inner_join(\n",
+    "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
+    "    by = \"USUBJID\",\n",
+    "    relationship = \"many-to-one\"\n",
+    "  )")
+  ad <- out$ard$analysis_data
+  rec <- if (identical(out$data$source, "dataset") && length(out$data[["data"]]) && length(ad)) {
+    match(as.character(out$data[["data"]]), vapply(ad, function(e) e$id %||% "", ""))
+  } else NA_integer_
+  if (!is.na(rec) && is.null(ad[[rec]]$population) && is.null(ad[[rec]]$subjects_in)) {
+    thn <- .na_scalar(unlist(ad[[rec]]$then))
+    ad[[rec]]$then <- tfl_r(if (is.na(thn)) join else paste0(thn, " |>\n", join))
+    out$ard$analysis_data <- ad
+  } else if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
     out$data$steps <- c(out$data$steps, list(tfl_r(paste0(
-      "# the subjects of the subset (ADSL)\n",
-      "data <- data |>\n",
-      "  dplyr::inner_join(\n",
-      "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
-      "    by = \"USUBJID\",\n",
-      "    relationship = \"many-to-one\"\n",
-      "  )"))))
+      "# the subjects of the subset (ADSL)\ndata <- data |>\n  ", join))))
   }
   out
 }
 
 # ---- demog: demographics, on the summary layout --------------------------------
-
-.tpl_set_label <- function(pop, population) {
-  p <- Filter(function(x) identical(x$id, pop), population %||% list())
-  lab <- if (length(p)) p[[1L]]$label %||% pop else pop
-  sub(" Analysis Set$", " set", lab)
-}
 
 # A code list's codes in its order, as the ARD holds them: from a report's
 # code lists as the YAML holds them (rows of value / label), or from a list
@@ -836,7 +840,7 @@ tfl_tpl <- function(x, name, ..., study = NULL, codelists = NULL, sets = NULL) {
   for (i in seq_along(study)) {
     v <- verbs[i]
     k <- .merge_kind(v)
-    j <- if (k %in% c("arg", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
+    j <- if (k %in% c("args", "dots")) match(v, vapply(out, `[[`, "", "fn")) else NA_integer_
     if (is.na(j)) {
       out <- c(out, list(tfl_item(v, study[[i]], from = "defaults")))
     } else {
@@ -942,14 +946,6 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
   cells
 }
 
-# `sd_missing`: one parameter for the templates with a Mean (SD) cell
-.tpl_sd_missing_param <- function() {
-  tfl_param("sd_missing", "-", type = "text", study = "settings.sd_missing",
-            doc = paste("what prints in place of the SD when a group has no SD (n = 1):",
-                        "{mean} (<sd_missing>); \"\" in study.yml or a report's YAML prints the mean alone;",
-                        "no effect when `cells` is given"))
-}
-
 # Is a template `demog` or a variant made from it (stf_t02_demog, a company's)?
 .tpl_is_demog <- function(name) {
   for (i in 1:20) {
@@ -977,7 +973,7 @@ tpl_demog <- function(ard, population, ..., codelists = NULL) {
 # become a factor of their values and a last level "Missing"; the others
 # stay as they are
 .tpl_missing_level_code <- function(set, vars) {
-  v <- paste0("c(", paste0("\"", vars, "\"", collapse = ", "), ")")
+  v <- paste0("c(", paste(q(vars), collapse = ", "), ")")
   paste0(
     "dplyr::mutate(", set, ", dplyr::across(dplyr::any_of(", v, "), function(x) {
 ",
@@ -1357,7 +1353,7 @@ names(.tpl_hier_params) <- vapply(.tpl_hier_params, `[[`, "", "name")
     # (the layout's column header, its counts' line: the study standard's wins)
     list(tfl_item("plan_col_header", list(header = list(
       list(line = "1", cols = "row_label"),
-      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else "{col}\n(N={n})\nn (%)"),
+      list(line = "1", cols = ".values", span = "each", text = if (identical(hn, "none")) "{col}\nn (%)" else paste0("{col}\n", .table_look()$n, "\nn (%)")),
       list(line = "2", cols = "row_label", text = paste(a$heading, collapse = "\n")),
       list(line = "2", cols = ".values"))))),
     list(tfl_item("plan_paginate_rows", list(
@@ -1513,7 +1509,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   lv <- a$grade_levels %||% .tpl_levels(g, ctx$codelists)[[g]]
   # a record's rank: its grade among the levels (lowest first)
   rank <- if (length(lv)) {
-    sprintf("match(%s, c(%s))", g, paste0("\"", lv, "\"", collapse = ", "))
+    sprintf("match(%s, c(%s))", g, paste(q(lv), collapse = ", "))
   } else sprintf("xtfrm(%s)", g)
   # the grades as the ARD holds them (the codes), in their
   # order on the table: a data step's factor order does not reach it --
@@ -1529,8 +1525,8 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   maxes <- list(top("", character()), top("_soc", h[1L]), top("_pt", h))
   # the overall maximum counted as one more SOC, the overall row's own
   # value: its grades join that row, as rows or as columns
-  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = \"%s\")", maxes[[1L]]$code, h[1L],
-                              a$overall)
+  maxes[[1L]]$code <- sprintf("dplyr::mutate(%s, %s = %s)", maxes[[1L]]$code, h[1L],
+                              q(a$overall))
   d <- list(id = set, from = a$data, subjects_in = subj,
             where = if (!is.null(a$where)) tfl_r(a$where))
   an <- function(id, data, vars, over = FALSE) Filter(Negate(is.null), list(
@@ -1574,7 +1570,7 @@ names(.tpl_mg_params) <- vapply(.tpl_mg_params, `[[`, "", "name")
   # the total adds, are under the arm -- `{n1}`, the arm's N, is the one
   # number the ARD gives all of them)
   head_n <- if (identical(hn, "none")) "{col}\nn (%)" else if (rows_in)
-    "{col}\n(N={n})\nn (%)" else "{col}\n(N={n1})\nn (%)"
+    paste0("{col}\n", .table_look()$n, "\nn (%)") else paste0("{col}\n", sub("{n}", "{n1}", .table_look()$n, fixed = TRUE), "\nn (%)")
   content <- c(
     list(tfl_item("normalize_ard", list(hierarchy = c(h, g))),
          # the overall block first, whatever the order of the others
@@ -1715,7 +1711,6 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # the body's own variable) is an object of its own after it,
 # .tpl_shift_total_code().
 .tpl_shift_code <- function(a, subj) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
   # (a transport file holds "" for no value: not a category)
   keep <- c("!ABLFL %in% \"Y\"", sprintf("!%s %%in%% c(NA, \"\")", a$post),
             # (no `missing_label`: a subject with no baseline category is out
@@ -1724,8 +1719,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
             a$where)
   # (a blank category is missing too: a transport file holds "" for NA)
   miss <- if (length(a$missing_label)) sprintf(
-    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), \"%s\"))",
-    a$baseline, a$baseline, a$missing_label)
+    "  dplyr::mutate(%s = dplyr::coalesce(dplyr::na_if(as.character(%s), \"\"), %s))",
+    a$baseline, a$baseline, q(a$missing_label))
   paste(c(
     sprintf("%s |>", tolower(a$data)),
     sprintf("  dplyr::select(-dplyr::any_of(%s)) |>", .lay(.c_str(a$by), width = Inf)),
@@ -1745,15 +1740,14 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
 # The Total row of the shift family's records `set`: every subject once more,
 # under the baseline's Total
 .tpl_shift_total_code <- function(a, set) {
-  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = \"%s\"))", set, set, a$baseline,
-          a$total_label)
+  sprintf("dplyr::bind_rows(%s, dplyr::mutate(%s, %s = %s))", set, set, a$baseline,
+          q(a$total_label))
 }
 
 # The order from the worst, the R a records' sort takes: `worst`, or a
 # parameter's own (`worst_by`, by its value)
 .tpl_shift_rank <- function(a) {
-  q <- function(x) paste0("\"", x, "\"", collapse = ", ")
-  m <- function(o) sprintf("match(%s, c(%s))", a$post, q(o))
+  m <- function(o) sprintf("match(%s, c(%s))", a$post, paste(q(o), collapse = ", "))
   by <- a$worst_by
   if (!length(by)) return(m(a$worst))
   ord <- lapply(by, function(o) {
@@ -1761,7 +1755,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     if (length(o) == 1L) trimws(strsplit(o, ",", fixed = TRUE)[[1L]]) else o
   })
   paste0("dplyr::case_when(", paste(c(
-    sprintf("%s == \"%s\" ~ %s", a$param, names(ord), vapply(ord, m, "")),
+    sprintf("%s == %s ~ %s", a$param, q(names(ord)), vapply(ord, m, "")),
     sprintf("TRUE ~ %s", m(a$worst))), collapse = ", "), ")")
 }
 
@@ -1887,7 +1881,7 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
                                     before = TRUE)),
          tfl_item("plan_col_header", c(list(header = list(
            list(line = "1", cols = ".values", span = a$by,
-                text = if (page_n || set_n) "{col1} (N={n})" else "{col1}"),
+                text = if (page_n || set_n) paste("{col1}", .table_look()$n) else "{col1}"),
            list(line = "2", cols = "row_label", text = .tpl_lines(a$heading)),
            list(line = "2", cols = ".values", span = "each", text = a$post_header))),
            if (page_n) list(values = list(n = TRUE))))),
@@ -1923,8 +1917,8 @@ names(.tpl_shift_params) <- vapply(.tpl_shift_params, `[[`, "", "name")
     b <- lapply(.tpl_shift_params, `[[`, "default")
     for (k in intersect(names(a), names(b))) b[k] <- list(a[[k]])
     attr(b, "unset") <- attr(a, "unset")
-    b$where <- .tpl_and(sprintf("AVISIT == \"%s\" & PARAMCD %%in%% c(%s)", a$visit,
-                                paste(sprintf("\"%s\"", a$params), collapse = ", ")),
+    b$where <- .tpl_and(sprintf("AVISIT == %s & PARAMCD %%in%% c(%s)", q(a$visit),
+                                paste(q(a$params), collapse = ", ")),
                         a$where)
     .tpl_shift_body(b, ctx)
   })
@@ -2017,16 +2011,19 @@ tpl_lab_shift <- function(ard, population, ..., codelists = NULL) {
       tfl_call("listing_col", args)
     })
     by <- .listing_by(a, ctx$given, cols)
-    data <- Filter(Negate(is.null), list(
-      source = "dataset", dataset = a$data,
+    # (its records: a data row, which the listing prints, spec 9-3 (SR0021))
+    sort <- if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)
+    row <- Filter(Negate(is.null), list(
+      id = .tpl_set_id(a), from = a$data,
       where = if (!is.null(a$where)) tfl_r(a$where),
-      sort = if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)))
+      arrange = if (length(sort)) as.character(unlist(sort))))
     content <- c(
       list(tfl_item("plan_listing", list(cols = if (is.null(by)) cols else by$cols,
                                          type = "multiline"))),
       by$items,
       list(tfl_item("plan_paginate_rows", c(list(max_rows = .listing_rows_a_page), by$paginate))))
-    list(data = data, content = content)
+    list(ard = list(analysis_data = list(row)),
+         data = list(source = "dataset", data = row$id), content = content)
   })
 
 # A listing divided by variables (`by`): the columns (a `by` variable the
@@ -2195,9 +2192,9 @@ tpl_listing <- function(x, ...) {
       sprintf("# row labels: the median, and the event-free probability by %s%s",
               tolower(a$time_prefix), if (isTRUE(a$drop_time_0)) " (day 0 left out)" else ""),
       "is_time <- data$variable == \"time\"",
-      sprintf("data$.label[data$variable == \"prob\"] <- \"%s\"", a$median_label),
-      sprintf("data$.label[is_time] <- paste(\"%s\", as.character(data$variable_level[is_time]))",
-              a$time_prefix),
+      sprintf("data$.label[data$variable == \"prob\"] <- %s", q(a$median_label)),
+      sprintf("data$.label[is_time] <- paste(%s, as.character(data$variable_level[is_time]))",
+              q(a$time_prefix)),
       if (isTRUE(a$drop_time_0))
         "data <- data[!(is_time & as.character(data$variable_level) == \"0\"), ]"),
       collapse = "\n")
@@ -2220,7 +2217,7 @@ tpl_listing <- function(x, ...) {
         list(line = "1", cols = "row_label"),
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label"),
-        list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))
+        list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))
     list(data = list(source = "ard", object = "ard", steps = list(tfl_r(step))),
          content = content)
   })
@@ -2336,7 +2333,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   subj <- .tpl_subj_id()
   set <- .tpl_set_id(a)
   inn <- function(v, x) if (length(x)) {
-    sprintf("%s %%in%% c(%s)", v, paste0("\"", x, "\"", collapse = ", "))
+    sprintf("%s %%in%% c(%s)", v, paste(q(x), collapse = ", "))
   }
   where <- c(a$where, inn("PARAMCD", a$params), inn("AVISIT", a$visits))
   # the parameters and visits as factors in their order: the ARD keeps it
@@ -2377,7 +2374,7 @@ tpl_km_table <- function(ard, ..., codelists = NULL) {
   # (`cells` unset: no plan_cells() item, its own default)
   cells_item <- if (length(a$cells)) list(tfl_item("plan_cells", list(continuous = as.list(a$cells))))
   # (`header_n` none or unset: no N line)
-  nline <- if (identical(hn, "none")) "" else "\n(N={n})"
+  nline <- if (identical(hn, "none")) "" else paste0("\n", .table_look()$n)
   plan <- if (rows_in) {
     c(list(tfl_item("table_plan", list(cols = a$by, rows = list(
         group1 = "PARAMCD", group2 = "AVISIT", group3 = "variable")))),
@@ -2581,8 +2578,8 @@ tpl_param_change <- function(ard, population, ..., codelists = NULL) {
   multi <- dir == "cols" && any(lengths(cells) > 1L)
   cell_of <- function(x) {
     if (inherits(x, "tfl_r") || (length(x) == 1L && !multi)) return(x)
-    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = \"%s\"", seq_along(x),
-                                                 gsub("\"", "\\\\\"", x)), collapse = ", ")))
+    tfl_r(sprintf("cell_rows(%s)", paste(sprintf("\"%d\" = %s", seq_along(x), q(x)),
+                                         collapse = ", ")))
   }
   by_lv <- a$by_levels
   list(
@@ -2683,7 +2680,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     resp <- paste(a$responders, collapse = " + ")
     lvl <- as.numeric(a$conf_level %||% 0.95)
     ci_lab <- sprintf("%s%% CI", format(lvl * 100))
-    ci_args <- sprintf("method = \"%s\"%s", a$ci_method,
+    ci_args <- sprintf("method = %s%s", q(a$ci_method),
                        if (isTRUE(all.equal(lvl, 0.95))) "" else sprintf(", conf.level = %s", format(lvl)))
     # every subject of the analysis set is a row: one with no record of the
     # parameter is no responder, in the N and the rate's denominator (a
@@ -2692,16 +2689,16 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
     rec <- paste0(tolower(a$data), "_sub")
     code <- paste0(
       sprintf("dplyr::left_join(\n  dplyr::select(%s, USUBJID, %s),\n", subj, a$by),
-      sprintf("  dplyr::select(%s, -dplyr::any_of(\"%s\")),\n", rec, a$by),
+      sprintf("  dplyr::select(%s, -dplyr::any_of(%s)),\n", rec, q(a$by)),
       "  by = \"USUBJID\") |>\n",
       sprintf("  dplyr::mutate(RESP = %s %%in%% c(%s))", a$category,
-              paste(sprintf("\"%s\"", a$responders), collapse = ", ")))
+              paste(q(a$responders), collapse = ", ")))
     ard <- list(
       analysis_data = list(
         list(id = subj, from = "ADSL", population = a$population),
         list(id = rec,
              from = a$data, subjects_in = subj,
-             where = tfl_r(.tpl_and(sprintf("PARAMCD == \"%s\"", a$param), a$where))),
+             where = tfl_r(.tpl_and(sprintf("PARAMCD == %s", q(a$param)), a$where))),
         list(id = set, from = rec, code = tfl_r(code))),
       analyses = c(
         list(list(id = a$param, method = "categorical", data = set, by = a$by,
@@ -2730,7 +2727,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         cells = stats::setNames(list("{n} ({estimate:.1f%})", "[{conf.low:.1f%}, {conf.high:.1f%}]"),
                                 c("n (%)", ci_lab))), ctx, others = "n (%)", header = FALSE, levels = TRUE))
       fn <- vapply(blk, `[[`, "", "fn")
-      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), "{n} ({p:.1f%})")
+      blk[[match("plan_cells", fn)]]$args$categorical <- list(tfl_r("n == 0 ~ \"0\""), .table_look()$count)
       blk[[match("plan_cells", fn)]]$args$na <- "-"
       # (the rate's row: its block's heading says it, its level is no label;
       # the arm's N over its two columns, rtfreporter#709)
@@ -2752,7 +2749,7 @@ tpl_stat_block <- function(ard, ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         list(line = "2", cols = "row_label", text = .tpl_lines(a$heading))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})"))))))
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n))))))
     list(ard = ard, data = list(source = "ard"), content = content, codelists = own)
   })
 
@@ -2884,7 +2881,7 @@ tpl_orr <- function(ard, population = "ITT", ..., codelists = NULL) {
         list(line = "1", cols = ".values", span = "each", text = "{col}"),
         Filter(Negate(is.null), list(line = "2", cols = "group", text = .tpl_lines(a$heading)))),
         if (!identical(hn, "none")) list(
-          list(line = "2", cols = ".values", span = "each", text = "(N={n})")))))),
+          list(line = "2", cols = ".values", span = "each", text = .table_look()$n)))))),
       # the look: the template's defaults, the study's where they refer to it
       unname(Filter(Negate(is.null), lk[.tpl_look_order(tn)])))
     list(ard = ard, data = list(source = "ard", object = "ard"), content = content)

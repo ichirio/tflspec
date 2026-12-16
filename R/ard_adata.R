@@ -51,6 +51,33 @@
 # an analyses sheet's `data` column (blank when it has none)
 .data_col <- function(a) a$data %||% rep(NA_character_, nrow(a))
 
+# Each condition row's data (SR0944): its own `data`, else the item's
+.cond_row_data <- function(cd, item_data) {
+  v <- if ("data" %in% names(cd)) as.character(unlist(cd$data)) else rep(NA_character_, nrow(cd))
+  ifelse(is.na(v) | !nzchar(trimws(v)), item_data, trimws(v))
+}
+
+# The data an item's condition rows run on (SR0944), the item's own when a
+# row gives none; NULL for an item without condition rows
+.item_cond_data <- function(r) {
+  cd <- if (!is.null(r$conditions)) .item_conditions(r)
+  if (is.null(cd)) return(NULL)
+  unique(.cond_row_data(cd, .data_col(r)))
+}
+
+# The analysis data the analyses `a` read: each one's `data`, or, for an
+# item whose condition rows give their own (SR0944), the data those rows
+# run on -- the item's `data` only when a row runs on it
+.items_data <- function(a) {
+  if (!nrow(a)) return(character())
+  dcol <- .data_col(a)
+  if (is.null(a$conditions)) return(dcol)
+  unlist(lapply(seq_len(nrow(a)), function(i) {
+    cd <- .item_cond_data(a[i, , drop = FALSE])
+    if (is.null(cd)) dcol[i] else cd
+  }))
+}
+
 # A name the ARD program gives no other object: R's, starting with a
 # lower-case letter
 .adata_name_ok <- function(id) {
@@ -117,14 +144,14 @@
 # the rows they are made from, in the sheet's order
 .adata_used <- function(ad, a) {
   if (!nrow(ad)) return(character())
-  ids <- intersect(c(.data_col(a), a$denominator %||% character()), ad$data_id)
+  ids <- intersect(c(.items_data(a), a$denominator %||% character()), ad$data_id)
   # with the data whose subjects they keep (and theirs)
   all <- character()
   while (length(new <- setdiff(unique(unlist(lapply(ids, function(id)
     .adata_chain(ad, id)))), all))) {
     all <- c(all, new)
     ids <- intersect(c(stats::na.omit(ad$subjects_in[match(new, ad$data_id)]),
-                       .adata_code_reads(ad, new)), ad$data_id)
+                       .adata_joined(ad, new), .adata_code_reads(ad, new)), ad$data_id)
   }
   ad$data_id[ad$data_id %in% all]
 }
@@ -279,7 +306,7 @@
       # (`population_id` with `code`: the set's subjects are made first,
       # in reach as <dataset>_sub; the other columns are for a data the
       # columns make)
-      also <- c("subjects_in", "where", "add", "derive", "arrange", "keep", "distinct", "then")
+      also <- c("subjects_in", "where", "add", "derive", "arrange", "keep", "distinct", "then", "join", "levels")
       also <- also[vapply(also, function(cn) !is.na(ad[[cn]][i] %||% NA), NA)]
       if (length(also)) {
         add_d(i, "code", sprintf(paste(
@@ -296,6 +323,21 @@
     }
     m <- .r_ard_problem(ad$where[i], "where")
     if (!is.null(m)) add_d(i, "where", sprintf("%s: `where` %s", tag(i), m))
+    # (its joins: other rows above it; a name once)
+    has <- .split_bar(ad$add[i])
+    for (j in .join_parts(ad$join[i] %||% NA, .subject_key(x))) {
+      if (is.null(j)) {
+        add_d(i, "join", sprintf("%s: `join` is %s", tag(i), .join_form))
+        next
+      }
+      if (!j$data %in% above) {
+        add_d(i, "join", sprintf("%s: `join` %s is not an analysis data above it in the report", tag(i), j$data))
+      }
+      if (length(twice <- intersect(names(j$vars), has))) {
+        add_d(i, "join", sprintf("%s: `join` gives %s, which the row already has", tag(i), paste(twice, collapse = ", ")))
+      }
+      has <- c(has, names(j$vars))
+    }
   }
   }
   # an analysis reads (and divides by) its own report's analysis data
@@ -371,13 +413,15 @@
     dis <- .split_bar(r$distinct)
     arr <- .split_bar(r$arrange %||% NA)
     thn <- .then_steps(r$then %||% NA)
+    joins <- .join_parts(r$join %||% NA, subj)
     # the subject-level columns it takes: those asked for (`add`), and the
     # groups the analyses' denominators count by (their by, strata)
     # (not the columns the population's derive makes: a record's TRTA,
     # APERIOD ... are its own)
     pops <- x$populations
-    take <- c(add, setdiff(needs[[id]], .derive_names(
-      pops$derive[pops$population_id %in% .adata_pop(ad, id)])))
+    take <- c(add, setdiff(needs[[id]], c(.derive_names(
+      pops$derive[pops$population_id %in% .adata_pop(ad, id)]),
+      unlist(lapply(joins, function(j) names(j$vars))))))
     # three stages: the denominator (the population's subjects: its own
     # data), the target subjects (the records joined to them, the subjects'
     # columns replacing theirs), the target records (the report's condition,
@@ -417,10 +461,16 @@
                         toupper(if (from_data) .adata_dataset(ad, id) %||% src else r$from),
                         pop, if (length(take)) sprintf(", %s from ADSL", paste(take, collapse = ", ")) else ""),
       made = if (id %in% dens) "the denominator." else sprintf("made from %s.", src))
-    out <- c(out, .adata_comment(id, what))
+    # (the columns of other data rows, by their key)
+    jn <- .join_steps(id, base, joins)
+    if (length(joins)) {
+      what <- paste0(sub("[.]$", "", what), paste(vapply(joins, function(j) sprintf(
+        "; %s from %s", paste(names(j$vars), collapse = ", "), j$data), ""), collapse = ""), ".")
+    }
+    out <- c(out, .adata_comment(id, what), jn$checks)
     # what follows the rows: the columns added, derived, the columns kept,
     # one row per ..., its code lists; then the row's own R (`then`)
-    steps <- c(steps0, .derive_steps(r$derive),
+    steps <- c(steps0, jn$steps, .derive_steps(r$derive),
                # the rows' order, after the columns are made (distinct
                # keeps the first row in it)
                if (length(arr)) sprintf("dplyr::arrange(%s)",
@@ -428,14 +478,16 @@
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), and the ones asked for
                if (length(keep)) sprintf("dplyr::select(%s)",
-                                         paste(unique(c(subj, keep, reads[[id]])),
+                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA))),
                                                collapse = ", ")),
                if (length(dis)) sprintf("dplyr::distinct(%s, .keep_all = TRUE)",
                                         paste(dis, collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
-               if (length(c(steps0, .split_bar(r$derive), dis, add)) ||
+               if (length(c(steps0, jn$steps, .split_bar(r$derive), dis, add)) ||
                    (is.null(pop) && !from_data)) lv,
+               # the row's own levels
+               .row_levels_steps(r$levels %||% NA),
                # the R the row adds after its keys, as written (a step each)
                thn)
     out <- c(out, .make_code(id, base, steps))

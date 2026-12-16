@@ -44,9 +44,9 @@ test_that("lab_abnormal on a data without PARAMN: the parameters in their own or
   expect_false("PARAMN" %in% names(adlb))
   d <- ep_study(withr::local_tempdir(), c("adsl", "adlb"))
   f <- file.path(d, "spec", "outputs", "T-LA.yml")
-  tfl_write_output(tfl_output("T-LA", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-LA", "table",
                               template = list(name = "lab_abnormal",
-                                              levels = c("LOW", "HIGH"))), f)
+                                              levels = c("LOW", "HIGH"))), "SAF"), f)
   r <- ep_run_child(d, "T-LA")
   expect_true(any(grepl("PARAM = reorder_by(PARAM, PARAMN)", r$code, fixed = TRUE)))
   expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
@@ -86,8 +86,8 @@ test_that("ancova: the differences by emmeans' trt.vs.ctrl, adjusted as `adjust`
   skip_if_not_installed("emmeans")
   d <- ep_study(withr::local_tempdir(), c("adsl", "advs"))
   f <- file.path(d, "spec", "outputs", "T-AN.yml")
-  tfl_write_output(tfl_output("T-AN", "table", common = list(population = "SAF"),
-                              template = list(name = "ancova", param = "SYSBP", visit = "CYCLE 2 DAY 1", data = "ADVS")), f)
+  tfl_write_output(tfl_set_report_set(tfl_output("T-AN", "table",
+                              template = list(name = "ancova", param = "SYSBP", visit = "CYCLE 2 DAY 1", data = "ADVS")), "SAF"), f)
   r <- ep_run_child(d, "T-AN")
   expect_true(any(grepl("method = \"trt.vs.ctrl\"", r$code, fixed = TRUE)))
   expect_true(any(grepl("adjust = \"none\"", r$code, fixed = TRUE)))
@@ -101,8 +101,8 @@ test_that("a denominator's by column the subjects' data lacks (AESEV): the recor
   ep_skip()
   d <- ep_study(withr::local_tempdir(), c("adsl", "adae"))
   f <- file.path(d, "spec", "outputs", "T-AE.yml")
-  tfl_write_output(spec_output("table", 
-    "T-AE", common = list(population = "SAF"), label = "TEAE by severity",
+  tfl_write_output(tfl_set_report_set(spec_output("table",
+    "T-AE", label = "TEAE by severity",
     ard = list(
       analysis_data = list(
         list(id = "adsl_sub", from = "ADSL", population = "SAF"),
@@ -116,7 +116,7 @@ test_that("a denominator's by column the subjects' data lacks (AESEV): the recor
     data = list(source = "ard", object = "ard"),
     content = list(tfl_item("table_plan", list(cols = c("TRT01A", "AESEV"),
                                                rows = list(group1 = "AEBODSYS"),
-                                               label = "AEDECOD")))), f)
+                                               label = "AEDECOD")))), "SAF"), f)
   r <- ep_run_child(d, "T-AE")
   # the join takes from ADSL only what it has; AESEV is dropped from nothing
   expect_true(any(grepl("select(-any_of(names(select(adsl_sub, any_of(c(\"TRT01A\", \"AESEV\"))))))",

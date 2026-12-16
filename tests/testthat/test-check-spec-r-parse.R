@@ -12,9 +12,9 @@ test_that("an `!r` value that does not read as R: an error row, its place and th
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   one <- function(id, item) {
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+    tfl_write_output(tfl_set_report_set(tfl_output(id, "table",
       template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-      content = list(item)), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+      content = list(item)), "SAF"), file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   # a slot of R (plan_filter's condition), and a guard before a cell template
   one("T-F", tfl_item("plan_filter", list(where = tfl_r("p >="))))
@@ -42,7 +42,7 @@ test_that("an `!r` value that does not read as R: an error row, its place and th
 
 test_that(".r_walk() reads each `!r` by its slot: expression, guard, formula, call", {
   walk <- function(...) {
-    outs <- list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/standard_table")))
+    outs <- list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/page_standard+style_table")))
     .r_walk(NULL, outs, "T-1")
   }
   # a plain expression (plan_filter's condition)
@@ -75,7 +75,7 @@ test_that(".r_walk(): valid R, blank text and plain strings give no row; a templ
     tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~ '0'"), "{n} ({p:.1f%})"))),
     tfl_item("plan_cell_style", list(where = tfl_r("~ p > 0.5"))),
     tfl_item("plan_style", list(border_body = tfl_r("rtf_border(inside_h = TRUE)"))),
-    tfl_item("plan_filter", list(where = tfl_r("")))), template = list(name = "tflspec_v1/standard_table"))
+    tfl_item("plan_filter", list(where = tfl_r("")))), template = list(name = "tflspec_v1/page_standard+style_table"))
   expect_identical(nrow(walk(ok)), 0L)
   # an `!r` that is not in the report as written (a template's own default,
   # which the report does not hold) is not read: walk `o`, not the resolved one
@@ -96,10 +96,10 @@ test_that("a broken `!r` is one row, and the `program` warning that said the sam
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   broken <- tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n} ({p:.1f%})")))
   # (without the walker's row the writer's stop is what said it)
-  expect_error(suppressMessages(tfl_content_code(tfl_output("T-G", "table", content = list(broken), template = list(name = "tflspec_v1/standard_table")))))
-  tfl_write_output(tfl_output("T-G", "table", common = list(population = "SAF"),
+  expect_error(suppressMessages(tfl_content_code(tfl_output("T-G", "table", content = list(broken), template = list(name = "tflspec_v1/page_standard+style_table")))))
+  tfl_write_output(tfl_set_report_set(tfl_output("T-G", "table",
     template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-    content = list(broken)), file.path(d, "spec", "outputs", "T-G.yml"))
+    content = list(broken)), "SAF"), file.path(d, "spec", "outputs", "T-G.yml"))
   p <- tfl_check_spec(d)
   shown <- paste(utils::capture.output(print(p[, c("output_id", "part", "item", "level", "message")])),
                  collapse = "\n")
@@ -115,7 +115,7 @@ test_that("a broken `!r` is one row, and the `program` warning that said the sam
 # each (.r_ard_kinds); slice 3: the study's own files
 
 test_that(".r_walk(): the ARD's fields by their kind: where, derive, then / code, args, post", {
-  walk <- function(ard) .r_walk(NULL, list(`T-1` = tfl_output("T-1", "table", ard = ard, template = list(name = "tflspec_v1/standard_table"))), "T-1")
+  walk <- function(ard) .r_walk(NULL, list(`T-1` = tfl_output("T-1", "table", ard = ard, template = list(name = "tflspec_v1/page_standard+style_table"))), "T-1")
   ad <- function(...) list(analysis_data = list(c(list(id = "adae_sub", from = "ADAE"), list(...))))
   an <- function(...) list(analyses = list(c(list(id = "AE", method = "custom"), list(...))))
   # where: one condition
@@ -241,7 +241,7 @@ test_that("no row twice: a bad value in every slot is one row each, and no `prog
   .test_study_init(d, adam = "adam", study_id = "RP-4")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
-  tfl_write_output(tfl_output("T-B", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-B", "table",
     data = list(list(id = "adsl_sub", from = "ADSL", where = tfl_r("AGE >"),
                      derive = tfl_r("AGE2 = ("), then = tfl_r("dplyr::filter("))),
     ard = list(analyses = list(
@@ -249,7 +249,7 @@ test_that("no row twice: a bad value in every slot is one row each, and no `prog
            where = tfl_r("SEX =="), args = tfl_r("denominator = ")),
       list(id = "C", method = "custom", data = "adsl_sub", code = tfl_r("cards::ard_summary(data,")))),
     content = list(tfl_item("plan_filter", list(where = tfl_r("p >="))),
-                   tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n}")))), template = list(name = "tflspec_v1/standard_table")),
+                   tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n}")))), template = list(name = "tflspec_v1/page_standard+style_table")), "SAF"),
     file.path(d, "spec", "outputs", "T-B.yml"))
   # (a set of records the ARD check reads too, from the file: "the condition
   # is not R")
@@ -288,7 +288,7 @@ test_that("no row twice: a bad value in every slot is one row each, and no `prog
 })
 
 test_that("a neutral condition (a plain string) in a slot of R is no `!r`: not read", {
-  walk <- function(...) .r_walk(NULL, list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/standard_table"))), "T-1")
+  walk <- function(...) .r_walk(NULL, list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/page_standard+style_table"))), "T-1")
   expect_identical(nrow(walk(tfl_item("plan_filter", list(where = "p >=")))), 0L)
   expect_identical(nrow(walk(tfl_item("plan_filter", list(where = tfl_r(""))))), 0L)
 })

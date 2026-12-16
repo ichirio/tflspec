@@ -18,15 +18,15 @@ test_that("the study spec reads its files; missing ones are empty", {
 test_that("an id in two files stops the read", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "outputs", "sub"), recursive = TRUE)
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "T-1.yml"))
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}"), file.path(d, "outputs", "sub", "again.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}"), file.path(d, "outputs", "T-1.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}"), file.path(d, "outputs", "sub", "again.yml"))
   expect_error(tfl_read_outputs(d), "two files")
 })
 
-test_that("study.yml's spec_version: 2 is read; none, an older or a newer one stops", {
+test_that("study.yml's spec_version: 3 is read; none, an older or a newer one stops", {
   d <- withr::local_tempdir()
-  writeLines(c("study_id: V-1", "spec_version: 2"), file.path(d, "study.yml"))
-  expect_identical(tfl_read_study_spec(d)$study$spec_version, 2L)
+  writeLines(c("study_id: V-1", "spec_version: 3"), file.path(d, "study.yml"))
+  expect_identical(tfl_read_study_spec(d)$study$spec_version, 3L)
   writeLines(c("study_id: V-1", "spec_version: 99"), file.path(d, "study.yml"))
   expect_error(tfl_read_study_spec(d), "Update tflspec")
   writeLines(c("study_id: V-1", "spec_version: new"), file.path(d, "study.yml"))
@@ -39,7 +39,7 @@ test_that("study.yml's spec_version: 2 is read; none, an older or a newer one st
     expect_s3_class(e, "tflspec_old_form")
     expect_identical(e$form, "spec_version")
     m <- conditionMessage(e)
-    expect_match(m, "write `spec_version: 2` in study.yml", fixed = TRUE)
+    expect_match(m, "write `spec_version: 3` in study.yml", fixed = TRUE)
     for (l in tflspec:::.old_form_lines()) expect_true(grepl(l, m, fixed = TRUE), info = l)
   }
   expect_match(conditionMessage(tryCatch(tfl_read_study_spec(d), error = function(e) e)),
@@ -69,7 +69,7 @@ test_that("a report's content as R code (one !r) is read, written and wins whole
   dir.create(file.path(d, "outputs"))
   writeLines("codelists: {}", file.path(d, "defaults.yml"))
   copy_series_templates(d, series = "tflspec_v1")
-  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/standard_table}",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "data: {source: code, code: !r 'data <- head(adsl)'}",
                "content: !r |", "  plan <- table_plan(data, cols = \"ARM\")"), file.path(d, "outputs", "T-1.yml"))
   o <- tfl_read_outputs(d)[["T-1"]]

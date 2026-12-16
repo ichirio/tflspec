@@ -175,16 +175,16 @@
 # The warnings: the subjects of the N's rows whose records (the counts' rows)
 # carry another value of the variable.  `adam` as .check_ne_na_rows() takes
 # it; the data are read only for the pairs above, each dataset once
-.check_n_rows <- function(study, adam, ids) {
+.check_n_rows <- function(study, adam, ids, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study)$spec)),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
   pairs <- .n_count_pairs(x, ids)
   if (!length(pairs)) return(.check_rows())
-  get_df <- .ne_na_reader(study, adam)
+  get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   rows <- list(.check_rows())
   for (pr in pairs) {
     dn <- get_df(pr$n_dataset)

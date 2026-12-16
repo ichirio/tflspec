@@ -5,7 +5,7 @@
 
 cx_styles <- function() {
   file.path(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
-            c("standard.yml", "standard_table.yml"))
+            c("page_standard.yml", "style_table.yml"))
 }
 cx_series <- function(root, name = "cxs", series_yml = TRUE, templates = list(), missing_label = NULL) {
   d <- file.path(root, name)
@@ -29,7 +29,7 @@ cx_base <- c(
   "    variables: [SEX, AGEGR1]", "    statistics: [n, N, p]",
   "  - id: CI", "    method: ard_categorical_ci", "    data: adsl_sub", "    by: [TRT01A]",
   "    variables: [SEX]")
-cx_two <- c("name: two", "label: Two labels", "extends: standard_table", cx_base,
+cx_two <- c("name: two", "label: Two labels", "extends: [page_standard, style_table]", cx_base,
             "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
             "  - id: labA", "    plan_labels: {AGE: Age A, SEX: Sex A}",
             "  - id: labB", "    plan_labels: {AGE: Age B}")
@@ -52,15 +52,15 @@ test_that("a report's analysis row by id with a method's argument only reads, an
   cx_series(root, templates = list(two = cx_two))
   withr::local_options(tflspec.series_dir = root)
   f <- withr::local_tempfile(fileext = ".yml")
-  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  analyses:", "    - id: CI", "      conf.level: 0.9"), f)
+  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  - id: CI", "    conf.level: 0.9"), f)
   o <- tfl_read_output(f)
   r <- tfl_template_resolve(tflspec:::.output_to_list(o), study = cx_study)
   a <- Filter(function(a) identical(a$id, "CI"), r$ard$analyses)[[1L]]
   expect_identical(a$method, "ard_categorical_ci")
   expect_identical(a$conf.level %||% a$args$conf.level, 0.9)
   # (a row with its method still has its keys checked; a key of no method stops)
-  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  analyses:", "    - id: CI",
-               "      method: ard_categorical_ci", "      nonsense_key: 1"), f)
+  writeLines(c(cx_head("T-2", "cxs/two"), "analysis:", "  - id: CI",
+               "    method: ard_categorical_ci", "    nonsense_key: 1"), f)
   expect_error(tfl_read_output(f), "not a key")
 })
 
@@ -86,7 +86,7 @@ test_that("a report's card by id replaces or takes away one of the template's pl
 
 test_that("a template's `content: !r` stays when the report has no content, also through a tfl_output", {
   root <- withr::local_tempdir()
-  cx_series(root, templates = list(rscript = c("name: rscript", "label: R content", "extends: standard_table",
+  cx_series(root, templates = list(rscript = c("name: rscript", "label: R content", "extends: [page_standard, style_table]",
                                                cx_base, "content: !r list(tflspec::table_plan(cols = 'TRT01A'))")))
   withr::local_options(tflspec.series_dir = root)
   rp <- cx_rd(cx_head("T-6", "cxs/rscript"))
@@ -99,7 +99,7 @@ test_that("`!series` values come from the series.yml beside the template's own s
   rA <- withr::local_tempdir()
   rB <- withr::local_tempdir()
   cx_series(rA, name = "cxs2", missing_label = "FROM-A")
-  tB <- c("name: sev", "label: Series value", "extends: standard_table", cx_base,
+  tB <- c("name: sev", "label: Series value", "extends: [page_standard, style_table]", cx_base,
           "params:", "  ml: {type: string, input: text, default: !series missing_label, step: content, tier: other, description: x}",
           "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
           "  - plan_labels: {SEX: '{ml}'}")

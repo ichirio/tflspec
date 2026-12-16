@@ -35,7 +35,6 @@ data <- local({
 })
 
 # ---- report ----------------------------------------------------------------
-TRUE
 # the table, as spec/outputs/T-14-2-2.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
 bign <- bign_values(data)
@@ -93,7 +92,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-2.rtf"
 ) |>
   rtf_section(
-    header = header_standard,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "Skin disorder: first treatment-emergent adverse event of the SOC Skin and subcutaneous tissue disorders; censored at the end of the treatment-emergent period (30 days after the last dose, death or the data cut-off)."),

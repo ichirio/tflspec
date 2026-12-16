@@ -26,10 +26,10 @@ cll_study <- function(defaults = NULL, file = NULL, reports = list(), shift = FA
 
 # a table of one categorical analysis (no template), by ARM
 cll_sex_report <- function(d, id, extends = "[defaults]", codelists = NULL, variables = "SEX") {
-  writeLines(c(paste("id:", id), "kind: table", "common: {population: SAF}",
-               "template: {name: tflspec_v1/standard_table}", codelists,
-               "analysis:", "  analyses:", "    - id: A1", "      method: categorical",
-               "      population: SAF", "      by: [ARM]", paste0("      variables: [", variables, "]"),
+  writeLines(c(paste("id:", id), "kind: table",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", codelists,
+               "analysis:", "  - id: A1", "    method: categorical",
+               "    population: SAF", "    by: [ARM]", paste0("    variables: [", variables, "]"),
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
@@ -58,9 +58,9 @@ test_that("a shift report's own code lists label its rows and columns (#647)", {
              list(value = "HIGH", label = "High"))
   d <- cll_study()
   f <- file.path(d, "spec", "outputs", "T-SH.yml")
-  tfl_write_output(tfl_output("T-SH", "table", common = list(population = "SAF"), codelists = list(ANRIND = lv, BNRIND = lv),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-SH", "table", codelists = list(ANRIND = lv, BNRIND = lv),
     template = list(name = "shift", population = "SAF", where = 'PARAMCD == "ALT"',
-                                                page_by = FALSE, levels = c("Low", "Normal", "High"))), f)
+                                                page_by = FALSE, levels = c("Low", "Normal", "High"))), "SAF"), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-SH", dir = d, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)

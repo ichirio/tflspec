@@ -39,7 +39,7 @@
 .op_hash_code <- function(ctx) {
   if (!.op_has_analyses(ctx)) return("NA_character_")
   op <- ctx$onepass
-  .rp_r_string(tfl_ard_spec_hash(op$spec, ctx$report$id, op$dir, op$codelists))
+  q(tfl_ard_spec_hash(op$spec, ctx$report$id, op$dir, op$codelists))
 }
 
 # The analysis step: the ARD program's lines (tfl_ard_code(part = "body"),
@@ -72,19 +72,19 @@
 # A figure's ARD in its full program: its own made here, a table's read from
 # that table's file
 .op_fig_ard_lines <- function(ctx, src) {
-  q <- .rp_r_string(src$id)
+  id <- q(src$id)
   if (identical(src$kind, "own")) {
     if (!.op_has_analyses(ctx)) {
-      return(c(sprintf("stop(%s)", .rp_r_string(paste0(src$id, " has no analyses in the ARD definition."))), ""))
+      return(c(sprintf("stop(%s)", q(paste0(src$id, " has no analyses in the ARD definition."))), ""))
     }
     return(c(.op_analysis_lines(ctx),
              "# (the definition it was made from: the report records it, #293)",
              paste("ard_built <-", .op_hash_code(ctx)), ""))
   }
   c(sprintf("# the ARD of %s (its own file, made by its program: run first)", src$id),
-    sprintf("ard <- read_report_ard(%s)", q),
+    sprintf("ard <- read_report_ard(%s)", id),
     "# (the definition it was made from: the report records it, #293)",
-    sprintf("ard_built <- report_ard_definition(%s)", q),
+    sprintf("ard_built <- report_ard_definition(%s)", id),
     "")
 }
 
@@ -107,9 +107,9 @@
       "# the study's setup: its packages, data, helpers and rounding",
       .setup_source_line(lay)),
     "# the reports' ARD files: save_report_ard(), read_report_ard(), onepass_collect_ard()",
-    sprintf("source(%s)", .rp_r_string(.op_helpers_path(lay))),
+    sprintf("source(%s)", q(.op_helpers_path(lay))),
     "# (this report's ARD file, from an earlier run, removed: the run makes it again)",
-    sprintf("save_report_ard(NULL, %s)", .rp_r_string(ctx$report$id)))
+    sprintf("save_report_ard(NULL, %s)", q(ctx$report$id)))
 }
 
 .op_helpers_path <- function(layout) {
@@ -122,7 +122,7 @@
 # later step's error leaves it saved
 .op_save_line <- function(ctx, obj) {
   sprintf("save_report_ard(%s, report_id, definition = %s, program = %s)",
-          obj, .op_hash_code(ctx), .rp_r_string(ctx$onepass$program))
+          obj, .op_hash_code(ctx), q(ctx$onepass$program))
 }
 
 # The ARD program: the same data and analysis lines as the full program, no
@@ -277,7 +277,7 @@ tfl_onepass_run <- function(dir, programs, run = c("full", "ard"), needs = list(
   out <- do.call(rbind, rows)
   f <- tempfile("collect", fileext = ".R")
   on.exit(unlink(f), add = TRUE)
-  writeLines(c(sprintf("source(%s)", .rp_r_string(.op_helpers_path(tfl_study_layout()))),
+  writeLines(c(sprintf("source(%s)", q(.op_helpers_path(tfl_study_layout()))),
                "onepass_collect_ard()"), f)
   attr(out, "collect") <- .op_rscript(dir, normalizePath(f, "/"))[c("status", "seconds", "kb")]
   out

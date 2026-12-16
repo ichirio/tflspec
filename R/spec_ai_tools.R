@@ -7,9 +7,11 @@
 # The ADaM files of a folder, one a dataset: of a dataset in several forms
 # (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
 # first of .sas7bdat, .xpt, .rds, .parquet (#523)
-.ai_adam_exts <- c("sas7bdat", "xpt", "rds", "parquet")
+# (not .csv: tflplanner's AI reader has no csv branch, and a csv in the folder
+# may be a define or a spec, not a dataset; #1183)
+.ai_adam_exts <- setdiff(.data_exts, "csv")
 .ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = "[.](xpt|sas7bdat|rds|parquet)$", ignore.case = TRUE,
+  files <- list.files(dir, pattern = .data_pattern(.ai_adam_exts), ignore.case = TRUE,
                       full.names = full)
   if (!length(files)) return(files)
   nm <- toupper(tools::file_path_sans_ext(basename(files)))
@@ -27,7 +29,6 @@
   d
 }
 
-# A dataset file as a data frame: .xpt / .sas7bdat (haven), .rds, .parquet (arrow).
 # A figure's dataset as its program reads it: study$adam's, the blanks as
 # NA (blank_as_na(), the study helper: a character column's "" and a
 # factor's "" level), then the levels of the code lists the study's
@@ -48,19 +49,8 @@
   .adam_meta_levels(d, dataset, study)
 }
 
-.ai_read_dataset <- function(path) {
-  ext <- tolower(tools::file_ext(path))
-  if (ext == "rds") return(readRDS(path))
-  if (ext == "parquet") {
-    .ard_need("arrow", "reading a .parquet file")
-    return(as.data.frame(arrow::read_parquet(path)))
-  }
-  if (!requireNamespace("haven", quietly = TRUE)) {
-    .ard_stop(sprintf("reading %s needs the haven package.", basename(path)))
-  }
-  d <- if (ext == "xpt") haven::read_xpt(path) else haven::read_sas(path)
-  as.data.frame(d)
-}
+# A dataset file as a data frame (see .data_formats)
+.ai_read_dataset <- function(path) as.data.frame(.data_read(path))
 
 # The functions a listing's content may call
 .ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks")

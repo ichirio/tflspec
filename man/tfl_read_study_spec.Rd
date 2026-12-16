@@ -23,6 +23,8 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 a named list, empty when the study has none, and \code{options}, rtfreporter's
 and tflspec's options that are not a look, by name, as a named list: the
 look options, the font and its size, are the series style's),
+\code{series_tokens} (the series' default tokens: its series copies'
+\code{options.yml} \verb{tokens:}, a named list),
 \code{codelists} (the study's code lists by name, each a
 character vector of the codes in order, named by the code when the list
 has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
@@ -59,7 +61,10 @@ look (review doc section 3): \verb{rounding:} (\code{sas}, a half away from zero
 or \code{r}, a half to even), which every report of the study uses whatever a
 layer, a template or the report says, and \verb{tokens:}, the company's default
 tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
-options.yml \verb{tokens:}):
+options.yml \verb{tokens:}).  A token a report's page says that none of them
+gives takes the series' default: the \verb{tokens:} of the \code{options.yml} of
+the study's series copies (\verb{spec/series/<series>/options.yml}; a name two
+copies give with different values is the study's to give):
 
 \if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rounding: sas
 tokens:
@@ -67,9 +72,9 @@ tokens:
 }\if{html}{\out{</div>}}
 
 Every report and ARD program's setup sets the rounding
-(\code{options(rtfreporter.rounding = , cards.round_type = )}); a table's own
-\code{plan_digits(rounding = )} of another value, or its \code{!unset}, is warned of
-and takes the study's value (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
+(\code{options(rtfreporter.rounding = , cards.round_type = )}); a report's
+\code{plan_digits(rounding = )}, or its \code{!unset}, is an error
+(\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
 a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
 \code{defaults.yml} until the style move).  A study with no file has no
 rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
@@ -80,7 +85,7 @@ two things kept apart:
 \itemize{
 \item \verb{codelists:} the study's code lists for display, by name (\verb{SEX: [\{value: F, label: Female\}, ...]}; the lists of value-level metadata too).  A
 report or a template refers to one by its name, in R (a content
-argument \verb{!r study$codelists$SEX}, as a \code{tflspec_v1/tflspec_summary}
+argument \verb{!r study$codelists$SEX}, as a \code{tflspec_v1/t_summary}
 report's \code{value_labels} names \code{SEX}, \code{RACE}, \code{ETHNIC} and \code{AGEGR1}); a
 reference to a list the study has not got is left out when the report is
 resolved.  No list reaches a report through its template: a report's code
@@ -108,9 +113,10 @@ the code lists it maps to each dataset's variables, and of those only
 \verb{adam_meta:} and \verb{figure_style:} (the study's ARD statistics are its copy
 of the part file \code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  The
 study's page and content defaults are its copy of the series
-(\verb{spec/series/<series>/templates/standard*.yml}: the page in
-\code{standard.yml}, the table's cards, each with an \verb{id:}, in
-\code{standard_table.yml}), which every report reaches through the template it
+(\verb{spec/series/<series>/templates/}: the page in its page styles,
+\code{page_standard.yml} and the others, the table's cards, each with an
+\verb{id:}, in \code{style_table.yml}), which every report reaches
+through the template it
 names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
 places stop with the classed error below, each saying where it moved:
 \code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:} and \verb{page:} (the study's

@@ -91,7 +91,7 @@ test_that("a schema entry that is not a map gives no row", {
   expect_true("bar" %in% d$fn)
 })
 
-# ---- a table's content objects as code (R/spec_code.R) --------------------------
+# ---- a table's content objects as code (R/spec_code_content.R) ------------------
 
 test_that("the plan with from: and the report's data steps written is two inputs, a stop", {
   o <- spec_output("table", "T-1", data = list(steps = list("data <- ard")),
@@ -212,7 +212,6 @@ test_that("a TOC set the figure's data rows do not keep is warned, naming the da
   d <- as_study(root)
   st <- tfl_read_study_spec(d)
   f <- tfl_read_output(file.path(d, "spec", "outputs", "F-1.yml"))
-  f$common <- NULL
   f$data <- list(list(id = "adsl_fas", from = "ADSL", population = "FAS"))
   st$toc$outputs <- list(list(id = "F-1", population = "SAF"))
   expect_warning(suppressMessages(tfl_sheets_from_spec(st, list(`F-1` = f))),

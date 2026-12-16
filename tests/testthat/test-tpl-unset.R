@@ -84,7 +84,7 @@ test_that("a SPEC's `!unset` (a flat argument) reaches the body as absent", {
   s <- us_study()
   # (the arguments are flat under `template:`: the step sections are an old form)
   for (template in list(list(name = "us_t", mr = tfl_unset()))) {
-    o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = template)
+    o <- tfl_output("T-9", "table", template = template)
     r <- tfl_resolve_output(o, s)
     expect_s3_class(attr(r, "template")$args$mr, "tfl_unset")
     expect_identical(Filter(function(i) identical(i$fn, "plan_paginate_rows"), r$content)[[1L]]$args$max_rows, 30L)
@@ -106,7 +106,7 @@ test_that("a study value or fallback that is `!unset` means omit", {
   withr::defer(rm("us_s", envir = tflspec:::.tpl_registry))
   s <- us_study()
   s$study$settings$mr <- tfl_unset()
-  o <- tfl_output("T-9", "table", common = list(population = "SAF"), template = list(name = "us_s"))
+  o <- tfl_output("T-9", "table", template = list(name = "us_s"))
   # (the fallback `!unset` is omitted; the study's `!unset` is omitted)
   x <- tflspec:::.tpl_expand_for(o, s, list(), NULL, warn = FALSE)
   expect_null(x$x$seen$ind)
@@ -139,9 +139,9 @@ test_that("tfl_check_spec() accepts `!unset` on a template argument", {
             d, recursive = TRUE)
   # (the spec-yaml study's layout: its reports beside defaults.yml)
   yml <- file.path(d, "outputs")
-  tfl_write_output(tfl_output("T-US", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-US", "table", label = "Summary",
     template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
-                                                  sd_missing = tfl_unset())),
+                                                  sd_missing = tfl_unset())), "SAF"),
     file.path(yml, "T-US.yml"))
   expect_match(paste(readLines(file.path(yml, "T-US.yml")), collapse = "\n"), "cells: !unset",
                fixed = TRUE)
@@ -262,9 +262,9 @@ test_that("tfl_item_own() keeps an `!unset` argument of a named-arguments verb",
 # ---- the program writes `!unset` readably; inner calls leave it out ----------
 
 us_unset_output <- function() {
-  tfl_output("T-9", "table", common = list(population = "SAF"), template = list(name = "summary",
+  tfl_set_report_set(tfl_output("T-9", "table", template = list(name = "summary",
     by = "TRT01A", continuous = "AGE", cells = tfl_unset(), sd_missing = tfl_unset(),
-                total = tfl_unset()))
+                total = tfl_unset())), "SAF")
 }
 
 test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset() when attached", {

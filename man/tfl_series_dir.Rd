@@ -35,7 +35,7 @@ A series is a versioned folder of template SPECs (\code{tflspec_v1},
 and, optionally, what each value means under \verb{descriptions:} (a value's
 key and one line of English, for a screen that shows the values) -- and
 \verb{templates/<name>.yml}.  A report SPEC
-names a template as \code{template: name: tflspec_v1/tflspec_summary}.
+names a template as \code{template: name: tflspec_v1/t_summary}.
 }
 \details{
 These folders are the sources (the company's and tflspec's own).  A
@@ -45,10 +45,11 @@ its reports use into \verb{<study>/spec/series/<series>/}
 its copy's \verb{values:} (\code{tflplanner::tfl_series_values_set()}).
 
 A template's default may read the study first (\verb{!study \{key: ..., fallback: !series ...\}}).  A series's \verb{values:} hold no \code{!study} (the
-series is the study's fallback).  A template's style is a definition of
-the series it extends (\code{extends: standard_table}; \code{standard},
-\code{standard_table}, \code{standard_listing}, \code{standard_figure}, \code{small_table},
-\code{small_listing} in \code{tflspec_v1}).
+series is the study's fallback).  A template's styles are definitions of
+the series it extends, a page style and a look
+(\verb{extends: [page_standard, style_table]}; in \code{tflspec_v1} the
+page styles \code{page_standard}, \code{page_small} and the looks \code{style_table},
+\code{style_figure}).
 
 \code{tfl_series_dir()} finds the source folder of a series.  It looks in \code{dir}, then
 \code{getOption("tflspec.series_dir")} (tflplanner sets it to its home's

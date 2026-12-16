@@ -95,12 +95,17 @@
 # items), each a map, as every reader here walks them.  One that is not
 # stops with a plain message (class `tflspec_obj_not_map`, with `output_id`
 # and `item`): the report, the entry and what one looks like, not R's `$`
-# error (#1000).  `of`: the template the list is from, or NULL (the report's)
+# error (#1000).  `of`: the template the list is from, or NULL (the report's).
+# A row `!unset {id: x}` (it removes the row x of the template, spec 5-7-2)
+# is no entry: it is left out, its id kept in the attribute "unset"
+# (.obj_merge() removes that entry).
 .obj_entries <- function(l, what, output_id, of = NULL) {
   if (is.null(l)) return(list())
   if (!is.list(l)) l <- as.list(l)
+  gone <- vapply(l, function(e) if (.tpl_is_unset(e)) .tpl_unset_id(e) else NA_character_, "")
   for (i in seq_along(l)) {
     e <- l[[i]]
+    if (!is.na(gone[[i]])) next
     if (is.list(e) && (!length(e) || !is.null(names(e)))) next
     item <- sprintf("%s %d", what, i)
     shown <- if (is.list(e)) "a list with no keys" else
@@ -111,14 +116,24 @@
     stop(structure(class = c("tflspec_obj_not_map", "error", "condition"),
                    list(message = msg, call = NULL, output_id = output_id, item = item)))
   }
-  l
+  if (!any(!is.na(gone))) return(l)
+  structure(l[is.na(gone)], unset = gone[!is.na(gone)])
 }
 
 # A report's own lists of entries, each checked (.obj_entries())
 .obj_own_entries <- function(output) {
-  list(data = .obj_entries(output$ard$analysis_data, "data row", output$id),
+  # (a figure with a page and a style only has its rows in `data:`)
+  rows <- if (.obj_flat_data(output)) output$data else output$ard$analysis_data
+  list(data = .obj_entries(rows, "data row", output$id),
        analyses = .obj_entries(output$ard$analyses, "analysis item", output$id),
        objects = .obj_entries(output$ard$objects, "objects sheet row", output$id))
+}
+
+# Whether a figure's data rows are its flat `data:` list only
+# (.output_data_rows())
+.obj_flat_data <- function(output) {
+  identical(output$kind, "figure") && !length(output$ard$analysis_data) && is.list(output$data) &&
+    !inherits(output$data, "tfl_r") && length(output$data) > 0L && is.null(names(output$data))
 }
 
 # The check row of an entry that is not a map (.obj_entries()'s condition)
@@ -142,6 +157,8 @@
 .obj_merge <- function(tpl, own) {
   ids <- function(l) vapply(l, function(e) .obj_chr(e$id), "")
   out <- lapply(tpl, function(e) c(e[setdiff(names(e), "fixed")], list(fixed = TRUE)))
+  # (the report's `!unset {id: x}` rows: .obj_entries())
+  if (length(attr(own, "unset"))) out <- out[!ids(out) %in% attr(own, "unset")]
   for (e in own %||% list()) {
     k <- match(.obj_chr(e$id), ids(out))
     if (is.na(k) || is.na(.obj_chr(e$id))) {
@@ -255,7 +272,7 @@
     w <- sprintf("data[%d]", i)
     row(NA_character_, d_ids[i], d_ids[i], "data", "data", w, isTRUE(e$fixed), .obj_chr(e$from))
     for (f in .obj_stage_keys$data$refs) use(.obj_chr(e[[f]]), "data", w, d_ids[i], f, "ref")
-    r_at("data", w, d_ids[i], r_fields(e, c("where", "derive", "code", "then")))
+    r_at("data", w, d_ids[i], r_fields(e, c("where", "derive", "code", "then", "join")))
   }
   # the data the program makes itself (an analysis set's, a condition's):
   # tfl_ard_data_names(), with the study
@@ -297,7 +314,7 @@
       e <- an[[i]]
       named <- !is.na(a_names[i])
       cn <- ard_names[j]
-      if (!named && identical(types[i], "model")) {
+      if (!named && types[i] %in% c("model", "value")) {
         cn <- .ard_model_name(a_ids[i], avoid)
         avoid <- c(avoid, cn)
       }
@@ -388,8 +405,8 @@
         # a table's or listing's content object (`{name, from, calls}`): its
         # name, made by its calls, and its `from:`; with no `page: layout:`
         # the last one is the plan the program reads, which the report
-        # cannot rename (a layout places objects by their own names, canon
-        # 11-28: each can be renamed, the layout following).  (A short
+        # cannot rename (a layout places objects by their own names; the
+        # report does not rename a template's objects, canon 12-06).  (A short
         # `- name: [items]` there is read as a figure's plot today, B-6.)
         if (is_plot[i] && !identical(p$kind, "figure")) {
           if (identical(it[["form"]], "map")) {
@@ -469,7 +486,7 @@
     (objects$name_source == "spec" & objects$stage == "analysis") |
     objects$kind == "ard" |
     (objects$kind == "plot" & (!wrapped | objects$code_name == "content")) |
-    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[c("table", "listing")]) |
+    (objects$stage == "content" & objects$fixed & objects$code_name %in% .obj_final[.kind_tabular()]) |
     (identical(output$kind, "listing") & seq_len(nrow(objects)) %in% last_data)
   rownames(objects) <- NULL
   rownames(uses) <- NULL
@@ -635,7 +652,7 @@ tfl_output_object_uses <- function(output, name, study = NULL) {
 .obj_name_ok <- function(kind, name) {
   switch(kind,
     data = .adata_name_ok(name),
-    plot = grepl("^[A-Za-z][A-Za-z0-9_]*$", name) && !name %in% c(.fig_p_fns, .fig_compose_fns) &&
+    plot = grepl("^[A-Za-z][A-Za-z0-9_]*$", name) && !name %in% c(.fn_def_plot_fns("make"), .fn_def_plot_fns("arrangement")) &&
       !exists(name, envir = asNamespace("ggplot2"), inherits = FALSE),
     object = , plan = identical(make.names(name), name),
     nzchar(trimws(name)))
@@ -738,8 +755,8 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   # (an analysis item with `name:`: the name is the R name, as written)
   by_name <- r$stage == "analysis" && identical(r$name_source, "spec")
   new_code <- switch(r$kind,
-    ard = , value = if (r$stage == "analysis" && !by_name) .ard_item_names(new) else new,
-    model = if (r$stage == "analysis" && !by_name) .ard_model_name(new) else new,
+    ard = if (r$stage == "analysis" && !by_name) .ard_item_names(new) else new,
+    model = , value = if (r$stage == "analysis" && !by_name) .ard_model_name(new) else new,
     plot = if (identical(r$code_name, "content")) "content" else .fig_plot_name(new),
     new)
   others <- ob[-k, , drop = FALSE]
@@ -761,6 +778,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
       if (own && identical(own_key, "id") && identical(.obj_chr(e$id), old)) e$id <- new
       if (own && identical(.obj_chr(e$object_id), old)) e$object_id <- new
       for (f in intersect(fields, names(e))) e[[f]] <- swap(e[[f]])
+      if (own_key == "id" && !is.null(e[["join"]])) e[["join"]] <- .join_renamed(e[["join"]], swap)
       e
     })
   }
@@ -770,6 +788,9 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   is_step <- grepl("data\\.steps\\[", r$where)
   if (!is.null(output$ard$analysis_data)) {
     output$ard$analysis_data <- rn_entries(output$ard$analysis_data, .obj_stage_keys$data$refs, is_data)
+  }
+  if (.obj_flat_data(output)) {
+    output$data <- rn_entries(output$data, .obj_stage_keys$data$refs, is_data)
   }
   if (!is.null(output$ard$objects)) output$ard$objects <- rn_entries(output$ard$objects, character(), is_ob)
   if (!is.null(output$ard$analyses)) {

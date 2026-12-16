@@ -2,9 +2,7 @@
 # table's analysis set is its data's -- the set its subjects rows carry, a
 # template report's set argument -- read by one reader (.report_set(),
 # tfl_report_set()) and written by one writer (tfl_set_report_set()), never
-# in `common:`.  The impact gate: a study's ARD and report programs are the
-# same whether its tables write the set in `common:` (the old form, read
-# until T4) or on their rows.  Fictional data only.
+# in `common:` (an old form that stops, spec 9-3).  Fictional data only.
 
 # A study folder: ADSL, ADAE, ADPC; the sets SAF and ENR (ADSL) and PKS
 # (ADPC); the reports `outs`; removed when the calling test ends
@@ -32,31 +30,25 @@ ts_dir <- function(outs) {
 ts_content <- list(tfl_item("table_plan", list(cols = "TRT01A")))
 ts_bign <- function(data) list(id = "BIGN", method = "categorical", data = data, variables = list("TRT01A"))
 
-# The tables in either form: `old` writes the set in `common:` (the rows
-# name none), else on the rows that make the subjects
-ts_tables <- function(old = FALSE) {
-  row <- function(id, from, pop, ...) {
-    r <- list(id = id, from = from, ...)
-    if (!old) r$population <- pop
-    r
-  }
-  com <- function(pop) if (old) list(population = pop) else list()
+# The tables: the set on the rows that make the subjects
+ts_tables <- function() {
+  row <- function(id, from, pop, ...) list(id = id, from = from, population = pop, ...)
   list(
     # one subjects row and the records of its subjects
-    spec_output("table", "T-A", label = "AE", common = com("SAF"), content = ts_content, ard = list(
+    spec_output("table", "T-A", label = "AE", content = ts_content, ard = list(
       analysis_data = list(row("adsl_saf", "ADSL", "SAF"),
                            list(id = "adae_saf", from = "ADAE", subjects_in = "adsl_saf")),
       analyses = list(ts_bign("adsl_saf"),
                       list(id = "AE", method = "categorical", data = "adae_saf",
                            by = list("TRT01A"), variables = list("AEDECOD"))))),
     # T-14-1-5's form: two subjects rows of the one set
-    spec_output("table", "T-B", label = "Demographics", common = com("ENR"), content = ts_content, ard = list(
+    spec_output("table", "T-B", label = "Demographics", content = ts_content, ard = list(
       analysis_data = list(row("adsl_enr", "ADSL", "ENR"), row("adsl_enr_1", "ADSL", "ENR")),
       analyses = list(ts_bign("adsl_enr"),
                       list(id = "SEX", method = "categorical", data = "adsl_enr_1",
                            by = list("TRT01A"), variables = list("SEX"))))),
     # a set defined on ADPC (.pop_from()): its subjects row reads ADPC
-    spec_output("table", "T-C", label = "PK", common = com("PKS"), content = ts_content, ard = list(
+    spec_output("table", "T-C", label = "PK", content = ts_content, ard = list(
       analysis_data = list(row("adpc_pks", "ADPC", "PKS")),
       analyses = list(ts_bign("adpc_pks")))))
 }
@@ -68,17 +60,15 @@ test_that(".report_set() / tfl_report_set(): a table's set is the set its subjec
   expect_identical(tfl_report_set(tt$B), "ENR")
   # a set on a dataset that is not ADSL
   expect_identical(tfl_report_set(tt$C), "PKS")
-  # the old form: `common: population`, read last until it goes
-  old <- stats::setNames(ts_tables(old = TRUE), c("A", "B", "C"))
-  expect_identical(vapply(old, tfl_report_set, ""), c(A = "SAF", B = "ENR", C = "PKS"))
   # no set (T-14-0-1): none
   expect_true(is.na(tfl_report_set(spec_output("table", "T-0", content = ts_content))))
-  # a figure's and a listing's map: unchanged (A2-1)
+  # a figure's map, a listing's records row: unchanged (A2-1; spec 9-3)
   f <- spec_output("figure", "F-1", content = tfl_r("df <- adsl"))
   f$data <- list(source = "code", population = "SAF")
   expect_identical(tfl_report_set(f), "SAF")
   l <- spec_output("listing", "L-1")
-  l$data <- list(source = "dataset", dataset = "ADAE", population = "ENR")
+  l$data <- list(source = "dataset", data = "adae_sub")
+  l$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "ENR")))
   expect_identical(tfl_report_set(l), "ENR")
 })
 
@@ -94,10 +84,10 @@ test_that("two sets on the subjects rows: BIGN's row's; no BIGN, none and an err
   expect_match(w$message, "table T-2: its data rows carry several analysis sets (SAF, ENR) and no BIGN analysis",
                fixed = TRUE)
   # (the heading's set names the heading, not the data's: still an error)
-  o$common <- list(population_label = "Safety Analysis Set")
+  o$tokens <- list(OUTPUT_POPULATION = "Safety Analysis Set")
   expect_identical(.check_static_rows(o, "T-2")[.check_static_rows(o, "T-2")$item == "data$population", ]$level,
                    "error")
-  o$common <- NULL
+  o$tokens <- NULL
   # BIGN of the ENR row: ENR, no warning
   o$ard$analyses <- c(list(ts_bign("adsl_enr")), an)
   expect_identical(tfl_report_set(o), "ENR")
@@ -110,24 +100,20 @@ test_that("two sets on the subjects rows: BIGN's row's; no BIGN, none and an err
 
 test_that("a template report's set: its set argument, found from the template, not by a name", {
   # (a template file: the parameter its subjects row's `population: "{...}"` names)
-  expect_identical(.tpl_set_param("tflspec_v1/tflspec_summary"), "population")
-  expect_identical(.tpl_set_param("tflspec_v1/tflspec_listing"), "population")
+  expect_identical(.tpl_set_param("tflspec_v1/t_summary"), "population")
+  expect_identical(.tpl_set_param("tflspec_v1/l_records"), "population")
   # (a registered template: the shown parameter of `choices = "populations"`)
   expect_identical(.tpl_set_param("hierarchical"), "population")
   expect_identical(.tpl_set_param("demog"), "population")
   expect_identical(.tpl_set_param("km"), "population")
   expect_true(is.na(.tpl_set_param("no_such_template")))
-  s <- tfl_output("T-S", "table", template = list(name = "tflspec_v1/tflspec_summary",
+  s <- tfl_output("T-S", "table", template = list(name = "tflspec_v1/t_summary",
                                                   population = "ENR", by = "TRT01A"))
   expect_identical(tfl_report_set(s), "ENR")
   d <- tfl_output("T-D", "table", template = list(name = "demog", population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
   expect_identical(tfl_report_set(d), "SAF")
-  # (until `common` goes: a template report that gives none has its `common: population`)
-  d$template$args$population <- NULL
-  d$common <- list(population = "ENR")
-  expect_identical(tfl_report_set(d), "ENR")
   # (its own row adds to the template's: not its set; none given: the template's default)
-  d$common <- list()
+  d$template$args$population <- NULL
   d$ard <- list(analysis_data = list(list(id = "adsl_itt", from = "ADSL", population = "ITT")))
   expect_identical(tfl_report_set(d), "SAF")
 })
@@ -141,7 +127,7 @@ test_that("a template's own default set is the report's set: the reader, the pag
   expect_identical(tfl_report_set(d, st), "SAF")
   expect_identical(tfl_report_set(tfl_output("T-O", "table", template = list(name = "orr"))), "ITT")
   expect_identical(tfl_report_set(tfl_output("T-S", "table", template = list(
-    name = "tflspec_v1/tflspec_summary", by = "TRT01A"))), "SAF")
+    name = "tflspec_v1/t_hierarchy", by = "TRT01A"))), "SAF")
   # the page's heading, as the report program reads it (resolved)
   ro <- tfl_resolve_output(d, st)
   expect_identical(.report_set(ro, st$dir), "SAF")
@@ -174,9 +160,7 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_identical(vapply(b$ard$analysis_data, function(a) a$population, ""), c("SAF", "SAF"))
   expect_identical(tfl_report_set(b), "SAF")
   expect_identical(tfl_set_report_set(b, "SAF"), b)
-  # (the old form: common goes, the rows take it)
-  old <- ts_tables(old = TRUE)[[2L]]
-  b2 <- tfl_set_report_set(old, "ENR")
+  b2 <- tfl_set_report_set(o, "ENR")
   expect_null(b2$common$population)
   expect_identical(vapply(b2$ard$analysis_data, function(a) a$population, ""), c("ENR", "ENR"))
   # (a row of another set, a denominator, keeps its own; a records row is no subjects row)
@@ -191,15 +175,17 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_true(is.na(tfl_report_set(b4)))
   # a set on ADPC: the study's sets say the row (.pop_from())
   st <- tfl_read_study_spec(ts_dir(list()))
-  pk <- tfl_set_report_set(ts_tables(old = TRUE)[[3L]], "PKS", st)
+  pk <- tfl_set_report_set(ts_tables()[[3L]], "PKS", st)
   expect_identical(pk$ard$analysis_data[[1L]]$population, "PKS")
   # no subjects row: none written, said
   expect_warning(tfl_set_report_set(spec_output("table", "T-0"), "SAF"), "no data row that makes its subjects")
-  # 1. a figure's or listing's map: its key
-  l <- spec_output("listing", "L-1", common = list(population = "SAF"))
-  l$data <- list(source = "dataset", dataset = "ADAE")
+  # 1. a figure's map: its key; a listing's records row (spec 9-3): its key
+  l <- spec_output("listing", "L-1")
+  l$data <- list(source = "dataset", data = "adae_sub")
+  l$ard <- list(analysis_data = list(list(id = "adae_sub", from = "ADAE", population = "SAF")))
   l2 <- tfl_set_report_set(l, "ENR")
-  expect_identical(l2$data$population, "ENR")
+  expect_identical(l2$ard$analysis_data[[1L]]$population, "ENR")
+  expect_identical(l2$data, l$data)
   expect_null(l2$common$population)
   expect_identical(tfl_set_report_set(l2, "ENR"), l2)
   # (the writer's rows are the reader's: a row of the set on ADPC, with no
@@ -218,14 +204,6 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_identical(tfl_report_set(two2), "FAS")
   # (a set the study does not register: stops, canon 11-15 (2) -- S3)
   expect_error(tfl_set_report_set(b, "SAFFL", st), "'SAFFL' is not an analysis set of spec/data.yml", fixed = TRUE)
-  # (the old form with a denominator row: the set as the ARD reads it -- common
-  # on the unset subjects row, BIGN's -- changes; the denominator keeps its own)
-  od <- ts_tables(old = TRUE)[[1L]]
-  od$ard$analysis_data <- c(od$ard$analysis_data, list(list(id = "adsl_itt", from = "ADSL", population = "ITT")))
-  expect_identical(tfl_report_set(od), "SAF")
-  od2 <- tfl_set_report_set(od, "ENR")
-  expect_identical(unname(vapply(od2$ard$analysis_data, function(a) a$population %||% NA_character_, "")),
-                   c("ENR", NA, "ITT"))
   # (a figure whose subjects row carries the set and whose map names none: the row)
   f <- spec_output("figure", "F-2", content = tfl_r("df <- adsl_saf"))
   f$data <- list(source = "code")
@@ -234,7 +212,7 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_null(f2$data$population)
   expect_identical(f2$ard$analysis_data[[1L]]$population, "ENR")
   # 2. a template report: its set argument
-  d <- tfl_output("T-D", "table", common = list(population = "SAF"), template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
+  d <- tfl_set_report_set(tfl_output("T-D", "table", template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")
   d2 <- tfl_set_report_set(d, "ENR")
   expect_identical(d2$template$args$population, "ENR")
   expect_null(d2$common$population)
@@ -248,7 +226,8 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
 })
 
 test_that("a template argument is read and written where it sits: flat in `template:` (one rule)", {
-  nm <- "tflspec_v1/tflspec_summary"
+  # (t_hierarchy: its population keeps the default SAF; t_summary's is required)
+  nm <- "tflspec_v1/t_hierarchy"
   # (the arguments are flat in `template:`, the one form: no step sections)
   flat <- tfl_output("T-F", "table", template = list(name = nm, population = "ENR", by = "TRT01A"))
   expect_identical(.tpl_spec_of(flat)$args[c("population", "by")], list(population = "ENR", by = "TRT01A"))
@@ -302,9 +281,9 @@ test_that("sheets and back: a table keeps its set on its rows, a template table 
   skip_if_not_installed("openxlsx")
   tt <- ts_tables()
   d <- tfl_output("T-D", "table", label = "Demographics", template = list(name = "demog", population = "ENR", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
-  # (the old form of a template table: its `common: population` written as its argument)
-  dold <- tfl_output("T-E", "table", label = "Demographics", common = list(population = "SAF"),
-                     template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
+  # (a template table whose set tfl_set_report_set() wrote as its argument)
+  dold <- tfl_set_report_set(tfl_output("T-E", "table", label = "Demographics",
+                     template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")
   dir <- ts_dir(c(tt, list(d, dold)))
   copy_series_templates(dir, series = "tflspec_v1")
   b <- suppressWarnings(tfl_sheets_from_yaml(dir))
@@ -388,35 +367,30 @@ test_that("tfl_template_to_spec(): the code SPEC's subjects row has the set, no 
   st <- tfl_read_study_spec(dir)
   for (o in list(
     tfl_output("T-D", "table", template = list(name = "demog", population = "ENR", by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-    tfl_output("T-D", "table", common = list(population = "ENR"), template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")))) {
+    tfl_set_report_set(tfl_output("T-D", "table", template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "ENR"))) {
     b <- tfl_template_to_spec(o, st)
     expect_null(b$common$population)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_table"))
+    expect_identical(b$template, list(name = "tflspec_v1/page_standard+style_table"))
     expect_identical(tfl_report_set(b), "ENR")
   }
 })
 
-test_that("the impact gate: the ARD and report programs are the same in both forms (old common:, new rows)", {
-  old <- ts_dir(ts_tables(old = TRUE))
+test_that("the impact gate: a table's ARD and report programs and the page's set line, its set on its rows or as its argument", {
   new <- ts_dir(ts_tables())
-  copy_series_templates(old, series = "tflspec_v1")
-  so <- tfl_read_study_spec(old)
   copy_series_templates(new, series = "tflspec_v1")
   sn <- tfl_read_study_spec(new)
   for (id in c("T-A", "T-B", "T-C")) {
-    expect_identical(tfl_ard_code(sn, id, save = TRUE), tfl_ard_code(so, id, save = TRUE), info = id)
-    oo <- tfl_read_output(file.path(old, "spec", "outputs", paste0(id, ".yml")))
     on <- tfl_read_output(file.path(new, "spec", "outputs", paste0(id, ".yml")))
-    expect_identical(tfl_report_code(on, study = sn), tfl_report_code(oo, study = so), info = id)
-    # the page heading's set, as the report program reads it: the set's label, both forms
+    expect_type(tfl_ard_code(sn, id, save = TRUE), "character")
+    expect_type(tfl_report_code(on, study = sn), "character")
+    # the page heading's set, as the report program reads it: the set's label
     lab <- c("T-A" = "Safety Analysis Set", "T-B" = "Enrolled Analysis Set", "T-C" = "PK Analysis Set")[[id]]
     expect_identical(.page_own_tokens(tfl_resolve_output(on, sn), sn)$OUTPUT_POPULATION, lab, info = id)
-    expect_identical(.page_own_tokens(tfl_resolve_output(oo, so), so)$OUTPUT_POPULATION, lab, info = id)
   }
-  # a demog table: `common: population` and its argument give the same ARD program
-  dold <- ts_dir(list(tfl_output("T-D", "table", common = list(population = "SAF"), template = list(
-    name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))))
+  # a demog table: the set written by tfl_set_report_set() and its argument give the same ARD program
+  dold <- ts_dir(list(tfl_set_report_set(tfl_output("T-D", "table", template = list(
+    name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")))
   dnew <- ts_dir(list(tfl_output("T-D", "table", template = list(
     name = "demog", population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX"))))
   # (and the template's default, no set written: the same)

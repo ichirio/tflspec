@@ -31,7 +31,7 @@ for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
 dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-writeLines(c("spec_version: 2", "study_id: RULES-1", "keys: {id: USUBJID}"),
+writeLines(c("spec_version: 3", "study_id: RULES-1", "keys: {id: USUBJID}"),
            file.path(study, "study.yml"))
 writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
              "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
@@ -47,21 +47,19 @@ its own copy of a template. A study made in tflplanner has the copy of
 its series from the start. For a study made another way, as here,
 `tflplanner::tfl_copy_templates()` copies the series, whole, into
 `spec/series/tflspec_v1/`. A template extends the series' styles
-(`standard_table` and the others), so the copy holds them too.
+(the page styles such as `page_standard`, and the looks such as
+`style_table`), so the copy holds them too.
 tflspec reads only the layout of the copy, and the short helper below
-makes the same layout.
+makes the same layout. It copies the whole series folder: the
+`series.yml`, the templates and the part files (`options.yml`,
+`ard_methods.yml`, `ard_statistics.yml`, `code_templates.yml`,
+`setup_code.yml`), which `tfl_ard_code()` reads from the copy.
 
 ```{r}
-copy_series <- function(study, series, templates = NULL) {
-  from <- tfl_series_dir(series)
-  to <- file.path(study, "spec", "series", series)
-  dir.create(file.path(to, "templates"), recursive = TRUE, showWarnings = FALSE)
-  file.copy(file.path(from, "series.yml"), file.path(to, "series.yml"), overwrite = TRUE)
-  files <- if (is.null(templates)) list.files(file.path(from, "templates"), "[.]yml$") else
-    paste0(templates, ".yml")
-  file.copy(file.path(from, "templates", files), file.path(to, "templates", files),
-            overwrite = TRUE)
-  invisible(sub("[.]yml$", "", files))
+copy_series <- function(study, series) {
+  to <- file.path(study, "spec", "series")
+  dir.create(to, recursive = TRUE, showWarnings = FALSE)
+  file.copy(tfl_series_dir(series), to, recursive = TRUE, overwrite = TRUE)
 }
 
 invisible(copy_series(study, "tflspec_v1"))
@@ -98,7 +96,34 @@ A report's `data:` is a list of data lines. Each line makes one named
 data set in the ARD program (`adsl_sub`, `adlb_sub` ...). Its keys run in
 a fixed order: `from`, the subjects (`population` or `subjects_in`), the
 records `where` keeps, the columns `add` brings from the subjects' data,
-`derive`, `keep` and `distinct`.
+the columns `join` brings from another line, `derive`, `arrange`, `keep`,
+`distinct` and `levels`.
+
+### `join:` and `levels:`
+
+```yaml
+data:
+  - id: base_alt
+    from: ADLB
+    where: PARAMCD == "ALT" & ABLFL == "Y"
+  - id: adsl_sub
+    from: ADSL
+    population: SAF
+    join: {data: base_alt, vars: {ALT: AVAL}}
+    levels: {SEX: [M, F], AGEGR1: {order_by: AGEGR1N}}
+```
+
+`join:` adds variables of a line above it by a key: `data` is the line,
+`vars` the variables (`{<new name>: <variable>}`, or a list to keep the
+names), `by` the key (the subject when it is not written). A list of maps
+joins several lines. A key with two rows in the joined line, or a name the
+line already has, is an error.
+
+`levels:` gives the order of a variable's values: the values themselves,
+or `order_by:` another variable. The report then puts no code list of the
+study on that variable. A value that is not listed stops the program; a
+missing or blank one is `NA`. A report that gives one variable both
+`levels:` and `codelists:` is an error: keep one.
 
 ### `then:` is R at the end of the line
 
@@ -133,7 +158,8 @@ data:
     from: ADSL
     code: !r 'adsl |> dplyr::filter(SAFFL == "Y", AGE >= 18)'
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
+  population: SAF
   by: TRT01A
   continuous: [AGE]
   categorical: [SEX, RACE]
@@ -150,7 +176,7 @@ it, so the program has only the report's R.
 
 ### The shift template's `rec_sub` line
 
-The `tflspec_v1/tflspec_shift` template counts the subjects of a lab
+The `tflspec_v1/t_shift` template counts the subjects of a lab
 test by the normal range indicator at baseline (`BNRIND`) and after it
 (`ANRIND`). It does not choose the records. The report's `rec_sub` line
 does: `where:` keeps the records to choose from, and `then:` picks one
@@ -169,7 +195,7 @@ data:
     where: !r PARAMCD %in% c("ALT", "HGB") & AVISIT != "WORST POST-BASELINE" & is.na(ABLFL)
     then: !r 'dplyr::arrange(match(ANRIND, c("HIGH", "LOW", "NORMAL"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'
 template:
-  name: tflspec_v1/tflspec_shift
+  name: tflspec_v1/t_shift
   by: TRT01A
 ```
 
@@ -204,7 +230,7 @@ tpl <- function(name) {
   readLines(system.file("series", "tflspec_v1", "templates", paste0(name, ".yml"),
                         package = "tflspec"))
 }
-x <- tpl("tflspec_summary")
+x <- tpl("t_summary")
 cat(x[grep("id: CONT", x, fixed = TRUE) + 0:1], sep = "\n")
 ```
 
@@ -217,7 +243,7 @@ first level (here the body systems), `L2` the second (the preferred
 terms):
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_hierarchy")
+x <- tpl("t_hierarchy")
 cat(x[grep("id: HIER$", x) + 0:1], sep = "\n")
 ```
 
@@ -229,7 +255,7 @@ data:
   - id: rec_sub
     where: !r TRTEMFL == "Y"
 template:
-  name: tflspec_v1/tflspec_hierarchy
+  name: tflspec_v1/t_hierarchy
   from: ADAE
   by: TRT01A
   hierarchy: [AEBODSYS, AEDECOD]
@@ -250,7 +276,7 @@ id is the value (`ALT`, `HGB`), or the value's entry in the param
 `analysis_ids`:
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_shift")
+x <- tpl("t_shift")
 cat(x[grep("id: SHIFT", x, fixed = TRUE) + 0:1], sep = "\n")
 ```
 
@@ -270,7 +296,7 @@ another). That row should have one row a subject in each column, as
 `adsl_sub` has:
 
 ```{r, echo = FALSE, comment = ""}
-x <- tpl("tflspec_hierarchy")
+x <- tpl("t_hierarchy")
 i <- grep("id: BIGN", x, fixed = TRUE)
 cat(x[i:(i + 5L)], sep = "\n")
 ```
@@ -301,7 +327,7 @@ data:
     from: rec_sub
     distinct: [USUBJID, PARAMCD]
 template:
-  name: tflspec_v1/tflspec_shift
+  name: tflspec_v1/t_shift
   analysis:
     denominator: rec_den
 ```
@@ -314,13 +340,15 @@ versions, each when it is first used:
 
 - `study$adam_org`: the dataset as the file has it.
 - `study$adam`: the same dataset with blanks as `NA` (`blank_as_na()`),
-  then the levels of the columns the study's ADaM metadata maps
+  then, when the study's `settings: adam_levels` asks for them (see
+  below), the levels of the columns the study's ADaM metadata maps
   (`set_levels()`).
 
 The generated ARD, listing and figure programs always read `study$adam`.
 `study$adam_org` is there for a program a person writes on the data as
 the file has it. A program run without the setup file reads the files
-itself, in the same way (blanks as `NA`, then the levels). Here is the
+itself, in the same way (blanks as `NA`, then the levels the study's
+`adam_levels` asks for). Here is the
 shift report's program from part 1:
 
 ```{r, opts.label = "code"}
@@ -330,7 +358,8 @@ cat(section(lab$code, "input data"), sep = "\n")
 The levels come from the study's ADaM metadata, `spec/defaults.yml`'s
 `adam_meta:` (the rows of a Define-XML: `variables` maps a dataset's
 column to a code list, `codelists` gives each list's values in order).
-Here it maps ADSL's `SEX`:
+Here it maps ADSL's `SEX`, and `study.yml` chooses `define_spec` (see
+`adam_levels` below) so that the levels are applied:
 
 ```{r}
 cat("adam_meta:",
@@ -340,6 +369,8 @@ cat("adam_meta:",
     "    - {codelist: CL.SEX, value: F, decode: Female, order: 1}",
     "    - {codelist: CL.SEX, value: M, decode: Male, order: 2}",
     file = file.path(study, "spec", "defaults.yml"), sep = "\n", append = TRUE)
+cat("settings: {adam_levels: define_spec}",
+    file = file.path(study, "study.yml"), sep = "\n", append = TRUE)
 ```
 
 ```{r, opts.label = "code"}
@@ -367,18 +398,24 @@ levels(sl$SEX)                         # CL.SEX's values, in order
 
 So a condition on a blank is written `is.na(ABLFL)`, not `ABLFL == ""`.
 
-### `adam_levels: codelists | none`
+### `adam_levels: define_xml | define_spec | none`
 
-`study.yml`'s `settings: adam_levels` says whether `study$adam` gets the
-levels of `adam_meta`:
+`study.yml`'s `settings: adam_levels` says whether `study$adam` gets
+the levels of `adam_meta`:
 
-- `codelists` (the default, also when the key is not there): blanks as
-  `NA`, then the levels of the columns `adam_meta` maps.
-- `none`: blanks as `NA` only.
+- `define_xml` or `define_spec` (the file whose levels were applied to
+  `adam_meta`): blanks as `NA`, then the levels of the columns
+  `adam_meta` maps.
+- `none` (the default, also when the key is not there): blanks as `NA`
+  only.
+
+`codelists`, the value before 2026-11-22, is an error. The setup above
+was written under `define_spec`, so its first line says the setting
+and `study$adam` got the levels. Changing the study to `none`:
 
 ```{r, opts.label = "code"}
 y <- file.path(study, "study.yml")
-writeLines(sub("^settings:$", "settings:\n  adam_levels: none", readLines(y)), y)
+writeLines(sub("define_spec", "none", readLines(y), fixed = TRUE), y)
 cat(tfl_study_setup_code(tfl_read_study_spec(study)), sep = "\n")
 ```
 
@@ -403,7 +440,7 @@ model argument, stops with a message.
 ```{cat, engine.opts = list(file = file.path(outputs, "F-1.yml"), lang = "yaml")}
 id: F-1
 kind: figure
-template: {name: tflspec_v1/standard_figure}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
 label: Overall survival
 data:
   - id: adsl_sub
@@ -416,8 +453,7 @@ data:
     where: !r PARAMCD == "OS"
     then: !r tte_time("months")
 analysis:
-  analyses:
-    - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
+  - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
 figure:
   name: km_curves
   args:
@@ -445,7 +481,7 @@ figure:
 ```
 
 `tfl_template_to_spec()` writes this key for the series templates
-`tflspec_v1/km_simple` and `tflspec_v1/forest_hr`. `tfl_figure_fn()`
+`tflspec_v1/f_km_fn` and `tflspec_v1/f_forest_hr`. `tfl_figure_fn()`
 returns the function of a name.
 
 The functions can also be called directly. Here is the call above on the

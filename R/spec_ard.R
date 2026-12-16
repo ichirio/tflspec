@@ -2,10 +2,7 @@
 #
 # An analysis of the ARD definition, as .ard_analysis_call() gives it (the
 # call, the steps of its pipe, the Total column), written as the program
-# writes it (.ard_call_lines()) and made without its code
-# (.ard_call_run()).  The two read the same calls, so the code, run, makes
-# what the run makes -- the ARD's half of tfl_content_code() and
-# tfl_content_run().
+# writes it (.ard_call_lines()).
 
 # The analysis's call without `by`: the Total column's, bound under it
 .ard_call_no_by <- function(cl) {
@@ -36,66 +33,14 @@
     sprintf("# %s", r$analysis_id)
   if (isTRUE(res$overall)) {
     comment <- c(comment, "# (and the Total column: the same call without `by`)")
+    # (the Total counts the subjects of the groups only: a value of `by`)
+    node0 <- .den_by_shown(.call_as_cl(.ard_call_no_by(res$call)), res$by)
     node <- .cl("dplyr::bind_rows", list(.piped(node, data),
-                                         .piped(.call_as_cl(.ard_call_no_by(res$call)), data)))
+                                         .piped(node0, data, pre = .by_shown_step(res$by))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  c(comment, .data_pipe(name, node, data, steps))
-}
-
-# One analysis made: the call applied with do.call() on the objects the
-# program has made (`env`: the analysis data, the analysis sets, the
-# code lists, the company standards' formats), then each step on its
-# result.  An argument is R as the program writes it, given as that
-# expression -- a tidyselect argument (`by = ARM`) selects as it does in
-# the program -- and evaluated in `env`.
-.ard_call_run <- function(res, env) {
-  .ard_need("dplyr", "running an analysis call")
-  if (is.null(res$call)) {
-    return(.ard_steps_run(eval(str2lang(as.character(res$code)), env), res, env))
-  }
-  x <- .ard_one_call(res$call, env)
-  if (isTRUE(res$overall)) {
-    x <- dplyr::bind_rows(x, .ard_one_call(.ard_call_no_by(res$call), env))
-  }
-  .ard_steps_run(x, res, env)
-}
-
-.ard_steps_run <- function(x, res, env) {
-  for (s in .ard_call_steps(res)) {
-    if (is.null(s$fn)) {
-      f <- eval(str2lang(as.character(s$code)), env)
-      x <- f(x)
-    } else {
-      x <- do.call(.ard_call_fun(s$fn, env), c(list(x), .ard_call_args(s$args)), envir = env)
-    }
-  }
-  x
-}
-
-.ard_one_call <- function(cl, env) {
-  do.call(.ard_call_fun(cl$fn, env), .ard_call_args(cl$args), envir = env)
-}
-
-# the arguments as expressions: R text parsed, a nested call as the
-# program writes it (`~ cards::continuous_summary_fns(...)`, its
-# function by name, so the program's own helpers are found)
-.ard_call_args <- function(args) {
-  lapply(args, function(a) {
-    if (is.list(a) && !inherits(a, "tfl_r") && !is.null(a$fn)) {
-      return(str2lang(.lay(.call_as_cl(a))))
-    }
-    str2lang(as.character(a))
-  })
-}
-
-# a function by its name as the program writes it: `pkg::fn`, or one the
-# program has (its helpers), else the attached packages'
-.ard_call_fun <- function(fn, env) {
-  if (grepl("::", fn, fixed = TRUE)) {
-    return(getExportedValue(sub("::.*$", "", fn), sub("^.*::", "", fn)))
-  }
-  get(fn, envir = env, mode = "function")
+  pre <- if (!is.null(res$shown_by)) list(.by_shown_step(res$shown_by))
+  c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 
 # ---- the study's ARD definition from its spec files ------------------------
@@ -151,8 +96,28 @@
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
   spec$adam_meta <- .adam_meta_used(study)
-  list(spec = spec, codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
+  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (the figures none of whose items makes an ARD: they have no part in the
+  # study's, SR1204)
+  no_ard <- .figs_no_ard(spec$analyses, outs)
+  if (length(no_ard)) spec$no_ard <- no_ard
+  list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
+}
+
+# The figures of `outputs` with analysis items (`a`) none of which makes an
+# ARD: only values and models, objects of the figure itself
+.figs_no_ard <- function(a, outputs) {
+  if (is.null(a) || !nrow(a)) return(character())
+  figs <- unlist(lapply(outputs, function(o) if (identical(o$kind, "figure")) o$id))
+  ids <- intersect(unique(a$output_id), figs)
+  ids[!vapply(ids, function(id) any(.items_make_ard(a[a$output_id %in% id, , drop = FALSE])), NA)]
+}
+
+# Whether each analysis row makes an ARD (its type: none said, "ard")
+.items_make_ard <- function(a) {
+  type <- a$type %||% rep(NA_character_, nrow(a))
+  is.na(type) | type == "ard"
 }
 
 #' A report's code lists

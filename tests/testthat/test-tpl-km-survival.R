@@ -38,7 +38,7 @@ test_that("in a study: km as the survival, A (the data steps, the call) = B (the
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "KM-1")
-  o <- tfl_output("F-9-1", "figure", common = list(population = "SAF"), label = "KM curves",
+  o <- tfl_set_report_set(tfl_output("F-9-1", "figure", label = "KM curves",
                   data = list(steps = list(
                     list(step = "read", dataset = "ADTTE"),
                     list(step = "join", dataset = "ADSL", where = "SAFFL == \"Y\"", by = "USUBJID",
@@ -46,13 +46,15 @@ test_that("in a study: km as the survival, A (the data steps, the call) = B (the
                     list(step = "param", value = "PFS"))),
                   template = c(list(name = "km"), km_survival_args(by = "TRT01A", time_unit = "days")),
                   content = list(tfl_item("geom_hline", list(yintercept = 0.5, linetype = "dashed")),
-                                 tfl_item("labs", list(y = "Probability of no event"))))
+                                 tfl_item("labs", list(y = "Probability of no event")))), "SAF")
   x <- tplfig_check(o, d, data)
   txt <- paste(x$a, collapse = "\n")
   expect_match(txt, "semi_join(", fixed = TRUE)
   expect_match(txt, "filter(PARAMCD == \"PFS\")", fixed = TRUE)
   expect_match(txt, "content <- tflspec::tfl_tpl(adtte_sub, \"km\",", fixed = TRUE)
   expect_match(txt, "time_unit = \"days\"", fixed = TRUE)
+  # (the axis titles' width, the study's figure style's: written)
+  expect_match(txt, "axis_title_width = 50", fixed = TRUE)
   items <- paste(tfl_content_code(x$ro, template = "items"), collapse = "\n")
   expect_match(items, "add_risktable(", fixed = TRUE)
   expect_match(items, "add_pvalue(", fixed = TRUE)
@@ -100,8 +102,7 @@ test_that("the B file in the figure designer: the report's own items seen, saved
   expect_identical(as.character(tflspec:::.fig_design_content_code(back, "F-14-2-3")),
                    tflspec:::.content_fig_code(tfl_resolve_output(b, st)))
   # the same design as a script of its own carries the study helpers it calls
-  own <- tfl_fig_design_code(back, plot_id = "F-14-2-3", save = FALSE, name = "content",
-                             order_arms = TRUE)
+  own <- tfl_fig_design_code(back, plot_id = "F-14-2-3", save = FALSE, name = "content")
   expect_true(any(grepl("^if [(]!exists[(]\"order_levels\"[)][)] ", own)))
 })
 

@@ -50,7 +50,8 @@
   # condition-defined groups (the ARS's grouping factors): a row a level
   groups = c("group_id", "label", "level", "where"),
   analysis_data = c("output_id", "data_id", "from", "population_id", "subjects_in",
-                    "where", "add", "derive", "arrange", "keep", "distinct", "code", "then"),
+                    "where", "add", "derive", "arrange", "keep", "distinct", "code", "then",
+                    "join", "levels"),
   analyses = c("output_id", "analysis_id", "parent", "label", "method",
                "data", "dataset", "records",
                "population_id", "where", "by", "overall", "strata", "groups", "variables",
@@ -77,7 +78,8 @@
 
 # An item's condition rows from the conditions sheet `cs`: a data frame of
 # its params in row order (a param a row does not give NA), and
-# analysis_id when a row gives its own (row_analysis_id); NULL for none.
+# analysis_id when a row gives its own (row_analysis_id) and data when a
+# row runs on a data row of its own (SR0944); NULL for none.
 # A key with a value that is not one of the item's params stops.
 .item_cond_rows <- function(cs, output_id, analysis_id, params) {
   if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
@@ -87,7 +89,8 @@
   given <- function(v) !is.na(v) & nzchar(trimws(as.character(v)))
   keys <- setdiff(names(d), c(.ard_spec_sheets$conditions, "row_analysis_id", "note"))
   used <- keys[vapply(keys, function(k) any(given(d[[k]])), NA)]
-  bad <- setdiff(used, params)
+  # (data: the data row a row runs on instead of the item's, SR0944)
+  bad <- setdiff(used, c(params, "data"))
   if (length(bad)) {
     stop(sprintf("conditions of %s (report %s): %s %s not one of its params (%s).",
                  analysis_id, output_id, paste(bad, collapse = ", "),
@@ -101,6 +104,7 @@
   }
   own <- d$row_analysis_id
   if (!is.null(own) && any(given(own))) out$analysis_id <- as.character(own)
+  if (!is.null(d$data) && any(given(d$data))) out$data <- as.character(d$data)
   out
 }
 
@@ -533,7 +537,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     k <- .method_key(a$method[i], km)
     passes_stats <- !is.na(k) && (km$kind[k] %in%
       c("continuous", "categorical", "missing") ||
-        identical(km$call[k], "(subjects)"))
+        identical(.method_form(km, k, km$call[k]), "subjects"))
     col_arg <- c(by = "by", variables = "variables", strata = "strata",
                  denominator = "denominator",
                  statistics = if (passes_stats) "statistic")
@@ -587,7 +591,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       add(i, "overall", sprintf(paste(
         "%s: inside %s the overall is the parent's: set `overall` on its row"),
         tag, a$parent[i]))
-    } else if (.wrapper_call(a$method[i]) %in% c("custom", "subjects",
+    } else if (.wrapper_call(a$method[i]) %in% c("custom",
                                                  "cards::ard_strata",
                                                  "cards::ard_pairwise")) {
       add(i, "overall", sprintf("%s: a `%s` analysis takes no `overall`%s",
@@ -649,7 +653,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     if (!is.na(k) && keys$kind[k] == "continuous") {
       bad <- setdiff(s, st$statistic[st$kind == "continuous"])
       if (length(bad)) add(i, "statistics", sprintf(
-        "%s / %s: no continuous statistic %s (see tfl_ard_statistics())",
+        paste0("%s / %s: no continuous statistic %s (see tfl_ard_statistics(); to add one, ",
+               "add a row to the standard's ard_statistics.yml, tfl_read_ard_statistics())"),
         a$output_id[i], a$analysis_id[i], paste(bad, collapse = ", ")))
     }
     f <- .parse_formats(a$formats[i])
@@ -944,6 +949,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .ard_read_vars <- function(a) {
   cols <- unlist(lapply(c("by", "strata", "variables"), function(cn)
     unlist(lapply(a[[cn]], .split_bar))))
+  # (an item's calls, ards:, read their own by, strata and variables)
+  calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
+  cols <- c(cols, unlist(lapply(calls, function(e)
+    unlist(lapply(unlist(e[intersect(c("by", "strata", "variables"), names(e))]), .split_bar)))))
   r <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
   r <- r[!is.na(r) & nzchar(r)]
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
@@ -970,20 +979,20 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (all(lengths(lv) == 0L)) NULL else lv
 }
 
+# ... without the variables a data row of the report gives their levels (SR1200)
+.levels_less_rows <- function(x, lv) {
+  for (o in names(lv)) {
+    lv[o] <- list(lv[[o]][setdiff(names(lv[[o]]), .levels_vars(.adata_of(.adata_sheet(x), o)$levels))])
+  }
+  lv
+}
+
 .study_value <- function(x, key, default) {
   v <- x$study$value[match(key, x$study$key)]
   if (length(v) && !is.na(v)) v else default
 }
 
 .r_name <- function(x) make.names(tolower(x))
-
-# A condition and another: the second in brackets only when it needs them
-# (an "or", or R that does not read)
-.cond_and <- function(a, b) {
-  e <- tryCatch(str2lang(b), error = function(err) NULL)
-  low <- is.call(e) && as.character(e[[1L]]) %in% c("|", "||")
-  sprintf(if (is.null(e) || low) "%s & (%s)" else "%s & %s", a, b)
-}
 
 # `NAME = expr | NAME = expr` as a transform() call on `obj`
 .derive_code <- function(obj, derive) {
@@ -993,17 +1002,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 }
 
 .reader <- function(path) {
-  ext <- tolower(tools::file_ext(path))
-  # an .rda / .RData file holds one dataset: the object it has
-  if (ext %in% c("rda", "rdata")) {
-    return(sprintf("local({ e <- new.env(); load(%s, envir = e); e[[ls(e)[1L]]] })",
-                   .path_code(path)))
-  }
-  f <- switch(ext, rds = "readRDS", xpt = "haven::read_xpt",
-              sas7bdat = "haven::read_sas", csv = "utils::read.csv",
-              parquet = "arrow::read_parquet",
-              stop("No reader for .", ext, call. = FALSE))
-  sprintf("%s(%s)", f, .path_code(path))
+  .data_code(path, .path_code(path))
 }
 
 # Does the R a row writes itself (args, code) name `data` or `population`?
@@ -1050,13 +1049,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d$statistic[!is.na(d$fun)]
 }
 
-# the kinds of statistic a method's analysis may ask for
-.stat_kinds <- function(kind) {
-  switch(kind %||% "",
-         continuous = "continuous", categorical = "categorical",
-         missing = "missing", "result")
-}
-
 .fmt_ok <- function(f) {
   grepl("^(x+(\\.x+)?(%|[*][1-9][0-9]*)?|[0-9]+|pvalue)$", f)
 }
@@ -1083,9 +1075,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
                     "cardx::ard_tabulate_max")
 
 # Does a method's function take fmt_fun?  A subject flag is
-# cards::ard_tabulate_value(); code, a study's own function, no.
-.takes_fmt_fun <- function(fn) {
-  if (identical(fn, "(subjects)")) fn <- "cards::ard_tabulate_value"
+# cards::ard_tabulate_value(); code, a study's own function, no.  `form`:
+# the method's (.method_form())
+.takes_fmt_fun <- function(fn, form = "") {
+  if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
   f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
@@ -1208,7 +1201,27 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           part = c("all", "setup", "body", "data"),
                           statistics = NULL, methods = NULL, dir = ".",
                           codelists = NULL, data = NULL) {
-  part <- match.arg(part)
+  .ard_code(spec, output_id = output_id, save = save, part = match.arg(part),
+            statistics = statistics, methods = methods, dir = dir,
+            codelists = codelists, data = data)
+}
+
+# tfl_ard_code() with `objects`: for `part = "data"`, the names of the
+# report's own objects to make (its value and model items), `character()` none;
+# NULL (the default): all of them, with the data rows they read.  Not
+# exported: a session that has some of them already asks for the rest.
+.ard_code <- function(spec, output_id = NULL, save = TRUE, part = "all",
+                      statistics = NULL, methods = NULL, dir = ".",
+                      codelists = NULL, data = NULL, objects = NULL) {
+  # (the catalogs given, a study's copied standard's when not, before the
+  # study's definition is read: its check of the rows' methods reads them too)
+  if (inherits(spec, "tfl_study_spec")) {
+    cg <- .study_catalogs(spec$dir, statistics, methods)
+    statistics <- cg$statistics
+    methods <- cg$methods
+  }
+  old <- .set_catalogs(statistics, methods)
+  on.exit(options(old), add = TRUE)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
   fns_by <- NULL
@@ -1225,31 +1238,40 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     spec <- st$spec
     codelists <- codelists %||% st$codelists
   }
-  old <- .set_catalogs(statistics, methods)
-  on.exit(options(old), add = TRUE)
   x <- .as_spec(spec, "ard", "tfl_ard_code")
   if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
-  a <- .records_expand(x, x$analyses)
+  a <- .item_attach(x, .records_expand(x, x$analyses))
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   # written for its setup, which attaches cards and dplyr (not when
   # tfl_build_ard() runs it: every `pkg::` kept)
-  if (!isTRUE(getOption("tflspec.plain_ns"))) {
+  if (!isTRUE(.ctx("plain_ns"))) {
     user <- .attached()
-    old_att <- options(tflspec.user_attached = user,
-                       tflspec.attached = union(user, c(.ard_pkgs, .ard_base_pkgs)))
-    on.exit(options(old_att), add = TRUE)
+    old_att <- .ctx_set(list(user_attached = user,
+                             attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
+    on.exit(.ctx_set(old_att), add = TRUE)
   }
   if (part == "setup") {
     # the statistics the analyses use (as the whole program's setup): a
     # setup written again on every save keeps up with them
     return(.drop_attached_ns(.ard_common_lines(unlist(lapply(a$statistics, .split_bar)), x)))
   }
+  # a figure none of whose items makes an ARD has no part in the study's
+  # (SR1204): no lines of it, no file of it
+  if (part != "data" && length(x$no_ard)) {
+    asked <- a$output_id
+    a <- a[!a$output_id %in% x$no_ard, , drop = FALSE]
+    if (part == "body" && length(asked) && !nrow(a)) {
+      return(sprintf("# %s: a figure with no analysis that makes an ARD: nothing joins the study ARD",
+                     unique(asked)))
+    }
+  }
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
   # (the ARD program takes the codes only: the labels are the report
   # program's, plan_labels())
-  lv <- if (!is.null(lv)) lapply(lv, .codelist_codes_only)
+  lv_full <- .levels_less_rows(x, lv)
+  lv <- if (!is.null(lv)) lapply(lv_full, .codelist_codes_only)
   # (what complete_hierarchy() in `post` is written with: the lists and
   # their `under`)
   attr(x, "levels") <- lv
@@ -1259,7 +1281,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
     return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv[[output_id]])))
+                                            levels = lv_full[[output_id]], items = a,
+                                            objects = objects)))
   }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's
@@ -1267,7 +1290,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     sv <- if (save && length(unique(a$output_id)) == 1L) {
       list(comment = c("# the report's ARD into its own file, with the fingerprint of its",
                        "# definition (tfl_ard_spec_hash())"),
-           args = list(definition = .q(.ard_output_hash(x, a$output_id[1L], dir,
+           args = list(definition = q(.ard_output_hash(x, a$output_id[1L], dir,
                                                          codelists))))
     }
     body <- .ard_body_lines(x, a, lv, save = sv)
@@ -1290,7 +1313,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
     # (a study of no analysis: no definitions)
     defs <- if (length(ids)) {
-      paste0("  ", encodeString(ids, quote = "`"), " = ", encodeString(unname(hashes), quote = "\""),
+      paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
     code <- c(code,
@@ -1358,7 +1381,7 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count
-  later <- c("subjects_in", "arrange", "keep", "code", "then")
+  later <- c("subjects_in", "arrange", "keep", "code", "then", "join", "levels")
   ad <- ad[setdiff(names(ad), later[vapply(later, function(cn) all(is.na(ad[[cn]])), NA)])]
   pops <- spec$populations[spec$populations$population_id %in%
                              c(a$population_id, ad$population_id), , drop = FALSE]
@@ -1392,11 +1415,11 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     # keeps the fingerprints it had (their codes and order only:
     # a label-only change leaves the ARD up to date)
     if (length(lv <- .codelist_codes_only(
-      .codelist_levels(codelists, output_id, .ard_read_vars(a)))))
+      .codelist_levels(codelists, output_id, .ard_read_vars(.item_attach(spec, a))))))
       .fp_lines(lv, "codelists"),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
-                                     .ard_read_vars(a))))
+                                     .ard_read_vars(.item_attach(spec, a)))))
       .fp_lines(un, "under"),
     # an analysis whose ARD relevel_ard() puts in the lists'
     # order (an ARD made before it is made again; ": codes"
@@ -1435,12 +1458,21 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
-  old <- options(tflspec.paths = NULL, tflspec.attached = NULL,
-                 tflspec.plain_ns = TRUE, tflspec.study_setup = FALSE)
-  on.exit(options(old), add = TRUE)
+  old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
+  on.exit(.ctx_set(old), add = TRUE)
   # (the program's setup sets cards' rounding; put back as it was)
   old_cr <- options("cards.round_type")
   on.exit(options(old_cr), add = TRUE)
+  # (the catalogs given, a study's copied standard's when not, before the
+  # study's definition is read: its check of the rows' methods reads them
+  # too; the program below is written with the same)
+  if (inherits(spec, "tfl_study_spec")) {
+    cg <- .study_catalogs(spec$dir, statistics, methods)
+    statistics <- cg$statistics
+    methods <- cg$methods
+  }
+  old_cat <- .set_catalogs(statistics, methods)
+  on.exit(options(old_cat), add = TRUE)
   # a study of the YAML spec: its ARD definition and code lists from its
   # files, once (tfl_ard_code() would read them again, and so would the note)
   ard <- spec
@@ -1571,7 +1603,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   if (identical(r$method, "custom")) {
     return(list(code = r$code, formats = r$formats, method = "custom"))
   }
-  subj <- .study_value(x, "id", "USUBJID")
+  subj <- .subject_key(x)
   x$analysis_data <- .adata_of(.adata_sheet(x), output_id)
   d <- .data_col(r)
   if (!is.na(d)) r$population_id <- .adata_pop(x$analysis_data, d)
@@ -1721,15 +1753,6 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 # the sheet, in shape (none: no rows)
 .objects_sheet <- function(x) {
   .normalize_ard_sheet(x$objects %||% data.frame(), "objects")
-}
-
-# A report's named values, the study's (blank output_id) first: the rows
-# its program makes, in order
-.objects_of <- function(x, output_id = NULL) {
-  ob <- .objects_sheet(x)
-  keep <- is.na(ob$output_id) | (!is.null(output_id) & ob$output_id %in% output_id)
-  ob <- ob[keep, , drop = FALSE]
-  ob[order(!is.na(ob$output_id)), , drop = FALSE]
 }
 
 # The lines that make named values: `id <- code`, its label a comment above

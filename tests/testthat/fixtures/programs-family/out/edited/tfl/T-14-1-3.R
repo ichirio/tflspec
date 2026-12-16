@@ -70,7 +70,7 @@ doc <- rtf_document(
   ),
   file = "output/tfl/T-14-1-3.rtf"
 ) |>
-  rtf_section(header = header_standard, footer = footer_standard) |>
+  rtf_section(header = header_page_standard, footer = footer_page_standard) |>
   rtf_tables(plan)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)

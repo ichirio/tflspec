@@ -2,13 +2,13 @@
 # cannot say goes whole, as YAML, into the tables row's content_more (not
 # into the other sheets as well), and comes back -- nothing lost (#448)
 
-# the study's default cards: its copied series' standard_table (plan 23 P4,
+# the study's default cards: its copied series' style_table (plan 23 P4,
 # P10), read and written
 tsm_defaults <- function(dir) {
-  tflspec:::.series_style_below(tfl_read_study_spec(dir), "tflspec_v1/standard_table", "table")$content
+  tflspec:::.series_style_below(tfl_read_study_spec(dir), "tflspec_v1/page_standard+style_table", "table")$content
 }
 tsm_set_defaults <- function(dir, items) {
-  series_style_put(dir, "tflspec_v1", "standard_table", "content",
+  series_style_put(dir, "tflspec_v1", "style_table", "content",
                             tflspec:::.items_to_list(series_card_ids(items)))
 }
 
@@ -95,7 +95,7 @@ test_that("the series' own cards the sheets cannot say are no row, and a convert
   d <- tsm_study(defaults_extra = list(tfl_item("plan_footnotes", list(footnotes = list("Source: ADSL")))))
   sh <- tfl_sheets_from_yaml(d)
   tb <- sh$table$tables
-  # (the sheets hold reports only: a card of the series' standard_table is
+  # (the sheets hold reports only: a card of the series' style_table is
   # no row with a blank output_id, #1078)
   expect_false(any(is.na(tb$output_id)))
   expect_false(any(grepl("plan_footnotes", tb$content_more, fixed = TRUE)))
@@ -135,11 +135,11 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
                "populations:", "  - id: SAF", "    dataset: ADSL",
                "    where: !r SAFFL == \"Y\"", "    label: Safety Population"),
              file.path(d, "spec", "data.yml"))
-  # (the defaults: the copied series' standard_table cards)
+  # (the defaults: the copied series' style_table cards)
   copy_series_templates(d, series = "tflspec_v1")
   tsm_set_defaults(d, defaults)
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
-                  data = list(source = "ard", object = "ard"), content = content, ard = ard, template = list(name = "tflspec_v1/standard_table"))
+  o <- tfl_output("T-1", "table", label = "One",
+                  data = list(source = "ard", object = "ard"), content = content, ard = ard, template = list(name = "tflspec_v1/page_standard+style_table"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }
@@ -282,9 +282,9 @@ test_that("a template's hierarchy (ae_max_grade) comes back whole", {
   skip_if_not_installed("rtfreporter")
   d <- t689_study(t689_head)
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("T-mg", "table", common = list(population = "SAF"),
+  o <- tfl_set_report_set(tfl_output("T-mg", "table",
                   template = list(name = "ae_max_grade",
-                                  args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"))))
+                                  args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD")))), "SAF")
   b <- suppressMessages(tfl_template_to_spec(o, s))
   hier <- function(x) {
     nz <- Filter(function(it) identical(it$fn, "normalize_ard"), x$content)

@@ -88,7 +88,9 @@ name.  The operations (one a name; another key stops):
 \item{\code{value: x}}{\code{x} as it is filled in.}
 \item{\verb{if: x, then: a, else: b}}{\code{a} when \code{x} is something (not
 nothing, \code{FALSE}, \code{""} or empty), else \code{b} (default nothing).  With
-\code{is: v}, when \code{x} is the value \code{v}.}
+\code{is: v}, when \code{x} is the value \code{v}; with \code{has: v}, when the list
+\code{x} holds the value \code{v} (text, after \code{as.character()}; SR0936).  An
+\verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
 \item{\verb{join: x, sep: s}}{the elements as one text, \code{s} between them
@@ -99,10 +101,20 @@ a row of a table (a map) gives its columns as names inside \code{t} (a
 column the row leaves out is nothing), any other element is
 \code{"{item}"}.  A row's column (or \code{item}) named as an argument or a
 derived name stops: a name inside \code{t} means one thing.}
+\item{\verb{pairs: x, key: k, value: v}}{a map from the table \code{x} (a list of
+rows): each row's column \code{k} the name, its column \code{v} the value, in
+the rows' order (SR0943).  A row without \code{k} gives nothing; one
+without \code{v} gives nothing for its name.  A name twice stops.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
 count), else nothing.  A name that is not a param of the template
 stops.}
+\item{\code{tokens: x}}{the names of the \code{{name}} (or \code{{name:format}}) spots
+in the texts of \code{x}, a cell template or a map of them, in order, once
+each: the statistics a table's cells show.}
+\item{\code{unique: x}}{the elements of the list \code{x} once each, in order
+(\verb{unique: ["\{a\}", "\{b\}"]}: those of \code{a}, then those of \code{b} not in
+\code{a}).}
 }
 Each gives nothing for an empty \code{x}.  A value that is nothing drops its
 key, its list element, and an item whose map is left empty; so a content
@@ -113,7 +125,8 @@ content card, may carry \verb{when:}, a key of the item (a card is its one
 function key with \verb{when:} beside it), in two forms and no R: \code{when: "{x}"} places the item when the param \code{x} is true (\code{x} must be a logical
 param), and \code{when: {x: value}} when \code{x} equals the value (text, after
 \code{as.character()}; a list of values: one of them; a list param never
-equals).  \code{x} must be a param of the template (not a derived name).  Any
+equals).  \code{x} is a param of the template or a name of its
+\verb{derive:} (SR0104; \code{"{x}"} places the item when its value is \code{TRUE}).  Any
 other form stops, naming the template or report and the item.  It is read
 once the params and \verb{derive:} are set, before the rows and cards are
 filled in, and taken off the items placed.  An item whose condition fails
