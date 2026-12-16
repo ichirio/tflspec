@@ -92,7 +92,7 @@ ep_allow <- c(
 
 # Values that stop with a message of their own, as they should
 ep_stops <- c(
-  "tflspec_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
+  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
 )
 
 # Cases a GitHub issue holds (each skipped with its number), by
