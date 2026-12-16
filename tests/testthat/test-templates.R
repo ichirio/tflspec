@@ -74,7 +74,7 @@ test_that("tpl_demog() / tpl_summary(): the object is the items run on the ARD",
   x <- tfl_template_expand("demog", dmv())
   o <- spec_output("table", "T", data = x$data,
                   content = c(list(tfl_item("normalize_ard", list())), x$content))
-  q <- suppressMessages(tfl_content_run(o, ard))
+  q <- suppressMessages(spec_content_run(o, ard))
   expect_identical(suppressMessages(rtfreporter::plan_apply(p, "table")),
                    suppressMessages(rtfreporter::plan_apply(q, "table")))
   s <- suppressMessages(tpl_summary(ard, population = "SAF", by = "TRT01A", continuous = c("AGE", "TRTDURD")))
