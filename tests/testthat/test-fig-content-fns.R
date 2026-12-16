@@ -143,6 +143,32 @@ test_that("forest_hr() takes its params", {
   expect_error(forest_hr(as.data.frame(.fcf_bign(d))), "no HR rows")
 })
 
+test_that("SR1226: the heading and the axis title say the level of conf_level", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  hr <- data.frame(analysis_id = "HR", variable = "TRT01A", variable_level = "Drug X",
+                   stat_name = c("estimate", "conf.low", "conf.high"), stat = c(0.8, 0.5, 1.2),
+                   stringsAsFactors = FALSE)
+  said <- function(p) {
+    ys <- ggplot2::ggplot_build(p)$plot$scales$get_scales("y")
+    c(p$labels$x %||% ggplot2::get_labs(p)$x, ys$secondary.axis$labels[length(ys$secondary.axis$labels)])
+  }
+  p <- said(forest_hr(hr))
+  expect_identical(p[1L], "Hazard Ratio (95% CI)")
+  expect_match(p[2L], "HR (95% CI)", fixed = TRUE)
+  p <- said(forest_hr(hr, list(conf_level = 0.9)))
+  expect_identical(p[1L], "Hazard Ratio (90% CI)")
+  expect_match(p[2L], "HR (90% CI)", fixed = TRUE)
+  expect_error(forest_hr(hr, list(conf_level = 95)), "conf_level is a number between 0 and 1")
+  # the template: the model's intervals at that level, and the call says it
+  o <- tfl_template_resolve(list(id = "F-1", kind = "figure",
+                                 template = list(name = "tflspec_v1/forest_hr", param = "OS", by = "TRT01A",
+                                                 comparison = "Drug X", conf_level = 0.9)),
+                            study = list(settings = list()))
+  hr_item <- Filter(function(a) identical(a$id, "HR"), o$ard$analyses)[[1L]]
+  expect_match(as.character(hr_item$args), "conf.level = 0.9", fixed = TRUE)
+  expect_match(paste(tfl_content_code(o), collapse = " "), "conf_level = 0.9", fixed = TRUE)
+})
+
 test_that("forest_hr()'s text rounds by the study's rule, as a table's {x:.2f}", {
   skip_if_not_installed("ggplot2", "3.5.2")
   # (A3) 0.125 is "0.13" under rounding: sas (half away from zero), and

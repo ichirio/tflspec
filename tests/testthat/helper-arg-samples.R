@@ -226,6 +226,7 @@ as_special <- list(
   `tflspec_v1/km_1.time` = function() list("ADY"),
   `tflspec_v1/km_1.censor` = function() list("PARAMN"),
   `tflspec_v1/km_1.conf_level` = function() list(0.9),
+  `tflspec_v1/forest_hr.conf_level` = function() list(0.9),
   # (log-log is the KM method's default in the sample standard, log is survfit's
   # own: the step writes the first, and nothing for the second)
   `tflspec_v1/km_1.conf_type` = function() list("plain", "arcsin"),

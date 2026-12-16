@@ -50,6 +50,18 @@ test_that("tflspec_trend's options: log y, no N table, a continuous x, other sta
   expect_match(code, "y = \"geo_mean\"", fixed = TRUE)
 })
 
+test_that("SR0986: the y title says the 95% CI for the default statistics only, else the estimate's name", {
+  title <- function(...) {
+    code <- tr_code(c(tr_tpl, ...))
+    sub(".*labs\\(x = [^,]+, y = \"([^\"]+)\".*", "\\1", gsub("\\s+", " ", code))
+  }
+  expect_identical(title(), "Mean (95% CI)")
+  expect_identical(title("  lower: min", "  upper: max"), "mean")
+  expect_identical(title("  upper: max"), "mean")
+  expect_identical(title("  lower: min"), "mean")
+  expect_identical(title("  lower: min", "  upper: max", "  y_label: Mean (range)"), "Mean (range)")
+})
+
 test_that("tflspec_trend: population, from, param, by and value are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by", "value")) {
     tpl <- tr_tpl[!startsWith(tr_tpl, paste0("  ", p, ":"))]
