@@ -75,8 +75,8 @@ test_that("SR0390 a method a methods file adds is that method, not an own functi
   f <- file.path(dirname(d), "ard_methods.yml")
   tfl_write_ard_methods(m, f)
   s <- tfl_read_study_spec(d)
-  # (the file is read before the study's rows are: no "not a keyword" warning)
-  expect_no_warning(code <- tfl_ard_code(s, "X-1", save = FALSE, methods = f),
+  # (the file is read before the study's rows are: no "not a keyword" note)
+  expect_no_message(code <- tfl_ard_code(s, "X-1", save = FALSE, methods = f),
                     message = "not a keyword")
   expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
   expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
@@ -95,7 +95,7 @@ test_that("SR0390 a method only the study's copied ard_methods.yml defines is th
   s <- file.path(d, "spec", "series", "tflspec_v1")
   tfl_write_ard_methods(m, file.path(s, "ard_methods.yml"))
   # (no `methods =`: the study's copy, as tfl_check_spec() reads it)
-  expect_no_warning(code <- tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
+  expect_no_message(code <- tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
                     message = "not a keyword")
   expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
   expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
@@ -104,4 +104,16 @@ test_that("SR0390 a method only the study's copied ard_methods.yml defines is th
   unlink(file.path(s, "ard_statistics.yml"))
   expect_error(tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
                class = "tflspec_part_missing")
+})
+
+test_that("SR1266 a method read as an own function that nothing defines is a warning row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("ownfntypo"))
+  f <- file.path(d, "spec", "outputs", "X-1.yml")
+  writeLines(sub("my_summary", "ard_tabulat", readLines(f), fixed = TRUE), f)
+  p <- tfl_check_spec(d, output_id = "X-1", adam = FALSE)
+  r <- p[p$item == "method: ard_tabulat", , drop = FALSE]
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "Did you mean `cards::ard_tabulate`?", fixed = TRUE)
 })

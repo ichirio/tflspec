@@ -220,3 +220,33 @@ test_that("the kinds and the tabular kinds come from kinds.yml", {
   expect_identical(tflspec:::.kinds(), unlist(y$kinds))
   expect_identical(tflspec:::.kind_tabular(), c("table", "listing"))
 })
+
+test_that("a figure's analysis_id may name its ARD source table's analysis rows", {
+  rd <- function(lines) {
+    f <- tempfile(fileext = ".yml")
+    on.exit(unlink(f))
+    writeLines(lines, f)
+    tfl_read_output(f)
+  }
+  tab <- rd(c("id: T-2", "kind: table", "label: KM",
+              "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "data:", "  - id: adsl_sub", "    from: ADSL",
+              "analysis:", "  - {id: KM, method: custom, data: adsl_sub, code: !r 'NULL'}",
+              "  - {id: HR, method: custom, data: adsl_sub, code: !r 'NULL'}"))
+  fig <- rd(c("id: F-3", "kind: figure", "label: KM",
+              "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "page: {report: {ard_source: 'table:T-2'}}"))
+  ids <- tflspec:::.tpl_fig_source_ids(fig, list(), "F-3", list(`T-2` = tab))
+  expect_identical(as.vector(ids), c("KM", "HR"))
+  out <- list(content = list(tfl_item("ard_number", list(analysis_id = "KM")),
+                             tfl_item("ard_number", list(analysis_id = "HR"))))
+  expect_identical(nrow(tflspec:::.tpl_dangling_rows(out, "F-3", "s/t", ids)), 0L)
+  # an id the table does not define is still a row
+  out$content[[2L]]$args$analysis_id <- "HRX"
+  r <- tflspec:::.tpl_dangling_rows(out, "F-3", "s/t", ids)
+  expect_identical(nrow(r), 1L)
+  expect_match(r$message, "`analysis_id: HRX` names no analysis row (the analysis rows: none; of T-2, the ARD it reads: KM, HR).",
+               fixed = TRUE)
+  # a source table the study does not have: one row of its own, none a card
+  ids <- tflspec:::.tpl_fig_source_ids(fig, list(), "F-3", list())
+  expect_identical(attr(ids, "missing"), "T-2")
+  expect_identical(nrow(tflspec:::.tpl_dangling_rows(out, "F-3", "s/t", ids)), 0L)
+})

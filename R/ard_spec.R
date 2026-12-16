@@ -418,11 +418,23 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   own <- !m %in% tfl_ard_methods()$method &
     !grepl("^[A-Za-z.][A-Za-z0-9.]*::[A-Za-z._][A-Za-z0-9._]*$", m) &
     grepl("^[A-Za-z.][A-Za-z0-9._]*$", m)
+  # (the own functions named, for a caller that looks them up -- tfl_check_spec():
+  # one defined nowhere is a warning, .check_own_fn_rows(); none listening, nothing)
+  if (any(own)) {
+    signalCondition(structure(class = c("tflspec_ard_own_methods", "condition"), list(
+      message = "", call = NULL, methods = unique(m[own]),
+      source = .split_bar(.study_value(x, "source", NA)))))
+  }
+  # (information, not a warning: an own function is a method as good as any.
+  # A message of class `tflspec_ard_note`, which tfl_check_spec() shows as a
+  # `note` row; spec: SR1266)
   if (any(own) && !length(.split_bar(.study_value(x, "source", NA)))) {
-    warning(sprintf(paste(
+    txt <- sprintf(paste(
       "method(s) %s: not a keyword of tfl_ard_methods(), so read as your",
       "own function(s) -- which the study key `source` should load"),
-      paste(unique(m[own]), collapse = ", ")), call. = FALSE)
+      paste(unique(m[own]), collapse = ", "))
+    message(structure(class = c("tflspec_ard_note", "message", "condition"),
+                      list(message = paste0(txt, "\n"), call = NULL)))
   }
   p <- .ard_spec_problems(x)
   if (nrow(p)) {
@@ -431,7 +443,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), if (blank_notes) .blank_text_notes(x))
+  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
   x
 }
@@ -529,6 +541,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       "%s / %s: `args` does not read as R arguments (%s)", a$output_id[i],
       a$analysis_id[i], gsub("\\s+", " ", p)))
   }
+  pr <- c(pr, list(.ard_column_list_problems(a)))
   # one argument, one place: a column that gives an argument of the call
   # and `args` may not both give it (else one of them is dropped unseen)
   km <- tfl_ard_methods()
@@ -688,6 +701,39 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   p <- do.call(rbind, pr)
   rownames(p) <- NULL
   p
+}
+
+# A `by`, `variables` or `strata` cell lists its columns with `|`
+# (`PARAM | tox_dir | BTOXGRL`); each piece is written into the call as it
+# is.  A piece that is not one R expression -- columns between commas or
+# spaces, `TRTA, AESEV` -- would give the call `by = TRTA, AESEV`: AESEV
+# then reaches the next argument by its position (ard_tabulate()'s
+# `strata`) and the counts change with no error, or (`TRTA AESEV`) the
+# program does not parse.  A selector (`c(A, B)`, `starts_with("LB")`)
+# is one expression and passes.
+.ard_column_list_problems <- function(a) {
+  pr <- list(.spec_problems_empty())
+  one_expr <- function(p) !is.null(tryCatch(str2lang(p), error = function(e) NULL))
+  for (cn in intersect(c("by", "variables", "strata"), names(a))) {
+    for (i in which(!is.na(a[[cn]]) & nzchar(trimws(a[[cn]])))) {
+      pieces <- .split_bar(a[[cn]][i])
+      bad <- pieces[nzchar(pieces) & !vapply(pieces, one_expr, NA)]
+      if (!length(bad)) next
+      fix <- vapply(pieces, function(p) {
+        if (one_expr(p) || !nzchar(p)) return(p)
+        w <- strsplit(trimws(p), "[[:space:]]*,[[:space:]]*|[[:space:]]+")[[1L]]
+        paste(w[nzchar(w)], collapse = " | ")
+      }, "")
+      pr[[length(pr) + 1L]] <- .ard_problem(a, i, cn, sprintf(paste0(
+        "%s / %s: `%s` lists its columns with `|`: %s, not %s (written as it ",
+        "is, the call would pass the other columns to other arguments by ",
+        "their position, or not parse)"),
+        a$output_id[i], a$analysis_id[i], cn,
+        paste(fix[nzchar(fix)], collapse = " | "),
+        paste(sQuote(bad, FALSE), collapse = ", ")))
+    }
+  }
+  do.call(rbind, pr)
 }
 
 # `a`, or `b` when it is NA or empty
@@ -955,8 +1001,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     unlist(lapply(unlist(e[intersect(c("by", "strata", "variables"), names(e))]), .split_bar)))))
   r <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
   r <- r[!is.na(r) & nzchar(r)]
+  # (`args` is the argument list of a call: `over_variables = TRUE, worst =
+  # AESEV` does not parse by itself)
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
-                                                  error = function(e) NULL)))
+                                                  error = function(e) tryCatch(
+                                                    all.names(parse(text = paste0("list(", txt, ")"))),
+                                                    error = function(e2) NULL))))
   unique(c(cols, syms))
 }
 
@@ -1142,7 +1192,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'
 #' The functions the program calls -- `set_levels()`, `tag_ard()`,
 #' `fmt_ard()`, `keep_stats()`, `fmt_pvalue()`, `save_ard()`, `collect_ard()` -- are
-#' [tfl_helpers_code()]'s: the whole program (`part = "all"`) carries them,
+#' [tfl_helpers_code()]'s: the whole program (`part = "all"`) carries the ones it calls,
 #' and a study keeps them in a file of its own, so its programs run without
 #' tflspec.
 #'
@@ -1225,6 +1275,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
   fns_by <- NULL
+  # (the study folder, before `spec` is its ARD definition: `source` files are
+  # read from it)
+  study_dir <- if (inherits(spec, "tfl_study_spec") && length(spec$dir)) spec$dir
   if (inherits(spec, "tfl_study_spec")) {
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
@@ -1268,6 +1321,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
+  .check_strat_weights(a, lv)
   # (the ARD program takes the codes only: the labels are the report
   # program's, plan_labels())
   lv_full <- .levels_less_rows(x, lv)
@@ -1298,17 +1352,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
-  code <- c(
-    "# The study's ARD, made from its ARD definition.  Run from the study folder.",
-    paste0("# Generated by tflspec ", utils::packageVersion("tflspec"),
-           ", ", format(Sys.Date())),
-    "",
-    # (with the functions the program calls: a study keeps them in a file
-    # of its own, tfl_helpers_code())
-    .ard_common_lines(unlist(lapply(a$statistics, .split_bar)), x,
-                      helpers = tfl_helpers_code()),
-    .ard_body_lines(x, a, lv))
-  if (save) {
+  stats_used <- unlist(lapply(a$statistics, .split_bar))
+  body <- .ard_body_lines(x, a, lv)
+  tail <- if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
     # (a study of no analysis: no definitions)
@@ -1316,16 +1362,35 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    code <- c(code,
-              "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
-              "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-              "# ARD collected from those files (output/ard/ard.rds)",
-              "definitions <- c(", defs, ")",
-              "for (id in names(definitions)) {",
-              "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
-              "}",
-              "collect_ard(names(definitions))")
+    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+      "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
+      "# ARD collected from those files (output/ard/ard.rds)",
+      "definitions <- c(", defs, ")",
+      "for (id in names(definitions)) {",
+      "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
+      "}",
+      "collect_ard(names(definitions))")
   }
+  # (with the functions the program calls, and those they call: a study keeps
+  # them all in a file of its own, tfl_helpers_code(); one the program does
+  # not call is not in it)
+  # (and the study's own function files, `source`: they run in the program
+  # and may call a helper the body does not; one that cannot be read leaves
+  # the whole helper file in)
+  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
+                            study_dir %||% dir)
+  used <- if (!is.null(src)) {
+    .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
+  } else {
+    .study_helper_fns()
+  }
+  code <- c(
+    "# The study's ARD, made from its ARD definition.  Run from the study folder.",
+    paste0("# Generated by tflspec ", utils::packageVersion("tflspec"),
+           ", ", format(Sys.Date())),
+    "",
+    .ard_common_lines(stats_used, x, helpers = .study_helper_blocks(used)),
+    body, tail)
   .drop_attached_ns(c(code, ""))
 }
 
@@ -2077,4 +2142,40 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     }
   }
   do.call(rbind, out)
+}
+
+# The code of study function files `files` (relative to `dir`) and of the
+# files they `source()` in turn, as lines; NULL when one cannot be read (not
+# there, a folder, a `source()` of anything but a text)
+.source_files_code <- function(files, dir) {
+  abs <- function(f) grepl("^([/~]|[A-Za-z]:)", f)
+  seen <- character()
+  out <- character()
+  queue <- files
+  while (length(queue)) {
+    f <- queue[1L]
+    queue <- queue[-1L]
+    p <- if (abs(f)) f else file.path(dir, f)
+    if (p %in% seen) next
+    seen <- c(seen, p)
+    if (!file.exists(p) || dir.exists(p)) return(NULL)
+    code <- readLines(p, warn = FALSE)
+    ex <- tryCatch(parse(text = code, keep.source = FALSE), error = function(e) NULL)
+    if (is.null(ex)) return(NULL)
+    out <- c(out, code)
+    calls <- list()
+    walk <- function(e) {
+      if (is.call(e)) {
+        if (identical(e[[1L]], as.name("source"))) calls[[length(calls) + 1L]] <<- e
+        for (a in as.list(e)) if (!missing(a)) walk(a)
+      }
+    }
+    for (e in ex) walk(e)
+    for (cl in calls) {
+      arg <- if (length(cl) > 1L) cl[[2L]]
+      if (!is.character(arg) || length(arg) != 1L) return(NULL)
+      queue <- c(queue, arg)
+    }
+  }
+  out
 }
