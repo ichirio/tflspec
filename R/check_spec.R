@@ -340,7 +340,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- wk <- .check_r_parse_rows(o, id)  # an `!r` value that is not R
     # its template's definition: a param with no type, a chain deeper than 6 (R/tpl_chain.R)
     # (a check that stops is an error row of the report)
-    rows[[length(rows) + 1L]] <- tryCatch(.tpl_chain_check_rows(o, study, id), error = function(e) {
+    rows[[length(rows) + 1L]] <- tryCatch(.tpl_chain_check_rows(o, study, id, outs), error = function(e) {
       .check_rows(output_id = id, part = "template", item = "template", level = "error",
                   message = paste0("its template's definition does not read: ", conditionMessage(e)))
     })
