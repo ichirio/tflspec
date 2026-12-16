@@ -104,13 +104,20 @@ test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data
                    tfl_item("plan_col_header", list(header = "{col}\n(N={n})")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-N.yml"))
   off <- tfl_check_spec(d, "T-N", adam = FALSE)
+  # (not the n of subjects check's row: a summary of the AE records' days,
+  # R/check_spec_n_subjects.R)
+  n_rows <- function(p) {
+    p <- p[!startsWith(p$message, "n counts records"), , drop = FALSE]
+    rownames(p) <- NULL
+    p
+  }
   # the study's data as they are (ADAE's TRT01A is ADSL's): as without data
-  expect_identical(tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae)), off)
+  expect_identical(n_rows(tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae))), off)
   # one record of a SAF subject in the other arm: one warning row of T-N
   saf <- sl$USUBJID[sl$SAFFL %in% "Y" & !is.na(sl$TRT01A)]
   k <- which(ae$USUBJID %in% saf)[1L]
   ae$TRT01A[k] <- setdiff(unique(stats::na.omit(sl$TRT01A)), ae$TRT01A[k])[1L]
-  p <- tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae))
+  p <- n_rows(tfl_check_spec(d, "T-N", adam = list(ADSL = sl, ADAE = ae)))
   w <- p[grepl("the header N", p$message, fixed = TRUE), ]
   expect_identical(nrow(w), 1L)
   expect_identical(c(w$output_id, w$part, w$level), c("T-N", "ard", "warning"))

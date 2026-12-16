@@ -186,7 +186,7 @@ test_that("no file, no study folder, a dataset not listed: no warning, no error"
   expect_identical(nrow(tflspec:::.check_ne_na_rows(st, TRUE, "T-NE")), 0L)
 })
 
-test_that("the data are read for a `!=` condition only, each dataset once", {
+test_that("the data are read for the data checks only, each dataset once", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   real <- tflspec:::.ai_read_adam
@@ -196,12 +196,13 @@ test_that("the data are read for a `!=` condition only, each dataset once", {
     n$k <- n$k + 1L
     real(...)
   }, .package = "tflspec")
-  # no `!=` anywhere: nothing is read
+  # no `!=` anywhere: read once, for the n of subjects check of the summaries
   d <- ne_study(where = 'SEX == "M"', where2 = "AGE > 0")
   ne_write_data(d)
   tfl_check_spec(d, "T-NE")
-  expect_identical(n$k, 0L)
+  expect_identical(n$k, 1L)
   # two `!=` conditions of one dataset: one read
+  n$k <- 0L
   d <- ne_study()
   ne_write_data(d)
   p <- tfl_check_spec(d, "T-NE")
