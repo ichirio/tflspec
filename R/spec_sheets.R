@@ -83,7 +83,7 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
   if (length(ad) || !identical(o$kind, "figure")) return(ad %||% list())
   d <- o$data
   if (!is.list(d) || inherits(d, "tfl_r") || !is.null(names(d))) return(list())
-  lapply(Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), d), .derive_map_in)
+  lapply(Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), d), .data_row_in)
 }
 
 # A report's ARD analysis data as rows of the analysis_data sheet (its set
@@ -821,6 +821,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .levels_cell <- function(lv) {
   rhs <- vapply(lv, function(v) {
     if (inherits(v, "tfl_r")) return(as.character(unclass(v)))
+    # (a data row's `{order_by: <variable>}`)
+    if (is.list(v) && identical(names(v), "order_by")) return(sprintf("order_by(%s)", as.character(v$order_by)))
     v <- as.character(unlist(v))
     paste(deparse(if (length(v) == 1L) v[[1L]] else v), collapse = "")
   }, "")
@@ -838,6 +840,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     e <- tryCatch(str2lang(rhs), error = function(e) NULL)
     val <- if (is.character(e) && length(e) == 1L) {
       e
+    } else if (is.call(e) && identical(e[[1L]], as.name("order_by")) && length(e) == 2L) {
+      list(order_by = as.character(e[[2L]]))
     } else if (is.call(e) && identical(e[[1L]], as.name("c")) &&
                all(vapply(as.list(e)[-1L], is.character, NA))) {
       as.list(vapply(as.list(e)[-1L], identity, ""))

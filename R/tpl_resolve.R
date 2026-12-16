@@ -335,7 +335,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   fill_row <- function(r) {
     r <- .tr_fill(r, env)
     if (is.list(r)) r <- r[!vapply(r, function(v) is.null(v) || inherits(v, "tfl_unset"), NA)]
-    .derive_map_in(r)
+    .data_row_in(r)
   }
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
@@ -527,7 +527,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   repeat {
     k <- match(read, ids)
     more <- unlist(lapply(rows[k[!is.na(k)]], function(e)
-      c(as.character(unlist(e$subjects_in)), as.character(unlist(e$from)))))
+      c(as.character(unlist(e$subjects_in)), as.character(unlist(e$from)),
+        unlist(lapply(.join_parts(e[["join"]]), function(j) j$data)))))
     new <- setdiff(intersect(more, ids), read)
     if (!length(new)) break
     read <- c(read, new)

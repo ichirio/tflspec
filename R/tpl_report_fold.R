@@ -189,6 +189,9 @@
   # the tokens: the report's (`tokens:`, `tokens =`), the study's, options.yml's
   out <- .tokens_resolve(out, study)
   out <- .page_font_to_plan(out)
+  # (a variable a data row gives its levels: no code list on it, SR1200)
+  own_lv <- .levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]]))
+  if (length(own_lv)) out$codelists <- out$codelists[setdiff(names(out$codelists), own_lv)]
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out

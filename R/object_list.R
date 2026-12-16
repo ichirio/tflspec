@@ -263,7 +263,7 @@
     w <- sprintf("data[%d]", i)
     row(NA_character_, d_ids[i], d_ids[i], "data", "data", w, isTRUE(e$fixed), .obj_chr(e$from))
     for (f in .obj_stage_keys$data$refs) use(.obj_chr(e[[f]]), "data", w, d_ids[i], f, "ref")
-    r_at("data", w, d_ids[i], r_fields(e, c("where", "derive", "code", "then")))
+    r_at("data", w, d_ids[i], r_fields(e, c("where", "derive", "code", "then", "join")))
   }
   # the data the program makes itself (an analysis set's, a condition's):
   # tfl_ard_data_names(), with the study

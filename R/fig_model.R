@@ -1062,7 +1062,7 @@ tfl_read_fig_design <- function(path) {
     made_ids <- sub(" <- .*$", "", grep("^[A-Za-z.][A-Za-z0-9._]* <- ", unlist(made), value = TRUE))
     same <- ad$data_id[ad$data_id %in% made_ids & toupper(ad$from) %in% toupper(ds) &
                          ad$population_id %in% pop & na(ad$subjects_in) & na(ad$where) &
-                         na(ad$code)]
+                         na(ad$code) & na(ad$join) & na(ad$levels)]
     plain <- is.na(pops$where[k]) && is.na(pops$derive[k] %||% NA)
     obj <- if (length(same)) same[1L] else if (plain) .r_name(ds) else NA_character_
   }

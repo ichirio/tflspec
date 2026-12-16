@@ -1202,7 +1202,7 @@
   code <- .levels_put(c(if (length(levels)) c(
       "# ---- code lists: each value in its order ----",
       .codelists_lines(levels), ""), code), levels)
-  code <- .adam_narrow_put(code, x$adam_meta, names(levels))
+  code <- .adam_narrow_put(code, x$adam_meta, c(names(levels), .levels_vars(ad_o$levels)))
   .data_tidy(.ard_sub_names(code, x, ob$datasets, ob$notes))
 }
 
@@ -1612,7 +1612,8 @@
     if (several) {
       seg <- seq.int(seg_from, length(code))
       renamed <- .ard_sub_names(.levels_where_read(code[seg], lv, first_an = seg_an - seg_from + 1L,
-                                                    meta = x$adam_meta),
+                                                    meta = x$adam_meta,
+                                                    own = .levels_vars(.adata_of(.adata_sheet(x), o)$levels)),
                                 x, auto_ds, auto_note)
       dnames[[o]] <- .data_names_renamed(dn, attr(renamed, "renamed"), x)
       code <- c(code[seq_len(seg_from - 1L)], renamed)
@@ -1644,7 +1645,7 @@
     return(code)
   }
   out <- .ard_sub_names(.levels_where_read(.pop_identity(.pop_as_adata(code, ad$data_id)), lv1,
-                                            meta = x$adam_meta),
+                                            meta = x$adam_meta, own = .levels_vars(ad$levels)),
                         x, one_ds, one_note)
   out <- structure(.data_tidy(out), renamed = attr(out, "renamed"))
   attr(out, "data_names") <- .data_names_renamed(one_dn, attr(out, "renamed"), x)
@@ -1735,8 +1736,9 @@
 # the levels are the same, a data's made again from its own records:
 # set_levels(SEX = cl_sex, ...).
 .levels_where_read <- function(code, levels,
-                               first_an = match("# ---- analyses ----", code), meta = NULL) {
-  if (!length(levels)) return(.adam_narrow_put(code, meta, first_an = first_an))
+                               first_an = match("# ---- analyses ----", code), meta = NULL,
+                               own = character()) {
+  if (!length(levels)) return(.adam_narrow_put(code, meta, own, first_an = first_an))
   pipe_lv <- paste0(" |>\n  ", .levels_step)
   flat_lv <- paste0(" |> ", .levels_step)
   def <- grepl("^[A-Za-z.][A-Za-z0-9._]* <- ", code)
@@ -1766,7 +1768,7 @@
       code[k] <- .make_code(nm, src, trimws(l[2L]))
     }
   }
-  .adam_narrow_put(.levels_put(code, levels), meta, names(levels), first_an)
+  .adam_narrow_put(.levels_put(code, levels), meta, c(names(levels), own), first_an)
 }
 
 # `name <- data |> call(...) |> steps`: the data piped into the call that
