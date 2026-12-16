@@ -6,3 +6,11 @@
 spec_output <- function(kind, ..., template = list(name = paste0("tflspec_v1/", tflspec:::.kind_style(kind)))) {
   tfl_output(..., kind = kind, template = template)
 }
+
+# The content of such a report alone, run with no study: its template, the
+# kind's look only, left out (tfl_content_run() stops at a template that is
+# not applied, SR1249).
+spec_content_run <- function(output, data) {
+  output$template <- NULL
+  tfl_content_run(output, data)
+}

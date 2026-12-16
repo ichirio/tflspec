@@ -7,7 +7,8 @@
 tfl_content_run(output, data, study = NULL)
 }
 \arguments{
-\item{output}{A report (\code{\link[=tfl_output]{tfl_output()}}), resolved.}
+\item{output}{A report (\code{\link[=tfl_output]{tfl_output()}}), resolved: one whose template is
+not applied yet (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}) is an error.}
 
 \item{data}{The data the content starts from: the ARD (or the normalized
 ARD when the content has no \code{normalize_ard()} item).  With

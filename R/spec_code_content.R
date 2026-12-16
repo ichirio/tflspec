@@ -196,7 +196,8 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' report's own code that leaves a named list, with a layout (see
 #' [tfl_read_output()], "Several objects in one report").
 #'
-#' @param output A report ([tfl_output()]), resolved.
+#' @param output A report ([tfl_output()]), resolved: one whose template is
+#'   not applied yet ([tfl_resolve_output()]) is an error.
 #' @param data The data the content starts from: the ARD (or the normalized
 #'   ARD when the content has no `normalize_ard()` item).  With
 #'   `data.steps` (a table's Rework), the object the output names

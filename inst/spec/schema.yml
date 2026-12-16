@@ -1150,6 +1150,20 @@ rtf_footer:
           argument; a pipe of several steps is fine, and it may do anything R does.
           Not together with code (code makes the whole data); blank: nothing added.'
         example: dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = USUBJID)
+      - column: join
+        description: 'Columns of other analysis data above, by their key, after add
+          and before derive: join(<data>, <column>, <new name> = <column>, by = <key>),
+          | between them; by is the subject key when not written, c(...) for several.
+          The joined data has one row a key, and a column the data already has is
+          an error; blank: none.'
+        example: join(adlb_sub, BASE = AVAL, by = c(USUBJID, PARAMCD))
+      - column: levels
+        description: 'A column made a factor of these values, in this order, after
+          the other columns'' work and before then: COLUMN = c("a", "b"), or COLUMN
+          = order_by(<column>), | between them. No code list is put on the column
+          in the report; a value not among them stops the program (a missing or blank
+          one is NA); blank: none.'
+        example: SEX = c("M", "F") | AGEGR1 = order_by(AGEGR1N)
   - sheet: analyses
     description: 'ARD: one analysis a row; each becomes one cards / cardx call in
       the ARD program, its result tagged with output_id, analysis_id and population_id.'
