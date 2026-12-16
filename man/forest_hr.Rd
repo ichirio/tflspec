@@ -26,8 +26,7 @@ else the subgroup's name).
 \item \code{x_label}: the x axis's title (\code{NULL}: \verb{Hazard Ratio (95\% CI)}, the
 level of \code{conf_level}).
 \item \code{x_breaks}: the x axis's breaks (\code{NULL}: ggplot2's).
-\item \code{x_min}, \code{x_max}: where the x axis starts (below 1) and ends (above
-1).  \code{NULL} for both: from the data, even about 1; for one: the other
+\item \code{x_min}, \code{x_max}: where the x axis starts and ends.  \code{NULL} for both: from the data, even about 1; for one: the other
 end's mirror about 1.  Only what is shown: an interval that goes
 beyond an end has an arrow there, and its text does not change.
 \item \code{size_by_n}: \code{TRUE}: a point's size by its N (\code{FALSE}).

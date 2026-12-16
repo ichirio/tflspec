@@ -182,16 +182,16 @@ params:
     step: content
     tier: usual
     label: {en: "Start of the axis", ja: "軸の始まり"}
-    description: "Where the hazard ratio axis starts, below 1 (0.1). None - the mirror of x_max about 1, or the data's range when neither is given. Only what is shown: an interval beyond the axis has an arrow at its end, and its text does not change."
-    help: {ja: "ハザード比の軸の始まり（1 より小さい値。例 0.1）。指定しない時は、`x_max` と 1 を中心に左右同じ幅。どちらも無い時はデータの範囲。表示だけを変える。軸を超える区間の端には矢印を付け、文字の値は変えない。"}
+    description: "Where the hazard ratio axis starts (0.1). None - the mirror of x_max about 1, or the data's range when neither is given. Only what is shown: an interval beyond the axis has an arrow at its end, and its text does not change."
+    help: {ja: "ハザード比の軸の始まり（例 0.1）。指定しない時は、`x_max` と 1 を中心に左右同じ幅。どちらも無い時はデータの範囲。表示だけを変える。軸を超える区間の端には矢印を付け、文字の値は変えない。"}
   x_max:
     type: number
     input: text
     step: content
     tier: usual
     label: {en: "End of the axis", ja: "軸の終わり"}
-    description: "Where the hazard ratio axis ends, above 1 (10). None - the mirror of x_min about 1, or the data's range when neither is given. Only what is shown: an interval beyond the axis has an arrow at its end, and its text does not change."
-    help: {ja: "ハザード比の軸の終わり（1 より大きい値。例 10）。指定しない時は、`x_min` と 1 を中心に左右同じ幅。どちらも無い時はデータの範囲。表示だけを変える。軸を超える区間の端には矢印を付け、文字の値は変えない。"}
+    description: "Where the hazard ratio axis ends (10). None - the mirror of x_min about 1, or the data's range when neither is given. Only what is shown: an interval beyond the axis has an arrow at its end, and its text does not change."
+    help: {ja: "ハザード比の軸の終わり（例 10）。指定しない時は、`x_min` と 1 を中心に左右同じ幅。どちらも無い時はデータの範囲。表示だけを変える。軸を超える区間の端には矢印を付け、文字の値は変えない。"}
   size_by_n:
     type: logical
     input: pick

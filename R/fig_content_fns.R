@@ -67,14 +67,17 @@
     return("conf_level is a number between 0 and 1 (0.95: 95%).")
   }
   one <- function(v) is.numeric(v) && length(v) == 1L && !is.na(v)
-  if (!is.null(p$x_min) && !(one(p$x_min) && p$x_min > 0 && p$x_min < 1)) {
-    return("x_min is a hazard ratio between 0 and 1 (0.1): the axis is a log axis about 1.")
+  for (k in c("x_min", "x_max")) if (!is.null(p[[k]]) && !(one(p[[k]]) && p[[k]] > 0)) {
+    return(sprintf("%s is a number above 0 (the hazard ratio axis is a log axis).", k))
   }
-  if (!is.null(p$x_max) && !(one(p$x_max) && p$x_max > 1)) {
-    return("x_max is a hazard ratio above 1 (10): the axis is a log axis about 1.")
+  lim <- .forest_hr_limits(p$x_min, p$x_max)
+  if (!is.null(lim) && lim[[1L]] >= lim[[2L]]) {
+    mirror <- function(v) if (is.null(v)) " (not given: the other end's mirror about 1)" else ""
+    return(sprintf("x_min, %s%s, is not below x_max, %s%s.", format(lim[[1L]]), mirror(p$x_min),
+                   format(lim[[2L]]), mirror(p$x_max)))
   }
-  if (!is.null(p$min_events) && !(one(p$min_events) && p$min_events >= 0)) {
-    return("min_events is a number of events (10).")
+  if (!is.null(p$min_events) && !(one(p$min_events) && p$min_events >= 1 && p$min_events == round(p$min_events))) {
+    return("min_events is a whole number of events, 1 or more.")
   }
   if (!is.null(p$hr_cell)) {
     bad <- tryCatch({
@@ -84,6 +87,13 @@
     if (!is.null(bad)) return(bad)
   }
   NULL
+}
+
+# The hazard ratio axis's ends given: one of them, the other its mirror about
+# 1 on the log axis (5: 0.2); neither, NULL (from the data)
+.forest_hr_limits <- function(x_min, x_max) {
+  if (is.null(x_min) && is.null(x_max)) return(NULL)
+  c(x_min %||% (1 / x_max), x_max %||% (1 / x_min))
 }
 
 # The hazard ratio column's text, and the code that makes it from the rows'
@@ -378,8 +388,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN") {
 #'   - `x_label`: the x axis's title (`NULL`: `Hazard Ratio (95% CI)`, the
 #'     level of `conf_level`).
 #'   - `x_breaks`: the x axis's breaks (`NULL`: ggplot2's).
-#'   - `x_min`, `x_max`: where the x axis starts (below 1) and ends (above
-#'     1).  `NULL` for both: from the data, even about 1; for one: the other
+#'   - `x_min`, `x_max`: where the x axis starts and ends.  `NULL` for both: from the data, even about 1; for one: the other
 #'     end's mirror about 1.  Only what is shown: an interval that goes
 #'     beyond an end has an arrow there, and its text does not change.
 #'   - `size_by_n`: `TRUE`: a point's size by its N (`FALSE`).
@@ -462,8 +471,8 @@ forest_hr <- function(ard, params = list()) {
   # given, the panel ends there (the other end its mirror), and an interval
   # that goes beyond has an arrow at that end
   m <- max(abs(log(c(pts$conf.low, pts$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
-  cut <- !is.null(p$x_min) || !is.null(p$x_max)
-  lim <- if (cut) c(p$x_min %||% (1 / p$x_max), p$x_max %||% (1 / p$x_min)) else exp(c(-m, m))
+  given <- .forest_hr_limits(p$x_min, p$x_max)
+  lim <- given %||% exp(c(-m, m))
   ends <- .forest_hr_arrows(pts, lim)
   if (nrow(ends)) {
     g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
@@ -473,7 +482,7 @@ forest_hr <- function(ard, params = list()) {
   g +
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
-                           expand = if (cut) ggplot2::expansion() else ggplot2::waiver()) +
+                           expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
     ggplot2::scale_y_continuous(breaks = c(rows$y, top), labels = y_labels,
                                 limits = c(if (is.null(p$favours)) 0.5 else -0.2, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),

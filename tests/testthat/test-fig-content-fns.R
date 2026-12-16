@@ -201,7 +201,7 @@ test_that("forest_hr()'s text rounds by the study's rule, as a table's {x:.2f}",
 }
 .fcf_layer <- function(p, geom) Filter(function(l) inherits(l$geom, geom), p$layers)
 
-test_that("SR1228: x_min and x_max are the axis's ends, with an arrow on an interval beyond them", {
+test_that("SR1228 SR1261 SR1262: x_min and x_max are the axis's ends, with an arrow on an interval beyond them", {
   skip_if_not_installed("ggplot2", "3.5.2")
   hr <- .fcf_hr_rows()
   p0 <- forest_hr(hr)
@@ -219,8 +219,10 @@ test_that("SR1228: x_min and x_max are the axis's ends, with an arrow on an inte
   # one end: the other its mirror about 1
   r <- ggplot2::ggplot_build(forest_hr(hr, list(x_max = 5)))$layout$panel_params[[1L]]$x.range
   expect_equal(10^r, c(0.2, 5))
-  expect_error(forest_hr(hr, list(x_min = 2)), "x_min is a hazard ratio between 0 and 1")
-  expect_error(forest_hr(hr, list(x_max = 0.5)), "x_max is a hazard ratio above 1")
+  expect_error(forest_hr(hr, list(x_min = 4, x_max = 0.2)), "x_min, 4, is not below x_max, 0.2.", fixed = TRUE)
+  expect_error(forest_hr(hr, list(x_max = 0.8)), "x_min, 1.25 (not given: the other end's mirror about 1), is not",
+               fixed = TRUE)
+  expect_error(forest_hr(hr, list(x_min = 0)), "x_min is a number above 0")
 })
 
 test_that("SR1229, SR1230: the axis title, the columns' headings and texts", {
