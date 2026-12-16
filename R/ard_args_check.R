@@ -20,7 +20,8 @@
 # (.passed_args_unknown()).  Then the values written as they are (.ard_arg_value_problems()),
 # the arguments of the model cardx fits (`method.args = list(...)`, a
 # model's call in `x`: .model_args_problems()) and the arguments of the
-# `post` steps (.post_args_unknown()).
+# `post` steps (.post_args_unknown()).  An argument the program's own function
+# takes (the study helper it calls in its place, program_call) is known.
 .ard_args_unknown <- function(x) {
   a <- x$analyses
   keys <- tfl_ard_methods()
@@ -41,8 +42,17 @@
              .exponentiate_problems(tag, call, a$args[i]),
              .emmeans_scale_problems(tag, call, a$args[i]))
     given <- tryCatch(.args_given(a$args[i]), error = function(e) character())
+    # (and the named arguments of the function the program calls in its
+    # place, a study helper: ard_hierarchical_or_none(worst = ))
+    instead <- .ard_fn_col(call, "program_call")
+    helper <- if (nzchar(instead)) .helpers_env()[[instead]]
+    # (a nested count split by the worst level: the worst helper's arguments)
+    worst_fn <- if (identical(instead, "ard_hierarchical_or_none"))
+      .helpers_env()[["ard_hierarchical_worst"]]
     known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
-               "denominator", "statistic")
+               "denominator", "statistic",
+               if (is.function(helper)) setdiff(names(formals(helper)), "..."),
+               if (is.function(worst_fn)) setdiff(names(formals(worst_fn)), "..."))
     judge <- if ("..." %in% names(fm)) .dots_judge(call) else "names"
     if (identical(judge, "any")) next
     if (identical(judge, "passed")) {

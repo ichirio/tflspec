@@ -88,6 +88,9 @@
   var <- as.character(d$variable)
   rec <- unique(data.frame(variable = var, context = ctx, kind = knd, stringsAsFactors = FALSE))
   rec <- rec[!is.na(rec$variable), , drop = FALSE]
+  # (a risk difference's rows, context "diff_hierarchical": a comparison
+  # column's cells place them, plan_compare(), not the counts' cells)
+  rec <- rec[!rec$context %in% "diff_hierarchical", , drop = FALSE]
   bad <- list()
   for (i in seq_len(nrow(rec))) {
     key <- .cells_entry_key(entries, rec$variable[i], rec$context[i], rec$kind[i])
