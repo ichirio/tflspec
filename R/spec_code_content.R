@@ -240,6 +240,14 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
+  # (a template not applied yet: its cards are not the report's, and a figure
+  # would draw nothing)
+  tpl <- .tpl_spec_of(output)
+  if (!is.null(tpl)) {
+    .ard_stop(sprintf(paste0("tfl_content_run(): the template of %s (%s) is not applied yet; give the report ",
+                             "resolved, tfl_resolve_output(output, study)."),
+                      output$id, paste(tpl$name, collapse = ", ")))
+  }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   .with_series_fns(output, .content_run(output, data, study),

@@ -201,7 +201,8 @@
 # the report's rows put on the study's ARD definition (the report the
 # study has, or one made from a file), its data part of the ARD program
 # (tfl_ard_code(part = "data")) run in the study folder.  A row given in
-# `data` by its id is taken as given; no study: nothing made.
+# `data` by its id is taken as given; no study: nothing made.  Then its own
+# objects (its value and model items, SR1202), which read those rows.
 .fig_rows_eval <- function(output, data, study, env) {
   rows <- output$data
   if (!is.list(rows) || !length(rows) || !is.null(names(rows)) || length(output$data$steps)) {
@@ -209,25 +210,42 @@
   }
   ids <- unlist(lapply(rows, function(r) if (is.list(r)) r$id))
   ids <- setdiff(ids, names(data))
-  if (!length(ids) || !is.list(study) || is.null(study$dir)) return(invisible(env))
+  it <- .output_analysis_rows(output)
+  a <- .rows_df(it$analyses, .ard_spec_sheets$analyses)
+  has_objects <- length(.ard_object_items(a)) > 0L
+  if (!(length(ids) || has_objects) || !is.list(study) || is.null(study$dir)) return(invisible(env))
   b <- .sheets_of_study(study$dir)
-  ad <- b$ard$analysis_data
   own <- .output_adata_rows(output, study)
   if (length(own)) {
-    keep <- if (is.data.frame(ad) && nrow(ad)) ad[!ad$output_id %in% output$id, , drop = FALSE]
-    b$ard$analysis_data <- .rows_df(c(if (!is.null(keep)) lapply(seq_len(nrow(keep)), function(i) as.list(keep[i, , drop = FALSE])), own),
-                                    c("output_id", .ard_spec_sheets$analysis_data))
+    b$ard$analysis_data <- .rows_of_output(b$ard$analysis_data, output$id, own,
+                                           c("output_id", .ard_spec_sheets$analysis_data))
+  }
+  # (its items too: a figure's values and models are its own objects)
+  if (has_objects) {
+    for (s in c("analyses", "conditions", "ards")) {
+      b$ard[[s]] <- .rows_of_output(b$ard[[s]], output$id, it[[s]], .ard_spec_sheets[[s]])
+    }
   }
   x <- .ard_spec_of_study(study, output_id = output$id, sheets = b)
+  # (an object given in `data` by its name is taken as given)
+  objects <- if (has_objects) setdiff(.ard_object_names(x$spec, output$id), names(data)) else character()
+  if (!length(ids) && !length(objects)) return(invisible(env))
   old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
   on.exit(.ctx_set(old), add = TRUE)
-  code <- tfl_ard_code(x$spec, output$id, part = "data", data = ids, codelists = x$codelists,
-                       save = FALSE)
+  code <- .ard_code(x$spec, output$id, part = "data", data = as.character(ids),
+                    codelists = x$codelists, save = FALSE, objects = objects)
   eval(parse(text = tfl_helpers_code()), env)
   wd <- setwd(study$dir)
   on.exit(setwd(wd), add = TRUE)
   .eval_study_code(code, env, study, ".", output_id = output$id)
   invisible(env)
+}
+
+# A sheet's rows `d` with those of the report `id` replaced by `rows`
+.rows_of_output <- function(d, id, rows, cols) {
+  keep <- if (is.data.frame(d) && nrow(d)) d[!d$output_id %in% id, , drop = FALSE]
+  .rows_df(c(if (!is.null(keep)) lapply(seq_len(nrow(keep)), function(i) as.list(keep[i, , drop = FALSE])),
+             rows), cols)
 }
 
 # The packages' exports in one environment, a later package's over an

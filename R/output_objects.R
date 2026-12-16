@@ -31,7 +31,8 @@
   if (length(ids)) {
     old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
     on.exit(.ctx_set(old), add = TRUE)
-    code <- tfl_ard_code(study, o$id, part = "data", data = ids)
+    # (its values and models are made where its content runs, .fig_rows_eval())
+    code <- .ard_code(study, o$id, part = "data", data = ids, objects = character())
     env <- new.env(parent = globalenv())
     eval(parse(text = tfl_helpers_code()), env)
     wd <- setwd(dir)
@@ -136,7 +137,7 @@
     stage(paste("the", kind), suppressMessages(tfl_content_run(ro, recs, study = st)))
   } else if (identical(kind, "figure")) {
     data <- stage("the figure's data", .contents_fig_data(ro, st, "."))
-    if (length(ro$ard$analyses %||% list())) {
+    if (.own_has_analyses(ro)) {
       data$ard <- stage("the ARD", tfl_build_ard(st, ".", output_id = ro$id, save = FALSE))
     }
     # (the warnings stay: the template's own -- subjects or records left out,

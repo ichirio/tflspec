@@ -1192,7 +1192,18 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           part = c("all", "setup", "body", "data"),
                           statistics = NULL, methods = NULL, dir = ".",
                           codelists = NULL, data = NULL) {
-  part <- match.arg(part)
+  .ard_code(spec, output_id = output_id, save = save, part = match.arg(part),
+            statistics = statistics, methods = methods, dir = dir,
+            codelists = codelists, data = data)
+}
+
+# tfl_ard_code() with `objects`: for `part = "data"`, the names of the
+# report's own objects to make (its value and model items), `character()` none;
+# NULL (the default): all of them, with the data rows they read.  Not
+# exported: a session that has some of them already asks for the rest.
+.ard_code <- function(spec, output_id = NULL, save = TRUE, part = "all",
+                      statistics = NULL, methods = NULL, dir = ".",
+                      codelists = NULL, data = NULL, objects = NULL) {
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them too)
   if (inherits(spec, "tfl_study_spec")) {
@@ -1235,6 +1246,16 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     # setup written again on every save keeps up with them
     return(.drop_attached_ns(.ard_common_lines(unlist(lapply(a$statistics, .split_bar)), x)))
   }
+  # a figure none of whose items makes an ARD has no part in the study's
+  # (SR1204): no lines of it, no file of it
+  if (part != "data" && length(x$no_ard)) {
+    asked <- a$output_id
+    a <- a[!a$output_id %in% x$no_ard, , drop = FALSE]
+    if (part == "body" && length(asked) && !nrow(a)) {
+      return(sprintf("# %s: a figure with no analysis that makes an ARD: nothing joins the study ARD",
+                     unique(asked)))
+    }
+  }
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
@@ -1250,7 +1271,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
     return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv[[output_id]])))
+                                            levels = lv[[output_id]], items = a,
+                                            objects = objects)))
   }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's

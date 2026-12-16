@@ -305,7 +305,7 @@
       e <- an[[i]]
       named <- !is.na(a_names[i])
       cn <- ard_names[j]
-      if (!named && identical(types[i], "model")) {
+      if (!named && types[i] %in% c("model", "value")) {
         cn <- .ard_model_name(a_ids[i], avoid)
         avoid <- c(avoid, cn)
       }
@@ -746,8 +746,8 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   # (an analysis item with `name:`: the name is the R name, as written)
   by_name <- r$stage == "analysis" && identical(r$name_source, "spec")
   new_code <- switch(r$kind,
-    ard = , value = if (r$stage == "analysis" && !by_name) .ard_item_names(new) else new,
-    model = if (r$stage == "analysis" && !by_name) .ard_model_name(new) else new,
+    ard = if (r$stage == "analysis" && !by_name) .ard_item_names(new) else new,
+    model = , value = if (r$stage == "analysis" && !by_name) .ard_model_name(new) else new,
     plot = if (identical(r$code_name, "content")) "content" else .fig_plot_name(new),
     new)
   others <- ob[-k, , drop = FALSE]

@@ -96,8 +96,28 @@
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
   spec$adam_meta <- .adam_meta_used(study)
-  list(spec = spec, codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
+  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (the figures none of whose items makes an ARD: they have no part in the
+  # study's, SR1204)
+  no_ard <- .figs_no_ard(spec$analyses, outs)
+  if (length(no_ard)) spec$no_ard <- no_ard
+  list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
+}
+
+# The figures of `outputs` with analysis items (`a`) none of which makes an
+# ARD: only values and models, objects of the figure itself
+.figs_no_ard <- function(a, outputs) {
+  if (is.null(a) || !nrow(a)) return(character())
+  figs <- unlist(lapply(outputs, function(o) if (identical(o$kind, "figure")) o$id))
+  ids <- intersect(unique(a$output_id), figs)
+  ids[!vapply(ids, function(id) any(.items_make_ard(a[a$output_id %in% id, , drop = FALSE])), NA)]
+}
+
+# Whether each analysis row makes an ARD (its type: none said, "ard")
+.items_make_ard <- function(a) {
+  type <- a$type %||% rep(NA_character_, nrow(a))
+  is.na(type) | type == "ard"
 }
 
 #' A report's code lists

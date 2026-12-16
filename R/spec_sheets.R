@@ -75,11 +75,22 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                        templates = templates)
 }
 
+# A report's data rows: its ARD's analysis data; a figure's written with no
+# template of its own (a page and a style only), its flat `data:` list (a
+# template's figure has them in both places)
+.output_data_rows <- function(o) {
+  ad <- o$ard$analysis_data
+  if (length(ad) || !identical(o$kind, "figure")) return(ad %||% list())
+  d <- o$data
+  if (!is.list(d) || inherits(d, "tfl_r") || !is.null(names(d))) return(list())
+  lapply(Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), d), .derive_map_in)
+}
+
 # A report's ARD analysis data as rows of the analysis_data sheet (its set
 # put on the rows that take it): the sheets' rows, and a figure's rows
 # made in a session (.fig_rows_eval())
 .output_adata_rows <- function(o, s) {
-  lapply(o$ard$analysis_data %||% list(), function(a) {
+  lapply(.output_data_rows(o), function(a) {
     a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
     m <- lapply(a, .sheet_cell)
     m$data_id <- m$id
@@ -90,6 +101,49 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
     }
     c(list(output_id = o$id), m)
   })
+}
+
+# A report's analysis items as rows of the analyses sheet, with the rows of
+# their conditions and calls (list(analyses, conditions, ards)): the sheets'
+# rows, and a figure's items read in a session (.fig_rows_eval()).  `cell`:
+# a value as a cell; `note(output_id, where, text)`: what a sheet cannot hold
+.output_analysis_rows <- function(o, cell = .sheet_cell, note = function(...) NULL) {
+  id <- o$id
+  analyses <- list()
+  cond_rows <- list()
+  ards_rows <- list()
+  # (an analysis with analysis_ids: an analysis a variable, as a
+  # template's `analyses: {per: variable, ids}`)
+  ans <- unlist(lapply(o$ard$analyses %||% list(), .analysis_ids_split, output_id = id),
+                recursive = FALSE)
+  for (a in ans) {
+    if (!is.null(a$denominator)) a$denominator <- .den_cell(a$denominator)
+    # (`by: []`: no columns, said so)
+    if ("by" %in% names(a) && !length(a$by)) a$by <- tfl_unset()
+    # an item's condition rows and its calls: rows of their own sheets
+    # (a row's own analysis_id as row_analysis_id); its levels a cell
+    cond_rows <- c(cond_rows, .item_rows_out(a$conditions, id, a$id, cell))
+    ards_rows <- c(ards_rows, .item_rows_out(a$ards, id, a$id, cell))
+    a$conditions <- NULL
+    a$ards <- NULL
+    if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
+    # (a map on a column as its pieces, the function's other arguments in
+    # args: nothing left for cell() to drop)
+    # (`name:` / `from:`: the item's R name and its input, columns of the
+    # analyses sheet, written into the ARD program; a nested item is part
+    # of its parent's call and has neither)
+    if (!is.null(a$parent) && (!is.null(a$name) || !is.null(a$from))) {
+      .ard_stop(sprintf(paste0("`name:` / `from:` on a nested item (%s, in %s) cannot be written: ",
+                               "it is a part of its parent's call, not an object of its own; ",
+                               "put them on the parent."), a$id %||% "?", a$parent))
+    }
+    a <- .analysis_keys_carried(a, id)
+    m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
+    if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
+    if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
+    analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
+  }
+  list(analyses = analyses, conditions = cond_rows, ards = ards_rows)
 }
 
 #' @rdname tfl_sheets_from_yaml
@@ -483,37 +537,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       m <- lapply(e, cell); m$object_id <- m$id; m$id <- NULL
       objs[[length(objs) + 1L]] <- c(list(output_id = id), m)
     }
-    # (an analysis with analysis_ids: an analysis a variable, as a
-    # template's `analyses: {per: variable, ids}`)
-    ans <- unlist(lapply(o$ard$analyses %||% list(), .analysis_ids_split, output_id = id),
-                  recursive = FALSE)
-    for (a in ans) {
-      if (!is.null(a$denominator)) a$denominator <- .den_cell(a$denominator)
-      # (`by: []`: no columns, said so)
-      if ("by" %in% names(a) && !length(a$by)) a$by <- tfl_unset()
-      # an item's condition rows and its calls: rows of their own sheets
-      # (a row's own analysis_id as row_analysis_id); its levels a cell
-      cond_rows <- c(cond_rows, .item_rows_out(a$conditions, id, a$id, cell))
-      ards_rows <- c(ards_rows, .item_rows_out(a$ards, id, a$id, cell))
-      a$conditions <- NULL
-      a$ards <- NULL
-      if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
-      # (a map on a column as its pieces, the function's other arguments in
-      # args: nothing left for cell() to drop)
-      # (`name:` / `from:`: the item's R name and its input, columns of the
-      # analyses sheet, written into the ARD program; a nested item is part
-      # of its parent's call and has neither)
-      if (!is.null(a$parent) && (!is.null(a$name) || !is.null(a$from))) {
-        .ard_stop(sprintf(paste0("`name:` / `from:` on a nested item (%s, in %s) cannot be written: ",
-                                 "it is a part of its parent's call, not an object of its own; ",
-                                 "put them on the parent."), a$id %||% "?", a$parent))
-      }
-      a <- .analysis_keys_carried(a, id)
-      m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
-      if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
-      if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
-      analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
-    }
+    it <- .output_analysis_rows(o, cell, note)
+    analyses <- c(analyses, it$analyses)
+    cond_rows <- c(cond_rows, it$conditions)
+    ards_rows <- c(ards_rows, it$ards)
     if (o$kind == "table") {
       if (!code_content) {
         tryCatch(table_rows(o$content, id), error = function(e) note(

@@ -1041,7 +1041,7 @@ tfl_read_fig_design <- function(path) {
 # set.  A set the study does not define, or whose subjects cannot be made,
 # stops (no figure of every subject: the rule of the template's analysis
 # set, .tpl_population_check(), and of the ARD programs).
-.fig_subjects_part <- function(x, output_id, pop, data = character()) {
+.fig_subjects_part <- function(x, output_id, pop, data = character(), items = NULL) {
   pop <- .na_scalar(pop)
   if (is.na(pop)) return(NULL)
   pops <- x$populations
@@ -1049,7 +1049,8 @@ tfl_read_fig_design <- function(path) {
   if (!pop %in% ids) .fig_subjects_stop(.fig_subjects_unknown(output_id, pop, ids))
   k <- match(pop, pops$population_id)
   ds <- pops$dataset[k]
-  made <- .ard_data_part(x, output_id, data = data, population_id = pop)
+  # (its own objects after its data, when it has some: .ard_objects_part())
+  made <- .ard_data_part(x, output_id, data = data, population_id = pop, items = items)
   obj <- unname(attr(made, "renamed")[paste0("pop_", .r_name(pop))])
   if (!length(obj) || is.na(obj)) {
     # (no object of its own: the analysis data that is the set itself --
