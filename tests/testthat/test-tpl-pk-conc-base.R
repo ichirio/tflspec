@@ -116,6 +116,7 @@ test_that("t_pk_conc: the arguments' steps when resolved", {
   r <- res()
   # the series' PK set; no blq: no pk_value, the listing reads AVAL
   expect_identical(r$ard$analysis_data[[1L]]$population, "PK")
+  expect_length(r$ard$analysis_data, 2L)
   expect_null(r$ard$analysis_data[[2L]]$derive)
   expect_identical(item(r, "table_plan")$value, "AVAL")
   expect_identical(item(r, "plan_cells")$default, "{value:.3s}")
@@ -134,7 +135,9 @@ test_that("t_pk_conc: the arguments' steps when resolved", {
   r <- res(blq = tfl_r("BLQFL == \"Y\""), page_heading = "Analyte: {PARAMCD}",
            across_heading = tfl_unset(), decimal_align = FALSE, split_at = "4 hr",
            analysis_ids = list(DRUGX = "CONC_X"))
-  expect_match(as.character(r$ard$analysis_data[[2L]]$derive), "pk_value = ", fixed = TRUE)
+  # (the listing's own records: pc_sub is the report's to derive on)
+  expect_identical(r$ard$analysis_data[[3L]]$id, "pc_list")
+  expect_match(as.character(r$ard$analysis_data[[3L]]$derive), "pk_value = ", fixed = TRUE)
   expect_identical(item(r, "table_plan")$value, "pk_value")
   expect_length(item(r, "plan_cells")$default, 2L)
   expect_identical(item(r, "plan_paginate_rows")$heading, "Analyte: {PARAMCD}")
@@ -182,4 +185,47 @@ test_that("t_pk_conc: the ARD computes the statistics the cells name, then stati
   expect_identical(st(res(cells = cl)), c("N", "mean", "sd"))
   expect_identical(st(res(cells = cl, statistics = list("median", "mean"))),
                    c("N", "mean", "sd", "median"))
+})
+
+test_that("t_pk_conc: the summary's BLQ rule on the report's pc_sub, the listing prints BLQ (SR1147 to SR1149)", {
+  pkb_skip()
+  d <- pkb_study(file.path(tempdir(), "pkb-blq"))
+  on.exit(unlink(d, recursive = TRUE))
+  blq <- "  blq: !r BLQFL == \"Y\""
+  pc <- pk_adpc(tflspec::adsl)
+  at <- pc$ATPT == "24 hr" & pc$TRT01A == pc$TRT01A[1L]
+  zero <- ifelse(pc$BLQFL[at] %in% "Y", 0, pc$AVAL[at])
+  for (rule in c("derive: {AVAL: !r 'dplyr::if_else(BLQFL %in% \"Y\", 0, AVAL)'}",
+                 "then: !r 'dplyr::mutate(AVAL = dplyr::if_else(BLQFL %in% \"Y\", 0, AVAL))'")) {
+    r <- pkb_run(d, "PK-3", pkb_report("PK-3", blq, c("data:", "  - id: pc_sub", paste0("    ", rule))))
+    a <- r$ard
+    m <- a[a$stat_name == "mean" & unlist(lapply(a$group1_level, as.character)) == pc$TRT01A[1L] &
+             unlist(lapply(a$group3_level, as.character)) == "24 hr", ]
+    expect_equal(unlist(m$stat), mean(zero), info = rule)
+    expect_match(r$txt, "BLQ", fixed = TRUE, info = rule)
+  }
+  # blq is the listing's alone: the summary's numbers are the same without it
+  st <- function(tpl) {
+    a <- pkb_run(d, "PK-3", pkb_report("PK-3", tpl))$ard
+    a[c("stat_name", "stat", "stat_fmt")]
+  }
+  expect_identical(st(blq), st(character()))
+})
+
+test_that("t_pk_conc: the code list's time order, else the data's; the row's heading (SR1143 to SR1145)", {
+  pkb_skip()
+  d <- pkb_study(file.path(tempdir(), "pkb-order"))
+  on.exit(unlink(d, recursive = TRUE))
+  at <- function(txt) vapply(c("1 hr", "2 hr", "24 hr"), function(v) regexpr(v, txt, fixed = TRUE)[[1L]], 1L)
+  own <- c("  subject_vars: [AGE]", "  subject: '{USUBJID}/{AGE}'")
+  lines <- pkb_report("PK-4", own)
+  back <- sub("^  ATPT: .*$", paste0("  ATPT: [", paste0("{value: ", rev(pk_times), "}", collapse = ", "), "]"), lines)
+  r <- pkb_run(d, "PK-4", back)
+  expect_false(is.unsorted(rev(at(r$txt))))
+  pc <- pk_adpc(tflspec::adsl)
+  age <- tflspec::adsl$AGE[match(pc$USUBJID[1L], tflspec::adsl$USUBJID)]
+  expect_match(r$txt, paste0(pc$USUBJID[1L], "/", age), fixed = TRUE)
+  # (no code list: the data's order, the time's)
+  r <- pkb_run(d, "PK-4", lines[!lines %in% pkb_codelist])
+  expect_false(is.unsorted(at(r$txt)))
 })
