@@ -548,7 +548,8 @@
   if (!src$kind %in% c("own", "table")) return(NA_character_)
   if (identical(src$kind, "own") && .rp_no_ard(ctx, src$id)) return(NA_character_)
   own_code <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
-  if (!own_code && !.rp_fig_reads_ard(r$design)) return(NA_character_)
+  # (a figure of cards: its program reads its ARD, .rp_fig_key_lines())
+  if (!own_code && !isTRUE(.rp_fig_design(ctx)$cards) && !.rp_fig_reads_ard(r$design)) return(NA_character_)
   src$id
 }
 
@@ -585,7 +586,7 @@
   if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
   # (a report whose template does not resolve: its program says why)
   ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
-  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_new_content(ro$content)
+  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_is_cards(ro, y$study$dir)
   if (cards) list(figure = TRUE, cards = TRUE) else r$design
 }
 

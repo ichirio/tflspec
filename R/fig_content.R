@@ -104,6 +104,12 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   .fig_is_p_fn(fn) || identical(fn, ".r")
 }
 
+# The same of a report, its template's series' own functions known
+# (sample_km_fn's sample_km_plot: its definition says it makes a plot)
+.fig_is_cards <- function(output, study_dir = NULL) {
+  .with_series_fns(output, .fig_new_content(output$content), study_dir)
+}
+
 # The content as plots (each a name and its items), then the items that
 # arrange them, then the image's: a content of one plot is the plot
 # `content`.  Stops on a content that mixes a plot's items with named
