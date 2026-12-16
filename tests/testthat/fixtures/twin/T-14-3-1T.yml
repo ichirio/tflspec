@@ -1,4 +1,4 @@
-# T-14-3-1 written as a template SPEC: tflspec_v1/tflspec_hierarchy, whose
+# T-14-3-1 written as a template SPEC: tflspec_v1/t_hierarchy, whose
 # ARD is the code SPEC's (T-14-3-1C: tflplanner's SAMPLE-01 T-14-3-1 with
 # the canon ids).  The report gives what the retired ae_soc_pt template
 # fixed: the dataset and levels, the records kept (rec_sub's where), the
@@ -17,7 +17,7 @@ data:
     where: !r TRTEMFL == "Y"
 template:
   population: SAF
-  name: tflspec_v1/tflspec_hierarchy
+  name: tflspec_v1/t_hierarchy
   from: ADAE
   by: [TRT01A]
   hierarchy: [AEBODSYS, AEDECOD]

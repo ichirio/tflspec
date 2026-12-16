@@ -50,7 +50,7 @@ computed from the fit: the analyses \code{KM} (median, \code{cardx::ard_survival
 with \code{probs = 0.5}), \code{EVENTS} (events \code{n} and subjects \code{N},
 \code{cards::ard_tabulate_value()} of the censoring variable's value 0), \code{COX}
 (\code{cardx::ard_regression()} of a Cox model, exponentiated) and \code{LOGRANK}
-(\code{cardx::ard_survival_survdiff()}), as the series template km_1 makes
+(\code{cardx::ard_survival_survdiff()}), as the series template f_km makes
 them.
 }
 \details{

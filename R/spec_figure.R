@@ -49,7 +49,7 @@
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
   # (a template SPEC, {name, args}: the design is its template's; its kind's
-  # style, `<series>/standard_figure_style`, is no template: the design its own)
+  # style, `<series>/style_figure`, is no template: the design its own)
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
@@ -196,7 +196,7 @@
   get("content", envir = env, inherits = FALSE)
 }
 
-# A figure's data rows (km_1's adsl_sub, adtte_sub: rows, not steps) made
+# A figure's data rows (f_km's adsl_sub, adtte_sub: rows, not steps) made
 # in a session's environment `env` as its program's data part makes them:
 # the report's rows put on the study's ARD definition (the report the
 # study has, or one made from a file), its data part of the ARD program

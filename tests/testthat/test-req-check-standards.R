@@ -8,7 +8,7 @@ cs_study <- function(root) {
   d <- as_study(root)
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   writeLines(c("id: X-1", "kind: table", "label: Age",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
                "analysis:",
                "  - {id: AGE, method: my_summary, data: adsl_sub, by: [TRT01A], variables: [AGE],",

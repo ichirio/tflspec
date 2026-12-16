@@ -94,12 +94,12 @@ test_that("a definition's kinds: the intersection of its chain's kind-bound bloc
   expect_identical(tflspec:::.tpl_kind_of(e), "table")
   # the package's series: a listing by plan_listing, a figure by `figure:` or its plot's cards
   withr::local_options(tflspec.series_dir = NULL)
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_listing"), "kinds"), "listing")
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_simple"), "kinds"), "figure")
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_1"), "kinds"), "figure")
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_summary"), "kinds"), "table")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/l_records"), "kinds"), "listing")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/f_km_fn"), "kinds"), "figure")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/f_km"), "kinds"), "figure")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/t_summary"), "kinds"), "table")
   # a report with no kind of its own takes its template's one kind
-  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/km_simple")), "figure")
+  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/f_km_fn")), "figure")
 })
 
 test_that("the kind stop: a report outside its template's kinds, or no kind in common", {

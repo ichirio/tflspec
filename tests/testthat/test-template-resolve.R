@@ -56,13 +56,13 @@ tr_reports <- function() {
       "id: F-14-2-3", "kind: figure", "label: KM curves",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple", "  population: SAF", "  param: OS", "  by: TRT01A",
+      "template:", "  name: tflspec_v1/f_km_fn", "  population: SAF", "  param: OS", "  by: TRT01A",
       "  time_unit: days")),
     forest = tr_report(c(
       "id: F-14-2-4", "kind: figure", "label: Hazard ratio by subgroup",
       "data:", "  - id: adsl_sub", "    population: SAF", "  - id: adtte_sub",
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
-      "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  by: TRT01A",
+      "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
       "  ref: Control", "  comparison: Drug X"))
   )
@@ -235,10 +235,10 @@ test_that("a flat argument under template: is read; an argument the template lac
   expect_error(tfl_template_resolve(rep, study = tr_study()), "has no argument nonesuch")
 })
 
-test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analysis set is a param", {
+test_that("t_summary: demog's arguments give demog's code SPEC; the analysis set is a param", {
   dm <- tr_reports()$demog
   sm <- dm
-  sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$name <- "tflspec_v1/t_summary"
   sm$template$population <- "SAF"
   a <- tfl_template_resolve(dm, study = tr_study())
   # (demog's value_labels default, the study lists by name, given to the
@@ -255,9 +255,9 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
     }
   }
   # (the style each extends: its chain's, read in its own series)
-  expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "standard_letter+standard_table_style")
-  expect_identical(attr(tflspec:::.tpl_def(sm$template$name), "style"), "standard_letter+standard_table_style")
-  expect_identical(attr(b, "template"), "tflspec_v1/tflspec_summary")
+  expect_identical(attr(tflspec:::.tpl_def(dm$template$name), "style"), "page_standard+style_table")
+  expect_identical(attr(tflspec:::.tpl_def(sm$template$name), "style"), "page_standard+style_table")
+  expect_identical(attr(b, "template"), "tflspec_v1/t_summary")
   # (demog's one denominator is the summary's two, canon 11-28 CANON-6: the
   # header's N on that row, the percentages' empty for the same row)
   same <- setdiff(names(attr(a, "args")), "denominator")
@@ -284,14 +284,14 @@ test_that("tflspec_summary: demog's arguments give demog's code SPEC; the analys
   expect_identical(tfl_template_resolve(sm, study = tr_study())$label, "Summary")
 })
 
-test_that("tflspec_summary: nest, value_labels and col_header are optional steps", {
+test_that("t_summary: nest, value_labels and col_header are optional steps", {
   sm <- tr_reports()$demog
-  sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$name <- "tflspec_v1/t_summary"
   sm$template$population <- "SAF"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   item <- function(o, fn) o$content[[match(fn, fns(o))]]$args
   # none given: no step but the header, written out in col_header's default (the
-  # series' look, standard_table_style's stub, blanks, columns and style, on it)
+  # series' look, style_table's stub, blanks, columns and style, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
                             "plan_style", "plan_col_header", "plan_paginate_rows"))
@@ -302,7 +302,7 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
   sm$template$nest <- list(ETHNIC = list(RACE = "ASIAN"))
   n <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(n, "plan_nest"), list(ETHNIC = list(RACE = "ASIAN")))
-  # (the series' look first, as standard_table_style writes it -- its header card
+  # (the series' look first, as style_table writes it -- its header card
   # in its place, the template's header of the same id over it; the template's
   # optional step after them)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
@@ -319,9 +319,9 @@ test_that("tflspec_summary: nest, value_labels and col_header are optional steps
                             "plan_style", "plan_col_header", "plan_paginate_rows"))
 })
 
-test_that("tflspec_summary: labels and value_labels are one plan_labels, every heading under variable", {
+test_that("t_summary: labels and value_labels are one plan_labels, every heading under variable", {
   sm <- tr_reports()$demog
-  sm$template$name <- "tflspec_v1/tflspec_summary"
+  sm$template$name <- "tflspec_v1/t_summary"
   sm$template$population <- "SAF"
   fns <- function(o) vapply(o$content, function(it) it$fn, "")
   lab <- function(o) o$content[[match("plan_labels", fns(o))]]$args
@@ -394,8 +394,8 @@ test_that("a figure's data map: a key filled with no value (nothing, `!unset`) i
 
 test_that("a report with no kind takes its template's kind: the chain's, not a param's default", {
   r <- tfl_template_resolve(list(id = "X", template = list(
-    name = "tflspec_v1/tflspec_listing", from = "ADAE",
+    name = "tflspec_v1/l_records", from = "ADAE",
     columns = list(list(vars = "USUBJID"), list(vars = "AEDECOD")))))
-  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")), "listing")
+  expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/l_records")), "listing")
   expect_identical(r$kind, "listing")
 })

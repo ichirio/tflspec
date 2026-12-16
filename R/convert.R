@@ -15,13 +15,13 @@
 #' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
 #' `output_id` on the page and table sheets (a study-wide look row) is an old
 #' form that stops -- a look is edited per series, in that series' copy
-#' (`standard_letter.yml`, `standard_table_style.yml`).  (The `tokens` sheet's rows with no
+#' (`page_standard.yml`, `style_table.yml`).  (The `tokens` sheet's rows with no
 #' report are the study's own values, `study.yml`'s `tokens:`: kept.)  Each report names its template: its
 #' kind's page and look of a series
-#' (`template: {name: [<series>/standard_letter, <series>/standard_table_style]}`)
+#' (`template: {name: [<series>/page_standard, <series>/style_table]}`)
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
-#' its row on the `report` sheet (`tflspec_v1/small_letter | tflspec_v1/standard_table_style`), written back as
+#' its row on the `report` sheet (`tflspec_v1/page_small | tflspec_v1/style_table`), written back as
 #' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which

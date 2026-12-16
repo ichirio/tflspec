@@ -5,7 +5,7 @@
 # YAML lines
 .exprs_draft <- function(dir, id, lines) {
   writeLines(c(sprintf("id: %s", id), "kind: table",
-               "template: {name: tflspec_v1/tflspec_summary}", "label: Fictional table", lines),
+               "template: {name: tflspec_v1/t_summary}", "label: Fictional table", lines),
              file.path(dir, paste0(id, ".yml")))
   file.path(dir, paste0(id, ".yml"))
 }
@@ -44,7 +44,7 @@ test_that("each kind of expression is a row with its place, text and parse (SR11
 test_that("a figure card's text the program writes as code is a `figure` row (SR1184)", {
   d <- withr::local_tempdir()
   writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
                "data: {source: code, steps: [{step: read, dataset: ADSL, where: 'AGE > 1'}]}",
                "content:",
                "  - scale_y_continuous: {labels: 'function(x) toupper(x)'}"),

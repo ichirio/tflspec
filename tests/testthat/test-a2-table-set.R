@@ -100,14 +100,14 @@ test_that("two sets on the subjects rows: BIGN's row's; no BIGN, none and an err
 
 test_that("a template report's set: its set argument, found from the template, not by a name", {
   # (a template file: the parameter its subjects row's `population: "{...}"` names)
-  expect_identical(.tpl_set_param("tflspec_v1/tflspec_summary"), "population")
-  expect_identical(.tpl_set_param("tflspec_v1/tflspec_listing"), "population")
+  expect_identical(.tpl_set_param("tflspec_v1/t_summary"), "population")
+  expect_identical(.tpl_set_param("tflspec_v1/l_records"), "population")
   # (a registered template: the shown parameter of `choices = "populations"`)
   expect_identical(.tpl_set_param("hierarchical"), "population")
   expect_identical(.tpl_set_param("demog"), "population")
   expect_identical(.tpl_set_param("km"), "population")
   expect_true(is.na(.tpl_set_param("no_such_template")))
-  s <- tfl_output("T-S", "table", template = list(name = "tflspec_v1/tflspec_summary",
+  s <- tfl_output("T-S", "table", template = list(name = "tflspec_v1/t_summary",
                                                   population = "ENR", by = "TRT01A"))
   expect_identical(tfl_report_set(s), "ENR")
   d <- tfl_output("T-D", "table", template = list(name = "demog", population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
@@ -127,7 +127,7 @@ test_that("a template's own default set is the report's set: the reader, the pag
   expect_identical(tfl_report_set(d, st), "SAF")
   expect_identical(tfl_report_set(tfl_output("T-O", "table", template = list(name = "orr"))), "ITT")
   expect_identical(tfl_report_set(tfl_output("T-S", "table", template = list(
-    name = "tflspec_v1/tflspec_hierarchy", by = "TRT01A"))), "SAF")
+    name = "tflspec_v1/t_hierarchy", by = "TRT01A"))), "SAF")
   # the page's heading, as the report program reads it (resolved)
   ro <- tfl_resolve_output(d, st)
   expect_identical(.report_set(ro, st$dir), "SAF")
@@ -226,8 +226,8 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
 })
 
 test_that("a template argument is read and written where it sits: flat in `template:` (one rule)", {
-  # (tflspec_hierarchy: its population keeps the default SAF; tflspec_summary's is required)
-  nm <- "tflspec_v1/tflspec_hierarchy"
+  # (t_hierarchy: its population keeps the default SAF; t_summary's is required)
+  nm <- "tflspec_v1/t_hierarchy"
   # (the arguments are flat in `template:`, the one form: no step sections)
   flat <- tfl_output("T-F", "table", template = list(name = nm, population = "ENR", by = "TRT01A"))
   expect_identical(.tpl_spec_of(flat)$args[c("population", "by")], list(population = "ENR", by = "TRT01A"))
@@ -371,7 +371,7 @@ test_that("tfl_template_to_spec(): the code SPEC's subjects row has the set, no 
     b <- tfl_template_to_spec(o, st)
     expect_null(b$common$population)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
+    expect_identical(b$template, list(name = "tflspec_v1/page_standard+style_table"))
     expect_identical(tfl_report_set(b), "ENR")
   }
 })

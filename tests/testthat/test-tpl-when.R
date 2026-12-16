@@ -267,9 +267,9 @@ test_that("a card without `when:` is as it was (no check of its keys here)", {
   expect_identical(tw_fns(o)[1:2], c("table_plan", "plan_total"))
 })
 
-test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Total come and go by `when:`", {
+test_that("shipped templates: f_km's optional layers and t_hierarchy's Total come and go by `when:`", {
   km <- function(...) tfl_template_resolve(list(id = "F-9", kind = "figure", template = c(list(
-    name = "tflspec_v1/km_1", population = "FAS", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
+    name = "tflspec_v1/f_km", population = "FAS", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
   np_of <- function(o, fn) { np <- tw_np(o); np[np$fn %in% fn, , drop = FALSE] }
   expect_true("add_risktable" %in% tw_fns(km(risktable = TRUE)))
   expect_false("add_risktable" %in% tw_fns(km(risktable = FALSE)))
@@ -282,7 +282,7 @@ test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Tot
   expect_true("add_censor_mark" %in% tw_fns(km(censor_mark = TRUE)))
   expect_false("add_quantile" %in% tw_fns(km(median_line = FALSE)))
   hi <- function(...) tfl_template_resolve(list(id = "X", kind = "table", template = c(list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...))))
   expect_true("plan_total" %in% tw_fns(hi(total = TRUE)))
   expect_false("plan_total" %in% tw_fns(hi(total = FALSE)))
@@ -377,7 +377,7 @@ test_that("a report file's own card with `when:`: read, resolved, written back, 
   expect_error(tfl_item("plan_empty", when = c("a", "b")), "`when` is one text")
   expect_null(tfl_item("plan_empty")$when)
   # a code SPEC report (its template its kind's style): stops, naming the card
-  writeLines(c("id: X-2", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: X-2", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "content:", "  - plan_empty: {text: x}",
                "    when: {mode: b}"), f)
   expect_error(tfl_read_output(f),
