@@ -589,6 +589,42 @@ kms_synth <- function(d, level = 0.95, type = "log-log") {
 
 kms_ids <- list(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")
 
+test_that("SR1220 SR1221 SR1222 SR1223 f_km's summary: its reference group, strata and decimals; the legend's N", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [median, hr_ci, pvalue]", "  ref_group: Drug B",
+                   "  strata: [SEX]", "  formats: {median: 2, pvalue: 3}", "  legend_n: true"))
+  adtte <- merge(b$adam$ADTTE[b$adam$ADTTE$PARAMCD == "OS", setdiff(names(b$adam$ADTTE), c("TRT01P", "SEX"))],
+                 b$adam$ADSL[b$adam$ADSL$FASFL == "Y", c("USUBJID", "TRT01P", "SEX")], by = "USUBJID")
+  adtte$AVAL <- adtte$AVAL / 30.4375
+  adtte$ARM <- relevel(factor(adtte$TRT01P), ref = "Drug B")
+  # the hazard ratio of a stratified Cox model against ref_group, the p-value of a stratified log-rank test
+  cx <- summary(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ ARM + survival::strata(SEX), data = adtte))$conf.int
+  p <- survival::survdiff(survival::Surv(AVAL, CNSR == 0) ~ ARM + survival::strata(SEX), data = adtte)$pvalue
+  r <- tflspec:::.kms_rows(b$ard, c("median", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels,
+                           tflspec:::.kms_digits_for(list(median = 2, pvalue = 3)))
+  expect_identical(vapply(r, `[[`, "", 1L)[-1L], c("Drug A", "Drug B", "HR (95% CI), Drug A vs Drug B", "p-value"))
+  expect_match(r[[2L]][2L], "^[0-9]+[.][0-9]{2}$")
+  expect_identical(r[[4L]][2L], tflspec:::.kms_ci(cx[1L, 1L], cx[1L, 3L], cx[1L, 4L], 2))
+  expect_identical(r[[5L]][2L], tflspec:::.kms_p(p, 3))
+  expect_identical(tflspec:::.kms_p(0.0004, 3), "<0.001")
+  # the figure: the legend's names with the analysis set's N, the groups' order kept; the curves not stratified
+  ro <- tfl_resolve_output(tfl_read_outputs(b$dir)[["F-9"]], b$study)
+  data <- c(stats::setNames(b$adam, tolower(names(b$adam))), list(ard = b$ard))
+  fig <- suppressWarnings(suppressMessages(tfl_content_run(ro, data, study = b$study)))
+  n <- table(b$adam$ADSL$TRT01P[b$adam$ADSL$FASFL == "Y"])
+  expect_identical(fig$scales$get_scales("colour")$labels(c("Drug A", "Drug B")),
+                   sprintf("%s (N=%d)", names(n), as.integer(n)))
+  expect_match(kmc_model(ro), "~ TRT01P,", fixed = TRUE)
+  # nothing given: the first group with subjects, no strata, no N
+  flat <- kmc_flat("  summary_stats: [hr, pvalue]")
+  expect_false(grepl("tfl_legend_n", flat, fixed = TRUE))
+  code <- paste(unlist(lapply(tfl_template_resolve(kmc_report("  summary_stats: [hr, pvalue]"),
+                                                   study = kmc_study)$ard$analyses, function(a) as.character(a$args))),
+                collapse = "\n")
+  expect_false(grepl("strata(", code, fixed = TRUE))
+})
+
 kms_three <- function() {
   set.seed(11)
   d <- data.frame(ARM = rep(c("P", "L", "H"), c(24, 20, 16)), AVAL = rexp(60, 0.1) + 1,

@@ -151,7 +151,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 .kms_ci <- function(est, lo, hi, digits) {
   sprintf("%s (%s, %s)", .kms_fmt(est, digits), .kms_fmt(lo, digits), .kms_fmt(hi, digits))
 }
-.kms_p <- function(p, digits) {
+.kms_p <- function(p, digits = 4) {
   least <- 10^-digits
   if (is.na(p)) "NE" else if (p < least) paste0("<", formatC(least, format = "f", digits = digits)) else
     .kms_fmt(p, digits)

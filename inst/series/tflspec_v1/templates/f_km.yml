@@ -348,6 +348,8 @@ derive:
   cmp_groups: {if: "{ref_group}", then: 'relevel(droplevels(as.factor({by})), ref = "{ref_group}")', else: 'droplevels(as.factor({by}))'}
   strata_text: {join: "{strata}", sep: ", "}
   cmp_terms: {if: "{strata}", then: "{by} + survival::strata({strata_text})", else: "{by}"}
+  # (cardx names no variable in the ARD of a log-rank test with strata: it is by)
+  logrank_post: {if: "{strata}", then: 'dplyr::select(!dplyr::starts_with("group_")) | dplyr::mutate(variable = "{by}", .before = 1)'}
   x_label_days: {if: "{time_unit}", is: days, then: Time (Days)}
   x_label_weeks: {if: "{time_unit}", is: weeks, then: Time (Weeks)}
   x_label_months: {if: "{time_unit}", is: months, then: Time (Months)}
@@ -456,6 +458,7 @@ analysis:
     method: logrank
     data: adtte_cmp
     args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {cmp_terms}'
+    post: !r "{logrank_post}"
     when: "{use_logrank}"
 content:
   - ggsurvfit:
