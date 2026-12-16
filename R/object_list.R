@@ -180,16 +180,21 @@
 }
 
 # A figure's data steps that name what they make: the step, its name, the
-# name it reads (a dataset read, upper case), a fit's kind
+# name it reads (a dataset read, upper case), a fit's kind.  A step whose
+# `out` is the object it reads (.fig_step_io(): a code step that keeps the
+# object above it, changed) makes no object: it is that object, not a
+# second one of the same name (card rule 7).
 .obj_fig_steps <- function(steps) {
   out <- list()
   prev <- NA_character_
+  io <- tryCatch(.fig_step_io(steps), error = function(e) NULL)
   for (i in seq_along(steps)) {
     s <- steps[[i]]
     if (!is.list(s)) next
     if (!is.null(s$dataset)) prev <- toupper(as.character(s$dataset))
     nm <- s$out %||% s$name
     if (is.null(nm)) next
+    if (is.null(s$name) && length(io) >= i && identical(io[[i]][["in"]], as.character(nm)[1L])) next
     kind <- if (identical(s$step, "survfit") || !is.null(s$name)) "model" else "data"
     out[[length(out) + 1L]] <- list(i = i, name = as.character(nm), kind = kind, from = prev,
                                     step = s$step %||% NA_character_)

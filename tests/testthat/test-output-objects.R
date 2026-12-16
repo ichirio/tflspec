@@ -330,3 +330,19 @@ test_that("a study's report: the program's own data, what reads it, the ARD prog
   p <- tfl_check_spec(st, output_id = "T-14-2-1")
   expect_false(any(p$part == "names" & p$level == "error"))
 })
+
+test_that("rule 7: a step that keeps the object it reads is that object; one that does not read it is a second", {
+  steps <- c("data:", "  steps:", "    - {step: read, dataset: ADTTE}",
+             "    - {step: ard_stats, name: est, analysis_id: HR, variable: TRT01A}")
+  body <- c("content:", "  - point: {data: est, x: estimate, 'y': 'y'}")
+  fig <- function(extra) oo_read(c(
+    "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+    "label: HR", steps, extra, body))
+  # a code step that reads est (the object above it) and keeps it changed
+  p <- tflspec:::.check_object_rows(fig(c("    - step: code", "      out: est", "      code: est <- est")), "F-1")
+  expect_false(any(p$part == "names" & p$level == "error"))
+  # one that reads df and writes est: a second object named est
+  p <- tflspec:::.check_object_rows(
+    fig(c("    - step: code", "      in: df", "      out: est", "      code: est <- df")), "F-1")
+  expect_true(any(p$part == "names" & p$item == "est" & grepl("names 2 objects", p$message)))
+})
