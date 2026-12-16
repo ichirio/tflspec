@@ -53,8 +53,10 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE,
+  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
+                                                                    size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
+                                                                    hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
+                                                                    conf_level = 0.95,
                                                                     axis_title_width = 50)))
 })
 

@@ -127,6 +127,21 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
     a$conditions <- NULL
     a$ards <- NULL
     if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
+    # formats, a map (a name's own a map of its own): the sheet's text,
+    # checked once (tfl_formats(): a nested key PARAMCD:<value>:<stat>,
+    # SR1188); a value that is neither one value nor a name's own map is
+    # left to .analysis_keys_carried(), which stops on it, and a wrong
+    # format to the report's own check: another report's ARD is not stopped
+    if (is.list(a$formats) && !is.null(names(a$formats)) &&
+        all(vapply(a$formats, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r") ||
+                     (is.list(e) && !is.object(e) && !is.null(names(e))), NA))) {
+      fm <- tryCatch(tfl_formats(a$formats), error = function(e) e)
+      if (!inherits(fm, "error")) {
+        a$formats <- fm
+      } else if (any(vapply(a$formats, is.list, NA))) {
+        .ard_stop(sprintf("analysis %s (report %s): %s", a$id %||% "?", id %||% "?", conditionMessage(fm)))
+      }
+    }
     # (a map on a column as its pieces, the function's other arguments in
     # args: nothing left for cell() to drop)
     # (`name:` / `from:`: the item's R name and its input, columns of the

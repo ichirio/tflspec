@@ -83,7 +83,7 @@ test_that("t_by_visit on two arms: the ARD as dplyr's, the baseline's change emp
     got <- h$ard_stats(r$ard, "SYSBP", variable = v, stats = c("N", "mean", "mean_lcl"),
                        by = c("TRT01A", "AVISIT"))
     want <- bds_direct("SYSBP", v)
-    got <- got[order(got$TRT01A, got$AVISIT), ]
+    got <- got[order(as.character(got$TRT01A), as.character(got$AVISIT)), ]
     want <- want[order(want$TRT01A, want$AVISIT), ]
     expect_identical(as.integer(got$N), want$N, info = v)
     expect_equal(got$mean, want$mean, info = v)
@@ -107,8 +107,8 @@ test_that("t_by_visit on one arm, and its Total column", {
   h <- bds_helpers()
   got <- h$ard_stats(r$ard, "WEIGHT", variable = "CHG", stats = "N", by = c("TRT01A", "AVISIT"))
   want <- bds_direct("WEIGHT", "CHG", one_arm = TRUE)
-  expect_identical(unique(got$TRT01A), "Drug X")
-  expect_identical(as.integer(got$N[order(got$AVISIT)]), want$N[order(want$AVISIT)])
+  expect_identical(unique(as.character(got$TRT01A)), "Drug X")
+  expect_identical(as.integer(got$N[order(as.character(got$AVISIT))]), want$N[order(want$AVISIT)])
   txt <- readLines(r$rtf, warn = FALSE)
   expect_true(any(grepl("Drug X (N=80)", txt, fixed = TRUE)))
   expect_false(any(grepl("Control", txt, fixed = TRUE)))

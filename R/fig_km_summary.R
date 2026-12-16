@@ -17,14 +17,19 @@
 # are its columns, the comparison ones its rows under the groups
 .kms_group_stats <- c("n", "events", "median", "median_ci")
 .kms_compare_stats <- c("hr", "hr_ci", "pvalue")
+# A confidence level as a heading's percent: "95" at 0.95
+.ci_pct <- function(conf_level) format(round(100 * conf_level, 2), trim = TRUE)
+
 # (the headings of the two intervals follow the confidence level: 95% at 0.95)
 .kms_labels_for <- function(conf_level = 0.95) {
-  pct <- format(round(100 * conf_level, 2), trim = TRUE)
+  pct <- .ci_pct(conf_level)
   list(n = "N", events = "Events", median = "Median",
        median_ci = sprintf("Median (%s%% CI)", pct),
        hr = "HR", hr_ci = sprintf("HR (%s%% CI)", pct), pvalue = "p-value")
 }
 .kms_labels <- .kms_labels_for(0.95)
+# (the decimals of each statistic that has some, SR0941)
+.kms_digits <- list(median = 1L, median_ci = 1L, hr = 2L, hr_ci = 2L, pvalue = 4L)
 
 #' The summary table of a KM figure, from the ARD
 #'
@@ -41,11 +46,13 @@
 #' them.
 #'
 #' The median and its interval have 1 decimal, `NE` when not reached; the
-#' hazard ratio and its interval 2; the p-value 4 (`<0.0001` below that).
+#' hazard ratio and its interval 2; the p-value 4 (`<0.0001` below that);
+#' `formats` gives others.
 #' A hazard ratio or a p-value asked of a single group stops: there is
 #' nothing to compare (take them out of the statistics).  The hazard ratios
-#' are against the first group that has subjects (`N` above 0 in `EVENTS`):
-#' a group of the ARD with none (a code list's level the data lack) has no
+#' are against the Cox model's reference (the ARD's `reference_row`), the
+#' first group that has subjects (`N` above 0 in `EVENTS`) when the ARD does
+#' not say it: a group of the ARD with none (a code list's level the data lack) has no
 #' hazard ratio row -- the Cox model leaves it out -- and its row of the
 #' groups shows `N` 0.
 #'
@@ -59,6 +66,8 @@
 #'   `conf_level`'s).
 #' @param conf_level The confidence level of the intervals the ARD holds
 #'   (0.95), for the default headings of `median_ci` and `hr_ci`.
+#' @param formats The decimals of each statistic, by its name (`median`,
+#'   `median_ci`, `hr`, `hr_ci`, `pvalue`); one not given keeps its default.
 #' @param position The corner of the panel the table takes: `"bottom_left"`
 #'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`.
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
@@ -76,7 +85,7 @@
 #' }
 #' @export
 tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
-                           conf_level = 0.95,
+                           conf_level = 0.95, formats = NULL,
                            position = c("bottom_left", "bottom_right", "top_left", "top_right"),
                            size = 3,
                            ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")) {
@@ -97,7 +106,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     stop("tfl_km_summary(): `conf_level` is a number between 0 and 1.", call. = FALSE)
   }
   labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
-  rows <- .kms_rows(ard, stats, ids, labs)
+  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats))
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
 }
@@ -128,14 +137,35 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   if (length(v)) v[[1L]] else NA_real_
 }
 
+# the decimals of the statistics: `formats` over the defaults
+.kms_digits_for <- function(formats) {
+  formats <- as.list(formats %||% list())
+  ok <- vapply(formats, function(d) is.numeric(d) && length(d) == 1L && !is.na(d) && d >= 0 && d == round(d), NA)
+  if (length(formats) && (is.null(names(formats)) || !all(names(formats) %in% names(.kms_digits)) || !all(ok))) {
+    stop("tfl_km_summary(): `formats` gives the decimals (0, 1, 2 ...) of ",
+         paste(names(.kms_digits), collapse = ", "), " by name.", call. = FALSE)
+  }
+  utils::modifyList(.kms_digits, formats)
+}
+
 .kms_fmt <- function(x, digits) {
   if (is.na(x)) "NE" else formatC(round(x, digits), format = "f", digits = digits)
 }
 .kms_ci <- function(est, lo, hi, digits) {
   sprintf("%s (%s, %s)", .kms_fmt(est, digits), .kms_fmt(lo, digits), .kms_fmt(hi, digits))
 }
-.kms_p <- function(p) {
-  if (is.na(p)) "NE" else if (p < 0.0001) "<0.0001" else formatC(round(p, 4), format = "f", digits = 4)
+.kms_p <- function(p, digits = 4) {
+  least <- 10^-digits
+  if (is.na(p)) "NE" else if (p < least) paste0("<", formatC(least, format = "f", digits = digits)) else
+    .kms_fmt(p, digits)
+}
+
+# the Cox model's reference among the groups `full`: the ARD's
+# reference_row, else the first one
+.kms_ref <- function(cox, full) {
+  is_ref <- .kms_chr(cox$stat_name) %in% "reference_row" & .kms_chr(cox$stat) %in% "TRUE"
+  ref <- intersect(.kms_chr(cox$variable_level)[is_ref], full)
+  if (length(ref)) ref[[1L]] else full[[1L]]
 }
 
 # the stop of a comparison asked of a single group (SR0940)
@@ -148,7 +178,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 # The table as rows of text: the header, a row a group, then the
 # comparison rows (a list of character vectors, the first column the
 # row's name)
-.kms_rows <- function(ard, stats, ids, labs) {
+.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits) {
   gstats <- intersect(stats, .kms_group_stats)
   cstats <- stats[stats %in% .kms_compare_stats]
   km <- .kms_part(ard, ids$km)
@@ -187,27 +217,28 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         switch(s,
           n = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "N"), 0),
           events = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "n"), 0),
-          median = .kms_fmt(.kms_num(km_of(g), "estimate"), 1),
+          median = .kms_fmt(.kms_num(km_of(g), "estimate"), digits$median),
           median_ci = {
             k <- km_of(g)
-            .kms_ci(.kms_num(k, "estimate"), .kms_num(k, "conf.low"), .kms_num(k, "conf.high"), 1)
+            .kms_ci(.kms_num(k, "estimate"), .kms_num(k, "conf.low"), .kms_num(k, "conf.high"),
+                    digits$median_ci)
           })
       }, "")
       out[[length(out) + 1L]] <- unname(c(g, cells))
     }
   }
-  width <- max(2L, length(gstats) + 1L)
-  pad <- function(x) c(x, rep("", width - length(x)))
+  compare <- function(x) structure(x, compare = TRUE)
   for (s in cstats) {
     if (s %in% c("hr", "hr_ci")) {
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
       lev <- .kms_chr(cox$variable_level)
-      ref <- full[[1L]]
+      ref <- .kms_ref(cox, full)
       for (g in setdiff(full, ref)) {
         d <- cox[lev %in% g, , drop = FALSE]
-        txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), 2) else
-          .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"), 2)
-        out[[length(out) + 1L]] <- pad(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
+        txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
+          .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
+                  digits$hr_ci)
+        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
       }
     } else {
       lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")
@@ -216,16 +247,14 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         stop("tfl_km_summary(): the log-rank test of the ARD stopped: ", err[!is.na(err)][1L],
              ".", call. = FALSE)
       }
-      out[[length(out) + 1L]] <- pad(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"))))
+      out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
     }
   }
   out
 }
 
-# The rows as a grob: a frame of text cells (the first column left, the
-# others right), on a white ground, at the corner of the panel
-.kms_grob <- function(rows, position, size) {
-  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+# Rows of text cells as a frame: the first column left, the others right
+.kms_frame <- function(rows, gp) {
   fr <- grid::frameGrob()
   pad <- grid::unit(c(0.1, 0.4, 0.1, 0.4), "char")
   for (i in seq_along(rows)) {
@@ -236,15 +265,33 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
       fr <- grid::packGrob(fr, tg, row = i, col = j, border = pad)
     }
   }
+  fr
+}
+
+# The rows as a grob: the groups' rows, and under them the comparisons' in
+# columns of their own (their long headings do not push the groups' columns
+# out of the panel), on a white ground, at the corner of the panel
+.kms_grob <- function(rows, position, size) {
+  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+  compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
+  parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
+  w <- do.call(grid::unit.pmax, lapply(parts, grid::grobWidth))
+  h <- lapply(parts, grid::grobHeight)
+  placed <- lapply(seq_along(parts), function(i) {
+    grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
+      x = 0, y = if (i == 1L) 1 else 0, width = grid::grobWidth(parts[[i]]), height = h[[i]],
+      just = c("left", if (i == 1L) "top" else "bottom")))
+  })
   right <- position %in% c("top_right", "bottom_right")
   top <- position %in% c("top_right", "top_left")
   vp <- grid::viewport(x = if (right) 0.98 else 0.02, y = if (top) 0.98 else 0.02,
-                       width = grid::grobWidth(fr), height = grid::grobHeight(fr),
+                       width = w, height = Reduce(`+`, h),
                        just = c(if (right) "right" else "left", if (top) "top" else "bottom"))
   # (the corner viewport on an inner tree: annotation_custom() sets the
   # outer tree's vp to the whole panel, which would put the table, and its
   # white ground over the curves, in the panel's middle)
-  table <- grid::gTree(children = grid::gList(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)), fr),
+  table <- grid::gTree(children = do.call(grid::gList, c(
+                         list(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA))), placed)),
                        vp = vp, name = "tfl_km_summary_table")
   grid::gTree(children = grid::gList(table), name = "tfl_km_summary")
 }

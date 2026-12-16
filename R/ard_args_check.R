@@ -53,6 +53,13 @@
                "denominator", "statistic",
                if (is.function(helper)) setdiff(names(formals(helper)), "..."),
                if (is.function(worst_fn)) setdiff(names(formals(worst_fn)), "..."))
+    # (the level of a computed statistic, SR1241: the statistic's argument)
+    stats <- if (is.na(a$statistics[i]) && !is.na(k)) keys$statistics[k] else a$statistics[i]
+    if (!is.null(.stats_level(stats, a$args[i]))) {
+      known <- c(known, "conf.level")
+      p <- .arg_value_problem("conf.level", .args_list(a$args[i])[["conf.level"]], "number", "", "tfl_stats")
+      if (!is.null(p)) out <- c(out, sprintf("%s: conf.level %s", tag, p))
+    }
     judge <- if ("..." %in% names(fm)) .dots_judge(call) else "names"
     if (identical(judge, "any")) next
     if (identical(judge, "passed")) {

@@ -502,3 +502,23 @@ test_that("a report's data row `!unset {id: x}` reads for a table and a figure, 
   # an `!unset` with no id is written as it was: `!unset ''`
   expect_identical(tflspec:::.unset_out(tfl_unset()), structure("", tag = "!unset"))
 })
+
+test_that("SR1263: a named plot's own cards carry when:", {
+  f <- tw_figure()
+  at <- match("  - ggplot: {}", f)
+  f[at + 0:5] <- c("  - p1:", "      - ggplot: {}", "      - geom_point: {}", "        when: \"{flag}\"",
+                   "      - geom_line: {}", "        when: {mode: c}")
+  f <- append(f, c("    when: {mode: [a, c]}", "  - wrap_plots: {plots: [p1]}"), at + 5L)
+  f <- f[f != "  - theme_tfl: {}"]
+  tw_series(list(when_f = f))
+  o <- tfl_template_resolve(tw_rep("when_f", "figure", flag = FALSE, mode = "c"))
+  code <- paste(tfl_content_code(o), collapse = "\n")
+  expect_match(code, "geom_line", fixed = TRUE)
+  expect_false(grepl("geom_point", code, fixed = TRUE))
+  np <- tw_np(o)
+  np <- np[np$kind == "layer", ]
+  expect_identical(c(np$id, np$fn, np$reason), c("p1", "geom_point", "flag is false"))
+  # the plot itself left out: none of its cards is read
+  o <- attr(tfl_template_resolve(tw_rep("when_f", "figure", mode = "b")), "conditions")
+  expect_false("layer" %in% o$kind)
+})

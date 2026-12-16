@@ -331,8 +331,12 @@
   libs <- if (isTRUE(getOption("tflspec.plain_ns"))) "cards" else
     setdiff(.ard_pkgs, getOption("tflspec.user_attached"))
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  ct <- if (isTRUE(getOption("tflspec.study_setup"))) NULL else
-    .cards_round_type(.study_rounding(x))
+  rnd <- if (!isTRUE(getOption("tflspec.study_setup"))) .study_rounding(x)
+  ct <- .cards_round_type(rnd)
+  # (fmt_signif(), the 4s formats', rounds by rtfreporter's option)
+  opts <- c(list("options"),
+            if (!is.null(ct) && .signif_used(x)) list(rtfreporter.rounding = rnd),
+            list(cards.round_type = ct))
   c(if (length(libs)) sprintf("library(%s)", libs),
     if (length(src)) c(
       "",
@@ -341,12 +345,19 @@
     "",
     # the study's rounding, for cards' formats
     if (!is.null(ct)) c("# the study's rounding, for the numbers cards formats",
-                        .spec_call_code(.spec_call("options", cards.round_type = ct), 0L), ""),
+                        .spec_call_code(do.call(.spec_call, opts), 0L), ""),
     if (length(helpers)) c("# ---- the functions the program calls ----",
                            helpers, ""),
     .ard_helpers(used),
     # (the sets the analyses name, over fmt_default: R/format_sets.R)
     if (!is.null(x)) .fmtset_lines(.fmtsets_used(x), x$format_sets))
+}
+
+# Does a format of the ARD definition ask for significant digits (4s): an
+# analysis's, a set's or a statistic's default
+.signif_used <- function(x) {
+  f <- as.character(c(x$analyses$formats, unlist(x$format_sets), tfl_ard_statistics()$fmt))
+  any(grepl("(^|[= ])[1-9][0-9]*s( |$)", f))
 }
 
 # the computed statistics the programs use, and each statistic's format
@@ -382,17 +393,19 @@
 
 # A statistic's function as the setup writes it: on its line when it fits
 # in 80 characters (`lead`: what comes before it), else its body a block of
-# its own, `function(x) {` ... `}`
+# its own, `function(x) {` ... `}` (a head with more arguments, `conf.level
+# = 0.95`, as it is)
 .fun_block <- function(f, lead) {
   vapply(seq_along(f), function(i) {
-    if (lead[i] + nchar(f[i]) <= 78L || !startsWith(f[i], "function(x) ")) return(f[i])
-    body <- trimws(substring(f[i], nchar("function(x) ") + 1L))
+    head <- regmatches(f[i], regexpr("^function\\(x(, [^()]*)?\\) ", f[i]))
+    if (lead[i] + nchar(f[i]) <= 78L || !length(head)) return(f[i])
+    body <- trimws(substring(f[i], nchar(head) + 1L))
     if (startsWith(body, "(") && endsWith(body, ")")) {
       inner <- substr(body, 2L, nchar(body) - 1L)
       ok <- tryCatch(identical(str2lang(body)[[1L]], as.name("(")), error = function(e) FALSE)
       if (ok) body <- inner
     }
-    paste0("function(x) {\n  ", body, "\n}")
+    paste0(head, "{\n  ", body, "\n}")
   }, "")
 }
 
@@ -401,9 +414,14 @@
 # A format of the spec as R that cards' fmt_fun takes: an integer is that
 # many decimals (cards::label_round(d)), xx.x% a proportion as a percent,
 # xx.x*1000 the value times 1000 (a rate per 1,000), pvalue the program's
-# fmt_pvalue()
+# fmt_pvalue(), 4s that many significant digits (rtfreporter's fmt_signif(),
+# the rule a table's {mean:.4s} prints by; a missing value stays missing, as
+# with cards' formats, not fmt_signif()'s "")
 .fmt_r <- function(f) {
   if (identical(f, "pvalue")) return("fmt_pvalue")
+  if (grepl("^[1-9][0-9]*s$", f)) {
+    return(sprintf("function(x) dplyr::na_if(rtfreporter::fmt_signif(x, %sL), \"\")", sub("s$", "", f)))
+  }
   scale <- if (endsWith(f, "%")) "100" else if (grepl("*", f, fixed = TRUE)) {
     sub("^[^*]*[*]", "", f)
   }
@@ -539,6 +557,67 @@
   } else "fmt_default"
   .cl("fmt_ard", c(list(formats),
                             if (length(skip)) list(skip = .cl("c", q(skip)))))
+}
+
+# An analysis's formats (.analysis_fmt(): its method's, its own over
+# them, a set it names opened) with a parameter's own
+# (PARAMCD:AUCLST:mean=2) taken off first: the steps after the format step
+# (.fmt_param_split())
+.analysis_fmt_param <- function(r, keys, x, k) {
+  f0 <- .parse_formats(r$formats)
+  pf <- .fmt_param_split(f0, r)
+  if (!identical(pf$fmt, f0)) {
+    r$formats <- if (length(pf$fmt)) paste(names(pf$fmt), pf$fmt, sep = "=", collapse = " | ") else NA_character_
+  }
+  list(fmt = .analysis_fmt(r, keys, x, k), steps = pf$steps)
+}
+
+# An analysis's formats split into those of its statistics and variables
+# (`mean`, `AGE:sd`) and a parameter's own (SR1186, canon 2026-11-18).  A
+# parameter's own is a nested key of the YAML (`{AUCLST: {mean: 2}}`),
+# `PARAMCD:AUCLST:mean` in the text (tfl_formats()); a flat key `X:stat`
+# is always the variable X's.  When the analysis's by has PARAMCD, a
+# parameter's own is a step after the format step, a statistic and
+# parameter each, cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun =
+# 2L, filter = sapply(group2_level, as.character) %in% "AUCLST") (its group
+# the place of PARAMCD in by; as text, for a level is a factor when the
+# parameter has a code list, which `==` on the list compares by its
+# number); the ARD is formatted again after them (.post_fmt_split()).  When it
+# has not, the nested key stays a variable's own (`AUCLST:mean`).  `fmt`:
+# the rest; `steps`: those steps, as text.
+.fmt_param_split <- function(fmt, r) {
+  re <- "^PARAMCD:([^:]+):([^:]+)$"
+  par <- grepl(re, names(fmt))
+  if (!any(par)) return(list(fmt = fmt, steps = list()))
+  key <- sub(re, "\\1", names(fmt))
+  stat <- sub(re, "\\2", names(fmt))
+  pos <- match("PARAMCD", .split_bar(r$by))
+  if (is.na(pos)) {
+    names(fmt)[par] <- paste0(key[par], ":", stat[par])
+    return(list(fmt = fmt, steps = list()))
+  }
+  steps <- lapply(which(par), function(i) sprintf(
+    "cards::update_ard_fmt_fun(stat_names = %s, fmt_fun = %s, filter = sapply(group%d_level, as.character) %%in%% %s)",
+    q(stat[i]), .fmt_r(fmt[[i]]), pos, q(key[i])))
+  list(fmt = fmt[!par], steps = unname(steps))
+}
+
+# The formats of an analysis inside ard_stack(), ard_strata() or
+# ard_pairwise(), or of that call itself: a nested key is a variable's own.
+# A parameter's own (PARAMCD in `by`, the cells of the groups) is not for
+# these calls -- their ARD is several analyses' --: it stops, to be an
+# analysis of its own.
+.wrapper_formats <- function(r, by, output_id) {
+  f0 <- .parse_formats(r$formats)
+  by <- unlist(lapply(by, .split_bar))
+  pf <- .fmt_param_split(f0, list(by = if ("PARAMCD" %in% by) "PARAMCD" else NA))
+  if (length(pf$steps)) {
+    .ard_stop(sprintf(paste(
+      "%s / %s: formats: a parameter's own formats ({<PARAMCD value>: {statistic: format}})",
+      "are not for an analysis of a stack, of subgroups or of pairs; write it as an analysis of its own."),
+      output_id, r$analysis_id))
+  }
+  if (identical(pf$fmt, f0)) r$formats else paste(names(pf$fmt), pf$fmt, sep = "=", collapse = " | ")
 }
 
 # A `post` step that sets statistics' formats (cards::update_ard_fmt_fun():
@@ -710,18 +789,25 @@
             pop, paste(keep, collapse = ", "), q(subj)))
 }
 
-.stat_arg <- function(method, stats) {
+# The statistics an analysis asks for, as the `statistic` argument of its
+# call.  `level`: the item's `conf.level` (its text), given to the computed
+# statistics that take one (.level_stats(), SR1241); the functions' own
+# default is written as none.
+.stat_arg <- function(method, stats, level = NULL) {
   s <- .split_bar(stats)
   if (!length(s)) return(NULL)
   switch(method,
     continuous = {
       # cards' own statistics and those computed by tfl_stats, in the
       # order asked
-      own <- !s %in% .computed_stats()
-      run <- cumsum(c(TRUE, own[-1L] != own[-length(own)]))
+      of <- ifelse(s %in% .computed_stats(), "computed", "cards")
+      if (!is.null(level)) of[s %in% .level_stats(but = level)] <- "level"
+      run <- cumsum(c(TRUE, of[-1L] != of[-length(of)]))
       parts <- lapply(split(seq_along(s), run), function(i) {
-        if (own[i[1L]]) .cl("cards::continuous_summary_fns", list(.cl("c", q(s[i]))))
-        else sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "cards") return(.cl("cards::continuous_summary_fns", list(.cl("c", q(s[i])))))
+        mine <- sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "computed") return(mine)
+        .cl("purrr::map", list(mine, "purrr::partial", conf.level = level))
       })
       if (length(parts) == 1L) {
         p <- parts[[1L]]
@@ -756,11 +842,15 @@
     vars <- sprintf("cards::any_of(%s)", .lay(.c_str(.split_bar(r$variables)), width = Inf))
   }
   strata <- .vars(r$strata)
-  user <- as.list(vapply(.split_args(r$args), own_r, ""))
+  # (a confidence level the asked statistics take is theirs, not the call's)
+  level <- if (identical(kind, "continuous")) .stats_level(stats, r$args)
+  args <- .split_args(r$args)
+  if (!is.null(level)) args <- args[!grepl("^conf\\.level\\s*=", args)]
+  user <- as.list(vapply(args, own_r, ""))
   own <- c(if (!is.null(strata)) list(strata = strata),
            if (!is.null(den)) list(denominator = den))
   st <- if (!has("statistic")) .stat_arg(if (identical(form, "subjects"))
-    "categorical" else kind, stats)
+    "categorical" else kind, stats, level)
   if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
@@ -1425,6 +1515,36 @@
   out
 }
 
+# Which of a figure's top items `top` (rows of `a`, their own names `given`,
+# NA none) its ARD program makes: those that make an ARD, the steps made from
+# one, and the figure's objects (.ard_object_items()) one of them reads,
+# itself or through another (its name in a cell of the item or of one of its
+# sub-items, `rows` all of the report's); every one when none makes an ARD
+# (.no_report_ard_stop() says it)
+.ard_items_needed <- function(a, rows, top, given) {
+  nm <- ifelse(is.na(given), vapply(a$analysis_id[top], .ard_model_name, ""), given)
+  if (!any(vapply(top, function(i) .item_type(a[i, ]) == "ard", NA))) return(rep(TRUE, length(top)))
+  need <- !top %in% rows[.ard_object_items(a[rows, , drop = FALSE])]
+  parent <- a$parent %||% rep(NA_character_, nrow(a))
+  cells <- vapply(top, function(i) {
+    of <- a$analysis_id[i]
+    repeat {
+      more <- setdiff(a$analysis_id[rows[parent[rows] %in% of]], of)
+      if (!length(more)) break
+      of <- c(of, more)
+    }
+    r <- a[rows[a$analysis_id[rows] %in% of], setdiff(names(a), c("analysis_id", "label")), drop = FALSE]
+    x <- unlist(lapply(r, as.character), use.names = FALSE)
+    paste(x[!is.na(x)], collapse = "\n")
+  }, "")
+  word <- paste0("(?<![\\w.])\\Q", nm, "\\E(?![\\w.])")
+  repeat {
+    read <- vapply(word, function(w) any(grepl(w, cells[need], perl = TRUE)), NA, USE.NAMES = FALSE)
+    if (!any(read & !need)) return(need)
+    need <- need | read
+  }
+}
+
 # The names of a report's objects (.ard_object_items()) as its program gives them
 .ard_object_names <- function(x, output_id) {
   a <- x$analyses
@@ -1666,11 +1786,15 @@
     avoid <- c(taken, ard_names, paste0(ard_names, "_conditions"), paste0(ard_names, "_one"),
                "ard", "ards", "report_id", if (length(lv)) .cl_name(names(lv)),
                .ard_helper_names)
-    for (j in seq_along(top)) {
+    # (a figure's value or model no item that makes an ARD reads is the
+    # figure's own, made by its program: not made here, SR1203)
+    need <- if (o %in% x$figures) .ard_items_needed(a, rows, top, given_nm[top]) else
+      rep(TRUE, length(top))
+    for (j in which(need)) {
       i <- top[j]
       it <- .ard_item_made(xo, a, i, data_name[[as.character(i)]], ard_names[j], avoid, keys, subj)
       avoid <- it$avoid
-      code <- c(code, if (j > 1L || several) "", it$lines)
+      code <- c(code, if (j > which(need)[1L] || several) "", it$lines)
     }
     # the report's ARD is the object named `ard` (canon 11-29), the one
     # thing that joins the study ARD: the items that make an ARD bound into
@@ -1917,8 +2041,10 @@
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  # (its method's, its own over them, a set it names opened: R/format_sets.R)
-  fmt <- .analysis_fmt(r, keys, x, k)
+  # (its method's, its own over them, a set it names opened:
+  # R/format_sets.R; a parameter's own formats: steps after the format step)
+  pf <- .analysis_fmt_param(r, keys, x, k)
+  fmt <- pf$fmt
   # the formats in the call (fmt_fun), when the function takes them and
   # nothing changes the ARD after it; else after it (fmt_ard())
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
@@ -1945,7 +2071,7 @@
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))
     .split_bar(r$statistics)
-  ps <- .post_fmt_split(.post_steps(x, r))
+  ps <- .post_fmt_split(c(.post_steps(x, r), pf$steps))
   steps <- c(ps$before,
              if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
@@ -2138,7 +2264,10 @@
   pairwise <- identical(r$method, "cards::ard_pairwise")
   # formats: a row's own, for its own variables
   fmt <- character()
+  groups <- c(r$by, if (!stack) r$strata)
+  r$formats <- .wrapper_formats(r, groups, r$output_id)
   for (j in seq_len(nrow(kids))) {
+    kids$formats[j] <- .wrapper_formats(kids[j, ], c(groups, kids$by[j]), r$output_id)
     kr <- kids[j, ]
     k <- .method_key(kr$method, keys)
     # (a set it names opened, for its own variables: the stack's formats
@@ -2274,7 +2403,10 @@
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  fmt <- .analysis_fmt(r, keys, x, k)
+  # (its method's, its own over them, a set it names opened:
+  # R/format_sets.R; a parameter's own formats: steps after the format step)
+  pf <- .analysis_fmt_param(r, keys, x, k)
+  fmt <- pf$fmt
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
   lv <- attr(x, "levels")[[r$output_id]]
   node <- .analysis_node(r, keys, subj, has, den, data = data,
@@ -2285,7 +2417,7 @@
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))
     .split_bar(r$statistics)
-  ps <- .post_fmt_split(.post_steps(x, r))
+  ps <- .post_fmt_split(c(.post_steps(x, r), pf$steps))
   steps <- c(ps$before,
              if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),

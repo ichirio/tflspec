@@ -52,6 +52,10 @@ ep_reports <- list(
                       "  from: ADAE",
                       "  columns:", "    - {vars: [USUBJID], label: Subject}",
                       "    - {vars: [AEDECOD], label: Preferred term}"),
+  t_pk_conc = c("kind: table", "template:", "  name: tflspec_v1/t_pk_conc",
+                "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: AVISIT"),
+  t_listing_summary = c("kind: table", "template:", "  name: tflspec_v1/t_listing_summary",
+                              "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD"),
   t_shift = c("kind: table", "template:", "  name: tflspec_v1/t_shift",
                     "  by: [TRT01A]"),
   t_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_by_visit",
@@ -69,10 +73,23 @@ ep_reports <- list(
 ep_with <- list(
   l_records.by_break = list(list("content", "by", "AESEV")),
   l_records.by_heading = list(list("content", "by", "AESEV")),
+  t_pk_conc.blq_label = list(list("data", "blq", tfl_r("ANRIND == \"LOW\""))),
+  t_listing_summary.analysis_ids = list(list("analysis", "param_var", "PARCAT1")),
   f_km.legend_inside = list(list("content", "legend_position", "inside")),
+  # (an axis title longer than the widths walked)
+  f_km.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_box.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_trend.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  # (a discrete x has a break at each value)
+  f_box.x_breaks = list(list("content", "x_type", "continuous")),
+  f_trend.x_breaks = list(list("content", "x_type", "continuous")),
   # (the summary table's corner and headings: only with the table, SR0937)
   f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
+  # (the comparison's and the summary's params: only with what they change)
+  f_km.ref_group = list(list("content", "summary_stats", list("hr"))),
+  f_km.strata = list(list("content", "summary_stats", list("hr"))),
+  f_km.formats = list(list("content", "summary_stats", list("median", "hr"))),
   # (the Total column's heading: only with the column)
   t_summary.total_label = list(list("analysis", "total", TRUE)),
   t_dm_baseline.total_label = list(list("analysis", "total", TRUE)),
@@ -101,6 +118,8 @@ ep_with <- list(
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
+  "f_box.x_angle=\"0\"" = "the default, level",
+  "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 

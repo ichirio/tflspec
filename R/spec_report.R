@@ -125,7 +125,7 @@
         render_dpi = fa$render_dpi, png_device = fa$png_device), flow(fa)))
     }
   } else {
-    ta <- args_of("rtf_tables")
+    ta <- .page_name_once(args_of("rtf_tables"), output$content)
     st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_tables", doc, .spec_sym(content)),
       ta[intersect(c("auto_section", "section_label_align", "auto_title",
                      "title_label_align"), names(ta))], flow(ta)))
@@ -164,7 +164,7 @@
   lay <- .page_layout_rows(output)
   nms <- names(lay)
   doc <- .spec_sym("doc")
-  ta <- args_of("rtf_tables")
+  ta <- .page_name_once(args_of("rtf_tables"), output$content)
   steps <- list()
   for (k in seq_along(nms)) {
     nm <- nms[k]
@@ -485,4 +485,19 @@
   list(text = unname(cells[[1L]]),
        align = c(l = "left", c = "center", r = "right")[[names(cells)]],
        row_height_twips = h)
+}
+
+# A page's name prints in one place: where the content says (`heading_at`,
+# a template's "title").  The page style's word for the other place
+# (`auto_section: true`) is for the reports whose content says none
+.page_name_once <- function(ta, content) {
+  at <- .content_heading_at(content)
+  if ("title" %in% at && !"section" %in% at && isTRUE(ta[["auto_section"]])) ta[["auto_section"]] <- NULL
+  if ("section" %in% at && !"title" %in% at && isTRUE(ta[["auto_title"]])) ta[["auto_title"]] <- NULL
+  ta
+}
+.content_heading_at <- function(x) {
+  if (!is.list(x)) return(NULL)
+  at <- x[["heading_at"]]
+  c(if (is.character(at)) at, unlist(lapply(unname(x), .content_heading_at)))
 }

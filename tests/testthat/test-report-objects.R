@@ -103,14 +103,22 @@ test_that("SR1203: what the ARD reads is made in the ARD program from the same d
   skip_on_cran()
   d <- ro_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  ro_write(d, ro_yaml(more = ro_item))
+  reads <- c("  - id: FITS", "    method: custom", "    code: !r cards::ard_continuous(ages, variables = \"fit\")")
+  ro_write(d, ro_yaml(more = reads))
   line <- function(code, rx) {
     l <- unlist(strsplit(code, "\n", fixed = TRUE))
     l[grep(rx, l)[1L]]
   }
   st <- tfl_read_study_spec(d)
   ard <- tfl_ard_code(st, "F-1", save = FALSE)
-  for (rx in c("^age_fit <- ", "^ages <- ")) expect_identical(line(ard, rx), line(ro_program(d), rx))
+  for (rx in c("^age_fit <- ", "^ages <- ")) {
+    expect_false(is.na(line(ard, rx)))
+    expect_identical(line(ard, rx), line(ro_program(d), rx))
+  }
+  # what no item of the ARD reads is the figure's alone: not in the ARD program
+  ro_write(d, ro_yaml(more = ro_item))
+  ard <- tfl_ard_code(tfl_read_study_spec(d), "F-1", save = FALSE)
+  expect_false(any(grepl("age_fit|ages", ard)))
   # an item made from one that makes an ARD is a step of the ARD, not an
   # object of the report
   ro_write(d, ro_yaml(more = c(ro_item, "  - id: N_SEX", "    type: value",

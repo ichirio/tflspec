@@ -94,6 +94,7 @@ reference:
       - tfl_ard_statistics
       - tfl_read_ard_methods
       - tfl_read_code_templates
+      - tfl_formats
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args
@@ -338,6 +339,7 @@ reference:
       - km_curves
       - forest_hr
       - tfl_km_summary
+      - tfl_legend_n
       - tfl_check_groups
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.

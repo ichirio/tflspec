@@ -405,12 +405,13 @@ fmt_pvalue <- function(x, na = NA_character_) {
 
 # A statistic that needs `n` values: missing (NA) for fewer non-missing
 # values, never an error or a NaN (the statistics catalog's `min_n`,
-# SR1167).  What the study's tfl_stats lists it for.
+# SR1167).  What the study's tfl_stats lists it for.  `...`: the
+# statistic's own arguments (a limit's conf.level).
 #   se = tfl_min_n(function(x) stats::sd(x) / sqrt(length(x)), 2L)
 tfl_min_n <- function(f, n) {
   force(f)
   force(n)
-  function(x) if (sum(!is.na(x)) < n) NA_real_ else f(x)
+  function(x, ...) if (sum(!is.na(x)) < n) NA_real_ else f(x, ...)
 }
 
 # An ARD method that needs `min_n` values in a group (the methods catalog's
@@ -1158,7 +1159,9 @@ ard_value <- function(ard, analysis_id, variable, stat, ..., level = NULL,
 # variable), a column per statistic (its value).  `by` names the group
 # columns kept (by their variables' names: TRT01A); the variable's levels
 # are a column of the variable's name; several analyses or variables add
-# their columns `analysis_id`, `variable`.
+# their columns `analysis_id`, `variable`.  A group column whose levels the
+# ARD holds as a factor is a factor in their order; levels that are all
+# numbers stay text, for as.numeric() to read.
 #   ard_stats(ard, "KM", "time", "n.risk", by = "TRT01A")  # TRT01A, time, n.risk
 ard_stats <- function(ard, analysis_id, variable = NULL, stats, by = NULL) {
   chr <- function(x) {
@@ -1180,11 +1183,16 @@ ard_stats <- function(ard, analysis_id, variable = NULL, stats, by = NULL) {
   if (length(unique(a$analysis_id)) > 1L) keys$analysis_id <- a$analysis_id
   for (g in by) {
     v <- rep(NA_character_, nrow(a))
+    lev <- character()
     for (col in gcols) {
       at <- chr(a[[col]]) %in% g
-      v[at] <- chr(a[[paste0(col, "_level")]])[at]
+      l <- a[[paste0(col, "_level")]][at]
+      v[at] <- chr(l)
+      lev <- c(lev, unlist(lapply(if (is.list(l)) l else list(l), levels)))
     }
-    keys[[g]] <- v
+    lev <- unique(lev)
+    ordered <- length(lev) && all(is.na(v) | v %in% lev) && anyNA(suppressWarnings(as.numeric(lev)))
+    keys[[g]] <- if (ordered) factor(v, intersect(lev, v)) else v
   }
   vars <- unique(a$variable)
   if (length(vars) > 1L) keys$variable <- a$variable
