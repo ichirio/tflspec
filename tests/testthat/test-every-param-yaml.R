@@ -72,6 +72,11 @@ ep_with <- list(
   f_km.legend_inside = list(list("content", "legend_position", "inside")),
   # (an axis title longer than the widths walked)
   f_km.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_box.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_trend.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  # (a discrete x has a break at each value)
+  f_box.x_breaks = list(list("content", "x_type", "continuous")),
+  f_trend.x_breaks = list(list("content", "x_type", "continuous")),
   # (the summary table's corner and headings: only with the table, SR0937)
   f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
@@ -93,7 +98,9 @@ ep_with <- list(
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  l_records.formats = "a listing counts nothing: formats is kept as every template has it"
+  l_records.formats = "a listing counts nothing: formats is kept as every template has it",
+  "f_box.x_angle=\"0\"" = "the default, level",
+  "f_trend.x_angle=\"0\"" = "the default, level"
 )
 
 # Values that stop with a message of their own, as they should
