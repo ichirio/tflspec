@@ -978,8 +978,9 @@
     if (table) c(
       if (!.rp_table_norm_builtin(ctx)) {
         # (a Rework that leaves no `data` is a definition that does not
-        # hold; the check's value is a line of the program, as it was)
+        # hold; the check's value is not a line of the program)
         if (!is.na(r$process)) .rp_rework_need_data(r$process)
+        NULL
       },
       paste0("# the ", if (tpl) "listing" else "table", ", as ",
              file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")), " defines it"),

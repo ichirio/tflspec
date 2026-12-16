@@ -29,7 +29,6 @@ data <- ard |> normalize_ard()
 data <- data[!is.na(data$variable), , drop = FALSE]
 
 # ---- report ----------------------------------------------------------------
-TRUE
 # the table, as spec/outputs/T-14-0-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
 data <- bign_drop(data)
