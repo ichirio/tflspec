@@ -61,13 +61,13 @@ test_that("the run makes the part's plan from its object: its rows under the tab
   skip_if_not_installed("rtfreporter")
   skip_if_not(exists(sp_fn, envir = asNamespace("rtfreporter")), "rtfreporter without the parts verb")
   o <- tfl_read_output(sp_yaml())
-  p <- tfl_content_run(o, sp_data())
+  p <- spec_content_run(o, sp_data())
   t <- as.data.frame(rtfreporter::plan_apply(p, "table"))
   expect_identical(t$label[1:2], c("1001/37/F", "1002/63/F"))
   expect_true("Summary Statistics" %in% t$label)
   expect_identical(t[["4 hr"]][2], "BLQ")
   # its object missing
-  expect_error(tfl_content_run(o, list(data = sp_data()$data)), "no `ard` to make its rows from")
+  expect_error(spec_content_run(o, list(data = sp_data()$data)), "no `ard` to make its rows from")
 })
 
 test_that("a part's object: data's object, the ARD, the dataset in lower case; two parts of one name stop", {
