@@ -511,7 +511,7 @@ test_that("a source() the guard cannot follow is a failure unless listed", {
                           "prog [study_setup]: file:programs/missing.R"))
 })
 
-test_that("the sample templates' own functions read with no typo or own-function warning", {
+test_that("SR1265 SR1266 the sample templates' own functions read with no typo or own-function warning", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- gf_study(withr::local_tempdir("gfsample"))
@@ -533,4 +533,7 @@ test_that("the sample templates' own functions read with no typo or own-function
     invokeRestart("muffleWarning")
   }, message = function(m) invokeRestart("muffleMessage"))
   expect_false(any(grepl("a typo\\?|own function", w)))
+  # (the series defines them: no "defined nowhere" row in the check)
+  p <- suppressWarnings(tfl_check_spec(d, adam = FALSE))
+  expect_false(any(grepl("no function of this name is defined", p$message, fixed = TRUE)))
 })

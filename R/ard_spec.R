@@ -418,9 +418,16 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   own <- !m %in% tfl_ard_methods()$method &
     !grepl("^[A-Za-z.][A-Za-z0-9.]*::[A-Za-z._][A-Za-z0-9._]*$", m) &
     grepl("^[A-Za-z.][A-Za-z0-9._]*$", m)
+  # (the own functions named, for a caller that looks them up -- tfl_check_spec():
+  # one defined nowhere is a warning, .check_own_fn_rows(); none listening, nothing)
+  if (any(own)) {
+    signalCondition(structure(class = c("tflspec_ard_own_methods", "condition"), list(
+      message = "", call = NULL, methods = unique(m[own]),
+      source = .split_bar(.study_value(x, "source", NA)))))
+  }
   # (information, not a warning: an own function is a method as good as any.
   # A message of class `tflspec_ard_note`, which tfl_check_spec() shows as a
-  # `note` row)
+  # `note` row; spec: SR1266)
   if (any(own) && !length(.split_bar(.study_value(x, "source", NA)))) {
     txt <- sprintf(paste(
       "method(s) %s: not a keyword of tfl_ard_methods(), so read as your",

@@ -105,3 +105,15 @@ test_that("SR0390 a method only the study's copied ard_methods.yml defines is th
   expect_error(tfl_ard_code(tfl_read_study_spec(d), "X-1", save = FALSE),
                class = "tflspec_part_missing")
 })
+
+test_that("SR1266 a method read as an own function that nothing defines is a warning row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("ownfntypo"))
+  f <- file.path(d, "spec", "outputs", "X-1.yml")
+  writeLines(sub("my_summary", "ard_tabulat", readLines(f), fixed = TRUE), f)
+  p <- tfl_check_spec(d, output_id = "X-1", adam = FALSE)
+  r <- p[p$item == "method: ard_tabulat", , drop = FALSE]
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "Did you mean `cards::ard_tabulate`?", fixed = TRUE)
+})

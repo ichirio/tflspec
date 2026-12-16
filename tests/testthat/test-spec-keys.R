@@ -416,7 +416,7 @@ test_that("an analysis takes its own keys and the schema's arguments of its meth
   expect_error(ak_read("custom", "stat_label: x"), "not a key", class = "tflspec_spec_keys")
 })
 
-test_that("a function the schema does not know: its formals; one that cannot be found: any key", {
+test_that("SR1265 a function the schema does not know: its formals; one that cannot be found: any key", {
   # a study's own function (fictional), found as the program finds it
   assign("ak_fn_plain", function(data, variables, conf_level = 0.95) NULL, envir = globalenv())
   assign("ak_fn_dots", function(data, variables, ...) NULL, envir = globalenv())

@@ -476,7 +476,7 @@
   f <- .method_fun(m)
   # (a study's own function -- a plain name, not a keyword, that the schema
   # does not know: `own`; its arguments are its own, so a key that takes
-  # any is no typo of the analysis's keys)
+  # any is no typo of the analysis's keys; spec: SR1265)
   own_fn <- is.na(k) && !grepl("::", fn, fixed = TRUE)
   if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn, own = own_fn))
   fm <- names(formals(f))

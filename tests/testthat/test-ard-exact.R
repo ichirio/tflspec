@@ -90,7 +90,7 @@ test_that("a study's own function is a method, loaded by the study key `source`"
   expect_match(paste(code, collapse = "\n"),
                "adsl_sub |>
   ard_riskdiff_newcombe(", fixed = TRUE)
-  # without `source` it still reads, with a message (information, not a warning)
+  # without `source` it still reads, with a message (information, not a warning; SR1266)
   expect_no_warning(expect_message(exact_spec(list(method = "ard_riskdiff_newcombe",
                                                    population_id = "SAF")),
                                    "study key `source`"))
