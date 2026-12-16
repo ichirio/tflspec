@@ -47,56 +47,6 @@
       p <- .arg_value_problem("conf.level", .args_list(a$args[i])[["conf.level"]], "number", "", "tfl_stats")
       if (!is.null(p)) out <- c(out, sprintf("%s: conf.level %s", tag, p))
     }
-#  The arguments an analysis row writes, checked against the installed
-#  cards / cardx: their names (`args`, the `post` steps, a `custom` row's
-#  cards / cardx calls, and the arguments a function passes on through
-#  `...` to the one doing the work) and their values, by the kind the
-#  catalog gives them (tfl_ard_args()).  tfl_ard_spec() says each as a
-#  warning: what is wrong depends on the installed packages.
-# ============================================================================
-
-# The arguments in `args` the installed function does not have, one line
-# per analysis: "T1 / AGE: cards 0.9.0's ard_summary() has no argument
-# `nope` (it has: by, variables, ...)".  A keyword's function is the
-# catalog's; `custom`, a subject flag and a study's own function are not
-# looked at.  The names tflspec takes for itself (.overall, .missing) and
-# the column arguments are known.  A function with `...` is judged only
-# when its own code checks them (rlang's check_dots_empty() /
-# check_dots_used(), as cards' functions do): one that passes them on
-# (cardx::ard_car_anova(type = ) to car::Anova()) takes what it does not
-# name, and the name is looked for in the function it reaches
-# (.passed_args_unknown()).  Then the values written as they are (.ard_arg_value_problems()),
-# the arguments of the model cardx fits (`method.args = list(...)`, a
-# model's call in `x`: .model_args_problems()) and the arguments of the
-# `post` steps (.post_args_unknown()).
-.ard_args_unknown <- function(x) {
-  a <- x$analyses
-  keys <- tfl_ard_methods()
-  out <- character()
-  for (i in which(!is.na(a$args))) {
-    m <- a$method[i]
-    if (identical(m, "custom")) next
-    k <- .method_key(m, keys)
-    call <- if (is.na(k)) m else keys$call[k]
-    if (startsWith(call, "(") || !grepl("::", call, fixed = TRUE)) next
-    fm <- .ard_formals(call)
-    if (is.null(fm)) next
-    pkg <- sub("::.*$", "", call)
-    tag <- paste(a$output_id[i], a$analysis_id[i], sep = " / ")
-    out <- c(out, .ard_arg_value_problems(tag, call, a$args[i]),
-             .model_args_problems(tag, call, a$args[i]))
-    given <- tryCatch(.args_given(a$args[i]), error = function(e) character())
-    known <- c(names(fm), ".overall", ".missing", "by", "variables", "strata",
-               "denominator", "statistic")
-    # (the level of a computed statistic, SR1241: the statistic's argument)
-    stats <- if (is.na(a$statistics[i]) && !is.na(k)) keys$statistics[k] else a$statistics[i]
-    if (!is.null(.stats_level(stats, a$args[i]))) {
-      known <- c(known, "conf.level")
-      p <- .arg_value_problem("conf.level", .args_list(a$args[i])[["conf.level"]], "number", "", "tfl_stats")
-      if (!is.null(p)) out <- c(out, sprintf("%s: conf.level %s", tag, p))
-    }
-    if ("..." %in% names(fm) && !.dots_checked(call)) {
-=======
     judge <- if ("..." %in% names(fm)) .dots_judge(call) else "names"
     if (identical(judge, "any")) next
     if (identical(judge, "passed")) {
