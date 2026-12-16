@@ -143,12 +143,12 @@ test_that("l_records on ADAE: a severe TEAE listing with ADSL's AGE and SEX, in 
 })
 
 # spec: SR0794 (3-12-10, population defaults to not filtered, canon 12-11)
-test_that("tflspec_listing: no population keeps every subject; a given population filters", {
+test_that("l_records: no population keeps every subject; a given population filters", {
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-pop"))
   on.exit(unlink(d, recursive = TRUE))
   rep <- function(id, ...) c(paste0("id: ", id), "kind: listing", "label: Subjects", "template:",
-    "  name: tflspec_v1/tflspec_listing", "  from: ADSL", "  max_rows: 300",
+    "  name: tflspec_v1/l_records", "  from: ADSL", "  max_rows: 300",
     "  columns:", "    - {vars: [USUBJID], label: Subject, width: 20}", ...)
   outside <- tflspec::adsl$USUBJID[!tflspec::adsl$SAFFL %in% "Y"]
   expect_gt(length(outside), 0L)

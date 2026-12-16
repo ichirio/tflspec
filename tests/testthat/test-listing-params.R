@@ -49,10 +49,10 @@ test_that("a listing's rows a page: the report's, else series.yml's max_rows", {
 })
 
 # spec: SR0794 (3-12-10, the parameter table: population defaults to not filtered, canon 12-11)
-test_that("tflspec_listing's population is none by default: adsl_sub is not filtered by a set", {
+test_that("l_records's population is none by default: adsl_sub is not filtered by a set", {
   d <- lp_study()
-  expect_null(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")$params$population$default)
-  expect_identical(tflspec:::.tpl_def("tflspec_v1/tflspec_listing")$params$population$input, "pick")
+  expect_null(tflspec:::.tpl_def("tflspec_v1/l_records")$params$population$default)
+  expect_identical(tflspec:::.tpl_def("tflspec_v1/l_records")$params$population$input, "pick")
   none <- lp_code(d, lp_report())
   expect_false(grepl("SAFFL", none, fixed = TRUE))
   # a given set filters adsl_sub
