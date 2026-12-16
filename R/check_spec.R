@@ -96,8 +96,8 @@
 #' @param adam Where the data for the data check come from.  `TRUE`
 #'   (default): the study's own datasets, from the paths of `spec/data.yml`
 #'   (from the study folder), read as the study's program reads them and
-#'   only when needed: a study with no `!=` condition reads no data, and a
-#'   dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
+#'   only when needed: a study with no `!=` condition and no n of subjects
+#'   reads no data, and a dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
 #'   data as [tfl_check_fig_design()]'s `adam` takes it ([tfl_read_adam()]: a
 #'   folder or a named list of data frames).  The check: a condition of the
 #'   ARD definition (a `where` of the populations, records, analysis data or
@@ -115,7 +115,17 @@
 #'   subject (the subject counted under one group in the N, another in the
 #'   rows).  Only a table whose header shows the N (`{n}` in a column
 #'   header that gives no values of its own) is looked at, and only the
-#'   datasets of such tables are read.
+#'   datasets of such tables are read.  And an analysis whose n is a count
+#'   of subjects (`continuous`, `categorical`, `dichotomous`, `missing`,
+#'   `mean_ci`, `proportion_ci`): after its data's steps that can be run
+#'   here (the conditions, a `derive` of `NAME = expression`, `arrange`,
+#'   `distinct`), a group of its by, strata or per where a subject has more
+#'   than one record gives a `warning` row with the number of such groups,
+#'   one of them, and what to check (the subject variable, the group
+#'   variables, the data row's where, duplicates in the data).  Not for the
+#'   methods that count records or events or each subject once themselves,
+#'   data with no subject variable, or a step that cannot be run here
+#'   (`then`, `code`, condition rows).
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
 #'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
@@ -517,11 +527,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     }
   }
   .series_fns_scope(sf_was)
-  # (with the study's data: a `!=` that drops the rows where the variable is NA)
-  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id))
+  # (with the study's data, each dataset read once for the data checks: a
+  # `!=` that drops the rows where the variable is NA)
+  get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
+  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id),
+                                                 get_df = get_df)
   # (and a table's header N and its counts: a column variable of two data that
   # differs for a subject, R/check_spec_n.R)
-  rows[[length(rows) + 1L]] <- .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown))
+  rows[[length(rows) + 1L]] <- .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown),
+                                             get_df = get_df)
+  # (and an n of subjects that counts a subject more than once in a group,
+  # R/check_spec_n_subjects.R)
+  rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
