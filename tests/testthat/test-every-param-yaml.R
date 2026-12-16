@@ -98,7 +98,20 @@ ep_with <- list(
   t_shift.total_label = list(list("analysis", "total", TRUE)),
   t_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
-  t_by_visit.total_label = list(list("analysis", "total", TRUE))
+  t_by_visit.total_label = list(list("analysis", "total", TRUE)),
+  # (the risk difference's params: with it on, its two arms given; the
+  # worst level's order: with its column)
+  t_hierarchy.risk_diff = list(list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.risk_diff_arms = list(list("analysis", "risk_diff", TRUE)),
+  t_hierarchy.risk_diff_method = list(list("analysis", "risk_diff", TRUE),
+                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.conf_level = list(list("analysis", "risk_diff", TRUE),
+                                      list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.risk_diff_cell = list(list("analysis", "risk_diff", TRUE),
+                                          list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.risk_diff_header = list(list("analysis", "risk_diff", TRUE),
+                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -106,7 +119,8 @@ ep_with <- list(
 ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
-  "f_trend.x_angle=\"0\"" = "the default, level"
+  "f_trend.x_angle=\"0\"" = "the default, level",
+  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should

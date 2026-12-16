@@ -48,6 +48,12 @@ gf_reports <- list(
     any_row = FALSE, total = TRUE, min_pct = 5, count_cell = "n")),
   `t_hierarchy#one_level` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
+  `t_hierarchy#risk_diff` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
+  `t_hierarchy#worst` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),
   l_records = list("listing", list(from = "ADAE", columns = list(
     list(vars = list("USUBJID"), label = "Subject"),
     list(vars = list("AEDECOD"), label = "Preferred term")))),
@@ -63,6 +69,12 @@ gf_reports <- list(
 )
 
 # a report's template and its output id ("f_km#options": f_km, "X-f_km-options")
+# the reports to run: the risk difference's needs the package ratesci, and only it
+gf_names <- function() {
+  nm <- names(gf_reports)
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "t_hierarchy#risk_diff")
+}
+
 gf_template <- function(nm) sub("#.*$", "", nm)
 gf_id <- function(nm) paste0("X-", gsub("#", "-", nm, fixed = TRUE))
 
@@ -105,7 +117,7 @@ gf_programs <- function(d) {
   dir.create(held)
   # (the packages the study's setup attaches)
   att <- c("cards", "dplyr", "rtfreporter")
-  for (nm in names(gf_reports)) {
+  for (nm in gf_names()) {
     id <- gf_id(nm)
     o <- tfl_output(id, gf_reports[[nm]][[1L]], label = nm, template = list(
       name = paste0("tflspec_v1/", gf_template(nm)), args = gf_reports[[nm]][[2L]]))
@@ -113,7 +125,7 @@ gf_programs <- function(d) {
   }
   groups <- list()
   # (a report's ARD code reads every report of the folder: one at a time)
-  for (nm in names(gf_reports)) {
+  for (nm in gf_names()) {
     id <- gf_id(nm)
     file.copy(file.path(held, paste0(id, ".yml")), out_dir)
     st <- tfl_read_study_spec(d)
@@ -403,6 +415,8 @@ gf_unresolved <- function(progs, rfiles, parts = c("company_setup", "study_helpe
       }
       miss <- setdiff(cl$name, known)
       q <- unique(q$name)
+      # (ratesci's call is in the helpers; without the package only its report is left out)
+      if (!requireNamespace("ratesci", quietly = TRUE)) q <- q[!startsWith(q, "ratesci::")]
       bad_q <- q[!vapply(strsplit(q, "::", fixed = TRUE), function(x) {
         requireNamespace(x[[1L]], quietly = TRUE) && x[[2L]] %in% gf_exports(x[[1L]])
       }, NA)]

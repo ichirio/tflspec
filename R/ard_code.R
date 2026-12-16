@@ -296,7 +296,8 @@
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
-                       "ard_hierarchical_or_none", "order_arms", "order_levels", "bind_items",
+                       "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
                        "tfl_check_groups")
 
@@ -882,6 +883,10 @@
   # of no records too (cards stops on none); the call as ARS shows it: cards'
   instead <- .ard_fn_col(fn, "program_call")
   call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
+  # (a nested count split by the worst level: the worst helper itself, so
+  # a program without one does not carry it)
+  if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
+        "worst" %in% .args_given(r$args)) call_as <- "ard_hierarchical_worst"
   # a method that needs values in a group (`min_n`, SR1167): the program
   # calls it through tfl_ard_min_n(), which gives a group with fewer values
   # missing statistics instead of the method's error (the ARS model shows

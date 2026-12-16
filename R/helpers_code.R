@@ -36,7 +36,13 @@
 #' baseline visit in a change's records, whose level a code list put back
 #' -- so its cells stay empty), `keep_min_pct()` (a nested count's terms that
 #' a percentage of subjects or more have, in any, every or the Total column;
-#' the other terms' rows dropped), `relevel_ard()` (an ARD's
+#' the other terms' rows dropped), `ard_hierarchical_worst()` (a nested count
+#' split by the subject's worst level of a graded column, AESEV: a
+#' program calls it in place of `ard_hierarchical_or_none()` when it gives
+#' `worst`), `ard_risk_diff()` (the
+#' difference in the proportion of subjects between two arms in each row of
+#' a nested count, with Newcombe's interval: needs the package ratesci, and
+#' only a program that calls it), `relevel_ard()` (an ARD's
 #' columns in their code lists' order, after an analysis that is not
 #' cards'), `save_ard()` (one report's ARD into its own file,
 #' `output/ard/report/<id>.rds`, and what was built into its record,
@@ -55,7 +61,7 @@
 #' of its own (tflplanner:
 #' `programs/study_helpers.R`, sourced by its setup) and its programs run
 #' without tflspec.  [tfl_ard_code()]'s whole program (`part = "all"`)
-#' carries them itself.
+#' carries the ones it calls.
 #'
 #' @return The code, one element per line.
 #' @examples
@@ -80,6 +86,25 @@ tfl_helpers_code <- function() {
   defs <- lapply(attr(ex, "srcref")[is_fn], as.character)
   names(defs) <- vapply(ex[is_fn], function(e) as.character(e[[2L]]), "")
   defs
+}
+
+# The lines of the study helpers `fns` (names), in the file's order: each
+# one's comment above it, then its definition, a blank line between
+.study_helper_blocks <- function(fns) {
+  lines <- tfl_helpers_code()
+  ex <- parse(text = lines, keep.source = TRUE)
+  ref <- attr(ex, "srcref")
+  out <- list()
+  for (i in seq_along(ex)) {
+    e <- ex[[i]]
+    nm <- if (is.call(e) && is.name(e[[2L]])) as.character(e[[2L]])
+    if (is.null(nm) || !nm %in% fns) next
+    from <- ref[[i]][1L]
+    top <- from
+    while (top > 1L && startsWith(lines[top - 1L], "#")) top <- top - 1L
+    out[[length(out) + 1L]] <- c(lines[top:ref[[i]][3L]], "")
+  }
+  unlist(out)
 }
 
 # The functions the study helpers define, by name, in the file's order
