@@ -454,7 +454,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   # (a list when the report file wrote `page_by: [TRT01A]`)
   by <- unlist(it$args$page_by)
   h <- it$args$heading
-  if (!identical(.schema_fn_name(it$fn %||% ""), "plan_paginate_rows") ||
+  if (!.card_has_role(.schema_fn_name(it$fn %||% ""), "row_pages") ||
       !is.character(by) || length(by) != 1L || !is.character(h) || length(h) != 1L) {
     return(it)
   }

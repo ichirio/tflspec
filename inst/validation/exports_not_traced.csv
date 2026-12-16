@@ -106,6 +106,7 @@
 "R/tpl_spec.R",".tpl_plot_unused"
 "R/tpl_spec.R",".tpl_plot_unused_text"
 "R/codegen-utils.R",".file_safe"
+"R/fig_content_fns.R","tfl_legend_n"
 "R/part_files.R",".study_part_file"
 "R/tpl_report_fold.R",".report_fold_series"
 "R/tpl_report_fold.R",".series_style_below"

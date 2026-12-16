@@ -800,13 +800,13 @@
     continuous = {
       # cards' own statistics and those computed by tfl_stats, in the
       # order asked
-      of <- ifelse(s %in% .computed_stats(), "tfl_stats", "cards")
+      of <- ifelse(s %in% .computed_stats(), "computed", "cards")
       if (!is.null(level)) of[s %in% .level_stats(but = level)] <- "level"
       run <- cumsum(c(TRUE, of[-1L] != of[-length(of)]))
       parts <- lapply(split(seq_along(s), run), function(i) {
         if (of[i[1L]] == "cards") return(.cl("cards::continuous_summary_fns", list(.cl("c", q(s[i])))))
         mine <- sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
-        if (of[i[1L]] == "tfl_stats") return(mine)
+        if (of[i[1L]] == "computed") return(mine)
         .cl("purrr::map", list(mine, "purrr::partial", conf.level = level))
       })
       if (length(parts) == 1L) {
