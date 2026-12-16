@@ -78,7 +78,7 @@ test_that("a figure run with a study given as its folder reads the study", {
   skip_if_not_installed("haven")
   d <- cov_study()
   f <- spec_output("figure", "F-9", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
-  p <- suppressMessages(tfl_content_run(f, data.frame(AGE = c(30, 40)), study = d))
+  p <- suppressMessages(spec_content_run(f, data.frame(AGE = c(30, 40)), study = d))
   expect_s3_class(p, "ggplot")
 })
 

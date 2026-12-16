@@ -15,7 +15,7 @@ test_that("the built-in style carries the sample programs' values", {
 
 test_that("the generators take their defaults from the style", {
   code <- paste(tfl_fig_km(style = "single_arm"), collapse = "\n")
-  expect_match(code, 'linetype = "twodash"', fixed = TRUE)
+  expect_match(code, 'linetype = "dashed"', fixed = TRUE)
   expect_match(code, "add_censor_mark(shape = 3, size = 3, stroke = 0.6", fixed = TRUE)
   wf <- paste(tfl_fig_waterfall(), collapse = "\n")
   expect_match(wf, "geom_col(width = 0.8)", fixed = TRUE)
@@ -30,6 +30,27 @@ test_that("the generators take their defaults from the style", {
   expect_match(paste(tfl_fig_km(style = "single_arm"), collapse = "\n"),
                "size = 2.5", fixed = TRUE)
   expect_equal(tfl_fig_palettes()$response[["CR"]], "#00AA00")
+})
+
+test_that("SR1251 a style written before a key has tflspec's row of it, its own rows first", {
+  # (the setup's code sets the option; the tests after this one read it)
+  op <- options(tflspec.fig_style = NULL)
+  on.exit(options(op), add = TRUE)
+  old <- tflspec:::.fig_style_builtin()
+  old$settings <- old$settings[!old$settings$key %in% c("errorbar_width", "mean_shape"), ]
+  old$settings$value[old$settings$key == "base_size"] <- "9"
+  rows <- lapply(split(old$settings, seq_len(nrow(old$settings))), as.list)
+  s <- tflspec:::.fig_style_study(list(settings = unname(rows)))
+  e <- new.env()
+  eval(parse(text = tfl_fig_setup_code(old)), envir = e)
+  expect_identical(e$tfl_num("errorbar_width", "trend"), 0.2)
+  expect_identical(e$tfl_num("mean_shape", "box"), 5)
+  expect_identical(e$tfl_num("base_size"), 9)
+  expect_identical(tflspec:::.fs_get("mean_shape", "box", s), "5")
+  expect_identical(tflspec:::.fs_get("base_size", NA, s), "9")
+  # a key the style has for every type is its own, not tflspec's row of one
+  one <- list(settings = data.frame(type = NA_character_, key = "theme", value = "classic"))
+  expect_identical(tflspec:::.fs_get("theme", "swimmer", tflspec:::.fs_fill(one)), "classic")
 })
 
 test_that("a style workbook reads back", {

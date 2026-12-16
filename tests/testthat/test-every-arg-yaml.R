@@ -98,7 +98,8 @@ ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categor
 ea_issues <- c(
   # !unset in a data row or an analysis stops the ARD program
   as_tag("tflspec#926", paste0(c(
-    paste0("data.", c("population", "subjects_in", "derive", "arrange", "add")),
+    paste0("data.", c("population", "subjects_in", "derive", "arrange", "add", "join",
+                       "levels")),
     paste0("analysis.", c("statistics", "denominator", "overall", "formats", "post")),
     paste0(c("ard_tabulate", "ard_tabulate_value", "ard_hierarchical", "ard_stack_hierarchical",
              "ard_categorical_ci"), ".denominator"),
@@ -180,6 +181,9 @@ ea_get <- function(o, fn, h) {
 ea_norm <- function(fn, key, v) {
   if (identical(fn, "data") && identical(key, "derive") && is.list(v) && !is.object(v)) {
     return(tflspec:::.derive_map_in(list(derive = v))$derive)
+  }
+  if (identical(fn, "data") && key %in% c("join", "levels") && is.list(v)) {
+    return(tflspec:::.data_row_in(stats::setNames(list("adae_sub", v), c("id", key)))[[key]])
   }
   as_read(v)
 }

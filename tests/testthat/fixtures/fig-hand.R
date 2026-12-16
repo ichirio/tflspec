@@ -36,7 +36,7 @@ list(
     xb <- pretty(c(0, max(fit$time)))
     p <- ggsurvfit::ggsurvfit(fit, linewidth = 0.3) +
       ggsurvfit::add_censor_mark(shape = 3, size = 3, stroke = 0.6) +
-      ggplot2::geom_hline(yintercept = 0.5, linetype = "twodash",
+      ggplot2::geom_hline(yintercept = 0.5, linetype = "dashed",
                           colour = "grey50", linewidth = 0.3) +
       ggplot2::scale_colour_manual(values = pal, breaks = names(pal)) +
       ggplot2::scale_x_continuous(breaks = xb, expand = ggplot2::expansion(mult = c(0.02, 0.02))) +

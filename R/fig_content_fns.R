@@ -47,8 +47,11 @@
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
-      params = c("comparison", "subgroup_labels", "favours", "x_breaks", "size_by_n",
-                 "bold_headings", "n_by_arm", "axis_title_width"),
+      params = c("comparison", "subgroup_labels", "overall_label", "heading", "favours",
+                 "x_label", "x_breaks", "x_min", "x_max", "size_by_n", "bold_headings",
+                 "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
+                 "axis_title_width"),
+      titles = "x_label",
       null = "axis_title_width",
       check = .forest_hr_check))
 }
@@ -59,7 +62,45 @@
   if (!is.null(p$favours) && n != 2L) {
     return(sprintf("favours is two labels, left and right of 1; %d given.", n))
   }
+  cl <- p$conf_level
+  if (!is.null(cl) && (!is.numeric(cl) || length(cl) != 1L || is.na(cl) || cl <= 0 || cl >= 1)) {
+    return("conf_level is a number between 0 and 1 (0.95: 95%).")
+  }
+  one <- function(v) is.numeric(v) && length(v) == 1L && !is.na(v)
+  for (k in c("x_min", "x_max")) if (!is.null(p[[k]]) && !(one(p[[k]]) && p[[k]] > 0)) {
+    return(sprintf("%s is a number above 0 (the hazard ratio axis is a log axis).", k))
+  }
+  lim <- .forest_hr_limits(p$x_min, p$x_max)
+  if (!is.null(lim) && lim[[1L]] >= lim[[2L]]) {
+    mirror <- function(v) if (is.null(v)) " (not given: the other end's mirror about 1)" else ""
+    return(sprintf("x_min, %s%s, is not below x_max, %s%s.", format(lim[[1L]]), mirror(p$x_min),
+                   format(lim[[2L]]), mirror(p$x_max)))
+  }
+  if (!is.null(p$min_events) && !(one(p$min_events) && p$min_events >= 1 && p$min_events == round(p$min_events))) {
+    return("min_events is a whole number of events, 1 or more.")
+  }
+  if (!is.null(p$hr_cell)) {
+    bad <- tryCatch({
+      .forest_hr_cell_code(p$hr_cell)
+      NULL
+    }, error = conditionMessage)
+    if (!is.null(bad)) return(bad)
+  }
   NULL
+}
+
+# The hazard ratio axis's ends given: one of them, the other its mirror about
+# 1 on the log axis (5: 0.2); neither, NULL (from the data)
+.forest_hr_limits <- function(x_min, x_max) {
+  if (is.null(x_min) && is.null(x_max)) return(NULL)
+  c(x_min %||% (1 / x_max), x_max %||% (1 / x_min))
+}
+
+# The hazard ratio column's text, and the code that makes it from the rows'
+# columns (a one-cell template, as an analysis's label_cell)
+.forest_hr_cell_default <- "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})"
+.forest_hr_cell_code <- function(cell) {
+  .cell_template_code(cell, c("estimate", "conf.low", "conf.high"), "the forest plot", "hr_cell")
 }
 
 # The names a figure content's model call reads ({by}, {time}, {censor})
@@ -274,9 +315,9 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 
 # Each level's legend text: the level and its N from BIGN ("Drug X (N=20)")
 # (the rows of the by variable, when the ARD names its variable)
-.km_legend_labels <- function(lv, ard, by = NULL) {
+.km_legend_labels <- function(lv, ard, by = NULL, id = "BIGN") {
   if (is.null(ard) || !NROW(ard)) return(lv)
-  b <- .fig_fn_rows(ard, "BIGN")
+  b <- .fig_fn_rows(ard, id)
   if (!all(c("variable_level", "stat_name", "stat") %in% names(b))) return(lv)
   keep <- .fig_fn_chr(b$stat_name) == "n"
   if (!is.null(by) && "variable" %in% names(b)) keep <- keep & .fig_fn_chr(b$variable) == by
@@ -284,6 +325,33 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
   n <- stats::setNames(.fig_fn_num(b$stat), .fig_fn_chr(b$variable_level))
   n <- n[!duplicated(names(n))]
   ifelse(lv %in% names(n), sprintf("%s (N=%s)", lv, format(n[lv], trim = TRUE, scientific = FALSE)), lv)
+}
+
+#' Each group's name with its N, for a figure's legend
+#'
+#' The labels of a colour, fill or line type scale: each group with its
+#' number of subjects from the report's ARD, `Drug X (N=20)`.  A group the
+#' analysis does not have keeps its name.  The series template f_km gives
+#' it to its scales when `legend_n` is `true`.
+#'
+#' @param ard The report's ARD (a data frame with `analysis_id`).
+#' @param by The group variable's name, as the ARD has it (`variable`).
+#' @param id The analysis of the groups' numbers of subjects (its statistic
+#'   `n`).
+#' @return A function of the groups' names that gives their labels, for a
+#'   ggplot2 scale's `labels`.
+#' @examples
+#' if (requireNamespace("cards", quietly = TRUE)) {
+#'   ard <- cards::ard_tabulate(data.frame(ARM = c("A", "A", "B")), variables = ARM)
+#'   ard$analysis_id <- "BIGN"
+#'   tfl_legend_n(ard, "ARM")(c("A", "B"))
+#' }
+#' @export
+tfl_legend_n <- function(ard, by, id = "BIGN") {
+  if (!is.data.frame(ard) || !id %in% .fig_fn_chr(ard$analysis_id)) {
+    stop("tfl_legend_n(): the ARD has no analysis ", id, " (the groups' numbers of subjects).", call. = FALSE)
+  }
+  function(x) unname(.km_legend_labels(as.character(x), ard, by, id))
 }
 
 # ---- forest_hr ----------------------------------------------------------------------
@@ -298,8 +366,10 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #' overall).  A row a condition, in the ARD's order: the hazard ratio of
 #' the comparison arm and its interval, a dashed line at 1; a heading row
 #' above each subgroup's levels.  At the right: N (the model's subjects)
-#' and the hazard ratio (95% CI); an interval that cannot be estimated is
-#' `NE`.
+#' and the hazard ratio with its interval; an interval that cannot be estimated is
+#' `NE`, a row with fewer events than `min_events` `NC`.  The point, the
+#' interval's line, the line at 1 and the theme are the figure style
+#' standard's ([tfl_fig_style()], its `forest` rows).
 #'
 #' @param ard The ARD: the rows of `analysis_id == "HR"` (all rows when
 #'   the ARD has no `analysis_id`), stats `estimate`, `conf.low`,
@@ -311,13 +381,31 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #'   - `subgroup_labels`: the headings, named by the subgroup
 #'     (`list(SEX = "Sex")`; `NULL`: the common ADaM variables' labels,
 #'     else the subgroup's name).
+#'   - `overall_label`: the overall row's name (`"All subjects"`).
+#'   - `heading`: the heading of the rows' names (`NULL`: none).
 #'   - `favours`: two labels under the axis, left and right of 1
 #'     (`c("Favours Drug X", "Favours Control")`; `NULL`: none).
+#'   - `x_label`: the x axis's title (`NULL`: `Hazard Ratio (95% CI)`, the
+#'     level of `conf_level`).
 #'   - `x_breaks`: the x axis's breaks (`NULL`: ggplot2's).
+#'   - `x_min`, `x_max`: where the x axis starts and ends.  `NULL` for both: from the data, even about 1; for one: the other
+#'     end's mirror about 1.  Only what is shown: an interval that goes
+#'     beyond an end has an arrow there, and its text does not change.
 #'   - `size_by_n`: `TRUE`: a point's size by its N (`FALSE`).
 #'   - `bold_headings`: `TRUE`: the headings bold (`FALSE`).
+#'   - `n_text`: `FALSE`: no N column (`TRUE`).
 #'   - `n_by_arm`: arms whose events / subjects are shown, a column each
 #'     (`NULL`: none).
+#'   - `hr_header`: the heading of the hazard ratio's column (`NULL`:
+#'     `HR (95% CI)`, the level of `conf_level`).
+#'   - `hr_cell`: the hazard ratio's text, of `estimate`, `conf.low` and
+#'     `conf.high` (`"{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})"`).
+#'   - `min_events`: the smallest number of events of the comparison arm and
+#'     the reference together for which a row's hazard ratio is shown; a row
+#'     with fewer is `NC`, with its N (`NULL`: every row that can be
+#'     estimated).
+#'   - `conf_level`: the level of the intervals the ARD holds, which the
+#'     column's heading and the x axis's title say (`0.95`: 95% CI).
 #'   - `axis_title_width`: the number of characters after which the x
 #'     axis's title wraps onto a new line, at the spaces between words
 #'     (`50`); `NULL`, `NA` or `tfl_unset()`: no wrap.
@@ -332,15 +420,20 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #' forest_hr(hr, list(favours = c("Favours Drug X", "Favours Control")))
 #' @export
 forest_hr <- function(ard, params = list()) {
-  p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, favours = NULL,
-                                   x_breaks = NULL, size_by_n = FALSE, bold_headings = FALSE,
-                                   n_by_arm = NULL, axis_title_width = .fig_title_width_default),
+  p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, overall_label = "All subjects",
+                                   heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
+                                   x_min = NULL, x_max = NULL, size_by_n = FALSE, bold_headings = FALSE,
+                                   n_text = TRUE, n_by_arm = NULL, hr_header = NULL,
+                                   hr_cell = .forest_hr_cell_default, min_events = NULL,
+                                   conf_level = 0.95, axis_title_width = .fig_title_width_default),
                       "forest_hr")
   w <- .fig_fn_width(params, p)
   m <- .forest_hr_check(p)
   if (!is.null(m)) stop("forest_hr(): ", m, call. = FALSE)
-  est <- .forest_hr_rows(ard, p$comparison, p$n_by_arm)
-  rows <- .forest_hr_layout(est, p$subgroup_labels, p$n_by_arm)
+  est <- .forest_hr_rows(ard, p$comparison, p$n_by_arm, p$hr_cell, p$min_events)
+  ci <- sprintf("(%s%% CI)", .ci_pct(p$conf_level))
+  rows <- .forest_hr_layout(est, p$subgroup_labels, p$n_by_arm, p$hr_header %||% paste("HR", ci),
+                            n_text = isTRUE(p$n_text), overall_label = p$overall_label)
   pts <- rows[!rows$head, , drop = FALSE]
   # the axis's labels, a heading row bold (plotmath: bquote() keeps the
   # text; a phantom keeps a level's indent)
@@ -351,37 +444,68 @@ forest_hr <- function(ard, params = list()) {
   } else rows$label
   # the text columns' heading: a row above the top row
   top <- max(rows$y) + 1
-  y_labels <- c(y_labels, "")
-  base_size <- as.numeric(pp_default_options("forest")$base_size %||% 10)
+  y_labels <- c(y_labels, p$heading %||% "")
+  o <- pp_default_options("forest")
+  opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
+  base_size <- as.numeric(opt("base_size", 10))
+  shape <- pp_shape_code(opt("point_shape", "solid_square"))
+  line_width <- as.numeric(opt("line_width", 0.5))
   g <- ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)) +
-    ggplot2::geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+    ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
+                        colour = opt("ref_line_colour", "grey50"),
+                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
-                           orientation = "y", width = 0.25, na.rm = TRUE)
+                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
+                           linewidth = line_width, na.rm = TRUE)
   g <- g + if (isTRUE(p$size_by_n)) {
-    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = 15, na.rm = TRUE)
+    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
   } else {
-    ggplot2::geom_point(shape = 15, size = 2.5, na.rm = TRUE)
+    ggplot2::geom_point(shape = shape, size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
   }
   if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
   if (!is.null(p$favours)) {
     g <- g + ggplot2::annotate("text", x = c(1, 1), y = 0, label = paste0(c("", "  "), p$favours, c("  ", "")),
                                hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
   }
-  # the x axis even about 1 (log): the favours' labels a half each
+  # the x axis even about 1 (log): the favours' labels a half each; an end
+  # given, the panel ends there (the other end its mirror), and an interval
+  # that goes beyond has an arrow at that end
   m <- max(abs(log(c(pts$conf.low, pts$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
+  given <- .forest_hr_limits(p$x_min, p$x_max)
+  lim <- given %||% exp(c(-m, m))
+  ends <- .forest_hr_arrows(pts, lim)
+  if (nrow(ends)) {
+    g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
+                                   data = ends, inherit.aes = FALSE, linewidth = line_width,
+                                   arrow = grid::arrow(length = grid::unit(2, "mm")))
+  }
   g +
-    ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = exp(c(-m, m))) +
+    ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
+                           oob = function(x, ...) x,
+                           expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
     ggplot2::scale_y_continuous(breaks = c(rows$y, top), labels = y_labels,
                                 limits = c(if (is.null(p$favours)) 0.5 else -0.2, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(rows$y, top),
                                                              labels = c(rows$txt, attr(rows, "heading")),
                                                              name = NULL)) +
-    ggplot2::labs(x = .fig_wrap_title("Hazard Ratio (95% CI)", w), y = NULL) +
-    .fig_fn_theme("boxed", base_size) +
+    ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
+    .fig_fn_theme(opt("theme", "boxed"), base_size) +
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
                    legend.position = "none")
+}
+
+# The arrows of the intervals that go beyond the axis's ends `lim`: a row
+# each, the last 4% of the axis (log) up to the end (an interval that is
+# wholly beyond an end is its arrow alone)
+.forest_hr_arrows <- function(rows, lim) {
+  d <- (log(lim[[2L]]) - log(lim[[1L]])) * 0.04
+  low <- which(rows$conf.low < lim[[1L]])
+  high <- which(rows$conf.high > lim[[2L]])
+  data.frame(y = rows$y[c(low, high)],
+             x = rep(c(lim[[1L]] * exp(d), lim[[2L]] * exp(-d)), c(length(low), length(high))),
+             xend = rep(lim, c(length(low), length(high))))
 }
 
 # A number as text with `digits` decimals, rounded by the study's rule
@@ -392,8 +516,11 @@ forest_hr <- function(ard, params = list()) {
 }
 
 # The HR rows wide: a row a condition (ARD order), the comparison arm's
-# estimate, interval, the model's N, and each n_by_arm arm's events/subjects
-.forest_hr_rows <- function(ard, comparison = NULL, n_by_arm = NULL) {
+# estimate, interval, the model's N, and each n_by_arm arm's events/subjects;
+# `txt` the hazard ratio's text (`cell`): NE for a row that cannot be
+# estimated, NC for one whose two arms have fewer than `min_events` events
+.forest_hr_rows <- function(ard, comparison = NULL, n_by_arm = NULL, cell = .forest_hr_cell_default,
+                            min_events = NULL) {
   a <- .fig_fn_rows(ard, "HR")
   need <- c("variable_level", "stat_name", "stat")
   if (!NROW(a) || !all(need %in% names(a))) {
@@ -438,16 +565,30 @@ forest_hr <- function(ard, params = list()) {
     out[[paste0("n_arm", i)]] <- ifelse(is.na(n), "", sprintf("%s/%s", ev, n))
   }
   ok <- is.finite(out$estimate) & is.finite(out$conf.low) & is.finite(out$conf.high) & out$conf.high < 1000
-  out$txt <- ifelse(ok, sprintf("%s (%s, %s)", .fmt_num(out$estimate, 2L), .fmt_num(out$conf.low, 2L),
-                                .fmt_num(out$conf.high, 2L)), "NE")
+  txt <- eval(str2lang(.forest_hr_cell_code(cell)), c(as.list(out), list(fmt_num = .fmt_num)), baseenv())
+  out$txt <- ifelse(ok, txt, "NE")
+  if (!is.null(min_events)) {
+    # (the reference arm: the one with no interval in any row)
+    two <- c(comparison, setdiff(arm[!is.na(arm) & sn == "n_event"], arms))
+    ev <- vapply(conds, function(cnd) {
+      v <- val[cond == cnd & arm %in% two & sn == "n_event"]
+      if (length(v)) sum(v) else NA_real_
+    }, 0, USE.NAMES = FALSE)
+    if (all(is.na(ev))) stop("forest_hr(): `min_events` needs the HR rows' n_event.", call. = FALSE)
+    few <- !is.na(ev) & ev < min_events
+    out$txt[few] <- "NC"
+    ok <- ok & !few
+  }
   out[!ok, c("estimate", "conf.low", "conf.high")] <- NA_real_
   attr(out, "comparison") <- comparison
   out
 }
 
 # The rows drawn: a heading above each subgroup's levels (the levels
-# indented), the overall row "All subjects"; y from the top
-.forest_hr_layout <- function(est, subgroup_labels = NULL, n_by_arm = NULL) {
+# indented), the overall row `overall_label`; y from the top; `hr_header`
+# the hazard ratio column's heading, `n_text` whether N is a column
+.forest_hr_layout <- function(est, subgroup_labels = NULL, n_by_arm = NULL, hr_header = "HR (95% CI)",
+                              n_text = TRUE, overall_label = "All subjects") {
   all <- est$subgroup == "ALL"
   subs <- unique(est$subgroup[!all])
   lab <- .forest_sub_labels(subs, subgroup_labels)
@@ -466,7 +607,7 @@ forest_hr <- function(ard, params = list()) {
       h$head <- TRUE
       pieces[[length(pieces) + 1L]] <- h
     }
-    r$label <- if (is_all) "All subjects" else paste0("    ", r$level)
+    r$label <- if (is_all) overall_label else paste0("    ", r$level)
     r$head <- FALSE
     pieces[[length(pieces) + 1L]] <- r
   }
@@ -475,10 +616,10 @@ forest_hr <- function(ard, params = list()) {
   rownames(rows) <- NULL
   # the text columns at the right, each as wide as its widest (a mono font):
   # N, each n_by_arm arm's events/subjects, the hazard ratio (95% CI)
-  cols <- c(list(N = ifelse(is.na(rows$n_obs), "", format(rows$n_obs, trim = TRUE))),
+  cols <- c(if (n_text) list(N = ifelse(is.na(rows$n_obs), "", format(rows$n_obs, trim = TRUE))),
             stats::setNames(lapply(arm_cols, function(k) ifelse(rows$head, "", rows[[k]])),
                             if (length(n_by_arm)) paste(n_by_arm, "E/N") else character()),
-            list(`HR (95% CI)` = rows$txt))
+            stats::setNames(list(rows$txt), hr_header))
   pad <- function(x, w) formatC(x, width = -w)
   w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
   rows$txt <- do.call(paste, c(Map(pad, cols, w), sep = "  "))

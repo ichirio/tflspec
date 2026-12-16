@@ -53,8 +53,10 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE,
+  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
+                                                                    size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
+                                                                    hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
+                                                                    conf_level = 0.95,
                                                                     axis_title_width = 50)))
 })
 
@@ -113,7 +115,8 @@ test_that("a code SPEC's figure program runs to a ggplot", {
   km <- fk_spec(fk_lines()$km, d)
   bign <- cards::ard_tabulate(tt, variables = "TRT01A")
   bign$analysis_id <- "BIGN"
-  p <- tfl_content_run(km, list(adtte_sub = tt, ard = bign))
+  st <- tfl_read_study_spec(d)
+  p <- tfl_content_run(tfl_resolve_output(km, st), list(adtte_sub = tt, ard = bign), study = st)
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
 })
