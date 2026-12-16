@@ -16,7 +16,7 @@ test_that("a card figure's program, run, draws the figure tfl_content_run() draw
   copy_series_templates(d, series = "tflspec_v1")
   out <- file.path(d, "spec", "outputs")
   dir.create(out, showWarnings = FALSE, recursive = TRUE)
-  for (t in c("km_1", "sample_km_fn", "sample_km_hybrid")) {
+  for (t in c("f_km", "sample_km_fn", "sample_km_hybrid")) {
     writeLines(c("id: F-1", "kind: figure", "label: KM",
                  sprintf("template: {name: tflspec_v1/%s, population: FAS, param: OS, by: TRT01P}", t)),
                file.path(out, "F-1.yml"))

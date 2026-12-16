@@ -674,7 +674,7 @@ test_that("SR0937 tfl_km_summary()'s position defaults to the template's: bottom
   expect_identical(eval(formals(tfl_km_summary)$position)[1L], "bottom_left")
 })
 
-test_that("km_1's program draws the curves from a design list too (a figure read from the planner's sheets)", {
+test_that("f_km's program draws the curves from a design list too (a figure read from the planner's sheets)", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards")) skip_if_not_installed(p)
   b <- kms_build("  by: TRT01P")
