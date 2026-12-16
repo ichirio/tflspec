@@ -111,7 +111,10 @@ test_that("SR1203: what the ARD reads is made in the ARD program from the same d
   }
   st <- tfl_read_study_spec(d)
   ard <- tfl_ard_code(st, "F-1", save = FALSE)
-  for (rx in c("^age_fit <- ", "^ages <- ")) expect_identical(line(ard, rx), line(ro_program(d), rx))
+  for (rx in c("^age_fit <- ", "^ages <- ")) {
+    expect_false(is.na(line(ard, rx)))
+    expect_identical(line(ard, rx), line(ro_program(d), rx))
+  }
   # what no item of the ARD reads is the figure's alone: not in the ARD program
   ro_write(d, ro_yaml(more = ro_item))
   ard <- tfl_ard_code(tfl_read_study_spec(d), "F-1", save = FALSE)
