@@ -93,7 +93,7 @@ test_that("SR0865: a value or a model item's code: !r is the object, under its n
   val <- yk_code(d, list(id = "NSUBJ", type = "value", data = "adsl_sub",
                          code = tfl_r("nrow(data)")))
   expect_false(startsWith(val, "ERROR:"))
-  nm <- tflspec:::.ard_item_names("NSUBJ")
+  nm <- "nsubj"
   expect_match(val, sprintf("# NSUBJ: a value, kept as %s (not in the ARD)\n%s <- nrow(adsl_sub)",
                             nm, nm), fixed = TRUE)
   mod <- yk_code(d, list(id = "FIT", type = "model", data = "adsl_sub",

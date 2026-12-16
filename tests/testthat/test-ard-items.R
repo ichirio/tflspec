@@ -252,7 +252,7 @@ test_that("SR0865: a value or a model its code makes runs, outside the ARD", {
   sp <- tfl_ard_spec(sp)
   txt <- paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n")
   expect_match(txt, "fit <- (stats::)?lm\\(AGE ~ SEX, data = ")
-  expect_match(txt, paste0(tflspec:::.ard_item_names("NSUBJ"), " <- nrow("), fixed = TRUE)
+  expect_match(txt, "\nnsubj <- nrow(", fixed = TRUE)
   ard <- suppressMessages(tfl_build_ard(sp, dir = dir, output_id = "T", save = FALSE))
   expect_identical(unique(ard$analysis_id), "A")
 })

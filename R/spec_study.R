@@ -325,6 +325,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   out <- .with_series_fns_value(fns, .report_fold(output, study, provenance, tokens,
                                                   who = "tfl_resolve_output()"))
   if (!is.null(fns)) attr(out, "series_fns") <- fns
+  .fig_cards_no_plot(out)
   out
 }
 

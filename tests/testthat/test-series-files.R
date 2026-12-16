@@ -213,7 +213,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
   expect_null(ts[["f_km_fn.yml"]]$params$days_per_month)
   expect_null(ts[["f_km.yml"]]$params$days_per_month)
-  expect_match(ts[["f_forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
+  expect_match(ts[["f_forest_hr.yml"]]$derive$cox_formula$`else`, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
   expect_equal(ts[["ae_soc_pt.yml"]]$params$min_pct$default, 0)
   expect_identical(ts[["orr_subgroup.yml"]]$data[[1]]$population,
                    "population_efficacy")

@@ -134,7 +134,7 @@
       
       fig <- ggsurvfit(fit, linewidth = 0.3) +
         add_censor_mark(shape = 3, size = 3, stroke = 0.6) +
-        geom_hline(yintercept = 0.5, linetype = "twodash", colour = "grey50",
+        geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50",
                    linewidth = 0.3) +
         scale_colour_manual(values = pal, breaks = names(pal)) +
         scale_x_continuous(
@@ -503,7 +503,7 @@
       fig <- ggsurvfit(fit, linewidth = 0.3) +
         add_confidence_interval(alpha = 0.2) +
         add_censor_mark(shape = 3, size = 3, stroke = 0.6) +
-        geom_hline(yintercept = 0.5, linetype = "twodash", colour = "grey50",
+        geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50",
                    linewidth = 0.3) +
         scale_colour_manual(values = pal, breaks = names(pal)) +
         scale_fill_manual(values = pal, breaks = names(pal), na.value = "grey80") +
@@ -704,7 +704,7 @@
       
       fig <- ggsurvfit(fit, linewidth = 0.3, colour = pal[[1]]) +
         add_censor_mark(shape = 3, size = 3, stroke = 0.6, colour = pal[[1]]) +
-        geom_hline(yintercept = 0.5, linetype = "twodash", colour = "grey50",
+        geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50",
                    linewidth = 0.3) +
         scale_x_continuous(
           breaks = x_breaks,

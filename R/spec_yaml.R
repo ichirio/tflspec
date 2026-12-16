@@ -926,7 +926,7 @@ tfl_read_output <- function(path) {
     }
     y[["data"]] <- y[["place_map"]]
     y[["place_map"]] <- NULL
-    d <- lapply(d, .derive_map_in)
+    d <- lapply(d, .data_row_in)
     y[["analysis"]] <- c(list(analysis_data = d), y[["analysis"]][setdiff(names(y[["analysis"]]), "analysis_data")])
     if (identical(y$kind, "listing") && is.null(y[["data"]])) {
       rows <- d[vapply(d, is.list, NA)]
@@ -1207,7 +1207,7 @@ tfl_write_output <- function(x, path) {
   ard <- x$ard
   if (length(defs)) {
     ard$analysis_data <- NULL
-    y$data <- lapply(.calls_out(defs), .seqs_out, .seq_keys$analysis_data)
+    y$data <- lapply(.calls_out(defs), function(r) .data_row_out(.seqs_out(r, .seq_keys$analysis_data)))
     # a map that says more than that (a listing's map that names a row
     # other than the last) has no place beside the list: `analysis: data:`
     # (a listing's records are its rows, spec 9-3: no where / sort on it)
@@ -1221,6 +1221,8 @@ tfl_write_output <- function(x, path) {
   if (!is.null(x$data) && !length(defs) && !rw_out &&
       !(identical(x$kind, "table") && .data_map_bare_ard(x$data))) {
     y$data <- .calls_out(x$data)
+    # (a figure's data rows)
+    if (is.list(y$data) && is.null(names(y$data))) y$data <- lapply(y$data, .data_row_out)
   }
   if (length(x$codelists)) y$codelists <- x$codelists
   y$content <- if (inherits(x$content, "tfl_r")) x$content else .items_to_list(x$content)

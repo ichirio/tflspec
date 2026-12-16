@@ -164,7 +164,7 @@ test_that("a report's plan_digits() by parameter: keyed by PARAMCD and its codes
   ard <- rtfreporter::normalize_ard(pc_ard(x))
   db <- list(ALT = list(mean = 2, sd = 3, min = 0, max = 0))
   run <- function(...) {
-    pc_tab(suppressMessages(tfl_content_run(
+    pc_tab(suppressMessages(spec_content_run(
       spec_output("table", "T-1", content = c(x$content, list(tfl_item("plan_digits", list(...))))),
       ard)))
   }
@@ -289,7 +289,7 @@ test_that("param_change: a cell with n < 3 prints its mean with the parameter's 
                stat = if (small) c(2, 8, 1.5) else c(10, 1.23456, 2.34567),
                .kind = "continuous", .label = "AVAL", stringsAsFactors = FALSE, row.names = NULL)
   }))
-  tb <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o, ard)), "table"))
+  tb <- as.data.frame(rtfreporter::plan_apply(suppressMessages(spec_content_run(o, ard)), "table"))
   ms <- tb[tb$label == "Mean (SD)", ]
   # n < 3: the mean to the parameter's digits (ALT two, BILI the template's one), not the default
   expect_identical(ms$A[ms$param == "ALT"], "8.00 (-)")
@@ -302,7 +302,7 @@ test_that("param_change: a cell with n < 3 prints its mean with the parameter's 
   o1 <- spec_output("table", "T", data = list(source = "ard"),
                    content = list(tfl_item("table_plan", list(cols = "ARM", rows = list(param = "PARAMCD"))),
                                   cells, digits1))
-  tb1 <- as.data.frame(rtfreporter::plan_apply(suppressMessages(tfl_content_run(o1, ard)), "table"))
+  tb1 <- as.data.frame(rtfreporter::plan_apply(suppressMessages(spec_content_run(o1, ard)), "table"))
   ms1 <- tb1[tb1$label == "Mean (SD)", ]
   expect_identical(ms1$A[ms1$param == "ALT"], "8.0 (-)")
   expect_identical(ms1$B[ms1$param == "ALT"], "1.2 (2.35)")
@@ -329,7 +329,7 @@ test_that("A (the call) = B (the items as the report's content)", {
     x <- tfl_template_expand("param_change", a)
     ard <- pc_ard(x)
     ta <- pc_tab(do.call(tpl_param_change, c(list(ard), a)))
-    b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content),
+    b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content),
                                               rtfreporter::normalize_ard(ard)))
     expect_identical(pc_tab(b), ta, info = lay)
   }

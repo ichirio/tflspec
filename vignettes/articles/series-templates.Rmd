@@ -565,6 +565,8 @@ The operations:
 | `if: x, then: a, else: b, is: v` | with `is:`, `a` when `x` is the value `v`, else `b` |
 | `last: x` | the last element of the list `x` |
 | `but_last: x` | all but the last (nothing for fewer than two) |
+| `wrap: x, width: n` | the text `x` with line breaks, no line longer than `n` characters |
+| `pick: x, from: m, else: d` | for each name in the list `x`, its text in the map `m`, else in `d`, else the name itself |
 | `first: x` | the first element of the list `x` |
 | `rest: x` | all but the first (nothing for fewer than two) |
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
