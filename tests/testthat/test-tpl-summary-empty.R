@@ -1,7 +1,9 @@
 # tflspec_v1/t_summary: empty_text, the sentence in place of the rows when
 # every count is 0 (spec 3-9-14 SR1267, 3-9-14-1 SR1268), and N always in
 # the continuous statistics (3-9-4-1 SR0734); a rule above the sentence
-# (3-9-14-2 SR1269).  Fictional data only.
+# (3-9-14-2 SR1269).  The sentence alone has no column header, as in every
+# report (3-1-13 SR1276); empty_text empty keeps the layout, its headers
+# (3-1-13-1 SR1277).  Fictional data only.
 
 sme_skip <- function() {
   skip_on_cran()
@@ -54,7 +56,7 @@ sme_run <- function(d, id, tpl, data = character(), name = "t_summary",
 sme_text <- "No observations meet the reporting criteria."
 sme_has <- function(r) any(grepl(sme_text, r$rows, fixed = TRUE))
 # a rule above the sentence: on its row, or on the leading blank row just
-# above it (which meets the header's rule)
+# above it
 sme_ruled <- function(r) {
   i <- which(grepl(sme_text, r$raw, fixed = TRUE))[1L]
   top <- function(x) grepl("\\clbrdrt", x, fixed = TRUE)
@@ -67,13 +69,17 @@ sme_stat <- function(r, id, stat, level = NULL) {
   unlist(a$stat)
 }
 
-test_that("SR1267 case 1: no death, the code lists' rows, no missing row: the headers and the sentence; the ARD keeps its 0 rows", {
+# a column header: its N
+sme_hdr <- function(r) any(grepl("(N=", r$rows, fixed = TRUE))
+
+test_that("SR1267 case 1: no death, the code lists' rows, no missing row: the sentence alone (SR1276); the ARD keeps its 0 rows", {
   sme_skip()
   d <- sme_study(file.path(tempdir(), "sme-1"))
   on.exit(unlink(d, recursive = TRUE))
   r <- sme_run(d, "S-1", c("  categorical: [DTHFL, DTHCAUS]", "  missing_row: false"))
   expect_true(sme_has(r))
-  expect_true(any(grepl("(N=3)", r$rows, fixed = TRUE)))
+  expect_false(sme_hdr(r))
+  expect_false(any(grepl("Arm A", r$rows, fixed = TRUE)))
   expect_false(any(grepl("DTHCAUS|ADVERSE EVENT", r$rows)))
   # (the ARD as with records: n = 0, N = the denominator, p = 0)
   expect_identical(sme_stat(r, "DTHFL", "n"), c(0L, 0L))
@@ -82,7 +88,7 @@ test_that("SR1267 case 1: no death, the code lists' rows, no missing row: the he
   expect_identical(as.numeric(sme_stat(r, "DTHCAUS", "n", "DISEASE PROGRESSION")), c(0, 0))
 })
 
-test_that("SR1269: a rule above the sentence, meeting the column header's; the sentence one cell across", {
+test_that("SR1269: a rule above the sentence, under the titles; the sentence one cell across", {
   sme_skip()
   skip_if_not("border_top" %in% names(formals(rtfreporter::plan_empty)),
               "rtfreporter without plan_empty(border_top = )")
@@ -95,9 +101,10 @@ test_that("SR1269: a rule above the sentence, meeting the column header's; the s
   # empty_text empty: no sentence, no rule of its own
   r <- sme_run(d, "S-R2", c("  categorical: [DTHFL]", "  missing_row: false", "  empty_text: \"\""))
   expect_false(sme_has(r))
+  expect_true(sme_hdr(r))
 })
 
-test_that("SR1267 case 2/3: where leaves no subject, the headers' N from another row; continuous only too", {
+test_that("SR1267 case 2/3: where leaves no subject (the header N from another row, not printed); continuous only too", {
   sme_skip()
   d <- sme_study(file.path(tempdir(), "sme-2"))
   on.exit(unlink(d, recursive = TRUE))
@@ -106,13 +113,13 @@ test_that("SR1267 case 2/3: where leaves no subject, the headers' N from another
                            "  where: !r AGE > 200", "  col_header_n_data: adsl_all"),
                c("  - id: adsl_all", "    from: ADSL", "    population: SAF"))
   expect_true(sme_has(r))
-  expect_true(any(grepl("(N=3) (N=3)", r$rows, fixed = TRUE)))
+  expect_false(sme_hdr(r))
   expect_false(any(grepl("AGE|Mean", r$rows)))
   expect_identical(as.numeric(sme_stat(r, "AGE", "N")), c(0, 0))
   # continuous only
   r <- sme_run(d, "S-3", c("  continuous: [AGE]", "  where: !r AGE > 200"))
   expect_true(sme_has(r))
-  expect_true(any(grepl("(N=0) (N=0)", r$rows, fixed = TRUE)))
+  expect_false(sme_hdr(r))
 })
 
 test_that("SR1267 case 4: a Total column", {
@@ -121,8 +128,8 @@ test_that("SR1267 case 4: a Total column", {
   on.exit(unlink(d, recursive = TRUE))
   r <- sme_run(d, "S-4", c("  categorical: [DTHFL]", "  missing_row: false", "  total: true"))
   expect_true(sme_has(r))
-  expect_true(any(grepl("Arm A Arm B Total", r$rows, fixed = TRUE)))
-  expect_true(any(grepl("(N=3) (N=3) (N=6)", r$rows, fixed = TRUE)))
+  expect_false(any(grepl("Total", r$rows, fixed = TRUE)))
+  expect_false(sme_hdr(r))
 })
 
 test_that("SR1267 case 5: one death in one arm is the ordinary table, its 0 rows shown", {
@@ -144,13 +151,14 @@ test_that("SR1267 case 6: a variable with no code list and no value stops, sayin
                "DTHCAUS has no value in the data: give it a code list", fixed = TRUE)
 })
 
-test_that("SR1268: empty_text empty shows the 0 rows; SR0734: N is computed when no cell prints it", {
+test_that("SR1268/SR1277: empty_text empty shows the 0 rows under the headers; SR0734: N is computed when no cell prints it", {
   sme_skip()
   d <- sme_study(file.path(tempdir(), "sme-8"))
   on.exit(unlink(d, recursive = TRUE))
   r <- sme_run(d, "S-8", c("  categorical: [DTHFL]", "  missing_row: false", "  empty_text: \"\""))
   expect_false(sme_has(r))
   expect_true(any(grepl("^Y 0 0", r$rows)))
+  expect_true(any(grepl("(N=3) (N=3)", r$rows, fixed = TRUE)))
   # cells with no {N}, no subject left: N in the ARD, the table empty
   r <- sme_run(d, "S-9", c("  continuous: [AGE]", "  cells: {Mean (SD): \"{mean} ({sd})\"}",
                            "  where: !r AGE > 200"))
@@ -179,6 +187,8 @@ test_that("SR0734/SR1267: the resolved template -- N first, the default cells' s
                    list(text = sme_text, when = "all_zero", position = "replace"))
   expect_length(card(res(empty_text = "")), 0L)
   expect_length(card(res(empty_text = tfl_unset())), 0L)
+  # (the sentence is the series' empty_text, as in t_hierarchy and l_records)
+  expect_identical(attr(res(), "origins")[["empty_text"]], "series")
 })
 
 test_that("SR1267 case 7: t_dm_baseline has the sentence; a study's older copy without empty_text is as before", {
