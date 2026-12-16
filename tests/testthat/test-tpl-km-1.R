@@ -76,6 +76,10 @@ test_that("f_km's filters: where on adtte_sub after the parameter, subject_where
   r <- kmc_rows(tfl_template_resolve(rep, study = kmc_study))
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(unlist(r$adtte_sub$arrange), "USUBJID")
+  # its where: wins over the params (param, where)
+  rep$data <- list(list(id = "adtte_sub", where = tfl_r("PARAMCD == \"PFS\" & AVAL > 0")))
+  r <- kmc_rows(tfl_template_resolve(rep, study = kmc_study))
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"PFS\" & AVAL > 0")
 })
 
 test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()", {
