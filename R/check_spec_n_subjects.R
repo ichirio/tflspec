@@ -160,11 +160,14 @@
 }
 
 # The message of the groups where a subject has more than one record (the
-# sets: one, or a summary's one for each variable), or NULL when none
+# sets: one, or a summary's one for each variable), or NULL when none.  The
+# example: the group with the most records over its subjects, the first in
+# the groups' order (and the sets') on a tie
 .nsub_message <- function(sets, g, subj) {
   hit <- 0L
   tot <- 0L
   ex <- NULL
+  most <- 0L
   for (s in sets) {
     if (!nrow(s)) next
     key <- if (length(g)) {
@@ -172,11 +175,12 @@
     } else rep("", nrow(s))
     nrec <- tapply(s[[subj]], key, length)
     nsub <- tapply(s[[subj]], key, function(z) length(unique(z)))
-    bad <- which(nrec > nsub)
+    extra <- nrec - nsub
     tot <- max(tot, length(nrec))
-    hit <- max(hit, length(bad))
-    if (length(bad) && is.null(ex)) {
-      b <- bad[1L]
+    hit <- max(hit, sum(extra > 0L))
+    b <- which.max(extra)
+    if (length(b) && extra[[b]] > most) {
+      most <- extra[[b]]
       where <- if (length(g)) {
         vals <- strsplit(names(nrec)[b], "\r", fixed = TRUE)[[1L]]
         length(vals) <- length(g)
