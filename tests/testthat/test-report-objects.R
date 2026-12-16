@@ -173,6 +173,11 @@ ro_three <- function(d, names) {
   list(ard = run(ard), program = run(data), session = mget(names, envir = env), rows = given)
 }
 
+# an item that makes an ARD and reads the values `nms`
+ro_reads <- function(nms) c(
+  "  - id: SEX", "    method: custom", "    data: adsl_sub",
+  sprintf("    code: !r \"{list(%s); cards::ard_categorical(data, variables = 'SEX')}\"", paste(nms, collapse = ", ")))
+
 ro_value <- function(id, code, ...) c(paste0("  - id: ", id), "    type: value", ..., paste0("    code: !r ", code))
 
 test_that("SR1203: a value of a subset, of records, of a joined column: one result in both programs and a session", {
@@ -183,7 +188,7 @@ test_that("SR1203: a value of a subset, of records, of a joined column: one resu
     ro_value("older", "nrow(data)", "    data: adsl_sub", "    where: AGE > 65"),
     ro_value("of_pop", "nrow(population)", "    data: adsl_sub"),
     ro_value("of_set", "nrow(data)", "    dataset: ADSL", "    population: SAF"),
-    ro_value("last_n", "nrow(adsl_sub)", "    data: adsl_sub"), ro_item)))
+    ro_value("last_n", "nrow(adsl_sub)", "    data: adsl_sub"), ro_reads(c("older", "of_pop", "of_set", "last_n")))))
   r <- ro_three(d, c("older", "of_pop", "of_set", "last_n"))
   saf <- tflspec::adsl[seq_len(40L), ]
   saf <- saf[saf$SAFFL == "Y", ]
@@ -198,7 +203,7 @@ test_that("SR1203: a value reads the report's named value, and its data with the
   d <- ro_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   y <- ro_yaml(more = c(ro_value("over", "sum(data$AGE > cutoff)", "    data: adsl_sub"),
-                        ro_value("sexes", "levels(data$SEX)", "    data: adsl_sub"), ro_item))
+                        ro_value("sexes", "levels(data$SEX)", "    data: adsl_sub"), ro_reads(c("over", "sexes"))))
   y <- sub("^analysis:$", "codelists: {SEX: [M, F]}\nanalysis:\n  objects:\n  - {id: cutoff, code: !r 65}\n  analyses:", y)
   ro_write(d, y)
   r <- ro_three(d, c("over", "sexes"))
