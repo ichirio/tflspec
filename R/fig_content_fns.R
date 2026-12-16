@@ -48,7 +48,7 @@
       fn = "forest_hr",
       model = NULL,
       params = c("comparison", "subgroup_labels", "favours", "x_breaks", "size_by_n",
-                 "bold_headings", "n_by_arm", "axis_title_width"),
+                 "bold_headings", "n_by_arm", "conf_level", "axis_title_width"),
       null = "axis_title_width",
       check = .forest_hr_check))
 }
@@ -58,6 +58,10 @@
   n <- length(p$favours)
   if (!is.null(p$favours) && n != 2L) {
     return(sprintf("favours is two labels, left and right of 1; %d given.", n))
+  }
+  cl <- p$conf_level
+  if (!is.null(cl) && (!is.numeric(cl) || length(cl) != 1L || is.na(cl) || cl <= 0 || cl >= 1)) {
+    return("conf_level is a number between 0 and 1 (0.95: 95%).")
   }
   NULL
 }
@@ -298,7 +302,7 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #' overall).  A row a condition, in the ARD's order: the hazard ratio of
 #' the comparison arm and its interval, a dashed line at 1; a heading row
 #' above each subgroup's levels.  At the right: N (the model's subjects)
-#' and the hazard ratio (95% CI); an interval that cannot be estimated is
+#' and the hazard ratio with its interval; an interval that cannot be estimated is
 #' `NE`.
 #'
 #' @param ard The ARD: the rows of `analysis_id == "HR"` (all rows when
@@ -318,6 +322,8 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #'   - `bold_headings`: `TRUE`: the headings bold (`FALSE`).
 #'   - `n_by_arm`: arms whose events / subjects are shown, a column each
 #'     (`NULL`: none).
+#'   - `conf_level`: the level of the intervals the ARD holds, which the
+#'     column's heading and the x axis's title say (`0.95`: 95% CI).
 #'   - `axis_title_width`: the number of characters after which the x
 #'     axis's title wraps onto a new line, at the spaces between words
 #'     (`50`); `NULL`, `NA` or `tfl_unset()`: no wrap.
@@ -334,13 +340,15 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 forest_hr <- function(ard, params = list()) {
   p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, favours = NULL,
                                    x_breaks = NULL, size_by_n = FALSE, bold_headings = FALSE,
-                                   n_by_arm = NULL, axis_title_width = .fig_title_width_default),
+                                   n_by_arm = NULL, conf_level = 0.95,
+                                   axis_title_width = .fig_title_width_default),
                       "forest_hr")
   w <- .fig_fn_width(params, p)
   m <- .forest_hr_check(p)
   if (!is.null(m)) stop("forest_hr(): ", m, call. = FALSE)
   est <- .forest_hr_rows(ard, p$comparison, p$n_by_arm)
-  rows <- .forest_hr_layout(est, p$subgroup_labels, p$n_by_arm)
+  ci <- sprintf("(%s%% CI)", .ci_pct(p$conf_level))
+  rows <- .forest_hr_layout(est, p$subgroup_labels, p$n_by_arm, paste("HR", ci))
   pts <- rows[!rows$head, , drop = FALSE]
   # the axis's labels, a heading row bold (plotmath: bquote() keeps the
   # text; a phantom keeps a level's indent)
@@ -377,7 +385,7 @@ forest_hr <- function(ard, params = list()) {
                                 sec.axis = ggplot2::dup_axis(breaks = c(rows$y, top),
                                                              labels = c(rows$txt, attr(rows, "heading")),
                                                              name = NULL)) +
-    ggplot2::labs(x = .fig_wrap_title("Hazard Ratio (95% CI)", w), y = NULL) +
+    ggplot2::labs(x = .fig_wrap_title(paste("Hazard Ratio", ci), w), y = NULL) +
     .fig_fn_theme("boxed", base_size) +
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
@@ -446,8 +454,9 @@ forest_hr <- function(ard, params = list()) {
 }
 
 # The rows drawn: a heading above each subgroup's levels (the levels
-# indented), the overall row "All subjects"; y from the top
-.forest_hr_layout <- function(est, subgroup_labels = NULL, n_by_arm = NULL) {
+# indented), the overall row "All subjects"; y from the top; `hr_header`
+# the hazard ratio column's heading
+.forest_hr_layout <- function(est, subgroup_labels = NULL, n_by_arm = NULL, hr_header = "HR (95% CI)") {
   all <- est$subgroup == "ALL"
   subs <- unique(est$subgroup[!all])
   lab <- .forest_sub_labels(subs, subgroup_labels)
@@ -478,7 +487,7 @@ forest_hr <- function(ard, params = list()) {
   cols <- c(list(N = ifelse(is.na(rows$n_obs), "", format(rows$n_obs, trim = TRUE))),
             stats::setNames(lapply(arm_cols, function(k) ifelse(rows$head, "", rows[[k]])),
                             if (length(n_by_arm)) paste(n_by_arm, "E/N") else character()),
-            list(`HR (95% CI)` = rows$txt))
+            stats::setNames(list(rows$txt), hr_header))
   pad <- function(x, w) formatC(x, width = -w)
   w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
   rows$txt <- do.call(paste, c(Map(pad, cols, w), sep = "  "))

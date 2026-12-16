@@ -17,9 +17,12 @@
 # are its columns, the comparison ones its rows under the groups
 .kms_group_stats <- c("n", "events", "median", "median_ci")
 .kms_compare_stats <- c("hr", "hr_ci", "pvalue")
+# A confidence level as a heading's percent: "95" at 0.95
+.ci_pct <- function(conf_level) format(round(100 * conf_level, 2), trim = TRUE)
+
 # (the headings of the two intervals follow the confidence level: 95% at 0.95)
 .kms_labels_for <- function(conf_level = 0.95) {
-  pct <- format(round(100 * conf_level, 2), trim = TRUE)
+  pct <- .ci_pct(conf_level)
   list(n = "N", events = "Events", median = "Median",
        median_ci = sprintf("Median (%s%% CI)", pct),
        hr = "HR", hr_ci = sprintf("HR (%s%% CI)", pct), pvalue = "p-value")

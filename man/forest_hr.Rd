@@ -26,6 +26,8 @@ else the subgroup's name).
 \item \code{bold_headings}: \code{TRUE}: the headings bold (\code{FALSE}).
 \item \code{n_by_arm}: arms whose events / subjects are shown, a column each
 (\code{NULL}: none).
+\item \code{conf_level}: the level of the intervals the ARD holds, which the
+column's heading and the x axis's title say (\code{0.95}: 95\% CI).
 \item \code{axis_title_width}: the number of characters after which the x
 axis's title wraps onto a new line, at the spaces between words
 (\code{50}); \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
