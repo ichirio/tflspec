@@ -979,6 +979,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (all(lengths(lv) == 0L)) NULL else lv
 }
 
+# ... without the variables a data row of the report gives their levels (SR1200)
+.levels_less_rows <- function(x, lv) {
+  for (o in names(lv)) {
+    lv[o] <- list(lv[[o]][setdiff(names(lv[[o]]), .levels_vars(.adata_of(.adata_sheet(x), o)$levels))])
+  }
+  lv
+}
+
 .study_value <- function(x, key, default) {
   v <- x$study$value[match(key, x$study$key)]
   if (length(v) && !is.na(v)) v else default
@@ -1262,11 +1270,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   .check_where_labels(a, lv)
   # (the ARD program takes the codes only: the labels are the report
   # program's, plan_labels())
-  lv <- if (!is.null(lv)) lapply(lv, .codelist_codes_only)
-  # (not of a variable a data row gives its levels, SR1200)
-  for (o in names(lv)) {
-    lv[o] <- list(lv[[o]][setdiff(names(lv[[o]]), .levels_vars(.adata_of(.adata_sheet(x), o)$levels))])
-  }
+  lv_full <- .levels_less_rows(x, lv)
+  lv <- if (!is.null(lv)) lapply(lv_full, .codelist_codes_only)
   # (what complete_hierarchy() in `post` is written with: the lists and
   # their `under`)
   attr(x, "levels") <- lv
@@ -1276,7 +1281,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
     return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv[[output_id]], items = a,
+                                            levels = lv_full[[output_id]], items = a,
                                             objects = objects)))
   }
   if (part == "body") {

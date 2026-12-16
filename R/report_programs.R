@@ -61,6 +61,14 @@
                methods = .rp_standard(ctx$standards, "ard_methods"))
 }
 
+# The data part of a report's program: its data rows `data`, and its own
+# values and models when it has some -- these read data with the report's
+# code lists on, as in its ARD program and a session (SR1203)
+.rp_data_code <- function(ctx, spec, data) {
+  .rp_ard_code(ctx, spec, output_id = ctx$report$id, part = "data", data = data,
+               codelists = if (.rp_has_objects(ctx)) .rp_value(ctx$shared$codelists))
+}
+
 # ---- the pieces every program has ------------------------------------------
 
 .rp_code_block <- function(code) {
@@ -444,7 +452,13 @@
   old <- .ctx_set(list(user_attached = user,
                            attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
   on.exit(.ctx_set(old), add = TRUE)
-  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = x$analyses),
+  items <- .records_expand(x, x$analyses)
+  # (its values and models read data with its code lists on, as its ARD does)
+  lv <- if (.rp_has_objects(ctx)) {
+    .levels_less_rows(x, .codelist_levels_by(
+      .rp_value(ctx$shared$codelists), .item_attach(x, items[items$output_id %in% id, , drop = FALSE])))[[id]]
+  }
+  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items, levels = lv),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)
   sj
@@ -612,7 +626,7 @@
       ""),
     if (length(ids) || .rp_has_objects(ctx)) c(
       "# the report's analysis data (its ARD definition)",
-      .rp_ard_code(ctx, ctx$shared$ard, output_id = r$id, part = "data", data = ids),
+      .rp_data_code(ctx, ctx$shared$ard, ids),
       ""),
     .rp_fig_ard_lines(ctx),
     call)
@@ -657,7 +671,7 @@
     read <- c(read, .rp_fig_subjects_lines(sj, adata))
   } else if (length(adata) || .rp_has_objects(ctx)) {
     read <- c(read, "# the report's analysis data (its ARD definition)",
-              .rp_ard_code(ctx, ctx$shared$ard, output_id = r$id, part = "data", data = adata),
+              .rp_data_code(ctx, ctx$shared$ard, adata),
               "")
   }
   # after the section's line and the code lists (when there are)
@@ -665,6 +679,8 @@
   if (length(lines) > 1L && startsWith(lines[[2L]], "# ---- code lists")) {
     blank <- which(lines == "")
     at <- blank[blank > 2L][1L]
+    # (a list the data part has too is written once)
+    read <- read[!(startsWith(read, "cl_") & read %in% lines[seq_len(at)])]
   }
   c(utils::head(lines, at), .rp_fig_ard_lines(ctx, design), read, utils::tail(lines, -at),
     "", "# the figure checks: dropped rows, colours against the standard",
@@ -708,7 +724,7 @@
     # (a report with no analysis set: its data rows and its objects all the same)
     if (fig && is.null(sj) && (length(adata) || .rp_has_objects(ctx))) c(
       "# the report's analysis data (its ARD definition)",
-      .rp_ard_code(ctx, ctx$shared$ard, output_id = r$id, part = "data", data = adata),
+      .rp_data_code(ctx, ctx$shared$ard, adata),
       ""),
     ard)
 }
@@ -800,7 +816,7 @@
     old <- .ctx_set(list(user_attached = user,
                          attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
     on.exit(.ctx_set(old), add = TRUE)
-    p <- .rp_ard_code(ctx, x, output_id = r$id, part = "data", data = ids)
+    p <- .rp_data_code(ctx, x, ids)
     .drop_attached_ns(as.character(p))
   }
   made <- function(d) any(grepl(sprintf("^%s <- ", tolower(d)), unlist(strsplit(part %||% "", "\n"))))
