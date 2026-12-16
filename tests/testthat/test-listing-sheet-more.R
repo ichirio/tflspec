@@ -11,7 +11,7 @@ lsm_study <- function(content, env = parent.frame()) {
   o <- tfl_output("L-1", "listing", label = "Adverse events",
                   data = list(source = "dataset", data = "adae_sub"),
                   ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))),
-                  content = content, template = list(name = "tflspec_v1/standard_letter"))
+                  content = content, template = list(name = "tflspec_v1/page_standard"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   d
 }
@@ -79,7 +79,7 @@ test_that("a listing's rework (its records row's then): on the planner row, and 
   o <- tfl_output("L-1", "listing", label = "Adverse events",
                   data = list(source = "dataset", data = "adae_sub"),
                   ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE", then = then))),
-                  content = content, template = list(name = "tflspec_v1/standard_letter"))
+                  content = content, template = list(name = "tflspec_v1/page_standard"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
   sh <- tfl_sheets_from_yaml(d)
   expect_identical(sh$planner$process_code[sh$planner$output_id %in% "L-1"], step)

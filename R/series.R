@@ -69,7 +69,7 @@
 #' and, optionally, what each value means under `descriptions:` (a value's
 #' key and one line of English, for a screen that shows the values) -- and
 #' `templates/<name>.yml`.  A report SPEC
-#' names a template as `template: name: tflspec_v1/tflspec_summary`.
+#' names a template as `template: name: tflspec_v1/t_summary`.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A
 #' study does not read them: it copies the `series.yml` and the templates
@@ -81,10 +81,9 @@
 #' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
 #' series is the study's fallback).  A template's styles are definitions of
 #' the series it extends, a page style and a look
-#' (`extends: [standard_letter, standard_table_style]`; in `tflspec_v1` the
-#' page styles `standard_letter`, `small_letter`, `standard_a4`,
-#' `small_a4` and the looks `standard_table_style`,
-#' `standard_figure_style`).
+#' (`extends: [page_standard, style_table]`; in `tflspec_v1` the
+#' page styles `page_standard`, `page_small` and the looks `style_table`,
+#' `style_figure`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's

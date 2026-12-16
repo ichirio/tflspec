@@ -7,13 +7,13 @@ rc_report <- function() tfl_read_outputs(system.file("extdata", "spec-yaml", pac
 # the number after the study's standard page's header first: lines (where a
 # report's body line on a fixed number goes on the sheets)
 rc_after_first <- function() {
-  f <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", "templates", "standard_letter.yml",
+  f <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", "templates", "page_standard.yml",
                    package = "tflspec")
   as.character(max(as.integer(names(yaml::read_yaml(f)$page$header$first))) + 1L)
 }
 rc_summary <- function(...) {
   tfl_set_report_set(tfl_output("T-9", "table", label = "Summary",
-             template = list(name = "tflspec_v1/tflspec_summary",
+             template = list(name = "tflspec_v1/t_summary",
                              args = list(by = "TRT01A", continuous = "AGE")), ...), "SAF")
 }
 
@@ -72,12 +72,12 @@ test_that("the import keeps a template report's own cards, analysis rows and dat
   tfl_write_output(o, f)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   b <- tfl_read_output(f)
-  expect_identical(b$template$name, "tflspec_v1/tflspec_summary")
+  expect_identical(b$template$name, "tflspec_v1/t_summary")
   expect_identical(b$content[[1L]]$fn, "plan_paginate_rows")
   expect_identical(b$content[[1L]]$args$max_rows, 24L)
   # (a file of another template: nothing of it taken)
   o3 <- rc_summary(content = list(tfl_item("plan_paginate_rows", list(max_rows = 9L))))
-  o3$template$name <- "tflspec_v1/tflspec_hierarchy"
+  o3$template$name <- "tflspec_v1/t_hierarchy"
   tfl_write_output(o3, f)
   suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
   expect_length(tfl_read_output(f)$content, 0L)
@@ -110,7 +110,7 @@ test_that("a template report needs no series lookup: series = NULL on a folder w
   to <- withr::local_tempdir()
   expect_no_error(suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))))
   expect_identical(tfl_read_output(file.path(to, "spec", "outputs", "T-9.yml"))$template$name,
-                   "tflspec_v1/tflspec_summary")
+                   "tflspec_v1/t_summary")
 })
 
 test_that("the @<name> rows stop as an old form before any series lookup (L3)", {

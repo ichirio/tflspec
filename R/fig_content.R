@@ -46,7 +46,7 @@
 # tflspec's own items, written as the code they stand for
 .fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
 # An item that reads the report's ARD (the schema's `reads: ard`), or one that is given
-# `ard` (`!r ard`) -- km_1's tfl_km_summary(ard = ard, ...) (SR0162)
+# `ard` (`!r ard`) -- f_km's tfl_km_summary(ard = ard, ...) (SR0162)
 .fig_item_reads_ard <- function(it) {
   if (.fn_reads_ard(it$fn)) return(TRUE)
   any(vapply(it$args, function(a) inherits(a, "tfl_r") && identical(as.character(unclass(a)), "ard"), NA))

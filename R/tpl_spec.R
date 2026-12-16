@@ -198,7 +198,7 @@
     km = .tpl_km_style_value(path[1L]),
     {
       # (the range is merged already: an `!unset` in it took the value away;
-      # no range given: the study's series' standard_table_style cards, P5 --
+      # no range given: the study's series' style_table cards, P5 --
       # never defaults.yml)
       items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
       if (inherits(items, "tfl_r") || !length(items)) return(NULL)
@@ -601,7 +601,7 @@
 #' YAML file): the report as a report SPEC that prints the same as the
 #' template report (A = B).  Its `template:` names the style the template
 #' report folds on -- the style in its template's chain
-#' (`<series>/standard_letter+standard_table_style`, `<series>/small_letter`
+#' (`<series>/page_standard+style_table`, `<series>/page_small`
 #' ...), or the style a registry template takes (its `style` argument,
 #' else its kind's page and look; a registry template's own fixed set, as
 #' stf_t02_demog's, folds on no style of the series: its kind's page and

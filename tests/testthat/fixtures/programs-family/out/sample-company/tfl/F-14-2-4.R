@@ -178,7 +178,7 @@ doc <- rtf_document(
   file = "output/tfl/F-14-2-4.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "Hazard ratio of Drug X vs Control (Cox model, unstratified) with its 95% CI, overall and within each subgroup; the figure's own ARD.  NE = not estimable."),

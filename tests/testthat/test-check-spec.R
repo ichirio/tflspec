@@ -34,7 +34,7 @@ test_that("an argument cards does not have, a function it does not have, an item
   o <- tfl_set_report_set(tfl_output("T-AGE", "table", label = "Age",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an("AGE", "cards::ard_summary", "nope = 1"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A", nope = 2))), template = list(name = "tflspec_v1/standard_letter+standard_table_style")), "SAF")
+    content = list(tfl_item("table_plan", list(cols = "TRT01A", nope = 2))), template = list(name = "tflspec_v1/page_standard+style_table")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   w <- p[p$part == "ard", ]
@@ -56,7 +56,7 @@ test_that("an analysis item that is not a map: one error row for the report, not
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(list(id = "AGE", method = "continuous", data = "adsl_sub", by = "TRT01A",
                                     variables = "AGE"), "not a map")),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_letter+standard_table_style")), "SAF")
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/page_standard+style_table")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   # (the file's `analysis:` is a list of maps, SR0120: its reader stops, one row)
@@ -111,10 +111,10 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
   # a plan_digits() keyed by a column the table has not got: the plan is
   # made, its RTF stops (a table's plan items run only when it is laid out)
   o <- tfl_output("T-AGE", "table", label = "Age",
-                  template = list(name = "tflspec_v1/tflspec_summary",
+                  template = list(name = "tflspec_v1/t_summary",
                                   args = list(population = "SAF", by = "TRT01A", continuous = "AGE")),
                   content = list(tfl_item("plan_digits", list(PARAM = 1))))
-  invisible(copy_series_templates(d, "tflspec_v1/tflspec_summary"))
+  invisible(copy_series_templates(d, "tflspec_v1/t_summary"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   run <- tryCatch(suppressWarnings(tfl_run_output("T-AGE", dir = d)), error = function(e) e)
   expect_s3_class(run, "error")
@@ -140,7 +140,7 @@ test_that("page: titles under a study header that prints the label, title and po
   skip_if_not_installed("haven")
   d <- cs_study()
   # (the package's standard page as the study's: its header prints them)
-  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "standard_letter.yml"),
+  file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "page_standard.yml"),
             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates"), overwrite = TRUE)
   # (the series' style standard's header prints the label, title and population;
   # `tflspec_v1/standard`: the study has a set `standard` of its own)
@@ -176,7 +176,7 @@ test_that("a report with no template, a report with old keys (extends, style, la
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   writeLines(c("id: T-NT", "kind: table", "content: []"), file.path(out, "T-NT.yml"))
-  writeLines(c("id: T-OLD", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: T-OLD", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "extends: [defaults]", "style: small_table", "last_step: page"), file.path(out, "T-OLD.yml"))
   p <- tfl_check_spec(d)
   # (no template: the report's one row, of its template)
@@ -184,7 +184,7 @@ test_that("a report with no template, a report with old keys (extends, style, la
   expect_identical(nrow(r), 1L)
   expect_identical(c(r$part, r$item, r$level), c("template", "template", "error"))
   expect_match(r$message, "report T-NT names no template", fixed = TRUE)
-  expect_match(r$message, "standard_table", fixed = TRUE)
+  expect_match(r$message, "style_table", fixed = TRUE)
   # (an old key: a row a key, its file's, saying what to write instead)
   r <- p[p$output_id %in% "T-OLD", ]
   for (k in c("extends", "style", "last_step")) {
@@ -200,7 +200,7 @@ test_that("function check by package: a figure's ggsurvfit, ggplot2 and tflspec 
   d <- cs_study()
   copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_output("F-KM", "figure", label = "KM", data = list(population = "SAF"),
-                  template = list(name = "tflspec_v1/km_1", by = "TRT01A"),
+                  template = list(name = "tflspec_v1/f_km", by = "TRT01A"),
                   content = list(tfl_item("add_censor_mark", list()),
                                  tfl_item("scale_x_continuous", list(name = "Days")),
                                  tfl_item("theme_tfl", list()),

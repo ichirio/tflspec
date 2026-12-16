@@ -28,7 +28,7 @@ rt_table <- function(content, steps = NULL) {
   data <- list(source = "ard", object = "ard")
   if (!is.null(steps)) data$steps <- steps
   tfl_output("T-1", "table", label = "One",
-             data = data, content = content, template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+             data = data, content = content, template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 }
 
 # (a listing's records: its data rows, the last printed, spec 9-3; R steps
@@ -43,7 +43,7 @@ rt_listing <- function(steps) {
                   content = list(tfl_item("plan_listing", list(cols = list(
                     tfl_call("listing_col", list(vars = "USUBJID")),
                     tfl_call("listing_col", list(vars = "AGE")))))),
-                  template = list(name = "tflspec_v1/standard_letter"))
+                  template = list(name = "tflspec_v1/page_standard"))
   o$ard <- list(analysis_data = list(list(id = "adsl_base", from = "ADSL", population = "SAF"),
                                      list(id = "adsl_sub", from = "adsl_base", code = rt_listing_code(steps))))
   o
@@ -303,10 +303,10 @@ rt_sample <- function(env = parent.frame()) {
             d, recursive = TRUE)
   d
 }
-# (NA: the study's default cards, its copied series' standard_table_style)
+# (NA: the study's default cards, its copied series' style_table)
 rt_items <- function(d, id, fn) {
   x <- if (is.na(id)) {
-    tflspec:::.series_style_below(suppressMessages(tfl_read_study_spec(d)), "tflspec_v1/standard_letter+standard_table_style",
+    tflspec:::.series_style_below(suppressMessages(tfl_read_study_spec(d)), "tflspec_v1/page_standard+style_table",
                                   "table")$content
   } else {
     rt_report(d, id)$content
@@ -316,7 +316,7 @@ rt_items <- function(d, id, fn) {
 
 test_that("the sample's labels stay in the grids, and the program is the same text", {
   # (the sheets hold reports only: the sample's default header is its copied
-  # series' standard_table_style, a series edit, not rows with no output_id; #1078)
+  # series' style_table, a series edit, not rows with no output_id; #1078)
   d <- rt_sample()
   sh <- expect_no_warning(suppressMessages(tfl_sheets_from_yaml(d)))
   h <- sh$table$col_header
