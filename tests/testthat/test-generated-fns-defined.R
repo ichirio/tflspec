@@ -53,6 +53,8 @@ gf_reports <- list(
     list(vars = list("AEDECOD"), label = "Preferred term")))),
   t_listing_summary = list("table", list(population = "SAF", from = "ADLB",
     by = list("TRT01A"), param_var = "PARAMCD", across = "AVISIT")),
+  t_pk_conc = list("table", list(population = "SAF", from = "ADLB",
+    by = list("TRT01A"), across = "AVISIT")),
   t_shift = list("table", list(by = list("TRT01A"))),
   t_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
