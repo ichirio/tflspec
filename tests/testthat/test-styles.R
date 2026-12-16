@@ -94,6 +94,6 @@ test_that("the series' page_small: a report on [page_small, style_table] gets it
 ")
   expect_match(code, "Sample Pharma", fixed = TRUE)
   expect_match(code, "Page {PAGE} of {TOTAL_PAGES}", fixed = TRUE)
-  expect_match(code, "{PROGRAM}", fixed = TRUE)
+  expect_match(code, "{PROGRAM_FULL}       Generated on: {DATETIME}", fixed = TRUE)
   expect_match(code, "font_size_half_points = 14", fixed = TRUE)
 })
