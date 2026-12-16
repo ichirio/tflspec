@@ -24,7 +24,7 @@ A step of a data row's pipe (\verb{then:}) before analyses that compare
 groups -- a hazard ratio, a log-rank test: the data as they are when
 the column \code{by} has at least \code{min} groups (its values found in the
 data, missing ones aside), else a stop that says why the groups are
-needed.  The series template km_1 puts it on its records when its
+needed.  The series template f_km puts it on its records when its
 summary asks for a comparison (SR0940).
 }
 \examples{

@@ -68,7 +68,7 @@ contract_items <- function() {
     argdefs_plan_cells = it(function() tfl_arg_defs(fn = "plan_cells")),
     argdefs_rtf_page = it(function() tfl_arg_defs(fn = "rtf_page")),
     argdefs_plan_labels = it(function() tfl_arg_defs(fn = "plan_labels")),
-    argdefs_tpl_summary = it(function() tfl_arg_defs(template = "tflspec_v1/tflspec_summary")),
+    argdefs_tpl_summary = it(function() tfl_arg_defs(template = "tflspec_v1/t_summary")),
     # 5. tfl_fn_defs(): first_arg_name reads the installed formals
     fndefs_data = it(function() tfl_fn_defs("data")),
     fndefs_analysis = it(function() tfl_fn_defs("analysis"), c("cards", "cardx")),

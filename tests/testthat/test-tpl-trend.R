@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_trend: an estimate and its limits over an ordered x, a
+# tflspec_v1/f_trend: an estimate and its limits over an ordered x, a
 # line a group, drawn from the ARD (never computed in the figure); the N
 # table under the x axis (canon 12-11).  The package's sample data
 # (fictional) only; the study: helper-tpl-bds.R.
@@ -6,7 +6,7 @@
 
 tr_report <- function(id, tpl) {
   c(paste0("id: ", id), "kind: figure", "label: Vital signs, mean change",
-    "template:", "  name: tflspec_v1/tflspec_trend", tpl)
+    "template:", "  name: tflspec_v1/f_trend", tpl)
 }
 
 tr_tpl <- c("  population: SAF", "  from: ADVS", "  param: SYSBP", "  by: TRT01A", "  value: CHG")
@@ -20,7 +20,7 @@ tr_resolve <- function(tpl) {
 
 tr_code <- function(tpl) paste(tfl_content_code(tr_resolve(tpl)), collapse = "\n")
 
-test_that("tflspec_trend's figure reads the ARD: ard_stats() of the parameter's value by group and x", {
+test_that("f_trend's figure reads the ARD: ard_stats() of the parameter's value by group and x", {
   o <- tr_resolve(tr_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"SYSBP\"")
@@ -40,7 +40,7 @@ test_that("tflspec_trend's figure reads the ARD: ard_stats() of the parameter's 
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("tflspec_trend's options: log y, no N table, a continuous x, other statistics", {
+test_that("f_trend's options: log y, no N table, a continuous x, other statistics", {
   code <- tr_code(c(tr_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  estimate: geo_mean", "  lower: geo_lcl", "  upper: geo_ucl"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)
@@ -62,14 +62,14 @@ test_that("SR0986: the y title says the 95% CI for the default statistics only, 
   expect_identical(title("  lower: min", "  upper: max", "  y_label: Mean (range)"), "Mean (range)")
 })
 
-test_that("tflspec_trend: population, from, param, by and value are required (canon 12-11)", {
+test_that("f_trend: population, from, param, by and value are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by", "value")) {
     tpl <- tr_tpl[!startsWith(tr_tpl, paste0("  ", p, ":"))]
     expect_error(tr_resolve(tpl), p, info = p)
   }
 })
 
-test_that("tflspec_trend on two arms and on one: its ARD as dplyr's, its RTF", {
+test_that("f_trend on two arms and on one: its ARD as dplyr's, its RTF", {
   bds_skip()
   skip_if_not_installed("patchwork")
   for (one in c(FALSE, TRUE)) {
@@ -88,12 +88,12 @@ test_that("tflspec_trend on two arms and on one: its ARD as dplyr's, its RTF", {
   }
 })
 
-test_that("tflspec_trend draws tflspec_by_visit's ARD: the same analyses (a parameter each)", {
+test_that("f_trend draws t_by_visit's ARD: the same analyses (a parameter each)", {
   bds_skip()
   skip_if_not_installed("patchwork")
   d <- bds_study(withr::local_tempdir())
   bv <- bds_run(d, "T-1", c("id: T-1", "kind: table", "label: Vital signs by visit", "template:",
-                            "  name: tflspec_v1/tflspec_by_visit", "  population: SAF", "  from: ADVS",
+                            "  name: tflspec_v1/t_by_visit", "  population: SAF", "  from: ADVS",
                             "  param: [SYSBP, WEIGHT]", "  by: [TRT01A]"), rtf = FALSE)
   f <- file.path(d, "spec", "outputs", "F-1.yml")
   writeLines(tr_report("F-1", tr_tpl), f)

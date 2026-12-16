@@ -1,16 +1,16 @@
-# A listing's type and rows a page as tflspec_listing params (tflspec#1051
+# A listing's type and rows a page as l_records params (tflspec#1051
 # T1 step 2c): `type` (plan_listing's) beside `max_rows`.  The styles
-# (standard_listing, small_letter) hold the page only.  Fictional data only.
+# (standard_listing, page_small) hold the page only.  Fictional data only.
 
 lp_report <- function(...) {
   c("id: X-LP", "label: a fictional listing", "kind: listing", "template:",
-    "  name: tflspec_v1/tflspec_listing",
+    "  name: tflspec_v1/l_records",
     "  from: ADAE",
     "  columns:", "    - {vars: [USUBJID], label: Subject}",
     "    - {vars: [AEDECOD], label: Preferred term}", ...)
 }
 
-# the content code of a report of tflspec_listing in a fictional study
+# the content code of a report of l_records in a fictional study
 lp_code <- function(d, lines) {
   f <- file.path(d, "spec", "outputs", "X-LP.yml")
   writeLines(lines, f)
@@ -22,17 +22,17 @@ lp_code <- function(d, lines) {
 lp_study <- function(env = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = env)
   d <- as_study(root)
-  invisible(suppressMessages(copy_series_templates(d, "tflspec_v1/tflspec_listing")))
+  invisible(suppressMessages(copy_series_templates(d, "tflspec_v1/l_records")))
   d
 }
 
-test_that("tflspec_listing defines max_rows, no type (one template a plan_listing type); its styles stay styles", {
-  def <- tflspec:::.tpl_def("tflspec_v1/tflspec_listing")
+test_that("l_records defines max_rows, no type (one template a plan_listing type); its styles stay styles", {
+  def <- tflspec:::.tpl_def("tflspec_v1/l_records")
   p <- def$params
   expect_null(p$type)
   expect_identical(p$max_rows$type, "number")
-  expect_identical(attr(def, "style"), "small_letter")
-  expect_false("type" %in% tfl_arg_defs(template = "tflspec_v1/tflspec_listing")$name)
+  expect_identical(attr(def, "style"), "page_small")
+  expect_false("type" %in% tfl_arg_defs(template = "tflspec_v1/l_records")$name)
 })
 
 test_that("a listing is multiline; a report's type is not an argument (owner 12-07)", {

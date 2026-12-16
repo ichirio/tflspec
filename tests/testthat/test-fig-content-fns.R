@@ -161,7 +161,7 @@ test_that("SR1226: the heading and the axis title say the level of conf_level", 
   expect_error(forest_hr(hr, list(conf_level = 95)), "conf_level is a number between 0 and 1")
   # the template: the model's intervals at that level, and the call says it
   o <- tfl_template_resolve(list(id = "F-1", kind = "figure",
-                                 template = list(name = "tflspec_v1/forest_hr", param = "OS", by = "TRT01A",
+                                 template = list(name = "tflspec_v1/f_forest_hr", param = "OS", by = "TRT01A",
                                                  comparison = "Drug X", conf_level = 0.9)),
                             study = list(settings = list()))
   hr_item <- Filter(function(a) identical(a$id, "HR"), o$ard$analyses)[[1L]]

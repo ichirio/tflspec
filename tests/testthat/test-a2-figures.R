@@ -336,7 +336,7 @@ test_that("figure own code: layer_code with statements is written; an item argum
   st <- tfl_read_study_spec(d)
   km <- function(item) {
     writeLines(c("id: F-1", "kind: figure", "label: KM",
-                 "template: {name: tflspec_v1/km_1, population: SAF, param: OS, by: TRT01A}",
+                 "template: {name: tflspec_v1/f_km, population: SAF, param: OS, by: TRT01A}",
                  "data: {population: SAF}", "content:", item), file.path(out, "F-1.yml"))
     tfl_resolve_output(tfl_read_outputs(d)[["F-1"]], st)
   }

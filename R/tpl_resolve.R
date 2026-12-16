@@ -410,7 +410,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   page_from <- .page_from_over(attr(chain_def, "from")$page, report$page, "report")
 
   # (a figure's data rows are its analysis data, with analyses or without:
-  # a card chain reads them by id, km_1's adtte_sub)
+  # a card chain reads them by id, f_km's adtte_sub)
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
@@ -986,7 +986,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_header_cells_type <- "rows<line, cols, span, text>"
 
 # A header's cells the report gives: each a map of line, cols, span and
-# text, with a line and cols.  The old row form of tflspec_summary's
+# text, with a line and cols.  The old row form of t_summary's
 # col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
 # saying how a cell is written (canon 11-28: no alias for the old shape)
 .tr_header_cells <- function(env, defs, given, template, who) {

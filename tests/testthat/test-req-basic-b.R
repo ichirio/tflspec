@@ -1,7 +1,7 @@
 # One basic normal-path test for each of a few requirements (functional spec).
 
 report_lines <- function(..., id = "T-1") {
-  c(paste0("id: ", id), "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", ...)
+  c(paste0("id: ", id), "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", ...)
 }
 
 read_report <- function(lines, env = parent.frame()) {

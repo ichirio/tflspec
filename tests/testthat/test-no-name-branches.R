@@ -59,7 +59,7 @@ nb_regex <- c(
     '(?<![A-Za-z0-9_])(?:is_fn|cards|last_arg|match)[(]', nb_card),
   # the style / template names; an escaped quote before is a message's example
   'the style name "standard"' = '(?<![[:alnum:]_.\\\\])"standard"',
-  'a style name "standard_<kind>"' = '(?<![[:alnum:]_.\\\\])"/?standard_[a-z_]*"',
+  'a style name "standard_<kind>"' = '(?<![[:alnum:]_.\\\\])"/?(?:standard_[a-z_]*|page_standard|style_table|style_figure)"',
   # `demog` as a value, and the call that asks whether a template is demog's
   # (not the template's own definition, nor the name test counted above)
   'the template name demog' =
