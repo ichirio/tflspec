@@ -269,11 +269,11 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
   # (the risk difference's two arms and the worst level's column: the sample
   # data's)
-  `tflspec_v1/tflspec_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
-  `tflspec_v1/tflspec_hierarchy.risk_diff_method` = function() list("newcombe"),
-  `tflspec_v1/tflspec_hierarchy.conf_level` = function() list(0.9),
-  `tflspec_v1/tflspec_hierarchy.worst_var` = function() list("AESEV"),
-  `tflspec_v1/tflspec_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
+  `tflspec_v1/t_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
+  `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
+  `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
   `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   # (the layouts that extend t_summary have its statistics param)

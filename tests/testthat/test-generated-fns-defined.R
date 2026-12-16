@@ -48,10 +48,10 @@ gf_reports <- list(
     any_row = FALSE, total = TRUE, min_pct = 5, count_cell = "n")),
   `t_hierarchy#one_level` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
-  `tflspec_hierarchy#risk_diff` = list("table", list(
+  `t_hierarchy#risk_diff` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
-  `tflspec_hierarchy#worst` = list("table", list(
+  `t_hierarchy#worst` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),
   l_records = list("listing", list(from = "ADAE", columns = list(
@@ -68,7 +68,7 @@ gf_reports <- list(
 # the reports to run: the risk difference's needs the package ratesci, and only it
 gf_names <- function() {
   nm <- names(gf_reports)
-  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "tflspec_hierarchy#risk_diff")
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "t_hierarchy#risk_diff")
 }
 
 gf_template <- function(nm) sub("#.*$", "", nm)

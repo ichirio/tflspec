@@ -187,7 +187,7 @@ test_that("SR1001 ratesci's MOVER-Wilson risk difference is DescTools' Newcombe 
   }
 })
 
-test_that("SR0999 SR1000 SR1002 tflspec_hierarchy: risk_diff adds the RD analyses, a difference and its interval a row", {
+test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a difference and its interval a row", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd"))
@@ -229,7 +229,7 @@ hier_any_n <- function(a, arm) {
   stats::setNames(as.numeric(unlist(s$stat)), hier_chr(s$group2_level))
 }
 
-test_that("SR1004 tflspec_hierarchy: worst_var splits each arm by the worst level, the code list's order", {
+test_that("SR1004 t_hierarchy: worst_var splits each arm by the worst level, the code list's order", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst"))
   on.exit(unlink(d, recursive = TRUE))
@@ -254,7 +254,7 @@ test_that("SR1004 tflspec_hierarchy: worst_var splits each arm by the worst leve
   expect_true(all(pos > 0) && !is.unsorted(pos))
 })
 
-test_that("SR1004 tflspec_hierarchy: worst_levels give the order; none known stops", {
+test_that("SR1004 t_hierarchy: worst_levels give the order; none known stops", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-lv"))
   on.exit(unlink(d, recursive = TRUE))
@@ -270,7 +270,7 @@ test_that("SR1004 tflspec_hierarchy: worst_levels give the order; none known sto
                         rtf = FALSE), "worst_levels")
 })
 
-test_that("SR1004 tflspec_hierarchy: the program calls ard_hierarchical_worst() only with worst_var", {
+test_that("SR1004 t_hierarchy: the program calls ard_hierarchical_worst() only with worst_var", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-code"))
   on.exit(unlink(d, recursive = TRUE))
@@ -352,7 +352,7 @@ test_that("SR1005 ard_hierarchical_worst: a Missing column only with a record of
   expect_true("Missing" %in% hier_chr(as.data.frame(ms)$group2_level))
 })
 
-test_that("SR1006 tflspec_hierarchy: min_pct sums a split term's levels", {
+test_that("SR1006 t_hierarchy: min_pct sums a split term's levels", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-pct"))
   on.exit(unlink(d, recursive = TRUE))
@@ -366,9 +366,9 @@ test_that("SR1006 tflspec_hierarchy: min_pct sums a split term's levels", {
   expect_gt(length(term(few$ard)), 0L)
 })
 
-test_that("SR1003 SR1007 SR1008 SR1009 tflspec_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
+test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
   rep <- function(...) list(id = "X", kind = "table", template = list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A", ...))
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...))
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE)), "risk_diff_arms")
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
                                         worst_var = "AESEV")), "worst_var")
@@ -385,7 +385,7 @@ test_that("SR1003 SR1007 SR1008 SR1009 tflspec_hierarchy: the risk difference an
   expect_false(any(grepl("worst", unlist(lapply(r$ard$analyses, function(x) as.character(x$args))))))
 })
 
-test_that("SR1010 tflspec_hierarchy: risk_diff and worst_var with no record left", {
+test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rdsev-none"))
@@ -429,7 +429,7 @@ test_that("SR1010 tflspec_hierarchy: risk_diff and worst_var with no record left
   expect_true(shown(h))
 })
 
-test_that("SR1164 tflspec_hierarchy: worst_var with no order known stops, with records or none", {
+test_that("SR1164 t_hierarchy: worst_var with no order known stops, with records or none", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-order"))
   on.exit(unlink(d, recursive = TRUE))
@@ -442,15 +442,15 @@ test_that("SR1164 tflspec_hierarchy: worst_var with no order known stops, with r
   }
 })
 
-test_that("SR1164 tflspec_hierarchy: the worst_levels description says the empty one is an error", {
-  y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", "tflspec_hierarchy.yml",
+test_that("SR1164 t_hierarchy: the worst_levels description says the empty one is an error", {
+  y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", "t_hierarchy.yml",
                                    package = "tflspec"))
   txt <- paste(y$params$worst_levels$description, collapse = " ")
   expect_match(txt, "error")
   expect_no_match(txt, "sorted")
 })
 
-test_that("SR1010 tflspec_hierarchy: any_row false with total true", {
+test_that("SR1010 t_hierarchy: any_row false with total true", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-noany-total"))
   on.exit(unlink(d, recursive = TRUE))
@@ -478,7 +478,7 @@ hier_rd_ref <- function(a, cnt, arms, level) {
   list(keys = keys, x1 = unname(n[, 1L]), x2 = unname(n[, 2L]), n1 = big[[1L]], n2 = big[[2L]])
 }
 
-test_that("SR1000 SR1001 tflspec_hierarchy: RD_L1 and RD_L2 values, a row with an arm at 0, a conf_level", {
+test_that("SR1000 SR1001 t_hierarchy: RD_L1 and RD_L2 values, a row with an arm at 0, a conf_level", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd-values"))
@@ -510,7 +510,7 @@ test_that("SR1000 SR1001 tflspec_hierarchy: RD_L1 and RD_L2 values, a row with a
   expect_gt(zero, 0L)
 })
 
-test_that("SR1002 tflspec_hierarchy: risk_diff_cell and risk_diff_header set the cell and the heading", {
+test_that("SR1002 t_hierarchy: risk_diff_cell and risk_diff_header set the cell and the heading", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd-cell"))
