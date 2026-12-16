@@ -416,7 +416,7 @@ test_that("an analysis takes its own keys and the schema's arguments of its meth
   expect_error(ak_read("custom", "stat_label: x"), "not a key", class = "tflspec_spec_keys")
 })
 
-test_that("a function the schema does not know: its formals; one that cannot be found: any key", {
+test_that("SR1265 a function the schema does not know: its formals; one that cannot be found: any key", {
   # a study's own function (fictional), found as the program finds it
   assign("ak_fn_plain", function(data, variables, conf_level = 0.95) NULL, envir = globalenv())
   assign("ak_fn_dots", function(data, variables, ...) NULL, envir = globalenv())
@@ -426,17 +426,19 @@ test_that("a function the schema does not know: its formals; one that cannot be 
                fixed = TRUE, class = "tflspec_spec_keys")
   expect_error(ak_read("ak_fn_plain", "anything: 1"), "an analysis of ak_fn_plain takes", fixed = TRUE,
                class = "tflspec_spec_keys")
-  # a function with `...`: any key goes to it; one a typo away from a key is warned of
+  # a function with `...`: any key goes to it -- an own function's, no typo
   expect_no_warning(o <- ak_read("ak_fn_dots", "anything: 1"))
   expect_false(is.null(o$ard$analyses[[1L]]$anything))
-  expect_warning(ak_read("ak_fn_dots", "variabls: [SEX]"),
-                 "`analysis: analyses: A: variabls`: a typo? did you mean `analysis: analyses: A: variables:`?",
-                 fixed = TRUE)
-  # a function that cannot be found: no stop here (its own check says so),
-  # a typo warned of
-  expect_no_warning(ak_read("ak_fn_gone", "conf_level: 0.9"))
+  expect_no_warning(ak_read("ak_fn_dots", "variabls: [SEX]"))
+  # a function that cannot be found: no stop here (its own check says so);
+  # an own function's arguments are its own (`missing` is no typo of
+  # `missing_row`), a package function's typo is warned of
+  expect_no_warning(ak_read("ak_fn_gone", c("conf_level: 0.9", "missing: x", "post_var: AVAL")))
   expect_warning(ak_read("cards::ard_no_such_fn", "variabls: [SEX]"), "did you mean `analysis: analyses: A: variables:`?",
                  fixed = TRUE)
+  # a cards function by its plain name: its typo still stops
+  expect_error(ak_read("ard_tabulate", "staistic: x"), "did you mean `analysis: analyses: A: statistic:`?",
+               fixed = TRUE, class = "tflspec_spec_keys")
 })
 
 test_that("keys message: a table report's list leaves out `common`, an old form that stops", {
