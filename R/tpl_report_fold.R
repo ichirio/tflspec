@@ -189,9 +189,14 @@
   # the tokens: the report's (`tokens:`, `tokens =`), the study's, options.yml's
   out <- .tokens_resolve(out, study)
   out <- .page_font_to_plan(out)
-  # (a variable a data row gives its levels: no code list on it, SR1200)
-  own_lv <- .levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]]))
-  if (length(own_lv)) out$codelists <- out$codelists[setdiff(names(out$codelists), own_lv)]
+  # (a variable a data row gives its levels takes no code list: the study's is
+  # not put on it, SR1200; one the report writes too says which to keep, SR1253)
+  both <- intersect(.levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]])), names(out$codelists))
+  if (length(both)) {
+    stop("report ", out$id, ": ", paste(both, collapse = ", "), " has both `levels:` (a data row) and ",
+         "`codelists:`. Keep one: `codelists:` for the order and the labels, `levels:` for the order alone.",
+         call. = FALSE)
+  }
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out

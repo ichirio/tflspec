@@ -70,13 +70,21 @@ test_that("SR1196 SR1197: a key twice in the joined data, a name the row has: er
 
 test_that("SR1199 SR1200 SR1201 SR1207: levels: the values in order, no code list on it, another value stops", {
   skip_on_cran()
-  cl <- c("codelists:", "  SEX: {F: Female, M: Male}")
-  d <- dr_study(sub("    levels: {SEX: [M, F], GRP: {order_by: GRPN}}"), cl)
+  d <- dr_study(sub("    levels: {SEX: [M, F], GRP: {order_by: GRPN}}"))
+  # (the study's own list of SEX: F, M, U)
+  cl <- c("adam_meta:", "  variables:", "    - {dataset: ADSL, variable: SEX, codelist: CL.SEX}", "  codelists:",
+          "    - {codelist: CL.SEX, value: F, order: 1}", "    - {codelist: CL.SEX, value: M, order: 2}",
+          "    - {codelist: CL.SEX, value: U, order: 3}")
+  study_list <- function(d) {
+    st <- yaml::read_yaml(file.path(d, "study.yml"))
+    st$settings$adam_levels <- "define_xml"
+    write_study_yml(d, st)
+    cat(cl, sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
+  }
+  study_list(d)
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   code <- dr_code(d)
   expect_match(code, "set_levels(SEX = c(\"M\", \"F\"))", fixed = TRUE)
-  expect_false(grepl("cl_sex", code, fixed = TRUE))
-  expect_null(dr_read(d)$ro$codelists$SEX)
   got <- dr_data(d)
   expect_identical(levels(got$SEX), c("M", "F"))
   expect_identical(levels(got$GRP), c("low", "mid", "high"))
@@ -84,12 +92,21 @@ test_that("SR1199 SR1200 SR1201 SR1207: levels: the values in order, no code lis
   f <- file.path(d, "again.yml")
   tfl_write_output(tfl_read_outputs(d)[["F-1"]], f)
   expect_equal(yaml::read_yaml(f)$data[[1L]]$levels, list(SEX = c("M", "F"), GRP = list(order_by = "GRPN")))
-  # a row without it: the code list as before
-  d2 <- dr_study(sub(), cl)
+  # a row without it: the study's list as before
+  d2 <- dr_study(sub())
+  study_list(d2)
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
-  expect_match(dr_code(d2), "set_levels(SEX = cl_sex)", fixed = TRUE)
+  expect_identical(levels(dr_data(d2)$SEX), c("F", "M", "U"))
   # a value not among the levels
   d3 <- dr_study(sub("    levels: {SEX: [F]}"))
   on.exit(unlink(d3, recursive = TRUE), add = TRUE)
   expect_error(suppressMessages(dr_data(d3)), "SEX.*\"M\"")
+})
+
+test_that("SR1253: levels: and codelists: of one variable in a report: an error that names it", {
+  skip_on_cran()
+  d <- dr_study(sub("    levels: {SEX: [M, F]}"),
+                c("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  expect_error(dr_read(d), "F-1: SEX has both `levels:` .*Keep one")
 })
