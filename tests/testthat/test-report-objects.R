@@ -147,3 +147,85 @@ test_that("SR1204: a figure with no item that makes an ARD: built, and nothing j
                 "content:", "  - table_plan: {rows: [SEX]}"), "T-1")
   expect_error(tfl_ard_code(tfl_read_study_spec(d), "T-1"), class = "tflspec_no_report_ard")
 })
+
+# the values of F-1's items: in the ARD program, in the report's program and in
+# a session.  Each program's data part is run; `names`: what to compare
+ro_three <- function(d, names) {
+  x <- ro_read(d)
+  run <- function(code) {
+    env <- new.env(parent = globalenv())
+    eval(parse(text = tfl_helpers_code()), env)
+    owd <- setwd(d)
+    on.exit(setwd(owd), add = TRUE)
+    tflspec:::.eval_study_code(code, env, x$st, ".", output_id = "F-1")
+    mget(names, envir = env)
+  }
+  old <- tflspec:::.ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
+  on.exit(tflspec:::.ctx_set(old), add = TRUE)
+  ard <- tfl_ard_code(x$st, "F-1", save = FALSE)
+  data <- tfl_ard_code(x$st, "F-1", part = "data")
+  owd <- setwd(d)
+  on.exit(setwd(owd), add = TRUE)
+  env <- new.env(parent = globalenv())
+  given <- tflspec:::.contents_fig_data(x$ro, x$st, ".")
+  for (n in names(given)) assign(n, given[[n]], envir = env)
+  tflspec:::.fig_rows_eval(x$ro, given, x$st, env)
+  list(ard = run(ard), program = run(data), session = mget(names, envir = env), rows = given)
+}
+
+ro_value <- function(id, code, ...) c(paste0("  - id: ", id), "    type: value", ..., paste0("    code: !r ", code))
+
+test_that("SR1203: a value of a subset, of records, of a joined column: one result in both programs and a session", {
+  skip_on_cran()
+  d <- ro_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  ro_write(d, ro_yaml(more = c(
+    ro_value("older", "nrow(data)", "    data: adsl_sub", "    where: AGE > 65"),
+    ro_value("of_pop", "nrow(population)", "    data: adsl_sub"),
+    ro_value("of_set", "nrow(data)", "    dataset: ADSL", "    population: SAF"),
+    ro_value("last_n", "nrow(adsl_sub)", "    data: adsl_sub"), ro_item)))
+  r <- ro_three(d, c("older", "of_pop", "of_set", "last_n"))
+  saf <- tflspec::adsl[seq_len(40L), ]
+  saf <- saf[saf$SAFFL == "Y", ]
+  want <- list(older = sum(saf$AGE > 65), of_pop = nrow(saf), of_set = nrow(saf), last_n = sum(saf$AGE > 40))
+  expect_equal(r$session, want)
+  expect_equal(r$program, want)
+  expect_equal(r$ard, want)
+})
+
+test_that("SR1203: a value reads the report's named value, and its data with the report's code list", {
+  skip_on_cran()
+  d <- ro_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  y <- ro_yaml(more = c(ro_value("over", "sum(data$AGE > cutoff)", "    data: adsl_sub"),
+                        ro_value("sexes", "levels(data$SEX)", "    data: adsl_sub"), ro_item))
+  y <- sub("^analysis:$", "codelists: {SEX: [M, F]}\nanalysis:\n  objects:\n  - {id: cutoff, code: !r 65}\n  analyses:", y)
+  ro_write(d, y)
+  r <- ro_three(d, c("over", "sexes"))
+  expect_identical(r$session$sexes, c("M", "F"))
+  expect_equal(r$program, r$session)
+  expect_equal(r$ard, r$session)
+  # the report's program has the list and the value too
+  code <- ro_program(d)
+  expect_false(is.na(ro_line(code, "^cutoff <- 65")))
+})
+
+test_that("SR1202: a figure with no data row: its objects are made in a session too", {
+  skip_on_cran()
+  d <- ro_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  ro_write(d, c(
+    "id: F-1", "kind: figure", "label: Ages",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+    "analysis:", ro_value("ages", "data.frame(AGE = data$AGE)", "    dataset: ADSL", "    population: SAF"),
+    "content:", "  - ggplot: {data: !r ages}", "  - geom_histogram: {mapping: {x: AGE}, bins: 5}"))
+  x <- ro_read(d)
+  p <- tfl_content_run(x$ro, list(), study = x$st)
+  expect_equal(nrow(p$data), sum(tflspec::adsl$SAFFL[seq_len(40L)] == "Y"))
+})
+
+test_that("SR1202: an item that reads a column of an ARD's name is the report's own", {
+  a <- data.frame(output_id = "F", analysis_id = c("CNT", "v1", "v2"), type = c(NA, "value", "value"),
+                  name = c("counts", NA, NA), code = c(NA, "sum(data$counts)", "sum(counts$stat)"))
+  expect_identical(tflspec:::.ard_object_items(a), 2L)
+})

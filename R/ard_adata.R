@@ -478,7 +478,7 @@
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), and the ones asked for
                if (length(keep)) sprintf("dplyr::select(%s)",
-                                         paste(unique(c(subj, keep, reads[[id]])),
+                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA))),
                                                collapse = ", ")),
                if (length(dis)) sprintf("dplyr::distinct(%s, .keep_all = TRUE)",
                                         paste(dis, collapse = ", ")),

@@ -204,10 +204,8 @@
 # `data` by its id is taken as given; no study: nothing made.  Then its own
 # objects (its value and model items, SR1202), which read those rows.
 .fig_rows_eval <- function(output, data, study, env) {
-  rows <- output$data
-  if (!is.list(rows) || !length(rows) || !is.null(names(rows)) || length(output$data$steps)) {
-    return(invisible(env))
-  }
+  # (a design's steps name the data they read: those are given)
+  rows <- if (is.list(output$data) && length(output$data$steps)) list() else .output_data_rows(output)
   ids <- unlist(lapply(rows, function(r) if (is.list(r)) r$id))
   ids <- setdiff(ids, names(data))
   it <- .output_analysis_rows(output)
@@ -229,6 +227,11 @@
   x <- .ard_spec_of_study(study, output_id = output$id, sheets = b)
   # (an object given in `data` by its name is taken as given)
   objects <- if (has_objects) setdiff(.ard_object_names(x$spec, output$id), names(data)) else character()
+  # (the data rows they read, not made yet)
+  if (length(objects)) {
+    ids <- union(ids, setdiff(.ard_objects_part(x$spec, output$id, x$spec$analyses, only = objects)$data,
+                              names(data)))
+  }
   if (!length(ids) && !length(objects)) return(invisible(env))
   old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
   on.exit(.ctx_set(old), add = TRUE)

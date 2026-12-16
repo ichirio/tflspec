@@ -88,6 +88,27 @@
   if (length(out) == 1L) out[[1L]] else out
 }
 
+# A row's `join` (the text, or the file's map) with its data renamed by `swap`
+.join_renamed <- function(x, swap) {
+  if (is.character(x) && length(x) == 1L && is.null(names(x)) && !is.na(x)) {
+    p <- .split_bar(x)
+    d <- vapply(.join_parts(x), function(j) j$data %||% NA_character_, "")
+    for (k in which(!is.na(d))) p[k] <- sub(d[k], swap(d[k]), p[k], fixed = TRUE)
+    return(paste(p, collapse = " | "))
+  }
+  if (!is.list(x) || inherits(x, "tfl_unset")) return(x)
+  one <- function(m) {
+    if (is.list(m) && !is.null(m[["data"]])) m[["data"]] <- swap(m[["data"]])
+    m
+  }
+  if (is.null(names(x))) lapply(x, one) else one(x)
+}
+
+# The columns the joins of some rows add
+.join_names <- function(cells) {
+  as.character(unlist(lapply(cells, function(x) lapply(.join_parts(x), function(j) names(j$vars)))))
+}
+
 # The data rows the rows `ids` join
 .adata_joined <- function(ad, ids) {
   cells <- ad[["join"]][match(ids, ad$data_id)]
@@ -98,6 +119,14 @@
 # on them in that report (SR1200)
 .levels_vars <- function(cells) {
   unique(trimws(sub("=.*$", "", unlist(lapply(cells, .split_bar)))))
+}
+
+# The columns a row's `levels` read: its variables, and those of order_by()
+.levels_reads <- function(cell) {
+  p <- .split_bar(cell)
+  rhs <- trimws(sub("^[^=]*=", "", p))
+  by <- sub("^order_by[(](.*)[)]$", "\\1", rhs)
+  c(trimws(sub("=.*$", "", p)), by[by != rhs])
 }
 
 # A row's `levels` as the steps of its pipe: the values as the code lists

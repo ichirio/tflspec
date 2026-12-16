@@ -122,9 +122,18 @@
 
 # A report's own lists of entries, each checked (.obj_entries())
 .obj_own_entries <- function(output) {
-  list(data = .obj_entries(output$ard$analysis_data, "data row", output$id),
+  # (a figure with a page and a style only has its rows in `data:`)
+  rows <- if (.obj_flat_data(output)) output$data else output$ard$analysis_data
+  list(data = .obj_entries(rows, "data row", output$id),
        analyses = .obj_entries(output$ard$analyses, "analysis item", output$id),
        objects = .obj_entries(output$ard$objects, "objects sheet row", output$id))
+}
+
+# Whether a figure's data rows are its flat `data:` list only
+# (.output_data_rows())
+.obj_flat_data <- function(output) {
+  identical(output$kind, "figure") && !length(output$ard$analysis_data) && is.list(output$data) &&
+    !inherits(output$data, "tfl_r") && length(output$data) > 0L && is.null(names(output$data))
 }
 
 # The check row of an entry that is not a map (.obj_entries()'s condition)
@@ -769,6 +778,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
       if (own && identical(own_key, "id") && identical(.obj_chr(e$id), old)) e$id <- new
       if (own && identical(.obj_chr(e$object_id), old)) e$object_id <- new
       for (f in intersect(fields, names(e))) e[[f]] <- swap(e[[f]])
+      if (own_key == "id" && !is.null(e[["join"]])) e[["join"]] <- .join_renamed(e[["join"]], swap)
       e
     })
   }
@@ -778,6 +788,9 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   is_step <- grepl("data\\.steps\\[", r$where)
   if (!is.null(output$ard$analysis_data)) {
     output$ard$analysis_data <- rn_entries(output$ard$analysis_data, .obj_stage_keys$data$refs, is_data)
+  }
+  if (.obj_flat_data(output)) {
+    output$data <- rn_entries(output$data, .obj_stage_keys$data$refs, is_data)
   }
   if (!is.null(output$ard$objects)) output$ard$objects <- rn_entries(output$ard$objects, character(), is_ob)
   if (!is.null(output$ard$analyses)) {
