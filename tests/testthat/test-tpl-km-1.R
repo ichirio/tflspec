@@ -92,9 +92,9 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
                            "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\")) +"),
                     flat(code), fixed = TRUE))
   expect_true(grepl(paste0("add_risktable(risktable_stats = \"{ifelse(n.risk == 0 & n.event == 0 & ",
-                           "n.censor == 0, '', n.risk)}\", stats_label = \"Number at Risk\""),
+                           "n.censor == 0, '', n.risk)}\", stats_label = \"Number of Patients at Risk\""),
                     flat(code), fixed = TRUE))
-  expect_true(grepl("Number at Risk", flat(code), fixed = TRUE))
+  expect_true(grepl("Number of Patients at Risk", flat(code), fixed = TRUE))
   expect_true(any(grepl("labs(x = \"Time (Months)\", y = \"Survival Probability\")", code, fixed = TRUE)))
   expect_true(any(grepl("legend.position = \"bottom\"", code, fixed = TRUE)))
   expect_false(any(grepl("legend.background", code, fixed = TRUE)))
@@ -348,31 +348,36 @@ test_that("SR1219 f_km's axis titles wrap at axis_title_width; !unset: no wrap",
                "Time since the first dose of the study treatment in months", fixed = TRUE)
 })
 
-test_that("SR1225 f_km's number at risk is blank after a group's 0, its headings kept", {
+test_that("SR1225 f_km's number at risk: a group's first 0 shown, blank after it; the headings kept", {
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
   d <- data.frame(ARM = rep(c("A", "B"), each = 4L), AVAL = c(3, 6, 9, 12, 1, 2, 3, 4), CNSR = 0)
   fit <- ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ ARM, data = d)
-  o <- tfl_template_resolve(kmc_report("  x_breaks: [0, 5, 10]", "  risktable_stats: [n.risk, cum.event]"),
-                            study = kmc_study)
-  a <- o$content[[match("add_risktable", kmc_fns(o))]]$args
-  expect_identical(as.character(unlist(a$stats_label)), c("Number at Risk", "Events"))
-  p <- ggsurvfit::ggsurvfit(fit) +
-    ggsurvfit::add_risktable(risktable_stats = unlist(a$risktable_stats), stats_label = unlist(a$stats_label),
-                             times = c(0, 5, 10))
-  text <- character()
-  walk <- function(x) {
-    if (inherits(x, "text")) text <<- c(text, as.character(x$label))
-    for (k in if (inherits(x, "gtable")) x$grobs else x$children) walk(k)
+  # the texts of the figure with the card's risk table at 0, 5, 10, 15, a grob each
+  drawn <- function(stats) {
+    o <- tfl_template_resolve(kmc_report(paste0("  risktable_stats: [", stats, "]")), study = kmc_study)
+    a <- o$content[[match("add_risktable", kmc_fns(o))]]$args
+    p <- ggsurvfit::ggsurvfit(fit) +
+      ggsurvfit::add_risktable(risktable_stats = unlist(a$risktable_stats), stats_label = unlist(a$stats_label),
+                               times = c(0, 5, 10, 15))
+    text <- list()
+    walk <- function(x) {
+      if (inherits(x, "text")) text[[length(text) + 1L]] <<- as.character(x$label)
+      for (k in if (inherits(x, "gtable")) x$grobs else x$children) walk(k)
+    }
+    walk(patchwork::patchworkGrob(ggsurvfit::ggsurvfit_build(p)))
+    text
   }
-  walk(patchwork::patchworkGrob(ggsurvfit::ggsurvfit_build(p)))
-  # (A: 4, 3, 1 at risk and 0, 1, 3 events; B: 4, then 0 with its last event at 4, then blank)
-  expect_true(all(c("Number at Risk", "Events") %in% text))
-  expect_identical(sum(text == ""), 2L)
+  text <- drawn("n.risk")
+  n <- text[lengths(text) == 8L][[1L]]
+  # (A's last subject leaves at 12, B's at 4)
+  expect_setequal(list(n[1:4], n[5:8]), list(c("4", "3", "1", "0"), c("4", "0", "", "")))
+  expect_true("Number of Patients at Risk" %in% unlist(text))
+  expect_true(all(c("Number of Patients at Risk", "Events") %in% unlist(drawn("n.risk, cum.event"))))
 })
 
-test_that("f_km reads the series' value for the risk table's headings", {
-  expect_identical(tfl_series_read("tflspec_v1")$values$risktable_labels, list(n.risk = "Number at Risk"))
+test_that("SR1258 f_km reads the series' value for the risk table's headings", {
+  expect_identical(tfl_series_read("tflspec_v1")$values$risktable_labels, list(n.risk = "Number of Patients at Risk"))
 })
 
 test_that("f_km's look is the figure style's km rows, read by the program (canon 12-07)", {
