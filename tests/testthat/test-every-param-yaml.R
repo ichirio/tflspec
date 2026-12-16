@@ -70,6 +70,8 @@ ep_with <- list(
   l_records.by_break = list(list("content", "by", "AESEV")),
   l_records.by_heading = list(list("content", "by", "AESEV")),
   f_km.legend_inside = list(list("content", "legend_position", "inside")),
+  # (an axis title longer than the widths walked)
+  f_km.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
   # (the summary table's corner and headings: only with the table, SR0937)
   f_km.summary_position = list(list("content", "summary_stats", list("n", "pvalue"))),
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
