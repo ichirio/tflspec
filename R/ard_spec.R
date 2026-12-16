@@ -1497,11 +1497,21 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
     at <- if (!inherits(err, "tflspec_empty_data")) .ard_stopped_at(code, e)
     if (is.null(at)) stop(err)
     .ard_stop(sprintf(paste0("analysis %s: %s\n  (its call in the ARD program stopped: look at the ",
-                             "analysis's `method`, `by`, `variables` and `args`)"),
-                      at, conditionMessage(err)))
+                             "analysis's `method`, `by`, `variables` and `args`)%s"),
+                      at, conditionMessage(err), .ard_no_value_hint(conditionMessage(err))))
   })
   .ard_optional_note(ard, e, output_id)
   invisible(e$ard)
+}
+
+# A categorical variable with no value in the data (cards: "Column "X" is
+# all missing and cannot be tabulated"): its values can only come from a
+# code list (spec 3-9-14, a table of no record).  "" for any other stop.
+.ard_no_value_hint <- function(msg) {
+  m <- regmatches(msg, regexec("Column \"([^\"]+)\" is all missing and cannot b[ey] tabulated", msg))[[1L]]
+  if (length(m) < 2L) return("")
+  sprintf(paste0("\n  %s has no value in the data: give it a code list (the study's codelists, or ",
+                 "the report's `codelists:`), so that its rows are known with no record."), m[2L])
 }
 
 # The analysis an ARD program stopped in, by its `# <id>` line, or NULL: the

@@ -1,0 +1,187 @@
+# tflspec_v1/t_summary: empty_text, the sentence in place of the rows when
+# every count is 0 (spec 3-9-14 SR1267, 3-9-14-1 SR1268), and N always in
+# the continuous statistics (3-9-4-1 SR0734); a rule above the sentence
+# (3-9-14-2 SR1269).  Fictional data only.
+
+sme_skip <- function() {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("rtfreporter")
+}
+
+# Six subjects, two arms; `death` the subjects who died (DTHFL "Y").
+# `series` a folder to copy the series from (a study's older copy); NULL:
+# the installed tflspec's
+sme_study <- function(d, death = character(), series = NULL) {
+  unlink(d, recursive = TRUE)
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  adsl <- data.frame(STUDYID = "FIC-1", USUBJID = paste0("S", 1:6),
+                     TRT01A = rep(c("Arm A", "Arm B"), each = 3L), SAFFL = "Y",
+                     AGE = c(30, 41, 52, 35, 47, 60), DTHFL = "", DTHCAUS = "",
+                     stringsAsFactors = FALSE)
+  adsl$DTHFL[adsl$USUBJID %in% death] <- "Y"
+  adsl$DTHCAUS[adsl$USUBJID %in% death] <- "ADVERSE EVENT"
+  haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
+  invisible(utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FIC-1")))
+  if (is.null(series)) copy_series_templates(d, series = "tflspec_v1")
+  else copy_series_templates(d, series = "tflspec_v1", dir = series)
+  d
+}
+
+# The report: `tpl` the lines under template: (after population and by),
+# `data` its own data rows; its code SPEC written, its ARD and the RTF's
+# text, a line a table row
+sme_run <- function(d, id, tpl, data = character(), name = "t_summary",
+                    codelists = c("  DTHFL:", "    - value: \"Y\"",
+                                  "  DTHCAUS:", "    - value: ADVERSE EVENT",
+                                  "    - value: DISEASE PROGRESSION")) {
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
+               "codelists:", "  TRT01A:", "    - value: Arm A", "    - value: Arm B", codelists,
+               "template:", paste0("  name: tflspec_v1/", name), "  population: SAF",
+               "  by: [TRT01A]", tpl, if (length(data)) c("data:", data)), f)
+  st <- tfl_read_study_spec(d)
+  tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+  st <- tfl_read_study_spec(d)
+  ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = FALSE)))
+  rtf <- readLines(tfl_run_output(id, dir = d), warn = FALSE)
+  rows <- grep("cellx", rtf, value = TRUE)
+  rows <- gsub(" +", " ", gsub("\\\\u160\\?|\\\\[a-z0-9]+|[{}]", " ", rows))
+  list(ard = as.data.frame(ard), rows = trimws(rows), raw = grep("^\\\\trowd", rtf, value = TRUE))
+}
+
+sme_text <- "No observations meet the reporting criteria."
+sme_has <- function(r) any(grepl(sme_text, r$rows, fixed = TRUE))
+# a rule above the sentence: on its row, or on the leading blank row just
+# above it (which meets the header's rule)
+sme_ruled <- function(r) {
+  i <- which(grepl(sme_text, r$raw, fixed = TRUE))[1L]
+  top <- function(x) grepl("\\clbrdrt", x, fixed = TRUE)
+  top(r$raw[i]) || (i > 1L && grepl("\\trgaph0", r$raw[i - 1L], fixed = TRUE) && top(r$raw[i - 1L]))
+}
+# an analysis's stat in the ARD, by arm
+sme_stat <- function(r, id, stat, level = NULL) {
+  a <- r$ard[r$ard$analysis_id == id & r$ard$stat_name == stat, ]
+  if (!is.null(level)) a <- a[vapply(a$variable_level, function(v) identical(as.character(unlist(v)), level), NA), ]
+  unlist(a$stat)
+}
+
+test_that("SR1267 case 1: no death, the code lists' rows, no missing row: the headers and the sentence; the ARD keeps its 0 rows", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-1"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-1", c("  categorical: [DTHFL, DTHCAUS]", "  missing_row: false"))
+  expect_true(sme_has(r))
+  expect_true(any(grepl("(N=3)", r$rows, fixed = TRUE)))
+  expect_false(any(grepl("DTHCAUS|ADVERSE EVENT", r$rows)))
+  # SR1269: a rule above the sentence, meeting the column header's
+  expect_true(sme_ruled(r))
+  # (the ARD as with records: n = 0, N = the denominator, p = 0)
+  expect_identical(sme_stat(r, "DTHFL", "n"), c(0L, 0L))
+  expect_identical(as.numeric(sme_stat(r, "DTHFL", "N")), c(3, 3))
+  expect_identical(as.numeric(sme_stat(r, "DTHFL", "p")), c(0, 0))
+  expect_identical(as.numeric(sme_stat(r, "DTHCAUS", "n", "DISEASE PROGRESSION")), c(0, 0))
+})
+
+test_that("SR1267 case 2/3: where leaves no subject, the headers' N from another row; continuous only too", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-2"))
+  on.exit(unlink(d, recursive = TRUE))
+  # both kinds, the header N from adsl_all
+  r <- sme_run(d, "S-2", c("  continuous: [AGE]", "  categorical: [DTHFL]", "  missing_row: false",
+                           "  where: !r AGE > 200", "  col_header_n_data: adsl_all"),
+               c("  - id: adsl_all", "    from: ADSL", "    population: SAF"))
+  expect_true(sme_has(r))
+  expect_true(any(grepl("(N=3) (N=3)", r$rows, fixed = TRUE)))
+  expect_false(any(grepl("AGE|Mean", r$rows)))
+  expect_identical(as.numeric(sme_stat(r, "AGE", "N")), c(0, 0))
+  # continuous only
+  r <- sme_run(d, "S-3", c("  continuous: [AGE]", "  where: !r AGE > 200"))
+  expect_true(sme_has(r))
+  expect_true(any(grepl("(N=0) (N=0)", r$rows, fixed = TRUE)))
+})
+
+test_that("SR1267 case 4: a Total column", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-4"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-4", c("  categorical: [DTHFL]", "  missing_row: false", "  total: true"))
+  expect_true(sme_has(r))
+  expect_true(any(grepl("Arm A Arm B Total", r$rows, fixed = TRUE)))
+  expect_true(any(grepl("(N=3) (N=3) (N=6)", r$rows, fixed = TRUE)))
+})
+
+test_that("SR1267 case 5: one death in one arm is the ordinary table, its 0 rows shown", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-5"), death = "S1")
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-5", c("  categorical: [DTHFL, DTHCAUS]", "  missing_row: false"))
+  expect_false(sme_has(r))
+  expect_true(any(grepl("DISEASE PROGRESSION 0 0", r$rows, fixed = TRUE)))
+  expect_true(any(grepl("^Y 1", r$rows)))
+})
+
+test_that("SR1267 case 6: a variable with no code list and no value stops, saying a code list is needed", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-6"))
+  on.exit(unlink(d, recursive = TRUE))
+  expect_error(sme_run(d, "S-6", c("  categorical: [DTHCAUS]", "  missing_row: false"),
+                       codelists = character()),
+               "DTHCAUS has no value in the data: give it a code list", fixed = TRUE)
+})
+
+test_that("SR1268: empty_text empty shows the 0 rows; SR0734: N is computed when no cell prints it", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-8"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-8", c("  categorical: [DTHFL]", "  missing_row: false", "  empty_text: \"\""))
+  expect_false(sme_has(r))
+  expect_true(any(grepl("^Y 0 0", r$rows)))
+  # cells with no {N}, no subject left: N in the ARD, the table empty
+  r <- sme_run(d, "S-9", c("  continuous: [AGE]", "  cells: {Mean (SD): \"{mean} ({sd})\"}",
+                           "  where: !r AGE > 200"))
+  expect_true(sme_has(r))
+  expect_identical(as.numeric(sme_stat(r, "AGE", "N")), c(0, 0))
+  # one subject, cells {sd} only (sd NA): not empty
+  r <- sme_run(d, "S-10", c("  continuous: [AGE]", "  cells: {SD: \"{sd}\"}",
+                            "  where: !r USUBJID == \"S1\""))
+  expect_false(sme_has(r))
+  expect_true(any(grepl("^SD", r$rows)))
+})
+
+test_that("SR0734/SR1267: the resolved template -- N first, the default cells' statistics unchanged; the card", {
+  res <- function(...) tfl_template_resolve(list(id = "X", kind = "table", template = c(list(
+    name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE"), list(...))))
+  stats_of <- function(r) {
+    a <- r$ard$analyses
+    unlist(a[[match("AGE", vapply(a, function(x) x$id, ""))]]$statistics)
+  }
+  expect_identical(stats_of(res()), c("N", "mean", "sd", "median", "min", "max"))
+  expect_identical(stats_of(res(cells = list(`Mean (SD)` = "{mean} ({sd})"))), c("N", "mean", "sd"))
+  card <- function(r) Filter(function(i) identical(i$fn, "plan_empty"), r$content)
+  e <- card(res())
+  expect_length(e, 1L)
+  expect_identical(e[[1L]]$args[c("text", "when", "position")],
+                   list(text = sme_text, when = "all_zero", position = "replace"))
+  expect_length(card(res(empty_text = "")), 0L)
+  expect_length(card(res(empty_text = tfl_unset())), 0L)
+})
+
+test_that("SR1267 case 7: t_dm_baseline has the sentence; a study's older copy without empty_text is as before", {
+  r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/t_dm_baseline", categorical = "SEX")))
+  e <- Filter(function(i) identical(i$fn, "plan_empty"), r$content)
+  expect_identical(e[[1L]]$args$text, sme_text)
+  sme_skip()
+  # (the sample-01 copy of the series, made before empty_text)
+  old <- test_path("fixtures", "twin", "series")
+  expect_false(any(grepl("empty_text", readLines(file.path(old, "tflspec_v1", "templates", "t_summary.yml")))))
+  d <- sme_study(file.path(tempdir(), "sme-7"), series = old)
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-7", c("  categorical: [DTHFL]", "  missing_row: false"))
+  expect_false(sme_has(r))
+  expect_true(any(grepl("^Y 0 0", r$rows)))
+  r <- sme_run(d, "S-7B", c("  categorical: [DTHFL]", "  missing_row: false"), name = "t_dm_baseline")
+  expect_false(sme_has(r))
+})

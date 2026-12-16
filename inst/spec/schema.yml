@@ -439,12 +439,13 @@ plan_empty:
   stage: mapping
   label: {en: "Empty table", ja: "該当なしの表"}
   tier: other
-  description: A table of no events -- one row saying so, and a footnote, only when the table has no row or its overall row is 0.
+  description: A table of no events -- one row saying so, and a footnote, only when the table has no row or its overall row is 0 (or, with when all_zero, every count is 0).
   args:
     text: {label: {en: "Row text", ja: "行の文字"}, type: string, description: "The row's text; blank: \"No subjects met the criteria.\"."}
-    when: {label: {en: "When the table is empty", ja: "空とみなす時"}, type: "enum[auto|no_rows|overall_zero]", default: auto, description: "When the table counts as empty: no row (no_rows), its overall row 0 (overall_zero), or either (auto, the default)."}
+    when: {label: {en: "When the table is empty", ja: "空とみなす時"}, type: "enum[auto|no_rows|overall_zero|all_zero]", default: auto, description: "When the table counts as empty: no row (no_rows), its overall row 0 (overall_zero), either (auto, the default), or no row or every count 0 in every column, the n of the categorical rows and the N of the continuous ones (all_zero, a summary table)."}
     position: {label: {en: "Place", ja: "位置"}, type: "enum[last|first|replace]", default: last, description: "Where the row goes: after the rows (last: the overall row's 0 stays), first, or alone (replace)."}
     footnote: {label: {en: "Footnote", ja: "脚注"}, type: string, description: "A footnote added only when the table is empty."}
+    border_top: {label: {en: "Rule above the text", ja: "文の上の罫線"}, type: logical, description: "A rule on top of the sentence's row, on an empty table only. Blank: when the sentence stands alone (position replace, or no other row); TRUE always; FALSE never."}
 
 plan_col_header:
   package: rtfreporter
