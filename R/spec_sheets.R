@@ -80,7 +80,7 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
 # template's figure has them in both places)
 .output_data_rows <- function(o) {
   ad <- o$ard$analysis_data
-  if (length(ad) || !identical(o$kind, "figure")) return(ad %||% list())
+  if (length(ad) || !identical(o$kind, "figure")) return(lapply(ad %||% list(), .data_row_in))
   d <- o$data
   if (!is.list(d) || inherits(d, "tfl_r") || !is.null(names(d))) return(list())
   lapply(Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), d), .data_row_in)

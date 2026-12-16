@@ -110,3 +110,42 @@ test_that("SR1253: levels: and codelists: of one variable in a report: an error 
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   expect_error(dr_read(d), "F-1: SEX has both `levels:` .*Keep one")
 })
+
+test_that("SR1195 SR1199: the review knows the columns a join adds, and names a levels: variable there is not", {
+  skip_on_cran()
+  rv <- function(...) {
+    d <- dr_study(c(alt, sub(...)))
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
+    st <- tfl_read_study_spec(d)
+    facts <- tfl_data_facts(list(ADSL = data.frame(USUBJID = "1", SAFFL = "Y", SEX = "F", GRP = "a", GRPN = 1),
+                                 ADLB = data.frame(USUBJID = "1", PARAMCD = "ALT", AVAL = 1)))
+    r <- as.data.frame(tfl_review_spec(ard = tflspec:::.ard_spec_of_study(st)$spec, facts = facts))
+    r[r$rule %in% c("A01", "A02"), , drop = FALSE]
+  }
+  expect_identical(nrow(rv("    join: {data: alt, vars: {ALT: AVAL}}", "    arrange: [ALT]", "    keep: [ALT, SEX]")), 0L)
+  expect_match(paste(rv("    levels: {SXE: [M, F]}")$message, collapse = " "), "SXE")
+})
+
+test_that("SR1199: keep: keeps the columns levels: reads", {
+  skip_on_cran()
+  d <- dr_study(sub("    where: GRP != \"\"", "    keep: [SEX]", "    levels: {GRP: {order_by: GRPN}}"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  expect_identical(levels(dr_data(d)$GRP), c("low", "mid", "high"))
+})
+
+test_that("a data row renamed: the join that reads it follows", {
+  skip_on_cran()
+  d <- dr_study(c(alt, sub("    join: {data: alt, vars: {ALT: AVAL}, by: [USUBJID]}")))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  o <- tfl_output_rename(tfl_read_outputs(d)[["F-1"]], "alt", "alt_rows")
+  cells <- unlist(lapply(tflspec:::.output_data_rows(o), function(r) r$join))
+  expect_match(cells, "join(alt_rows, ALT = AVAL", fixed = TRUE)
+})
+
+test_that("join: and levels: as maps in a report made in R reach the sheets", {
+  r <- tflspec:::.output_data_rows(list(kind = "table", ard = list(analysis_data = list(
+    list(id = "adsl_sub", from = "ADSL", levels = list(SEX = c("M", "F")),
+         join = list(data = "alt", vars = list(ALT = "AVAL")))))))
+  expect_identical(r[[1L]]$levels, "SEX = c(\"M\", \"F\")")
+  expect_identical(r[[1L]]$join, "join(alt, ALT = AVAL)")
+})

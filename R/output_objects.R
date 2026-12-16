@@ -25,8 +25,8 @@
   ids <- unique(unlist(lapply(steps, function(s)
     if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
   # (data rows, not steps: every row, by its id; the content reads them by name)
-  if (!length(steps) && length(o$data) && is.null(names(o$data))) {
-    ids <- unique(c(ids, unlist(lapply(o$data, function(r) if (is.list(r)) r$id))))
+  if (!length(steps)) {
+    ids <- unique(c(ids, unlist(lapply(.output_data_rows(o), function(r) if (is.list(r)) r$id))))
   }
   if (length(ids)) {
     old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
