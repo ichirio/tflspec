@@ -439,7 +439,10 @@ the figures `extends: [page_standard, style_figure]`, and the
 listing template `extends: page_small`. The page styles hold the page
 only, every value written: `page_standard`, `page_small` (0.5"
 left and right margins, 7 pt text), both on Letter paper (a report
-on A4 sets `paper_size` in its `page:`). The
+on A4 sets `paper_size` in its `page:`). Their footer's last line
+names the program that ran by its absolute path (`{PROGRAM_FULL}`), then
+the date and time; a long path takes a second footer line, and on a
+portrait page with a raised `max_rows` the rows may need to be fewer. The
 looks hold no page: `style_table` the cards every table starts
 from, `style_figure` the figure style. Two parents may not set
 the same step. A study's own style is a definition in its copy of the
