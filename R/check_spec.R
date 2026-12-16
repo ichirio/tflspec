@@ -348,6 +348,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # are errors; what the installed packages do not know, notes; a program
     # that cannot be written otherwise, a warning
     if (!is.null(study$dir) && length(o$ard$analyses)) {
+      own_fns <- list()
       withCallingHandlers(
         tryCatch(tfl_ard_code(study, output_id = id, save = FALSE,
                               statistics = ck_cat$statistics, methods = ck_cat$methods), error = function(e) {
@@ -383,7 +384,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                 message = if (length(at)) substring(m, nchar(at[1L]) + 1L) else m)
           }
           invokeRestart("muffleWarning")
+        },
+        # (information of the read, .tfl_ard_spec(): a note of the report)
+        tflspec_ard_note = function(m) {
+          add(output_id = id, part = "ard", item = "", level = "note",
+              message = sub("\n$", "", conditionMessage(m)))
+          invokeRestart("muffleMessage")
+        },
+        tflspec_ard_own_methods = function(m) {
+          own_fns[[length(own_fns) + 1L]] <<- m
         })
+      # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
+      rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a `plot:` key that does nothing in the template: a warning of the report;
     # a rounding argument is an error of it, SR0359)
