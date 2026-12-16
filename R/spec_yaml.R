@@ -535,6 +535,10 @@ tfl_read_output <- function(path) {
     y$template$name <- .tpl_name_in(y$template$name, paste0(
       "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
   }
+  # (an old name of the bundled series' templates, canon 12-14: spec SR1191)
+  .tpl_old_name_check(if (is.list(y[["template"]])) y[["template"]][["name"]] else y[["template"]],
+                      paste0("tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"),
+                      study_dir)
   # (a file's `analysis:` list; a resolved report, built in the model's
   # form by tfl_template_resolve(), keeps its map: `template = FALSE`)
   if (!is.null(y[["analysis"]]) && template) {

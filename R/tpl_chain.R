@@ -157,6 +157,7 @@
   }
   subs <- lapply(.tpl_extends_names(y[["extends"]]), function(p) {
     pf <- file.path(dir, paste0(p, ".yml"))
+    .tpl_old_extends_check(p, dir, sprintf("template %s: %s extends %s", template, nm, p))
     # (the file by its exact name: on a file system that does not tell the
     # letter case, `Standard_letter` would find page_standard.yml)
     if (!file.exists(pf) || !paste0(p, ".yml") %in% list.files(dir)) {

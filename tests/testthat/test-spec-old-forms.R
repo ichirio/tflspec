@@ -163,6 +163,9 @@ old_form_triggers <- list(
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
   template_preset = function() of_report("kind: figure", "template: km_simple"),
   old_style_name = function() caught(tflspec:::.template_file("tflspec_v1/tfl_small")),
+  # (an old name of the bundled series, from the map: R/spec_rename.R)
+  old_template_name = function() of_report("kind: table", paste0(
+    "template: {name: tflspec_v1/", names(tflspec:::.tpl_renamed)[[1L]], "}")),
   series_styles = function() {
     d <- withr::local_tempdir()
     dir.create(file.path(d, "x_v1"))
