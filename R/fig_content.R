@@ -110,6 +110,18 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   .with_series_fns(output, .fig_new_content(output$content), study_dir)
 }
 
+# The old keys of a figure (SR0154) in a report whose figure is cards: no
+# card reads them, so the report stops rather than draw without them.
+.fig_cards_no_plot <- function(output) {
+  if (!identical(output$kind, "figure")) return(invisible())
+  old <- Filter(function(k) length(output[[k]]) > 0L, c("plot", "plots", "compose"))
+  if (!length(old) || !.fig_is_cards(output)) return(invisible())
+  .ard_stop(sprintf(paste0("%s: %s is read by a figure of layers only; this figure is made of cards, which ",
+                           "do not read it. Give the template's params (f_km: x_max, y_max, x_label ...), ",
+                           "or a card of the report's own in content: (coord_cartesian, labs ...)."),
+                    output$id, paste0("`", old, ":`", collapse = ", ")))
+}
+
 # The content as plots (each a name and its items), then the items that
 # arrange them, then the image's: a content of one plot is the plot
 # `content`.  Stops on a content that mixes a plot's items with named

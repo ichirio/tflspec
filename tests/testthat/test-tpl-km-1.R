@@ -283,6 +283,17 @@ test_that("SR1215 f_km's x_max ends the time axis at what is shown; none: ggplot
   expect_match(kmc_flat(), "coord_cartesian(ylim = c(0, 1))", fixed = TRUE)
 })
 
+test_that("SR0154 a figure of cards with plot: stops, and says what to give", {
+  d <- withr::local_tempdir()
+  write_study_yml(d, c("study_id: KMC-2"))
+  copy_series_templates(d, series = "tflspec_v1")
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
+               "  by: TRT01P", "  param: OS", "plot: {x_min: 0, x_max: 24}"), f)
+  expect_error(tfl_resolve_output(tfl_read_output(f), tfl_read_study_spec(d)), "`plot:`.*x_max")
+})
+
 test_that("SR1216 SR0817 f_km's median line and y breaks are the figure style's, the band's alpha its own", {
   x <- kmc_flat("  median_line: true", "  conf_band: pointwise")
   expect_match(x, paste0("add_quantile(y_value = 0.5, linetype = tfl_setting(\"median_linetype\", \"km\"), ",
