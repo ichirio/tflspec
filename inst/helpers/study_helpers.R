@@ -233,7 +233,7 @@ tte_time <- function(data, unit = "days") {
 # The data as they are when the column `by` has `min` groups or more (its
 # values in the data, the missing ones aside), else a stop that says why the
 # groups are needed.  A step of a data row's pipe before the analyses that
-# compare groups (km_1's hazard ratio, log-rank test).
+# compare groups (f_km's hazard ratio, log-rank test).
 #   adtte |> tfl_check_groups("TRT01A", why = "Take hr out of summary_stats.")
 tfl_check_groups <- function(data, by, min = 2, why = NULL) {
   if (!is.data.frame(data)) stop("tfl_check_groups(): `data` is a data frame.", call. = FALSE)

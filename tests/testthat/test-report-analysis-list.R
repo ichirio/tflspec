@@ -6,7 +6,7 @@
 al_write <- function(text) {
   f <- tempfile(fileext = ".yml")
   writeLines(c("id: T-1", "kind: table", "label: Demographics",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}", text), f)
   f
 }
@@ -42,7 +42,7 @@ test_that("the template fold reads the list form (the map stops)'s rows over its
   own <- list(list(id = "EXTRA", method = "categorical", data = "adsl_sub", variables = list("SEX")))
   rep <- function(an) {
     list(id = "T-1", kind = "table", label = "Demographics",
-         template = list(name = "tflspec_v1/tflspec_summary", population = "SAF",
+         template = list(name = "tflspec_v1/t_summary", population = "SAF",
                          by = "TRT01A", categorical = list("SEX")),
          analysis = an)
   }

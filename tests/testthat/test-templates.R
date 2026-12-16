@@ -596,7 +596,7 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
     # to items in a file
     b <- tfl_template_to_spec(o, st)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_letter"))
+    expect_identical(b$template, list(name = "tflspec_v1/page_standard"))
     expect_identical(key(b$content), key(Filter(function(it) it$from != "defaults", ro$content)))
     # (the order: the records row's `arrange`, spec 9-3; the by variables first)
     arr <- function(x) unlist(.listing_row(x)$arrange)

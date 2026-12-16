@@ -181,7 +181,7 @@ tfl_template_routes <- function(output, study) {
 #'   `settings.<name>`, `figure_style.<...>`); several are read in order.
 #' @param output The report: the cards of its style's chain are read (a
 #'   registry template's report: the style of the study's series it
-#'   names, else its kind's page and look); `NULL`: `standard_table_style`
+#'   names, else its kind's page and look); `NULL`: `style_table`
 #'   of the study's one series.
 #' @return A list: `value` (`NULL` when the study has none), `key` (the
 #'   key read, `NA` none) and `from` (the layer it came from: `"defaults"`
@@ -213,7 +213,7 @@ tfl_study_value <- function(study, key, output = NULL) {
 # template's report, the chain of the style its template extends -- not the
 # template's own cards, whose "{name}" spots are its params' -- or its
 # template's chain when it extends none), and `layers`, that one layer.
-# No report: `standard_table_style` of the study's series.
+# No report: `style_table` of the study's series.
 .tpl_ref_range <- function(output, study) {
   if (is.null(output)) {
     sb <- .series_style_below(study, paste0(.report_fold_series(study, fn = "a reference with no report"), "/", .kind_style("table")), "table")

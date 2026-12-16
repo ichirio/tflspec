@@ -1,6 +1,6 @@
 # A2-2 (canon 11-15): a figure's subjects are its report's analysis set,
 # written on its data as `population:`.  forest_hr and km_simple take it as
-# the argument `population` (as km_1 and the table templates), forest_hr's
+# the argument `population` (as f_km and the table templates), forest_hr's
 # default the series' efficacy set, km_simple's required (canon 12-11); the
 # report's own set -- its data map
 # `data: {population: SAF}`, `common:` until it goes, or a data row of the
@@ -18,7 +18,7 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -26,7 +26,7 @@ fp_forest <- function() {
 fp_km <- function() {
   fp_report(c(
     "id: F-1", "kind: figure", "label: Kaplan-Meier",
-    "template:", "  name: tflspec_v1/km_simple", "  population: FAS", "  param: OS",
+    "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS",
     "  by: TRT01A"))
 }
 
@@ -61,7 +61,7 @@ test_that("forest_hr and km_simple: the argument population, given as an argumen
     expect_identical(.report_set(o), "SAF")
     # `common: population` is an old form: the stop names the new place
     e <- expect_error(tfl_output("F-9", "figure", common = list(population = "SAF"),
-                                 template = list(name = "tflspec_v1/standard_letter+standard_figure_style")),
+                                 template = list(name = "tflspec_v1/page_standard+style_figure")),
                       class = "tflspec_old_form")
     expect_match(conditionMessage(e), "tfl_set_report_set()", fixed = TRUE)
   }

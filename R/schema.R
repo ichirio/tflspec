@@ -790,7 +790,7 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
-  # an object made by a call (km_1's `x: !r survfit2(...)`), and a figure
+  # an object made by a call (f_km's `x: !r survfit2(...)`), and a figure
   # style value the program reads (!r tfl_num("censor_size", "km"),
   # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
   if (inherits(v, "tfl_r")) {
