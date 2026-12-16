@@ -42,7 +42,7 @@ trc_study <- function(content, env = parent.frame()) {
   copy_series_templates(d, series = "tflspec_v1")
   series_style_put(d, "tflspec_v1", "standard_table_style", "content",
                             tflspec:::.items_to_list(list(tfl_item("normalize_ard", list()))))
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+  o <- tfl_output("T-1", "table", label = "One",
                   data = list(source = "ard", object = "ard"), content = content, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d

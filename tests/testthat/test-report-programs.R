@@ -36,7 +36,7 @@ prog_fx_studies <- function() sub("\\.rds$", "", list.files(prog_fx("in"), "\\.r
 # a study's values; its spec reads its series copies from the fixture's
 # copy of its study.yml and spec folder (study/<study>/)
 prog_fx_inputs <- function(study) {
-  x <- readRDS(prog_fx("in", paste0(study, ".rds")))
+  x <- fx_inputs(prog_fx("in", paste0(study, ".rds")))
   if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- prog_fx("study", study)
   # the ARD programs' fingerprint reads the study's own function files
   # from the study folder: the fixture's copy of them

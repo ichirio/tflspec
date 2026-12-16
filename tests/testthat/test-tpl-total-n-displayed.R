@@ -39,9 +39,8 @@ tnd_ard <- function(d, id, lines) {
 
 tnd_lines <- function(id, template, tpl, data = character()) {
   c(paste0("id: ", id), "kind: table", "label: Total column",
-    "common:", "  population: SAF",
     "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
-    "template:", paste0("  name: tflspec_v1/", template), tpl,
+    "template:", paste0("  name: tflspec_v1/", template), "  population: SAF", tpl,
     if (length(data)) c("data:", data))
 }
 
@@ -98,8 +97,8 @@ test_that("SR1099 SR0779: tflspec_shift: the Total's denominator is the heading'
   rule <- paste0("dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
                  "dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)")
   ard <- tnd_ard(d, "SH-1", c(
-    "id: SH-1", "kind: table", "label: Shift", "common:", "  population: SAF",
-    "template:", "  name: tflspec_v1/tflspec_shift", "  by: [TRT01A]", "  total: true", "data:", c(
+    "id: SH-1", "kind: table", "label: Shift",
+    "template:", "  name: tflspec_v1/tflspec_shift", "  population: SAF", "  by: [TRT01A]", "  total: true", "data:", c(
     "  - id: rec_sub",
     paste0("    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\" & ",
            "AVISIT != \"WORST POST-BASELINE\""),

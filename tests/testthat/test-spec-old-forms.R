@@ -154,6 +154,7 @@ old_form_triggers <- list(
   report_extends = function() of_report("kind: table", "extends: [defaults]"),
   report_style = function() of_report("kind: table", "style: small_table"),
   report_last_step = function() of_report("kind: table", "last_step: page"),
+  report_common = function() of_report("kind: table", "common: {population: SAF}"),
   template_style_name = function() of_report("kind: table", "template: {name: demog, style: tfl_small}"),
   template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
@@ -287,7 +288,7 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
                fixed = TRUE)
   expect_error(rd("kind: table", "layers: []"), "a figure's layers are its content's items", fixed = TRUE)
   # the kept keys beside canon :380's list read as they are
-  o <- rd(on_tpl, "note: why", "common: {population: SAF}")
+  o <- rd(on_tpl, "note: why")
   expect_identical(o$note, "why")
   writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "note: n",
                "ggplot2_version: '4.0'", "content: [{point: {}}]"), f)
@@ -308,11 +309,11 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   o$plots <- list(a = list())
   expect_error(tfl_write_output(o, g), "`plots`: a key of a figure report, not of a table one", fixed = TRUE)
   # the kept keys, beside canon :380's
-  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "common", "template") %in%
+  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "template") %in%
                     tflspec:::.output_keys$key))
-  expect_false(any(c("layers", "extends", "style", "last_step") %in% tflspec:::.output_keys$key))
+  expect_false(any(c("layers", "extends", "style", "last_step", "common") %in% tflspec:::.output_keys$key))
   expect_setequal(tflspec:::.output_fields,
-                  c("id", "kind", "label", "common", "ard", "data", "codelists", "content", "tokens", "page"))
+                  c("id", "kind", "label", "ard", "data", "codelists", "content", "tokens", "page"))
 })
 
 test_that("#7 a report's own settings: file is not read: its TOC entry's, else the study's", {
@@ -404,4 +405,28 @@ test_that("study.yml `settings: style` stops as an old form, the study folder kn
   write_study_yml(d, "study_id: S-1")
   p <- tflspec:::.study_yml_key_problems(list(settings = list(style = "x")), dir = d)
   expect_true("settings_style" %in% p$form)
+})
+
+test_that("spec 9-3 (SR0021): a report whose only old part is a report-level common: stops, it is not read", {
+  tpl <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/tflspec_summary}",
+           "common: {population: SAF}")
+  code <- c("id: T-2", "kind: table",
+            "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+            "common: {population: SAF}",
+            "data:", "  - {id: adsl_sub, from: ADSL}",
+            "content:", "  - table_plan: {cols: TRT01A}")
+  for (lines in list(tpl, code)) {
+    f <- withr::local_tempfile(fileext = ".yml")
+    writeLines(lines, f)
+    e <- expect_error(tfl_read_output(f), class = "tflspec_spec_form")
+    expect_s3_class(e, "tflspec_spec_keys")
+    expect_identical(e$problems$form, "report_common")
+    expect_match(conditionMessage(e), "common", fixed = TRUE)
+    expect_match(conditionMessage(e), "OUTPUT_POPULATION", fixed = TRUE)
+  }
+  e2 <- expect_error(tfl_output(id = "T-1", kind = "table", common = list(population = "SAF"),
+                                template = list(name = "tflspec_v1/standard_letter+standard_table_style")),
+                     class = "tflspec_old_form")
+  expect_match(conditionMessage(e2), "common", fixed = TRUE)
+  expect_match(conditionMessage(e2), "OUTPUT_POPULATION", fixed = TRUE)
 })

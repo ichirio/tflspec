@@ -20,7 +20,7 @@ tfl_output(
   id,
   kind = "table",
   label = NA_character_,
-  common = list(),
+  common = NULL,
   data = NULL,
   codelists = list(),
   content = list(),
@@ -58,13 +58,9 @@ of tflspec's \code{spec/kinds.yml}.}
 
 \item{label}{The report's label (\code{NA}: none).}
 
-\item{common}{What several steps of the report read, a list with the keys
-\code{population} (an analysis set's id, the one filter of the report's
-subjects), \code{treatment} (the report's arm variable) and \code{population_label}
-(the text \code{{OUTPUT_POPULATION}} prints when the report has no set, or
-to replace the set's label); a report may have none of them.  Any other
-key stops.  The old \code{population} argument stops: write
-\code{common = list(population = )}.}
+\item{common}{Removed: a report has no \code{common:} (spec 9-3); its set
+is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set's label the report's
+\code{tokens = list(OUTPUT_POPULATION = )}.  Given, it stops.}
 
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
@@ -134,7 +130,7 @@ for an argument that is itself a constructor's result.
 \item \code{tfl_item()}: one layer of \verb{content:} -- a function (\code{fn}), its
 arguments by name (\code{args}), and where it came from (\code{from}: \code{"own"},
 \code{"defaults"} or \code{"pattern:<name>"}).
-\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label}, \code{common},
+\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label},
 \code{extends}, \code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
 \code{page}.
 }

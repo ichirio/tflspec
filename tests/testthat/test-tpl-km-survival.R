@@ -38,7 +38,7 @@ test_that("in a study: km as the survival, A (the data steps, the call) = B (the
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "KM-1")
-  o <- tfl_output("F-9-1", "figure", common = list(population = "SAF"), label = "KM curves",
+  o <- tfl_set_report_set(tfl_output("F-9-1", "figure", label = "KM curves",
                   data = list(steps = list(
                     list(step = "read", dataset = "ADTTE"),
                     list(step = "join", dataset = "ADSL", where = "SAFFL == \"Y\"", by = "USUBJID",
@@ -46,7 +46,7 @@ test_that("in a study: km as the survival, A (the data steps, the call) = B (the
                     list(step = "param", value = "PFS"))),
                   template = c(list(name = "km"), km_survival_args(by = "TRT01A", time_unit = "days")),
                   content = list(tfl_item("geom_hline", list(yintercept = 0.5, linetype = "dashed")),
-                                 tfl_item("labs", list(y = "Probability of no event"))))
+                                 tfl_item("labs", list(y = "Probability of no event")))), "SAF")
   x <- tplfig_check(o, d, data)
   txt <- paste(x$a, collapse = "\n")
   expect_match(txt, "semi_join(", fixed = TRUE)

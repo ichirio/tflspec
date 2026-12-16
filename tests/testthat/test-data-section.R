@@ -25,8 +25,17 @@ ds_output <- function(nm, id = paste0("X-", gsub("_", "-", nm)), population = "S
   if ("population" %in% names(tflspec:::.tpl_get(nm, "test")$params) && !is.null(a$population)) {
     a$population <- population
   }
-  tfl_output(id, tp$kind[tp$name == nm], common = list(population = population), label = nm,
-             template = c(list(name = nm), a))
+  o <- tfl_output(id, tp$kind[tp$name == nm], label = nm, template = c(list(name = nm), a))
+  # (a listing has no set parameter: its set is its data map's, the one that
+  # makes its subjects)
+  if (identical(o$kind, "listing")) {
+    o$data <- list(population = population)
+    return(o)
+  }
+  # (another template with no set parameter: the set goes on the subjects row it
+  # makes, which the writer reads from the template with the study)
+  s <- if (is.na(tflspec:::.tpl_set_param(nm))) tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
+  tfl_set_report_set(o, population, s)
 }
 
 ds_write <- function(d, ...) {

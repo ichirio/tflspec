@@ -26,9 +26,8 @@ hier_study <- function(d) {
 # name), `data` the lines of the report's own data rows
 hier_report <- function(id, tpl, data = character()) {
   c(paste0("id: ", id), "kind: table", "label: Records by hierarchy",
-    "common:", "  population: SAF",
     "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
-    "template:", "  name: tflspec_v1/tflspec_hierarchy", tpl,
+    "template:", "  name: tflspec_v1/tflspec_hierarchy", "  population: SAF", tpl,
     if (length(data)) c("data:", data))
 }
 

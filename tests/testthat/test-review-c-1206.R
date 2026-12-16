@@ -12,9 +12,9 @@ rc_after_first <- function() {
   as.character(max(as.integer(names(yaml::read_yaml(f)$page$header$first))) + 1L)
 }
 rc_summary <- function(...) {
-  tfl_output("T-9", "table", label = "Summary", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output("T-9", "table", label = "Summary",
              template = list(name = "tflspec_v1/tflspec_summary",
-                             args = list(by = "TRT01A", continuous = "AGE")), ...)
+                             args = list(by = "TRT01A", continuous = "AGE")), ...), "SAF")
 }
 
 test_that("a report's first: / last: line overrides and their !unset come back from the sheets (M1)", {
@@ -194,8 +194,8 @@ test_that("a body line moved off a fixed number takes a free number below 99 (L3
 
 test_that("rows on a style that cannot be read in the folder are said in _not_converted (M1 of the review)", {
   s <- rc_study()
-  o <- tfl_output("T-9", "table", label = "Demographics", common = list(population = "SAF"),
-                  template = list(name = "demog", by = "TRT01A", continuous = "AGE"))
+  o <- tfl_set_report_set(tfl_output("T-9", "table", label = "Demographics",
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE")), "SAF")
   o$page <- list(header = list(`7` = list(left = "A body line")))
   sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-9` = o))))
   to <- withr::local_tempdir()

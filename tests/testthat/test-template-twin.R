@@ -157,6 +157,9 @@ test_that("tflspec_summary: DM's arguments give demog's ARD (demog from the test
   y <- sub("^id: T-14-1-1T$", "id: T-14-1-1D", x)
   y <- sub("^  name: tflspec_v1/tflspec_summary$", "  name: tflspec_v1/demog", y)
   expect_identical(sum(y != x), 2L)
+  # (the test series' demog has no set argument: its subjects row's set is
+  # the series' population_safety, SAF, as tflspec_summary's argument says)
+  y <- y[y != "  population: SAF"]
   ids <- c(demog = "T-14-1-1D", summary = "T-14-1-1T")
   writeLines(x, file.path(out, "T-14-1-1T.yml"))
   writeLines(y, file.path(out, "T-14-1-1D.yml"))
@@ -217,8 +220,7 @@ test_that("tflspec_summary: nest moves rows, the header has the arms and N, labe
   mk <- function(id, content) {
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
     writeLines(c(paste0("id: ", id), "kind: table", "label: Summary",
-                 "common: {population: SAF, treatment: TRT01A}",
-                 "template:", "  name: tflspec_v1/tflspec_summary",
+                 "template:", "  name: tflspec_v1/tflspec_summary", "  population: SAF",
                  "  by: [TRT01A]", "  categorical: [SEX, RACE, ETHNIC]",
                  "  missing_row: false", sub("^  ", "", content)), f)
     invisible(copy_series_templates(d))

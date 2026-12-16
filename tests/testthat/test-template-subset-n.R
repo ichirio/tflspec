@@ -20,8 +20,8 @@ sn_study <- function(root) {
 # the output built to its RTF text
 sn_rtf <- function(d, id, name, args, kind = "table") {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  tfl_write_output(tfl_output(id, kind, common = list(population = if (kind == "table") "SAF"),
-                              template = c(list(name = name), args)), f)
+  o <- tfl_output(id, kind, template = c(list(name = name), args))
+  tfl_write_output(if (kind == "table") tfl_set_report_set(o, "SAF") else o, f)
   out <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   expect_true(file.exists(out))
   paste(readLines(out, warn = FALSE), collapse = "\n")

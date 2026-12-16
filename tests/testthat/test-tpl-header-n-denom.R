@@ -110,8 +110,8 @@ hnd_study <- function(d) {
 # after rec_sub's; its code SPEC written, its ARD (and RTF)
 hnd_run <- function(d, id, tpl = character(), data = character(), rtf = FALSE) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  writeLines(c(paste0("id: ", id), "kind: table", "label: Shift", "common:", "  population: SAF",
-               "template:", "  name: tflspec_v1/tflspec_shift", "  by: [TRT01A]",
+  writeLines(c(paste0("id: ", id), "kind: table", "label: Shift",
+               "template:", "  name: tflspec_v1/tflspec_shift", "  population: SAF", "  by: [TRT01A]",
                "  post_total: true", tpl,
                "data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\")", data), f)
   invisible(copy_series_templates(d, series = "tflspec_v1"))

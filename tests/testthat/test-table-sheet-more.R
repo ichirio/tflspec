@@ -138,7 +138,7 @@ t689_study <- function(content, ard = NULL, defaults = list(tfl_item("normalize_
   # (the defaults: the copied series' standard_table_style cards)
   copy_series_templates(d, series = "tflspec_v1")
   tsm_set_defaults(d, defaults)
-  o <- tfl_output("T-1", "table", label = "One", common = list(population = "SAF"),
+  o <- tfl_output("T-1", "table", label = "One",
                   data = list(source = "ard", object = "ard"), content = content, ard = ard, template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
@@ -282,9 +282,9 @@ test_that("a template's hierarchy (ae_max_grade) comes back whole", {
   skip_if_not_installed("rtfreporter")
   d <- t689_study(t689_head)
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("T-mg", "table", common = list(population = "SAF"),
+  o <- tfl_set_report_set(tfl_output("T-mg", "table",
                   template = list(name = "ae_max_grade",
-                                  args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"))))
+                                  args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD")))), "SAF")
   b <- suppressMessages(tfl_template_to_spec(o, s))
   hier <- function(x) {
     nz <- Filter(function(it) identical(it$fn, "normalize_ard"), x$content)

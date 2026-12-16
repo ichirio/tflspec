@@ -12,9 +12,9 @@ test_that("an `!r` value that does not read as R: an error row, its place and th
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   one <- function(id, item) {
-    tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
+    tfl_write_output(tfl_set_report_set(tfl_output(id, "table",
       template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-      content = list(item)), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+      content = list(item)), "SAF"), file.path(d, "spec", "outputs", paste0(id, ".yml")))
   }
   # a slot of R (plan_filter's condition), and a guard before a cell template
   one("T-F", tfl_item("plan_filter", list(where = tfl_r("p >="))))
@@ -97,9 +97,9 @@ test_that("a broken `!r` is one row, and the `program` warning that said the sam
   broken <- tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n} ({p:.1f%})")))
   # (without the walker's row the writer's stop is what said it)
   expect_error(suppressMessages(tfl_content_code(tfl_output("T-G", "table", content = list(broken), template = list(name = "tflspec_v1/standard_letter+standard_table_style")))))
-  tfl_write_output(tfl_output("T-G", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-G", "table",
     template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-    content = list(broken)), file.path(d, "spec", "outputs", "T-G.yml"))
+    content = list(broken)), "SAF"), file.path(d, "spec", "outputs", "T-G.yml"))
   p <- tfl_check_spec(d)
   shown <- paste(utils::capture.output(print(p[, c("output_id", "part", "item", "level", "message")])),
                  collapse = "\n")
@@ -241,7 +241,7 @@ test_that("no row twice: a bad value in every slot is one row each, and no `prog
   .test_study_init(d, adam = "adam", study_id = "RP-4")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
-  tfl_write_output(tfl_output("T-B", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-B", "table",
     data = list(list(id = "adsl_sub", from = "ADSL", where = tfl_r("AGE >"),
                      derive = tfl_r("AGE2 = ("), then = tfl_r("dplyr::filter("))),
     ard = list(analyses = list(
@@ -249,7 +249,7 @@ test_that("no row twice: a bad value in every slot is one row each, and no `prog
            where = tfl_r("SEX =="), args = tfl_r("denominator = ")),
       list(id = "C", method = "custom", data = "adsl_sub", code = tfl_r("cards::ard_summary(data,")))),
     content = list(tfl_item("plan_filter", list(where = tfl_r("p >="))),
-                   tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n}")))), template = list(name = "tflspec_v1/standard_letter+standard_table_style")),
+                   tfl_item("plan_cells", list(categorical = list(tfl_r("n == 0 ~"), "{n}")))), template = list(name = "tflspec_v1/standard_letter+standard_table_style")), "SAF"),
     file.path(d, "spec", "outputs", "T-B.yml"))
   # (a set of records the ARD check reads too, from the file: "the condition
   # is not R")

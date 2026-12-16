@@ -31,8 +31,8 @@
 #' * `tfl_item()`: one layer of `content:` -- a function (`fn`), its
 #'   arguments by name (`args`), and where it came from (`from`: `"own"`,
 #'   `"defaults"` or `"pattern:<name>"`).
-#' * `tfl_output()`: one report: `id`, `kind`, `label`, `common`,
-#'   `extends`, `data`, `codelists`, `content` (a list of `tfl_item`) and
+#' * `tfl_output()`: one report: `id`, `kind`, `label`,
+#'   `data`, `codelists`, `content` (a list of `tfl_item`) and
 #'   `page`.
 #'
 #' @param code One string of R code.
@@ -51,13 +51,9 @@
 #' @param kind `"table"` (the default), `"listing"` or `"figure"`: a kind
 #'   of tflspec's `spec/kinds.yml`.
 #' @param label The report's label (`NA`: none).
-#' @param common What several steps of the report read, a list with the keys
-#'   `population` (an analysis set's id, the one filter of the report's
-#'   subjects), `treatment` (the report's arm variable) and `population_label`
-#'   (the text `{OUTPUT_POPULATION}` prints when the report has no set, or
-#'   to replace the set's label); a report may have none of them.  Any other
-#'   key stops.  The old `population` argument stops: write
-#'   `common = list(population = )`.
+#' @param common Removed: a report has no `common:` (spec 9-3); its set
+#'   is the data's ([tfl_set_report_set()]), its set's label the report's
+#'   `tokens = list(OUTPUT_POPULATION = )`.  Given, it stops.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
 #' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
 #'   the report's own tokens, written as its top-level `tokens:`.
@@ -147,7 +143,7 @@ tfl_item <- function(fn, args = list(), from = "own", when = NULL) {
 #' @rdname tfl_r
 #' @export
 tfl_output <- function(id, kind = "table",
-                       label = NA_character_, common = list(),
+                       label = NA_character_, common = NULL,
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
                        population = NULL, tokens = list(), ...) {
@@ -177,7 +173,7 @@ tfl_output <- function(id, kind = "table",
     stop(sprintf("tfl_output(): no argument `%s`.", k), call. = FALSE)
   }
   if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
-  common <- .common_in(common, paste0("tfl_output(): ", id))
+  if (length(common)) .old_form_stop("report_common", paste0("tfl_output(): ", id))
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
     stop("tfl_output(): `content` is a list of tfl_item(), or one tfl_r() (the content as code).",
@@ -185,7 +181,7 @@ tfl_output <- function(id, kind = "table",
   }
   if (!is.null(template)) template <- .tpl_spec_in(template, paste0("tfl_output(): ", id))
   out <- structure(list(id = id, kind = kind,
-                        label = .na_scalar(label), common = common,
+                        label = .na_scalar(label),
                         ard = ard, data = data, codelists = codelists,
                         content = content, page = page),
                    class = "tfl_output")
@@ -564,7 +560,7 @@ tfl_read_output <- function(path) {
   old_id <- .spec_read$id
   .spec_read$id <- y$id
   on.exit(.spec_read$id <- old_id, add = TRUE)
-  common <- .common_in(y$common, who)
+  if (!is.null(y[["common"]])) .old_form_stop("report_common", who)
   y <- .data_list_in(y, who)
   # the ARD's analyses are the report's analysis: section (2026-10-15), not data:'s
   old <- intersect(c("analysis_data", "analyses"), names(y$data))
@@ -596,40 +592,13 @@ tfl_read_output <- function(path) {
     content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
   }
   out <- tfl_output(
-    id = y$id, kind = y$kind, label = y$label, common = common,
+    id = y$id, kind = y$kind, label = y$label,
     template = .tpl_spec_in(.calls_in(y$template), who, yaml = TRUE),
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),
     data = .data_steps_in(.calls_in(y$data)), codelists = .codelists_norm(y$codelists, y$id),
     content = content, page = .calls_in(y$page %||% list()),
     tokens = .calls_in(y[["tokens"]] %||% list()))
   for (k in setdiff(names(y), c(.output_yaml_keys, "template"))) out[[k]] <- .calls_in(y[[k]])
-  out
-}
-
-# The keys of a report's `common:` (what several steps read): a closed list
-.common_keys <- c("population", "treatment", "population_label")
-
-# A report's `common:` as a list (the keys it gives, in the list's order;
-# a value that is empty or NA is not given); any other key stops
-.common_in <- function(common, who) {
-  if (is.null(common) || !length(common)) return(list())
-  if (!is.list(common) || is.null(names(common)) || any(!nzchar(names(common)))) {
-    stop(who, ": `common` is a map: `population`, `treatment`, `population_label`.", call. = FALSE)
-  }
-  bad <- setdiff(names(common), .common_keys)
-  if (length(bad)) {
-    stop(who, ": `common` takes `population`, `treatment` and `population_label`, not ",
-         paste0("`", bad, "`", collapse = ", "), ".", call. = FALSE)
-  }
-  out <- list()
-  for (k in intersect(.common_keys, names(common))) {
-    v <- common[[k]]
-    if (is.null(v) || (length(v) == 1L && (is.na(v) || !nzchar(as.character(v))))) next
-    if (!is.character(v) || length(v) != 1L) {
-      stop(who, ": `common: ", k, "` is one text.", call. = FALSE)
-    }
-    out[[k]] <- v
-  }
   out
 }
 
@@ -667,21 +636,16 @@ tfl_read_output <- function(path) {
 # (a key a row is newly read for is reserved until it is passed).
 .ard_row_keys_own <- setdiff(.yaml_known_keys$analysis, .ard_row_keys_passed)
 
-# The report's analysis set (NA when it has none)
-# (`[[`: a `$` would read `population_label` when the set is not written)
-.out_population <- function(o) .na_scalar(o[["common"]][["population"]])
-
 # The analysis set of a report's data (a listing's, a records part's): the
 # data's own `population` (canon 11-15: the set lives on the data), else the
-# one set its data rows carry (`rows`, the report's: .rows_carried_set(), A2-T);
-# the report's `common: population` is read only until `common` goes, last
+# one set its data rows carry (`rows`, the report's: .rows_carried_set(), A2-T)
 # (NA when none) -- one rule, the sheets' and the YAML's alike (A2 Q7).  A
 # data that reads one of the report's analysis data (`data: <id>`) has that
 # data's set (.adata_pop(): its own, else that of the subjects it keeps,
 # else the nearest above it), never one written beside it (.data_both());
 # its rows -- here and for the set they carry -- as the ARD program reads
-# them (a subjects row with no set has the report's `common: population`,
-# .rows_set() / .entry_pop_inject(), until `common` goes)
+# them (a subjects row with no set has the set its data map says,
+# .rows_set() / .entry_pop_inject())
 .data_population <- function(data, o, rows = .data_rows(o)) {
   id <- .na_scalar(if (is.list(data)) unlist(data[["data"]]))
   if (!is.na(id)) {
@@ -690,25 +654,23 @@ tfl_read_output <- function(path) {
   }
   if (!is.null(data[["population"]])) return(data[["population"]])
   rs <- .rows_carried_set(lapply(rows, .entry_pop_inject, .rows_set(o)), o[["ard"]][["analyses"]])
-  if (!is.na(rs)) rs else .out_population(o)
+  rs
 }
 
 # The set a report's subjects rows that name none take (.entry_pop_inject()),
 # as the ARD program reads them: the set the report says beside its rows --
-# its data map's `population:` (a figure's, a listing's), else `common:
-# population` until `common` goes (the one transition read,
-# .out_population()); a map that reads one of the report's analysis data
-# (`data: <id>`) has that data's set, which comes from the rows themselves:
-# `common` only.  Never the set the rows carry (.rows_carried_set(), which
+# its data map's `population:` (a figure's, a listing's); a map that reads
+# one of the report's analysis data (`data: <id>`) has that data's set,
+# which comes from the rows themselves: none here.  Never the set the rows carry (.rows_carried_set(), which
 # .report_set() reads): a row of no set is not given its neighbour's
 # (A2-T).  One rule for every path that writes the rows out (the sheets,
 # the workbook) and reads them back (NA when none)
 .rows_set <- function(o) {
   d <- o[["data"]]
   map <- if (is.list(d) && !is.null(names(d))) d
-  if (!is.na(.na_scalar(unlist(map[["data"]])))) return(.out_population(o))
+  if (!is.na(.na_scalar(unlist(map[["data"]])))) return(NA_character_)
   p <- .na_scalar(unlist(map[["population"]]))
-  if (!is.na(p)) p else .out_population(o)
+  p
 }
 
 # The sheets' population column of a report (the planner's: the TOC's line
@@ -814,8 +776,7 @@ tfl_read_output <- function(path) {
 
 # The report's subjects definition (`from: ADSL`, or from the dataset its
 # analysis set is defined on: data.yml `populations:`; no `subjects_in`, no code)
-# has no `population` of its own: the report's `common: population` is its
-# set.  Written out in the sheets (the ARD's definition); a definition that
+# has no `population` of its own: the set its data map says is its set.  Written out in the sheets (the ARD's definition); a definition that
 # names its own set (a denominator of another set) keeps it.  A definition of
 # a record-level dataset takes its subjects from `subjects_in:`, not from here
 .entry_is_subjects <- function(a, from = .subject_data()) {
@@ -1174,7 +1135,6 @@ tfl_write_output <- function(x, path) {
 .output_to_list <- function(x) {
   y <- list(id = x$id, kind = x$kind)
   if (!is.na(x$label)) y$label <- x$label
-  if (length(x$common)) y$common <- as.list(x$common)
   # a table's or listing's definitions are its `data:` list (a listing's map
   # then says only that it prints the last of them); the ARD keeps the analyses
   defs <- if (x$kind %in% .kind_tabular()) x$ard$analysis_data

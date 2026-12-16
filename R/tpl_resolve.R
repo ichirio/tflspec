@@ -414,8 +414,6 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
-            # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
-            common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
             # (a figure's content key: its template's, else the report's own
             # `figure: {name, args}` on a style with none)
             figure = tpl[["figure"]] %||% report[["figure"]], data = rows,
@@ -423,9 +421,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                                                         if (length(items)) list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
             page = page)
-  # (the set stays in `common:` when no argument filled it; a figure's
-  # own analysis data over its data rows; the report's other keys kept)
-  if (is.na(sp)) y$common <- report$common
+  # (a figure's own analysis data over its data rows; the report's other
+  # keys kept)
   an <- if (is.list(report$analysis) && !is.null(names(report$analysis))) report$analysis else list()
   an$analyses <- if (length(items)) items
   if (fig_rows) {

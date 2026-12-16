@@ -16,9 +16,9 @@
 }
 
 .memo_listing <- function(id = "L-LB") {
-  tfl_output(id, "listing", common = list(population = "SAF"),
+  tfl_set_report_set(tfl_output(id, "listing",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF"),
-    content = list(tfl_item("plan_listing", list(cols = c("USUBJID", "AVISIT", "AVAL")))), template = list(name = "tflspec_v1/standard_letter"))
+    content = list(tfl_item("plan_listing", list(cols = c("USUBJID", "AVISIT", "AVAL")))), template = list(name = "tflspec_v1/standard_letter")), "SAF")
 }
 
 .memo_runs <- function() tflspec:::.sheets_memo$runs

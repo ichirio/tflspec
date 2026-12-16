@@ -188,7 +188,7 @@ if (requireNamespace("haven", quietly = TRUE)) {
   writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
              file.path(d, "spec", "options.yml"))
   tfl_write_output(
-    tfl_output("T-DM", "table", common = list(population = "SAF"),
+    tfl_output("T-DM", "table",
                template = list(name = "demog", args = list(population = "SAF"))),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)

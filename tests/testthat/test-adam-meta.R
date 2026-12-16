@@ -135,7 +135,7 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
   writeLines(c("id: T-AM", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
-               "common: {population: SAF}", "analysis:", "  - id: A1", "    method: categorical",
+               "analysis:", "  - id: A1", "    method: categorical",
                "    population: SAF", "    by: [ARM]", "    variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AM.yml"))
@@ -236,7 +236,7 @@ test_that("a data whose filter keeps one level of an adam_meta column has that l
   skip_on_cran()
   d <- amt_run_study()
   writeLines(c("id: T-AN", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
-               "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
+               "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
                "analysis:", "  - id: A1", "    method: categorical",
                "    data: adsl_f", "    by: [ARM]", "    variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
@@ -327,7 +327,7 @@ test_that("study$codelists references: left out when the study has not the list,
 test_that("demog's value_labels: the study's lists by name, for the columns the report shows", {
   # (demog left tflspec_v1, canon 2026-11-24: its copy in the test series)
   local_test_series()
-  r <- list(id = "T-DM", kind = "table", common = list(population = "SAF"),
+  r <- list(id = "T-DM", kind = "table",
             template = list(name = "tflspec_test/demog",
                             by = list("TRT01A"), categorical = list("SEX", "AGEGR1"),
                             labels = list(SEX = "Sex, n (%)")))

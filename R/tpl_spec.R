@@ -625,7 +625,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
-#' o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+#' o <- tfl_output("T-9", "table",
 #'                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 #' b <- tfl_template_to_spec(o, s)
 #' b$template$name
@@ -674,11 +674,6 @@ tfl_template_to_spec <- function(output, study) {
   fo$codelists <- rcl
   af <- .report_fold_registry(fo, study)
   output$ard <- .merge_ard(e$x$ard, output$ard)
-  # the report's analysis set is on the subjects rows the template made
-  # (A2-T: the set lives on the data), never in `common:`
-  if (is.list(output$common) && !is.null(output$common[["population"]])) {
-    output$common <- output$common[setdiff(names(output$common), "population")]
-  }
   own <- if (.tpl_composes(output$data, e$x)) .tpl_compose_data(output$data, e$x) else output$data
   output$data <- .merge_map(e$x$data %||% list(), own %||% list())
   output$content <- af$content

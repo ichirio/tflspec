@@ -171,8 +171,8 @@ test_that("a study made by .test_study_init() carries the sample standard's toke
   expect_identical(s$options$tokens$COMPANY, "Sample Pharma")
   expect_identical(s$options$tokens$STATUS, "DRAFT")
   expect_identical(sum(grepl("^tokens:", readLines(file.path(d, "spec", "options.yml")))), 1L)
-  o <- tfl_output("T-DM", "table", common = list(population = "SAF"), label = "Demographics",
-                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX"))
+  o <- tfl_set_report_set(tfl_output("T-DM", "table", label = "Demographics",
+                  template = list(name = "demog", by = "TRT01A", continuous = "AGE", categorical = "SEX")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DM.yml"))
   ck <- tfl_check_spec(d)
   expect_identical(sum(grepl("has no value", ck$message)), 0L)

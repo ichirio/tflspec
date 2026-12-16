@@ -9,7 +9,7 @@ rpc_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
 # a fixture study's values, its spec reading from the fixture's study folder
 rpc_inputs <- function(study) {
-  x <- readRDS(rpc_fx("in", paste0(study, ".rds")))
+  x <- fx_inputs(rpc_fx("in", paste0(study, ".rds")))
   if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rpc_fx("study", study)
   x
 }

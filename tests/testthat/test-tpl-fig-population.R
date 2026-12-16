@@ -59,13 +59,11 @@ test_that("forest_hr and km_simple: the argument population, given as an argumen
     o <- tfl_template_resolve(rep, study = fp_study)
     expect_identical(fp_subjects_row(o)$population, "SAF")
     expect_identical(.report_set(o), "SAF")
-    # `common: population` (until it goes): no longer shadowed by the default
-    rep <- mk()
-    rep$template$population <- NULL
-    rep$common <- list(population = "SAF")
-    o <- tfl_template_resolve(rep, study = fp_study)
-    expect_identical(fp_subjects_row(o)$population, "SAF")
-    expect_identical(.report_set(o), "SAF")
+    # `common: population` is an old form: the stop names the new place
+    e <- expect_error(tfl_output("F-9", "figure", common = list(population = "SAF"),
+                                 template = list(name = "tflspec_v1/standard_letter+standard_figure_style")),
+                      class = "tflspec_old_form")
+    expect_match(conditionMessage(e), "tfl_set_report_set()", fixed = TRUE)
   }
 })
 

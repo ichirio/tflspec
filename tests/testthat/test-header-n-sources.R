@@ -56,8 +56,8 @@ hn_try <- function(tpl, ..., pop = "SAF") {
   args <- utils::modifyList(as.list(hn_base[[tpl]]), list(...))
   if (tpl %in% c("ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt")) tpl <- "hierarchical"
   d <- hn_study()
-  o <- tfl_output("T-1", "table", common = list(population = pop), label = "T-1",
-                  template = c(list(name = tpl), args))
+  o <- tfl_set_report_set(tfl_output("T-1", "table", label = "T-1",
+                  template = c(list(name = tpl), args)), pop)
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   owd <- setwd(d)
   on.exit(setwd(owd), add = TRUE)

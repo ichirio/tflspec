@@ -17,8 +17,13 @@ ss_study <- function(treatment = "TRT01P", env = parent.frame()) {
   tfl_read_study_spec(d)
 }
 ss_resolve <- function(name, args, s, population = "SAF") {
-  o <- tfl_output("T-9", "table", common = list(population = population),
-                  template = c(list(name = name), args))
+  o <- tfl_output("T-9", "table", template = c(list(name = name), args))
+  # (a set the report's data says beside the template's argument: written twice)
+  if (!is.null(args$population) && !identical(args$population, population)) {
+    o$data <- list(source = "code", population = population)
+  } else {
+    o <- tfl_set_report_set(o, population)
+  }
   tfl_resolve_output(o, s)
 }
 ss_an <- function(ro, id) Filter(function(a) identical(a$id, id), ro$ard$analyses)[[1L]]
@@ -32,12 +37,12 @@ test_that("the report's population: the template's population, written in its pr
   code <- tfl_content_code(ro, pipe = "|>")
   expect_match(paste(code, collapse = "\n"), "\"hierarchical\",", fixed = TRUE)
   expect_match(paste(code, collapse = "\n"), "population = \"SAF\"", fixed = TRUE)
-  # the report's own argument and another `common: population`: the set is
+  # the report's own argument and another set (tfl_set_report_set()): the set is
   # written twice (A2-T Q6), an error
   expect_error(ss_resolve("hierarchical", ae_soc_args(population = "SCRF"), s), "the set is written twice")
   ro2 <- ss_resolve("hierarchical", ae_soc_args(population = "SCRF"), s, population = "SCRF")
   expect_identical(attr(ro2, "template")$args$population, "SCRF")
-  # demog: its set parameter (A2-T Q2), the report's `common: population` until it goes
+  # demog: its set parameter (A2-T Q2), the report's set written by tfl_set_report_set()
   ro3 <- ss_resolve("demog", list(by = "TRT01A", continuous = "AGE"), s)
   expect_identical(attr(ro3, "template")$args$population, "SAF")
   expect_error(ss_resolve("demog", list(by = "TRT01A", continuous = "AGE", population = "SCRF"), s),
@@ -68,8 +73,8 @@ test_that("study.yml's settings: treatment: the templates' by", {
     expect_null(tfl_template_params(nm)$group$study, info = nm)
   }
   expect_null(tfl_template_params("km")$by$study)
-  fig <- function(name, args) tfl_resolve_output(tfl_output("F-9", "figure", common = list(population = "SAF"),
-                                                            template = c(list(name = name), args)), s)
+  fig <- function(name, args) tfl_resolve_output(tfl_set_report_set(tfl_output("F-9", "figure",
+                                                            template = c(list(name = name), args)), "SAF"), s)
   expect_error(fig("forest_hr", list(param = "PFS", population = "SAF")), "needs 'group'")
   expect_error(fig("km", list(param = "PFS")), "needs 'by'")
   # (a table template's `by` with a default: the study's treatment, as before)
@@ -127,10 +132,10 @@ test_that("km: the analysis set is the data's, no step keeps it; one the study d
              file.path(d, "data.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   s <- tfl_read_study_spec(d)
-  o <- tfl_output("F-9", "figure", common = list(population = "SAF"),
+  o <- tfl_set_report_set(tfl_output("F-9", "figure",
                   template = list(name = "km", param = "PFS", by = "TRT01A",
                                                                 risk_table = FALSE, median_line = FALSE,
-                                                                pvalue = FALSE))
+                                                                pvalue = FALSE)), "SAF")
   ro <- tfl_resolve_output(o, s)
   st <- ro$data$steps
   # (A2: one rule -- the report program makes the set's subjects and joins
@@ -157,10 +162,10 @@ test_that("km: the analysis set is the data's, no step keeps it; one the study d
   left <- list(list(step = "read", dataset = "ADTTE"), list(step = "join", dataset = "ADSL"))
   expect_true(any(tfl_check_fig_design(tfl_fig_design(data = left))$field %in% "vars"))
   # an id the study does not define
-  o$common$population <- "ITT"
+  o <- tfl_set_report_set(o, "ITT")
   expect_error(tfl_resolve_output(o, s), "population ITT is not in `populations`")
   # a study that defines none stops too, as a table's analysis data does
   s$data$populations <- NULL
-  o$common$population <- "SAF"
+  o <- tfl_set_report_set(o, "SAF")
   expect_error(tfl_resolve_output(o, s), "population SAF is not in `populations`")
 })

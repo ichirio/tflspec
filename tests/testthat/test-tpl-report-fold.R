@@ -93,7 +93,7 @@ test_that("a code SPEC report on its kind's style takes the style's page, its ow
   expect_identical(r$content[[1L]]$from, "defaults")
   expect_identical(vapply(r$ard$analyses, function(a) a$id, ""), c("BIGN", "CONT", "CAT"))
   expect_identical(r$ard$analysis_data[[1L]]$id, "adsl_sub")
-  expect_identical(r$common$population, "SAF")
+  expect_identical(r$ard$analysis_data[[1L]]$population, "SAF")
 })
 
 test_that("the style's cards fold under the report's: by id, then one call per verb (P2, P4)", {
