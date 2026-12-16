@@ -14,7 +14,7 @@ test_that("both part files round-trip to the built-in, exactly", {
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_code_templates(b$code_templates, f)
   expect_identical(tfl_read_code_templates(f), b$code_templates)
-  expect_identical(readLines(f)[1:2], c("spec_version: 2", "code_templates:"))
+  expect_identical(readLines(f)[1:2], c("spec_version: 3", "code_templates:"))
   # (a code of several lines is a literal block, its lines as they are)
   expect_true(any(grepl("^    code: \\|-?$", readLines(f))))
   g <- withr::local_tempfile(fileext = ".yml")
@@ -37,7 +37,7 @@ test_that("a blank setup line survives the round trip, and indentation is kept",
 })
 
 test_that("a code_templates file is the whole part: one template gives that one and no other", {
-  f <- code_file(c("spec_version: 2", "code_templates:",
+  f <- code_file(c("spec_version: 3", "code_templates:",
                    "  - {name: table_process, code: 'data <- normalize_ard(ard, fictional = TRUE)'}"))
   t <- tfl_read_code_templates(f)
   expect_identical(t$name, "table_process")
@@ -52,12 +52,12 @@ test_that("a code_templates file is the whole part: one template gives that one 
 
 test_that("each check of the reader stops, saying the row and what to write", {
   env <- environment()
-  ct <- function(...) code_file(c("spec_version: 2", "code_templates:", ...), env)
-  sc <- function(...) code_file(c("spec_version: 2", "setup_code:", ...), env)
+  ct <- function(...) code_file(c("spec_version: 3", "code_templates:", ...), env)
+  sc <- function(...) code_file(c("spec_version: 3", "setup_code:", ...), env)
   # the spec_version and the file's keys (one reader with the ARD parts)
   expect_error(tfl_read_code_templates(code_file(c("code_templates: []"), env)),
-               "no `spec_version`: write `spec_version: 2`")
-  expect_error(tfl_read_setup_code(code_file(c("spec_version: 2", "setup: []"), env)),
+               "no `spec_version`: write `spec_version: 3`")
+  expect_error(tfl_read_setup_code(code_file(c("spec_version: 3", "setup: []"), env)),
                "a key it does not take: `setup`")
   # a row's keys: a closed list, a typo named
   expect_error(tfl_read_code_templates(ct("  - {name: setup, cod: x}")),
@@ -102,7 +102,7 @@ test_that("the writer checks what it writes", {
 
 test_that("a path where the makers take the code: the same programs as the data frame", {
   dir <- withr::local_tempdir()
-  x <- readRDS(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
+  x <- fx_inputs(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
   if (!is.null(x$study) && isTRUE(x$study_dir)) {
     x$study$dir <- test_path("fixtures", "programs-family", "study", "sample-company")
   }

@@ -58,7 +58,7 @@
 # `series`, `template`, `label` (`NA` when none), `kind` (the one kind its
 # blocks and cards apply to, inst/spec/kinds.yml, else a "table") and `file`
 # (the study's copy); no rows when the study has copied none.  A style
-# definition (standard_letter, small_letter ...: R/tpl_chain.R
+# definition (page_standard, page_small ...: R/tpl_chain.R
 # .tpl_style_flags()) is the look a template extends, no template: left out.
 .series_templates <- function(study_dir) {
   fn <- ".series_templates()"
@@ -82,16 +82,16 @@
       if (h$style) next
       rows[[length(rows) + 1L]] <- data.frame(
         series = s, template = t, label = h$label,
-        kind = h$kind, file = normalizePath(f, winslash = "/", mustWork = TRUE),
+        kind = h$kind, ai = h$ai, file = normalizePath(f, winslash = "/", mustWork = TRUE),
         stringsAsFactors = FALSE)
     }
   }
   if (length(rows)) return(do.call(rbind, rows))
   data.frame(series = character(), template = character(), label = character(),
-             kind = character(), file = character(), stringsAsFactors = FALSE)
+             kind = character(), ai = logical(), file = character(), stringsAsFactors = FALSE)
 }
 
-# A template's label and kind (`f` its file in the study's copy, `template`
+# A template's label, kind and `ai` flag (`f` its file in the study's copy, `template`
 # "<series>/<name>"): its definition's chain (R/tpl_chain.R) read, its kind
 # the one kind of its blocks and cards (the kinds table), else a table.  A
 # chain that cannot be read: the file alone, as one definition.
@@ -104,6 +104,9 @@
     attr(y, "kinds") <- if (nrow(k)) Reduce(intersect, strsplit(k$kinds, "|", fixed = TRUE)) else character()
   }
   one <- function(v) if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) v else NA_character_
-  list(label = one(y[["label"]]), kind = .tpl_kind_of(y),
+  # (`ai: false`, the template's own key, not its parents': no AI candidate,
+  # tflspec 1-5-8, SR1198; true when not written)
+  own <- tryCatch(.series_read_yaml(f), error = function(e) NULL)
+  list(label = one(y[["label"]]), kind = .tpl_kind_of(y), ai = !isFALSE(if (is.list(own)) own[["ai"]]),
        style = identical(attr(y, "style"), sub("^.*/", "", template)))
 }

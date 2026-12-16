@@ -538,7 +538,8 @@
   src <- r$ard_source
   if (!src$kind %in% c("own", "table")) return(NA_character_)
   own_code <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
-  if (!own_code && !.rp_fig_reads_ard(r$design)) return(NA_character_)
+  # (a figure of cards: its program reads its ARD, .rp_fig_key_lines())
+  if (!own_code && !isTRUE(.rp_fig_design(ctx)$cards) && !.rp_fig_reads_ard(r$design)) return(NA_character_)
   src$id
 }
 
@@ -562,11 +563,29 @@
             obj, obj, sz$width_in, sz$height_in, dpi))
 }
 
-# A figure report with the content key `figure: {name, args}` (tflspec#835):
-# the report's datasets and analysis data (its ARD definition), its ARD
-# (`ard`), then `content <- <fn>(...)` (fig_setup.R defines it), written with the study as
-# every figure runner writes it (its report's set, A2).  A key that does not
-# hold is a stop() line saying why.
+# The design a figure's program is written from: the report's, but for a
+# figure whose content is cards (`ggsurvfit: ...`, its own or its
+# template's) its spec: a design list has no place for cards, and one read
+# from such a report draws nothing.  Its program is then written as a
+# content key's, from the report itself (.rp_fig_key_lines())
+.rp_fig_design <- function(ctx) {
+  r <- ctx$report
+  y <- .rp_y(ctx)
+  if (is.null(y) || .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")) return(r$design)
+  o <- y$output
+  if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
+  # (a report whose template does not resolve: its program says why)
+  ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
+  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_is_cards(ro, y$study$dir)
+  if (cards) list(figure = TRUE, cards = TRUE) else r$design
+}
+
+# A figure report with the content key `figure: {name, args}` (tflspec#835),
+# or whose content is cards: the report's datasets and its analysis data
+# (its ARD definition), its ARD (`ard`), then `content <- ...` (the figure
+# function, fig_setup.R defines it; or the cards), written with the study as
+# every figure runner writes it (its report's set, A2).  A content that does
+# not hold is a stop() line saying why.
 .rp_fig_key_lines <- function(ctx) {
   r <- ctx$report
   y <- .rp_y(ctx)
@@ -793,7 +812,7 @@
   type <- r$type
   dc <- .rp_is_code_step(r, "data")
   cc <- .rp_is_code_step(r, "content")
-  design <- if (identical(type, "figure")) r$design
+  design <- if (identical(type, "figure")) .rp_fig_design(ctx)
   todo <- function(what) paste0("stop(\"tflplanner: the ", what, " of ", r$program,
                                 " is still to be written.\")")
   data <- if (dc) {
@@ -893,7 +912,7 @@
   # a figure: its design's code, or (none yet) its datasets and a plot to
   # write
   if (identical(type, "figure")) {
-    design <- r$design
+    design <- .rp_fig_design(ctx)
     f <- if (is.null(design)) {
       .rp_figure_lines(ctx)
     } else if (!is.null(design$figure)) {
@@ -978,8 +997,9 @@
     if (table) c(
       if (!.rp_table_norm_builtin(ctx)) {
         # (a Rework that leaves no `data` is a definition that does not
-        # hold; the check's value is a line of the program, as it was)
+        # hold; the check's value is not a line of the program)
         if (!is.na(r$process)) .rp_rework_need_data(r$process)
+        NULL
       },
       paste0("# the ", if (tpl) "listing" else "table", ", as ",
              file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")), " defines it"),
@@ -1044,7 +1064,7 @@
   # normalized in its data part `data`
   obj <- if (tpl_listing) "data" else if (!table) "content" else if (.rp_table_norm_builtin(ctx)) "ard" else "data"
   # a designed figure: its code is the design's (#293)
-  design <- if (identical(type, "figure")) r$design
+  design <- if (identical(type, "figure")) .rp_fig_design(ctx)
   # a step of the report's own code: its data and content parts are
   # .rp_code_report_lines()'s
   own <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
@@ -1062,7 +1082,11 @@
     .setup_generated(generator, date),
     if (own) paste0(
       "The data and content parts are your code where its steps are; the report part is written from ",
-      lay[["spec"]], "/.") else if (fig_key) c(
+      lay[["spec"]], "/.") else if (isTRUE(design$cards)) c(
+      paste0("The data and content parts make `content` (the report's cards); the report part is ",
+             "written from ", lay[["spec"]], "/."),
+      paste0("Edit its `content:` in ", lay[["spec"]], "/outputs/", id, ".yml, not this code.")
+    ) else if (fig_key) c(
       paste0("The data and content parts make `content` (tflspec's figure function, called as the report's ",
              "`figure:` says); the report part is written from ", lay[["spec"]], "/."),
       paste0("Edit its `figure:` key in ", lay[["spec"]], "/outputs/", id, ".yml, not this code.")

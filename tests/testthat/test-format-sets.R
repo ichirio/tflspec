@@ -33,8 +33,8 @@ fs_study <- function(outs = list(), settings = list(format_sets = fs_sets),
 fs_code_report <- function(id, formats = NULL, content = character(), cells = NULL,
                            variables = "[AGE, BSLD]") {
   c(paste0("id: ", id), "kind: table", "label: Demographics",
-    "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
-    "analysis:", "  analyses:",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "data:", "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
+    "analysis:",
     "  - id: BIGN", "    method: categorical", "    data: adsl_sub", "    variables: [TRT01A]",
     "  - id: CONT", "    method: continuous", "    data: adsl_sub", "    by: [TRT01A]",
     paste0("    variables: ", variables), "    statistics: [N, mean, sd, median, min, max]",
@@ -49,7 +49,7 @@ fs_code_report <- function(id, formats = NULL, content = character(), cells = NU
 
 fs_tpl_report <- function(id, name, formats, extra = character()) {
   c(paste0("id: ", id), "kind: table", "label: Demographics", "template:", paste0("  name: ", name),
-    "  by: TRT01A", "  continuous: [AGE, BSLD]", "  categorical: [SEX]",
+    "  population: SAF", "  by: TRT01A", "  continuous: [AGE, BSLD]", "  categorical: [SEX]",
     paste0("  formats: ", formats), extra,
     "page:", "  titles:", "    1: {center: Table}")
 }
@@ -199,9 +199,9 @@ test_that("a set in a template report and in a code SPEC report gives the same d
   fm <- "{\"*\": continuous_1, AGE: continuous_0, \"BSLD:sd\": 4}"
   d <- fs_study(list(
     `T-1` = fs_code_report("T-1", fm),
-    `T-2` = fs_tpl_report("T-2", "tflspec_v1/tflspec_summary", fm),
+    `T-2` = fs_tpl_report("T-2", "tflspec_v1/t_summary", fm),
     `T-3` = fs_tpl_report("T-3", "demog", "{\"*\": continuous_1, AGE: continuous_0, BSLD: {sd: 4}}")))
-  utils::capture.output(copy_series_templates(d, "tflspec_v1/tflspec_summary"))
+  utils::capture.output(copy_series_templates(d, "tflspec_v1/t_summary"))
   dg <- fs_digits(d, c("T-1", "T-2", "T-3"))
   expect_length(dg[["T-1"]], 12L)
   expect_identical(dg[["T-2"]], dg[["T-1"]])

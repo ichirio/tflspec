@@ -22,11 +22,11 @@ cv_put <- function(d, o) {
 
 # a table of one categorical analysis of SEX, by TRT01A
 cv_table <- function() {
-  tfl_output("T-1", "table", common = list(population = "SAF"), label = "Sex",
+  tfl_set_report_set(tfl_output("T-1", "table", label = "Sex",
     ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(list(id = "A1", method = "categorical", data = "adsl_sub",
                                     by = "TRT01A", variables = "SEX"))),
-    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+    content = list(tfl_item("table_plan", list(cols = "TRT01A"))), template = list(name = "tflspec_v1/page_standard+style_table")), "SAF")
 }
 
 cv_rows <- function(p, part, item = NULL) {
@@ -42,7 +42,7 @@ test_that("a `study` that is no study stops tfl_check_spec() and tfl_check_build
 
 test_that("a report that cannot be resolved: a content error with no item; a known template: none", {
   d <- cv_study()
-  cv_put(d, tfl_output("T-1", "table", common = list(population = "SAF"),
+  cv_put(d, tfl_output("T-1", "table",
                        template = list(name = "no_such_template", args = list())))
   p <- tfl_check_spec(d, adam = FALSE)
   e <- cv_rows(p, "content", "")
@@ -59,9 +59,9 @@ test_that("a report that cannot be resolved: a content error with no item; a kno
   expect_identical(e$level, "error")
   expect_match(e$message, "no_such_style", fixed = TRUE)
   # the case next to them: a known template, a known layer
-  cv_put(d, tfl_output("T-1", "table", common = list(population = "SAF"),
+  cv_put(d, tfl_set_report_set(tfl_output("T-1", "table",
                        template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE",
-                                                                   categorical = "SEX"))))
+                                                                   categorical = "SEX"))), "SAF"))
   expect_identical(nrow(cv_rows(tfl_check_spec(d, adam = FALSE), "content", "")), 0L)
   cv_put(d, cv_table())
   expect_identical(nrow(tfl_check_spec(d, adam = FALSE)), 0L)
@@ -88,7 +88,7 @@ test_that("an ARD program that cannot be written: a program warning; the code in
 
 test_that("a figure content key with a name the table does not have: a figure error; km_curves: none", {
   d <- cv_study()
-  o <- tfl_output("F-1", "figure", common = list(population = "SAF"), template = list(name = "tflspec_v1/standard_letter+standard_figure_style"))
+  o <- tfl_set_report_set(tfl_output("F-1", "figure", template = list(name = "tflspec_v1/page_standard+style_figure")), "SAF")
   o$figure <- list(name = "waterfall", args = list())
   cv_put(d, o)
   e <- cv_rows(tfl_check_spec(d, adam = FALSE), "figure", "figure")

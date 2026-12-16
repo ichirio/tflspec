@@ -25,8 +25,9 @@
 }
 
 # The datasets a report reads: the `from` of its data definitions (one that
-# names another definition is not a dataset), its analyses' `dataset` and a
-# listing's records (`data: {source: dataset, dataset: ...}`); none when it
+# names another definition is not a dataset; a listing's records are one),
+# its analyses' `dataset` and a records table's map (`data: {source: dataset,
+# dataset: ...}`); none when it
 # says none.  `o` is the report resolved (.define_codes_report()): a
 # template's data rows are there, not in the report as written.
 .report_datasets <- function(o) {

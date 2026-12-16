@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_hierarchy: the series base template for the records of
+# tflspec_v1/t_hierarchy: the series base template for the records of
 # any dataset counted in a hierarchy.  The package's sample data
 # (fictional) only.
 
@@ -26,9 +26,8 @@ hier_study <- function(d) {
 # name), `data` the lines of the report's own data rows
 hier_report <- function(id, tpl, data = character()) {
   c(paste0("id: ", id), "kind: table", "label: Records by hierarchy",
-    "common:", "  population: SAF",
     "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
-    "template:", "  name: tflspec_v1/tflspec_hierarchy", tpl,
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", tpl,
     if (length(data)) c("data:", data))
 }
 
@@ -62,7 +61,7 @@ hier_tpl <- c("  from: ADAE",
               "  hierarchy: [AEBODSYS, AEDECOD]")
 hier_teae <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\"")
 
-test_that("tflspec_hierarchy on ADAE gives the AE code SPEC's ARD (ae_soc_pt's) and an RTF", {
+test_that("t_hierarchy on ADAE gives the AE code SPEC's ARD (ae_soc_pt's) and an RTF", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ae"))
   on.exit(unlink(d, recursive = TRUE))
@@ -77,7 +76,7 @@ test_that("tflspec_hierarchy on ADAE gives the AE code SPEC's ARD (ae_soc_pt's) 
   expect_true(any(grepl("Subjects with at least one event", readLines(h$rtf, warn = FALSE))))
 })
 
-test_that("tflspec_hierarchy: analysis_ids rename the depths", {
+test_that("t_hierarchy: analysis_ids rename the depths", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ids"))
   on.exit(unlink(d, recursive = TRUE))
@@ -86,12 +85,12 @@ test_that("tflspec_hierarchy: analysis_ids rename the depths", {
   expect_identical(unique(as.character(h$ard$analysis_id)), c("BIGN", "AEANY", "L1", "AEPT"))
 })
 
-test_that("tflspec_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
+test_that("t_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
   rep <- function(tpl) list(id = "X", kind = "table",
-                            template = c(list(name = "tflspec_v1/tflspec_hierarchy"), tpl))
+                            template = c(list(name = "tflspec_v1/t_hierarchy"), tpl))
   r <- tfl_template_resolve(rep(list(by = "TRT01A")))
   expect_identical(r$ard$analysis_data[[2L]]$from, "ADAE")
-  a <- tfl_arg_defs(template = "tflspec_v1/tflspec_hierarchy")
+  a <- tfl_arg_defs(template = "tflspec_v1/t_hierarchy")
   expect_false(any(a$required[a$name %in% c("from", "hierarchy")]))
   expect_identical(unlist(a$default[[which(a$name == "hierarchy")]]), c("AEBODSYS", "AEDECOD"))
   expect_error(tfl_template_resolve(rep(list(from = "ADAE"))), "needs by")
@@ -103,14 +102,14 @@ test_that("tflspec_hierarchy: from and hierarchy default to ADAE's SOC and PT (D
   expect_identical(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65")
 })
 
-test_that("tflspec_hierarchy: sort_column orders the rows by one arm's count", {
+test_that("t_hierarchy: sort_column orders the rows by one arm's count", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-sort"))
   on.exit(unlink(d, recursive = TRUE))
   # the keys: the arm's count, the SOC by its own
   r <- tfl_template_resolve(
     list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
       hierarchy = c("AEBODSYS", "AEDECOD"), sort_column = "Control")))
   keys <- Filter(function(i) identical(i$fn, "plan_sort"), r$content)
   expect_identical(as.character(unlist(keys[[1L]]$args$keys)),
@@ -126,7 +125,7 @@ test_that("tflspec_hierarchy: sort_column orders the rows by one arm's count", {
   expect_identical(order(pos), seq_along(want))
 })
 
-test_that("tflspec_hierarchy: empty_text prints when no record is left; none when unset", {
+test_that("t_hierarchy: empty_text prints when no record is left; none when unset", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-empty"))
   on.exit(unlink(d, recursive = TRUE))
@@ -139,17 +138,17 @@ test_that("tflspec_hierarchy: empty_text prints when no record is left; none whe
   # unset: no plan_empty card
   r <- tfl_template_resolve(
     list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
       hierarchy = "AEDECOD", empty_text = tfl_unset())))
   expect_false("plan_empty" %in% vapply(r$content, function(i) i$fn, ""))
   y <- tfl_template_resolve(
     list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
       hierarchy = "AEDECOD", empty_text = "")))
   expect_false("plan_empty" %in% vapply(y$content, function(i) i$fn, ""))
 })
 
-test_that("tflspec_hierarchy: min_pct filters the rows; total needs the Total column", {
+test_that("t_hierarchy: min_pct filters the rows; total needs the Total column", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-pct"))
   on.exit(unlink(d, recursive = TRUE))

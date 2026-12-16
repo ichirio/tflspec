@@ -317,14 +317,14 @@ d2_report <- function(s, name, args, own = NULL) {
   # (`by` is required, no default; disposition's status variable too)
   if (name %in% c("summary", "disposition", "ae_overview") && is.null(args$by)) args$by <- "TRT01A"
   if (name == "disposition" && is.null(args$categorical)) args$categorical <- "EOSSTT"
-  tfl_write_output(tfl_output("T-DV", "table", common = list(population = pop),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-DV", "table",
                               template = c(list(name = name), c(
                                 # (demog, summary and disposition take the analysis set from the
                                 # report's `population:`)
                                 if (!name %in% c("demog", "stf_t02_demog", "summary", "disposition")) {
                                   list(population = pop)
                                 }, args)),
-                              ard = own), f)
+                              ard = own), pop), f)
   st <- tfl_read_study_spec(s$dir)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-DV", dir = s$dir, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)
@@ -355,11 +355,11 @@ test_that("an analysis data the report does not have stops, naming what it has",
   st <- tfl_read_study_spec(s$dir)
   have <- list(summary = "adsl_sub, adsl_miss", ae_overview = "adsl_sub, adae_sub")
   for (tpl in names(have)) {
-    o <- tfl_output("T-DV", "table", common = list(population = "SAF"),
+    o <- tfl_set_report_set(tfl_output("T-DV", "table",
                     template = c(list(name = tpl), c(
                       if (tpl != "summary") list(population = "SAF"),
                       list(by = "TRT01A", denominator = "adsl_zzz"),
-                      if (tpl == "summary") list(categorical = "SEX"))))
+                      if (tpl == "summary") list(categorical = "SEX")))), "SAF")
     expect_error(tfl_resolve_output(o, st),
                  sprintf(paste0("T-DV: template %s: denominator \"adsl_zzz\" is not an analysis data ",
                                 "of the report (%s). The template makes adsl_sub and, for another ",

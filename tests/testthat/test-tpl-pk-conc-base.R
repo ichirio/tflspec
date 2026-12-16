@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_pk_conc: the series base template for PK
+# tflspec_v1/t_pk_conc: the series base template for PK
 # concentrations, one row a subject and the time points across, their
 # summary statistics below, a page an analyte and group.  Fictional data
 # only: the package's sample ADSL and the fictional ADPC of helper-pk.R.
@@ -25,7 +25,7 @@ pkb_study <- function(d) {
   }
   .test_study_init(d, adam = "adam", study_id = "PKB-1")
   # (a report reads the study's copy of its template: helper-series-copy.R)
-  invisible(copy_series_templates(d, "tflspec_v1/tflspec_pk_conc"))
+  invisible(copy_series_templates(d, "tflspec_v1/t_pk_conc"))
   d
 }
 
@@ -37,7 +37,7 @@ pkb_codelist <- c("codelists:",
 # name), `more` the report's other lines
 pkb_report <- function(id, tpl, more = character()) {
   c(paste0("id: ", id), "kind: table", "label: PK concentrations",
-    "template:", "  name: tflspec_v1/tflspec_pk_conc", "  by: [TRT01A]", tpl,
+    "template:", "  name: tflspec_v1/t_pk_conc", "  by: [TRT01A]", tpl,
     pkb_codelist, more)
 }
 
@@ -56,7 +56,7 @@ pkb_run <- function(d, id, lines) {
 # A value with n significant digits, as the RTF prints it
 pkb_sig <- function(x, n) formatC(signif(x, n), digits = n, format = "fg", flag = "#")
 
-test_that("tflspec_pk_conc: the listing with BLQ, the summary's significant digits, a page a group", {
+test_that("t_pk_conc: the listing with BLQ, the summary's significant digits, a page a group", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-main"))
   on.exit(unlink(d, recursive = TRUE))
@@ -89,7 +89,7 @@ test_that("tflspec_pk_conc: the listing with BLQ, the summary's significant digi
   expect_true(grepl("Time Relative to Dose", r$txt, fixed = TRUE))
 })
 
-test_that("tflspec_pk_conc: a report's summary card replaces the template's summary part", {
+test_that("t_pk_conc: a report's summary card replaces the template's summary part", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-part"))
   on.exit(unlink(d, recursive = TRUE))
@@ -104,10 +104,10 @@ test_that("tflspec_pk_conc: a report's summary card replaces the template's summ
   expect_false(grepl("Median", r$txt, fixed = TRUE))
 })
 
-test_that("tflspec_pk_conc: the arguments' steps when resolved", {
+test_that("t_pk_conc: the arguments' steps when resolved", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", ...)))
+      name = "tflspec_v1/t_pk_conc", by = "TRT01A", ...)))
   }
   item <- function(r, fn) {
     hit <- Filter(function(i) identical(i$fn, fn), r$content)
@@ -158,21 +158,21 @@ test_that("tflspec_pk_conc: the arguments' steps when resolved", {
   expect_match(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65", fixed = TRUE)
 })
 
-test_that("tflspec_pk_conc: by is required; from not !unset; blq_label needs blq", {
+test_that("t_pk_conc: by is required; from not !unset; blq_label needs blq", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
-                                         template = list(name = "tflspec_v1/tflspec_pk_conc"))),
+                                         template = list(name = "tflspec_v1/t_pk_conc"))),
                "needs by")
   expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
-    name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", from = tfl_unset()))), "from")
+    name = "tflspec_v1/t_pk_conc", by = "TRT01A", from = tfl_unset()))), "from")
   expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
-    name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", blq_label = "<LLOQ"))),
+    name = "tflspec_v1/t_pk_conc", by = "TRT01A", blq_label = "<LLOQ"))),
     "blq_label needs blq")
 })
 
-test_that("tflspec_pk_conc: the ARD computes the statistics the cells name, then statistics", {
+test_that("t_pk_conc: the ARD computes the statistics the cells name, then statistics", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
-      name = "tflspec_v1/tflspec_pk_conc", by = "TRT01A", ...)))
+      name = "tflspec_v1/t_pk_conc", by = "TRT01A", ...)))
   }
   st <- function(r) as.character(unlist(r$ard$analyses[[1L]]$statistics))
   # no default: the default cells' eight

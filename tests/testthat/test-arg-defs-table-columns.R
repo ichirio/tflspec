@@ -45,12 +45,12 @@ test_that("stack and combine give their headers and stack its new row", {
 })
 
 test_that("a map whose value is a map has its own columns", {
-  d <- tfl_arg_defs(template = "tflspec_v1/tflspec_shift")
+  d <- tfl_arg_defs(template = "tflspec_v1/t_shift")
   vl <- d$columns[[which(d$name == "value_labels")]]
   expect_identical(vl$value$columns$key$label_en, "Code")
   expect_identical(vl$value$columns$value$label_en, "Label")
   expect_true(labelled(vl$value$columns$key))
-  d <- tfl_arg_defs(template = "tflspec_v1/tflspec_summary")
+  d <- tfl_arg_defs(template = "tflspec_v1/t_summary")
   nest <- d$columns[[which(d$name == "nest")]]
   expect_identical(nest$key$label_en, "Nested variable")
   expect_identical(nest$value$columns$key$label_en, "Parent variable")

@@ -4,10 +4,10 @@
 # itself (the risk table's title) must pass its check, an unknown key not.
 
 fig_routed_report <- function(plot = NULL, args = km_survival_args(by = "TRT01A"), id = "F-9-routed") {
-  o <- tfl_output(id, "figure", common = list(population = "SAF"), label = "KM",
+  o <- tfl_set_report_set(tfl_output(id, "figure", label = "KM",
                   data = list(steps = list(list(step = "read", dataset = "ADTTE"),
                                            list(step = "param", value = "PFS"))),
-                  template = c(list(name = "km"), args))
+                  template = c(list(name = "km"), args)), "SAF")
   if (length(plot)) o$plot <- plot
   o
 }
@@ -76,7 +76,7 @@ test_that("an unknown plot key is the same error in both checks, with a template
   expect_identical(e$message, direct$problem)
 
   # a figure of the designer's own (no template): the same
-  g <- spec_output("figure", "F-9-own", common = list(population = "SAF"), label = "own", content = list())
+  g <- spec_output("figure", "F-9-own", label = "own", content = list())
   g$plot <- list(bogus = 1)
   g$data <- list(steps = list(list(step = "read", dataset = "ADTTE")))
   expect_identical(tfl_check_fig_design(tflspec:::.fig_design_of_output(g))$problem,

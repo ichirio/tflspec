@@ -70,11 +70,11 @@ test_that("derive: an unknown operation, an option an operation has not, an argu
 
 test_that("derived names are not arguments: no card, not in args, a report cannot give one", {
   rep <- function(...) list(id = "X", kind = "table", template = c(list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...)))
   r <- tfl_template_resolve(rep())
   expect_false(any(grepl("^hierarchy_", names(attr(r, "args")))))
-  expect_false(any(grepl("^hierarchy_", tfl_arg_defs(template = "tflspec_v1/tflspec_hierarchy")$name)))
+  expect_false(any(grepl("^hierarchy_", tfl_arg_defs(template = "tflspec_v1/t_hierarchy")$name)))
   expect_error(tfl_template_resolve(rep(hierarchy_sort = "label")),
                "has no argument hierarchy_sort")
   # a step whose derived arguments are nothing is left out
@@ -92,6 +92,21 @@ test_that("derive: if with is compares one value", {
   expect_identical(e$p, c("TRT01A", "AESEV"))
   expect_identical(e$b, "none")
   expect_null(e$m)
+})
+
+test_that("SR0936 derive: if with has asks whether a list holds a value", {
+  env <- list(st = list("n", "events", "hr_ci"), none = list(), one = "pvalue")
+  e <- derive_run(list(
+    hr = list("if" = "{st}", has = "hr_ci", then = TRUE),
+    p = list("if" = "{st}", has = "pvalue", then = TRUE, "else" = FALSE),
+    e = list("if" = "{none}", has = "n", then = TRUE),
+    o = list("if" = "{one}", has = "pvalue", then = "yes")), env)
+  expect_true(e$hr)
+  expect_false(e$p)
+  expect_null(e$e)
+  expect_identical(e$o, "yes")
+  expect_error(derive_run(list(x = list("if" = "{one}", is = "a", has = "b", then = 1)), env),
+               "takes is: or has:, not both")
 })
 
 test_that("derive: each fills to once an element; a table's column before an argument, item may not shadow one", {
