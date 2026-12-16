@@ -57,7 +57,7 @@ test_that("a YAML listing's plan_listing(align, record) runs in rtfreporter", {
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L)),
                 tfl_call("listing_col", list(vars = list("AEDECOD"), width = 12L))),
     align = "center", record = FALSE))))
-  got <- suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, d)))
+  got <- suppressMessages(rtfreporter::plan_apply(spec_content_run(o, d)))
   ref <- rtfreporter::as_rtftables(d, listing = rtfreporter::listing_spec(
     list(rtfreporter::listing_col("USUBJID", width = 12), rtfreporter::listing_col("AEDECOD", width = 12)),
     align = "center", record = FALSE))

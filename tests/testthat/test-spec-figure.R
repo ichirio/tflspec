@@ -29,7 +29,7 @@ test_that("a figure report's code is its design's", {
   expect_identical(tfl_content_code(out), want)
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("cards")
-  p <- tfl_content_run(out, list(adsl = cards::ADSL))
+  p <- spec_content_run(out, list(adsl = cards::ADSL))
   expect_s3_class(p, "ggplot")
 })
 

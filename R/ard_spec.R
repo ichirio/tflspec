@@ -50,7 +50,8 @@
   # condition-defined groups (the ARS's grouping factors): a row a level
   groups = c("group_id", "label", "level", "where"),
   analysis_data = c("output_id", "data_id", "from", "population_id", "subjects_in",
-                    "where", "add", "derive", "arrange", "keep", "distinct", "code", "then"),
+                    "where", "add", "derive", "arrange", "keep", "distinct", "code", "then",
+                    "join", "levels"),
   analyses = c("output_id", "analysis_id", "parent", "label", "method",
                "data", "dataset", "records",
                "population_id", "where", "by", "overall", "strata", "groups", "variables",
@@ -978,6 +979,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (all(lengths(lv) == 0L)) NULL else lv
 }
 
+# ... without the variables a data row of the report gives their levels (SR1200)
+.levels_less_rows <- function(x, lv) {
+  for (o in names(lv)) {
+    lv[o] <- list(lv[[o]][setdiff(names(lv[[o]]), .levels_vars(.adata_of(.adata_sheet(x), o)$levels))])
+  }
+  lv
+}
+
 .study_value <- function(x, key, default) {
   v <- x$study$value[match(key, x$study$key)]
   if (length(v) && !is.na(v)) v else default
@@ -1192,7 +1201,18 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           part = c("all", "setup", "body", "data"),
                           statistics = NULL, methods = NULL, dir = ".",
                           codelists = NULL, data = NULL) {
-  part <- match.arg(part)
+  .ard_code(spec, output_id = output_id, save = save, part = match.arg(part),
+            statistics = statistics, methods = methods, dir = dir,
+            codelists = codelists, data = data)
+}
+
+# tfl_ard_code() with `objects`: for `part = "data"`, the names of the
+# report's own objects to make (its value and model items), `character()` none;
+# NULL (the default): all of them, with the data rows they read.  Not
+# exported: a session that has some of them already asks for the rest.
+.ard_code <- function(spec, output_id = NULL, save = TRUE, part = "all",
+                      statistics = NULL, methods = NULL, dir = ".",
+                      codelists = NULL, data = NULL, objects = NULL) {
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them too)
   if (inherits(spec, "tfl_study_spec")) {
@@ -1235,12 +1255,23 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     # setup written again on every save keeps up with them
     return(.drop_attached_ns(.ard_common_lines(unlist(lapply(a$statistics, .split_bar)), x)))
   }
+  # a figure none of whose items makes an ARD has no part in the study's
+  # (SR1204): no lines of it, no file of it
+  if (part != "data" && length(x$no_ard)) {
+    asked <- a$output_id
+    a <- a[!a$output_id %in% x$no_ard, , drop = FALSE]
+    if (part == "body" && length(asked) && !nrow(a)) {
+      return(sprintf("# %s: a figure with no analysis that makes an ARD: nothing joins the study ARD",
+                     unique(asked)))
+    }
+  }
   # each report's code lists, of the variables its analyses read
   lv <- .codelist_levels_by(codelists, a)
   .check_where_labels(a, lv)
   # (the ARD program takes the codes only: the labels are the report
   # program's, plan_labels())
-  lv <- if (!is.null(lv)) lapply(lv, .codelist_codes_only)
+  lv_full <- .levels_less_rows(x, lv)
+  lv <- if (!is.null(lv)) lapply(lv_full, .codelist_codes_only)
   # (what complete_hierarchy() in `post` is written with: the lists and
   # their `under`)
   attr(x, "levels") <- lv
@@ -1250,7 +1281,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
     return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv[[output_id]])))
+                                            levels = lv_full[[output_id]], items = a,
+                                            objects = objects)))
   }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's
@@ -1349,7 +1381,7 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count
-  later <- c("subjects_in", "arrange", "keep", "code", "then")
+  later <- c("subjects_in", "arrange", "keep", "code", "then", "join", "levels")
   ad <- ad[setdiff(names(ad), later[vapply(later, function(cn) all(is.na(ad[[cn]])), NA)])]
   pops <- spec$populations[spec$populations$population_id %in%
                              c(a$population_id, ad$population_id), , drop = FALSE]

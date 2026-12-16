@@ -70,7 +70,7 @@ trc_book <- function(sh, env = parent.frame(), d = NULL) {
 
 trc_pages <- function(d, ard) {
   o <- tfl_resolve_output(suppressMessages(tfl_read_outputs(d))[["T-1"]], tfl_read_study_spec(d))
-  suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, ard), "pages"))
+  suppressMessages(rtfreporter::plan_apply(spec_content_run(o, ard), "pages"))
 }
 
 # a built table to compare: its data, header, widths and so on (not the RTF's bytes)
@@ -385,7 +385,7 @@ test_that("a verb in two layers builds the same table as one call", {
   run <- function(ard, content) {
     o <- tfl_output("T-1", "table", data = list(source = "ard"),
                     content = c(list(tfl_item("normalize_ard", list())), content), template = list(name = "tflspec_v1/page_standard+style_table"))
-    suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, ard), "pages"))
+    suppressMessages(rtfreporter::plan_apply(spec_content_run(o, ard), "pages"))
   }
   # plan_columns: the widths and titles, then the cell format
   ard <- trc_ard()
