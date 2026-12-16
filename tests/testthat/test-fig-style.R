@@ -32,6 +32,24 @@ test_that("the generators take their defaults from the style", {
   expect_equal(tfl_fig_palettes()$response[["CR"]], "#00AA00")
 })
 
+test_that("SR1251 a style written before a key has tflspec's row of it, its own rows first", {
+  old <- tflspec:::.fig_style_builtin()
+  old$settings <- old$settings[!old$settings$key %in% c("errorbar_width", "mean_shape"), ]
+  old$settings$value[old$settings$key == "base_size"] <- "9"
+  rows <- lapply(split(old$settings, seq_len(nrow(old$settings))), as.list)
+  s <- tflspec:::.fig_style_study(list(settings = unname(rows)))
+  e <- new.env()
+  eval(parse(text = tfl_fig_setup_code(old)), envir = e)
+  expect_identical(e$tfl_num("errorbar_width", "trend"), 0.2)
+  expect_identical(e$tfl_num("mean_shape", "box"), 5)
+  expect_identical(e$tfl_num("base_size"), 9)
+  expect_identical(tflspec:::.fs_get("mean_shape", "box", s), "5")
+  expect_identical(tflspec:::.fs_get("base_size", NA, s), "9")
+  # a key the style has for every type is its own, not tflspec's row of one
+  one <- list(settings = data.frame(type = NA_character_, key = "theme", value = "classic"))
+  expect_identical(tflspec:::.fs_get("theme", "swimmer", tflspec:::.fs_fill(one)), "classic")
+})
+
 test_that("a style workbook reads back", {
   f <- tempfile(fileext = ".xlsx")
   tfl_fig_style_template(f)

@@ -46,7 +46,7 @@
 #'   data, to tell whether a figure changed between two runs).
 #' @export
 tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
-  tables <- .fig_style_code(style)
+  tables <- .fig_style_code(.fs_fill(style))
   helpers <- readLines(system.file("fig", "fig_helpers.R", package = "tflspec"),
                        warn = FALSE, encoding = "UTF-8")
   .drop_attached_ns(c(
