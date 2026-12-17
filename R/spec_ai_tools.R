@@ -52,8 +52,10 @@
 # A dataset file as a data frame (see .data_formats)
 .ai_read_dataset <- function(path) as.data.frame(.data_read(path))
 
-# The functions a listing's content may call
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks")
+# The functions a listing's content may call: kinds.yml's listing cards the
+# AI check knows (SR0061, SR0062), plan_empty among them (a listing
+# template's empty_text, SR0756)
+.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks", "plan_empty")
 
 .ai_one_line <- function(x) trimws(gsub("\\s+", " ", x))
 

@@ -220,3 +220,12 @@ test_that("spec/_assumptions.yml under an `assumptions:` key, a bare sentence an
 test_that(".ai_half_width() keeps an NA among full-width numbers", {
   expect_identical(.ai_half_width(c("\uff14.1.1", NA)), c("4.1.1", NA))
 })
+
+# spec: SR0062 (1-7-1-1, a listing's cards), SR0756 (3-10-8, a listing's empty_text as plan_empty)
+test_that("a listing template's content is among the AI listing functions, plan_empty too", {
+  r <- tfl_template_resolve(list(id = "X", kind = "listing", template = list(
+    name = "tflspec_v1/l_records", from = "ADAE", columns = list(list(vars = "USUBJID")))))
+  fns <- vapply(r$content, function(i) i$fn, "")
+  expect_true("plan_empty" %in% fns)
+  expect_true(all(fns %in% tflspec:::.ai_listing_functions))
+})
