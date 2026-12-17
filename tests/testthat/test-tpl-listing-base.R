@@ -187,9 +187,11 @@ test_that("l_records on ADAE: no record left, the report carries empty_text's pl
     if (length(it)) it[[1L]]$args$text
   }
   x <- lstb_run(d, "L-3", lstb_report("L-3", where = "TRTEMFL == \"Z\""))
-  expect_identical(empty_text(x), "No records were reported.")
-  # the listing is made, its header and no record
-  expect_true("Preferred Term" %in% x$cells)
+  expect_identical(empty_text(x), "No observations meet the reporting criteria.")
+  # the listing is made: the sentence alone, no column header and no record
+  # (spec 3-1-13 SR1276, 3-12-9 SR0793)
+  expect_true("No observations meet the reporting criteria." %in% x$cells)
+  expect_false("Preferred Term" %in% x$cells)
   expect_false("SEVERE" %in% x$cells)
   y <- lstb_run(d, "L-4", lstb_report("L-4", "  empty_text: No severe events.", where = "TRTEMFL == \"Z\""))
   expect_identical(empty_text(y), "No severe events.")
