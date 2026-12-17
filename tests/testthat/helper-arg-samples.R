@@ -190,6 +190,7 @@ as_special <- list(
   `tflspec_v1/*.from` = function(def) {
     list(if (identical(def$default[[1L]], "ADLB")) "ADAE" else "ADLB")
   },
+  `tflspec_v1/*.subject_from` = function() list("ADLB"),
   `tflspec_v1/*.denominator` = function() list("adsl_all"),
   # (a width in characters: whole numbers, the template's default 50 aside)
   `tflspec_v1/*.axis_title_width` = function() list(30L, 70L, tfl_unset()),

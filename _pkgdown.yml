@@ -407,6 +407,7 @@ reference:
       the flat view as a workbook.
     contents:
       - tfl_output
+      - tfl_report_params
       - tfl_plot
       - tfl_read_output
       - tfl_read_study_spec

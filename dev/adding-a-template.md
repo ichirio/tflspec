@@ -186,6 +186,14 @@ params:
 - `step`: a tag, one of `data`, `analysis`, `content`, `page`. It says which
   step uses the param, and a screen groups the params by it. A report does
   not write the step.
+- `sample`: a typical value to edit for each study (the variables of a
+  demographics table), for a param with no `default:`. A new report made in
+  full shows it (`tfl_report_params(sample = TRUE)`); resolving never uses it.
+- `instead_of`: the params this one takes the place of (`col_header`:
+  `[heading, value_header]`). A report that gives both is an error, and a full
+  report writes only the ones in use. Do not write a `check:` for it.
+- `only_with`: the params this one needs (`by_heading`: `by`). Given without
+  them, it is an error; a full report leaves it out while they have no value.
 - `tier`: `required`, `key`, `usual` or `other`; a screen shows the first
   ones first. `key` has a default but stays on top.
 - `description`: one short sentence.
@@ -270,9 +278,10 @@ gives defaults. It has two kinds of content and nothing else:
 
 - `params:`: for a param of the layout, the key `default:` (and `required`
   and `tier`, see below). Give no `type:`. A param that no definition above
-  types is an error in `tfl_check_spec()`.  Always write the source dataset
-  (`from:`, the param with `choices: study_data`), also when the layout's
-  default is the one meant: the definition then names the dataset it reads.
+  types is an error in `tfl_check_spec()`.  Always write the source datasets
+  (the params with `choices: study_data`: `from:`, and `subject_from:` where
+  the layout reads records and subjects), also when the layout's default is
+  the one meant: the definition then names the datasets it reads.
 - `data:`: rows by `id:`, to set a key of a data row of the layout (the
   records kept, a filter).
 

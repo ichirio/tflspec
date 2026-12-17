@@ -35,7 +35,8 @@
 #'   .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
 #'   .tpl_plot_unused .tpl_plot_unused_text .tpl_ref_text .tpl_set_arg
 #'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown
-#'   .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags .yaml_handlers
+#'   .tpl_changed_args .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
+#'   .yaml_handlers
 #'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
 #' @keywords internal
 #' @rawNamespace export(.ai_adam_files)
@@ -162,6 +163,7 @@
 #' @rawNamespace export(.tpl_shift_params)
 #' @rawNamespace export(.tpl_shown)
 #' @rawNamespace export(.tpl_source_in)
+#' @rawNamespace export(.tpl_changed_args)
 #' @rawNamespace export(.tpl_spec_in)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)
