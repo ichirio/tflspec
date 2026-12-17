@@ -261,3 +261,18 @@ checked identical when rewritten).  No program's text in
   `small_listing` were both 14), so a listing on `page_small` is 16 here;
   the package's output does not change.  Unchanged:
   `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.
+
+## Rows a page: 24 on page_standard (12-18)
+
+The series' `max_rows` is 24 (was 30): a table on `page_standard`
+(landscape, 9 pt) with the series' header, a 2- or 3-line column
+heading and up to 2 footnotes spilled to an extra page at 30 and 28 in
+LibreOffice; it fits at 24.  The listings and the PK concentration table
+on `page_small` keep 30 through the series' new `max_rows_small`.  The
+`sample` and `sample-company` reports that write their own `max_rows`
+(T-14-1-1, -1C, -1S, T-14-1-4, T-14-1-5, T-14-1-6, T-14-2-1; 30 or 45)
+are 24 too: in their YAML, in `in/sample.rds` and `in/sample-company.rds`
+(the reports' `plan_paginate_rows` args, `output` and `spec_output`), and
+in `out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
+line changed).  Unchanged: `in/edited.rds`, `in/sheets.rds`,
+`out/edited/`, `out/sheets/`.
