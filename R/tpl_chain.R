@@ -460,6 +460,10 @@
       # (a default over the parent's sample value: the sample goes)
       if (!is.null(d[["default"]]) && !.tpl_is_unset(d[["default"]])) out[[p]]$sample <- NULL
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
+      # (these keys of the parent's taken away)
+      for (key in c("sample", "instead_of", "only_with")) {
+        if (.tpl_is_unset(d[[key]])) out[[p]][[key]] <- NULL
+      }
     } else {
       out[p] <- list(d)
       if (!"type" %in% names(d)) untyped <- c(untyped, p)

@@ -74,7 +74,7 @@ tfl_check_study_refs <- function(study, outputs) {
                                       message = message, list = list, code = code)
   }
   for (id in names(outputs)) {
-    refs <- tryCatch(tfl_study_refs(outputs[[id]]), error = function(e) e)
+    refs <- tryCatch(tfl_study_refs(.refs_own(outputs[[id]], study)), error = function(e) e)
     if (inherits(refs, "error")) {
       add(id, "", .ai_one_line(conditionMessage(refs)))
       unresolved <- c(unresolved, id)
@@ -113,6 +113,25 @@ tfl_check_study_refs <- function(study, outputs) {
   out <- do.call(rbind, rows)
   attr(out, "unresolved") <- unique(unresolved)
   out
+}
+
+# A report without the template's defaults it writes out, names of a map
+# included: those are not the report's references
+.refs_own <- function(output, study) {
+  t <- output$template
+  if (is.null(t) || !.is_tpl_spec(t) || !.tpl_is_file_name(t$name)) return(output)
+  tryCatch({
+    d <- .tpl_defaults(t$name, study)
+    given <- .tpl_given_maps(.tpl_args_placed(t)$args, d)
+    args <- given[names(given) %in% c(.tpl_changed_of(given, d), setdiff(names(given), d$defs$name))]
+    for (p in names(args)) {
+      if (.tr_is_map(args[[p]]) && .tr_is_map(d$defaults[[p]])) {
+        args[[p]] <- args[[p]][.tr_changed_names(args[[p]], d$defaults[[p]])]
+      }
+    }
+    output$template <- list(name = t$name, args = args)
+    output
+  }, error = function(e) output)
 }
 
 # The rows `new` has that `old` has not: what a writer's change would

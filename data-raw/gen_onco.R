@@ -610,6 +610,15 @@ gen_onco <- function(n = 160, seed = 20261016, dco = as.Date("2026-06-30")) {
     BSLD = NA_real_
   )
   adsl <- rbind(adsl, adsl_sf[names(adsl)])
+  # baseline height and weight of the treated: the weight is ADVS's baseline
+  # record's, the height drawn last, from a seed of its own (no value above
+  # depends on it)
+  set.seed(seed + 1)
+  wt <- advs[advs$PARAMCD == "WEIGHT" & advs$ABLFL == "Y", ]
+  height <- round(rnorm(nrow(adsl), ifelse(adsl$SEX == "M", 175, 162), 6.5))
+  adsl$WEIGHTBL <- wt$AVAL[match(seq_len(nrow(adsl)), wt$vs_i)]
+  adsl$HEIGHTBL <- ifelse(is.na(adsl$WEIGHTBL), NA_real_, height)
+  adsl <- adsl[c(setdiff(names(adsl), c("HEIGHTBL", "WEIGHTBL")), "HEIGHTBL", "WEIGHTBL")]
 
   # ---- subject keys and labels -----------------------------------------------
   keys <- c("STUDYID", "USUBJID", "TRT01P", "TRT01PN", "TRT01A", "TRT01AN")
@@ -654,6 +663,7 @@ gen_onco <- function(n = 160, seed = 20261016, dco = as.Date("2026-06-30")) {
     DCSREASP = "Reason Spec for Discont from Study", DTHFL = "Subject Death Flag",
     DTHDT = "Date of Death", DTHCAUS = "Cause of Death", LSTALVDT = "Date Last Known Alive",
     DCUTDT = "Data Cutoff Date", BSLD = "Baseline Sum of Diameters (mm)",
+    HEIGHTBL = "Baseline Height (cm)", WEIGHTBL = "Baseline Weight (kg)",
     PARAMCD = "Parameter Code", PARAM = "Parameter", PARAMN = "Parameter (N)", PARCAT1 = "Parameter Category 1",
     AVISIT = "Analysis Visit", AVISITN = "Analysis Visit (N)", ADT = "Analysis Date", ADY = "Analysis Relative Day",
     AVAL = "Analysis Value", AVALC = "Analysis Value (C)", AVALCAT1 = "Analysis Value Category 1", AVALU = "Analysis Value Unit",

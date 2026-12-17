@@ -47,6 +47,8 @@
 #'     \item{DTHFL, DTHDT, DTHCAUS, LSTALVDT, DCUTDT}{death; date last known
 #'       alive; data cut-off date}
 #'     \item{BSLD}{baseline sum of diameters of target lesions (mm)}
+#'     \item{HEIGHTBL, WEIGHTBL}{baseline height (cm) and weight (kg) of the
+#'       treated subjects (`WEIGHTBL`: the baseline record of [advs])}
 #'   }
 #' @source Simulated by `data-raw/gen_onco.R` in the package's source,
 #'   seed 20261016; not real patient data.

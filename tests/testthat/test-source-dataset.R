@@ -123,3 +123,24 @@ test_that("SR1286 a report template writes the source dataset in its definition"
     }
   }
 })
+
+test_that("SR1299 the bundled templates' sample values", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_dm_baseline")
+  smp <- function(d, p) d$sample[[match(p, d$name)]]
+  expect_identical(smp(d, "continuous"), c("AGE", "HEIGHTBL"))
+  expect_identical(smp(d, "categorical"), c("SEX", "RACE"))
+  e <- smp(tfl_arg_defs(template = "tflspec_v1/t_event"), "events")
+  expect_identical(vapply(e, `[[`, "", "id"), c("ANY", "SER"))
+  for (nm in c("t_by_visit", "l_records")) {
+    expect_true(all(lengths(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$sample) == 0L), info = nm)
+  }
+  # a new full report with only what has no sample resolves
+  made <- function(nm) {
+    o <- tfl_output("T-1", "table", template = list(
+      name = paste0("tflspec_v1/", nm), population = "SAF", by = "TRT01A"))
+    if (nm == "t_event") o$template$args$from <- "ADAE"
+    tfl_template_resolve(tfl_report_params(o, sample = TRUE))
+  }
+  expect_length(made("t_summary")$ard$analyses, length(made("t_dm_baseline")$ard$analyses))
+  expect_match(paste(deparse(made("t_event")[c("ard", "content")]), collapse = " "), "Any serious TEAE", fixed = TRUE)
+})

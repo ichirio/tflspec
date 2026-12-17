@@ -88,6 +88,11 @@ test_that("SR1293 only the arguments in use are written", {
   expect_true("col_header" %in% a)
   expect_false(any(c("heading", "value_header") %in% a))
   expect_false("value_header" %in% wrote("t_hierarchy", list(worst_var = "AESEV")))
+  # one set to nothing takes no other's place, and stays the report's own
+  b <- tfl_report_params(rp_output("t_hierarchy", list(worst_var = tfl_unset())))
+  expect_true("value_header" %in% names(b$template$args))
+  expect_s3_class(b$template$args$worst_var, "tfl_unset")
+  expect_s3_class(tfl_report_params(b, params = "minimal")$template$args$worst_var, "tfl_unset")
   expect_false(any(c("by_break", "by_heading") %in% wrote("l_records")))
   expect_true(all(c("by_break", "by_heading") %in% wrote("l_records", list(by = "AESEV"))))
 })
@@ -129,6 +134,36 @@ rp_study <- function(params, check = character(), env = parent.frame()) {
   st
 }
 
+test_that("SR1293 SR1295 a default that takes another argument's place is written, and the other is not", {
+  st <- rp_study(character())
+  f <- list.files(st, "^one[.]yml$", recursive = TRUE, full.names = TRUE)
+  copy_series_templates(st, "tflspec_v1/t_hierarchy")
+  writeLines(c("name: one", "extends: t_hierarchy", "params:", "  worst_var:", "    default: AESEV"), f)
+  out <- function(...) tfl_output("T-1", "table", study = st, template = list(
+    name = "tflspec_v1/one", population = "SAF", by = "TRT01A", ...))
+  full <- names(tfl_report_params(out(), st)$template$args)
+  expect_true("worst_var" %in% full)
+  expect_false("value_header" %in% full)
+  # turned off by the report, the other is free
+  expect_no_error(tfl_template_resolve(out(worst_var = tfl_unset(), value_header = "{col}"), study = st))
+  expect_error(tfl_template_resolve(out(worst_var = "AETOXGR", value_header = "{col}"), study = st),
+               "takes the place of")
+})
+
+test_that("SR1290 a full report has no check message the minimal one has not", {
+  d <- withr::local_tempdir("rpc")
+  writeLines(c("spec_version: 3", "study_id: STUDY-RP"), file.path(d, "study.yml"))
+  copy_series_templates(d, "tflspec_v1/t_dm_baseline")
+  st <- tfl_read_study_spec(d)
+  st$codelists <- list(SEX = list(list(value = "F", label = "Female"), list(value = "M", label = "Male")))
+  o <- tfl_output("T-1", "table", template = list(name = "tflspec_v1/t_dm_baseline", categorical = "SEX"))
+  full <- tfl_report_params(o, st)
+  expect_true("RACE" %in% names(full$template$args$value_labels))
+  expect_identical(nrow(tfl_check_study_refs(st, list(full))), nrow(tfl_check_study_refs(st, list(o))))
+  full$template$args$value_labels$RACE <- tfl_r("study$codelists$MYRACE")
+  expect_match(tfl_check_study_refs(st, list(full))$message, "MYRACE", fixed = TRUE)
+})
+
 test_that("SR1282 SR1283 SR1289 a sample value is written in a new full report only", {
   st <- rp_study(c("  continuous:", "    sample: [AGE]", "  categorical:", "    sample: [SEX, RACE]"))
   d <- tfl_arg_defs(template = "tflspec_v1/one", study_dir = st)
@@ -151,6 +186,25 @@ test_that("SR1282 SR1283 SR1289 a sample value is written in a new full report o
   o <- tfl_output("T-1", "table", study = st, template = list(name = "tflspec_v1/one"))
   m <- tfl_report_params(tfl_report_params(o, st, sample = TRUE), st, "minimal")
   expect_identical(m$template$args[c("continuous", "categorical")], both)
+})
+
+test_that("SR1289 SR1293 a sample value counts for the argument that needs it, and is no second place for the set", {
+  st <- rp_study(character())
+  copy_series_templates(st, "tflspec_v1/l_records")
+  f <- list.files(st, "^one[.]yml$", recursive = TRUE, full.names = TRUE)
+  writeLines(c("name: one", "extends: l_records", "params:",
+               "  by:", "    sample: [AESEV]"), f)
+  o <- tfl_output("T-1", "listing", study = st, template = list(
+    name = "tflspec_v1/one", from = "ADAE", columns = list(list(vars = "AEDECOD", label = "Term"))))
+  a <- tfl_report_params(o, st, sample = TRUE)$template$args
+  expect_identical(a$by, "AESEV")
+  expect_true(all(c("by_break", "by_heading") %in% names(a)))
+  copy_series_templates(st, "tflspec_v1/f_trend")
+  writeLines(c("name: one", "extends: f_trend", "params:", "  population:", "    sample: SAF"), f)
+  fig <- function(...) tfl_report_params(tfl_output("F-1", "figure", study = st, template = list(
+    name = "tflspec_v1/one", by = "TRT01A"), ...), st, sample = TRUE)$template$args$population
+  expect_identical(fig(), "SAF")
+  expect_null(fig(data = list(population = "ENR")))
 })
 
 test_that("SR1284 default: and sample: of one argument stop; a child's default replaces the sample", {

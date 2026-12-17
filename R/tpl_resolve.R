@@ -306,7 +306,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (what `given:` and the rules below ask: the arguments the report changes)
   asked <- origins
   asked[setdiff(names(given), changed)] <- "template"
-  .tr_param_pairs(defs, env, changed, template, who)
+  .tr_param_pairs(defs, env, changed, template, who,
+                  .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
   .tr_fig_check(tpl[["figure"]], env, template, who)

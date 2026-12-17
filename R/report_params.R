@@ -59,7 +59,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   t <- output$template
   if (!.is_tpl_spec(t) || !.tpl_is_file_name(t$name)) return(output)
   d <- .tpl_defaults(t$name, study, who)
-  given <- .tpl_args_placed(t)$args
+  given <- .tpl_given_maps(.tpl_args_placed(t)$args, d)
   changed <- .tpl_changed_of(given, d)
   args <- if (params == "full") .tpl_args_full(output, given, changed, d, sample) else
     .tpl_args_minimal(given, changed, d)
@@ -87,6 +87,22 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
        study = st, series = series, study_dir = sd)
 }
 
+# A map the report gives as a named vector (R's `c(mean = 3)`), as a file has it
+.tpl_given_maps <- function(given, d) {
+  for (p in intersect(names(given), d$defs$name[startsWith(d$defs$type, "map<")])) {
+    v <- given[[p]]
+    if (is.atomic(v) && !is.object(v) && !is.null(names(v))) given[[p]] <- as.list(v)
+  }
+  given
+}
+
+# The params whose default only says what the template makes by itself: it
+# asks whether the report gives them (`given:`; `col_header`)
+.tpl_asked_params <- function(x) {
+  if (!is.list(x)) return(character())
+  unique(c(as.character(unlist(x[["given"]])), unlist(lapply(unname(x), .tpl_asked_params))))
+}
+
 # The report's arguments as the resolver takes them: those with a value, their
 # tags resolved, a map over the series' or the study's map (canon e023312)
 .tpl_given_values <- function(given, d) {
@@ -98,10 +114,14 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
 }
 
 # The names of the report's arguments that are not the template's default
-# written out
+# written out.  A `!unset` is the report's own also where the template has no
+# default: a later default, or a value the study gets, is not to reach it
 .tpl_changed_of <- function(given, d) {
   value <- .tpl_given_values(given, d)
-  names(value)[!vapply(names(value), function(p) .tr_same_value(value[[p]], d$defaults[[p]]), NA)]
+  same <- function(p) {
+    !inherits(value[[p]], "tfl_unset") && .tr_same_value(value[[p]], d$defaults[[p]])
+  }
+  names(value)[!vapply(names(value), same, NA)]
 }
 
 # ... of a report's `template:` (`t`); a template that cannot be read, or one of
@@ -112,7 +132,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   tryCatch({
     d <- .tpl_defaults(t$name, study)
     # (a name the template does not have is the report's)
-    c(.tpl_changed_of(given, d), setdiff(names(given), d$defs$name))
+    c(.tpl_changed_of(.tpl_given_maps(given, d), d), setdiff(names(given), d$defs$name))
   }, error = function(e) names(given))
 }
 
@@ -128,10 +148,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
 # ... in full, in the template's order
 .tpl_args_full <- function(output, given, changed, d, sample = FALSE) {
   defs <- d$defs
-  has <- function(p) {
-    v <- if (p %in% changed) given[[p]] else d$defaults[[p]]
-    !is.null(v) && !inherits(v, "tfl_unset") && length(v) > 0L
-  }
+  some <- function(v) !is.null(v) && !inherits(v, "tfl_unset") && length(v) > 0L
   # (the analysis set the report says beside its arguments: the template's
   # argument is not a second place for it)
   sp <- .tpl_set_param(d$name, d$study_dir)
@@ -139,6 +156,20 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   beside <- !is.na(sp) && !is.na(.na_scalar(.tpl_set_beside(output)))
   # (the groups of arguments of which one is enough: a check's `args:`)
   groups <- Filter(function(g) length(g) > 1L, lapply(d$tpl$check, function(it) unlist(it[["args"]])))
+  asked <- .tpl_asked_params(d$tpl[c("derive", "check", "data", "analysis", "content")])
+  # (those in use: the report's -- one set to nothing takes no other's place,
+  # but for one the template asks about --, and a default that takes others')
+  own <- Filter(function(p) some(given[[p]]) || p %in% asked, changed)
+  live <- defs$name[lengths(defs$instead_of) > 0L & !defs$name %in% c(changed, asked) &
+                      vapply(d$defaults[defs$name], some, NA)]
+  # (the sample values written: not the analysis set's when the report says it
+  # beside its arguments, nor one of a group of which the report gives another)
+  picked <- if (isTRUE(sample)) Filter(function(p) {
+    mates <- setdiff(unlist(Filter(function(g) p %in% g, groups)), p)
+    some(d$sample[[p]]) && !p %in% names(given) && !some(d$defaults[[p]]) &&
+      !(beside && identical(p, sp)) && !any(mates %in% own)
+  }, defs$name)
+  has <- function(p) p %in% picked || some(if (p %in% changed) given[[p]] else d$defaults[[p]])
   out <- list()
   for (i in seq_len(nrow(defs))) {
     p <- defs$name[[i]]
@@ -148,15 +179,12 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
       next
     }
     if (isTRUE(attr(def, "fixed"))) next
-    if (p %in% unlist(defs$instead_of[defs$name %in% changed])) next
-    if (length(defs$instead_of[[i]]) && !is.null(def) && !inherits(def, "tfl_unset")) next
+    if (p %in% unlist(defs$instead_of[defs$name %in% c(own, live)])) next
+    if (length(defs$instead_of[[i]]) && some(def) && p %in% asked) next
     if (!all(vapply(defs$only_with[[i]], has, NA))) next
     v <- if (beside && identical(p, sp)) given[[p]] else def
     if (inherits(v, "tfl_unset")) v <- NULL
-    if (is.null(v) && isTRUE(sample) && !p %in% names(given)) {
-      mates <- setdiff(unlist(Filter(function(g) p %in% g, groups)), p)
-      if (!any(mates %in% changed)) v <- d$sample[[p]]
-    }
+    if (p %in% picked) v <- d$sample[[p]]
     if (!is.null(v)) attr(v, "fixed") <- attr(v, "origin") <- attr(v, "origins") <- NULL
     out[p] <- list(v)
   }
@@ -226,8 +254,10 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
 
 # The rules two params' definitions say (SR1295, SR1296): a param and those
 # it takes the place of (`instead_of:`) are not both changed; a param is not
-# changed without those it needs (`only_with:`)
-.tr_param_pairs <- function(defs, env, changed, template, who) {
+# changed without those it needs (`only_with:`).  One set to nothing (`!unset`)
+# is no value, but for one the template asks about (`asked`, `given:`)
+.tr_param_pairs <- function(defs, env, changed, template, who, asked = character()) {
+  changed <- Filter(function(p) !is.null(env[[p]]) || p %in% asked, changed)
   for (i in match(intersect(defs$name, changed), defs$name)) {
     p <- defs$name[[i]]
     two <- intersect(defs$instead_of[[i]], changed)
