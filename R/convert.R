@@ -26,7 +26,9 @@
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
 #' keeps its `tokens:`.  Loose files (a table and a report workbook alone)
-#' convert too: `from` may be a folder holding them.
+#' convert too: `from` may be a folder holding them.  A report key the sheets
+#' do not hold -- its `ai:`, the AI's assumptions and points to confirm --
+#' is kept from the report's file in `to` it writes over.
 #'
 #' A table's `content:` (its layers) is made by `content_fn(spec,
 #' output_id)` -- the bridge from the sheets to the plan's layers; without
@@ -446,6 +448,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # style: under `first:` / `last:` again, as the sheets wrote it)
     out$page <- .conv_page_blocks(out, to, note)
     f <- file.path(.study_path("outputs", to), paste0(id, ".yml"))
+    # (what the report's file being written over has that no sheet holds --
+    # its `ai:`, the AI's assumptions and points to confirm -- stays as the
+    # file had it)
+    out <- .conv_keep_unheld(out, f)
     tfl_write_output(out, f)
     files <- c(files, f)
   }
@@ -465,6 +471,26 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   nc_df <- .nc_frame(nc)
   put(file.path(tfl_study_layout()[["spec"]], "_not_converted.yml"), list(not_converted = lapply(seq_len(nrow(nc_df)), function(i) as.list(nc_df[i, ]))))
   invisible(list(to = to, files = files, not_converted = nc_df))
+}
+
+# The report keys the sheets hold: tfl_yaml_from_sheets() writes them from
+# the sheets.  A report key not among them (.output_keys: today `ai:`, the
+# AI's assumptions and points to confirm) is no sheet's, so the report's
+# file being written over keeps it: .conv_keep_unheld()
+.conv_sheet_keys <- c("spec_version", "id", "kind", "label", "template", "codelists", "data",
+                      "analysis", "content", "tokens", "page", "plot", "figure", "plots",
+                      "compose", "ggplot2_version", "note")
+
+# A report `out` from the sheets with the report keys no sheet holds taken
+# from the report's file `f` it is written over, as that file has them (the
+# same id); no file, or a file of another report: `out` as it is
+.conv_keep_unheld <- function(out, f) {
+  if (!file.exists(f)) return(out)
+  old <- tryCatch(tfl_read_output(f), error = function(e) NULL)
+  if (!inherits(old, "tfl_output") || !identical(old$id, out$id)) return(out)
+  keep <- setdiff(intersect(.output_keys$key, names(old)), c(.conv_sheet_keys, names(out)))
+  for (k in keep) if (!is.null(old[[k]])) out[k] <- list(old[[k]])
+  out
 }
 
 # -- sources ------------------------------------------------------------------

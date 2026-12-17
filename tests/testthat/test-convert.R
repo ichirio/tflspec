@@ -590,3 +590,36 @@ test_that("a study without a report workbook converts: a sheet that is not there
   expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = "T-2"), "T-1")), 0L)
   expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = c("T-1", NA)), "T-1")), 1L)
 })
+
+test_that("a report's ai: block, which no sheet holds, stays through the sheets (#1328)", {
+  skip_if_not_installed("openxlsx")
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_convert_sheets_to_yaml(conv_study(withr::local_tempdir()), to,
+                                                               overwrite = TRUE)))
+  out <- function(id) file.path(to, "spec", "outputs", paste0(id, ".yml"))
+  cat("ai:", "  assumptions:", "  - ARM is the planned arm", "  confirm:", "  - confirm the template",
+      file = out("T-1"), sep = "\n", append = TRUE)
+  ai <- tfl_read_output(out("T-1"))$ai
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_yaml(to)))
+  # an edited report keeps it; a report that had none gets none
+  sh$planner$description[sh$planner$output_id %in% "T-1"] <- "Demographics, edited"
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
+  t1 <- tfl_read_output(out("T-1"))
+  expect_identical(t1$ai, ai)
+  expect_identical(t1$label, "Demographics, edited")
+  expect_null(tfl_read_output(out("L-1"))$ai)
+  # renamed in the sheets: the new id is a new report (no file to keep from),
+  # the old file is left as it was
+  ren <- function(x) {
+    if (is.data.frame(x) && "output_id" %in% names(x)) x$output_id[x$output_id %in% "T-1"] <- "T-9"
+    else if (is.list(x) && !is.data.frame(x)) x[] <- lapply(x, ren)
+    x
+  }
+  before <- readLines(out("T-1"))
+  sh2 <- sh
+  sh2[c("planner", "table", "ard", "listing")] <- lapply(sh2[c("planner", "table", "ard", "listing")], ren)
+  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)))
+  expect_null(tfl_read_output(out("T-9"))$ai)
+  expect_identical(readLines(out("T-1")), before)
+})
