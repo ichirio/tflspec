@@ -131,7 +131,12 @@ test_that("t_hierarchy: empty_text prints when no record is left; none when unse
   on.exit(unlink(d, recursive = TRUE))
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   h <- hier_run(d, "H-4", hier_report("H-4", hier_tpl, none))
-  expect_true(any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+  x <- readLines(h$rtf, warn = FALSE)
+  expect_true(any(grepl("No observations meet the reporting criteria.", x, fixed = TRUE)))
+  # the sentence alone (spec 3-1-13 SR1276, 3-10-8 SR0756): no column
+  # header, no overall row beside it
+  expect_false(any(grepl("Subjects with at least one event", x, fixed = TRUE)))
+  expect_false(any(grepl("(N=", x, fixed = TRUE)))
   # a report's own sentence
   h <- hier_run(d, "H-5", hier_report("H-5", c(hier_tpl, "  empty_text: No events."), none))
   expect_true(any(grepl("No events.", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
@@ -141,6 +146,13 @@ test_that("t_hierarchy: empty_text prints when no record is left; none when unse
       name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
       hierarchy = "AEDECOD", empty_text = tfl_unset())))
   expect_false("plan_empty" %in% vapply(r$content, function(i) i$fn, ""))
+  # the default: the series' sentence, alone (position replace)
+  z <- tfl_template_resolve(
+    list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = "AEDECOD")))
+  e <- Filter(function(i) identical(i$fn, "plan_empty"), z$content)
+  expect_identical(e[[1L]]$args[c("text", "position")],
+                   list(text = "No observations meet the reporting criteria.", position = "replace"))
   y <- tfl_template_resolve(
     list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
@@ -392,7 +404,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   on.exit(unlink(d, recursive = TRUE))
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
-  shown <- function(h) any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
+  shown <- function(h) any(grepl("No observations meet the reporting criteria.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
   rd <- c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]")
   n <- 0L
   run <- function(..., rtf = TRUE) {
