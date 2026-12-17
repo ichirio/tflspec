@@ -446,6 +446,7 @@ plan_empty:
     position: {label: {en: "Place", ja: "位置"}, type: "enum[last|first|replace]", default: last, description: "Where the row goes: after the rows (last: the overall row's 0 stays), first, or alone (replace)."}
     footnote: {label: {en: "Footnote", ja: "脚注"}, type: string, description: "A footnote added only when the table is empty."}
     border_top: {label: {en: "Rule above the text", ja: "文の上の罫線"}, type: logical, description: "A rule on top of the sentence's row, on an empty table only. Blank: when the sentence stands alone (position replace, or no other row); TRUE always; FALSE never."}
+    align: {label: {en: "Alignment", ja: "揃え"}, type: "enum[left|center|right]", description: "The alignment of the sentence that stands alone, in its one cell across the table: \"left\", \"center\" or \"right\". Blank: center. Beside other rows it keeps the label column's."}
 
 plan_col_header:
   package: rtfreporter

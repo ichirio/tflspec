@@ -98,6 +98,10 @@ test_that("SR1269: a rule above the sentence, under the titles; the sentence one
   expect_true(sme_ruled(r))
   row <- r$raw[grepl(sme_text, r$raw, fixed = TRUE)]
   expect_identical(lengths(regmatches(row, gregexpr("\\cellx", row, fixed = TRUE))), 1L)
+  # centred (SR1276)
+  if ("align" %in% names(formals(rtfreporter::plan_empty))) {
+    expect_true(grepl("\\qc", row, fixed = TRUE))
+  }
   # empty_text empty: no sentence, no rule of its own
   r <- sme_run(d, "S-R2", c("  categorical: [DTHFL]", "  missing_row: false", "  empty_text: \"\""))
   expect_false(sme_has(r))
