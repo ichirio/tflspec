@@ -131,6 +131,8 @@ test_that("SR1299 the bundled templates' sample values", {
   expect_identical(smp(d, "categorical"), c("SEX", "RACE"))
   e <- smp(tfl_arg_defs(template = "tflspec_v1/t_event"), "events")
   expect_identical(vapply(e, `[[`, "", "id"), c("ANY", "SER"))
+  # (the dataset its two rows read)
+  expect_identical(smp(tfl_arg_defs(template = "tflspec_v1/t_event"), "from"), "ADAE")
   expect_identical(e[[1L]]$where, tfl_r('TRTEMFL == "Y"'))
   for (nm in c("t_by_visit", "l_records")) {
     expect_true(all(lengths(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$sample) == 0L), info = nm)
@@ -139,7 +141,6 @@ test_that("SR1299 the bundled templates' sample values", {
   made <- function(nm) {
     o <- tfl_output("T-1", "table", template = list(
       name = paste0("tflspec_v1/", nm), population = "SAF", by = "TRT01A"))
-    if (nm == "t_event") o$template$args$from <- "ADAE"
     tfl_template_resolve(tfl_report_params(o, sample = TRUE))
   }
   expect_length(made("t_summary")$ard$analyses, length(made("t_dm_baseline")$ard$analyses))
