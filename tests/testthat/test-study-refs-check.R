@@ -120,8 +120,11 @@ test_that("a template's default reference is pruned and not reported; the report
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), ro$content)[[1L]]$args
   expect_true("SEX" %in% names(lab))
   expect_false("RACE" %in% names(lab))
-  # the report's own value_labels naming RACE: reported
+  # (the default written out, as a report in full has it: as left out, SR1297)
   writeLines(c(tmpl, "  value_labels:", "    RACE: !r study$codelists$RACE"), f)
+  expect_identical(nrow(srf_refs(tfl_check_spec(d, output_id = "T-DM", adam = FALSE))), 0L)
+  # the report's own value_labels, a list the template does not name: reported
+  writeLines(c(tmpl, "  value_labels:", "    RACE: !r study$codelists$RACEGR"), f)
   o <- tfl_read_outputs(d)[["T-DM"]]
   r <- tfl_study_refs(o)
   expect_identical(r$part, "template")
