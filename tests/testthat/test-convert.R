@@ -623,3 +623,34 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   expect_null(tfl_read_output(out("T-9"))$ai)
   expect_identical(readLines(out("T-1")), before)
 })
+
+test_that("a rename in the sheets says which kept keys stay behind (SR1321, 10-2-1-5-1)", {
+  skip_if_not_installed("openxlsx")
+  to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
+  suppressWarnings(suppressMessages(tfl_convert_sheets_to_yaml(conv_study(withr::local_tempdir()), to,
+                                                               overwrite = TRUE)))
+  out <- function(id) file.path(to, "spec", "outputs", paste0(id, ".yml"))
+  cat("ai:", "  confirm:", "  - confirm the template", file = out("T-1"), sep = "\n", append = TRUE)
+  sh <- suppressWarnings(suppressMessages(tfl_sheets_from_yaml(to)))
+  said <- function(sh) {
+    m <- character()
+    withCallingHandlers(suppressWarnings(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)),
+                        message = function(e) { m <<- c(m, conditionMessage(e)); invokeRestart("muffleMessage") })
+    m[grepl("no longer in the sheets", m)]
+  }
+  # an edit, no rename: nothing said
+  sh$planner$description[sh$planner$output_id %in% "T-1"] <- "Demographics, edited"
+  expect_length(said(sh), 0L)
+  # T-1 renamed T-9: one message naming ai: and both ids
+  ren <- function(x) {
+    if (is.data.frame(x) && "output_id" %in% names(x)) x$output_id[x$output_id %in% "T-1"] <- "T-9"
+    else if (is.list(x) && !is.data.frame(x)) x[] <- lapply(x, ren)
+    x
+  }
+  sh[c("planner", "table", "ard", "listing")] <- lapply(sh[c("planner", "table", "ard", "listing")], ren)
+  m <- said(sh)
+  expect_length(m, 1L)
+  expect_match(m, "T-1 (ai:) is no longer in the sheets", fixed = TRUE)
+  expect_match(m, "new in the sheets: T-9", fixed = TRUE)
+})

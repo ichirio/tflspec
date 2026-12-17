@@ -28,7 +28,9 @@
 #' keeps its `tokens:`.  Loose files (a table and a report workbook alone)
 #' convert too: `from` may be a folder holding them.  A report key the sheets
 #' do not hold -- its `ai:`, the AI's assumptions and points to confirm --
-#' is kept from the report's file in `to` it writes over.
+#' is kept from the report's file in `to` it writes over.  A report the
+#' sheets no longer list (renamed there, say) keeps it in its own file, and
+#' a message names it: it is not carried to the new id.
 #'
 #' A table's `content:` (its layers) is made by `content_fn(spec,
 #' output_id)` -- the bridge from the sheets to the plan's layers; without
@@ -396,6 +398,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                   names(figs)))
   ids <- ids[!is.na(ids) & nzchar(ids)]
   toc <- list()
+  fresh <- character()
   for (id in ids) {
     prow <- if (!is.null(plan)) plan[!is.na(plan$output_id) & plan$output_id == id, , drop = FALSE] else NULL
     rrow <- scope(sp$report, id)
@@ -452,10 +455,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # its `ai:`, the AI's assumptions and points to confirm -- stays as the
     # file had it)
     out <- .conv_keep_unheld(out, f)
+    if (!file.exists(f)) fresh <- c(fresh, id)
     tfl_write_output(out, f)
     files <- c(files, f)
   }
   put(.study_path("toc"), list(outputs = toc))
+  # a report the sheets no longer list keeps the keys no sheet holds in its
+  # own file; none is carried to a new id (a rename): said once (10-2-1-5-1)
+  .conv_say_left_behind(.study_path("outputs", to), ids, fresh)
 
   # what tfl_sheets_from_yaml() could not hold (its `not_converted`: output,
   # part, reason) is listed with the rest, and said once; a study that lost
@@ -491,6 +498,31 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   keep <- setdiff(intersect(.output_keys$key, names(old)), c(.conv_sheet_keys, names(out)))
   for (k in keep) if (!is.null(old[[k]])) out[k] <- list(old[[k]])
   out
+}
+
+# The reports in `dir` the sheets no longer list (`ids`) whose file holds a
+# key no sheet holds (.conv_keep_unheld()): one message naming each, its
+# keys and the reports new in the sheets (`fresh`), since a rename cannot be
+# told from a report dropped and another added
+.conv_say_left_behind <- function(dir, ids, fresh) {
+  fs <- list.files(dir, pattern = "[.]yml$", full.names = TRUE)
+  fs <- fs[!sub("[.]yml$", "", basename(fs)) %in% ids]
+  left <- character()
+  for (f in fs) {
+    old <- tryCatch(tfl_read_output(f), error = function(e) NULL)
+    if (!inherits(old, "tfl_output") || is.null(old$id) || old$id %in% ids) next
+    keys <- setdiff(intersect(.output_keys$key, names(old)), .conv_sheet_keys)
+    keys <- keys[!vapply(keys, function(k) is.null(old[[k]]), logical(1L))]
+    if (length(keys)) left <- c(left, sprintf("%s (%s)", old$id, paste0(keys, ":", collapse = ", ")))
+  }
+  if (!length(left)) return(invisible(character()))
+  message(sprintf(paste0(
+    "tfl_yaml_from_sheets(): %s %s no longer in the sheets; %s kept in %s file and not carried to any ",
+    "report%s."), paste(left, collapse = ", "), if (length(left) == 1L) "is" else "are",
+    if (length(left) == 1L) "that is" else "those are", if (length(left) == 1L) "its" else "their",
+    if (length(fresh)) sprintf(" (new in the sheets: %s; if one is a renamed report, copy them by hand)",
+                               paste(fresh, collapse = ", ")) else ""))
+  invisible(left)
 }
 
 # -- sources ------------------------------------------------------------------

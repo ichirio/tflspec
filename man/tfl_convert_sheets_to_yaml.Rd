@@ -93,7 +93,9 @@ sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:},
 keeps its \verb{tokens:}.  Loose files (a table and a report workbook alone)
 convert too: \code{from} may be a folder holding them.  A report key the sheets
 do not hold -- its \verb{ai:}, the AI's assumptions and points to confirm --
-is kept from the report's file in \code{to} it writes over.
+is kept from the report's file in \code{to} it writes over.  A report the
+sheets no longer list (renamed there, say) keeps it in its own file, and
+a message names it: it is not carried to the new id.
 }
 \details{
 A table's \verb{content:} (its layers) is made by \code{content_fn(spec, output_id)} -- the bridge from the sheets to the plan's layers; without
