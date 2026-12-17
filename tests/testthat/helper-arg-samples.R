@@ -399,7 +399,9 @@ as_study <- function(root) {
 # own normalisation, nothing more)
 as_read <- function(v) {
   if (is.data.frame(v)) {
-    return(lapply(seq_len(nrow(v)), function(i) as_read(as.list(v[i, , drop = FALSE]))))
+    # (a column of lists: the row's cell is its vector)
+    cell <- function(x) if (is.list(x)) x[[1L]] else x
+    return(lapply(seq_len(nrow(v)), function(i) as_read(lapply(as.list(v[i, , drop = FALSE]), cell))))
   }
   if (inherits(v, c("tfl_r", "tfl_unset"))) return(v)
   if (is.atomic(v) && length(names(v))) return(as.list(v))
