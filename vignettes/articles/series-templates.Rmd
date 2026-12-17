@@ -35,6 +35,7 @@ there too, next to `name:`:
 ```yaml
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
@@ -186,6 +187,7 @@ kind: table
 label: Demographic characteristics
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
@@ -239,6 +241,7 @@ kind: table
 label: Demographic characteristics, shorter pages
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: [TRT01A]
   continuous: [AGE]
@@ -480,6 +483,31 @@ template:
             AUCLST: {mean: 4s, sd: 4s}}
 ```
 
+## A report in full, or minimal
+
+`tfl_output()` writes what you give it, and the source datasets (`from`, and
+`subject_from` where a template reads records and subjects). Two other
+forms come from `tfl_report_params()`. Both make the same table.
+
+- **Full** writes every argument with its value, so that you can read and edit
+  them all in one place. The values are the report's from then on: a later
+  change of the template's default does not reach them. Arguments that cannot
+  go together are not both written (`col_header`, or `heading` and
+  `value_header`).
+- **Minimal** writes the required arguments, the source datasets and what
+  differs from the template's defaults. A required argument with no value is
+  `~`, for you to fill in.
+
+```{r}
+o <- tfl_output("T-1", "table", template = list(
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE"))
+full <- tfl_report_params(o)
+names(full$template$args)
+names(tfl_report_params(full, params = "minimal")$template$args)
+```
+
+Reading and writing a report never change its form.
+
 ## Series values
 
 Some defaults are not written in the template. They are written
@@ -578,7 +606,7 @@ The operations:
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
 | `keys: x, prefix: p` | a map `p1: x1, p2: x2, ...` |
 | `each: x, to: t` | a list: `t` filled in once an element of `x` (a row's columns are names inside `t`; any other element is `"{item}"`; `"{index}"` is its place, from 1 or from `from:`) |
-| `given: [name, ...]` | true when the report itself set any of these arguments (a default, series or study value does not count) |
+| `given: [name, ...]` | true when the report itself set any of these arguments (a default, series or study value does not count, nor one written out at the template's default) |
 | `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
 | `tokens: x` | the names of the `{name}` spots in the texts of `x` (the statistics a table's cells show), once each |
 | `unique: x` | the elements of the list `x` once each, in order |

@@ -97,6 +97,53 @@
   is.character(name) && length(name) == 1L && !is.na(name) && grepl("/", name, fixed = TRUE)
 }
 
+# A template's source datasets (SR1285, SR1286): its params that pick one of
+# the study's datasets (`choices: study_data`; `from` in tflspec's series),
+# by name, each its default as a report of `study` takes it (`!series` /
+# `!study` worked out); one with no default, or a `!fixed` one, which a
+# report cannot write, is left out.  `study`: a tfl_study_spec, a study
+# folder or NULL (the series folders).  Empty for a template that has none
+# or cannot be read (reading the report says so).
+.tpl_source_defaults <- function(name, study = NULL) {
+  if (!.tpl_is_file_name(name)) return(list())
+  tryCatch(.tpl_source_of(.tpl_defaults(name, study)), error = function(e) list())
+}
+
+# ... of a template's defaults (`d`, .tpl_defaults())
+.tpl_source_of <- function(d) {
+  src <- d$defs$name[vapply(d$defs$choices, identical, NA, "study_data")]
+  out <- lapply(d$defaults[src], function(v) {
+    if (is.character(v) && !inherits(v, "tfl_unset") && !isTRUE(attr(v, "fixed"))) as.character(v)
+  })
+  out[lengths(out) == 1L]
+}
+
+# A report's `template:` (a tfl_output's, `list(name, args)`, or a file's,
+# the arguments beside `name`) with its source datasets written: those it
+# gives no value for (none, or `~`) at their defaults, first after `name`
+# (a report file's order: its datasets, then the rest)
+.tpl_source_in <- function(t, study = NULL) {
+  if (!is.list(t) || is.null(t$name)) return(t)
+  src <- .tpl_source_defaults(t$name, study)
+  # (the arguments beside `name`, a file's form, else the list `args`)
+  beside <- length(setdiff(names(t), c("name", "args"))) > 0L
+  args <- if (beside) t[setdiff(names(t), "name")] else as.list(t[["args"]])
+  src <- src[!names(src) %in% names(args)[!vapply(args, is.null, NA)]]
+  if (!length(src)) return(t)
+  args <- .tpl_source_first(args, src)
+  if (beside) return(c(t["name"], args))
+  t$args <- args
+  t
+}
+
+# Arguments with the source datasets they lack (`src`): first, or beside the
+# `from` they give
+.tpl_source_first <- function(args, src) {
+  args <- args[setdiff(names(args), names(src))]
+  at <- match("from", names(args), nomatch = 0L)
+  append(args, src, after = at)
+}
+
 # A template file's own parameter names (a key of a section's name that is
 # one of them is that parameter, not the section): the study's copy first,
 # else the series folders'; none when it cannot be read

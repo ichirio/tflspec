@@ -159,6 +159,7 @@ data:
     code: !r 'adsl |> dplyr::filter(SAFFL == "Y", AGE >= 18)'
 template:
   name: tflspec_v1/t_summary
+  from: ADSL
   population: SAF
   by: TRT01A
   continuous: [AGE]
@@ -196,6 +197,7 @@ data:
     then: !r 'dplyr::arrange(match(ANRIND, c("HIGH", "LOW", "NORMAL"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'
 template:
   name: tflspec_v1/t_shift
+  from: ADLB
   by: TRT01A
 ```
 

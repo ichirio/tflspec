@@ -1354,10 +1354,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (is.character(ppl) && !is.na(ppl) && nzchar(ppl) && is.null(tokens$OUTPUT_POPULATION)) {
     tokens$OUTPUT_POPULATION <- ppl
   }
-  out <- tfl_output(id, kind, label = entry$label %||% NA,
-                    data = data, codelists = codelists, content = content,
-                    page = pg, ard = ard_part, tokens = tokens %||% list(),
-                    template = if (!is.null(tname)) list(name = tname))
+  out <- .output_new(id, kind, label = entry$label %||% NA,
+                     data = data, codelists = codelists, content = content,
+                     page = pg, ard = ard_part, tokens = tokens %||% list(),
+                     template = if (!is.null(tname)) list(name = tname))
   for (k in names(extra)) out[[k]] <- extra[[k]]
   if (!is.null(tnote)) out$note <- tnote
   out
