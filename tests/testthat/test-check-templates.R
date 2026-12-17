@@ -23,6 +23,11 @@ test_that("a report of every bundled template, minimal and full, has no error an
       r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = o$id)))
       r <- r[r$level %in% c("error", "warning"), , drop = FALSE]
       found <- c(found, sprintf("%s (%s): %s: %s", nm, form, r$item, r$message))
+      # (its resolved items one at a time, as the AI's draft is checked; #1324)
+      ro <- tfl_resolve_output(tfl_read_output(f), st)
+      items <- Filter(function(it) it$fn %in% names(tfl_schema()), .content_to_check(ro))
+      r <- do.call(rbind, lapply(items, tfl_schema_check))
+      found <- c(found, sprintf("%s (%s), items: %s(%s): %s", nm, form, r$fn, r$arg, r$message))
     }
   }
   expect_identical(found, character())
@@ -35,4 +40,16 @@ test_that("a logical constant may be written as R, and a header's `span` a row a
   span <- list(list(.values = "one"), list(.values = "each"))
   expect_identical(nrow(item("plan_col_header", lines = list(list(.values = "Time"), list(.values = "{col}")), span = span)), 0L)
   expect_identical(item("plan_col_header", span = list("one"))$level, "error")
+})
+
+test_that("a check reads a code-list reference as its value, and runs no other R", {
+  o <- tfl_output("T-1", "table", template = NULL, content = list(tfl_item("plan_labels", list(
+    SEX = tfl_r("study$codelists$SEX"), RACE = tfl_r("c(RACE = \"Race\", study$codelists$SEX)"),
+    AGE = tfl_r("{stop(\"run\"); study$codelists$SEX}")))))
+  a <- .content_to_check(o, list(SEX = c(F = "Female")))[[1L]]$args
+  expect_identical(a, list(SEX = c(F = "Female"), RACE = c(RACE = "Race", F = "Female")))
+  # (a list where one text is due is refused, as the value it is)
+  o$content <- list(tfl_item("plan_total", list(label = tfl_r("study$codelists$SEX"))))
+  bad <- .content_to_check(o, list(SEX = c(F = "Female", M = "Male")))[[1L]]
+  expect_identical(tfl_schema_check(bad)$level, "error")
 })

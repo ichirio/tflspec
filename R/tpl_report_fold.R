@@ -174,7 +174,7 @@
   # lists go with the report, for the package's runners.  The report's own
   # references are checked, not taken out in silence: tfl_check_spec().
   out$content <- .cards_apply(out$content, out$kind,
-                              function(items) .study_refs_prune(items, names(study$codelists)))
+                              function(items) .study_refs_prune(items, study$codelists))
   attr(out, "study_codelists") <- study$codelists %||% list()
   out$content <- .cards_apply(out$content, out$kind,
                               function(items) .listing_rows_default(items, out$kind, provenance))

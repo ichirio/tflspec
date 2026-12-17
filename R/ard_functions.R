@@ -390,13 +390,15 @@ tfl_ard_args <- function(call) {
 #               (cardx::ard_incidence_rate(time = )) or the data alone
 #               (cards::ard_total_n()) -- the call is written without
 #               `variables`, and its note says "variables blank";
-#   NA          a `custom` row's code, or a row that runs the analyses
-#               under it (ard_stack(), ard_strata()): not judged here.
+#   NA          a `custom` row's code, a row that runs the analyses under
+#               it (ard_stack(), ard_strata()), or a count of subjects
+#               (form "subjects": with none its column is the analysis's
+#               id): not judged here.
 .method_variables <- function(m, keys = tfl_ard_methods()) {
   if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m)) return(NA_character_)
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
-  if (identical(.method_form(keys, k, call), "code")) return(NA_character_)
+  if (.method_form(keys, k, call) %in% c("code", "subjects")) return(NA_character_)
   fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
   shape <- fns$shape[match(call, fns$call)]
   args <- .ard_catalog_rows("args.csv", "tflspec.ard_args", c("call", "arg"))
