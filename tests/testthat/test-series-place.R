@@ -59,7 +59,9 @@ test_that("a company's series that only `series_dir` gives: every report is read
   }
   st <- suppressMessages(tfl_read_study_spec(sp_path(d), series_dir = shared))
   got <- sp_programs(d, st)
-  expect_identical(got, lapply(want, lapply, function(x) gsub("tflspec_v1", "acme_v1", x, fixed = TRUE)))
+  # (the names alone apart: study.yml's own code has one in a comment)
+  same <- function(p) lapply(p, lapply, function(x) gsub("tflspec_v1", "acme_v1", x, fixed = TRUE))
+  expect_identical(same(got), same(want))
   expect_identical(names(.study_series_outside(st$dir)), "acme_v1")
   # (a report file is read as the study's: what a report SPEC may not write stops)
   f <- file.path(sp_path(d), "spec", "outputs", "T-TWICE.yml")
