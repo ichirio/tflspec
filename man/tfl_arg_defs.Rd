@@ -12,8 +12,8 @@ of a \verb{data:} row) or \code{"analysis"} (the keys of an analysis item).}
 
 \item{template}{A template, \code{"<series>/<template>"} (\code{"tflspec_v1/t_summary"}).
 Its file is found in the series folders: the option \code{tflspec.series_dir}
-(tflplanner sets it to its home's \verb{standards/series/}), the company
-packages' (the option \code{tflspec.series_packages}), the series tflspec ships.}
+(tflplanner sets it to its home's \verb{standards/series/}), then the
+series tflspec ships.}
 
 \item{study_dir}{A study folder: the template is read from the study's
 copy (\code{tflplanner::tfl_copy_templates()}) instead, a template of the study's own

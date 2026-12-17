@@ -893,13 +893,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       stop(who, ": series ", s, " has no series.yml beside ", template, " (", .series_spec_file(path),
            ").", call. = FALSE)
     }
-    return(.series_read_at(path, s, "tfl_series_read()"))
+    sr <- .series_read_at(path, s, "tfl_series_read()")
+    .series_needs_check(sr, who)
+    return(sr)
   }
   if (!file.exists(.series_spec_file(path))) {
     stop(who, ": series ", s, " is not copied into the study (no ", .series_spec_file(path),
          "): ", .study_copy_hint(study_dir, template), ".", call. = FALSE)
   }
-  .series_read_at(path, s, who)
+  sr <- .series_read_at(path, s, who)
+  .series_needs_check(sr, who)
+  sr
 }
 
 # where a param's default came from (the first value under its path)

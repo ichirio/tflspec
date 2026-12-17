@@ -36,30 +36,16 @@
 # The folders a series is looked for in, in order, and where each is from:
 # `dir` ("dir"), the option tflspec.series_dir ("option"; tflplanner sets it
 # to its home's standards/series, and a program's making to its context's
-# `series_dir`), the series of the company packages the option
-# tflspec.series_packages names ("company": each package's inst/series), then
-# tflspec's own ("package").  tflspec reads no home (PRINCIPLES 1.43): the
-# workflow tells it its folders.
+# `series_dir`), then tflspec's own ("package").  tflspec reads no home
+# (PRINCIPLES 1.43): the workflow tells it its folders.  The series of other
+# installed packages are found by the list alone (tfl_series_list(), SR0298).
 .series_search <- function(dir = NULL) {
   dir <- as.character(unlist(dir))
   opt <- as.character(unlist(.ctx("series_dir")))
-  pkg <- .series_package_dirs()
-  list(dirs = c(dir, opt, pkg, system.file("series", package = "tflspec")),
-       source = c(rep("dir", length(dir)), rep("option", length(opt)),
-                  rep("company", length(pkg)), "package"))
+  list(dirs = c(dir, opt, system.file("series", package = "tflspec")),
+       source = c(rep("dir", length(dir)), rep("option", length(opt)), "package"))
 }
 .series_search_dirs <- function(dir = NULL) .series_search(dir)$dirs
-
-# The series folders of the company packages named in the option
-# tflspec.series_packages (a package's inst/series, installed; one not
-# installed, or with no series folder, adds none).  A company package
-# names itself in its .onLoad():
-#   options(tflspec.series_packages = union(getOption("tflspec.series_packages"), pkgname))
-.series_package_dirs <- function() {
-  pk <- as.character(unlist(getOption("tflspec.series_packages")))
-  d <- vapply(pk, function(p) system.file("series", package = p), "", USE.NAMES = FALSE)
-  d[nzchar(d)]
-}
 
 #' Series of templates
 #'
@@ -69,7 +55,10 @@
 #' and, optionally, what each value means under `descriptions:` (a value's
 #' key and one line of English, for a screen that shows the values) -- and
 #' `templates/<name>.yml`.  A report SPEC
-#' names a template as `template: name: tflspec_v1/t_summary`.
+#' names a template as `template: name: tflspec_v1/t_summary`.  `needs:` lists
+#' the packages the series needs, as a DESCRIPTION file writes them
+#' (`[tflspec (>= 0.1.0), cardx]`); a report of the series stops when one is
+#' not installed, or is another version.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A
 #' study does not read them: it copies the `series.yml` and the templates
@@ -87,11 +76,11 @@
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's
-#' `standards/series`), then the `series/` folder of each company package
-#' that `getOption("tflspec.series_packages")` names (a company package
-#' adds its name in its `.onLoad()`), then the series that come with
+#' `standards/series`), then the series that come with
 #' tflspec (`system.file("series", package = "tflspec")`); the first folder
-#' that holds `<series>/series.yml` wins.  tflspec reads no home folder of
+#' that holds `<series>/series.yml` wins.  A series that another installed
+#' package holds is in [tfl_series_list()]; give its folder as `dir`
+#' (`system.file("series", package = "<package>")`).  tflspec reads no home folder of
 #' its own.  `tfl_series_read()` reads its `series.yml`.
 #'
 #' A series folder is an R package's source: its own R functions, which
@@ -117,7 +106,8 @@
 #'   the default search only.
 #' @return `tfl_series_dir()`: the folder of the series (stops if none has
 #'   it).  `tfl_series_read()`: a list of class `tfl_series` -- `name`,
-#'   `label`, `released`, `needs`, `fixes`, `values` (a named list),
+#'   `label`, `released`, `needs` (a data frame: `package`, `op`, `version`),
+#'   `fixes`, `values` (a named list),
 #'   `descriptions` (a named character vector, a value's key to its meaning;
 #'   empty if the series has none), `package` (its R package's name, or
 #'   `NULL`), `functions` (its R functions' dictionary entries, by
@@ -148,7 +138,7 @@ tfl_series_dir <- function(series, dir = NULL) {
 }
 
 # The source folder of a series and where it is from: list(path, source)
-# with source "dir", "option", "company" or "package"; NULL when none has it.
+# with source "dir", "option" or "package"; NULL when none has it.
 .series_find <- function(series, dir = NULL) {
   s <- .series_search(dir)
   src <- s$source
@@ -201,7 +191,8 @@ tfl_series_read <- function(series, dir = NULL) {
   # its package and R functions (tflspec#1096, R/series_fns.R)
   pkg <- .series_package(y, path, series, file, fn)
   fns <- .series_fns_clash(.series_fns_read(path, pkg, series, fn), series)
-  structure(list(name = series, label = y$label, released = y$released, needs = y$needs,
+  structure(list(name = series, label = y$label, released = y$released,
+                 needs = .series_needs(y$needs, series, file, fn),
                  package = pkg, functions = fns,
                  r_dir = .series_r_dir(path, pkg),
                  fixes = y$fixes %||% list(), values = if (length(values)) values else list(),

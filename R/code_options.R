@@ -71,7 +71,6 @@
 #' | `tflspec.study_setup` | yes | unset (FALSE): each program sets and reads its own | The study's setup file sets the rounding and reads the data. |
 #' | `tflspec.series_dir` | yes | unset: no extra series folder | Folders searched for template series before the packages' and tflspec's own; a study reads a series it has no copy of there. |
 #' | `tflspec.series_copy_only` |  | `FALSE` | `TRUE`: a study does not read a series from `tflspec.series_dir`, only from its copy or the folder given with it (tflplanner sets it). |
-#' | `tflspec.series_packages` |  | unset: no company package | Company packages whose `inst/series` is searched; a package adds itself in `.onLoad()`. |
 #' | `tflspec.series_fns` | yes | unset: no series functions | The functions of a report's template series; set per report, read by `tfl_schema()`. |
 #' | `tflspec.fig_style` | yes | unset: the built-in figure style | The company's figure style (`tfl_read_fig_style()`). |
 #' | `tflspec.ard_methods` | yes | unset: the built-in ARD methods | The company's ARD methods, on top of the built-in ones. |

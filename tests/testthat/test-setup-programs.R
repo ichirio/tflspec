@@ -132,7 +132,7 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
 
 test_that("tflspec looks for series in no home folder; while a program is made, the context's folder first (PRINCIPLES 1.43)", {
   home <- file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
-  withr::local_options(tflspec.series_dir = NULL, tflspec.series_packages = NULL)
+  withr::local_options(tflspec.series_dir = NULL)
   expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
   d <- tempfile("series")
   inside <- .with_code_context(.series_search_dirs(), list(series_dir = d))
@@ -149,7 +149,7 @@ test_that("series folders with no package: the option tflspec.series_dir holds s
   dir.create(file.path(d2, "site_v1"), recursive = TRUE)
   writeLines(c("name: site_v1", "label: Site"), file.path(d2, "site_v1", "series.yml"))
   on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
-  withr::local_options(tflspec.series_dir = c(d1, d2), tflspec.series_packages = NULL)
+  withr::local_options(tflspec.series_dir = c(d1, d2))
   s <- .series_search()
   expect_identical(s$source, c("option", "option", "package"))
   expect_identical(tfl_series_dir("site_v1"),
@@ -158,21 +158,6 @@ test_that("series folders with no package: the option tflspec.series_dir holds s
   expect_identical(l$source[l$name == "site_v1"], "option")
   # (`dir` first, the same way)
   expect_identical(.series_search(d1)$source, c("dir", "option", "option", "package"))
-})
-
-test_that("a company package's series: the option tflspec.series_packages names it (PRINCIPLES 1.43)", {
-  withr::local_options(tflspec.series_dir = NULL,
-                       tflspec.series_packages = c("tflspec", "no.such.package.x"))
-  s <- .series_search()
-  # (a package not installed adds no folder)
-  expect_identical(s$source, c("company", "package"))
-  expect_identical(s$dirs[1L], system.file("series", package = "tflspec"))
-  l <- tfl_series_list()
-  expect_true(nrow(l) > 0L)
-  expect_true(all(l$source == "company"))
-  expect_identical(tfl_series_dir("tflspec_v1"),
-                   normalizePath(file.path(system.file("series", package = "tflspec"), "tflspec_v1"),
-                                 winslash = "/"))
 })
 
 # ---- one study setup (tflspec#1038) ------------------------------------------
