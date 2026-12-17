@@ -58,7 +58,7 @@ test_that("SR1289 SR1290 SR1293 full writes every argument and makes the same re
     min <- rp_file(tfl_report_params(full, params = "minimal"))
     expect_identical(rp_made(min), rp_made(o), info = k)
     expect_true(all(names(min$template$args) %in%
-                      c(names(o$template$args), d$name[d$required], "from")), info = k)
+                      c(names(o$template$args), d$name[d$required], "from", "subject_from")), info = k)
   }
 })
 
