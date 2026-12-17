@@ -670,8 +670,8 @@ test_that("SR1306: event_count adds the number of records of each row beside n (
   expect_match(paste(readLines(h$rtf, warn = FALSE), collapse = "\n"), "Events", fixed = TRUE)
 })
 
-hier_resolve <- function(...) tfl_template_resolve(list(
-  id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", by = "TRT01A", ...)))
+hier_resolve <- function(..., by = "TRT01A") tfl_template_resolve(list(
+  id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", by = by, ...)))
 hier_card <- function(r, fn) Filter(function(i) identical(i$fn, fn), r$content)[[1L]]$args
 
 test_that("SR1315 SR1317: event_count stops with worst_var and with risk_diff, and with value_header", {

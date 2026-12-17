@@ -41,6 +41,9 @@ ep_with <- list(
   sample_dm_fn.total_label = list(list("analysis", "total", TRUE)),
   t_shift.total_label = list(list("analysis", "total", TRUE)),
   t_event.total_label = list(list("analysis", "total", TRUE)),
+  t_event.event_count_header = list(list("content", "event_count", TRUE)),
+  t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
+  t_hierarchy.event_count_header = list(list("content", "event_count", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
   t_by_visit.total_label = list(list("analysis", "total", TRUE)),
   # (the risk difference's params: with it on, its two arms given; the
