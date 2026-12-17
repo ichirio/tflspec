@@ -809,6 +809,9 @@ tfl_schema_check <- function(item) {
   }
   # a scalar; a number written as arithmetic of constants (!r 1/5, !r -0.4 * pi)
   if (k %in% c("number", "integer") && inherits(v, "tfl_r")) v <- .schema_r_number(v) %||% v
+  # a logical constant written as R (table_plan(label = !r NA): no label column)
+  if (identical(k, "logical") && inherits(v, "tfl_r") &&
+      trimws(paste(as.character(unclass(v)), collapse = "\n")) %in% c("TRUE", "FALSE", "NA")) return(TRUE)
   # a text built of constants (labs(caption = sprintf("N = %d", 120L)))
   if (identical(k, "string") && inherits(v, "tfl_r")) {
     tx <- .schema_r_texts(v)

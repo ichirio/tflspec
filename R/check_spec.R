@@ -449,7 +449,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # the report as written: what stops the build far from its cause
     rows[[length(rows) + 1L]] <- .check_static_rows(o, id, study)
     # its analysis set against the study: data.yml's sets, the TOC's line
-    rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study)
+    rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study, ro)
     # the names its fields give: a figure's that nothing above makes, a
     # table's named block (R/object_list.R)
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
@@ -503,9 +503,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # template's default, t_dm_baseline's value_labels -- is checked as its
     # value, the study's list, as the program's setup and tfl_content_run()
     # have it: R the check would refuse in a slot of texts)
-    checked <- tryCatch(.study_refs_eval(ro$content, attr(ro, "study_codelists")),
-                        error = function(e) ro$content)
-    for (it in checked) {
+    for (it in .content_to_check(ro)) {
       p <- tfl_schema_check(it)
       if (nrow(p) && identical(it$fn, "plan_cells") && length(groups)) {
         p <- p[!(p$arg %in% groups & grepl("is a row's label", p$message, fixed = TRUE)), , drop = FALSE]
