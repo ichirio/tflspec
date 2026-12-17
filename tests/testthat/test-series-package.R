@@ -133,7 +133,7 @@ test_that("a report is the same RTF from a series copied, in a folder, and in an
   by_package <- rtf(installed)
   file.copy(file.path(folder, "demo_v1"), root, recursive = TRUE)
   by_copy <- rtf()
-  expect_true(any(grepl("Age", by_copy, fixed = TRUE)))
+  expect_true(any(grepl("60.1 (9.59)", by_copy, fixed = TRUE)))
   expect_identical(by_folder, by_copy)
   expect_identical(by_package, by_copy)
 })
