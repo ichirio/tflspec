@@ -232,7 +232,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   out_dir <- if (!is.null(study$dir)) .outputs_dir(study$dir)
   if (!is.null(out_dir) && dir.exists(out_dir)) {
     for (f in list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
-      r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      r <- tryCatch(.output_read(f, study$dir), error = function(e) e)
       # (a value that is not of its key's type: a row, R/spec_key_types.R)
       rows[[length(rows) + 1L]] <- .spec_key_type_rows(f, "report", sub("\\.ya?ml$", "", basename(f)))
       if (inherits(r, "error")) {

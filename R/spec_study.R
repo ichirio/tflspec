@@ -271,12 +271,12 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
     # so that one report's broken file stops no other -- tfl_check_spec()
     # and the AI's check say which file it is)
     r <- if (isTRUE(skip_bad)) {
-      tryCatch(tfl_read_output(f), error = function(e) {
+      tryCatch(.output_read(f, dir), error = function(e) {
         warning(sprintf("tfl_read_outputs(): %s is left out, it cannot be read: %s",
                         basename(f), conditionMessage(e)), call. = FALSE)
         NULL
       })
-    } else tfl_read_output(f)
+    } else .output_read(f, dir)
     if (is.null(r)) next
     if (inherits(r, "tfl_output")) r <- list(r)
     for (o in r) {

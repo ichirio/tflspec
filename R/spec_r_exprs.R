@@ -103,7 +103,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       if (dir.exists(p)) list.files(p, "\\.ya?ml$", recursive = TRUE, full.names = TRUE) else p
     }))
     for (f in files) {
-      r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      r <- tryCatch(.output_read(f, if (inherits(study, "tfl_study_spec")) study$dir else .study_dir_of_file(f)),
+                    error = function(e) e)
       # (a file the report reader refuses -- an id written another way, a
       # key it does not take -- is still read, as its YAML reads)
       if (inherits(r, "error")) {

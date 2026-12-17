@@ -45,6 +45,32 @@ test_that("a series outside the study makes the reports its copy makes: by the a
   expect_identical(sp_programs(d, st2), want)
 })
 
+test_that("a company's series that only `series_dir` gives: every report is read and made on it", {
+  skip_on_cran()
+  withr::local_options(tflspec.series_dir = NULL)
+  d0 <- sp_study(outside = FALSE)
+  want <- sp_programs(d0, tfl_read_study_spec(sp_path(d0)))
+  d <- sp_study()
+  shared <- attr(d, "shared")
+  file.rename(file.path(shared, "tflspec_v1"), file.path(shared, "acme_v1"))
+  for (f in list.files(c(file.path(shared, "acme_v1"), file.path(sp_path(d), "spec")), "[.]ya?ml$",
+                       recursive = TRUE, full.names = TRUE)) {
+    writeLines(gsub("tflspec_v1", "acme_v1", readLines(f, encoding = "UTF-8"), fixed = TRUE), f, useBytes = TRUE)
+  }
+  st <- suppressMessages(tfl_read_study_spec(sp_path(d), series_dir = shared))
+  got <- sp_programs(d, st)
+  expect_identical(got, lapply(want, lapply, function(x) gsub("tflspec_v1", "acme_v1", x, fixed = TRUE)))
+  expect_identical(names(.study_series_outside(st$dir)), "acme_v1")
+  # (a report file is read as the study's: what a report SPEC may not write stops)
+  f <- file.path(sp_path(d), "spec", "outputs", "T-TWICE.yml")
+  writeLines(c("id: T-TWICE", "label: a fictional table", "kind: table", "template:", "  name:",
+               "    - acme_v1/page_standard", "    - acme_v1/style_table", "content:",
+               "  - plan_digits: {digits: 1}", "  - plan_digits: {digits: 2}"), f)
+  expect_error(tfl_read_outputs(st$dir), "plan_digits")
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = "T-TWICE", adam = FALSE)))
+  expect_true(any(r$level == "error" & grepl("plan_digits", r$message)))
+})
+
 test_that("the order: the study's copy, whole; the argument; the option", {
   d <- sp_study(outside = FALSE)
   own <- .study_series_root(d)

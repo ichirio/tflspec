@@ -107,18 +107,27 @@
 }
 
 # The series the report files of a study name (`<series>/<template>` on a
-# `template:` or `name:` line), in name order.  Read as text, so that a study
-# of many reports stays quick and a file that does not read is its reader's
-# to say; a name that is no series is in no folder.
+# `template:` or `name:` line, or an item of a list of them), in name order.
+# Read as text, so that a file that does not read is its reader's to say; a
+# name that is no series is in no folder.  Kept while the files stay as they
+# are (asked for each report of a study).
+.study_series_memo <- new.env(parent = emptyenv())
 .study_series_named <- function(study_dir) {
   d <- .outputs_dir(study_dir)
   files <- if (dir.exists(d)) list.files(d, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)
+  md5 <- unname(tools::md5sum(files))
+  if (identical(.study_series_memo$files, files) && identical(.study_series_memo$md5, md5)) {
+    return(.study_series_memo$named)
+  }
   hit <- unlist(lapply(files, function(f) {
     l <- sub("[[:space:]]#.*$", "", readLines(f, warn = FALSE, encoding = "UTF-8"))
-    l <- l[grepl("(^|[[:space:]{,])(template|name):", l)]
+    l <- l[grepl("(^|[[:space:]{,])(template|name):|^[[:space:]]*- *[\"']?[a-z0-9_]+/[A-Za-z0-9_]+[\"']?[[:space:]]*$", l)]
     regmatches(l, gregexpr("(?<![A-Za-z0-9_/.])[a-z][a-z0-9_]*(?=/[A-Za-z])", l, perl = TRUE))
   }))
-  sort(unique(as.character(hit)))
+  .study_series_memo$files <- files
+  .study_series_memo$md5 <- md5
+  .study_series_memo$named <- sort(unique(as.character(hit)))
+  .study_series_memo$named
 }
 
 # How a study gets a series with tflspec alone (SR1303): the line to write.

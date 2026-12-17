@@ -404,7 +404,11 @@ print.tfl_item <- function(x, ...) {
 #' out <- tfl_read_output(f)
 #' out$content[[1]]
 #' @export
-tfl_read_output <- function(path) {
+tfl_read_output <- function(path) .output_read(path, .study_dir_of_file(path))
+
+# ... a report file of a study: `study_dir` is the study's folder as it was
+# read, with the folders its series are in (R/series_place.R)
+.output_read <- function(path, study_dir) {
   if (!is.character(path) || length(path) != 1L || !file.exists(path)) {
     stop("tfl_read_output(): no file ", path, call. = FALSE)
   }
@@ -413,7 +417,7 @@ tfl_read_output <- function(path) {
   on.exit(.spec_read$file <- NULL, add = TRUE)
   y <- .yaml_read_file(path, handlers = .yaml_handlers())
   if (!is.list(y)) stop("tfl_read_output(): ", path, " is not a map.", call. = FALSE)
-  .output_from_list(y, path)
+  .output_from_list(y, path, study_dir = study_dir)
 }
 
 # A report file's plain list as its reports: a list of the one tfl_output
