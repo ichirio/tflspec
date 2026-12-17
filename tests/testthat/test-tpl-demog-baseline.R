@@ -22,7 +22,9 @@ test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row an
   # processing, no page -- no title, no report number)
   expect_setequal(names(y), c("name", "label", "extends", "params"))
   expect_identical(y$extends, "t_summary")
-  expect_setequal(names(y$params), c("population", "by", "value_labels", "missing_row"))
+  expect_setequal(names(y$params), c("from", "population", "by", "value_labels", "missing_row"))
+  # (the source dataset, written at the parent's default, SR1286)
+  expect_identical(y$params$from, list(default = "ADSL"))
   for (p in names(y$params)) {
     expect_true(all(names(y$params[[p]]) %in% c("default", "required", "tier", "unset", "help", "description")), info = p)
   }

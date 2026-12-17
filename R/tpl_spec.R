@@ -97,6 +97,51 @@
   is.character(name) && length(name) == 1L && !is.na(name) && grepl("/", name, fixed = TRUE)
 }
 
+# A template's source datasets (SR1285, SR1286): its params that pick one of
+# the study's datasets (`choices: study_data`; `from` in tflspec's series),
+# by name, each its default as a report of `study` takes it (`!series` /
+# `!study` worked out); one with no default, or a `!fixed` one, which a
+# report cannot write, is left out.  `study`: a tfl_study_spec, a study
+# folder or NULL (the series folders).  Empty for a template that has none
+# or cannot be read (reading the report says so).
+.tpl_source_defaults <- function(name, study = NULL) {
+  if (!.tpl_is_file_name(name)) return(list())
+  who <- "template"
+  tryCatch({
+    name <- .tpl_name_in(name)
+    st <- if (inherits(study, "tfl_study_spec")) .tr_study_of(study) else .tr_study(study, who)
+    sd <- attr(st, "study_dir")
+    defs <- tfl_arg_defs(template = name, study_dir = sd)
+    src <- defs$name[vapply(defs$choices, identical, NA, "study_data")]
+    if (!length(src)) return(list())
+    def <- .tpl_def(name, sd)
+    series <- .tr_series(name, attr(def, "file"), sd, who)
+    out <- lapply(def$params[src], function(p) {
+      d <- .series_resolve(list(default = p[["default"]]), series, st, name)$default
+      if (is.character(d) && !inherits(d, "tfl_unset") && !isTRUE(attr(d, "fixed"))) as.character(d)
+    })
+    out[lengths(out) == 1L]
+  }, error = function(e) list())
+}
+
+# A report's `template:` (a tfl_output's, `list(name, args)`, or a file's,
+# the arguments beside `name`) with its source datasets written: those it
+# gives no value for (none, or `~`) at their defaults, first after `name`
+# (a report file's order: its dataset, then the rest)
+.tpl_source_in <- function(t, study = NULL) {
+  if (!is.list(t) || is.null(t$name)) return(t)
+  src <- .tpl_source_defaults(t$name, study)
+  # (the arguments beside `name`, a file's form, else the list `args`)
+  beside <- length(setdiff(names(t), c("name", "args"))) > 0L
+  args <- if (beside) t[setdiff(names(t), "name")] else as.list(t[["args"]])
+  src <- src[!names(src) %in% names(args)[!vapply(args, is.null, NA)]]
+  if (!length(src)) return(t)
+  args <- c(src, args[setdiff(names(args), names(src))])
+  if (beside) return(c(t["name"], args))
+  t$args <- args
+  t
+}
+
 # A template file's own parameter names (a key of a section's name that is
 # one of them is that parameter, not the section): the study's copy first,
 # else the series folders'; none when it cannot be read

@@ -359,8 +359,8 @@ test_that("tfl_output() stops on an old report key with its old form, and names 
   expect_identical(e$form, "report_style")
   expect_error(tfl_output("T-1", "table", template = tp, last_step = "page"), "last_step")
   expect_error(tfl_output("T-1", "table", template = tp, nope = 1), "no argument `nope`")
-  # the positional order is kept: `tokens` stays the last argument before `...`
-  expect_identical(utils::tail(names(formals(tfl_output)), 2L), c("tokens", "..."))
+  # the positional order is kept: a new argument (`study`) only after `tokens`
+  expect_identical(utils::tail(names(formals(tfl_output)), 3L), c("tokens", "study", "..."))
 })
 
 test_that("a figure whose template is a design preset in the map form stops with the template_preset line", {
