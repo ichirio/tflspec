@@ -112,6 +112,12 @@ test_that("SR1289 the analysis set the report says beside its arguments stays it
   expect_identical(rp_made(full), rp_made(o))
 })
 
+test_that("SR1297 the arguments a report changes, for the app's badges", {
+  full <- tfl_report_params(rp_output("t_summary", list(max_rows = 12L)))
+  expect_setequal(.tpl_changed_args(full$template),
+                  c("population", "by", "continuous", "categorical", "max_rows"))
+})
+
 # a study with its own series of one template, `params` its extra lines
 rp_study <- function(params, check = character(), env = parent.frame()) {
   st <- withr::local_tempdir("rp", .local_envir = env)

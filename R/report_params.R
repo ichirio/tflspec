@@ -60,8 +60,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   if (!.is_tpl_spec(t) || !.tpl_is_file_name(t$name)) return(output)
   d <- .tpl_defaults(t$name, study, who)
   given <- .tpl_args_placed(t)$args
-  value <- .tpl_given_values(given, d)
-  changed <- names(value)[!vapply(names(value), function(p) .tr_same_value(value[[p]], d$defaults[[p]]), NA)]
+  changed <- .tpl_changed_of(given, d)
   args <- if (params == "full") .tpl_args_full(output, given, changed, d, sample) else
     .tpl_args_minimal(given, changed, d)
   # (a name the template does not have: kept, for the check to name it)
@@ -96,6 +95,25 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   for (p in names(v)) v[p] <- list(.tpl_over_default(v[[p]], p, d))
   attributes(v) <- list(names = names(v))
   v
+}
+
+# The names of the report's arguments that are not the template's default
+# written out
+.tpl_changed_of <- function(given, d) {
+  value <- .tpl_given_values(given, d)
+  names(value)[!vapply(names(value), function(p) .tr_same_value(value[[p]], d$defaults[[p]]), NA)]
+}
+
+# ... of a report's `template:` (`t`); a template that cannot be read, or one of
+# no series: every argument it writes
+.tpl_changed_args <- function(t, study = NULL) {
+  given <- .tpl_args_placed(t)$args
+  if (!.is_tpl_spec(t) || !.tpl_is_file_name(t$name)) return(names(given))
+  tryCatch({
+    d <- .tpl_defaults(t$name, study)
+    # (a name the template does not have is the report's)
+    c(.tpl_changed_of(given, d), setdiff(names(given), d$defs$name))
+  }, error = function(e) names(given))
 }
 
 .tpl_over_default <- function(val, p, d) {
