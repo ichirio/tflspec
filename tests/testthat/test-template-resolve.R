@@ -186,7 +186,7 @@ test_that("the fill: braces, splicing, NULL drops a key", {
 test_that("tfl_series_list() lists the sources", {
   sl <- tfl_series_list()
   expect_true("tflspec_v1" %in% sl$name)
-  expect_identical(names(sl), c("name", "label", "released", "path", "source"))
+  expect_identical(names(sl), c("name", "label", "released", "path", "source", "package"))
   expect_identical(sl$source[sl$name == "tflspec_v1"], "package")
 })
 
