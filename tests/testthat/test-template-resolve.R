@@ -247,9 +247,13 @@ test_that("t_summary: demog's arguments give demog's code SPEC; the analysis set
   b <- tfl_template_resolve(sm, study = tr_study())
   # (card ids are chain metadata; demog's code SPEC has none)
   no_id <- function(items) lapply(items, function(i) { i$id <- NULL; i })
+  # (and t_summary's plan_empty card, empty_text, which demog has not:
+  # spec 3-9-14)
+  no_empty <- function(items) Filter(function(i) !identical(i$fn, "plan_empty"), items)
+  expect_identical(sum(vapply(b$content, function(i) identical(i$fn, "plan_empty"), NA)), 1L)
   for (k in c("id", "kind", "label", "extends", "data", "ard", "content", "page")) {
     if (k == "content") {
-      expect_identical(no_id(b[[k]]), no_id(a[[k]]), info = k)
+      expect_identical(no_id(no_empty(b[[k]])), no_id(a[[k]]), info = k)
     } else {
       expect_identical(b[[k]], a[[k]], info = k)
     }
@@ -294,7 +298,7 @@ test_that("t_summary: nest, value_labels and col_header are optional steps", {
   # series' look, style_table's stub, blanks, columns and style, on it)
   b <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(fns(b), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_col_header", "plan_paginate_rows"))
+                            "plan_style", "plan_col_header", "plan_empty", "plan_paginate_rows"))
   for (p in c("nest", "value_labels")) {
     expect_null(attr(b, "args")[[p]], info = p)
   }
@@ -306,7 +310,7 @@ test_that("t_summary: nest, value_labels and col_header are optional steps", {
   # in its place, the template's header of the same id over it; the template's
   # optional step after them)
   expect_identical(fns(n), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_col_header", "plan_nest", "plan_paginate_rows"))
+                            "plan_style", "plan_col_header", "plan_nest", "plan_empty", "plan_paginate_rows"))
   # col_header: the header's cells (canon 11-28)
   ln <- list(list(line = "1", cols = "row_label", text = ""), list(line = "1", cols = ".values", text = "{col}"),
              list(line = "2", cols = "row_label", text = "Item"), list(line = "2", cols = ".values", text = "(N={n})"))
@@ -316,7 +320,7 @@ test_that("t_summary: nest, value_labels and col_header are optional steps", {
   h <- tfl_template_resolve(sm, study = tr_study())
   expect_identical(item(h, "plan_col_header"), list(header = ln))
   expect_identical(fns(h), c("table_plan", "plan_cells", "plan_stub", "plan_blanks", "plan_columns",
-                            "plan_style", "plan_col_header", "plan_paginate_rows"))
+                            "plan_style", "plan_col_header", "plan_empty", "plan_paginate_rows"))
 })
 
 test_that("t_summary: labels and value_labels are one plan_labels, every heading under variable", {
