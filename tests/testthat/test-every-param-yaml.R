@@ -292,8 +292,9 @@ test_that("the series' count_cell is the count's cell of every table that counts
   tables <- c("t_summary", "t_event", "t_hierarchy", "t_shift")
   cells <- function() {
     st <- tfl_read_study_spec(d)
+    os <- tfl_read_outputs(d)
     vapply(tables, function(nm) {
-      o <- suppressMessages(tfl_resolve_output(st$outputs[[paste0("X-", nm)]], st))
+      o <- suppressMessages(tfl_resolve_output(os[[paste0("X-", nm)]], st))
       cards <- Filter(function(i) identical(i$fn, "plan_cells"), o$content)
       paste(unlist(lapply(cards, function(i) as.character(unlist(i$args$categorical)))), collapse = " | ")
     }, "")
