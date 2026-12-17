@@ -404,7 +404,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   on.exit(unlink(d, recursive = TRUE))
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
-  shown <- function(h) any(grepl("No records were reported.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
+  shown <- function(h) any(grepl("No observations meet the reporting criteria.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
   rd <- c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]")
   n <- 0L
   run <- function(..., rtf = TRUE) {
