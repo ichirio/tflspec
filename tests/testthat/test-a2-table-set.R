@@ -259,7 +259,7 @@ test_that("a template argument is read and written where it sits: flat in `templ
   tfl_write_output(flat, f)
   expect_identical(tfl_report_set(tfl_read_output(f)), "ENR")
   # the resolver reads the same rule (.tr_given())
-  given <- .tr_given(flat$template, c("population", "by"), nm, "t")
+  given <- .tr_given(flat$template, c("from", "population", "by"), nm, "t")
   expect_identical(given[c("population", "by")], list(population = "ENR", by = "TRT01A"))
 })
 
