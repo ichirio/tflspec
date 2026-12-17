@@ -53,9 +53,10 @@
 .ai_read_dataset <- function(path) as.data.frame(.data_read(path))
 
 # The functions a listing's content may call: kinds.yml's listing cards the
-# AI check knows (SR0061, SR0062), plan_empty among them (a listing
-# template's empty_text, SR0756)
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks", "plan_empty")
+# AI check knows (SR0061, SR0062): the ones a listing template places,
+# plan_empty (its empty_text, SR0756), plan_hide and plan_row_group (by)
+.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks", "plan_empty",
+                           "plan_hide", "plan_row_group")
 
 .ai_one_line <- function(x) trimws(gsub("\\s+", " ", x))
 
