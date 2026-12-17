@@ -13,7 +13,8 @@
 #'   .ai_read_adam .ai_spec_settings .ai_table_widths .ai_widths_again
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print .ai_widths_read
 #'   .ai_widths_remember .ai_widths_unset .ai_write_text .ard_need .ard_stop
-#'   .calls_helper .check_rel_path .codelists_norm .conv_is_tpl_spec .csv_read
+#'   .calls_helper .check_rel_path .codelists_norm .content_to_check
+#'   .conv_is_tpl_spec .csv_read
 #'   .csv_write .data_both .data_both_text .data_file_must_exist
 #'   .define_vl_empty .fig_design_from_list .fig_design_list
 #'   .fig_design_of_output .fig_output_subjects .fig_pkg_env .fig_plot_fields
@@ -73,6 +74,7 @@
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
+#' @rawNamespace export(.content_to_check)
 #' @rawNamespace export(.conv_is_tpl_spec)
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
