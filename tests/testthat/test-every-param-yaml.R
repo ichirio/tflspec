@@ -94,28 +94,6 @@ ep_templates <- function() {
   }))
 }
 
-# the study with every template's report in it (its id X-<template>)
-ep_study <- function(root) {
-  d <- as_study(root)
-  unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
-  for (nm in names(ep_reports)) {
-    txt <- ep_reports[[nm]]
-    # (a template with a denominator or a header N's data row: a second
-    # data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
-      at <- grep("^data:$", txt)
-      txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
-        c("data:", "  - id: adsl_all", "    from: ADSL", txt)
-    }
-    writeLines(c(paste0("id: X-", nm), paste0("label: ", nm), txt),
-               file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")))
-  }
-  invisible(suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(ep_reports)))))
-  # (the study's efficacy set: its data has ITT, no FAS)
-  invisible(suppressMessages(set_series_values(d, "tflspec_v1", list(population_efficacy = "ITT"))))
-  d
-}
-
 # a param's value in a report's template (its arguments one list, written
 # flat under `template:`; `step` is the param's, not where it is written)
 ep_put <- function(o, step, name, v) {
