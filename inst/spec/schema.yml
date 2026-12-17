@@ -3052,7 +3052,7 @@ scale_colour_tfl:
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
     labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
-    guide: {type: string, label: {en: Legend, ja: 凡例}, description: "none: no legend for the colours."}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_fill_tfl:
   package: tflspec
@@ -3066,7 +3066,7 @@ scale_fill_tfl:
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
     labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
-    guide: {type: string, label: {en: Legend, ja: 凡例}, description: "none: no legend for the colours."}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_colour_manual:
   package: ggplot2
