@@ -17,16 +17,15 @@
 # one place, no separate labels key.
 
 # The study's lists (`study_cl`, .study_codelists_read() of defaults.yml)
-# with the names only its series copies have, from the copies under
-# `spec` (the study's spec folder).  Its attribute "problems" has a
+# with the names only its series have (`folders`, .study_series_folders()).  Its attribute "problems" has a
 # `source` column.
-.study_codelists_with_series <- function(study_cl, spec) {
+.study_codelists_with_series <- function(study_cl, folders) {
   probs <- .cl_problems_source(attr(study_cl, "problems"), "study")
   out <- study_cl
   attr(out, "problems") <- NULL
   from <- stats::setNames(rep("study", length(study_cl)), names(study_cl))
-  for (s in .study_series_copies(spec)) {
-    y <- tryCatch(.series_read_yaml(.series_spec_file(file.path(spec, .study_file("series"), s))), error = function(e) NULL)
+  for (s in names(folders)) {
+    y <- tryCatch(.series_read_yaml(.series_spec_file(folders[[s]])), error = function(e) NULL)
     cl <- y$codelists
     if (!length(cl)) next
     src <- paste("series", s)

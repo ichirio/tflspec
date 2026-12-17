@@ -213,6 +213,14 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   ck_cat <- list(statistics = std$standards$ard_statistics %||% .series_part("statistics"),
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
+  # (a series read from outside the study, SR1304)
+  if (!is.null(study$dir)) {
+    out <- .study_series_outside(study$dir)
+    for (s in names(out)) {
+      rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = s,
+                                               level = "note", message = .study_series_text(s, out[[s]]))
+    }
+  }
   if (is.null(output_id)) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))

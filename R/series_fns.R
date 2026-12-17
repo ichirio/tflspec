@@ -516,7 +516,7 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 # is not found
 .series_fns_of <- function(series, study_dir = NULL) {
   dir <- if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir)) {
-    .study_series_root(study_dir)
+    dirname(.study_series_path(study_dir, series))
   }
   s <- tryCatch(tfl_series_read(series, dir = dir), error = function(e) NULL)
   if (is.null(s) || (!length(s$functions) && !length(attr(s$functions, "undefined")))) return(NULL)
@@ -548,22 +548,20 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 # series with a function of one name stop
 .setup_series_fns <- function(series_fns, study, fn) {
   dir <- if (inherits(study, "tfl_study_spec")) study$dir
-  root <- if (is.character(dir) && length(dir) == 1L && !is.na(dir)) .study_series_root(dir)
+  has <- if (is.character(dir) && length(dir) == 1L && !is.na(dir)) .study_series_folders(dir)
   if (!is.null(series_fns) && (!is.character(series_fns) || anyNA(series_fns))) {
     stop(fn, ": `series_fns` is the names of the study's series copies, or NULL.", call. = FALSE)
   }
   if (is.null(series_fns)) {
-    if (is.null(root) || !dir.exists(root)) return(list())
-    series_fns <- sort(basename(dirname(list.files(root, "^series[.]yml$", recursive = TRUE,
-                                                    full.names = TRUE))))
+    series_fns <- sort(names(has))
   }
   if (!length(series_fns)) return(list())
-  if (is.null(root)) {
+  if (is.null(has)) {
     stop(fn, ": `series_fns` names the study's series copies; give `study` (its folder).",
          call. = FALSE)
   }
   read <- lapply(series_fns, function(s) {
-    path <- file.path(root, s)
+    path <- .study_series_path(dir, s)
     if (!file.exists(.series_spec_file(path))) {
       stop(fn, ": the study has no copy of series \"", s, "\" (", path, ").", call. = FALSE)
     }
@@ -574,7 +572,9 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   lapply(read, function(s) {
     has_r <- length(.series_fns_files(file.path(s$path, "R"))) > 0L
     if (!has_r) .setup_series_r_missing(s, dir, fn)
-    list(series = s$name, package = s$package, source = has_r)
+    # (`outside`: its folder, for a series read from outside the study)
+    list(series = s$name, package = s$package, source = has_r,
+         outside = if (!.study_series_at(dir, s$name)$copy) s$path)
   })
 }
 
@@ -591,8 +591,11 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
        call. = FALSE)
 }
 
-# a study copy's R/ folder as the programs write it (through path_spec)
+# a series' R/ folder as the programs write it: a study copy's through
+# path_spec; one outside the study, its full path (a program runs by itself:
+# no option is set for it)
 .setup_series_r_dir <- function(s) {
+  if (!is.null(s$outside)) return(q(file.path(s$outside, "R")))
   sprintf("file.path(path_spec, \"series\", %s, \"R\")", q(s$series))
 }
 
@@ -603,7 +606,8 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   c("# ---- the series' own functions (the reports' templates call them by name)",
     unlist(lapply(sfns, function(s) {
       if (isTRUE(s$source)) {
-        c(sprintf("# %s (package %s): the study's copy of its R/", s$series, s$package),
+        c(sprintf(if (is.null(s$outside)) "# %s (package %s): the study's copy of its R/" else
+          "# %s (package %s): its R/, outside the study", s$series, s$package),
           sprintf("for (.tfl_f in sort(list.files(%s, \"[.][Rr]$\", full.names = TRUE))) {",
                   .setup_series_r_dir(s)),
           "  source(.tfl_f, local = environment())",

@@ -389,8 +389,7 @@
   }
   series <- series %||% .style_series_default
   sd <- if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir) &&
-            file.exists(.series_template_file(file.path(.study_series_root(study_dir), series),
-                                               name))) study_dir
+            file.exists(.series_template_file(.study_series_path(study_dir, series), name))) study_dir
   tpl <- paste0(series, "/", name)
   f <- tryCatch(.template_file(tpl, sd), error = function(e) NULL)
   if (is.null(f)) return(NULL)

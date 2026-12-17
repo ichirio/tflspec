@@ -29,7 +29,7 @@
 .sheets_memo_skip <- unname(.code_context_options[.code_context_text_only])
 
 .sheets_memo_key <- function(dir) {
-  dir <- normalizePath(dir, "/", mustWork = FALSE)
+  dir <- .study_dir_norm(dir)
   spec <- normalizePath(.spec_dir(dir), "/", mustWork = FALSE)
   outs <- normalizePath(.outputs_dir(dir), "/", mustWork = FALSE)
   lf <- function(d) {
@@ -37,6 +37,8 @@
   }
   files <- c(.study_path("study", dir), lf(spec))
   if (!startsWith(outs, paste0(spec, "/"))) files <- c(files, lf(outs))
+  # (a series read from outside the study: its files too)
+  files <- c(files, unlist(lapply(.study_series_outside(dir), lf)))
   files <- sort(unique(normalizePath(files, "/", mustWork = FALSE)))
   op <- options()
   op <- op[grepl("^tflspec[.]", names(op)) & !names(op) %in% .sheets_memo_skip]

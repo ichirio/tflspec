@@ -305,16 +305,20 @@
 # is no standard in tflspec to fall back to.  `dir`, the study folder.
 .study_part_file <- function(dir, part) {
   p <- .spec_part_files[[part]]
-  root <- .study_series_root(dir)
-  s <- .study_series_copies(dirname(root))
+  has <- .study_series_folders(dir)
+  s <- names(has)
   if (!length(s)) {
-    f <- file.path(root, .core_series, p$file)
+    f <- file.path(.study_series_root(dir), .core_series, p$file)
     .stop_part_missing(part, f, sprintf("The study %s has no copy of a series and so", dir),
                        sprintf("Copy its series: %s.",
                                sprintf("tflplanner::tfl_copy_templates(%s, series = %s)",
                                        q(dir), q(.core_series))))
   }
-  f <- file.path(root, s[1L], p$file)
+  f <- file.path(has[[1L]], p$file)
+  if (!file.exists(f) && s[1L] %in% names(.study_series_outside(dir))) {
+    .stop_part_missing(part, f, sprintf("Series %s (%s), which the study reads", s[1L], has[[1L]]),
+                       sprintf("Put the series' %s there.", p$file))
+  }
   if (!file.exists(f)) {
     .stop_part_missing(part, f, sprintf("The study's copy of series %s", s[1L]),
                        sprintf("Copy the series again (the files the study has are kept): %s.",
@@ -380,9 +384,9 @@
     }
   }
   if (!is.null(dir)) {
-    root <- .study_series_root(dir)
-    for (s in .study_series_copies(dirname(root))) {
-      f <- file.path(root, s, .study_file("options"))
+    has <- .study_series_folders(dir)
+    for (s in names(has)) {
+      f <- file.path(has[[s]], .study_file("options"))
       if (!file.exists(f)) next
       y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) e)
       rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {

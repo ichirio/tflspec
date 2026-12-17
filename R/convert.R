@@ -370,7 +370,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (!is.null(sp)) {
     # (with the names only its series copies have, as the study's read)
     attr(sp, "study_codelists") <- tryCatch(suppressWarnings(
-      .study_codelists_with_series(.study_codelists_read(scl), file.path(to, tfl_study_layout()[["spec"]]))), error = function(e) {
+      .study_codelists_with_series(.study_codelists_read(scl), .study_series_folders(to))), error = function(e) {
       # (said, not passed over: the reports' references are then not made
       # into the study's rows, and the study's read will stop on the same)
       note(NA_character_, "study_codelists", NA, NA, paste0(

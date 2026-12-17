@@ -17,7 +17,9 @@ packages' (the option \code{tflspec.series_packages}), the series tflspec ships.
 
 \item{study_dir}{A study folder: the template is read from the study's
 copy (\code{tflplanner::tfl_copy_templates()}) instead, a template of the study's own
-(copied with \code{as}) too.  \code{NULL} (default) for the series folders.}
+(copied with \code{as}) too.  A series the study has no copy of is read from
+the option \code{tflspec.series_dir} (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).  \code{NULL}
+(default) for the series folders.}
 }
 \value{
 A data frame, one row an argument in the definition's order (the

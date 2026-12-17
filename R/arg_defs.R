@@ -637,8 +637,8 @@
   df
 }
 
-# The template file of "<series>/<template>": with `study_dir`, the study's
-# copy (spec/series/<series>/templates/<template>.yml) and nothing else; else
+# The template file of "<series>/<template>": with `study_dir`, the series of
+# that study (its copy, else the folder given for it: R/series_place.R); else
 # the first series folder that has it (the option tflspec.series_dir, the
 # company packages' series, the package's own series: .series_search()).
 .template_file <- function(template, study_dir = NULL) {
@@ -663,12 +663,20 @@
                  encodeString(parts[1L], quote = "\"")), call. = FALSE)
   }
   if (!is.null(study_dir)) {
-    f <- .series_template_file(file.path(.study_series_root(study_dir), parts[1L]), parts[2L])
+    at <- .study_series_at(study_dir, parts[1L])
+    f <- .series_template_file(at$path, parts[2L])
     if (file.exists(f)) return(f)
     # (a retired template: its replacement, not a copy that cannot be made)
     note <- .series_retired_note(template)
+    if (!at$copy) {
+      stop(sprintf("template %s: series %s is read from %s, which has no %s%s.", template, parts[1L],
+                   at$path, f, if (nzchar(note)) paste0("; ", note) else ""), call. = FALSE)
+    }
     stop(sprintf("template %s is not copied into the study (no %s): %s.", template, f,
-                 if (nzchar(note)) note else .study_copy_hint(study_dir, template)), call. = FALSE)
+                 if (nzchar(note)) note else paste0(
+                   .study_copy_hint(study_dir, template),
+                   if (!dir.exists(at$path)) paste0("; or, ", .study_series_hint(study_dir, parts[1L])))),
+         call. = FALSE)
   }
   dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]
@@ -715,7 +723,9 @@
 #'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
 #'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
-#'   (copied with `as`) too.  `NULL` (default) for the series folders.
+#'   (copied with `as`) too.  A series the study has no copy of is read from
+#'   the option `tflspec.series_dir` ([tfl_read_study_spec()]).  `NULL`
+#'   (default) for the series folders.
 #' @return A data frame, one row an argument in the definition's order (the
 #'   card's order); a schema function with `...` (its `dots:`) has a last
 #'   row `...`, of the dots' type.  Its attribute `"groups"` is the card's

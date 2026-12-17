@@ -100,7 +100,26 @@
 #' `settings: style`, and a `spec/patterns/` file.  The keys a file takes are
 #' a closed list: a key the list has not stops too.
 #'
+#' @section Where the series are read from:
+#' A report names its template as `<series>/<template>`.  Each series is
+#' looked for in this order: the study's copy (`spec/series/<series>/`), the
+#' folders of `series_dir`, the folders of the option `tflspec.series_dir`.  A
+#' study that has a copy of a series reads nothing of that series elsewhere.
+#' With none of them the read of the template stops; the series tflspec
+#' ships is no exception, and is given as
+#' `series_dir = system.file("series", package = "tflspec")`.
+#'
+#' A series outside the study is shared: a change in its folder changes the
+#' study's reports too.  Reading one is said once, and [tfl_check_spec()] has
+#' a row for it.  To keep a study's results as they are, copy the series
+#' to a folder of your own, or into the study.  A program that loads the
+#' functions of such a series has the folder's path written in it.
+#'
 #' @param dir The study folder (holds `study.yml` and `spec/`).
+#' @param series_dir The folders that hold the series the study has no copy
+#'   of (`<series_dir>/acme_v1/series.yml`).  `NULL` (default): the option
+#'   `tflspec.series_dir` alone.  The study keeps them: what takes the study
+#'   reads its series there.
 #' @param skip_bad `TRUE` to leave out a report file that cannot be read, with a
 #'   warning naming it (`tfl_read_outputs()`); `FALSE` (default) to stop there.
 #' @return `tfl_read_study_spec()`: a list of class `tfl_study_spec` --
@@ -138,8 +157,9 @@
 #' s <- tfl_read_study_spec(d)
 #' names(s)
 #' @export
-tfl_read_study_spec <- function(dir) {
+tfl_read_study_spec <- function(dir, series_dir = NULL) {
   if (!dir.exists(dir)) stop("tfl_read_study_spec(): no folder ", dir, call. = FALSE)
+  dir <- .study_dir_with(dir, series_dir)
   # (every key the study's files do not take, gathered: one stop, the study
   # read without them beside it, R/spec_keys.R)
   r <- .spec_keys_collect(.read_study_spec(dir))
@@ -162,7 +182,7 @@ tfl_read_study_spec <- function(dir) {
   # (a folder with no study.yml reads as the current form)
   # (what the spec holds: study.yml without the keys it does not take)
   if (!is.null(study)) {
-    study <- .study_yml_form_check(study, normalizePath(dir, "/", mustWork = FALSE),
+    study <- .study_yml_form_check(study, .study_dir_norm(dir),
                                    .study_path("study", dir))
   }
   # (a pattern file is an old form: canon 11-12 :380, :433)
@@ -190,6 +210,8 @@ tfl_read_study_spec <- function(dir) {
          "cards after the template's; remove the folder. The templates a study uses are ",
          "copied into spec/series/<series>/ (tflplanner::tfl_copy_templates()).", call. = FALSE)
   }
+  # (the series its reports use: its copies, and the ones outside it)
+  series <- .study_series_folders(dir)
   out <- structure(list(
     study = study,
     data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
@@ -200,15 +222,15 @@ tfl_read_study_spec <- function(dir) {
     options = .options_yml_read(spec),
     # the series' default tokens: its series copies' options.yml `tokens:`,
     # for a token a report's page says that the study does not give (.tokens_resolve())
-    series_tokens = .study_series_tokens(spec),
+    series_tokens = .study_series_tokens(series),
     # (its own lists, then the names only its series copies have: their
     # series.yml `codelists:`, R/series_codelists.R)
-    codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
+    codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), series),
     adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
     toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
-    dir = normalizePath(dir, "/", mustWork = FALSE)),
+    dir = .study_dir_norm(dir)),
     class = "tfl_study_spec")
   out
 }
@@ -955,8 +977,7 @@ tfl_styles <- function(study, series = NULL) {
   nm <- .style_def_names(series, study$dir)
   ext <- vapply(nm, function(n) {
     sd <- if (!is.null(study$dir) &&
-              file.exists(.series_template_file(file.path(.study_series_root(study$dir), series),
-                                                 n))) study$dir
+              file.exists(.series_template_file(.study_series_path(study$dir, series), n))) study$dir
     e <- .tpl_extends_names(.tpl_def_read(.template_file(paste0(series, "/", n), sd),
                                           .series_handlers())$extends)
     if (is.character(e) && length(e)) paste(e, collapse = ", ") else NA_character_

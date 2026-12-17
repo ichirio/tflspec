@@ -182,18 +182,17 @@
   out
 }
 
-# The series' default tokens of a study (`spec`, its spec folder): the
-# `tokens:` of the options.yml of each of its series copies
-# (spec/series/<series>/options.yml): the value of a token a report's page
+# The series' default tokens of a study (`folders`, its series':
+# .study_series_folders()): the `tokens:` of each one's options.yml: the value of a token a report's page
 # says that the study does not give (.tokens_resolve()).  A name two copies give
 # with different values is no copy's: the study gives it.  A copy whose
 # options.yml does not read gives none (tfl_check_spec() says why:
 # .check_standards_read()).
-.study_series_tokens <- function(spec) {
+.study_series_tokens <- function(folders) {
   out <- list()
   clash <- character()
-  for (s in .study_series_copies(spec)) {
-    f <- file.path(spec, .study_file("series"), s, .study_file("options"))
+  for (s in names(folders)) {
+    f <- file.path(folders[[s]], .study_file("options"))
     if (!file.exists(f)) next
     y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) NULL)
     tk <- if (is.list(y) && .is_map(y$tokens)) .page_args(y$tokens)

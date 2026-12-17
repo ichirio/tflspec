@@ -39,26 +39,26 @@
 # machinery (the A use's call and the lines after it, the routes) until the
 # registry templates are series definitions.
 
-# The study's copied series when it has one (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
+# The study's one series, copied or read from outside (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
 # folder reads the package's own (tflspec_v1, as tfl_template_resolve()
 # reads the series folders); none copied, or several, stop.
 .report_fold_series <- function(study, id = NULL, fn = NULL,
                                 name_with = "name the series (`<series>/<template>`)") {
   dir <- study$dir
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(.style_series_default)
-  root <- .study_series_root(dir)
-  s <- if (dir.exists(root)) basename(list.dirs(root, full.names = TRUE, recursive = FALSE)) else character()
-  s <- s[file.exists(.series_spec_file(file.path(root, s)))]
+  s <- names(.study_series_folders(dir))
   who <- if (!is.null(id)) paste0(id, ": ") else if (!is.null(fn)) paste0(fn, ": ") else ""
   if (!length(s)) {
     stop(sprintf(paste0("%sthe study copies no series (spec/series/<series>/): a report's template ",
                         "and its style are the study's copy of a series; copy one with ",
-                        "tflplanner::tfl_copy_templates()."), who), call. = FALSE)
+                        "tflplanner::tfl_copy_templates(), or name the series in the report ",
+                        "(`<series>/<template>`) and give its folder: ",
+                        "tfl_read_study_spec(series_dir = )."), who), call. = FALSE)
   }
   if (length(s) > 1L) {
     # (several series are on hold, canon 12-05: a report that names its series reads it; what
     # names none -- a registry template's report, a blank template, the study's setup -- stops)
-    stop(sprintf(paste0("%sthe study copies several series (%s); %s: what names no series (a ",
+    stop(sprintf(paste0("%sthe study has several series (%s); %s: what names no series (a ",
                         "registry template's report, a blank template, the study's setup) takes its ",
                         "style only from a study with one series."),
                  who, paste(s, collapse = ", "), name_with), call. = FALSE)
@@ -105,11 +105,12 @@
 }
 
 # The study folder a series template is read in: the study's, when it has
-# copied that series; else none (the series folders)
+# that series (its copy, or the folder given for it); else none (the series
+# folders)
 .report_fold_dir <- function(study, series) {
   dir <- study$dir
   if (is.character(dir) && length(dir) == 1L && !is.na(dir) &&
-      file.exists(.series_spec_file(file.path(.study_series_root(dir), series)))) dir
+      file.exists(.series_spec_file(.study_series_path(dir, series)))) dir
 }
 
 # A report resolved by the fold: the same shape tfl_resolve_output() gives
@@ -649,7 +650,7 @@
                                                      "the report's setup with its template (`<series>/<template>`)"))
   }
   sdir <- .report_fold_dir(study, series)
-  dir <- if (!is.null(sdir)) .series_templates_dir(file.path(.study_series_root(sdir), series)) else
+  dir <- if (!is.null(sdir)) .series_templates_dir(.study_series_path(sdir, series)) else
     .series_templates_dir(tfl_series_dir(series))
   out <- list(header = character(), footer = character())
   for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {

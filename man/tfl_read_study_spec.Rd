@@ -5,12 +5,17 @@
 \alias{tfl_read_outputs}
 \title{Read a study's YAML spec}
 \usage{
-tfl_read_study_spec(dir)
+tfl_read_study_spec(dir, series_dir = NULL)
 
 tfl_read_outputs(dir, skip_bad = FALSE)
 }
 \arguments{
 \item{dir}{The study folder (holds \code{study.yml} and \verb{spec/}).}
+
+\item{series_dir}{The folders that hold the series the study has no copy
+of (\verb{<series_dir>/acme_v1/series.yml}).  \code{NULL} (default): the option
+\code{tflspec.series_dir} alone.  The study keeps them: what takes the study
+reads its series there.}
 
 \item{skip_bad}{\code{TRUE} to leave out a report file that cannot be read, with a
 warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop there.}
@@ -124,6 +129,23 @@ page sets and its step defaults) and \verb{ard_statistics:}, study.yml's
 \code{settings: style}, and a \verb{spec/patterns/} file.  The keys a file takes are
 a closed list: a key the list has not stops too.
 }
+\section{Where the series are read from}{
+
+A report names its template as \verb{<series>/<template>}.  Each series is
+looked for in this order: the study's copy (\verb{spec/series/<series>/}), the
+folders of \code{series_dir}, the folders of the option \code{tflspec.series_dir}.  A
+study that has a copy of a series reads nothing of that series elsewhere.
+With none of them the read of the template stops; the series tflspec
+ships is no exception, and is given as
+\code{series_dir = system.file("series", package = "tflspec")}.
+
+A series outside the study is shared: a change in its folder changes the
+study's reports too.  Reading one is said once, and \code{\link[=tfl_check_spec]{tfl_check_spec()}} has
+a row for it.  To keep a study's results as they are, copy the series
+to a folder of your own, or into the study.  A program that loads the
+functions of such a series has the folder's path written in it.
+}
+
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)

@@ -852,7 +852,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   is_dir <- dir.exists(study)
   f <- if (is_dir) .study_path("study", study) else study
-  sd <- normalizePath(if (is_dir) study else dirname(study), winslash = "/", mustWork = FALSE)
+  sd <- .study_dir_norm(if (is_dir) study else dirname(study))
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
   .study_yml_form_check(out, sd, f)
@@ -869,7 +869,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   d <- if (file.exists(f)) .series_read_yaml(f)
   own <- .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"])
   # (two series' lists that differ: said when the study is read)
-  cl <- suppressWarnings(.study_codelists_with_series(own, spec))
+  cl <- suppressWarnings(.study_codelists_with_series(own, .study_series_folders(dir)))
   list(figure_style = d$figure_style, variable_labels = cl[["variable"]])
 }
 

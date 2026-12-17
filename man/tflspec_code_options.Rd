@@ -73,7 +73,8 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.paths} \tab yes \tab unset: literal paths \tab Variables for the study's folders, so a path is written through one. \cr
    \code{tflspec.attached} \tab yes \tab unset: \verb{pkg::} on every call \tab Packages the study's setup attaches; their calls lose the \verb{pkg::}. \cr
    \code{tflspec.study_setup} \tab yes \tab unset (FALSE): each program sets and reads its own \tab The study's setup file sets the rounding and reads the data. \cr
-   \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own. \cr
+   \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own; a study reads a series it has no copy of there. \cr
+   \code{tflspec.series_copy_only} \tab  \tab \code{FALSE} \tab \code{TRUE}: a study does not read a series from \code{tflspec.series_dir}, only from its copy or the folder given with it (tflplanner sets it). \cr
    \code{tflspec.series_packages} \tab  \tab unset: no company package \tab Company packages whose \code{inst/series} is searched; a package adds itself in \code{.onLoad()}. \cr
    \code{tflspec.series_fns} \tab yes \tab unset: no series functions \tab The functions of a report's template series; set per report, read by \code{tfl_schema()}. \cr
    \code{tflspec.fig_style} \tab yes \tab unset: the built-in figure style \tab The company's figure style (\code{tfl_read_fig_style()}). \cr

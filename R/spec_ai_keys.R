@@ -96,8 +96,8 @@
 # reads the package's series the AI kit names, as the check's copy does
 # (tflplanner:::.ai_check_table_run()); several stop, as a report's fold does
 .ai_facts_series <- function(st) {
-  root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(.series_spec_file(file.path(root, "*"))))) return(.style_series_default)
+  has <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_folders(st$dir)
+  if (!is.null(has) && !length(has)) return(.style_series_default)
   .report_fold_series(st)
 }
 
