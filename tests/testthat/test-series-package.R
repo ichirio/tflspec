@@ -68,6 +68,8 @@ test_that("SR0300 a report of a series stops when a package it needs is missing 
     }, error = conditionMessage)
   }
   expect_identical(make("[tflspec (>= 0.0.1), dplyr]"), "made")
+  # (a copy made before this form: any version)
+  expect_identical(make("tflspec (>= 0.x)"), "made")
   old <- make("[tflspec (>= 99.0)]")
   expect_match(old, "series tflspec_v1 needs tflspec (>= 99.0)", fixed = TRUE)
   expect_match(old, paste(utils::packageVersion("tflspec"), "is installed"), fixed = TRUE)

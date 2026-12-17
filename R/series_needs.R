@@ -39,13 +39,14 @@
   tryCatch(as.character(utils::packageVersion(package)), error = function(e) NA_character_)
 }
 
+# (numeric_version(): package_version() takes no version of one number, 1 or 0)
 # Stops when a package a series needs is not there, or is another version
 .series_needs_check <- function(s, who) {
   n <- s$needs
   for (i in seq_len(NROW(n))) {
     have <- .series_need_have(n$package[i])
     ok <- !is.na(have) &&
-      (is.na(n$version[i]) || match.fun(n$op[i])(package_version(have), package_version(n$version[i])))
+      (is.na(n$version[i]) || match.fun(n$op[i])(numeric_version(have), numeric_version(n$version[i])))
     if (!ok) {
       stop(who, ": series ", s$name, " needs ", .series_need_text(n$package[i], n$op[i], n$version[i]), "; ",
            if (is.na(have)) "it is not installed" else paste0(have, " is installed"), ".", call. = FALSE)
