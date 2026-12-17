@@ -117,6 +117,9 @@ test_that("a template's analysis row that writes a key tflspec reads, a formal o
               "demo_ard <- function(data, variables, conditions = NULL, statistics = c(\"n\", \"N\")) data"))
   file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "style_table.yml"),
             file.path(d, "spec", "series", "demo_v1", "templates"))
+  # (the value the table look reads from its series)
+  sy <- file.path(d, "spec", "series", "demo_v1", "series.yml")
+  writeLines(sub("^values:$", "values:\n  count_cell: \"{n} ({p:.1f%})\"", readLines(sy)), sy)
   tpl <- function(row) {
     fns_write(d, "spec/series/demo_v1/templates/demo_ard.yml",
               c("name: demo_ard", "label: Demo ARD", "extends: [page_standard, style_table]",
