@@ -121,7 +121,7 @@
 # A report's `template:` (a tfl_output's, `list(name, args)`, or a file's,
 # the arguments beside `name`) with its source datasets written: those it
 # gives no value for (none, or `~`) at their defaults, first after `name`
-# (a report file's order: its dataset, then the rest)
+# (a report file's order: its datasets, then the rest)
 .tpl_source_in <- function(t, study = NULL) {
   if (!is.list(t) || is.null(t$name)) return(t)
   src <- .tpl_source_defaults(t$name, study)
@@ -130,10 +130,18 @@
   args <- if (beside) t[setdiff(names(t), "name")] else as.list(t[["args"]])
   src <- src[!names(src) %in% names(args)[!vapply(args, is.null, NA)]]
   if (!length(src)) return(t)
-  args <- c(src, args[setdiff(names(args), names(src))])
+  args <- .tpl_source_first(args, src)
   if (beside) return(c(t["name"], args))
   t$args <- args
   t
+}
+
+# Arguments with the source datasets they lack (`src`): first, or beside the
+# `from` they give
+.tpl_source_first <- function(args, src) {
+  args <- args[setdiff(names(args), names(src))]
+  at <- match("from", names(args), nomatch = 0L)
+  append(args, src, after = at)
 }
 
 # A template file's own parameter names (a key of a section's name that is

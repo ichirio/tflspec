@@ -278,9 +278,10 @@ gives defaults. It has two kinds of content and nothing else:
 
 - `params:`: for a param of the layout, the key `default:` (and `required`
   and `tier`, see below). Give no `type:`. A param that no definition above
-  types is an error in `tfl_check_spec()`.  Always write the source dataset
-  (`from:`, the param with `choices: study_data`), also when the layout's
-  default is the one meant: the definition then names the dataset it reads.
+  types is an error in `tfl_check_spec()`.  Always write the source datasets
+  (the params with `choices: study_data`: `from:`, and `subject_from:` where
+  the layout reads records and subjects), also when the layout's default is
+  the one meant: the definition then names the datasets it reads.
 - `data:`: rows by `id:`, to set a key of a data row of the layout (the
   records kept, a filter).
 

@@ -8,7 +8,7 @@
 #'
 #' Returns the report with its `template:` written in full (every argument of
 #' the template, each with its value) or minimal (the required arguments, the
-#' source dataset, and what the report changes).  Both forms make the same
+#' source datasets, and what the report changes).  Both forms make the same
 #' output, and a report is read in either form.  Use it for a new report, and
 #' to convert one from one form to the other; reading and writing a report
 #' never convert it.
@@ -24,7 +24,7 @@
 #' `by`) only when that one has a value.  A `!fixed` argument is not written.
 #'
 #' In minimal, a value equal to the template's default is taken out, but for
-#' the source dataset (`from`).  A required argument with no value is written
+#' the source datasets (`from`, `subject_from`).  A required argument with no value is written
 #' `~`, for the user to fill in.
 #'
 #' Only a report of a series' template is changed; another is returned as it is.
@@ -174,7 +174,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   if (.tr_same_value(.tpl_over_default(whole, p, d), .tpl_over_default(raw, p, d))) whole else raw
 }
 
-# ... minimal, in the report's order: what it changes, its source dataset and
+# ... minimal, in the report's order: what it changes, its source datasets and
 # the required arguments (`~` where it gives none), these first
 .tpl_args_minimal <- function(given, changed, d) {
   defs <- d$defs
@@ -183,7 +183,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
   keep <- given[names(given) %in% c(changed, must)]
   lack <- .tpl_source_of(d)
   lack <- lack[!names(lack) %in% names(keep)[!vapply(keep, is.null, NA)]]
-  keep <- c(lack, keep[setdiff(names(keep), names(lack))])
+  keep <- .tpl_source_first(keep, lack)
   for (p in setdiff(must, names(keep))) keep[p] <- list(NULL)
   keep
 }

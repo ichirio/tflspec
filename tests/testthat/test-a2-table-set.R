@@ -246,7 +246,7 @@ test_that("a template argument is read and written where it sits: flat in `templ
   # one with no argument yet but the source dataset (SR1286): the new
   # argument goes in the same list
   n <- tfl_set_report_set(tfl_output("T-N", "table", template = list(name = nm)), "ENR")
-  expect_identical(n$template$args, list(from = "ADAE", population = "ENR"))
+  expect_identical(n$template$args, list(from = "ADAE", subject_from = "ADSL", population = "ENR"))
   expect_identical(tfl_set_report_set(f3, "ENR")$template$args$population, "ENR")
   # a registered template: the same list
   dm <- tfl_output("T-D", "table", template = list(name = "demog", by = "TRT01A",
@@ -259,7 +259,7 @@ test_that("a template argument is read and written where it sits: flat in `templ
   tfl_write_output(flat, f)
   expect_identical(tfl_report_set(tfl_read_output(f)), "ENR")
   # the resolver reads the same rule (.tr_given())
-  given <- .tr_given(flat$template, c("from", "population", "by"), nm, "t")
+  given <- .tr_given(flat$template, c("from", "subject_from", "population", "by"), nm, "t")
   expect_identical(given[c("population", "by")], list(population = "ENR", by = "TRT01A"))
 })
 

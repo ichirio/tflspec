@@ -1,5 +1,6 @@
-# The source dataset of a template (SR1285, SR1286): a param of every layout
-# template, written in a report and in a report template even at its default.
+# The source datasets of a template (SR1285, SR1286, SR1298): a param of every
+# layout template, and one for its subjects where it reads records too, written
+# in a report and in a report template even at its default.
 
 sd_dir <- function() file.path(tfl_series_dir("tflspec_v1"), "templates")
 
@@ -21,7 +22,7 @@ sd_names <- function() {
 test_that("SR1285 every layout template takes its source dataset as `from`", {
   for (nm in sd_names()) {
     d <- sd_params(nm)
-    expect_identical(d$name, "from", info = nm)
+    expect_identical(d$name[[1L]], "from", info = nm)
     # and a data row reads it
     y <- sd_read(nm)
     if (is.list(y$data)) {
@@ -31,6 +32,33 @@ test_that("SR1285 every layout template takes its source dataset as `from`", {
   dflt <- function(nm) sd_params(nm)$default[[1L]]
   expect_identical(dflt("t_summary"), "ADSL")
   for (nm in c("f_km", "f_km_fn", "f_forest_hr")) expect_identical(dflt(nm), "ADTTE", info = nm)
+})
+
+test_that("SR1298 a template of records and subjects takes the subjects' dataset as `subject_from`", {
+  of_subjects <- c("t_summary", "t_dm_baseline", "sample_dm_fn", "sample_dm_rows")
+  for (nm in sd_names()) {
+    d <- sd_params(nm)
+    if (nm %in% of_subjects) {
+      expect_identical(d$name, "from", info = nm)
+      next
+    }
+    expect_identical(d$name, c("from", "subject_from"), info = nm)
+    expect_identical(d$default[[2L]], "ADSL", info = nm)
+    y <- sd_read(nm)
+    if (!is.list(y$data)) next
+    row <- Filter(function(x) identical(x$id, "adsl_sub"), y$data)
+    expect_identical(row[[1L]]$from, "{subject_from}", info = nm)
+  }
+  # the report's data row reads it, the records' row is the same
+  data_of <- function(args) {
+    tfl_template_resolve(list(id = "T-1", kind = "table", template = c(
+      list(name = "tflspec_v1/t_hierarchy", by = "TRT01A"), args)))$ard$analysis_data
+  }
+  was <- data_of(list())
+  now <- data_of(list(subject_from = "ADSLX"))
+  expect_identical(now[[1L]]$from, "ADSLX")
+  expect_identical(was[[1L]]$from, "ADSL")
+  expect_identical(now[-1L], was[-1L])
 })
 
 test_that("SR1285 `from` is the dataset the report's data row reads", {
@@ -52,14 +80,19 @@ test_that("SR1286 tfl_output() writes the source dataset, its default too", {
   # a value given stays, in its place
   o2 <- made(list(by = "TRT01A", from = "ADSLX"))
   expect_identical(o2$template$args, list(by = "TRT01A", from = "ADSLX"))
+  # the subjects' dataset goes beside the records' one the report gives
+  o3 <- tfl_output("T-4", "table", template = list(
+    name = "tflspec_v1/t_by_visit", population = "SAF", from = "ADLB", by = "TRT01A"))
+  expect_named(o3$template$args, c("population", "from", "subject_from", "by"))
   # the file says it, and a file without it is read as it is
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(o, f)
   expect_true("  from: ADSL" %in% readLines(f))
   writeLines(setdiff(readLines(f), "  from: ADSL"), f)
   expect_null(tfl_read_output(f)$template$args$from)
-  # a template whose dataset has no default, and a style, get none
-  expect_null(tfl_output("T-2", "table", template = list(name = "tflspec_v1/t_by_visit"))$template$args)
+  # a dataset with no default is not written, and a style has none
+  expect_identical(tfl_output("T-2", "table", template = list(name = "tflspec_v1/t_by_visit"))$template$args,
+                   list(subject_from = "ADSL"))
   expect_null(tfl_output("T-3", "table", template = list(
     name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))$template$args)
 })
@@ -84,6 +117,9 @@ test_that("SR1286 a report template writes the source dataset in its definition"
     y <- sd_read(nm)
     up <- y$extends
     if (length(up) != 1L || grepl("^(page|style)_", up)) next
-    expect_identical(y$params$from$default, sd_params(up)$default[[1L]], info = nm)
+    d <- sd_params(up)
+    for (i in seq_len(nrow(d))) {
+      expect_identical(y$params[[d$name[[i]]]]$default, d$default[[i]], info = paste(nm, d$name[[i]]))
+    }
   }
 })

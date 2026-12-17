@@ -32,7 +32,7 @@ The report, a \code{tfl_output}.
 \description{
 Returns the report with its \verb{template:} written in full (every argument of
 the template, each with its value) or minimal (the required arguments, the
-source dataset, and what the report changes).  Both forms make the same
+source datasets, and what the report changes).  Both forms make the same
 output, and a report is read in either form.  Use it for a new report, and
 to convert one from one form to the other; reading and writing a report
 never convert it.
@@ -49,7 +49,7 @@ others then not; one that needs another (\verb{only_with:}, \code{by_heading} wi
 \code{by}) only when that one has a value.  A \verb{!fixed} argument is not written.
 
 In minimal, a value equal to the template's default is taken out, but for
-the source dataset (\code{from}).  A required argument with no value is written
+the source datasets (\code{from}, \code{subject_from}).  A required argument with no value is written
 \verb{~}, for the user to fill in.
 
 Only a report of a series' template is changed; another is returned as it is.
