@@ -46,8 +46,8 @@
 }
 
 # The full path of a study's folder, the folders given with it kept
-.study_dir_norm <- function(dir, mustWork = FALSE) {
-  structure(normalizePath(dir, winslash = "/", mustWork = mustWork), series_dir = attr(dir, "series_dir"))
+.study_dir_norm <- function(dir) {
+  structure(normalizePath(dir, winslash = "/", mustWork = FALSE), series_dir = attr(dir, "series_dir"))
 }
 
 # The folders outside the study its series are looked for in: the ones it was
