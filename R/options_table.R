@@ -31,8 +31,6 @@
       "Folders searched for template series before the packages' and tflspec's own; a study reads a series it has no copy of there."),
     o("tflspec.series_copy_only", "tflspec", FALSE, FALSE, "`FALSE`",
       "`TRUE`: a study does not read a series from `tflspec.series_dir`, only from its copy or the folder given with it (tflplanner sets it)."),
-    o("tflspec.series_packages", "tflspec", FALSE, NULL, "unset: no company package",
-      "Company packages whose `inst/series` is searched; a package adds itself in `.onLoad()`."),
     o("tflspec.series_fns", "tflspec", TRUE, NULL, "unset: no series functions",
       "The functions of a report's template series; set per report, read by `tfl_schema()`."),
     o("tflspec.fig_style", "tflspec", TRUE, NULL, "unset: the built-in figure style",

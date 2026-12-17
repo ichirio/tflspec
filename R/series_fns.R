@@ -569,15 +569,16 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
     }
     .series_read_at(path, s, fn)
   })
+  needs <- .setup_series_needs(read)
   read <- Filter(function(s) !is.null(s$package), read)
   .series_fns_unique(read)
-  lapply(read, function(s) {
+  structure(lapply(read, function(s) {
     has_r <- length(.series_fns_files(file.path(s$path, "R"))) > 0L
     if (!has_r) .setup_series_r_missing(s, dir, fn)
     # (`outside`: its folder, for a series read from outside the study)
     list(series = s$name, package = s$package, source = has_r,
          outside = if (!.study_series_at(dir, s$name)$copy) s$path)
-  })
+  }), needs = needs)
 }
 
 # A study copy with no R/ loads its series' functions from the installed

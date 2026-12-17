@@ -19,7 +19,8 @@ the default search only.}
 \value{
 \code{tfl_series_dir()}: the folder of the series (stops if none has
 it).  \code{tfl_series_read()}: a list of class \code{tfl_series} -- \code{name},
-\code{label}, \code{released}, \code{needs}, \code{fixes}, \code{values} (a named list),
+\code{label}, \code{released}, \code{needs} (a data frame: \code{package}, \code{op}, \code{version}),
+\code{fixes}, \code{values} (a named list),
 \code{descriptions} (a named character vector, a value's key to its meaning;
 empty if the series has none), \code{package} (its R package's name, or
 \code{NULL}), \code{functions} (its R functions' dictionary entries, by
@@ -35,7 +36,10 @@ A series is a versioned folder of template SPECs (\code{tflspec_v1},
 and, optionally, what each value means under \verb{descriptions:} (a value's
 key and one line of English, for a screen that shows the values) -- and
 \verb{templates/<name>.yml}.  A report SPEC
-names a template as \code{template: name: tflspec_v1/t_summary}.
+names a template as \code{template: name: tflspec_v1/t_summary}.  \verb{needs:} lists
+the packages the series needs, as a DESCRIPTION file writes them
+(\verb{[tflspec (>= 0.1.0), cardx]}); a report of the series stops when one is
+not installed, or is another version.
 }
 \details{
 These folders are the sources (the company's and tflspec's own).  A
@@ -53,11 +57,11 @@ page styles \code{page_standard}, \code{page_small} and the looks \code{style_ta
 
 \code{tfl_series_dir()} finds the source folder of a series.  It looks in \code{dir}, then
 \code{getOption("tflspec.series_dir")} (tflplanner sets it to its home's
-\code{standards/series}), then the \verb{series/} folder of each company package
-that \code{getOption("tflspec.series_packages")} names (a company package
-adds its name in its \code{.onLoad()}), then the series that come with
+\code{standards/series}), then the series that come with
 tflspec (\code{system.file("series", package = "tflspec")}); the first folder
-that holds \verb{<series>/series.yml} wins.  tflspec reads no home folder of
+that holds \verb{<series>/series.yml} wins.  A series that another installed
+package holds is in \code{\link[=tfl_series_list]{tfl_series_list()}}; give its folder as \code{dir}
+(\code{system.file("series", package = "<package>")}).  tflspec reads no home folder of
 its own.  \code{tfl_series_read()} reads its \code{series.yml}.
 
 A series folder is an R package's source: its own R functions, which

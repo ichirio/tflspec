@@ -640,7 +640,7 @@
 # The template file of "<series>/<template>": with `study_dir`, the series of
 # that study (its copy, else the folder given for it: R/series_place.R); else
 # the first series folder that has it (the option tflspec.series_dir, the
-# company packages' series, the package's own series: .series_search()).
+# the package's own series: .series_search()).
 .template_file <- function(template, study_dir = NULL) {
   # (a report's several templates: each one's file, the first's given --
   # they are of one series folder)
@@ -719,8 +719,8 @@
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
-#'   (tflplanner sets it to its home's `standards/series/`), the company
-#'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
+#'   (tflplanner sets it to its home's `standards/series/`), then the
+#'   series tflspec ships.
 #' @param study_dir A study folder: the template is read from the study's
 #'   copy (`tflplanner::tfl_copy_templates()`) instead, a template of the study's own
 #'   (copied with `as`) too.  A series the study has no copy of is read from

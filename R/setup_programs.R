@@ -360,6 +360,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     # (where the programs ran it before: after the study's folders, data and
     # helpers)
     if (length(own)) c("# ---- the study's setup code (the study's Setup code)", own, ""),
+    .setup_series_needs_lines(attr(sfns, "needs")),
     .setup_series_fns_lines(sfns),
     .setup_section_line("ard", "what the ARD programs use"),
     "",

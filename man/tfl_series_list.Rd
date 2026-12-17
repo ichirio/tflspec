@@ -11,17 +11,28 @@ tfl_series_list(dir = NULL)
 }
 \value{
 A data frame -- \code{name}, \code{label}, \code{released}, \code{path}, \code{source}
-(\code{"dir"}, \code{"option"}, \code{"company"} -- a company package's, the option
-\code{tflspec.series_packages} -- or \code{"package"}, tflspec's own).
+(\code{"dir"}, \code{"option"}, \code{"package"} -- tflspec's own -- or \code{"installed"},
+another installed package's) and \code{package} (that package's name, else
+\code{NA}).
 }
 \description{
 \code{tfl_series_list()} lists the series in the source folders
 \code{\link[=tfl_series_dir]{tfl_series_dir()}} looks in (the first folder that has a series's name
-wins).  A study does not read these folders: it reads its own copy of a
-series (\code{tflplanner::tfl_copy_templates()}).
+wins), then those in the installed packages: a package holds a series when
+it has \verb{series/<series>/series.yml} (\verb{inst/series/} in its source),
+whatever its name is and whether or not it is loaded.  Two packages with a
+series of one name are two rows.  A series in a package that cannot be read
+is left out, with a message.
+}
+\details{
+A study does not read these folders: it reads its own copy of a series
+(\code{tflplanner::tfl_copy_templates()}, with \code{dir}, the folder above the
+series' \code{path}, for a package's), or the folder given with it
+(\code{tfl_read_study_spec(series_dir = )}).  Nothing but this list looks into
+the installed packages.
 }
 \examples{
-tfl_series_list()[, c("name", "label", "source")]
+tfl_series_list()[, c("name", "label", "source", "package")]
 }
 \seealso{
 \code{\link[=tfl_series_dir]{tfl_series_dir()}}, \code{tflplanner::tfl_copy_templates()}
