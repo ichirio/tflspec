@@ -318,11 +318,6 @@ test_that("study$codelists references: left out when the study has not the list,
   expect_identical(p[[1L]]$args$SEX, ct[[1L]]$args$SEX)
   p0 <- .study_refs_prune(ct, list())
   expect_identical(as.character(unclass(p0[[1L]]$args$SEX)), 'c(SEX = "Sex")')
-  # (a list of codes alone labels nothing; another card may read its codes)
-  lv <- tfl_item("plan_levels", list(SEX = tfl_r("study$codelists$SEX")))
-  p1 <- .study_refs_prune(c(ct, list(lv)), list(SEX = c("F", "M")))
-  expect_identical(p1[[1L]], p0[[1L]])
-  expect_identical(p1[[2L]], lv)
   e <- .study_refs_eval(ct, list(SEX = c(F = "Female", M = "Male")))
   expect_identical(e[[1L]]$args$SEX, c(SEX = "Sex", F = "Female", M = "Male"))
   expect_false("RACE" %in% names(e[[1L]]$args))
@@ -350,4 +345,15 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
   expect_identical(lab[[1L]]$args, list(variable = list(SEX = "Sex, n (%)")))
+})
+
+test_that("SR1316: a study code list of codes alone labels nothing: the column keeps its codes", {
+  ct <- list(tfl_item("plan_labels", list(SEX = tfl_r('c(SEX = "Sex", study$codelists$SEX)'),
+                                          RACE = tfl_r("study$codelists$RACE"))),
+             tfl_item("plan_levels", list(SEX = tfl_r("study$codelists$SEX"))))
+  p <- .study_refs_prune(ct, list(SEX = c("F", "M"), RACE = c("WHITE", "ASIAN")))
+  expect_identical(names(p[[1L]]$args), "SEX")
+  expect_identical(as.character(unclass(p[[1L]]$args$SEX)), 'c(SEX = "Sex")')
+  # (another card may read its codes)
+  expect_identical(p[[2L]], ct[[2L]])
 })

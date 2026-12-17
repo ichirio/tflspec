@@ -855,7 +855,7 @@
 "","","","SR0206","R/tpl_spec.R: .tpl_name_in(); R/tpl_chain.R: .tpl_extends_overlap_check(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0207","R/spec_study.R: tfl_resolve_output() / man/tfl_resolve_output.Rd"
 "","","","SR0008","R/spec_key_types.R: .spec_key_type_rows(); R/spec_key_types.R: .spec_key_type_study_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
-"","","","SR0009","R/schema.R: .schema_check_item(); R/schema.R: .schema_fits(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
+"","","","SR0009","R/schema.R: .schema_check_item(); R/study_refs.R: .content_to_check(); R/schema.R: .schema_fits(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0022","R/spec_old_forms.R: .old_forms(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0023","R/spec_old_forms.R: .study_yml_form_check(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd"
 "","","","SR0610","R/spec_xlsx_import.R: .imp_check_new(); R/spec_xlsx_import.R: tfl_import_spec_xlsx() / man/tfl_import_spec_xlsx.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
