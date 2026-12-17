@@ -664,6 +664,52 @@ relevel_ard <- function(ard, ...) {
   ard
 }
 
+# A summary or a count (`fn`: cards::ard_summary, ard_tabulate,
+# ard_tabulate_value, ard_missing), and the ARD of no records: cards stops
+# on some data with none (a factor with no level, a column all missing).
+# With records, `fn` as it is.  With none: the rows known before the
+# records -- a `by` and a variable with levels (a code list's factor, a
+# subject flag), a numeric variable (its summary) -- as `fn` gives them, so a
+# count is 0 with its N and a summary's N 0, its other statistics missing
+# (NA, not NaN); a variable whose values only the records give (text, a
+# factor with no level) has no row; a `by` like that, no row at all.
+#   adlb_sub |> ard_or_none(cards::ard_tabulate, by = TRT01A, variables = BNRIND)
+ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
+  if (nrow(data)) {
+    return(rlang::inject(fn(data, by = {{ by }}, variables = {{ variables }}, ...)))
+  }
+  pick <- function(q) names(tidyselect::eval_select(q, data))
+  by <- pick(rlang::enquo(by))
+  vars <- pick(rlang::enquo(variables))
+  known <- function(v) {
+    x <- data[[v]]
+    (is.factor(x) && length(levels(x))) || is.logical(x)
+  }
+  vars <- vars[vapply(vars, function(v) known(v) || (is.numeric(data[[v]]) &&
+                                                      !is.factor(data[[v]])), NA)]
+  if (!all(vapply(by, known, NA)) || !length(vars)) {
+    # (an ARD of no row with a card's columns and its groups', which the
+    # steps after it read)
+    e <- cards::ard_tabulate(data.frame(.x = factor("a")), variables = ".x")[0L, ]
+    g <- list()
+    for (i in seq_along(by)) {
+      g[[paste0("group", i)]] <- character()
+      g[[paste0("group", i, "_level")]] <- list()
+    }
+    if (length(g)) {
+      e <- dplyr::bind_cols(dplyr::as_tibble(g), e)
+      class(e) <- c("card", setdiff(class(e), "card"))
+    }
+    return(e)
+  }
+  ard <- if (length(by)) fn(data, by = dplyr::all_of(by), variables = dplyr::all_of(vars), ...) else
+    fn(data, variables = dplyr::all_of(vars), ...)
+  # (cards' NaN of a mean of nothing: missing)
+  nan <- vapply(ard$stat, function(s) length(s) == 1L && is.double(s) && is.nan(s), NA)
+  ard$stat[nan] <- list(NA_real_)
+  ard
+}
+
 # cards::ard_stack_hierarchical(), and the ARD of no records: cards stops
 # on data with none ("all missing"), and a table of zero events is common.
 # With none: the overall row (when over_variables = TRUE) n = 0 and p = 0
@@ -1073,7 +1119,9 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
 # BIGN row (or no analysis_id).  bign_drop() leaves the table's rows and
 # keeps BIGN's aside (attribute tfl_bign), where bign_values() reads them
 # when the ARD has none: a report of several tables from one ARD, its
-# program dropping them once, has the headings' N for each.  So a report
+# program dropping them once, has the headings' N for each.  The rows of
+# the subjects with a record (analysis_id "ANY_RECORD") go too, kept aside
+# as attribute tfl_any_record: no table prints them.  So a report
 # program runs without tflspec (tflspec's tfl_bign_values() and
 # tfl_bign_drop() are these two).
 #   bign <- bign_values(ard, labels = c(A = "Drug A"), total = "Total")
@@ -1104,11 +1152,45 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
 }
 bign_drop <- function(ard) {
   if (!"analysis_id" %in% names(ard)) return(ard)
-  is_b <- as.character(ard$analysis_id) %in% "BIGN"
-  if (!any(is_b)) return(ard)
-  out <- ard[!is_b, , drop = FALSE]
-  attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
+  id <- as.character(ard$analysis_id)
+  is_b <- id %in% "BIGN"
+  # (the subjects with a record, ANY_RECORD: never a row of the table either;
+  # kept aside, attribute tfl_any_record, for the test of a table of no
+  # record)
+  is_r <- id %in% "ANY_RECORD"
+  if (!any(is_b | is_r)) return(ard)
+  out <- ard[!(is_b | is_r), , drop = FALSE]
+  if (any(is_b)) attr(out, "tfl_bign") <- ard[is_b, , drop = FALSE]
+  if (any(is_r)) attr(out, "tfl_any_record") <- ard[is_r, , drop = FALSE]
   out
+}
+
+# Whether a table's ARD has no record (SR1278): the subjects with a record
+# are 0 in every group.  The one place that knows where that number is:
+# the ANY_RECORD rows tflspec adds (SR1275); else a nested count's first
+# row (t_hierarchy's "subjects with at least one event"); else BIGN's N,
+# when the table counts BIGN's subjects themselves (demog).  The rows or
+# what bign_drop() kept aside of them.  A table with none of them: FALSE
+# (its rows are shown).  A template's plan_empty(when = ) calls this.
+records_none <- function(ard) {
+  n_of <- function(d, keep) {
+    if (!is.data.frame(d) || !all(c("stat_name", "stat") %in% names(d))) return(NULL)
+    k <- keep(d) & as.character(d$stat_name) %in% "n"
+    if (!any(k)) return(NULL)
+    suppressWarnings(as.numeric(unlist(d$stat[k])))
+  }
+  id_is <- function(x) function(d) "analysis_id" %in% names(d) & as.character(d$analysis_id) %in% x
+  over <- function(d) if ("variable" %in% names(d)) as.character(d$variable) %in% "..ard_hierarchical_overall.." else rep(FALSE, nrow(d))
+  n <- NULL
+  for (f in list(function() n_of(ard, id_is("ANY_RECORD")),
+                 function() n_of(attr(ard, "tfl_any_record", exact = TRUE), id_is("ANY_RECORD")),
+                 function() n_of(ard, over),
+                 function() n_of(ard, id_is("BIGN")),
+                 function() n_of(attr(ard, "tfl_bign", exact = TRUE), id_is("BIGN")))) {
+    n <- f()
+    if (!is.null(n)) break
+  }
+  !is.null(n) && all(!is.na(n) & n == 0)
 }
 
 # One statistic of an ARD, as text: the row of the analysis, the variable

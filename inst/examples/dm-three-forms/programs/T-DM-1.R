@@ -5,7 +5,7 @@
 # BIGN: Subjects per group
 .ard_bign <- adsl_sub |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A) |>
+  ard_or_none(ard_tabulate, variables = TRT01A) |>
   fmt_ard(
     modifyList(
       fmt_default,
@@ -26,7 +26,8 @@
 
 # AGE: Continuous
 .ard_age <- adsl_sub |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = AGE,
     statistic = ~ continuous_summary_fns(
@@ -55,7 +56,8 @@
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("AGEGR1") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = AGEGR1,
     denominator = adsl_sub,
@@ -86,7 +88,8 @@
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("SEX") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = SEX,
     denominator = adsl_sub,
@@ -117,7 +120,8 @@
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("RACE") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = RACE,
     denominator = adsl_sub,

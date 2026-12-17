@@ -219,7 +219,7 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
 
   # ORR: one id, ORR, its rows the ALL row's first
   orr <- e2e_run(reps$orr, d)
-  expect_identical(unique(orr$ard$analysis_id), c("BIGN", "ORR"))
+  expect_identical(unique(orr$ard$analysis_id), c("BIGN", "ORR", "ANY_RECORD"))
   expect_identical(e2e_levels(orr$ard, "ORR", "group1_level"), c("ALL", "SEX"))
   expect_true(any(orr$ard$stat_name[orr$ard$analysis_id == "ORR"] == "estimate"))
   e2e_check_bign(orr, itt)
@@ -233,7 +233,7 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
 
   # Lab: an id a condition row, <PARAMCD>_<direction>; its four calls in each
   lab <- e2e_run(reps$lab, d)
-  expect_identical(unique(lab$ard$analysis_id), c("BIGN", "ALT_HIGH", "HGB_LOW"))
+  expect_identical(unique(lab$ard$analysis_id), c("BIGN", "ALT_HIGH", "HGB_LOW", "ANY_RECORD"))
   for (id in c("ALT_HIGH", "HGB_LOW")) {
     expect_setequal(unique(lab$ard$variable[lab$ard$analysis_id == id]), c("worst", "base", "tox_dir"))
   }

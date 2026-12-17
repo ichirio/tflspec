@@ -93,7 +93,7 @@ test_that("demog, summary and disposition: a blank is missing, not a category", 
   txt <- paste(tfl_ard_code(tfl_read_study_spec(d), output_id = "T-D", save = FALSE, dir = d),
                collapse = "\n")
   # (dplyr and cards attached in the program: no `pkg::`)
-  expect_match(txt, "mutate(across(where(is.character), ~ na_if(.x, \"\"))) |>\n  ard_tabulate(",
+  expect_match(txt, "mutate(across(where(is.character), ~ na_if(.x, \"\"))) |>\n  ard_or_none(\n    ard_tabulate,",
                fixed = TRUE)
 })
 

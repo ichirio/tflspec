@@ -269,7 +269,8 @@ test_that("orr: the BIGN is the set's subjects, the header N what it was", {
     expect_false("BIGN" %in% n$ard$analysis_id)
     # (the cells as they were)
     cell <- function(z) {
-      x <- z$ard[z$ard$analysis_id != "BIGN", c("analysis_id", "stat_name", "stat")]
+      # (and the subjects with a record, which comes with BIGN, SR1275)
+      x <- z$ard[!z$ard$analysis_id %in% c("BIGN", "ANY_RECORD"), c("analysis_id", "stat_name", "stat")]
       rownames(x) <- NULL
       x
     }

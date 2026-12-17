@@ -80,7 +80,7 @@ for (arms in list(c("Drug X", "Control"), "Drug X")) {
     r <- evt_run(d, "E-1", evt_ae)
     ids <- c("ANY", "REL", "SER", "DISC", "DTH", "GR3", "NONE")
     # one analysis a row, its id the row's (SR0952), the 0 row kept (SR0950)
-    expect_identical(unique(r$ard$analysis_id), c("BIGN", ids))
+    expect_identical(unique(r$ard$analysis_id), c("BIGN", ids, "ANY_RECORD"))
     n <- evt_n(r$ard)
     for (id in ids) {
       want <- evt_key(arms, evt_keys[[id]])
@@ -314,7 +314,7 @@ test_that("SR0948: a table of rec_sub rows and adsl_sub rows together", {
                            "  events:",
                            "    - {id: SAF, label: Safety set, where: !r SAFFL == \"Y\", data: adsl_sub}",
                            "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}"))
-  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SAF", "SER"))
+  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SAF", "SER", "ANY_RECORD"))
   n <- evt_n(r$ard)
   grp <- c("Drug X", "Control")
   sl <- tflspec::adsl

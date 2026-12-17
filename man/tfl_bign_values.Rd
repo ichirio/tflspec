@@ -26,7 +26,9 @@ groups' sum, under that name.  \code{NULL} (default): no Total column.}
 \code{tfl_bign_values()}: \code{list(n = )}, the n of each group named by
 its value (one unnamed number when BIGN has no group), for
 \code{plan_col_header(values = )}; \code{NULL} when the ARD has no BIGN row.
-\code{tfl_bign_drop()}: the ARD without its BIGN rows.
+\code{tfl_bign_drop()}: the ARD without its BIGN rows, nor the rows of the
+subjects with a record (\code{ANY_RECORD}, kept as its attribute
+\code{tfl_any_record}), which no table prints.
 }
 \description{
 A report's ARD holds the subjects of each group as the rows of its

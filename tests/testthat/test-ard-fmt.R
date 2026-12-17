@@ -196,7 +196,8 @@ test_that("an analysis's formats are in its cards call; the rest after it", {
   expect_match(txt, "list(p = label_round(0, scale = 100))", fixed = TRUE)
   expect_match(txt, paste0(
     "  mutate(ANYSER = USUBJID %in% adae_sub$USUBJID) |>\n",
-    "  ard_tabulate_value(\n",
+    "  ard_or_none(\n",
+    "    ard_tabulate_value,\n",
     "    by = TRT01A,\n",
     "    variables = ANYSER,\n",
     "    value = list(ANYSER = TRUE),\n",

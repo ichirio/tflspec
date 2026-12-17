@@ -143,7 +143,7 @@ test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditi
     expect_identical(table(a3$ard$analysis_id), table(a1$ard$analysis_id), info = pt)
   }
   v <- r[["T-SH-VIS"]]$ard
-  expect_setequal(unique(v$analysis_id), c("BIGN", "ALT_C2", "ALT_C3"))
+  expect_setequal(unique(v$analysis_id), c("BIGN", "ALT_C2", "ALT_C3", "ANY_RECORD"))
   n <- table(v$analysis_id)
   expect_identical(n[["ALT_C2"]], n[["ALT_C3"]])
   expect_gt(n[["ALT_C2"]], 0L)

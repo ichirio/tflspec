@@ -129,7 +129,7 @@ test_that("the ARD program writes `name:` / `from:` (B-5); an item without them 
   # the same text twice: nothing changed by the reader
   expect_identical(ak_code(d, base), plain)
   nm <- ak_code(d, c(base, list(name = "walk_ard")))
-  expect_match(nm, "\nwalk_ard <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(nm, "\nwalk_ard <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
   fr <- ak_code(d, c(base[setdiff(names(base), "data")], list(from = "adsl_sub")))
-  expect_match(fr, "\n.ard_walk <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(fr, "\n.ard_walk <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
 })
