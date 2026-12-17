@@ -15,7 +15,10 @@
 .table_look <- function() {
   if (is.null(.table_look_cache$look)) {
     f <- system.file("series", "tflspec_v1", "templates", "style_table.yml", package = "tflspec")
-    cards <- .yaml_read(f)$content
+    # (its `!series` values are its series' own)
+    cards <- .series_resolve(.series_read_yaml(f)$content,
+                             tfl_series_read("tflspec_v1", dir = system.file("series", package = "tflspec")),
+                             list(), "tflspec_v1/style_table")
     card <- function(id, fn) {
       for (cd in cards) if (identical(cd$id, id)) return(cd[[fn]])
       .ard_stop(sprintf("%s: no card `id: %s` (%s).", f, id, fn))
