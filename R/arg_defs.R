@@ -63,6 +63,16 @@
     .yaml_handlers()[c("bool#yes", "bool#no")])
 }
 
+# A value as a report has it: its `!r` code and `!unset` as tfl_r() and
+# tfl_unset() write them (a sample value goes into a report as it is)
+.arg_report_value <- function(x) {
+  if (inherits(x, "tfl_tagged")) {
+    return(switch(attr(x, "tag"), r = tfl_r(as.character(unlist(x$value))), unset = tfl_unset(), x))
+  }
+  if (is.list(x) && !is.object(x)) x[] <- lapply(x, .arg_report_value)
+  x
+}
+
 .arg_default_kind <- function(x) {
   if (is.null(x)) return(NA_character_)
   if (inherits(x, "tfl_unset")) return("unset")
@@ -430,7 +440,7 @@
   row$tier <- tier
   row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
   row$member_of <- member_of
-  row$sample <- I(list(d[["sample"]]))
+  row$sample <- I(list(.arg_report_value(d[["sample"]])))
   row$instead_of <- I(list(instead_of))
   row$only_with <- I(list(only_with))
   row$description <- description

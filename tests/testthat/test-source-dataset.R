@@ -131,6 +131,7 @@ test_that("SR1299 the bundled templates' sample values", {
   expect_identical(smp(d, "categorical"), c("SEX", "RACE"))
   e <- smp(tfl_arg_defs(template = "tflspec_v1/t_event"), "events")
   expect_identical(vapply(e, `[[`, "", "id"), c("ANY", "SER"))
+  expect_identical(e[[1L]]$where, tfl_r('TRTEMFL == "Y"'))
   for (nm in c("t_by_visit", "l_records")) {
     expect_true(all(lengths(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$sample) == 0L), info = nm)
   }
