@@ -48,6 +48,7 @@ test_that("SR0300 needs: is read as a DESCRIPTION file writes it", {
   expect_identical(a$version, c("0.1.0", NA))
   expect_identical(n("tflspec (>= 0.1.0), cardx"), a)
   expect_identical(nrow(n(NULL)), 0L)
+  expect_identical(nrow(n(list())), 0L)
   # (the form of the bundled series' first copies)
   expect_identical(n("tflspec (>= 0.x)")$version, "0")
   for (bad in list("tflspec 0.1", "tflspec (>= new)", "tflspec (=> 1.0)", 1)) {

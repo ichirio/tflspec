@@ -11,9 +11,8 @@
 # `needs:` as written -> a data frame: package, op, version (NA: any)
 .series_needs <- function(needs, series, file, fn) {
   none <- data.frame(package = character(), op = character(), version = character(), stringsAsFactors = FALSE)
-  if (is.null(needs)) return(none)
+  if (!length(needs)) return(none)
   x <- if (is.character(needs) || is.list(needs)) unlist(needs)
-  if (!is.null(x) && !length(x)) return(none)
   x <- if (is.character(x)) trimws(unlist(strsplit(x, ",", fixed = TRUE)))
   # (a last `.x` is any: 0.x is 0, as the bundled series' first copies have it)
   v <- sub("[.]x$", "", sub(.series_needs_re, "\\3", x, perl = TRUE))
