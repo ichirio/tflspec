@@ -104,6 +104,7 @@ test_that("no place: an error with the line to write, for the bundled series too
   e <- expect_error(tfl_resolve_output(o, st), "tflspec_v1")
   expect_match(conditionMessage(e), "series_dir = system.file(\"series\", package = \"tflspec\")", fixed = TRUE)
   expect_match(.study_series_hint("study", "acme_v1"), "series_dir = \"<the folder that holds acme_v1>\"", fixed = TRUE)
+  expect_null(.series_fns_of("tflspec_v1", st$dir))
   expect_error(tfl_read_study_spec(sp_path(d), series_dir = file.path(d, "nothere")), "no folder")
   expect_error(tfl_read_study_spec(sp_path(d), series_dir = file.path(attr(d, "shared"), "tflspec_v1")),
                "the folder above")
@@ -150,6 +151,10 @@ test_that("the option tflspec.series_copy_only: the option's folder is only a pl
   expect_error(tfl_resolve_output(o, st), "is not copied into the study|copies no series")
   expect_error(tfl_template_resolve(tfl_read_outputs(sp_path(d))[["T-14-1-2"]], study = sp_path(d)),
                "is not copied into the study")
+  # (a study with no report file yet reads)
+  new <- withr::local_tempdir()
+  dir.create(file.path(new, "spec"))
+  expect_s3_class(tfl_read_study_spec(new, series_dir = attr(d, "shared")), "tfl_study_spec")
   # (given with the study, it is read)
   st <- suppressMessages(tfl_read_study_spec(sp_path(d), series_dir = attr(d, "shared")))
   expect_s3_class(suppressWarnings(tfl_resolve_output(o, st)), "tfl_output")

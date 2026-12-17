@@ -39,6 +39,11 @@
 # has already are kept.  `template`: one definition whose own file is old (its
 # keys), copied again over the study's, the file as it was kept in spec/.backup/.
 .study_series_copy_hint <- function(study_dir, series, template = NULL) {
+  at <- .study_series_at(study_dir, series)
+  if (!at$copy) {
+    return(sprintf("series %s, read from %s, is older than this tflspec: bring that folder to its form",
+                   series, at$path))
+  }
   call <- if (is.null(template)) {
     sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(study_dir), q(series))
   } else {

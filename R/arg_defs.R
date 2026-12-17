@@ -670,7 +670,7 @@
     note <- .series_retired_note(template)
     if (!at$copy) {
       stop(sprintf("template %s: series %s is read from %s, which has no %s%s.", template, parts[1L],
-                   at$path, f, if (nzchar(note)) paste0("; ", note) else ""), call. = FALSE)
+                   at$path, paste0("templates/", basename(f)), if (nzchar(note)) paste0("; ", note) else ""), call. = FALSE)
     }
     stop(sprintf("template %s is not copied into the study (no %s): %s.", template, f,
                  if (nzchar(note)) note else paste0(

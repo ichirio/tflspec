@@ -114,7 +114,7 @@
 .study_series_memo <- new.env(parent = emptyenv())
 .study_series_named <- function(study_dir) {
   d <- .outputs_dir(study_dir)
-  files <- if (dir.exists(d)) list.files(d, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)
+  files <- list.files(d, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)
   md5 <- unname(tools::md5sum(files))
   if (identical(.study_series_memo$files, files) && identical(.study_series_memo$md5, md5)) {
     return(.study_series_memo$named)

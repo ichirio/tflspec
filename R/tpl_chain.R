@@ -838,7 +838,7 @@
   if (!src$id %in% names(outs) && !(length(f) && file.exists(f))) {
     return(structure(NA_character_, missing = src$id))
   }
-  so <- outs[[src$id]] %||% tryCatch(tfl_read_output(f), error = function(e) NULL)
+  so <- outs[[src$id]] %||% tryCatch(.output_read(f, study$dir), error = function(e) NULL)
   an <- if (inherits(so, "tfl_output")) {
     tryCatch(.reads_analyses(so, study)$analyses, error = function(e) NULL)
   }

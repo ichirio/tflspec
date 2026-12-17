@@ -513,10 +513,12 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 }
 
 # a series' functions as the context holds them; NULL when it has none or
-# is not found
+# is not found (a study's series: in its own places only, R/series_place.R)
 .series_fns_of <- function(series, study_dir = NULL) {
   dir <- if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir)) {
-    dirname(.study_series_path(study_dir, series))
+    at <- .study_series_path(study_dir, series)
+    if (!file.exists(.series_spec_file(at))) return(NULL)
+    dirname(at)
   }
   s <- tryCatch(tfl_series_read(series, dir = dir), error = function(e) NULL)
   if (is.null(s) || (!length(s$functions) && !length(attr(s$functions, "undefined")))) return(NULL)
