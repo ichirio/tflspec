@@ -21,9 +21,13 @@ ep_reports <- list(
   # (the samples of series functions, tflspec_v1/R: their reports as
   # test-sample-fns.R and inst/examples/dm-three-forms write them)
   sample_dm_fn = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_fn",
-                   "  by: [TRT01A]"),
+                   "  by: [TRT01A]", "  dm_rows:",
+                   "    - {variable: AGE, type: continuous, statistics: [N, mean, sd]}",
+                   "    - {variable: SEX, type: categorical}"),
   sample_dm_rows = c("kind: table", "template:", "  name: tflspec_v1/sample_dm_rows",
-                     "  by: [TRT01A]"),
+                     "  by: [TRT01A]", "  dm_rows:",
+                     "    - {variable: AGE, type: continuous, statistics: [N, mean, sd]}",
+                     "    - {variable: SEX, type: categorical}"),
   sample_km_fn = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_fn",
                    "  by: [TRT01A]", "  population: ITT"),
   sample_km_hybrid = c("kind: figure", "template:", "  name: tflspec_v1/sample_km_hybrid",

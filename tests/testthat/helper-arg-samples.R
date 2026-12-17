@@ -277,11 +277,11 @@ as_special <- list(
     stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_rows.dm_rows` = function() list(data.frame(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
-    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    statistics = I(list(c("N", "mean"), c("n", "p"))), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_fn.dm_rows` = function() list(data.frame(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
-    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    statistics = I(list(c("N", "mean"), c("n", "p"))), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/t_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/t_pk_conc.statistics` = function() list(c("p25", "p75"), tfl_unset()),
