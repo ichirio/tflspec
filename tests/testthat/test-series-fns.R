@@ -24,7 +24,7 @@ fns_study <- function(r_dir = TRUE, env = parent.frame(), report = character()) 
   if (!r_dir) unlink(file.path(sd, "demo_v1", "R"), recursive = TRUE)
   # (a closed series, one a study (#1083): demo_v1 holds the styles its
   # template extends, copies of tflspec_v1's, and is the study's one series)
-  for (f in c("page_standard.yml", "standard_figure.yml")) {
+  for (f in c("page_standard.yml", "style_figure.yml")) {
     file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", f), file.path(sd, "demo_v1", "templates"))
   }
   # (and, as a study's copy does, the part SPEC files, tflspec_v1's: SR0422)

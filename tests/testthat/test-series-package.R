@@ -94,7 +94,10 @@ test_that("a report is the same RTF from a series copied, in a folder, and in an
   skip_on_cran()
   skip_if_not_installed("rtfreporter")
   withr::local_options(tflspec.series_dir = NULL)
+  # (a study of this series and this report only)
   d <- as_study(withr::local_tempdir())
+  unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
+  unlink(file.path(.study_series_root(d), "tflspec_v1"), recursive = TRUE)
   writeLines(c("id: T-DM", "kind: table", "label: Demographics", "template:", "  name: demo_v1/t_summary",
                "  from: ADSL", "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]"),
              file.path(d, "spec", "outputs", "T-DM.yml"))
@@ -105,6 +108,9 @@ test_that("a report is the same RTF from a series copied, in a folder, and in an
     y <- readLines(file.path(from, "series.yml"), encoding = "UTF-8")
     y <- y[!grepl("^package:", y)]
     writeLines(sub("^name: tflspec_v1", "name: demo_v1", y), file.path(dir, "series.yml"), useBytes = TRUE)
+    # (with the part SPEC files a study's one series holds: SR0422)
+    part <- setdiff(list.files(from, "[.]yml$"), "series.yml")
+    file.copy(file.path(from, part), dir)
     dir.create(file.path(dir, "templates"))
     file.copy(file.path(from, "templates", c("t_summary.yml", "page_standard.yml", "style_table.yml")),
               file.path(dir, "templates"))
