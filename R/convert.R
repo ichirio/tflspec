@@ -516,12 +516,18 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (length(keys)) left <- c(left, sprintf("%s (%s)", old$id, paste0(keys, ":", collapse = ", ")))
   }
   if (!length(left)) return(invisible(character()))
-  message(sprintf(paste0(
-    "tfl_yaml_from_sheets(): %s %s no longer in the sheets; %s kept in %s file and not carried to any ",
-    "report%s."), paste(left, collapse = ", "), if (length(left) == 1L) "is" else "are",
-    if (length(left) == 1L) "that is" else "those are", if (length(left) == 1L) "its" else "their",
-    if (length(fresh)) sprintf(" (new in the sheets: %s; if one is a renamed report, copy them by hand)",
-                               paste(fresh, collapse = ", ")) else ""))
+  one <- length(left) == 1L
+  also <- if (length(fresh)) {
+    sprintf(" (new in the sheets: %s; if one is a renamed report, copy them by hand)",
+            paste(fresh, collapse = ", "))
+  } else {
+    ""
+  }
+  message(sprintf(
+    "tfl_yaml_from_sheets(): %s %s no longer in the sheets; %s kept in %s file and not carried to any report%s.",
+    paste(left, collapse = ", "), if (one) "is" else "are", if (one) "that is" else "those are",
+    if (one) "its" else "their", also
+  ))
   invisible(left)
 }
 
