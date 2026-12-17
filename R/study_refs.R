@@ -51,13 +51,18 @@
 }
 
 # The content's references to lists the study has not got, taken out (a
-# value left with nothing: its key gone).  `have`: the study's list names.
+# value left with nothing: its key gone).  `lists`: the study's code lists
+# by name.  A card of labels can take only a list with labels: one of codes
+# alone is none to it, and the column keeps its codes (rtfreporter stops on
+# labels not named by code).
 # Only for generation (tfl_resolve_output()), where a template's default
 # may name a list the study has not got; the report's own references are
 # checked, not pruned in silence: tfl_check_study_refs() (tfl_check_spec()).
-.study_refs_prune <- function(content, have) {
+.study_refs_prune <- function(content, lists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
-  one <- function(v) {
+  have <- names(lists)
+  labelled <- names(Filter(function(l) !is.null(names(l)), lists))
+  one <- function(v, have) {
     if (.has_study_ref(v)) {
       txt <- as.character(unclass(v))
       e <- tryCatch(str2lang(txt), error = function(err) NULL)
@@ -68,14 +73,14 @@
       return(tfl_r(paste(deparse(p, width.cutoff = 500L), collapse = " ")))
     }
     if (is.list(v) && !is.object(v)) {
-      out <- lapply(v, one)
+      out <- lapply(v, one, have = have)
       return(out[!vapply(out, is.null, NA)])
     }
     v
   }
   lapply(content, function(it) {
     if (!inherits(it, "tfl_item") || !is.list(it$args)) return(it)
-    it$args <- one(it$args)
+    it$args <- one(it$args, if (.card_has_role(it$fn, "labels")) labelled else have)
     it
   })
 }
@@ -100,6 +105,48 @@
     it$args <- one(it$args)
     it
   })
+}
+
+# A report's items as its checks read them: each reference to the study's
+# code lists as its value, which tfl_schema_check() then holds to the
+# argument's type.  One step for every check of a resolved report,
+# tfl_check_spec() and tflplanner's (the AI's draft), so that they say the same
+# of it (#1324).  `lists`: the study's code lists by name; NULL when they are
+# not known.  Only a reference alone or among constants (c(), paste() ...) is
+# worked out: a check runs no other R.  A value not worked out (other R around
+# the reference, lists not known) is left out, nothing being known of it.
+.content_to_check <- function(o, lists = attr(o, "study_codelists")) {
+  content <- o$content
+  if (inherits(content, "tfl_r") || !is.list(content)) return(content)
+  if (!is.null(lists)) content <- .study_refs_prune(content, lists)
+  env <- new.env(parent = baseenv())
+  assign("study", list(codelists = lists %||% list()), envir = env)
+  one <- function(v) {
+    if (.has_study_ref(v)) {
+      e <- if (!is.null(lists)) tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
+      if (is.null(e) || !.study_ref_plain(e)) return(NULL)
+      return(tryCatch(eval(e, env), error = function(err) v))
+    }
+    if (is.list(v) && !is.object(v)) {
+      out <- lapply(v, one)
+      return(out[!vapply(out, is.null, NA)])
+    }
+    v
+  }
+  lapply(content, function(it) {
+    if (!inherits(it, "tfl_item") || !is.list(it$args)) return(it)
+    it$args <- one(it$args)
+    it
+  })
+}
+
+# An expression of references to the study's lists and constants only
+.study_ref_plain <- function(e) {
+  if (!is.na(.study_ref_name(e))) return(TRUE)
+  if (is.character(e) || is.numeric(e) || is.logical(e)) return(TRUE)
+  is.call(e) && is.name(e[[1L]]) &&
+    as.character(e[[1L]]) %in% c(.schema_r_texts_fns, "names", "unname", "unlist", "setNames") &&
+    all(vapply(as.list(e)[-1L], .study_ref_plain, NA))
 }
 
 # A template's plan_labels items as one (tfl_template_resolve()): a
