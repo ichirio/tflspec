@@ -484,3 +484,25 @@ test_that(".tte_surv() writes the event as CNSR == 0, and the method help says i
   # the helper is one a program calls by name
   expect_true("tte_time" %in% tflspec:::.ard_helper_names)
 })
+
+test_that("ard_event_count(): a nested count's records by group and level; a record with no value of a level is not counted", {
+  skip_if_not_installed("cards")
+  e <- .helpers_env()
+  pop <- data.frame(USUBJID = as.character(1:4), ARM = c("A", "A", "B", "B"))
+  ae <- data.frame(USUBJID = c("1", "1", "2", "3", "3"), ARM = c("A", "A", "A", "B", "B"),
+                   SOC = c("S1", "S1", "S2", "S1", "S1"), PT = c("P1", "P1", "P2", "P1", NA))
+  ard <- suppressMessages(cards::ard_stack_hierarchical(
+    ae, variables = c(SOC, PT), by = ARM, denominator = pop, id = USUBJID, over_variables = TRUE))
+  x <- as.data.frame(e$ard_event_count(ard, ae))
+  one <- function(v) vapply(v, function(i) if (length(i) && !is.na(i[[1L]])) as.character(i[[1L]]) else "", "")
+  ev <- x[x$stat_name == "n_event", ]
+  key <- paste(one(ev$group1_level), ev$variable, one(ev$variable_level))
+  n <- stats::setNames(as.integer(unlist(ev$stat)), key)
+  expect_identical(n[["A SOC S1"]], 2L)
+  expect_identical(n[["B PT P1"]], 1L)
+  expect_identical(n[["B SOC S1"]], 1L)
+  expect_identical(unname(n[grepl("overall", key)]), c(3L, 1L))
+  # nothing else changes
+  expect_identical(nrow(x) - nrow(ev), nrow(ard))
+  expect_false(any(ev$variable %in% "ARM"))
+})

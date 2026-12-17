@@ -548,6 +548,51 @@ fmt_ard <- function(ard, formats = list(), skip = character()) {
   cards::apply_fmt_fun(ard)
 }
 
+# The number of events beside the number of subjects: each row of a count of
+# subjects -- a nested count's (ard_hierarchical_or_none()), or a flag's
+# (ard_tabulate_value()) -- gets the statistic `n_event`, the records of
+# `data` in its groups and, in a nested count, its levels (the overall row:
+# every record).  A record with no value of a group or of a level is not
+# counted, as in the count of subjects.  The by variable's own counts stay
+# as they are.  `data`: the records the subjects were counted from.
+#   ard |> ard_event_count(adae_sub)
+ard_event_count <- function(ard, data) {
+  one <- function(x) vapply(x, function(v)
+    if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  nested <- ard$context %in% "hierarchical"
+  at <- which(ard$stat_name %in% "n" & (nested | !ard$variable %in% names(data)))
+  if (!length(at)) return(ard)
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  cols <- unique(c(unlist(lapply(gk, function(k) as.character(ard[[k]][at]))),
+                   as.character(ard$variable[at])))
+  cols <- intersect(cols, names(data))
+  val <- lapply(data[cols], function(v) {
+    v <- as.character(v)
+    v[!is.na(v) & !nzchar(v)] <- NA
+    v
+  })
+  full <- Reduce(`&`, lapply(val, function(v) !is.na(v)), rep(TRUE, nrow(data)))
+  new <- ard[at, , drop = FALSE]
+  lev <- lapply(gk, function(k) one(new[[paste0(k, "_level")]]))
+  own <- one(new$variable_level)
+  new$stat <- lapply(seq_along(at), function(i) {
+    on <- full
+    for (j in seq_along(gk)) {
+      k <- as.character(new[[gk[j]]][i])
+      if (k %in% cols) on <- on & val[[k]] == lev[[j]][i]
+    }
+    k <- as.character(new$variable[i])
+    if (k %in% cols) on <- on & val[[k]] == own[i]
+    sum(on, na.rm = TRUE)
+  })
+  new$stat_name <- "n_event"
+  new$stat_label <- "Number of Events"
+  if ("fmt_fun" %in% names(new)) new$fmt_fun <- rep(list(0L), nrow(new))
+  out <- dplyr::bind_rows(ard, new)[order(c(seq_len(nrow(ard)), at + 0.5)), , drop = FALSE]
+  class(out) <- class(ard)
+  out
+}
+
 # Only the statistics asked for, of a method that gives more (a list of
 # ARDs: each of them)
 keep_stats <- function(ard, stats) {

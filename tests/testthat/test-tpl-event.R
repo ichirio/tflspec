@@ -416,3 +416,49 @@ test_that("SR0960: no record counts, severity breakdowns or risk differences in 
   a <- tfl_arg_defs(template = "tflspec_v1/t_event")
   expect_false(any(grepl("severity|risk|diff|grade|records|n_events", a$name)))
 })
+
+# one statistic of each row and column of an ARD ("" the Total column)
+evt_stat <- function(a, stat) {
+  flat <- function(v) vapply(v, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
+  k <- a$analysis_id != "BIGN" & a$stat_name == stat
+  stats::setNames(as.integer(unlist(a$stat[k])), paste(a$analysis_id[k], flat(a$group1_level[k]), sep = "@"))
+}
+
+test_that("SR1309 SR1317 SR1318: event_count adds the number of records of each row beside n (%), in each group and the Total", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-6", c(evt_ae, "    - {id: MALE, label: Male, where: !r SEX == \"M\", data: adsl_sub}", "  total: true", "  event_count: true", "  event_count_header: No. of events"))
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+  arm <- saf$TRT01A[match(ae$USUBJID, saf$USUBJID)]
+  got <- evt_stat(r$ard, "n_event")
+  for (id in c("ANY", "SER", "NONE")) {
+    on <- evt_keys[[id]](ae)
+    want <- c(sum(on & arm == "Drug X"), sum(on & arm == "Control"), sum(on))
+    expect_identical(unname(got[paste(id, c("Drug X", "Control", ""), sep = "@")]), want, info = id)
+  }
+  # a row on the subjects: their own rows
+  expect_identical(got[["MALE@"]], sum(saf$SEX %in% "M"))
+  # the subjects are as without it
+  r0 <- evt_run(d, "E-7", c(evt_ae, "  total: true"), rtf = FALSE)
+  n <- evt_stat(r$ard, "n")
+  expect_identical(n[!startsWith(names(n), "MALE")], evt_stat(r0$ard, "n"))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_match(txt, "No. of events", fixed = TRUE)
+  # value_header is the heading of one column a group: not with two
+  expect_error(evt_resolve(by = "TRT01A", from = "ADAE", event_count = TRUE, value_header = "{col}",
+                           events = evt_rows(list(id = "ANY", label = "Any"))), "value_header")
+})
+
+test_that("SR1310: an events row's indent indents its label; a value that is no whole number stops", {
+  ev <- evt_rows(list(id = "SER", label = "Serious"), list(id = "REL", label = "Related", indent = 1),
+                 list(id = "X", label = "Both", indent = 2))
+  r <- evt_resolve(by = "TRT01A", from = "ADAE", events = ev)
+  lab <- Filter(function(i) identical(i$fn, "plan_labels"), r$content)[[1L]]$args$variable
+  nb <- function(k) strrep("\u00a0", k)
+  expect_identical(unlist(lab), c(SER = "Serious", REL = paste0(nb(4), "Related"), X = paste0(nb(8), "Both")))
+  for (bad in list(1.5, -1, "a")) {
+    ev[[2L]]$indent <- bad
+    expect_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), "indent", info = bad)
+  }
+})
