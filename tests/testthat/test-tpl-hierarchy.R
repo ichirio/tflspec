@@ -705,3 +705,22 @@ test_that("SR1308: sort_by levels puts the rows in the code list's order, else t
   pt <- sort(unique(as.character(tflspec::adae$AEDECOD[tflspec::adae$AEBODSYS %in% soc[3L]])), method = "radix")
   expect_false(is.unsorted(at(pt)))
 })
+
+test_that("several by variables: a spanner line for each in the header, the first with its N (SR1319)", {
+  hier_skip()
+  h <- hier_card(hier_resolve(by = c("TRT01A", "SEX"), heading = "Term"), "plan_col_header")$header
+  cell <- function(i, k) as.character(h[[i]][[k]] %||% "")
+  txt <- vapply(seq_along(h), cell, "", "text")
+  expect_identical(txt[nzchar(txt)], c("{col1}\n(N={n1})", "{col2}", "Term", "n (%)"))
+  expect_identical(vapply(seq_along(h), cell, "", "line"), c("1", "1", "2", "2", "3", "3"))
+  # a value_header the report gives is used as it is
+  v <- hier_card(hier_resolve(by = c("TRT01A", "SEX"), value_header = "{col}"), "plan_col_header")$header
+  expect_true("{col}" %in% unlist(lapply(v, `[[`, "text")))
+  d <- hier_study(file.path(tempdir(), "hier-by2"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- hier_run(d, "H-2", hier_report("H-2", sub("by: .*", "by: [TRT01A, SEX]", hier_tpl), hier_teae))
+  out <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  n <- table(tflspec::adsl$TRT01A[tflspec::adsl$SAFFL == "Y"])
+  for (g in c("Drug X", "Control")) expect_match(out, sprintf("%s.{0,80}N=%d", g, n[[g]]), info = g)
+  expect_false(grepl("N=NA", out, fixed = TRUE))
+})

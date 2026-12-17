@@ -462,3 +462,11 @@ test_that("SR1310: an events row's indent indents its label; a value that is no 
     expect_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), "indent", info = bad)
   }
 })
+
+test_that("several by variables: a spanner line for each in the header, the first with its N (SR1319)", {
+  r <- evt_resolve(by = c("TRT01A", "SEX"), from = "ADAE", heading = "Term",
+                   events = evt_rows(list(id = "ANY", label = "Any")))
+  h <- Filter(function(i) identical(i$fn, "plan_col_header"), r$content)[[1L]]$args$header
+  txt <- unlist(lapply(h, function(x) as.character(x$text)))
+  expect_identical(txt, c("{col1}\n(N={n1})", "{col2}", "Term", "n (%)"))
+})
