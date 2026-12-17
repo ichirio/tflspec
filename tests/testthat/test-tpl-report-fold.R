@@ -151,7 +151,7 @@ test_that("a report names a template; a registry template's report takes the stu
   o$template <- NULL
   expect_error(tflspec:::.report_fold(o, s), "names no template")
   copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
-  expect_error(tflspec:::.report_fold_series(s), "copies several series \\(tflspec_chain, tflspec_v1\\)")
+  expect_error(tflspec:::.report_fold_series(s), "has several series \\(tflspec_chain, tflspec_v1\\)")
 })
 
 test_that("a study of two series copies: what names no series stops naming both, a report that names one folds", {
@@ -162,14 +162,14 @@ test_that("a study of two series copies: what names no series stops naming both,
   expect_error(tflspec:::.study_setup_code(s), "several series \\(tflspec_chain, tflspec_v1\\)")
   expect_error(tflspec:::.setup_style_names(s), "setup_style_names\\(\\).*several series \\(tflspec_chain, tflspec_v1\\)")
   expect_error(tflspec:::.study_default_page(s), "several series \\(tflspec_chain, tflspec_v1\\); .*`<series>/<template>`")
-  expect_error(tfl_styles(s), "tfl_styles\\(\\): the study copies several series \\(tflspec_chain, tflspec_v1\\); pass `series")
+  expect_error(tfl_styles(s), "tfl_styles\\(\\): the study has several series \\(tflspec_chain, tflspec_v1\\); pass `series")
   # (a report that names its series reads it; so does its setup)
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_no_error(tflspec:::.report_fold(o, s))
   expect_no_error(tflspec:::.page_split(o, s))
   expect_no_error(tfl_styles(s, series = "tflspec_v1"))
   # (a registry template's report names none)
-  expect_error(tflspec:::.report_fold_series(s, "T-14-1-1"), "T-14-1-1: the study copies several series")
+  expect_error(tflspec:::.report_fold_series(s, "T-14-1-1"), "T-14-1-1: the study has several series")
 })
 
 test_that("a study copy made before this tflspec says to copy the series again", {
