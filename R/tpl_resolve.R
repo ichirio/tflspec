@@ -99,7 +99,8 @@
 #'     without `v` gives nothing for its name.  A name twice stops.}
 #'   \item{`given: [name, ...]`}{`TRUE` when the report itself set any of
 #'     these arguments (a default, a series' or a study's value does not
-#'     count), else nothing.  A name that is not a param of the template
+#'     count, nor one the report writes out at the template's default),
+#'     else nothing.  A name that is not a param of the template
 #'     stops.}
 #'   \item{`tokens: x`}{the names of the `{name}` (or `{name:format}`) spots
 #'     in the texts of `x`, a cell template or a map of them, in order, once
@@ -249,6 +250,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   env <- list()
   origins <- character()
   missing <- character()
+  # the arguments the report changes: given, and not the default written out
+  # (SR1297) -- a default a report writes acts as one left out
+  changed <- character()
+  dflt <- lapply(tpl$params, function(p) p$default)
   for (i in seq_len(nrow(defs))) {
     p <- defs$name[[i]]
     def <- tpl$params[[p]]$default
@@ -276,6 +281,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
       }
+      if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
       o <- "report"
     } else {
       val <- def
@@ -287,7 +293,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
                   an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
                                   function(a) as.character(a$id %||% NA_character_), ""))
-    .tr_list_value(val, defs$type[[i]], p, o, template, who)
+    # (a default `[]` the report writes out is the template's)
+    .tr_list_value(val, defs$type[[i]], p, if (p %in% changed) o else "template", template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
     origins[[p]] <- o
@@ -296,25 +303,29 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
+  # (what `given:` and the rules below ask: the arguments the report changes)
+  asked <- origins
+  asked[setdiff(names(given), changed)] <- "template"
+  .tr_param_pairs(defs, env, changed, template, who)
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
   .tr_fig_check(tpl[["figure"]], env, template, who)
 
   # (a standard's variable set for a variable the report does not use: not read)
   if (!is.null(env[["formats"]])) {
-    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], names(given$formats),
+    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], .tr_changed_names(given$formats, dflt$formats),
                                              env[setdiff(names(env), "formats")]))
   }
   # (a header's cells the report gives, col_header: their {name}s of the
   # template's arguments filled, as the written-out default's span: "{by}")
-  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% changed]) {
     env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
   }
   .tr_header_cells(env, defs, given, template, who)
   args_env <- env
   labels <- attr(study, "variable_labels")
-  env <- .tr_derive(tpl$derive, env, defs$name, template, origins, labels)
-  .tr_check(tpl$check, env, defs$name, origins, template, who, labels)
+  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
+  .tr_check(tpl$check, env, defs$name, asked, template, who, labels)
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -738,7 +749,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # `given:` -- TRUE when the report itself set any of the named arguments
-# (origin "report"), else nothing
+# (origin "report"; one written at the template's default is not set,
+# SR1297), else nothing
 .tr_derive_given <- function(x, params, origins, where) {
   nm <- as.character(unlist(x))
   if (!length(nm) || anyNA(nm)) stop(where, ": given takes argument names.", call. = FALSE)

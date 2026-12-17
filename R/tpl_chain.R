@@ -457,6 +457,8 @@
     d <- d[!vapply(d, is.null, NA)]
     if (p %in% names(out) && is.list(out[[p]])) {
       if (!length(d)) next
+      # (a default over the parent's sample value: the sample goes)
+      if (!is.null(d[["default"]]) && !.tpl_is_unset(d[["default"]])) out[[p]]$sample <- NULL
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
     } else {
       out[p] <- list(d)
@@ -465,6 +467,13 @@
     if ("type" %in% names(d)) typed <- c(typed, p)
     from[[p]] <- nm
     if ("default" %in% names(d)) defaults[[p]] <- nm
+  }
+  # (a param removed is no longer one the others take the place of or need)
+  for (p in names(out)) for (key in c("instead_of", "only_with")) {
+    if (any(unlist(out[[p]][[key]]) %in% removed)) {
+      out[[p]][[key]] <- setdiff(unlist(out[[p]][[key]]), removed)
+      if (!length(out[[p]][[key]])) out[[p]][[key]] <- NULL
+    }
   }
   list(params = out, from = from, defaults = defaults, untyped = untyped, typed = typed,
        removed = removed)

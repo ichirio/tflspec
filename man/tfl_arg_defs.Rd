@@ -104,6 +104,17 @@ function's argument in its \verb{visible:} list or marked \code{main: true} is
 one or several; empty for none.}
 \item{member_of}{the list argument it is a member of (written
 \verb{member_of:}, after its parent); \code{NA} otherwise.}
+\item{sample}{(a list column) a template argument's sample value
+(\verb{sample:}): a typical value to edit for each study, which
+\code{\link[=tfl_report_params]{tfl_report_params()}} writes in a new report; it is no default and
+is never used in resolving.  \code{NULL} when none.  An argument with a
+\verb{default:} value takes none.}
+\item{instead_of}{(a list column) the arguments this one takes the
+place of (\verb{instead_of:}; \code{col_header}: \code{heading}, \code{value_header}):
+a report gives this one or those.  Empty for none.}
+\item{only_with}{(a list column) the arguments this one needs
+(\verb{only_with:}; \code{by_heading}: \code{by}): a report that gives this one
+gives those too.  Empty for none.}
 \item{description}{one line.}
 \item{editor}{the tflplanner special editor the definition names, from
 \verb{editor:}: one of \code{roles}, \code{cells}, \code{header_lines}, \code{digits},

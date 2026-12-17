@@ -186,6 +186,14 @@ params:
 - `step`: a tag, one of `data`, `analysis`, `content`, `page`. It says which
   step uses the param, and a screen groups the params by it. A report does
   not write the step.
+- `sample`: a typical value to edit for each study (the variables of a
+  demographics table), for a param with no `default:`. A new report made in
+  full shows it (`tfl_report_params(sample = TRUE)`); resolving never uses it.
+- `instead_of`: the params this one takes the place of (`col_header`:
+  `[heading, value_header]`). A report that gives both is an error, and a full
+  report writes only the ones in use. Do not write a `check:` for it.
+- `only_with`: the params this one needs (`by_heading`: `by`). Given without
+  them, it is an error; a full report leaves it out while they have no value.
 - `tier`: `required`, `key`, `usual` or `other`; a screen shows the first
   ones first. `key` has a default but stays on top.
 - `description`: one short sentence.

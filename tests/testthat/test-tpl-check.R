@@ -97,10 +97,11 @@ test_that("l_records: by_heading is not used with by_break block", {
   expect_no_error(lck_resolve(by = "TRT01A", by_heading = "Arm: {value}"))
 })
 
-test_that("l_records: by_break and by_heading need by", {
-  expect_error(lck_resolve(by_break = "block"), "by_break and by_heading need `by`\\.")
-  expect_error(lck_resolve(by_break = "page"), "by_break and by_heading need `by`\\.")
-  expect_error(lck_resolve(by_heading = "Arm: {value}"), "by_break and by_heading need `by`\\.")
+test_that("SR1296 l_records: by_break and by_heading need by", {
+  expect_error(lck_resolve(by_break = "block"), "by_break needs by\\. Give by too, or leave by_break out")
+  expect_error(lck_resolve(by_heading = "Arm: {value}"), "by_heading needs by\\.")
+  # (the default written out is not a value given, SR1297)
+  expect_no_error(lck_resolve(by_break = "page"))
   # nothing set (the default by_break page) and no by passes
   expect_no_error(lck_resolve())
 })

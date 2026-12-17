@@ -106,22 +106,16 @@
 # or cannot be read (reading the report says so).
 .tpl_source_defaults <- function(name, study = NULL) {
   if (!.tpl_is_file_name(name)) return(list())
-  who <- "template"
-  tryCatch({
-    name <- .tpl_name_in(name)
-    st <- if (inherits(study, "tfl_study_spec")) .tr_study_of(study) else .tr_study(study, who)
-    sd <- attr(st, "study_dir")
-    defs <- tfl_arg_defs(template = name, study_dir = sd)
-    src <- defs$name[vapply(defs$choices, identical, NA, "study_data")]
-    if (!length(src)) return(list())
-    def <- .tpl_def(name, sd)
-    series <- .tr_series(name, attr(def, "file"), sd, who)
-    out <- lapply(def$params[src], function(p) {
-      d <- .series_resolve(list(default = p[["default"]]), series, st, name)$default
-      if (is.character(d) && !inherits(d, "tfl_unset") && !isTRUE(attr(d, "fixed"))) as.character(d)
-    })
-    out[lengths(out) == 1L]
-  }, error = function(e) list())
+  tryCatch(.tpl_source_of(.tpl_defaults(name, study)), error = function(e) list())
+}
+
+# ... of a template's defaults (`d`, .tpl_defaults())
+.tpl_source_of <- function(d) {
+  src <- d$defs$name[vapply(d$defs$choices, identical, NA, "study_data")]
+  out <- lapply(d$defaults[src], function(v) {
+    if (is.character(v) && !inherits(v, "tfl_unset") && !isTRUE(attr(v, "fixed"))) as.character(v)
+  })
+  out[lengths(out) == 1L]
 }
 
 # A report's `template:` (a tfl_output's, `list(name, args)`, or a file's,

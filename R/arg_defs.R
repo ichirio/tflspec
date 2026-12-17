@@ -384,6 +384,14 @@
                  encodeString(paste(unset, collapse = ", "), quote = "\""),
                  paste(.arg_unset_words, collapse = ", ")), call. = FALSE)
   }
+  # a sample value is no default: a typical value to edit, written in a
+  # report made in full, never used in resolving (SR1282-SR1284)
+  if (!is.null(d[["sample"]]) && !is.null(default) && !.tpl_is_unset(default)) {
+    stop(sprintf("%s: give default: or sample:, not both (a sample is for an argument with no default).",
+                 where_arg), call. = FALSE)
+  }
+  instead_of <- .arg_names_key(d, "instead_of", where_arg)
+  only_with <- .arg_names_key(d, "only_with", where_arg)
   group <- d[["group"]] %||% NA_character_
   if (!(is.character(group) && length(group) == 1L)) {
     stop(sprintf("%s: group is one group's id.", where_arg), call. = FALSE)
@@ -422,6 +430,9 @@
   row$tier <- tier
   row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
   row$member_of <- member_of
+  row$sample <- I(list(d[["sample"]]))
+  row$instead_of <- I(list(instead_of))
+  row$only_with <- I(list(only_with))
   row$description <- description
   row$editor <- editor
   # the `...` row only (from .arg_schema_dots()): how the dots' entries are
@@ -430,6 +441,18 @@
   row$dots_key <- as.character(d[["dots_key"]] %||% NA_character_)
   row$dots_map <- as.logical(d[["dots_map"]] %||% NA)
   row
+}
+
+# A definition's key that names other arguments (`instead_of:`,
+# `only_with:`): one name or a list; character() for none
+.arg_names_key <- function(d, key, where) {
+  x <- d[[key]]
+  if (is.null(x)) return(character())
+  v <- if (is.character(x) || is.list(x)) unlist(x, use.names = FALSE)
+  if (!is.character(v) || !length(v) || anyNA(v) || !all(nzchar(v))) {
+    stop(sprintf("%s: %s: is the name of another argument, or a list of names.", where, key), call. = FALSE)
+  }
+  v
 }
 
 # The table of a definition list (`defs`, by argument) and its `groups:`
@@ -458,6 +481,13 @@
     stop(sprintf("%s: argument `%s`: member_of %s is not another argument of the card.", where,
                  out$name[bad][1L], encodeString(out$member_of[bad][1L], quote = "\"")),
          call. = FALSE)
+  }
+  for (key in c("instead_of", "only_with")) for (i in seq_len(nrow(out))) {
+    bad <- setdiff(out[[key]][[i]], setdiff(out$name, out$name[i]))
+    if (length(bad)) {
+      stop(sprintf("%s: argument `%s`: %s: %s is not another argument.", where, out$name[i], key,
+                   encodeString(bad[1L], quote = "\"")), call. = FALSE)
+    }
   }
   attr(out, "groups") <- g
   out
@@ -761,6 +791,17 @@
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
 #'       `member_of:`, after its parent); `NA` otherwise.}
+#'     \item{sample}{(a list column) a template argument's sample value
+#'       (`sample:`): a typical value to edit for each study, which
+#'       [tfl_report_params()] writes in a new report; it is no default and
+#'       is never used in resolving.  `NULL` when none.  An argument with a
+#'       `default:` value takes none.}
+#'     \item{instead_of}{(a list column) the arguments this one takes the
+#'       place of (`instead_of:`; `col_header`: `heading`, `value_header`):
+#'       a report gives this one or those.  Empty for none.}
+#'     \item{only_with}{(a list column) the arguments this one needs
+#'       (`only_with:`; `by_heading`: `by`): a report that gives this one
+#'       gives those too.  Empty for none.}
 #'     \item{description}{one line.}
 #'     \item{editor}{the tflplanner special editor the definition names, from
 #'       `editor:`: one of `roles`, `cells`, `header_lines`, `digits`,

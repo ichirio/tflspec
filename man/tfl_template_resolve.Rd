@@ -107,7 +107,8 @@ the rows' order (SR0943).  A row without \code{k} gives nothing; one
 without \code{v} gives nothing for its name.  A name twice stops.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
-count), else nothing.  A name that is not a param of the template
+count, nor one the report writes out at the template's default),
+else nothing.  A name that is not a param of the template
 stops.}
 \item{\code{tokens: x}}{the names of the \code{{name}} (or \code{{name:format}}) spots
 in the texts of \code{x}, a cell template or a map of them, in order, once
