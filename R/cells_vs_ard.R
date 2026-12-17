@@ -9,6 +9,9 @@
 #  the analysis (or the study's ARD statistics), or the cell is written
 #  with another.
 #
+#  A row is judged as rtfreporter fills it: by any context of its variable
+#  under the same cells entry (#1332).
+#
 #  Where: the table's plan, run (.content_table_run()): its data is the
 #  ARD the table reads, its `cells` layers the templates, so the two are
 #  known together, in a session (tfl_run_output(), tfl_check_build()).
@@ -91,21 +94,37 @@
   # (a risk difference's rows, context "diff_hierarchical": a comparison
   # column's cells place them, plan_compare(), not the counts' cells)
   rec <- rec[!rec$context %in% "diff_hierarchical", , drop = FALSE]
+  # rtfreporter fills a cell row from each (variable, context) record on its
+  # own, and a row one record cannot fill is filled by another of the same
+  # variable whose cells are the same entry (widen_ard(): its records
+  # grouped by variable and context, each looked up by .ard_lookup_cells()):
+  # a variable summarised by two analyses, n from one and the mean's CI
+  # from the other.  So a row stops only when no context of its variable
+  # under that entry has every statistic one of its templates names.
+  rec$key <- vapply(seq_len(nrow(rec)), function(i)
+    .cells_entry_key(entries, rec$variable[i], rec$context[i], rec$kind[i]), "")
+  rec <- rec[!is.na(rec$key), , drop = FALSE]
+  have_of <- function(i) unique(sn[!is.na(sn) & var %in% rec$variable[i] &
+    (ctx %in% rec$context[i] | (is.na(ctx) & is.na(rec$context[i])))])
   bad <- list()
-  for (i in seq_len(nrow(rec))) {
-    key <- .cells_entry_key(entries, rec$variable[i], rec$context[i], rec$kind[i])
-    if (is.na(key)) next
-    have <- unique(sn[!is.na(sn) & var %in% rec$variable[i] &
-                        (ctx %in% rec$context[i] | (is.na(ctx) & is.na(rec$context[i])))])
+  for (vk in unique(paste(rec$variable, rec$key, sep = "\r"))) {
+    ii <- which(paste(rec$variable, rec$key, sep = "\r") == vk)
+    key <- rec$key[ii[1L]]
+    haves <- lapply(ii, have_of)
     for (g in .cells_groups(entries[[key]])) {
-      miss <- lapply(g, function(txt) setdiff(.cells_tokens(txt), have))
-      if (any(lengths(miss) == 0L)) next
-      for (tk in unique(unlist(miss[lengths(miss) > 0L]))) {
-        nm <- paste0(key, "|", tk)
-        b <- bad[[nm]] %||% list(key = key, token = tk, vars = character(), have = character())
-        b$vars <- union(b$vars, rec$variable[i])
-        b$have <- union(b$have, have)
-        bad[[nm]] <- b
+      toks <- lapply(g, .cells_tokens)
+      filled <- vapply(haves, function(h)
+        any(vapply(toks, function(tk) all(tk %in% h), NA)), NA)
+      if (any(filled)) next
+      for (j in seq_along(ii)) {
+        miss <- lapply(toks, function(tk) setdiff(tk, haves[[j]]))
+        for (tk in unique(unlist(miss[lengths(miss) > 0L]))) {
+          nm <- paste0(key, "|", tk)
+          b <- bad[[nm]] %||% list(key = key, token = tk, vars = character(), have = character())
+          b$vars <- union(b$vars, rec$variable[ii[j]])
+          b$have <- union(b$have, haves[[j]])
+          bad[[nm]] <- b
+        }
       }
     }
   }
