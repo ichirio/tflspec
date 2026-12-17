@@ -219,6 +219,22 @@ as_special <- list(
   `tflspec_v1/f_trend.lower` = function() list("min"),
   `tflspec_v1/f_trend.upper` = function() list("max"),
   `tflspec_v1/f_trend.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
+  `tflspec_v1/f_trend.shapes` = function() list(c(`Drug X` = "triangle", Control = "square")),
+  `tflspec_v1/f_trend.linetypes` = function() list(c(`Drug X` = "solid", Control = "dashed")),
+  `tflspec_v1/f_trend.ref_y` = function() list(c(0, 10)),
+  `tflspec_v1/f_trend.y_min` = function() list(0),
+  `tflspec_v1/f_trend.y_max` = function() list(100),
+  `tflspec_v1/f_trend.y_breaks` = function() list(c(0, 50, 100)),
+  `tflspec_v1/f_trend.x_breaks` = function() list(c(0, 2, 4)),
+  `tflspec_v1/f_trend.conf_level` = function() list(0.9),
+  `tflspec_v1/f_trend.axis_title_width` = function() list(30),
+  `tflspec_v1/f_box.shapes` = function() list(c(`Drug X` = "triangle", Control = "square")),
+  `tflspec_v1/f_box.ref_y` = function() list(c(0, 10)),
+  `tflspec_v1/f_box.y_min` = function() list(0),
+  `tflspec_v1/f_box.y_max` = function() list(100),
+  `tflspec_v1/f_box.y_breaks` = function() list(c(0, 50, 100)),
+  `tflspec_v1/f_box.x_breaks` = function() list(c(0, 2, 4)),
+  `tflspec_v1/f_box.axis_title_width` = function() list(30),
   `tflspec_v1/f_box.from` = function() list("ADLB"),
   `tflspec_v1/f_box.param` = function() list("AST"),
   `tflspec_v1/f_box.value` = function() list("CHG"),
@@ -232,6 +248,13 @@ as_special <- list(
   `tflspec_v1/f_km.time` = function() list("ADY"),
   `tflspec_v1/f_km.censor` = function() list("PARAMN"),
   `tflspec_v1/f_km.conf_level` = function() list(0.9),
+  `tflspec_v1/f_forest_hr.conf_level` = function() list(0.9),
+  # (a log axis about 1; a text of the row's statistics)
+  `tflspec_v1/f_forest_hr.x_min` = function() list(0.2),
+  `tflspec_v1/f_forest_hr.x_max` = function() list(4),
+  `tflspec_v1/f_forest_hr.hr_cell` = function() list("{estimate:.1f} [{conf.low:.1f}-{conf.high:.1f}]"),
+  `tflspec_v1/f_forest_hr.min_events` = function() list(5L, tfl_unset()),
+  `tflspec_v1/f_forest_hr.strata` = function() list("SEX", tfl_unset()),
   # (log-log is the KM method's default in the sample standard, log is survfit's
   # own: the step writes the first, and nothing for the second)
   `tflspec_v1/f_km.conf_type` = function() list("plain", "arcsin"),
@@ -262,6 +285,11 @@ as_special <- list(
   `tflspec_v1/t_event.from` = function() list("ADLB"),
   `tflspec_v1/t_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/l_records.from` = function() list("ADLB"),
+  `tflspec_v1/t_pk_conc.from` = function() list("ADLB"),
+  `tflspec_v1/t_pk_conc.statistics` = function() list(c("p25", "p75"), tfl_unset()),
+  `tflspec_v1/t_listing_summary.from` = function() list("ADLB"),
+  `tflspec_v1/t_listing_summary.statistics` = function() list(c("p25", "p75"), tfl_unset()),
+  `tflspec_v1/t_listing_summary.analysis_ids` = function() list(list(CHEMISTRY = "CHEM")),
   `tflspec_v1/l_records.subject_vars` = function() list(c("AGE", "SEX"), tfl_unset()),
   `tflspec_v1/l_records.sort` = function() list(c("AESEV", "AEDECOD"), tfl_unset()),
   `tflspec_v1/l_records.columns` = function() list(list(
@@ -273,6 +301,13 @@ as_special <- list(
   `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
+  # (the risk difference's two arms and the worst level's column: the sample
+  # data's)
+  `tflspec_v1/t_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
+  `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
+  `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
   `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   # (the layouts that extend t_summary have its statistics param)
@@ -307,11 +342,14 @@ arg_samples <- function(def, fn = "?", default = def$default[[1L]]) {
   if (identical(form, "r") && !any(vapply(vals, inherits, NA, "tfl_r"))) {
     vals <- c(vals, list(tfl_r("NULL")))
   }
-  # not the default
+  # not the default (a special's sole value that is the default stays: a
+  # param with one choice, the walk's ep_allow says it changes nothing)
   d <- default
+  same <- vals
   if (!is.null(d) && !inherits(d, "tfl_tagged")) {
     vals <- vals[vapply(vals, function(v) as_key(as_read(v)), "") != as_key(as_read(d))]
   }
+  if (!is.null(sp) && !any(vapply(vals, Negate(inherits), NA, "tfl_unset"))) vals <- c(vals, same)
   unset <- vapply(vals, inherits, NA, "tfl_unset")
   vals <- utils::head(vals[!unset], 3L)
   if (!length(vals)) as_stop(where, "no value differs from its default")

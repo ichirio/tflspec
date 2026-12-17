@@ -121,7 +121,7 @@ test_that("f_box on two arms and on one: its boxes, whiskers and outliers as pla
     want <- bx_direct("SYSBP", "AVAL", one_arm = one)
     got <- bds_helpers()$ard_stats(r$ard, "SYSBP", variable = "AVAL", stats = c("N", "p25", "median", "p75"),
                                    by = c("TRT01A", "AVISIT"))
-    got <- got[order(got$TRT01A, got$AVISIT), ]
+    got <- got[order(as.character(got$TRT01A), as.character(got$AVISIT)), ]
     expect_identical(as.integer(got$N), want$N, info = one)
     expect_equal(got$p25, want$p25, info = one)
     expect_equal(got$median, want$median, info = one)
@@ -133,10 +133,47 @@ test_that("f_box on two arms and on one: its boxes, whiskers and outliers as pla
     p <- tfl_content_run(tfl_resolve_output(o, st), list(ard = r$ard), study = st)
     expect_s3_class(p, "patchwork")
     box <- p[[1L]]
+    # the groups in the analysis set's order, as every figure of the study
+    if (!one) expect_identical(levels(box$data$TRT01A), c("Drug X", "Control"))
     b <- as.data.frame(box$layers[[1L]]$layer_data(box$data))
-    b <- b[order(b$TRT01A, b$AVISIT), ]
+    b <- b[order(as.character(b$TRT01A), as.character(b$AVISIT)), ]
     expect_equal(b$whisker_low, want$whisker_low, info = one)
     expect_equal(b$whisker_high, want$whisker_high, info = one)
     expect_identical(sum(!is.na(box$data$outlier)), sum(want$n_out), info = one)
   }
+})
+
+test_that("SR1244 SR1252: f_box takes f_trend's axes, lines, shapes and legend; its titles the variables' labels", {
+  code <- bx_code(c(bx_tpl, "  y_max: 200", "  y_breaks: [100, 200]", "  ref_y: [140]", "  x_angle: 90", "  legend_n: true",
+                    "  shapes: {Drug X: triangle, Control: square}"))
+  expect_match(code, "coord_cartesian(ylim = c(NA, 200))", fixed = TRUE)
+  expect_match(code, "scale_y_continuous(breaks = c(100, 200))", fixed = TRUE)
+  expect_match(code, "geom_hline\\(\\s*yintercept = 140")
+  expect_match(code, "angle = 90", fixed = TRUE)
+  expect_match(code, "tfl_legend_n(ard, \"TRT01A\")", fixed = TRUE)
+  expect_match(code, "aes(y = outlier, shape = TRT01A)", fixed = TRUE)
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(bx_report("F-1", bx_tpl), f)
+  o <- tfl_template_resolve(.series_read_yaml(f), study = structure(list(), variable_labels = c(AVAL = "Analysis Value")))
+  expect_match(paste(tfl_content_code(o), collapse = "\n"), "y = \"Analysis Value\"", fixed = TRUE)
+})
+
+test_that("SR1245: whiskers p5_p95 end at the ARD's percentiles, the records beyond are outliers", {
+  tpl <- c(bx_tpl, "  whiskers: p5_p95")
+  expect_true(all(c("p5", "p95") %in% .split_bar(paste(bx_resolve(tpl)$ard$analyses[[1L]]$statistics, collapse = " | "))))
+  expect_false("p5" %in% .split_bar(paste(bx_resolve(bx_tpl)$ard$analyses[[1L]]$statistics, collapse = " | ")))
+  code <- bx_code(tpl)
+  expect_match(code, "AVAL < p5 | AVAL > p95", fixed = TRUE)
+  expect_match(code, "whisker_low = p5", fixed = TRUE)
+  bds_skip()
+  skip_if_not_installed("patchwork")
+  r <- bds_run(bds_study(withr::local_tempdir()), "F-1", bx_report("F-1", tpl))
+  expect_true(file.exists(r$rtf))
+})
+
+test_that("SR1246: points draws every record, and no outlier twice", {
+  code <- bx_code(c(bx_tpl, "  points: true"))
+  expect_match(code, "position_jitterdodge(", fixed = TRUE)
+  expect_false(grepl("y = outlier", code, fixed = TRUE))
+  expect_false(grepl("jitterdodge", bx_code(bx_tpl), fixed = TRUE))
 })

@@ -286,7 +286,10 @@ test_that("shipped templates: f_km's optional layers and t_hierarchy's Total com
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...))))
   expect_true("plan_total" %in% tw_fns(hi(total = TRUE)))
   expect_false("plan_total" %in% tw_fns(hi(total = FALSE)))
-  expect_identical(tw_np(hi(total = FALSE))$reason, "total is false")
+  expect_identical(np_of(hi(total = FALSE), "plan_total")$reason, "total is false")
+  # (the risk difference's card and analysis, off with it)
+  expect_false("plan_compare" %in% tw_fns(hi(total = FALSE)))
+  expect_true("plan_compare" %in% tw_fns(hi(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
 })
 
 test_that("conditions: every item that carried a `when:`, placed or not, with `placed` and `layer`", {
@@ -498,4 +501,24 @@ test_that("a report's data row `!unset {id: x}` reads for a table and a figure, 
   }
   # an `!unset` with no id is written as it was: `!unset ''`
   expect_identical(tflspec:::.unset_out(tfl_unset()), structure("", tag = "!unset"))
+})
+
+test_that("SR1263: a named plot's own cards carry when:", {
+  f <- tw_figure()
+  at <- match("  - ggplot: {}", f)
+  f[at + 0:5] <- c("  - p1:", "      - ggplot: {}", "      - geom_point: {}", "        when: \"{flag}\"",
+                   "      - geom_line: {}", "        when: {mode: c}")
+  f <- append(f, c("    when: {mode: [a, c]}", "  - wrap_plots: {plots: [p1]}"), at + 5L)
+  f <- f[f != "  - theme_tfl: {}"]
+  tw_series(list(when_f = f))
+  o <- tfl_template_resolve(tw_rep("when_f", "figure", flag = FALSE, mode = "c"))
+  code <- paste(tfl_content_code(o), collapse = "\n")
+  expect_match(code, "geom_line", fixed = TRUE)
+  expect_false(grepl("geom_point", code, fixed = TRUE))
+  np <- tw_np(o)
+  np <- np[np$kind == "layer", ]
+  expect_identical(c(np$id, np$fn, np$reason), c("p1", "geom_point", "flag is false"))
+  # the plot itself left out: none of its cards is read
+  o <- attr(tfl_template_resolve(tw_rep("when_f", "figure", mode = "b")), "conditions")
+  expect_false("layer" %in% o$kind)
 })

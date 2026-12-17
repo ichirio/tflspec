@@ -799,11 +799,12 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
-  # an object made by a call (f_km's `x: !r survfit2(...)`), and a figure
+  # an object made by a call (`x: !r survfit2(...)`) or the report's own by
+  # its name (f_km's `x: !r km_fit`, its model item), and a figure
   # style value the program reads (!r tfl_num("censor_size", "km"),
   # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
   if (inherits(v, "tfl_r")) {
-    if (identical(k, "object") && .schema_r_is_call(v)) return(TRUE)
+    if (identical(k, "object") && .schema_r_is_call(v, name = TRUE)) return(TRUE)
     if (k %in% c("number", "integer", "string", "enum") && .schema_r_is_style(v)) return(TRUE)
   }
   # a scalar; a number written as arithmetic of constants (!r 1/5, !r -0.4 * pi)
@@ -828,10 +829,11 @@ tfl_schema_check <- function(item) {
     is.character(v) || is.numeric(v) || is.logical(v))
 }
 
-# Is the !r expression one call (survfit2(...), pkg::f(...))?
-.schema_r_is_call <- function(v) {
+# Is the !r expression one call (survfit2(...), pkg::f(...)), or, with
+# `name`, an object's name (km_fit)?
+.schema_r_is_call <- function(v, name = FALSE) {
   e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
-  is.call(e)
+  is.call(e) || (name && is.name(e))
 }
 
 # Is the !r expression a figure style value: tfl_num() or tfl_setting() of

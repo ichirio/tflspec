@@ -64,7 +64,7 @@
     s("km", "censor_shape", "plus", "censor mark"),
     s("km", "censor_size", "3", ""),
     s("km", "censor_stroke", "0.6", ""),
-    s("km", "median_linetype", "twodash", "the 50% line"),
+    s("km", "median_linetype", "dashed", "the 50% line"),
     s("km", "median_colour", "grey50", ""),
     s("km", "median_line_width", "0.3", ""),
     s("km", "y_by", "0.2", "survival axis breaks"),
@@ -73,6 +73,18 @@
     s("km", "risk_text_size", "3.5", "number at risk text (ggsurvfit's default)"),
     s("km", "width", "8.33", "2500 x 1438 px at 300 dpi"),
     s("km", "height", "4.79", ""),
+    # ---- forest plot
+    s("forest", "point_shape", "solid_square", "the estimate's point"),
+    s("forest", "point_size", "2.5", ""),
+    s("forest", "errorbar_width", "0.25", "the ends of an interval (rows)"),
+    s("forest", "line_width", "0.5", "the interval (mm)"),
+    s("forest", "ref_line_colour", "grey50", "the line at 1"),
+    # ---- an estimate over x (trend), boxes (box)
+    s("trend", "errorbar_width", "0.2", "the ends of the limits (x's units)"),
+    s("trend", "band_alpha", "0.2", "the limits as a band: its opacity"),
+    s("box", "mean_shape", "5", "the mean's point"),
+    s("box", "point_size", "1", "all the records' points"),
+    s("box", "point_alpha", "0.4", "their opacity"),
     # ---- waterfall
     s("waterfall", "bar_width", "0.8", ""),
     s("waterfall", "ref_lines", "20,-30", "threshold lines (%)"),
@@ -154,7 +166,8 @@
 #'
 #' * `settings` (`type`, `key`, `value`): one value per key; `type` blank
 #'   applies to every figure, `km` / `waterfall` / `swimmer` to that type
-#'   (and wins over the blank row).
+#'   (and wins over the blank row).  A key the style has no row of takes the
+#'   built-in row.
 #' * `colors` (`palette`, `value`, `colour`): a palette whose rows name a
 #'   data `value` colours that value (`response`: CR, PR ...); one whose
 #'   `value` is blank is used in order (`treatment`): **the order of its
@@ -189,7 +202,27 @@ tfl_fig_style <- function() {
   if (is.null(s)) return(.fig_style_builtin())
   b <- .fig_style_builtin()
   for (k in names(b)) if (is.null(s[[k]])) s[[k]] <- b[[k]]
-  s
+  .fs_fill(s)
+}
+
+# A style with the settings it does not know: a company's or a study's copy
+# of the catalog written before tflspec had a key gets tflspec's row of it
+# (SR1251), so a figure never reads an NA.  Only a key with no row at all for
+# the type: the style's own row for every type goes before tflspec's row of
+# one, and a row with no value (blank on purpose) stays.
+.fs_fill <- function(style) {
+  s <- style$settings
+  if (!is.data.frame(s) || !all(c("type", "key", "value") %in% names(s))) return(style)
+  b <- .fig_style_builtin()$settings
+  new <- !vapply(seq_len(nrow(b)), function(i) {
+    any(s$key %in% b$key[i] & (s$type %in% b$type[i] | is.na(s$type)))
+  }, NA)
+  if (!any(new)) return(style)
+  add <- b[new, , drop = FALSE]
+  for (cn in setdiff(names(s), names(add))) add[[cn]] <- NA
+  style$settings <- rbind(s, add[names(s)])
+  rownames(style$settings) <- NULL
+  style
 }
 
 #' @rdname tfl_fig_style
@@ -270,7 +303,8 @@ tfl_read_fig_style <- function(path) {
 # (tflplanner copies the company's at the study's start, as it does the
 # rest of the defaults).  A table the study gives is the study's whole
 # table, as tfl_read_fig_style() reads a workbook's sheet; one it does not
-# give is tflspec's built-in one.  NULL part: the built-in style itself.
+# give is tflspec's built-in one, and so is the row of a key its settings
+# do not have (.fs_fill()).  NULL part: the built-in style itself.
 .fig_style_study <- function(figure_style = NULL) {
   b <- .fig_style_builtin()
   if (!length(figure_style)) return(b)
@@ -287,7 +321,7 @@ tfl_read_fig_style <- function(path) {
     }
     b[[k]] <- do.call(rbind, lapply(rows, one))
   }
-  b
+  .fs_fill(b)
 }
 
 # A `figure_style.<key>` (or `figure_style.<type>.<key>`) reference's

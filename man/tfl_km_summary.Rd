@@ -9,6 +9,7 @@ tfl_km_summary(
   stats = c("n", "events", "median_ci"),
   labels = NULL,
   conf_level = 0.95,
+  formats = NULL,
   position = c("bottom_left", "bottom_right", "top_left", "top_right"),
   size = 3,
   ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")
@@ -28,6 +29,9 @@ keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI
 
 \item{conf_level}{The confidence level of the intervals the ARD holds
 (0.95), for the default headings of \code{median_ci} and \code{hr_ci}.}
+
+\item{formats}{The decimals of each statistic, by its name (\code{median},
+\code{median_ci}, \code{hr}, \code{hr_ci}, \code{pvalue}); one not given keeps its default.}
 
 \item{position}{The corner of the panel the table takes: \code{"bottom_left"}
 (the first), \code{"bottom_right"}, \code{"top_left"} or \code{"top_right"}.}
@@ -55,11 +59,13 @@ them.
 }
 \details{
 The median and its interval have 1 decimal, \code{NE} when not reached; the
-hazard ratio and its interval 2; the p-value 4 (\verb{<0.0001} below that).
+hazard ratio and its interval 2; the p-value 4 (\verb{<0.0001} below that);
+\code{formats} gives others.
 A hazard ratio or a p-value asked of a single group stops: there is
 nothing to compare (take them out of the statistics).  The hazard ratios
-are against the first group that has subjects (\code{N} above 0 in \code{EVENTS}):
-a group of the ARD with none (a code list's level the data lack) has no
+are against the Cox model's reference (the ARD's \code{reference_row}), the
+first group that has subjects (\code{N} above 0 in \code{EVENTS}) when the ARD does
+not say it: a group of the ARD with none (a code list's level the data lack) has no
 hazard ratio row -- the Cox model leaves it out -- and its row of the
 groups shows \code{N} 0.
 }

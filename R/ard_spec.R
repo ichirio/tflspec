@@ -675,7 +675,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     ref <- !is.na(f) & .fmtset_name_ok(f) & !grepl(":", names(f), fixed = TRUE)
     bad <- names(f)[(is.na(f) | !.fmt_ok(f)) & !ref]
     if (length(bad)) add(i, "formats", sprintf(
-      "%s / %s: formats are statistic=format, the format xx.x, xx.x%%, xx.x*1000, a number of decimals or pvalue (%s)",
+      "%s / %s: formats are statistic=format, the format xx.x, xx.x%%, xx.x*1000, a number of decimals, significant digits (4s) or pvalue (%s)",
       a$output_id[i], a$analysis_id[i], paste(bad, collapse = ", ")))
     if (any(ref)) {
       m <- tryCatch({
@@ -1001,8 +1001,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     unlist(lapply(unlist(e[intersect(c("by", "strata", "variables"), names(e))]), .split_bar)))))
   r <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
   r <- r[!is.na(r) & nzchar(r)]
+  # (`args` is the argument list of a call: `over_variables = TRUE, worst =
+  # AESEV` does not parse by itself)
   syms <- unlist(lapply(r, function(txt) tryCatch(all.names(parse(text = txt)),
-                                                  error = function(e) NULL)))
+                                                  error = function(e) tryCatch(
+                                                    all.names(parse(text = paste0("list(", txt, ")"))),
+                                                    error = function(e2) NULL))))
   unique(c(cols, syms))
 }
 
@@ -1095,8 +1099,29 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d$statistic[!is.na(d$fun)]
 }
 
+# The computed statistics whose function takes a confidence level
+# (`conf.level`, SR1241); `but`: without those whose default it is already
+.level_stats <- function(but = NULL) {
+  d <- tfl_ard_statistics("continuous")
+  d <- d[!is.na(d$fun) & startsWith(d$fun, "function("), ]
+  dflt <- lapply(d$fun, function(f) as.list(str2lang(f)[[2L]])[["conf.level"]])
+  keep <- !vapply(dflt, is.null, NA)
+  if (!is.null(but)) keep <- keep & !vapply(dflt, identical, NA, tryCatch(str2lang(but), error = function(e) NULL))
+  d$statistic[keep]
+}
+
+# An analysis's confidence level (`conf.level` of its `args`, as text) when
+# one of its statistics takes it; NULL when none does
+.stats_level <- function(stats, args) {
+  v <- tryCatch(.args_list(args), error = function(e) list())[["conf.level"]]
+  if (is.null(v) || !any(.split_bar(stats) %in% .level_stats())) return(NULL)
+  paste(deparse(v, width.cutoff = 500L), collapse = " ")
+}
+
+# a format: xx.x, xx.x%, xx.x*1000, a number of decimals, a number of
+# significant digits (4s) or pvalue
 .fmt_ok <- function(f) {
-  grepl("^(x+(\\.x+)?(%|[*][1-9][0-9]*)?|[0-9]+|pvalue)$", f)
+  grepl("^(x+(\\.x+)?(%|[*][1-9][0-9]*)?|[0-9]+|[1-9][0-9]*s|pvalue)$", f)
 }
 
 # `mean=xx.x | AGE:sd=xx.xx` as a named vector
@@ -1175,9 +1200,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' `fmt_fun = everything() ~ modifyList(fmt_default, list(mean = 2L))`, a
 #' variable's own (`BMIBL:sd=3`) with its own list.  An integer is
 #' that many decimals, `xx.x%` is `label_round(1, scale = 100)`,
-#' `xx.x*1000` is `label_round(1, scale = 1000)` and
+#' `xx.x*1000` is `label_round(1, scale = 1000)`, `4s` (significant
+#' digits) is `function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")` and
 #' `pvalue` the program's `fmt_pvalue()` (`<0.001`, or 3 decimals by the
 #' study's rounding);
+#' a parameter's own (`PARAMCD:AUC:mean=2`, a nested key of the YAML's
+#' `formats`, when the analysis's `by` has PARAMCD) is set after the format step,
+#' `cards::update_ard_fmt_fun(filter = )` on that parameter's rows (see
+#' [tfl_formats()]);
 #' `cards::apply_fmt_fun()` then fills `stat_fmt`.  What takes no `fmt_fun`
 #' gets the same formats after the call, from `fmt_ard()`: cardx's tests, CIs
 #' and models, `cards::ard_stack_hierarchical()`, a study's own function,
@@ -1188,7 +1218,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'
 #' The functions the program calls -- `set_levels()`, `tag_ard()`,
 #' `fmt_ard()`, `keep_stats()`, `fmt_pvalue()`, `save_ard()`, `collect_ard()` -- are
-#' [tfl_helpers_code()]'s: the whole program (`part = "all"`) carries them,
+#' [tfl_helpers_code()]'s: the whole program (`part = "all"`) carries the ones it calls,
 #' and a study keeps them in a file of its own, so its programs run without
 #' tflspec.
 #'
@@ -1271,6 +1301,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # a study of the YAML spec: its ARD definition and code lists from its
   # files (R/spec_ard.R)
   fns_by <- NULL
+  # (the study folder, before `spec` is its ARD definition: `source` files are
+  # read from it)
+  study_dir <- if (inherits(spec, "tfl_study_spec") && length(spec$dir)) spec$dir
   if (inherits(spec, "tfl_study_spec")) {
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
@@ -1345,17 +1378,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
-  code <- c(
-    "# The study's ARD, made from its ARD definition.  Run from the study folder.",
-    paste0("# Generated by tflspec ", utils::packageVersion("tflspec"),
-           ", ", format(Sys.Date())),
-    "",
-    # (with the functions the program calls: a study keeps them in a file
-    # of its own, tfl_helpers_code())
-    .ard_common_lines(unlist(lapply(a$statistics, .split_bar)), x,
-                      helpers = tfl_helpers_code()),
-    .ard_body_lines(x, a, lv))
-  if (save) {
+  stats_used <- unlist(lapply(a$statistics, .split_bar))
+  body <- .ard_body_lines(x, a, lv)
+  tail <- if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
     # (a study of no analysis: no definitions)
@@ -1363,16 +1388,35 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    code <- c(code,
-              "# each report's ARD into its own file (output/ard/report/<id>.rds), with",
-              "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-              "# ARD collected from those files (output/ard/ard.rds)",
-              "definitions <- c(", defs, ")",
-              "for (id in names(definitions)) {",
-              "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
-              "}",
-              "collect_ard(names(definitions))")
+    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+      "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
+      "# ARD collected from those files (output/ard/ard.rds)",
+      "definitions <- c(", defs, ")",
+      "for (id in names(definitions)) {",
+      "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
+      "}",
+      "collect_ard(names(definitions))")
   }
+  # (with the functions the program calls, and those they call: a study keeps
+  # them all in a file of its own, tfl_helpers_code(); one the program does
+  # not call is not in it)
+  # (and the study's own function files, `source`: they run in the program
+  # and may call a helper the body does not; one that cannot be read leaves
+  # the whole helper file in)
+  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
+                            study_dir %||% dir)
+  used <- if (!is.null(src)) {
+    .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
+  } else {
+    .study_helper_fns()
+  }
+  code <- c(
+    "# The study's ARD, made from its ARD definition.  Run from the study folder.",
+    paste0("# Generated by tflspec ", utils::packageVersion("tflspec"),
+           ", ", format(Sys.Date())),
+    "",
+    .ard_common_lines(stats_used, x, helpers = .study_helper_blocks(used)),
+    body, tail)
   .drop_attached_ns(c(code, ""))
 }
 
@@ -2134,4 +2178,40 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     }
   }
   do.call(rbind, out)
+}
+
+# The code of study function files `files` (relative to `dir`) and of the
+# files they `source()` in turn, as lines; NULL when one cannot be read (not
+# there, a folder, a `source()` of anything but a text)
+.source_files_code <- function(files, dir) {
+  abs <- function(f) grepl("^([/~]|[A-Za-z]:)", f)
+  seen <- character()
+  out <- character()
+  queue <- files
+  while (length(queue)) {
+    f <- queue[1L]
+    queue <- queue[-1L]
+    p <- if (abs(f)) f else file.path(dir, f)
+    if (p %in% seen) next
+    seen <- c(seen, p)
+    if (!file.exists(p) || dir.exists(p)) return(NULL)
+    code <- readLines(p, warn = FALSE)
+    ex <- tryCatch(parse(text = code, keep.source = FALSE), error = function(e) NULL)
+    if (is.null(ex)) return(NULL)
+    out <- c(out, code)
+    calls <- list()
+    walk <- function(e) {
+      if (is.call(e)) {
+        if (identical(e[[1L]], as.name("source"))) calls[[length(calls) + 1L]] <<- e
+        for (a in as.list(e)) if (!missing(a)) walk(a)
+      }
+    }
+    for (e in ex) walk(e)
+    for (cl in calls) {
+      arg <- if (length(cl) > 1L) cl[[2L]]
+      if (!is.character(arg) || length(arg) != 1L) return(NULL)
+      queue <- c(queue, arg)
+    }
+  }
+  out
 }

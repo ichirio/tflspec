@@ -96,6 +96,8 @@ test_that("every file in the tflspec_v1 series folder parses", {
   expect_true(is.list(s$values))
   expect_null(s$values$header_n)
   expect_null(s$values$overall_row)
+  expect_identical(s$values$population_pk, "PK")
+  expect_identical(s$values$formats_pk$mean, "4s")
   # each description is one text, of a key of values:
   expect_true(length(s$descriptions) > 0L)
   expect_identical(setdiff(names(s$descriptions), names(s$values)), character())
@@ -106,14 +108,16 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
-  # the 2 that extend a layout below; t_by_visit, f_trend, f_box and t_event)
-  expect_length(ts, 14L)
+  # the 2 that extend a layout below; t_by_visit, f_trend, f_box,
+  # t_event, t_listing_summary and t_pk_conc)
+  expect_length(ts, 16L)
   # (a listing counts nothing: l_records has no analysis step; nor
   # do f_km's samples, their figure drawn from the data's steps)
   no_analysis <- c("l_records.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
-  # (f_km's analysis rows are its summary table's (SR0938), each with a
-  # `when:`: no BIGN, the figure counts its groups itself)
-  no_bign <- "f_km.yml"
+  # (f_km's analysis rows are its summary table's (SR0938) and its
+  # legend's N, each with a `when:`; t_listing_summary and t_pk_conc have
+  # no BIGN: their column headings have no N)
+  no_bign <- c("t_listing_summary.yml", "t_pk_conc.yml")
   for (nm in names(ts)) {
     t <- ts[[nm]]
     keys <- c("name", "label", "params", "data", if (!nm %in% no_analysis) "analysis")
@@ -128,9 +132,11 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header has no BIGN item: f_km, f_trend,
-    # f_box)
-    if (!nm %in% c(no_bign, "f_trend.yml", "f_box.yml")) expect_true("BIGN" %in% ids, info = nm)
+    # (a figure without a header has no BIGN item: f_trend, f_box; nor
+    # t_listing_summary, no_bign above)
+    if (!nm %in% c("f_trend.yml", "f_box.yml")) {
+      expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
+    }
   }
 })
 
@@ -139,7 +145,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 19L)
+  expect_length(ts, 21L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "t_shift", "t_summary",
                "t_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -188,6 +194,14 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(tl$style)
   expect_identical(tl$extends, "page_small")
   expect_identical(ts[["listing.yml"]]$extends, tl$extends)
+  pk <- ts[["t_pk_conc.yml"]]
+  expect_true(isTRUE(pk$params$by$required))
+  expect_identical(pk$params$population$default, "population_pk")
+  expect_identical(pk$params$formats$default, "formats_pk")
+  expect_identical(pk$params$formats$step, "content")
+  expect_null(pk$style)
+  expect_identical(pk$extends, "page_small")
+  expect_identical(pk$analysis[[1]]$analyses$per, "{param_var}")
   cmp <- ts[["f_forest_hr.yml"]]$params$comparison
   expect_identical(cmp$type, "string")
   expect_identical(cmp$input, "pick")
@@ -199,7 +213,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
   expect_null(ts[["f_km_fn.yml"]]$params$days_per_month)
   expect_null(ts[["f_km.yml"]]$params$days_per_month)
-  expect_match(ts[["f_forest_hr.yml"]]$analysis[[2]]$args, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
+  expect_match(ts[["f_forest_hr.yml"]]$derive$cox_formula$`else`, "survival::Surv({time}, {censor} == 0)", fixed = TRUE)
   expect_equal(ts[["ae_soc_pt.yml"]]$params$min_pct$default, 0)
   expect_identical(ts[["orr_subgroup.yml"]]$data[[1]]$population,
                    "population_efficacy")

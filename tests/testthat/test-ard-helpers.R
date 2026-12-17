@@ -69,12 +69,23 @@ test_that("ard_stats() gives statistics as a data frame, a row per group and lev
   a <- km_ard()
   nr <- e$ard_stats(a, "KM", "time", "n.risk", by = "ARM")
   expect_identical(names(nr), c("ARM", "time", "n.risk"))
-  expect_identical(nr$ARM, rep(c("A", "B"), each = 3))
+  expect_identical(as.character(nr$ARM), rep(c("A", "B"), each = 3))
   expect_identical(nr$time, rep(c(0, 10, 20), 2))
   expect_identical(nr$n.risk[nr$time == 0], c(5, 5))
   two <- e$ard_stats(a, "KM", "time", c("estimate", "conf.low"))
   expect_identical(names(two), c("ARM", "time", "estimate", "conf.low"))
   expect_error(e$ard_stats(a, "KM", stats = "nope"), "no rows")
+})
+
+test_that("ard_stats() keeps the order of a factor's levels; levels that are numbers stay text", {
+  e <- helper_env()
+  d <- data.frame(ARM = factor(c("X", "X", "C", "C"), levels = c("X", "C")),
+                  DAY = factor(c(10, 2, 10, 2), levels = c(2, 10)), AVAL = 1:4)
+  a <- cards::ard_summary(d, by = c(ARM, DAY), variables = AVAL)
+  a$analysis_id <- "A"
+  s <- e$ard_stats(a, "A", "AVAL", "mean", by = c("ARM", "DAY"))
+  expect_identical(levels(s$ARM), c("X", "C"))
+  expect_setequal(as.numeric(s$DAY), c(2, 10))
 })
 
 test_that("ard_fingerprint() reads the report's record (output/ard/report/<id>.csv)", {

@@ -115,7 +115,11 @@ test_that("a series figure template reads its chain's figure_style:", {
   o <- tfl_template_resolve(rep("km_big"), study = list(settings = list()))
   fs <- attr(o, "figure_style")
   expect_identical(names(fs), "settings")
-  expect_identical(fs$settings$value, "14")
+  expect_identical(fs$settings$value[1L], "14")
+  # (the keys it does not write have tflspec's own rows, SR1251)
+  own <- tflspec:::.fig_style_builtin()$settings
+  own <- own[!(own$key == "base_size" & is.na(own$type)), ]
+  expect_identical(fs$settings$value[-1L], own$value)
   # the program sets it for the content call
   expect_true(any(grepl("options(tflspec.fig_style", tfl_content_code(o), fixed = TRUE)))
   # the packaged one holds tflspec's own catalog: none differs

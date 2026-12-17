@@ -36,6 +36,15 @@ test_that("rtf_tables: a font size left on the page (a content of R code) is not
   expect_false(grepl("font_size_half_points", code, fixed = TRUE))
 })
 
+test_that("SR1270: a page's name prints where the plan says, not at the page style's place too", {
+  plan <- function(at) list(tfl_item("plan_paginate_group", list(col = "param", heading_at = at)))
+  code <- function(at, ...) pa_code(list(rtf_tables = list(...)), content = plan(at))
+  expect_false(grepl("auto_section", code("title", auto_section = TRUE), fixed = TRUE))
+  expect_match(code("section", auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
+  expect_match(code(NULL, auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
+  expect_match(code("section", auto_section = FALSE), "auto_section = FALSE", fixed = TRUE)
+})
+
 test_that("rtf_tables: the arguments rtfreporter 0.9.0 removed are errors naming where they went", {
   chk <- function(a) tfl_schema_check(tfl_item("rtf_tables", stats::setNames(list(16L), a)))
   r <- chk("font_size_half_points")
