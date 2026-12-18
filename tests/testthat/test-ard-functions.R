@@ -157,13 +157,13 @@ test_that("`variables`: a method takes them as its function's shape says, and it
   # no variables, though their notes said "by and variables blank")
   m <- tfl_ard_methods()
   takes <- vapply(m$method, .method_variables, "", keys = m)
-  expect_identical(unname(takes[c("continuous", "categorical", "km", "pairwise", "subjects")]),
-                   rep("required", 5L))
+  expect_identical(unname(takes[c("continuous", "categorical", "km", "pairwise")]),
+                   rep("required", 4L))
   none <- c("total_n", "lsmeans", "lsmeans_diff", "logrank", "abnormal", "incidence_rate",
             "regression", "anova", "km_diff", "oneway", "aov", "records", "nested_models",
             "regression_basic", "vif", "wald")
   expect_identical(unname(takes[none]), rep("none", length(none)))
-  expect_identical(unname(takes[c("custom", "stack", "subgroups")]), rep(NA_character_, 3L))
+  expect_identical(unname(takes[c("custom", "stack", "subgroups", "subjects")]), rep(NA_character_, 4L))
   # a method named by its function is its keyword's
   expect_identical(.method_variables("cardx::ard_stats_oneway_test", m), "none")
   expect_identical(.method_variables("cards::ard_summary", m), "required")

@@ -142,7 +142,7 @@
 # report's analysis data writes no dataset or set beside it (.data_both(),
 # the rule of the sheets and of the AI's check); the TOC's line names the set
 # the report's data names (the data's wins in the sheets)
-.check_set_rows <- function(o, id, study) {
+.check_set_rows <- function(o, id, study, ro = o) {
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
   pops <- .study_set_ids(study$data)
@@ -161,14 +161,16 @@
   }
   # the page's set (.report_set()) is one its rows carry, as the
   # ARD program reads them (a subjects row with none takes the report's,
-  # .rows_set()): else the page names a set its numbers are not of
+  # .rows_set()): else the page names a set its numbers are not of.  The rows
+  # are the resolved report's (`ro`): a template report with a data row of its
+  # own has its template's rows too
   op <- .report_set(o, study$dir)
   rs <- .rows_set(o)
-  data_rows <- lapply(.data_rows(o), function(a) {
+  data_rows <- lapply(.data_rows(ro), function(a) {
     .entry_pop_inject(a, rs, .pop_from(study$data$populations %||% list(), rs))
   })
   # (an analysis of a dataset and a set, no analysis data, carries its own)
-  carriers <- c(data_rows, Filter(is.list, o[["ard"]][["analyses"]] %||% list()))
+  carriers <- c(data_rows, Filter(is.list, ro[["ard"]][["analyses"]] %||% list()))
   row_sets <- unique(stats::na.omit(vapply(carriers, function(a) .na_scalar(unlist(a[["population"]])), "")))
   if (!is.na(op) && length(data_rows) && !op %in% row_sets) {
     add(part = "data", item = "data$population", level = "warning", message = sprintf(paste0(

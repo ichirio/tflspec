@@ -460,7 +460,7 @@ plan_col_header:
     values: {editor: header_lines, label: {en: "Values of the tokens", ja: "トークンの値"}, help: "What the header's tokens take: TRUE (list(n = TRUE)) reads each column's N from the ARD; numbers named by column give them by hand. e.g. list(n = TRUE)", type: "map<string, logical|vec<string, number>>"}
     col_header_align: {label: {en: "Alignment", ja: "揃え"}, help: "The column header's alignment: \"left\", \"center\" or \"right\". Blank: center. e.g. \"left\"", type: string}
     header_sep: {label: {en: "Header separator", ja: "見出しの区切り"}, help: "The text a plain table's column names are cut at into spanning header rows. e.g. \"____\"", type: "string"}
-    span: {label: {en: "Cells over columns", ja: "複数列にまたがるセル"}, help: "How a cell of the header lines over several columns is made: \"each\" a cell a column, \"one\" one cell over them all, or a key's name (a cell a value of that key: a spanner). Blank: each. e.g. \"one\"", type: "string|r"}
+    span: {label: {en: "Cells over columns", ja: "複数列にまたがるセル"}, help: "How a cell of the header lines over several columns is made: \"each\" a cell a column, \"one\" one cell over them all, or a key's name (a cell a value of that key: a spanner). Blank: each. e.g. \"one\"", type: "string|list<vec<string, string>>|r"}
 
 plan_columns:
   package: rtfreporter
@@ -3052,6 +3052,7 @@ scale_colour_tfl:
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
     labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_fill_tfl:
   package: tflspec
@@ -3065,6 +3066,7 @@ scale_fill_tfl:
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
     labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_colour_manual:
   package: ggplot2
