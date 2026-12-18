@@ -78,12 +78,22 @@
 #' tfl_ard_methods()[, c("method", "label", "note")]
 #' @export
 tfl_ard_methods <- function() {
-  m <- getOption("tflspec.ard_methods") %||% .series_part("methods")
+  src <- getOption("tflspec.ard_methods") %||% .series_part("methods")
+  # (asked for each analysis a report has: made again only when its source
+  # is not the one it was made from)
+  if (!is.null(.ard_methods_memo$src) && identical(.ard_methods_memo$src, src)) {
+    return(.ard_methods_memo$m)
+  }
+  m <- src
   m[] <- lapply(m, function(v) ifelse(is.na(v), "", v))
   if (!"label" %in% names(m)) m$label <- ""
   m$label[!nzchar(m$label)] <- m$method[!nzchar(m$label)]
-  m[c("method", "label", setdiff(names(m), c("method", "label")))]
+  m <- m[c("method", "label", setdiff(names(m), c("method", "label")))]
+  .ard_methods_memo$src <- src
+  .ard_methods_memo$m <- m
+  m
 }
+.ard_methods_memo <- new.env(parent = emptyenv())
 
 # The default transformation of the Kaplan-Meier interval: the `conf.type` of
 # the `method.args = list(...)` in the `defaults` of the `km` method of the

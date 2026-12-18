@@ -71,12 +71,34 @@
 # report that names one is written as its own items (a report SPEC report:
 # the sheets, the AI kit's answers); one on a layout or a registry template
 # is a template report.
+# (every report asks it when read: for a study's copy of a series, the
+# answer is kept with the time and size of the definition's files, its
+# `extends:` chain, and given again while they are as they were.  A name
+# that does not read, or read from the series folders -- found by the
+# library paths and options -- is asked again)
+.tpl_style_name_memo <- new.env(parent = emptyenv())
 .tpl_is_style_name <- function(name, study_dir = NULL) {
   if (!.tpl_is_file_name(name)) return(FALSE)
   name <- .tpl_name_in(name)
   sd <- .report_fold_dir(list(dir = study_dir), sub("/.*$", "", name))
+  key <- if (length(sd) == 1L && nzchar(sd)) paste(name, sd, sep = "\r")
+  m <- if (!is.null(key)) .tpl_style_name_memo[[key]]
+  if (!is.null(m) && identical(.tpl_files_stamp(m$files), m$stamp)) return(m$style)
   def <- tryCatch(.tpl_def(name, sd), error = function(e) NULL)
-  !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))
+  if (is.null(def)) return(FALSE)
+  style <- identical(attr(def, "style"), sub("^[^/]*/", "", name))
+  files <- as.character(attr(def, "files"))
+  if (!is.null(key) && length(files)) {
+    assign(key, list(style = style, files = files, stamp = .tpl_files_stamp(files)),
+           envir = .tpl_style_name_memo)
+  }
+  style
+}
+
+# Files' time and size, as one text (a file gone: NA)
+.tpl_files_stamp <- function(files) {
+  i <- file.info(files, extra_cols = FALSE)
+  paste(format(as.numeric(i$mtime), digits = 15L), i$size, collapse = "|")
 }
 
 # The study a report file belongs to, read from where the file is: the
