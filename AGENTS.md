@@ -18,7 +18,8 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 ## Read these first
 
 - Workflow, checks and rules for a pull request: `CONTRIBUTING.md`.
-- Adding a template, step by step: `dev/adding-a-template.md`.
+- Writing a series or a template: `vignettes/articles/series-authoring.Rmd`.
+- Adding a template to tflspec_v1 itself (copies, tests, the app): `dev/adding-a-template.md`.
 - The git steps (fork, update `main`, rebase): the last section of this file.
 
 ## The three packages
