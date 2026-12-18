@@ -484,13 +484,19 @@ processing is the first.
 
 | Form | The function makes | A sample in `tflspec_v1` |
 |---|---|---|
-| Rows | the ARD rows (an analysis function) | `sample_dm_rows`, `sample_shift_fn` |
-| Hybrid | one part, among cards | `sample_km_hybrid` (`sample_km_legend_theme()`) |
-| Function | the whole figure or table | `sample_km_fn` (`sample_km_plot()`) |
+| Rows | the ARD rows (an analysis function, an own statistic) | `sample_dm_rows`, `sample_shift_fn` |
+| Hybrid | one part of a figure, among cards | `sample_km_hybrid` (`sample_km_legend_theme()`) |
+| Function | a whole figure; a sample paired with its card version | `f_km_fn` (card version `f_km`), `sample_km_fn` (`sample_km_plot()`) |
 
-Prefer cards. The program made from cards shows an R programmer what it
-does. A program made from a function shows only its call. Use a function
-when the card route fails (section 6).
+A table's content is never built by a function.
+
+Prefer cards. Write a template's content with cards, and use a function only
+for something complex that cards cannot do yet (section 6). The program made
+from cards shows an R programmer what it does. A program made from a function
+shows only its call. The function-built figures in `tflspec_v1` are samples
+of this route. Their labels say so, and each points to the card template of
+the same purpose, `f_km`. Use the card template. `t_summary` and `t_shift`
+are the card versions of the two analysis function samples.
 
 
 ## 9. A report that uses a template

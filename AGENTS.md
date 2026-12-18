@@ -20,6 +20,14 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 - Workflow, checks and rules for a pull request: `CONTRIBUTING.md`.
 - Writing a series or a template: `vignettes/articles/series-authoring.Rmd`.
 - Adding a template to tflspec_v1 itself (copies, tests, the app): `dev/adding-a-template.md`.
+
+Write a template's content with plan cards. Use an R function only for
+something complex that cards cannot do yet. In `tflspec_v1`, a function that
+builds content is a sample, for figures only, and it has a card version of
+the same purpose: `f_km_fn`, `sample_km_fn` and `sample_km_hybrid` are samples;
+use `f_km`. `sample_dm_rows` and `sample_shift_fn` add an analysis function (an
+own statistic); use `t_summary` and `t_shift`. Never build a table's content
+with a function.
 - The git steps (fork, update `main`, rebase): the last section of this file.
 
 ## The three packages
