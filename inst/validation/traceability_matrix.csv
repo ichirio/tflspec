@@ -200,6 +200,7 @@
 "test-ard-functions.R","a company's rows describe its own functions and win over the built-in","ST0231","SR0407 SR0537",""
 "test-contract.R","tfl_schema(plan_cells) is as recorded","ST0232","SR0525",""
 "test-schema-form.R","a type the schema gives checks a value; a colour also takes an !r","ST0233","SR0526",""
+"test-forest-ref.R","f_forest_hr: the reference is ref, whatever the code list's order","ST0920","SR1323",""
 "test-dict-cache.R","a kept schema entry is the entry built afresh","ST0901","SR0916",""
 "test-dict-cache.R","a function no one has is not kept","ST0902","SR0916",""
 "test-dict-cache.R","a change to the figure catalog or an option starts a new store","ST0903","SR0916",""
