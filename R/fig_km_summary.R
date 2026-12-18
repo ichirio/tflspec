@@ -73,6 +73,9 @@
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
 #' @param ids The analysis ids of the four analyses, by role (`km`,
 #'   `events`, `cox`, `logrank`).
+#' @param group_labels The groups' text: a function of their codes
+#'   (tfl_code_labels(), as the series template f_km gives it), or their
+#'   labels named by their codes; `NULL`: the codes, as the ARD has them.
 #' @return A ggplot2 layer (`annotation_custom()`), added with `+`.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
@@ -88,7 +91,8 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
                            conf_level = 0.95, formats = NULL,
                            position = c("bottom_left", "bottom_right", "top_left", "top_right"),
                            size = 3,
-                           ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")) {
+                           ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
+                           group_labels = NULL) {
   position <- match.arg(position)
   stats <- as.character(unlist(stats))
   bad <- setdiff(stats, c(.kms_group_stats, .kms_compare_stats))
@@ -106,7 +110,8 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     stop("tfl_km_summary(): `conf_level` is a number between 0 and 1.", call. = FALSE)
   }
   labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
-  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats))
+  gl <- if (is.function(group_labels)) group_labels else tfl_code_labels(NULL, group_labels)
+  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl)
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
 }
@@ -178,7 +183,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 # The table as rows of text: the header, a row a group, then the
 # comparison rows (a list of character vectors, the first column the
 # row's name)
-.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits) {
+.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits, group_labels = identity) {
   gstats <- intersect(stats, .kms_group_stats)
   cstats <- stats[stats %in% .kms_compare_stats]
   km <- .kms_part(ard, ids$km)
@@ -224,7 +229,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
                     digits$median_ci)
           })
       }, "")
-      out[[length(out) + 1L]] <- unname(c(g, cells))
+      out[[length(out) + 1L]] <- unname(c(group_labels(g), cells))
     }
   }
   compare <- function(x) structure(x, compare = TRUE)
@@ -238,7 +243,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
                   digits$hr_ci)
-        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], g, ref), txt))
+        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref)), txt))
       }
     } else {
       lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")

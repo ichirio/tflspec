@@ -273,6 +273,10 @@ tfl_figure_fn <- function(name) {
 #'     title wraps onto a new line, at the spaces between words (`50`);
 #'     `NULL`, `NA` or `tfl_unset()`: no wrap.
 #'   - `legend`: `"inside"` (top right), `"bottom"` or `"none"`.
+#' @param codelists The report's code lists, each a variable's labels named
+#'   by their codes (`list(TRT01A = c(A = "Drug X", P = "Control"))`): the
+#'   groups are shown by their labels (tfl_code_labels()).  `NULL`: the
+#'   program's `cl_<variable>`, else the codes.
 #' @return A ggplot.
 #' @seealso [tfl_figure_fn()], [forest_hr()]
 #' @examplesIf requireNamespace("ggsurvfit", quietly = TRUE) && requireNamespace("cards", quietly = TRUE)
@@ -282,7 +286,7 @@ tfl_figure_fn <- function(name) {
 #' bign <- cards::ard_tabulate(adtte, variables = "ARM")
 #' km_curves(fit, bign, list(time_unit = "months"))
 #' @export
-km_curves <- function(km_fit, ard = NULL, params = list()) {
+km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   .fig_fn_need(c("ggsurvfit", "survival"), "km_curves")
   if (!inherits(km_fit, "survfit")) stop("km_curves(): `km_fit` is a survfit object (survfit2()).", call. = FALSE)
   p <- .fig_fn_params(params, list(time_unit = .km_time_unit_default, x_label = "Time ({time_unit})",
@@ -296,7 +300,9 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
   lv <- if (is.null(km_fit$strata)) "All" else sub("^[^=]*=", "", names(km_fit$strata))
   pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(lv)), lv)
   by <- if (is.null(km_fit$strata)) NULL else sub("=.*$", "", names(km_fit$strata)[[1L]])
-  lab <- stats::setNames(.km_legend_labels(lv, ard, by), lv)
+  # (each group's label in the report's code list, as the program has it)
+  txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
+  lab <- stats::setNames(.km_legend_labels(lv, ard, by, text = txt), lv)
   shape <- opt("censor_shape", "x")
   shape <- if (shape %in% names(pp_shape_names)) pp_shape_names[[shape]] else shape
   x_label <- gsub("{time_unit}", tools::toTitleCase(as.character(p$time_unit)), p$x_label, fixed = TRUE)
@@ -315,29 +321,71 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 
 # Each level's legend text: the level and its N from BIGN ("Drug X (N=20)")
 # (the rows of the by variable, when the ARD names its variable)
-.km_legend_labels <- function(lv, ard, by = NULL, id = "BIGN") {
-  if (is.null(ard) || !NROW(ard)) return(lv)
+.km_legend_labels <- function(lv, ard, by = NULL, id = "BIGN", text = lv) {
+  if (is.null(ard) || !NROW(ard)) return(text)
   b <- .fig_fn_rows(ard, id)
-  if (!all(c("variable_level", "stat_name", "stat") %in% names(b))) return(lv)
+  if (!all(c("variable_level", "stat_name", "stat") %in% names(b))) return(text)
   keep <- .fig_fn_chr(b$stat_name) == "n"
   if (!is.null(by) && "variable" %in% names(b)) keep <- keep & .fig_fn_chr(b$variable) == by
   b <- b[keep, , drop = FALSE]
   n <- stats::setNames(.fig_fn_num(b$stat), .fig_fn_chr(b$variable_level))
   n <- n[!duplicated(names(n))]
-  ifelse(lv %in% names(n), sprintf("%s (N=%s)", lv, format(n[lv], trim = TRUE, scientific = FALSE)), lv)
+  ifelse(lv %in% names(n), sprintf("%s (N=%s)", text, format(n[lv], trim = TRUE, scientific = FALSE)), text)
+}
+
+# A variable's code list (its labels named by their codes): the one given,
+# else the program's cl_<variable> (.cl_name()'s), else NULL
+.fig_codelist <- function(var, codelist = NULL, env = parent.frame()) {
+  if (is.null(codelist) && is.character(var) && length(var) == 1L && !is.na(var)) {
+    codelist <- get0(paste0("cl_", gsub("[^a-z0-9]+", "_", tolower(var))), envir = env)
+  }
+  if (is.character(codelist) && !is.null(names(codelist))) codelist
+}
+
+#' A variable's labels in the report's code list, for a figure
+#'
+#' The text a figure shows for each value of a variable: its label in the
+#' report's code list of that variable, the list the program's head defines
+#' as `cl_<variable>` (`cl_trt01a <- c(A = "Drug X", P = "Control")`).  A
+#' value the list does not have, and every value of a variable with no
+#' list, is shown as it is.  The data, the models and the ARD keep the
+#' codes (their order is the list's, set_levels()), and the values a
+#' report gives by group (colours, line types) stay keyed by the code: only
+#' the drawing shows the labels, as a table's plan_labels() does.  The
+#' series templates' figures give it to their scales' `labels`.
+#'
+#' @param var The variable's name.
+#' @param codelist The code list, each label named by its code; `NULL`:
+#'   the program's `cl_<variable>`, when it has one.
+#' @param env Where the program's code lists are: the caller's.
+#' @return A function of the values that gives their labels, for a ggplot2
+#'   scale's `labels`.
+#' @examples
+#' tfl_code_labels("TRT01A", c(A = "Drug X", P = "Control"))(c("P", "A", "X"))
+#' @export
+tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
+  codelist <- .fig_codelist(var, codelist, env)
+  function(x) {
+    x <- as.character(x)
+    if (is.null(codelist)) return(x)
+    lab <- unname(codelist)[match(x, names(codelist))]
+    ifelse(is.na(lab), x, lab)
+  }
 }
 
 #' Each group's name with its N, for a figure's legend
 #'
 #' The labels of a colour, fill or line type scale: each group with its
-#' number of subjects from the report's ARD, `Drug X (N=20)`.  A group the
-#' analysis does not have keeps its name.  The series template f_km gives
-#' it to its scales when `legend_n` is `true`.
+#' number of subjects from the report's ARD, `Drug X (N=20)`: the group's
+#' label in the report's code list (tfl_code_labels()), its N by its code.
+#' A group the analysis does not have keeps its label.  The series
+#' templates' figures give it to their scales when `legend_n` is `true`.
 #'
 #' @param ard The report's ARD (a data frame with `analysis_id`).
 #' @param by The group variable's name, as the ARD has it (`variable`).
 #' @param id The analysis of the groups' numbers of subjects (its statistic
 #'   `n`).
+#' @param codelist,env The groups' code list, as tfl_code_labels() takes it.
 #' @return A function of the groups' names that gives their labels, for a
 #'   ggplot2 scale's `labels`.
 #' @examples
@@ -347,11 +395,12 @@ km_curves <- function(km_fit, ard = NULL, params = list()) {
 #'   tfl_legend_n(ard, "ARM")(c("A", "B"))
 #' }
 #' @export
-tfl_legend_n <- function(ard, by, id = "BIGN") {
+tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.frame()) {
   if (!is.data.frame(ard) || !id %in% .fig_fn_chr(ard$analysis_id)) {
     stop("tfl_legend_n(): the ARD has no analysis ", id, " (the groups' numbers of subjects).", call. = FALSE)
   }
-  function(x) unname(.km_legend_labels(as.character(x), ard, by, id))
+  lab <- tfl_code_labels(by, codelist, env)
+  function(x) unname(.km_legend_labels(as.character(x), ard, by, id, text = lab(x)))
 }
 
 # ---- forest_hr ----------------------------------------------------------------------
@@ -409,6 +458,10 @@ tfl_legend_n <- function(ard, by, id = "BIGN") {
 #'   - `axis_title_width`: the number of characters after which the x
 #'     axis's title wraps onto a new line, at the spaces between words
 #'     (`50`); `NULL`, `NA` or `tfl_unset()`: no wrap.
+#' @param codelists The report's code lists, each a variable's labels named
+#'   by their codes: each subgroup's levels are shown by their labels, in
+#'   its list's order, and the `n_by_arm` columns by their arms' labels
+#'   (tfl_code_labels()).  `NULL`: the program's `cl_<variable>`, else the codes.
 #' @return A ggplot.
 #' @seealso [tfl_figure_fn()], [km_curves()]
 #' @examplesIf requireNamespace("cardx", quietly = TRUE) && requireNamespace("survival", quietly = TRUE) && requireNamespace("broom.helpers", quietly = TRUE)
@@ -419,7 +472,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN") {
 #'                             exponentiate = TRUE)
 #' forest_hr(hr, list(favours = c("Favours Drug X", "Favours Control")))
 #' @export
-forest_hr <- function(ard, params = list()) {
+forest_hr <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, overall_label = "All subjects",
                                    heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
                                    x_min = NULL, x_max = NULL, size_by_n = FALSE, bold_headings = FALSE,
@@ -431,8 +484,14 @@ forest_hr <- function(ard, params = list()) {
   m <- .forest_hr_check(p)
   if (!is.null(m)) stop("forest_hr(): ", m, call. = FALSE)
   est <- .forest_hr_rows(ard, p$comparison, p$n_by_arm, p$hr_cell, p$min_events)
+  # each subgroup's levels and the arms by their labels in the report's code
+  # lists, a subgroup's levels in its list's order (the program's cl_<variable>)
+  env <- parent.frame()
+  est <- .forest_code_labels(est, codelists, env)
+  by <- .forest_by(ard)
+  arms <- if (length(p$n_by_arm)) tfl_code_labels(by, codelists[[by %||% ""]], env)(p$n_by_arm)
   ci <- sprintf("(%s%% CI)", .ci_pct(p$conf_level))
-  rows <- .forest_hr_layout(est, p$subgroup_labels, p$n_by_arm, p$hr_header %||% paste("HR", ci),
+  rows <- .forest_hr_layout(est, p$subgroup_labels, arms, p$hr_header %||% paste("HR", ci),
                             n_text = isTRUE(p$n_text), overall_label = p$overall_label)
   pts <- rows[!rows$head, , drop = FALSE]
   # the axis's labels, a heading row bold (plotmath: bquote() keeps the
@@ -582,6 +641,27 @@ forest_hr <- function(ard, params = list()) {
   out[!ok, c("estimate", "conf.low", "conf.high")] <- NA_real_
   attr(out, "comparison") <- comparison
   out
+}
+
+# The subgroups' levels (est$level, the codes) as their labels in the code
+# list of their subgroup's variable, a subgroup's rows in the list's order
+# (a level the list does not have after those it has)
+.forest_code_labels <- function(est, codelists, env) {
+  for (s in setdiff(unique(est$subgroup), "ALL")) {
+    cl <- .fig_codelist(s, codelists[[s]], env)
+    if (is.null(cl)) next
+    i <- which(est$subgroup == s)
+    est[i, ] <- est[i[order(match(est$level[i], names(cl)), seq_along(i))], , drop = FALSE]
+    est$level[i] <- tfl_code_labels(s, cl)(est$level[i])
+  }
+  est
+}
+
+# The group variable of the HR rows (their `variable`), NULL when none
+.forest_by <- function(ard) {
+  v <- .fig_fn_chr(.fig_fn_rows(ard, "HR")$variable)
+  v <- unique(v[!is.na(v)])
+  if (length(v)) v[[1L]]
 }
 
 # The rows drawn: a heading above each subgroup's levels (the levels

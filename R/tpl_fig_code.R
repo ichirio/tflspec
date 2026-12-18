@@ -243,6 +243,21 @@
     sprintf("%s <- p", name))
 }
 
+# The report's code lists that have labels, as the figure function's
+# `codelists` argument's lines (`  codelists = list(`, a variable a line,
+# `  )`); nothing when it has none
+.fig_series_codelists <- function(output) {
+  lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
+  lv <- lv[!vapply(lv, function(cl) is.null(names(cl)), NA)]
+  if (!length(lv)) return(NULL)
+  nm <- function(v) ifelse(make.names(v) == v, v, q(v))
+  one <- vapply(names(lv), function(v) {
+    cl <- lv[[v]]
+    paste0("    ", nm(v), " = c(", paste(nm(names(cl)), "=", q(unname(cl)), collapse = ", "), ")")
+  }, "")
+  c("  codelists = list(", paste0(one, c(rep(",", length(one) - 1L), "")), "  )")
+}
+
 # ---- a series template's figure: the content function's call ----------------------
 
 # A figure report resolved from a series template (tfl_template_resolve():
@@ -302,11 +317,18 @@
   }
   # (fig_setup.R defines it: the program runs without tflspec, 6-2-7)
   fn <- e$fn
-  call_args <- c(if (!is.null(e$model)) paste0("  ", e$model$arg, " = ", e$model$arg),
-                 "  ard = ard")
-  # (a comma after each argument but the last)
-  n_comma <- length(call_args) - if (length(params)) 0L else 1L
-  call_args <- paste0(call_args, c(rep(",", n_comma), rep("", length(call_args) - n_comma)))
+  # the report's code lists with labels: the groups and the levels drawn by
+  # their labels (tfl_code_labels(); the data and the ARD keep the codes)
+  cls <- .fig_series_codelists(output)
+  # (each argument's lines, a comma after each argument but the last)
+  blocks <- c(if (!is.null(e$model)) list(paste0("  ", e$model$arg, " = ", e$model$arg)),
+              list("  ard = ard"), if (length(params)) list(params), if (length(cls)) list(cls))
+  for (k in seq_len(length(blocks) - 1L)) {
+    n <- length(blocks[[k]])
+    blocks[[k]][n] <- paste0(blocks[[k]][n], ",")
+  }
+  call_args <- unlist(blocks)
+  params <- NULL
   # (the figure style its template's style gives, where it differs from
   # tflspec's catalog: set for the call, then put back)
   fs <- attr(output, "figure_style", exact = TRUE)
