@@ -17,6 +17,11 @@ sf_report <- function(d, id, template, kind = "table", lines = character(), more
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
 }
 
+# The definition table of the two demographics samples, as a report gives it
+sf_dm_rows <- c("dm_rows:",
+                "  - {variable: AGE, type: continuous, statistics: [N, mean, sd, median, min, max]}",
+                "  - {variable: SEX, type: categorical}")
+
 # A figure report with a template, drawn in the study folder (the working
 # folder): the datasets its steps read or its data rows (and its ARD when it
 # has analyses), the template's design run, the PNG under `out_dir`
@@ -189,7 +194,7 @@ test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R m
 test_that("sample_dm_fn: value_labels, a map of code to text, labels the values (#1130)", {
   d <- sf_study()
   sf_report(d, "T-DM-VL", "sample_dm_fn",
-            lines = c("by: [TRT01A]", "value_labels: {SEX: {F: Women, M: Men}}"))
+            lines = c("by: [TRT01A]", "value_labels: {SEX: {F: Women, M: Men}}", sf_dm_rows))
   r <- sf_build(d, "T-DM-VL")
   b <- paste(readLines(r[["T-DM-VL"]]$rtf, warn = FALSE), collapse = "\n")
   expect_match(b, "Women", fixed = TRUE)
@@ -200,7 +205,8 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
   d <- sf_study()
   tpls <- c("t_summary", "sample_dm_rows", "sample_dm_fn")
   for (t in tpls) {
-    more <- if (identical(t, "t_summary")) c("population: SAF", "continuous: [AGE]", "categorical: [SEX]")
+    more <- if (identical(t, "t_summary")) c("population: SAF", "continuous: [AGE]", "categorical: [SEX]") else
+      sf_dm_rows
     sf_report(d, paste0(t, "-no"), t, lines = c("by: [TRT01A]", "total: false", more))
     sf_report(d, paste0(t, "-yes"), t, lines = c("by: [TRT01A]", "total: true", more))
     sf_report(d, paste0(t, "-lab"), t, lines = c("by: [TRT01A]", "total: true", "total_label: All Subjects", more))
@@ -214,4 +220,42 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
     # (the overall rows are read: none left over)
     expect_false(any(grepl("rows were not used", r[[paste0(t, "-yes")]]$messages, fixed = TRUE)), info = t)
   }
+})
+
+test_that("sample_dm_ard_rows(): a row's statistics are a list, in its order; an empty one the type's", {
+  e <- new.env()
+  sys.source(file.path(tfl_series_dir("tflspec_v1"), "R", "sample_dm_ard_rows.R"), e)
+  d <- subset(as.data.frame(tflspec::adsl), SAFFL == "Y")
+  rows <- list(list(variable = "AGE", type = "continuous", statistics = c("median", "N")),
+               list(analysis_id = "S", variable = "SEX", type = "categorical"))
+  a <- e$sample_dm_ard_rows(d, TRT01A, rows)
+  expect_identical(unique(a$stat_name[a$analysis_id == "AGE"]), c("median", "N"))
+  expect_setequal(a$stat_name[a$analysis_id == "S"], c("n", "N", "p"))
+  # (the same table as a data frame)
+  df <- data.frame(analysis_id = c("", "S"), variable = c("AGE", "SEX"), type = c("continuous", "categorical"))
+  df$statistics <- I(list(c("median", "N"), NULL))
+  b <- e$sample_dm_ard_rows(d, TRT01A, df)
+  expect_identical(as.data.frame(b)[c("stat_name", "analysis_id")], as.data.frame(a)[c("stat_name", "analysis_id")])
+})
+
+test_that("the two demographics samples ask for their definition table; a new report starts from its sample", {
+  for (t in c("sample_dm_rows", "sample_dm_fn")) {
+    a <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
+    a <- a[a$name == "dm_rows", ]
+    expect_true(a$required, info = t)
+    expect_length(a$sample[[1L]], 4L)
+    d <- sf_study()
+    sf_report(d, "T-DM-NO", t, lines = "by: [TRT01A]")
+    e <- tryCatch(tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "T-DM-NO.yml")),
+                                     tfl_read_study_spec(d)), error = conditionMessage)
+    expect_match(e, "dm_rows", fixed = TRUE, info = t)
+  }
+})
+
+test_that("f_forest_hr's conditions say what each column is", {
+  a <- tfl_arg_defs(template = "tflspec_v1/f_forest_hr")
+  cols <- a$columns[[which(a$name == "conditions")]]
+  expect_identical(names(cols), c("subgroup", "subgroup_lvl", "where"))
+  for (k in cols) expect_true(all(nzchar(c(k$label_en, k$label_ja, k$type, k$description))))
+  expect_identical(cols$where$input, "condition")
 })
