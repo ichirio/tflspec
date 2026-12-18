@@ -70,11 +70,15 @@
 
 # The keys of every part: study.yml's top level from the field definitions
 # (inst/spec/study_fields.yml, tfl_study_fields()), the rest as above
+# (made once: both tables are the package's own; every map a report has
+# asks for it)
+.spec_keys_memo <- new.env(parent = emptyenv())
 .spec_keys_all <- function() {
+  if (!is.null(.spec_keys_memo$all)) return(.spec_keys_memo$all)
   s <- .study_fields_table()
   study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, step = FALSE,
                       obj = s$key, stringsAsFactors = FALSE)
-  rbind(study, .spec_keys)
+  .spec_keys_memo$all <- rbind(study, .spec_keys)
 }
 
 # The old keys, by the map they were keys of, and their old form
@@ -160,9 +164,14 @@
                             more = "", takes = NA_character_) {
   n <- length(key)
   if (!n) {
-    return(data.frame(file = character(), key = character(), kind = character(),
-                      near = character(), form = character(), text = character(),
-                      more = character(), takes = character(), stringsAsFactors = FALSE))
+    # (no problem, the common case: the one empty frame, made once)
+    if (is.null(.spec_keys_memo$none)) {
+      .spec_keys_memo$none <- data.frame(file = character(), key = character(), kind = character(),
+                                         near = character(), form = character(), text = character(),
+                                         more = character(), takes = character(),
+                                         stringsAsFactors = FALSE)
+    }
+    return(.spec_keys_memo$none)
   }
   data.frame(file = rep_len(file, n), key = key, kind = rep_len(kind, n),
              near = rep_len(near, n), form = rep_len(form, n), text = rep_len(text, n),
@@ -505,6 +514,14 @@
   unique(c(.fig_plot_fields()$field, "risk_title", "facet", "scales"))
 }
 
+# Two frames of problems as one (.spec_keys_rows()); an empty one adds
+# nothing, and is not bound (a report's maps are mostly without a problem)
+.spec_keys_bind <- function(p, q) {
+  if (!NROW(q)) return(p)
+  if (!NROW(p)) return(q)
+  rbind(p, q)
+}
+
 # The problems of a report's keys (`y`, its file read as a list; `file`):
 # the top-level keys (.spec_keys, by its kind), `last_step` other than
 # `page`, a registered template's old `ard:` part, the keys of its `ai:`,
@@ -517,19 +534,19 @@
   row <- function(key, kind, text, ...) .spec_keys_rows(file, key, kind, text, ...)
   # (a report's tokens are its top-level `tokens:`, not `page: tokens:`)
   if (.is_map(y[["page"]]) && "tokens" %in% names(y[["page"]])) {
-    p <- rbind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
+    p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
-    p <- rbind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
+    p <- .spec_keys_bind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
                       form = "template_ard"))
   }
-  if (.is_map(y[["ai"]])) p <- rbind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
+  if (.is_map(y[["ai"]])) p <- .spec_keys_bind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
   if (named(an)) {
-    p <- rbind(p, .spec_keys_find(an, "analysis", file, "analysis",
+    p <- .spec_keys_bind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
       if (!named(a)) next
@@ -544,7 +561,7 @@
         # (only a key a typo away from one of the row's own keys stops here)
         typo <- Filter(function(k) !is.na(.near_name(k, ak$keys)), setdiff(names(a), ak$keys))
         if (length(typo)) {
-          p <- rbind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
+          p <- .spec_keys_bind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
                                         ok = ak$keys, label = "an analysis"))
         }
         next
@@ -554,7 +571,7 @@
         # it is given is a typo)
         if (!isTRUE(ak$own)) .analysis_keys_near_warn(a, ak, file, path)
       } else {
-        p <- rbind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
+        p <- .spec_keys_bind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
                                       label = if (is.na(ak$fn)) "an analysis" else
                                         sprintf("an analysis of %s", ak$fn)))
       }
@@ -564,7 +581,7 @@
   if (is.list(d) && is.null(names(d))) {
     for (r in d) {
       if (named(r)) {
-        p <- rbind(p, .spec_keys_find(r, "data", file, c("data", r$id %||% "?"),
+        p <- .spec_keys_bind(p, .spec_keys_find(r, "data", file, c("data", r$id %||% "?"),
                                       ok = .yaml_known_keys$data, label = "a data line"))
       }
     }
@@ -579,17 +596,17 @@
                           any(vapply(x, function(m) any(names(m) %in% plot_parts), NA)))
   }
   if (!is.null(y[["plot"]]) && plots_like(y[["plot"]])) {
-    p <- rbind(p, row("plot", "shape", paste0(
+    p <- .spec_keys_bind(p, row("plot", "shape", paste0(
       "holds plots by name, which is `plots:` (a composed figure); `plot:` is one figure's ",
       "settings (`theme`, `base_size` ...).")))
   }
   if (length(y[["plots"]]) && !maps_of_maps(y[["plots"]])) {
-    p <- rbind(p, row("plots", "shape", paste0(
+    p <- .spec_keys_bind(p, row("plots", "shape", paste0(
       "is the plots of a composed figure, by name (`plots: {km: {...}}`); one figure's ",
       "settings are `plot:`.")))
   }
   if (.is_map(y[["content"]]) && !inherits(y[["content"]], "tfl_r")) {
-    p <- rbind(p, row("content", "shape", paste0(
+    p <- .spec_keys_bind(p, row("content", "shape", paste0(
       "is a list of items (`- <fn>: {args}`); several objects on the report's pages are ",
       "named items of it (`- {name: demog, from: ard, calls: [...]}`), placed by `page: layout:`.")))
   }
