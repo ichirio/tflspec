@@ -56,13 +56,16 @@ test_that("f_forest_hr: the reference is ref, whatever the code list's order", {
     `F-NOLIST` = c(base, "  ref: P"),
     `F-LIST` = c(base, "  ref: P", a_first),
     `F-DEFAULT` = c(base, a_first)))
+  # (the reference arm's row: an estimate of 1)
+  ref_of <- function(x) names(x)[abs(x - 1) < 1e-8]
   no_list <- frf_hr(d, "F-NOLIST")
   with_list <- frf_hr(d, "F-LIST")
-  # (A against P, the code list's first arm A not the reference)
-  expect_named(with_list, "A")
-  expect_equal(with_list, no_list)
+  expect_identical(ref_of(no_list), "P")
+  # (the code list's first arm A is not the reference: still P, the same HR)
+  expect_identical(ref_of(with_list), "P")
+  expect_equal(with_list[sort(names(with_list))], no_list[sort(names(no_list))])
   # (no ref: the first arm in the code list's order, A; P against it)
   default <- frf_hr(d, "F-DEFAULT")
-  expect_named(default, "P")
-  expect_equal(unname(default), 1 / unname(no_list), tolerance = 1e-6)
+  expect_identical(ref_of(default), "A")
+  expect_equal(default[["P"]], 1 / no_list[["A"]], tolerance = 1e-6)
 })
