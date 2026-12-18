@@ -32,10 +32,21 @@ test_that("the build check reads the study's reports once for N reports", {
   b <- suppressWarnings(tflspec:::.check_build_rows(outs, st))
   expect_identical(nrow(b[b$level == "error", ]), 0L)
   expect_identical(n, 1L)
+  # (the whole check with its builds: as many reads for three reports as
+  # for one)
+  n <- 0L
+  suppressWarnings(tfl_check_spec(d, output_id = "T-1", build = TRUE))
+  n1 <- n
+  n <- 0L
+  p <- suppressWarnings(tfl_check_spec(d, build = TRUE))
+  expect_identical(nrow(p[p$level == "error", ]), 0L)
+  expect_identical(n, n1)
+  expect_lt(n, 3L)
   # (outside a pass, each call reads)
+  n <- 0L
   tfl_read_outputs(d)
   tfl_read_outputs(d)
-  expect_identical(n, 3L)
+  expect_identical(n, 2L)
 })
 
 test_that("a read kept in the pass gives its warnings again on each use", {
@@ -49,7 +60,11 @@ test_that("a read kept in the pass gives its warnings again on each use", {
     read(...)
   })
   w <- character()
-  x <- withCallingHandlers(tflspec:::.with_outputs_read_once(list(tfl_read_outputs(d), tfl_read_outputs(d))),
+  pass <- function() {
+    if (tflspec:::.outputs_once_open()) on.exit(tflspec:::.outputs_once_close(), add = TRUE)
+    list(tfl_read_outputs(d), tfl_read_outputs(d))
+  }
+  x <- withCallingHandlers(pass(),
                            warning = function(c) {
                              w <<- c(w, conditionMessage(c))
                              invokeRestart("muffleWarning")

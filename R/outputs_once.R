@@ -1,11 +1,13 @@
 # The study's reports read once for a pass over its reports.
 #
-# A check that builds report by report (.check_build_rows(): tfl_check_build(),
-# tfl_check_spec(build = TRUE), the AI's check of its drafts) reads the
-# study's reports (tfl_read_outputs()) again in each report's ARD build
-# (.ard_spec_of_study(), the data paths, a listing's records): every report
-# read once for each report built, N^2 reads.  Inside .with_outputs_read_once()
-# the read is done once and kept for the rest of the pass:
+# A check that goes report by report -- tfl_check_spec() (its data checks,
+# and with `build = TRUE` each report built), tfl_check_build(), the AI's
+# check of its drafts -- read the study's reports (tfl_read_outputs()) again
+# for each report: in each report's ARD definition (.ard_spec_of_study()),
+# its data paths, a listing's records.  Every report read once for each
+# report: N^2 reads, about 11 s a draft with 100 AI drafts.  In a pass
+# (.outputs_once_open() ... .outputs_once_close()) the read is done once and
+# kept for the rest of the pass:
 #   - the keep lives as long as the outer call (no memo across calls, so it
 #     cannot go stale between two checks);
 #   - its key is the reports' folder, `skip_bad`, the files with their md5
@@ -20,16 +22,20 @@
 .outputs_once$on <- FALSE
 .outputs_once$entries <- list()
 
-# `expr` with the study's reports read once (nested: the outer pass's keep)
-.with_outputs_read_once <- function(expr) {
-  if (isTRUE(.outputs_once$on)) return(expr)
+# Open the keep for a pass: TRUE when this call opened it (and closes it,
+# `on.exit(.outputs_once_close())`), FALSE inside a pass already open (the
+# outer pass's keep is used)
+.outputs_once_open <- function() {
+  if (isTRUE(.outputs_once$on)) return(FALSE)
   .outputs_once$on <- TRUE
   .outputs_once$entries <- list()
-  on.exit({
-    .outputs_once$on <- FALSE
-    .outputs_once$entries <- list()
-  }, add = TRUE)
-  expr
+  TRUE
+}
+
+.outputs_once_close <- function() {
+  .outputs_once$on <- FALSE
+  .outputs_once$entries <- list()
+  invisible()
 }
 
 .outputs_once_key <- function(dir, skip_bad) {
