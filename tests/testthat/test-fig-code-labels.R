@@ -46,16 +46,21 @@ fcl_study <- function() {
   if (!is.null(fcl_cache$st)) return(fcl_cache)
   d <- tempfile("fcl")
   dir.create(file.path(d, "adam"), recursive = TRUE)
+  # (the arms recoded: Control P, the other arm A)
   code <- function(x) {
-    x <- .ai_chr(x)
+    x <- as.data.frame(x)
     for (v in intersect(c("TRT01A", "TRT01P"), names(x))) {
-      x[[v]] <- unname(c("Drug X" = "A", Control = "P")[x[[v]]])
+      a <- as.character(x[[v]])
+      x[[v]] <- ifelse(is.na(a), NA_character_, ifelse(a == "Control", "P", "A"))
     }
     x
   }
   dat <- list()
   for (nm in c("adsl", "adtte", "adlb")) {
-    dat[[nm]] <- code(get(nm, asNamespace("tflspec")))
+    e <- new.env()
+    utils::data(list = nm, package = "tflspec", envir = e)
+    dat[[nm]] <- code(e[[nm]])
+    stopifnot(setequal(stats::na.omit(unique(dat[[nm]]$TRT01A)), c("A", "P")))
     haven::write_xpt(dat[[nm]], file.path(d, "adam", paste0(nm, ".xpt")))
   }
   invisible(.test_study_init(d, adam = "adam", study_id = "FCL"))
