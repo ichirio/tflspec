@@ -131,7 +131,7 @@ plan <- table_plan(data, cols = "ARMGRP", rows = c(group = "variable")) |>
     last = TRUE,
     counted = TRUE
   ) |>
-  plan_paginate_rows(max_rows = 24) |>
+  plan_paginate_rows(max_rows = 22) |>
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   plan_style(align_count_pct = TRUE)
 
