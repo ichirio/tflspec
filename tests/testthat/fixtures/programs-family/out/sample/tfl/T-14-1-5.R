@@ -95,7 +95,7 @@ plan <- ard |>
     last = TRUE,
     counted = TRUE
   ) |>
-  plan_paginate_rows(max_rows = 45) |>
+  plan_paginate_rows(max_rows = 22) |>
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   plan_style(align_count_pct = TRUE)
 

@@ -24,7 +24,7 @@ test_that("a study reads its own copy only; a template not copied stops with the
                paste0("tflplanner::tfl_copy_templates(\"", normalizePath(st, winslash = "/"), "\", \"tflspec_v1/t_summary\")"),
                fixed = TRUE)
   copy_series_templates(st, "tflspec_v1/t_summary")
-  set_series_values(st, "tflspec_v1", list(max_rows = 25L))
+  set_series_values(st, "tflspec_v1", list(max_rows_t_summary = 25L))
   f <- file.path(st, "spec", "series", "tflspec_v1", "templates", "t_summary.yml")
   x <- readLines(f)
   x[x == "label: Summary"] <- "label: Summary of STUDY-R"
@@ -36,7 +36,7 @@ test_that("a study reads its own copy only; a template not copied stops with the
     expect_identical(out$label, "Summary of STUDY-R")
   }
   # a study given as a list, without its folder: the package's series
-  expect_identical(attr(tfl_template_resolve(rep, study = list()), "args")$max_rows, 30L)
+  expect_identical(attr(tfl_template_resolve(rep, study = list()), "args")$max_rows, 26L)
   # a template of the study only (as)
   file.copy(file.path(st, "spec", "series", "tflspec_v1", "templates", "t_summary.yml"),
             file.path(st, "spec", "series", "tflspec_v1", "templates", "summary_wide.yml"))

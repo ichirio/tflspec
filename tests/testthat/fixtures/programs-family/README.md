@@ -261,3 +261,19 @@ checked identical when rewritten).  No program's text in
   `small_listing` were both 14), so a listing on `page_small` is 16 here;
   the package's output does not change.  Unchanged:
   `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.
+
+## Rows a page: each template's own value (12-18)
+
+The series has one rows-a-page value per template (`max_rows_t_summary`,
+`max_rows_t_hierarchy`, ...; `max_rows` is gone): the largest count that
+fits that template's usual column heading and about 4 footnote lines on
+its page style.  The `sample` and `sample-company` reports that write their
+own `max_rows` are coded `page_standard` + `style_table` tables: 26 (the
+2-row heading's value), except T-14-1-5 and T-14-1-6, whose 5 footnote
+lines need 22.  Before: T-14-0-1, T-14-1-2, T-14-1-3, T-14-2-3 24;
+T-14-1-1, -1C, -1S, T-14-1-4, T-14-2-1 30; T-14-1-5, T-14-1-6 45.  They
+changed in their YAML, in `in/sample.rds` and `in/sample-company.rds` (the
+reports' `plan_paginate_rows` args, `output` and `spec_output`), and in
+`out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
+line).  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`,
+`out/sheets/`.

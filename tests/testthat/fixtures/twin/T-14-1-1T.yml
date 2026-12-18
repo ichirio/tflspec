@@ -31,7 +31,7 @@ template:
     Mean (SD): "{mean} ({sd})"
     Median: "{median}"
     Min, Max: "{min}, {max}"
-  max_rows: 30
+  max_rows: 26
 content:
   - plan_cell_style: {where: p > 0.5, bold: true}
 tokens: {OUTPUT_POPULATION: Safety Analysis Set}
