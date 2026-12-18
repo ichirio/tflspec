@@ -12,7 +12,8 @@ tfl_km_summary(
   formats = NULL,
   position = c("bottom_left", "bottom_right", "top_left", "top_right"),
   size = 3,
-  ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")
+  ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
+  group_labels = NULL
 )
 }
 \arguments{
@@ -40,6 +41,10 @@ keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI
 
 \item{ids}{The analysis ids of the four analyses, by role (\code{km},
 \code{events}, \code{cox}, \code{logrank}).}
+
+\item{group_labels}{The groups' text: a function of their codes
+(tfl_code_labels(), as the series template f_km gives it), or their
+labels named by their codes; \code{NULL}: the codes, as the ARD has them.}
 }
 \value{
 A ggplot2 layer (\code{annotation_custom()}), added with \code{+}.

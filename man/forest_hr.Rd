@@ -4,7 +4,7 @@
 \alias{forest_hr}
 \title{Hazard ratio by subgroup: the figure content of forest_hr}
 \usage{
-forest_hr(ard, params = list())
+forest_hr(ard, params = list(), codelists = NULL)
 }
 \arguments{
 \item{ard}{The ARD: the rows of \code{analysis_id == "HR"} (all rows when
@@ -37,7 +37,7 @@ beyond an end has an arrow there, and its text does not change.
 \item \code{hr_header}: the heading of the hazard ratio's column (\code{NULL}:
 \verb{HR (95\% CI)}, the level of \code{conf_level}).
 \item \code{hr_cell}: the hazard ratio's text, of \code{estimate}, \code{conf.low} and
-\code{conf.high} (\code{"\{estimate:.2f\} (\{conf.low:.2f\}, \{conf.high:.2f\})"}).
+\code{conf.high} (\code{"{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})"}).
 \item \code{min_events}: the smallest number of events of the comparison arm and
 the reference together for which a row's hazard ratio is shown; a row
 with fewer is \code{NC}, with its N (\code{NULL}: every row that can be
@@ -48,6 +48,11 @@ column's heading and the x axis's title say (\code{0.95}: 95\% CI).
 axis's title wraps onto a new line, at the spaces between words
 (\code{50}); \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
 }}
+
+\item{codelists}{The report's code lists, each a variable's labels named
+by their codes: each subgroup's levels are shown by their labels, in
+its list's order, and the \code{n_by_arm} columns by their arms' labels
+(tfl_code_labels()).  \code{NULL}: the program's \verb{cl_<variable>}, else the codes.}
 }
 \value{
 A ggplot.

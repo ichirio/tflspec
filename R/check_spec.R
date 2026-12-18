@@ -186,6 +186,9 @@
 #' @export
 tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL,
                            standards = NULL) {
+  # (the study's reports read once for the whole check, not again for each
+  # report: R/outputs_once.R)
+  if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
   tokens <- .tokens_arg(tokens, "tfl_check_spec()")
   if (!is.null(standards)) .rp_check_standards("tfl_check_spec()", standards)
   # (a key the study's files do not take: a row each, the study checked as
@@ -617,6 +620,9 @@ tfl_check_build <- function(study, output_id = NULL) {
 # One error row a report that cannot be made: its content or its RTF (in
 # the study folder, with the study's rounding, as tfl_run_output() makes it)
 .check_build_rows <- function(outs, study) {
+  # (the study's reports read once for the pass, not again in each report's
+  # ARD build: R/outputs_once.R)
+  if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
   old <- setwd(study$dir)
   on.exit(setwd(old), add = TRUE)
   old_r <- .study_rounding_option(study)

@@ -19,7 +19,12 @@
 # One schema entry a layer of the designer: its fields, each its type, its
 # choices an enum; `package: tflspec`, `figure: layer` (no function of
 # that name: the designer writes the layer's code)
-.schema_fig_entries <- function() {
+# (made once while the designer's catalog is the same: the key of
+# tfl_fig_parts(), which it is made from; a check asks for it for each name
+# of each report)
+.schema_fig_entries <- function() .fig_cached("schema_entries", .schema_fig_entries_build)
+
+.schema_fig_entries_build <- function() {
   p <- tfl_fig_parts()
   p <- p[p$section == "layers" & !is.na(p$field), , drop = FALSE]
   out <- list()

@@ -109,7 +109,10 @@ test_that("f_trend draws t_by_visit's ARD: the same analyses (a parameter each)"
 
 test_that("SR1233 SR1234 SR1235 SR1236 SR1237: the axes' range, breaks, texts and titles, and the reference lines", {
   code <- tr_code(tr_tpl)
-  expect_false(grepl("coord_cartesian|scale_y_|scale_x_|geom_hline|axis.text.x", code))
+  # (no axis setting: a discrete x's and the N table's groups' only scales are
+  # their values' labels from the code lists, SR1322)
+  expect_false(grepl("coord_cartesian|scale_y_(continuous|log10)|scale_x_continuous|geom_hline|axis.text.x", code))
+  expect_match(code, 'scale_x_discrete(labels = tfl_code_labels("AVISIT"))', fixed = TRUE)
   code <- tr_code(c(tr_tpl, "  y_min: 0", "  y_breaks: [0, 5, 10]", "  ref_y: [0, 8]", "  x_angle: 45",
                     "  y_label: A title of more than thirty characters here", "  axis_title_width: 30"))
   expect_match(code, "coord_cartesian(ylim = c(0, NA))", fixed = TRUE)
@@ -122,7 +125,7 @@ test_that("SR1233 SR1234 SR1235 SR1236 SR1237: the axes' range, breaks, texts an
                fixed = TRUE)
   expect_match(tr_code(c(tr_tpl, "  x: ATPTN", "  x_type: continuous", "  x_breaks: [0, 2]")),
                "scale_x_continuous(breaks = c(0, 2))", fixed = TRUE)
-  expect_false(grepl("scale_x_", tr_code(c(tr_tpl, "  x_breaks: [0, 2]"))))
+  expect_false(grepl("scale_x_continuous", tr_code(c(tr_tpl, "  x_breaks: [0, 2]"))))
 })
 
 test_that("SR1238 SR1239 SR1240 SR1242: the groups' shapes and line types, the N in the legend, the limits' form", {

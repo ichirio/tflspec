@@ -337,16 +337,33 @@
   sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
           as.character(unlist(.ctx("series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
-    for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
-      txt <- readLines(f, warn = FALSE, encoding = "UTF-8")
-      hit <- regmatches(txt, gregexpr(
-        "!study\\s*(\\{[^}]*?\\bkey:\\s*)?['\"]?settings[.][A-Za-z][A-Za-z0-9_]*", txt, perl = TRUE))
-      out <- c(out, unlist(hit))
-    }
+    fs <- list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
+    # (each file read once for its content: every report's program checks
+    # study.yml's form, so a study of 100 reports asked 500 times)
+    md5 <- unname(tools::md5sum(fs))
+    for (i in seq_along(fs)) out <- c(out, .settings_declared_in(fs[i], md5[i]))
   }
   k <- regmatches(out, regexpr("settings[.][A-Za-z][A-Za-z0-9_]*", out))
   unique(sub("^settings[.]", "", k))
 }
+
+# A template file's `!study settings.<k>` texts, kept by the file's content
+# (its md5): the same text, the same keys
+.settings_declared_in <- function(f, md5 = NA_character_) {
+  hit <- if (!is.na(md5)) .settings_declared_memo[[md5]]
+  if (!is.null(hit)) return(hit)
+  txt <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  hit <- as.character(unlist(regmatches(txt, gregexpr(
+    "!study\\s*(\\{[^}]*?\\bkey:\\s*)?['\"]?settings[.][A-Za-z][A-Za-z0-9_]*", txt, perl = TRUE))))
+  if (!is.na(md5)) {
+    if (length(.settings_declared_memo) > 5000L) {
+      rm(list = ls(.settings_declared_memo, all.names = TRUE), envir = .settings_declared_memo)
+    }
+    .settings_declared_memo[[md5]] <- hit
+  }
+  hit
+}
+.settings_declared_memo <- new.env(hash = TRUE, parent = emptyenv())
 
 # study.yml read as a list (`study`; `dir` the study folder, NULL when not
 # known; `file` its name in the lines): the keys it, its `settings:`, `ai:`
