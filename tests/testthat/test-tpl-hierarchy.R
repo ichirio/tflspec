@@ -641,3 +641,86 @@ test_that("SR1006 SR1165 ard_hierarchical_worst: two by variables, min_pct sums 
   expect_setequal(pts(h$keep_min_pct(w, 5)), "P1")
   expect_setequal(pts(h$keep_min_pct(w, 3)), c("P1", "Rare"))
 })
+
+test_that("SR1306: event_count adds the number of records of each row beside n (%), in each group and the Total", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-events"))
+  on.exit(unlink(d, recursive = TRUE))
+  h <- hier_run(d, "H-E", hier_report("H-E", c(hier_tpl, "  total: true", "  event_count: true"), hier_teae))
+  a <- as.data.frame(h$ard)
+  a <- a[a$stat_name == "n_event", ]
+  flat <- function(v) vapply(v, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+  arm <- as.character(saf$TRT01A[match(ae$USUBJID, saf$USUBJID)])
+  # the arm of a row ("" the Total column), then every number by its row
+  g1 <- flat(a$group1_level)
+  by <- ifelse(as.character(a$group1) %in% "TRT01A", g1, "")
+  on <- function(g) g == "" | arm == g
+  any <- a$variable == "..ard_hierarchical_overall.."
+  expect_identical(as.integer(unlist(a$stat[any])), vapply(by[any], function(g) sum(on(g)), 1L, USE.NAMES = FALSE))
+  pt <- a$variable == "AEDECOD"
+  expect_identical(as.integer(unlist(a$stat[pt])),
+                   mapply(function(g, t) sum(on(g) & ae$AEDECOD == t), by[pt], flat(a$variable_level[pt]),
+                          USE.NAMES = FALSE))
+  soc <- a$variable == "AEBODSYS"
+  expect_identical(as.integer(unlist(a$stat[soc])),
+                   mapply(function(g, t) sum(on(g) & ae$AEBODSYS == t), by[soc], flat(a$variable_level[soc]),
+                          USE.NAMES = FALSE))
+  expect_match(paste(readLines(h$rtf, warn = FALSE), collapse = "\n"), "Events", fixed = TRUE)
+})
+
+hier_resolve <- function(..., by = "TRT01A") tfl_template_resolve(list(
+  id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", by = by, ...)))
+hier_card <- function(r, fn) Filter(function(i) identical(i$fn, fn), r$content)[[1L]]$args
+
+test_that("SR1315 SR1317: event_count stops with worst_var and with risk_diff, and with value_header", {
+  expect_error(hier_resolve(event_count = TRUE, worst_var = "AESEV"), "event_count is not used with")
+  expect_error(hier_resolve(event_count = TRUE, risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control")),
+               "event_count is not used with")
+  expect_error(hier_resolve(event_count = TRUE, value_header = "{col}"), "value_header")
+  expect_no_error(hier_resolve(event_count = TRUE))
+})
+
+test_that("SR1307: total_label is the heading of the Total column, the series' by default", {
+  expect_identical(hier_card(hier_resolve(total = TRUE), "plan_total")$label, "Total")
+  expect_identical(hier_card(hier_resolve(total = TRUE, total_label = "All"), "plan_total")$label, "All")
+})
+
+test_that("SR1308: sort_by levels puts the rows in the code list's order, else the text's", {
+  hier_skip()
+  expect_identical(as.character(unlist(hier_card(hier_resolve(sort_by = "levels"), "plan_sort")$keys)),
+                   c(".overall", "group1", ".depth", "label"))
+  d <- hier_study(file.path(tempdir(), "hier-levels"))
+  on.exit(unlink(d, recursive = TRUE))
+  soc <- c("VASCULAR DISORDERS", "NERVOUS SYSTEM DISORDERS", "GASTROINTESTINAL DISORDERS")
+  h <- hier_run(d, "H-L", hier_report(
+    "H-L", c(hier_tpl, "  sort_by: levels"),
+    c("  - id: rec_sub", sprintf("    where: !r AEBODSYS %%in%% c(%s)", paste0("\"", soc, "\"", collapse = ", "))),
+    c("  AEBODSYS:", paste("    - value:", soc))))
+  txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  at <- function(x) vapply(x, function(s) regexpr(s, txt, fixed = TRUE)[[1L]], 0L)
+  expect_true(all(at(soc) > 0L))
+  expect_false(is.unsorted(at(soc)))
+  pt <- sort(unique(as.character(tflspec::adae$AEDECOD[tflspec::adae$AEBODSYS %in% soc[3L]])), method = "radix")
+  expect_false(is.unsorted(at(pt)))
+})
+
+test_that("several by variables: a spanner line for each in the header, the first with its N (SR1319)", {
+  hier_skip()
+  h <- hier_card(hier_resolve(by = c("TRT01A", "SEX"), heading = "Term"), "plan_col_header")$header
+  cell <- function(i, k) as.character(h[[i]][[k]] %||% "")
+  txt <- vapply(seq_along(h), cell, "", "text")
+  expect_identical(txt[nzchar(txt)], c("{col1}\n(N={n1})", "{col2}", "Term", "n (%)"))
+  expect_identical(vapply(seq_along(h), cell, "", "line"), c("1", "1", "2", "2", "3", "3"))
+  # a value_header the report gives is used as it is
+  v <- hier_card(hier_resolve(by = c("TRT01A", "SEX"), value_header = "{col}"), "plan_col_header")$header
+  expect_true("{col}" %in% unlist(lapply(v, `[[`, "text")))
+  d <- hier_study(file.path(tempdir(), "hier-by2"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- hier_run(d, "H-2", hier_report("H-2", sub("by: .*", "by: [TRT01A, SEX]", hier_tpl), hier_teae))
+  out <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  n <- table(tflspec::adsl$TRT01A[tflspec::adsl$SAFFL == "Y"])
+  for (g in c("Drug X", "Control")) expect_match(out, sprintf("%s.{0,80}N=%d", g, n[[g]]), info = g)
+  expect_false(grepl("N=NA", out, fixed = TRUE))
+})

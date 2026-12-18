@@ -282,6 +282,15 @@ subjects of each group. It is not tied to one dataset.
   set, as R (`AGE >= 65`). Empty: every subject of the set.
 - `any_row` (default `true`): a first row of the subjects with at least
   one record. `any_row_label` is its text.
+- `total` (default the series' `total`): a Total column, all the groups
+  together; `total_label` is its heading.
+- `event_count` (default `false`): beside the number and percentage of
+  subjects of each group, a column of the number of events (records).
+  `event_count_header` is its heading. Not with `worst_var`, `risk_diff` or
+  `value_header`.
+- `sort_by`: the order of the rows. `frequency` (the default) puts the most
+  frequent first; `levels` takes the order of each variable's code list,
+  the text's order for a variable with none.
 - `sort_column`: the group whose count orders the rows, the most
   frequent first. Empty (the default): the total of all columns. For a
   finer order, append a `plan_sort` card.
@@ -350,7 +359,8 @@ subject meets is kept, with 0.
 - `events` is required: the rows, in order. Each row has an `id` (its
   analysis id), a `label` (the text it prints), a `where` (the
   condition, R) and a `data`: `rec_sub` (the records of `from`, the
-  default) or `adsl_sub` (the subjects themselves).
+  default) or `adsl_sub` (the subjects themselves). `indent: 1` indents the
+  label of a breakdown under the row above it.
 - `by` is required: the column variable(s).
 - `from`: the dataset of the records. It is needed only when a row is on
   `rec_sub`.
@@ -359,6 +369,9 @@ subject meets is kept, with 0.
 - `population` (default the safety set). `!unset` keeps every subject.
 - `total` (default the series' `total`): a Total column, all the groups
   together; `total_label` is its heading.
+- `event_count` (default `false`): beside the number and percentage of
+  subjects of each group, a column of the number of events (records), as
+  in `t_hierarchy`; `event_count_header` is its heading.
 
 The rows have no default. The labels are put on in the table, not in the
 ARD: the ARD's `variable` is the row's `id`.
@@ -378,7 +391,7 @@ template:
     - {id: ANY, label: Any TEAE}
     - {id: REL, label: Any treatment-related TEAE, where: !r AEREL == "RELATED"}
     - {id: SER, label: Any serious TEAE, where: !r AESER == "Y"}
-    - {id: DTH, label: Any TEAE leading to death, where: !r AESDTH == "Y"}
+    - {id: DTH, label: Leading to death, where: !r AESDTH == "Y", indent: 1}
 ```
 
 ```{r}

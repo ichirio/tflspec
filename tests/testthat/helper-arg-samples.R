@@ -225,6 +225,7 @@ as_special <- list(
   `tflspec_v1/f_trend.shapes` = function() list(c(`Drug X` = "triangle", Control = "square")),
   `tflspec_v1/f_trend.linetypes` = function() list(c(`Drug X` = "solid", Control = "dashed")),
   `tflspec_v1/f_trend.ref_y` = function() list(c(0, 10)),
+  `tflspec_v1/f_trend.ref_x` = function() list(c(1.5, 3)),
   `tflspec_v1/f_trend.y_min` = function() list(0),
   `tflspec_v1/f_trend.y_max` = function() list(100),
   `tflspec_v1/f_trend.y_breaks` = function() list(c(0, 50, 100)),
@@ -274,7 +275,7 @@ as_special <- list(
   # (rows whose column is an enum[...]: its values, not "A" and "B")
   `tflspec_v1/t_event.events` = function() list(data.frame(
     id = c("A", "B"), label = c("A", "B"), where = c("A", "B"), data = c("rec_sub", "adsl_sub"),
-    stringsAsFactors = FALSE)),
+    indent = c(0, 1), stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_rows.dm_rows` = function() list(data.frame(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
     statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
