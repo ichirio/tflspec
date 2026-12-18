@@ -5,15 +5,21 @@
 frf_study <- function(reports) {
   d <- tempfile("frf")
   dir.create(file.path(d, "adam"), recursive = TRUE)
+  # (the arms recoded: Control P, the other arm A)
   code <- function(x) {
-    x <- .ai_chr(x)
+    x <- as.data.frame(x)
     for (v in intersect(c("TRT01A", "TRT01P"), names(x))) {
-      x[[v]] <- unname(c("Drug X" = "A", Control = "P")[x[[v]]])
+      a <- as.character(x[[v]])
+      x[[v]] <- ifelse(is.na(a), NA_character_, ifelse(a == "Control", "P", "A"))
     }
     x
   }
   for (nm in c("adsl", "adtte")) {
-    haven::write_xpt(code(get(nm, asNamespace("tflspec"))), file.path(d, "adam", paste0(nm, ".xpt")))
+    e <- new.env()
+    utils::data(list = nm, package = "tflspec", envir = e)
+    x <- code(e[[nm]])
+    stopifnot(setequal(stats::na.omit(unique(x$TRT01A)), c("A", "P")))
+    haven::write_xpt(x, file.path(d, "adam", paste0(nm, ".xpt")))
   }
   invisible(.test_study_init(d, adam = "adam", study_id = "FRF"))
   invisible(suppressMessages(copy_series_templates(d, "tflspec_v1/f_forest_hr")))

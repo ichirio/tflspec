@@ -861,6 +861,7 @@
 "","","","SR0023","R/spec_old_forms.R: .study_yml_form_check(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd"
 "","","","SR0610","R/spec_xlsx_import.R: .imp_check_new(); R/spec_xlsx_import.R: tfl_import_spec_xlsx() / man/tfl_import_spec_xlsx.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0612","R/codelist_ref.R: .conv_codelists_gone_stop(); R/convert.R: tfl_yaml_from_sheets() / man/tfl_convert_sheets_to_yaml.Rd"
+"","","","SR1323","inst/series/tflspec_v1/templates/f_forest_hr.yml; R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR0543","inst/spec/schema.yml; R/fn_defs.R: .fn_def_plot_place(); R/fn_defs.R: .fn_def_plot_places(); R/fn_defs.R: .fn_def_plot_fns(); R/fn_defs.R: tfl_fn_defs() / man/tfl_fn_defs.Rd"
 "","","","なし","R/check_spec_define_codes.R: .define_codes_of()"
 "","","","なし","R/check_spec_define_codes.R: .define_codes_report()"
