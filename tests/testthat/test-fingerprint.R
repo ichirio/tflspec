@@ -127,3 +127,21 @@ test_that("the fingerprint of a definition with non-ASCII text is its UTF-8 byte
     expect_identical(tfl_ard_spec_hash(sp2, "T"), "98409632d9c0acbb38fa5bbe2c571ba0")
   }
 })
+
+test_that("an md5 worked out in memory is the md5 of the file the bytes or lines were written to", {
+  # (a fingerprint or a program's checksum made before is the same after)
+  lines <- c("# a program", "x <- \"caf\u00e9\"", "", "y <- 1 # two\nlines", "z <- \"\u65e5\u672c\"")
+  f <- withr::local_tempfile()
+  writeLines(enc2utf8(lines), f, useBytes = TRUE)
+  expect_identical(.body_hash(c(lines, "#  Checksum   : abc")), unname(tools::md5sum(f)))
+  b <- charToRaw(enc2utf8(paste(lines, collapse = "\n")))
+  writeBin(b, f)
+  expect_identical(.fp_bytes_md5(b), unname(tools::md5sum(f)))
+  # (an R without md5sum(bytes =): the file route, the same md5)
+  was <- .hash_memo$bytes
+  on.exit(.hash_memo$bytes <- was, add = TRUE)
+  .hash_memo$bytes <- FALSE
+  expect_identical(.fp_bytes_md5(b), unname(tools::md5sum(f)))
+  writeLines(enc2utf8(lines), f, useBytes = TRUE)
+  expect_identical(.body_hash(lines), unname(tools::md5sum(f)))
+})
