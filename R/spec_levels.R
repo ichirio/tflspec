@@ -21,6 +21,8 @@
 # a cardx one, a study's own or code is not known to.
 .ard_keeps_order <- function(a) {
   m <- a$method %||% ""
+  # (a row with no method, a model the program makes: no ARD to put in order)
+  if (length(m) != 1L || is.na(m)) return(TRUE)
   keys <- .series_part("methods")
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
