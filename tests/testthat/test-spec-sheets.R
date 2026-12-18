@@ -100,7 +100,7 @@ test_that("tfl_sheets_from_spec(): a report changed in memory gives the changed 
   expect_identical(list.files(d, recursive = TRUE, full.names = TRUE), files)
   expect_identical(tools::md5sum(files), stamp)
   lay0 <- tfl_sheets_from_yaml(d)$table$layout
-  expect_identical(lay0$pages_max_rows[lay0$output_id %in% "T-14-1-1"], "30")
+  expect_identical(lay0$pages_max_rows[lay0$output_id %in% "T-14-1-1"], "26")
   # the same sheets as the changed report written and read back
   tfl_write_output(o, file.path(d, "outputs", "T-14-1-1.yml"))
   expect_identical(sh, tfl_sheets_from_yaml(d))

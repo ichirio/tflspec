@@ -93,7 +93,7 @@ test_that("demog: an analysis a variable, its id the variable's name", {
   expect_identical(an[[2L]]$formats$mean, 2L)
   expect_identical(attr(out, "origins")[["max_rows"]], "series")
   expect_identical(attr(out, "origins")[["by"]], "report")
-  expect_identical(attr(out, "args")$max_rows, 30L)
+  expect_identical(attr(out, "args")$max_rows, 26L)
 })
 
 test_that("demog: analysis_ids name a variable's analysis", {

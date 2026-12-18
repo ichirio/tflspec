@@ -36,6 +36,8 @@ navbar:
           href: articles/spec-rules.html
         - text: "Series base templates"
           href: articles/series-templates.html
+        - text: "Writing a series"
+          href: articles/series-authoring.html
         - text: -------
         - text: "Listings, figures and ARS"
         - text: "Listings"
@@ -58,6 +60,7 @@ articles:
       - articles/reports
       - articles/spec-rules
       - articles/series-templates
+      - articles/series-authoring
   - title: Listings, figures and ARS
     navbar: Listings, figures and ARS
     contents:

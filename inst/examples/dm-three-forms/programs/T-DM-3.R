@@ -70,7 +70,7 @@ plan <- ard |>
       Median = "{median}",
       "Min, Max" = "{min}, {max}"
     ),
-    max_rows = 30
+    max_rows = 26
   ) |>
   # (study default)
   plan_cells(categorical = list(n == 0 ~ "0", "{n} ({p:.1f%})"), na = "-") |>

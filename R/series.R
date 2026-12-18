@@ -44,7 +44,7 @@
   dir <- as.character(unlist(dir))
   opt <- as.character(unlist(.ctx("series_dir")))
   pkg <- .series_package_dirs()
-  list(dirs = c(dir, opt, pkg, system.file("series", package = "tflspec")),
+  list(dirs = c(dir, opt, pkg, .series_installed_dir("tflspec")),
        source = c(rep("dir", length(dir)), rep("option", length(opt)),
                   rep("company", length(pkg)), "package"))
 }
@@ -57,8 +57,22 @@
 #   options(tflspec.series_packages = union(getOption("tflspec.series_packages"), pkgname))
 .series_package_dirs <- function() {
   pk <- as.character(unlist(getOption("tflspec.series_packages")))
-  d <- vapply(pk, function(p) system.file("series", package = p), "", USE.NAMES = FALSE)
+  d <- vapply(pk, .series_installed_dir, "", USE.NAMES = FALSE)
   d[nzchar(d)]
+}
+
+# A package's inst/series as installed ("" when none), looked up once per
+# package and library path: system.file() searches the libraries each time,
+# and a screen asks for a series' folder thousands of times
+.series_dir_memo <- new.env(parent = emptyenv())
+.series_installed_dir <- function(pkg) {
+  key <- paste(c(pkg, .libPaths()), collapse = "\r")
+  d <- .series_dir_memo[[key]]
+  if (is.null(d) || (nzchar(d) && !dir.exists(d))) {
+    d <- system.file("series", package = pkg)
+    assign(key, d, envir = .series_dir_memo)
+  }
+  d
 }
 
 #' Series of templates

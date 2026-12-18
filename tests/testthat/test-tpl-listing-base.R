@@ -82,7 +82,7 @@ test_that("l_records resolves: no analysis, the rows' add and arrange, one listi
   expect_true(all(vapply(cols, function(cl) identical(cl$fn, "listing_col"), NA)))
   expect_identical(cols[[1L]]$args, list(vars = "USUBJID"))
   expect_identical(lstb_item(r, "plan_listing")$type, "multiline")
-  expect_identical(lstb_item(r, "plan_paginate_rows"), list(max_rows = 30L))
+  expect_identical(lstb_item(r, "plan_paginate_rows"), list(max_rows = 36L))
   # no subject_vars, no sort: neither key
   r0 <- lstb_resolve()
   expect_null(r0$ard$analysis_data[[2L]]$arrange)
@@ -107,7 +107,7 @@ test_that("l_records: by divides the listing, by page or by block", {
                              "plan_paginate_rows")$heading, "Arm: {value}")
   b <- lstb_resolve(by = "TRT01A", by_break = "block")
   expect_identical(lstb_item(b, "plan_row_group"), list(mode = "value", group_col = "by_TRT01A"))
-  expect_identical(lstb_item(b, "plan_paginate_rows"), list(max_rows = 30L))
+  expect_identical(lstb_item(b, "plan_paginate_rows"), list(max_rows = 36L))
 })
 
 test_that("a one-value argument is one value of its type, an enum's one of its values", {

@@ -1,15 +1,18 @@
 # Copilot instructions for tflspec
 
 Before you do any work, read [AGENTS.md](../AGENTS.md) (the file `AGENTS.md`
-at the repository root). Before you add a template, also read
-[dev/adding-a-template.md](../dev/adding-a-template.md) (the file
-`dev/adding-a-template.md`). Do not rely on links alone: open these files.
+at the repository root). Before you write a series or a template, also read
+[vignettes/articles/series-authoring.Rmd](../vignettes/articles/series-authoring.Rmd)
+(the file `vignettes/articles/series-authoring.Rmd`), and for a template of
+tflspec_v1 itself [dev/adding-a-template.md](../dev/adding-a-template.md) (the
+file `dev/adding-a-template.md`). Do not rely on links alone: open these files.
 
 This repository is the R package tflspec (`DESCRIPTION` is at the root).
 
 - Orientation, the rules to keep and the git steps: [AGENTS.md](../AGENTS.md)
 - Workflow, checks and pull requests: [CONTRIBUTING.md](../CONTRIBUTING.md)
-- Adding a template: [dev/adding-a-template.md](../dev/adding-a-template.md)
+- Writing a series or a template: [vignettes/articles/series-authoring.Rmd](../vignettes/articles/series-authoring.Rmd)
+- Adding a template to tflspec_v1 itself: [dev/adding-a-template.md](../dev/adding-a-template.md)
 
 Branch from `main`, open the pull request against `main` (only the
 maintainers use `next`), and leave `Version:` and `NEWS.md` alone. Fill the

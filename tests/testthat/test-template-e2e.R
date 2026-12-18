@@ -190,12 +190,13 @@ test_that("demog, AE, listing and KM: the program runs on the package's data, BI
 test_that("forest: the reference arm left empty is the first level", {
   out <- tfl_template_resolve(e2e_reports()$forest, study = e2e_settings)
   st <- Filter(function(x) identical(x$id, "adtte_sub"), out$data)
-  der <- unlist(lapply(st, function(x) as.character(unlist(x$derive))))
-  expect_length(der, 1L)
-  expect_identical(trimws(sub("=.*$", "", der)), "TRT01A")
-  rhs <- rlang::parse_expr(sub("^[^=]*=", "", der))
-  x <- data.frame(TRT01A = c("B", "A", "B"))
-  expect_identical(levels(eval(rhs, x)), c("A", "B"))
+  # (set after the code lists, in the data's `then:`, tflspec#1342: the
+  # first arm with subjects in the data's order)
+  th <- unlist(lapply(st, function(x) as.character(unlist(x$then))))
+  expect_length(th, 1L)
+  x <- data.frame(TRT01A = factor(c("B", "A", "B"), levels = c("C", "B", "A")))
+  y <- eval(rlang::parse_expr(sub("^dplyr::mutate[(]TRT01A = (.*)[)]$", "\\1", th)), x)
+  expect_identical(levels(y), c("B", "A"))
 })
 
 # an ARD's rows of one analysis: the levels of a group column, in order
@@ -445,7 +446,8 @@ test_that("planner: the ARD of each series report from its sheets, the ids as de
 
   # forest: the reference arm's relevel in the program; HR a condition row
   fo <- e2e_planner(reps$forest, d)
-  expect_true(any(grepl("intersect(\"Control\", TRT01A)", fo$code, fixed = TRUE)))
+  expect_true(any(grepl("TRT01A = relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
+                        fo$code, fixed = TRUE)))
   expect_identical(unique(fo$ard$analysis_id), c("BIGN", "HR"))
   expect_identical(e2e_levels(fo$ard, "HR", "group1_level"), c("ALL", "SEX"))
 

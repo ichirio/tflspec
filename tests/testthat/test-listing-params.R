@@ -41,10 +41,10 @@ test_that("a listing is multiline; a report's type is not an argument (owner 12-
   expect_error(lp_code(d, lp_report("  type: wide")), "type")
 })
 
-test_that("a listing's rows a page: the report's, else series.yml's max_rows", {
+test_that("a listing's rows a page: the report's, else series.yml's max_rows_l_records", {
   d <- lp_study()
   sv <- tfl_series_read("tflspec_v1", dir = file.path(d, "spec", "series"))$values
-  expect_match(lp_code(d, lp_report()), sprintf("max_rows = %s", sv$max_rows), fixed = TRUE)
+  expect_match(lp_code(d, lp_report()), sprintf("max_rows = %s", sv$max_rows_l_records), fixed = TRUE)
   expect_match(lp_code(d, lp_report("  max_rows: 17")), "max_rows = 17", fixed = TRUE)
 })
 

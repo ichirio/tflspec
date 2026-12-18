@@ -84,7 +84,7 @@ test_that("the series' page_small: a report on [page_small, style_table] gets it
   fns <- vapply(ro$content, `[[`, "", "fn")
   expect_false("plan_paginate_rows" %in% fns)
   r0 <- tfl_resolve_output(st_report(), s)
-  expect_identical(r0$content[[match("plan_paginate_rows", vapply(r0$content, `[[`, "", "fn"))]]$args$max_rows, 30L)
+  expect_identical(r0$content[[match("plan_paginate_rows", vapply(r0$content, `[[`, "", "fn"))]]$args$max_rows, 26L)
   # the default report is the series' page_standard: rtfreporter's margins, written out
   expect_identical(r0$page$rtf_page$margin_left_in, 0.75)
   # the same header and footer lines, the sample's tokens filled
