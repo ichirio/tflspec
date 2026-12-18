@@ -617,6 +617,12 @@ tfl_check_build <- function(study, output_id = NULL) {
 # One error row a report that cannot be made: its content or its RTF (in
 # the study folder, with the study's rounding, as tfl_run_output() makes it)
 .check_build_rows <- function(outs, study) {
+  # (the study's reports read once for the pass, not again in each report's
+  # ARD build: R/outputs_once.R)
+  .with_outputs_read_once(.check_build_rows_each(outs, study))
+}
+
+.check_build_rows_each <- function(outs, study) {
   old <- setwd(study$dir)
   on.exit(setwd(old), add = TRUE)
   old_r <- .study_rounding_option(study)
