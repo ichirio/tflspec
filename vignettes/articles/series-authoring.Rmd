@@ -418,7 +418,8 @@ before it.
    of `series.yml`. It is written once for all studies.
 2. **The study's copy.** The study edits its copy of the template, or of a
    value in `series.yml`. This is the place for a study's standard, such as
-   its populations' names or its `max_rows`.
+   its populations' names or a template's `max_rows` (the series has one
+   value for each template, `max_rows_<template>`).
 3. **The report.** The report names the template under `template:` and
    writes the params it changes. It may append cards (section 6).
 

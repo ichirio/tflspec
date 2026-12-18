@@ -22,9 +22,8 @@ that it is a sample and which template to use.
 Commands run from the package root. Where a step names a function, find it
 by name: line numbers move.
 
-The old R registry (`tfl_tpl()`, the 29 R templates and the FDA STF alias
-catalog) is frozen. YAML templates replace it one by one, and it is not
-described here.
+A template is a YAML file of a series. Do not add one to the old R registry
+(`tfl_tpl()`, `R/tpl_registry.R`). It is frozen and not described here.
 
 ## 1. The files to add
 

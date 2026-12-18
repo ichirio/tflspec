@@ -8,7 +8,8 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 
 | What | Where |
 |------|-------|
-| The code | `R/` (templates: `R/tpl_*.R`; the registry: `R/tpl_registry.R`) |
+| The code | `R/` (`R/tpl_*.R` read, resolve and run templates) |
+| The templates | `inst/series/tflspec_v1/templates/<name>.yml` (YAML only; the old R registry `R/tpl_registry.R` is frozen) |
 | Tests | `tests/testthat/` |
 | Help pages | `man/` (made by `devtools::document()`; commit them) |
 | Sample data | `data/` (`adsl`, `adae`, `adlb` ...: fictional) |
@@ -82,9 +83,9 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_tpl()`'s `ae_pt_freq` takes `min_pct`: a preferred term with less than
-  that percent of subjects in every arm is left out (`min_pct_in` says where
-  the percent must be met).
+- The template `t_hierarchy` takes `min_pct`: a row with less than that
+  percentage is left out (`min_pct_in` says where the percentage must be
+  met).
 
 Breaking: no
 ```

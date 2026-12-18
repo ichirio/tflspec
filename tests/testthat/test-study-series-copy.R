@@ -37,7 +37,10 @@ test_that("SR1198: a template's `ai: false` is read (the samples), a template wi
   sample <- startsWith(rows$template, "sample_")
   expect_true(any(sample))
   expect_false(any(rows$ai[sample]))
-  expect_true(all(rows$ai[!sample]))
+  # f_km_fn is a function-built sample of a figure: not offered either
+  fn <- rows$template == "f_km_fn"
+  expect_false(any(rows$ai[fn]))
+  expect_true(all(rows$ai[!sample & !fn]))
 })
 
 test_that(".series_templates() lists the study's copied templates with label and kind", {
