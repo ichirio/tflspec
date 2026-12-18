@@ -83,6 +83,38 @@
   tags <- match.arg(tags)
   template <- .tpl_name_in(template)
   leaf <- .template_file(template, study_dir)
+  # (kept while the files of its folder are the same: every report of a
+  # study resolves its template, the same chain read again and again; a
+  # definition read with a warning or a message is not kept, so each read
+  # says it)
+  key <- .tpl_def_key(template, study_dir, tags, leaf)
+  hit <- if (!is.null(key)) .tpl_def_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  said <- FALSE
+  out <- withCallingHandlers(.tpl_def_make(template, study_dir, tags, leaf),
+                             warning = function(w) said <<- TRUE,
+                             message = function(m) said <<- TRUE)
+  if (!is.null(key) && !said) {
+    if (length(.tpl_def_memo) > 500L) rm(list = ls(.tpl_def_memo, all.names = TRUE), envir = .tpl_def_memo)
+    .tpl_def_memo[[key]] <- out
+  }
+  out
+}
+.tpl_def_memo <- new.env(hash = TRUE, parent = emptyenv())
+
+# What a definition is read from: the template, the study, the reader, its
+# file and every definition file of its folder (a chain extends only
+# definitions of its own folder), by content.  NULL when a file cannot be
+# read (no key: read each time).
+.tpl_def_key <- function(template, study_dir, tags, leaf) {
+  dir <- dirname(leaf)
+  fs <- sort(list.files(dir, "[.]yml$", full.names = TRUE))
+  md5 <- unname(tools::md5sum(fs))
+  if (!length(fs) || anyNA(md5)) return(NULL)
+  paste(c(template, study_dir %||% "", tags, leaf, basename(fs), md5), collapse = "\r")
+}
+
+.tpl_def_make <- function(template, study_dir, tags, leaf) {
   handlers <- if (identical(tags, "arg")) .arg_yaml_handlers() else .series_handlers()
   parts <- .tpl_name_parts(template)
   lin <- if (length(parts) > 1L) {
