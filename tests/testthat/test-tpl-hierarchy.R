@@ -419,13 +419,20 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   expect_true(shown(run("  worst_var: AESEV", "  total: true")))
   expect_true(shown(run(rd, "  total: true")))
   # (no any row either: the ARD is made, with no difference's row and no
-  # hierarchical row; the Total column has no by)
+  # hierarchical row; the Total column has no by.  With no any row it
+  # carries the subjects with a record instead, n 0 in every group (SR1275,
+  # SR1278), which says the table of no record: the sentence still shows)
   for (x in list(c(rd, "  any_row: false"), c(rd, "  any_row: false", "  total: true"),
                  c("  worst_var: AESEV", "  any_row: false"),
                  c("  worst_var: AESEV", "  any_row: false", "  total: true"))) {
-    a <- as.data.frame(run(x, rtf = FALSE)$ard)
-    expect_false(any(grepl("^(RD_|ANY|L[0-9])", as.character(a$analysis_id))))
-    expect_true("BIGN" %in% as.character(a$analysis_id))
+    h <- run(x)
+    a <- as.data.frame(h$ard)
+    ids <- as.character(a$analysis_id)
+    expect_false(any(grepl("^(RD_|ANY$|L[0-9])", ids)))
+    expect_true("BIGN" %in% ids)
+    expect_true("ANY_RECORD" %in% ids)
+    expect_true(all(unlist(a$stat[ids == "ANY_RECORD" & a$stat_name == "n"]) == 0))
+    expect_true(shown(h))
   }
   # (and the table of no row at all shows empty_text, spec 3-10-23: its column
   # key, the arms, is told to normalize_ard())
