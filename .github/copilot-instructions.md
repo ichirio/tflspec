@@ -9,6 +9,11 @@ file `dev/adding-a-template.md`). Do not rely on links alone: open these files.
 
 This repository is the R package tflspec (`DESCRIPTION` is at the root).
 
+Write a template's content with plan cards. Use an R function only for
+something complex that cards cannot do yet. The function-built figures in
+`tflspec_v1` (`f_km_fn`, `sample_km_fn`, `sample_km_hybrid`) are samples: use
+the card template `f_km`. Never build a table's content with a function.
+
 - Orientation, the rules to keep and the git steps: [AGENTS.md](../AGENTS.md)
 - Workflow, checks and pull requests: [CONTRIBUTING.md](../CONTRIBUTING.md)
 - Writing a series or a template: [vignettes/articles/series-authoring.Rmd](../vignettes/articles/series-authoring.Rmd)

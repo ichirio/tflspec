@@ -8,7 +8,8 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 
 | What | Where |
 |------|-------|
-| The code | `R/` (templates: `R/tpl_*.R`; the registry: `R/tpl_registry.R`) |
+| The code | `R/` (`R/tpl_*.R` read, resolve and run templates) |
+| The templates | `inst/series/tflspec_v1/templates/<name>.yml` (YAML only; the old R registry `R/tpl_registry.R` is frozen) |
 | Tests | `tests/testthat/` |
 | Help pages | `man/` (made by `devtools::document()`; commit them) |
 | Sample data | `data/` (`adsl`, `adae`, `adlb` ...: fictional) |
@@ -20,6 +21,14 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 - Workflow, checks and rules for a pull request: `CONTRIBUTING.md`.
 - Writing a series or a template: `vignettes/articles/series-authoring.Rmd`.
 - Adding a template to tflspec_v1 itself (copies, tests, the app): `dev/adding-a-template.md`.
+
+Write a template's content with plan cards. Use an R function only for
+something complex that cards cannot do yet. In `tflspec_v1`, a function that
+builds content is a sample, for figures only, and it has a card version of
+the same purpose: `f_km_fn`, `sample_km_fn` and `sample_km_hybrid` are samples;
+use `f_km`. `sample_dm_rows` and `sample_shift_fn` add an analysis function (an
+own statistic); use `t_summary` and `t_shift`. Never build a table's content
+with a function.
 - The git steps (fork, update `main`, rebase): the last section of this file.
 
 ## The three packages
@@ -74,9 +83,9 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_tpl()`'s `ae_pt_freq` takes `min_pct`: a preferred term with less than
-  that percent of subjects in every arm is left out (`min_pct_in` says where
-  the percent must be met).
+- The template `t_hierarchy` takes `min_pct`: a row with less than that
+  percentage is left out (`min_pct_in` says where the percentage must be
+  met).
 
 Breaking: no
 ```

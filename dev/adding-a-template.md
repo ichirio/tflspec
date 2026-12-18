@@ -13,12 +13,17 @@ the template file and its keys, the four steps, the params, the cards, and
 the R functions of a series. Read it first. This guide has only what
 `tflspec_v1` adds to it.
 
+Write the template's content with plan cards. A function that builds content
+is only a sample of a figure, kept next to the card version of the same
+purpose (`f_km` and `f_km_fn`). Do not add one for a table. Add a function
+only for something complex that cards cannot do yet, and say in its label
+that it is a sample and which template to use.
+
 Commands run from the package root. Where a step names a function, find it
 by name: line numbers move.
 
-The old R registry (`tfl_tpl()`, the 29 R templates and the FDA STF alias
-catalog) is frozen. YAML templates replace it one by one, and it is not
-described here.
+A template is a YAML file of a series. Do not add one to the old R registry
+(`tfl_tpl()`, `R/tpl_registry.R`). It is frozen and not described here.
 
 ## 1. The files to add
 

@@ -418,7 +418,8 @@ before it.
    of `series.yml`. It is written once for all studies.
 2. **The study's copy.** The study edits its copy of the template, or of a
    value in `series.yml`. This is the place for a study's standard, such as
-   its populations' names or its `max_rows`.
+   its populations' names or a template's `max_rows` (the series has one
+   value for each template, `max_rows_<template>`).
 3. **The report.** The report names the template under `template:` and
    writes the params it changes. It may append cards (section 6).
 
@@ -484,13 +485,19 @@ processing is the first.
 
 | Form | The function makes | A sample in `tflspec_v1` |
 |---|---|---|
-| Rows | the ARD rows (an analysis function) | `sample_dm_rows`, `sample_shift_fn` |
-| Hybrid | one part, among cards | `sample_km_hybrid` (`sample_km_legend_theme()`) |
-| Function | the whole figure or table | `sample_km_fn` (`sample_km_plot()`) |
+| Rows | the ARD rows (an analysis function, an own statistic) | `sample_dm_rows`, `sample_shift_fn` |
+| Hybrid | one part of a figure, among cards | `sample_km_hybrid` (`sample_km_legend_theme()`) |
+| Function | a whole figure; a sample paired with its card version | `f_km_fn` (card version `f_km`), `sample_km_fn` (`sample_km_plot()`) |
 
-Prefer cards. The program made from cards shows an R programmer what it
-does. A program made from a function shows only its call. Use a function
-when the card route fails (section 6).
+A table's content is never built by a function.
+
+Prefer cards. Write a template's content with cards, and use a function only
+for something complex that cards cannot do yet (section 6). The program made
+from cards shows an R programmer what it does. A program made from a function
+shows only its call. The function-built figures in `tflspec_v1` are samples
+of this route. Their labels say so, and each points to the card template of
+the same purpose, `f_km`. Use the card template. `t_summary` and `t_shift`
+are the card versions of the two analysis function samples.
 
 
 ## 9. A report that uses a template
