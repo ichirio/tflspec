@@ -94,6 +94,18 @@ test_that("study.yml settings: the keys a study's templates declare they read ar
   writeLines("  x: !study 'settings.own_rule'", file.path(od, "own_v1", "t.yml"))
   withr::local_options(tflspec.series_dir = od)
   expect_true("own_rule" %in% tflspec:::.settings_declared())
+  # (each file read once for its content: asked again, nothing read again;
+  # the file changed, its new keys)
+  memo <- tflspec:::.settings_declared_memo
+  rm(list = ls(memo, all.names = TRUE), envir = memo)
+  first <- tflspec:::.settings_declared()
+  n <- length(memo)
+  expect_gt(n, 0L)
+  expect_identical(tflspec:::.settings_declared(), first)
+  expect_identical(length(memo), n)
+  writeLines("  x: !study 'settings.other_rule'", file.path(od, "own_v1", "t.yml"))
+  expect_true("other_rule" %in% tflspec:::.settings_declared())
+  expect_false("own_rule" %in% tflspec:::.settings_declared())
   # (the converter's study, its folder not known: only the old settings stop)
   expect_identical(tflspec:::.study_yml_form_check(list(settings = list(house = 1))),
                    list(settings = list(house = 1)))
