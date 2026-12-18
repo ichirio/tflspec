@@ -240,6 +240,11 @@ tfl_read_study_spec <- function(dir) {
 #' @rdname tfl_read_study_spec
 #' @export
 tfl_read_outputs <- function(dir, skip_bad = FALSE) {
+  # (in a pass over the study's reports, read once: R/outputs_once.R)
+  .outputs_read_once(dir, skip_bad, function() .read_outputs_files(dir, skip_bad))
+}
+
+.read_outputs_files <- function(dir, skip_bad = FALSE) {
   out_dir <- .outputs_dir(dir)
   files <- list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
   outs <- list()
