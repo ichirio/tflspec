@@ -57,7 +57,7 @@ test_that("an item without name and from is written as before, with the columns 
 
 test_that("`from:` writes `name <- from |> method(...)`", {
   txt <- b5_code(b5_spec(b5_base(), b5_age()))
-  expect_match(txt, "\n.ard_age <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(txt, "\n.ard_age <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
   expect_match(txt, "tag_ard(report_id, \"AGE\")", fixed = TRUE)
   expect_match(txt, "bind_items(.ard_a, .ard_age)", fixed = TRUE)
   # the first argument is the pipe's: no `data = ` and no copy of the data
@@ -77,12 +77,12 @@ test_that("`name:` gives the item's R name; the others keep the default", {
 
 test_that("`name:` and `from:` together", {
   txt <- b5_code(b5_spec(b5_base(), b5_age(name = "age_ard")))
-  expect_match(txt, "\nage_ard <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(txt, "\nage_ard <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
   expect_match(txt, "bind_items(.ard_a, age_ard)", fixed = TRUE)
   # a default name is not given twice: the item's own name is taken
   twice <- b5_code(b5_spec(utils::modifyList(b5_base(), list(name = ".ard_age")), b5_age()))
   expect_match(twice, "\n.ard_age <- adsl_sub |>\n  mutate(", fixed = TRUE)
-  expect_match(twice, "\n.ard_age_1 <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(twice, "\n.ard_age_1 <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
 })
 
 test_that("a model item with `from:` writes `name <- from |> method(args)`", {
@@ -178,7 +178,7 @@ test_that("from YAML: the program and tfl_output_objects() give the same names",
   st <- tfl_read_study_spec(s$dir)
   txt <- paste(suppressWarnings(suppressMessages(
     tfl_ard_code(st, output_id = "T-B5", save = FALSE))), collapse = "\n")
-  expect_match(txt, "\n.ard_age <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(txt, "\n.ard_age <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
   expect_match(txt, "\nsex_ard <- adsl_sub |>\n", fixed = TRUE)
   expect_match(txt, "\nae_ard <- adae_sub |>\n", fixed = TRUE)
   ob <- tfl_output_objects(s$output)

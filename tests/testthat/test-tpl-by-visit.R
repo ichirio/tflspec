@@ -77,7 +77,7 @@ test_that("t_by_visit on two arms: the ARD as dplyr's, the baseline's change emp
   d <- bds_study(withr::local_tempdir())
   r <- bds_run(d, "T-1", bv_report("T-1", bv_tpl))
   # an analysis a parameter (its code), BIGN first
-  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SYSBP", "WEIGHT"))
+  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SYSBP", "WEIGHT", "ANY_RECORD"))
   h <- bds_helpers()
   for (v in c("AVAL", "CHG")) {
     got <- h$ard_stats(r$ard, "SYSBP", variable = v, stats = c("N", "mean", "mean_lcl"),

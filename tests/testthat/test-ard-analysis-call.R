@@ -71,5 +71,6 @@ test_that("every analysis comes back as the call the program writes", {
   # the Total column's analysis says so
   age <- tflspec:::.ard_analysis_call(x, x$analyses[2L, , drop = FALSE], keys, subj)
   expect_true(age$overall)
-  expect_identical(age$call$fn, "cards::ard_summary")
+  # (through ard_or_none(): the ARD of no records too, SR1272)
+  expect_identical(age$call$fn, "ard_or_none")
 })

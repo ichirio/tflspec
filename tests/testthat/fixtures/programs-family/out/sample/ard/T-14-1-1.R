@@ -51,13 +51,18 @@ adsl_saf <- adsl |>
 # BIGN: Subjects per group
 .ard_bign <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = TRT01A,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SAF")
 
 # CONT: Continuous
 .ard_cont <- adsl_saf |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = AGE,
     statistic = ~ continuous_summary_fns(
@@ -71,7 +76,8 @@ adsl_saf <- adsl |>
 # CAT: Categorical
 .ard_cat <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = c(AGEGR1, SEX, RACE, ETHNIC),
     statistic = ~ c("n", "p"),

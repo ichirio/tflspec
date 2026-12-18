@@ -43,13 +43,18 @@ adsl_scrf <- adsl |>
 # BIGN
 .ard_bign <- adsl_scrf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = ARMNRS, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = ARMNRS,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SCRF")
 
 # CONT: Continuous
 .ard_cont <- adsl_scrf |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = ARMNRS,
     variables = AGE,
     statistic = ~ continuous_summary_fns(
@@ -63,7 +68,8 @@ adsl_scrf <- adsl |>
 # CAT: Categorical
 .ard_cat <- adsl_scrf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = ARMNRS,
     variables = c(AGEGR1, SEX, RACE),
     statistic = ~ c("n", "p"),

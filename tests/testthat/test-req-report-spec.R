@@ -71,8 +71,9 @@ test_that("SR0874 a report SPEC names its analyses' method and statistics by the
                                                    part = "body", methods = methods)))
   }
   code <- body(fm)
-  expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
-  expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
+  # (the call, or the function ard_or_none() calls: SR1272)
+  expect_true(any(grepl("ard_summary[(,]", code)))
+  expect_false(any(grepl("my_summary[(,]", code)))
   expect_true(any(grepl("continuous_summary_fns(c(\"N\", \"mean\"))", code, fixed = TRUE)))
   # a part SPEC without the name: the method is read as the study's own function
   code <- body(tflspec:::.series_part("methods"))

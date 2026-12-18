@@ -155,7 +155,9 @@
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
 #'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
-#'   `tfl_bign_drop()`: the ARD without its BIGN rows.
+#'   `tfl_bign_drop()`: the ARD without its BIGN rows, nor the rows of the
+#'   subjects with a record (`ANY_RECORD`, kept as its attribute
+#'   `tfl_any_record`), which no table prints.
 #' @examples
 #' ard <- data.frame(analysis_id = c("BIGN", "BIGN", "SEX"),
 #'                   variable_level = I(list("Drug X", "Control", "F")),

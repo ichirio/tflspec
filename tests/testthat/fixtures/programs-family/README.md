@@ -261,6 +261,20 @@ checked identical when rewritten).  No program's text in
   `small_listing` were both 14), so a listing on `page_small` is 16 here;
   the package's output does not change.  Unchanged:
   `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.
+- 2026-12-17 (tflspec#1294, the ARD of no records, spec SR1272-SR1275):
+  a summary or a count in an ARD program goes through the study helper
+  `ard_or_none()`, which makes the ARD of no records too.  Written again by
+  the generators of `test-report-programs.R` (`out/*/ard/<id>.R`): each
+  such call `ard_tabulate(...)` / `ard_summary(...)` /
+  `ard_tabulate_value(...)` reads `ard_or_none(ard_tabulate, ...)` and so on
+  (a one-line call is now written over several lines).  The ARD
+  definitions are those of `in/*.rds` (frozen), so the analysis
+  `ANY_RECORD` is not in them.  And by `setup_fx_programs()` of
+  `test-setup-programs.R`: `setup-family/out/study_helpers.R` gains
+  `ard_or_none()` and `records_none()`, and `bign_drop()` takes ANY_RECORD
+  out too.  No other byte changed.  Unchanged: `in/*.rds`, `out/*/tfl/`,
+  `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
+
 
 ## Rows a page: each template's own value (12-18)
 

@@ -30,14 +30,19 @@ adsl_saf <- adsl |>
 # BIGN
 .ard_bign <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = TRT01A,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SAF")
 
 # CAT: Age group and sex
 .ard_cat <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = c(AGEGR1, SEX),
     fmt_fun = everything() ~ fmt_default

@@ -105,7 +105,7 @@ test_that("t_shift: the worst record by then, counts as dplyr's, a page a parame
   on.exit(unlink(d, recursive = TRUE))
   r <- shb_run(d, "S-1", shb_report("S-1", shb_tpl))
   # an analysis a parameter, BIGN first
-  expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT", "HGB"))
+  expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT", "HGB", "ANY_RECORD"))
   got <- shb_cells(r$ard)
   want <- shb_direct()
   expect_identical(got[got > 0L][sort(names(want))], want[sort(names(want))])
@@ -304,7 +304,7 @@ test_that("t_shift: missing_row off, analysis_ids, and the study's code lists", 
   on.exit(unlink(d, recursive = TRUE))
   r <- shb_run(d, "S-4", shb_report("S-4", c(shb_tpl, "  missing_row: false",
                                               "  analysis_ids: {ALT: ALT_SHIFT}")), rtf = FALSE)
-  expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT_SHIFT", "HGB"))
+  expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ALT_SHIFT", "HGB", "ANY_RECORD"))
   expect_false(any(grepl("Missing$", names(shb_cells(r$ard)))))
   # the categories' order and the rows with no subject: the code lists
   # (the sample study has none for BNRIND / ANRIND: the report's own here)

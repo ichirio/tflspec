@@ -299,7 +299,7 @@
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
-                       "tfl_check_groups")
+                       "tfl_check_groups", "ard_or_none")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -854,7 +854,11 @@
   if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
-    return(.cl("cards::ard_tabulate_value", c(
+    # (a program's call through ard_or_none(): the ARD of no subjects, too,
+    # SR1272)
+    none <- isTRUE(program) && !is.null(data) && !identical(data, "NULL")
+    return(.cl(if (none) "ard_or_none" else "cards::ard_tabulate_value", c(
+      if (none) list("cards::ard_tabulate_value"),
       if (!is.null(by)) list(by = by),
       list(variables = flag, value = sprintf("list(%s = TRUE)", flag)),
       if (!is.null(st)) list(statistic = st), own, unname(user),
@@ -893,9 +897,17 @@
   # the call itself)
   min_n <- .method_col(keys, k, "min_n")
   guard <- isTRUE(program) && nzchar(min_n) && !is.na(suppressWarnings(as.integer(min_n)))
-  .cl(if (guard) "tfl_ard_min_n" else call_as, c(
+  # a summary or a count in a program: through ard_or_none(), which makes
+  # the ARD of no records too (cards stops on some: SR1272-SR1274); not a
+  # call of its own helper, nor a stack's part (no data of its own), nor
+  # a call in ard_strata()'s .f (.x, the records of one stratum)
+  none <- isTRUE(program) && !guard && !nzchar(instead) &&
+    kind %in% c("continuous", "categorical", "missing") &&
+    !is.null(first) && !identical(first, "NULL") && !identical(first, ".x")
+  .cl(if (guard) "tfl_ard_min_n" else if (none) "ard_or_none" else call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
     if (guard) list(call_as, min_n = paste0(as.integer(min_n), "L")),
+    if (none) list(call_as),
     if (!is.null(by)) list(by = by),
     if (!identical(.ard_fn_col(fn, "shape"), "data") && !is.null(vars))
       list(variables = vars),
@@ -2100,6 +2112,10 @@
       # keeps the set's subjects, so a denominator is the set's)
       base <- if (own && !is.na(.data_col(r)) && !is.null(.item_conditions(r))) .data_col(r) else
         pop %||% .data_col(r)
+      # (the subjects with a record, SR1275, on a data row of the set's
+      # whole subjects: that row, not a second copy of the set)
+      if (identical(r$analysis_id, .any_record_id) &&
+          .any_record_whole_set(x$analysis_data, x$populations, .data_col(r))) base <- .data_col(r)
     }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
