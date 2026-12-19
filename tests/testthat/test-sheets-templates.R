@@ -115,10 +115,14 @@ test_that("templates = \"expand\" is the old behaviour: the items on the table a
   expect_true("T-9" %in% sh$ard$analyses$output_id)
 })
 
-test_that("arguments the templates sheet cannot hold are named in a warning and a note", {
+test_that("a list of maps is a template_rows row of YAML; one no YAML holds is named in a warning and a note", {
   s <- st_study()
   o <- st_demog(extra = list(list(a = 1, b = 2)))
-  expect_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)), "extra", fixed = TRUE)
+  expect_no_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)))
+  expect_identical(sh$template_maps$param, "extra")
+  expect_identical(sh$template_rows$value[sh$template_rows$param == "extra"], "- a: 1.0\n  b: 2.0")
+  o <- st_demog(extra = new.env())
+  expect_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)), "extra", class = "tflspec_sheets_not_kept")
   expect_true(any(sh$not_converted$part == "template" & grepl("extra", sh$not_converted$reason)))
   expect_identical(sh$templates$template, "demog")
 })

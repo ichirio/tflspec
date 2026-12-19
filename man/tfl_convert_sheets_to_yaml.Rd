@@ -53,9 +53,11 @@ several, stop.}
 setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
 (study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
-(the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; a template report's
-map arguments, which the sheets do not hold, are taken from its file
-already in \code{to}, else named in a warning and a note), \code{study_codelists}
+(the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on
+\code{template_maps} is its \code{template_rows} row's YAML; one named there
+without that row (sheets made before) is taken from the report's file
+already in \code{to}, else named in a warning of class
+\code{tflspec_sheets_not_kept} and a note), \code{study_codelists}
 (the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
 each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
 already in \code{to}, else the lists the reports refer to named in a warning

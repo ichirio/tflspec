@@ -52,8 +52,10 @@
 #'   `figures` (a figure's design list, by id), `study` (study.yml's
 #'   fields), `templates` and `template_rows` (the template reports; with
 #'   `templates = "expand"` both are empty), `template_maps` (`output_id`,
-#'   `param`: a template report's arguments that are maps, which the sheets
-#'   do not hold), `study_codelists` (the study's code lists,
+#'   `param`: a template report's arguments the other cells cannot hold --
+#'   a map, a list of maps such as `col_header`, an explicit `~` -- each
+#'   one `template_rows` row whose `value` is the argument as YAML),
+#'   `study_codelists` (the study's code lists,
 #'   `spec/defaults.yml` `codelists:`: `name`, `value`, `label`, `order`, a
 #'   code a row, `label` blank when the list has none), `study_options`
 #'   (`tokens`: `spec/options.yml`'s company tokens, which the default
@@ -445,11 +447,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
     pset <- .planner_set(o, e[["population"]], tpl)
     if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
-      warning(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
-                             "%s, and the sheets' population column is the report's set"),
-                      id, .na_scalar(unlist(e[["population"]])),
-                      if (is.na(.report_set(o))) "none" else .report_set(o)),
-              call. = FALSE)
+      .sheets_not_kept(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
+                                      "%s, and the sheets' population column is the report's set"),
+                               id, .na_scalar(unlist(e[["population"]])),
+                               if (is.na(.report_set(o))) "none" else .report_set(o)))
       note(id, "planner", paste0("the TOC's analysis set ", .na_scalar(unlist(e[["population"]])),
                                  " is not kept: the report's data does not name it"))
     }
@@ -519,12 +520,12 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       tparam_rows <- c(tparam_rows, enc$rows)
       # (its condition rows: the conditions sheet's, analysis_id blank)
       cond_rows <- c(cond_rows, enc$cond)
-      # (its maps are not on the sheets: named, for tfl_yaml_from_sheets() to
-      # take them from the report's file it writes over)
+      # (the arguments the other cells cannot hold -- maps, lists of maps,
+      # `~` -- are its template_rows rows of YAML, named here, #1373)
       for (m in enc$maps) tmap_rows[[length(tmap_rows) + 1L]] <- list(output_id = id, param = m)
       if (length(enc$lost)) {
-        warning(sprintf("%s: template arguments the templates sheet cannot hold are not kept: %s",
-                        id, paste(enc$lost, collapse = ", ")), call. = FALSE)
+        .sheets_not_kept(sprintf("%s: template arguments the templates sheet cannot hold are not kept: %s",
+                                 id, paste(enc$lost, collapse = ", ")))
         note(id, "template", paste0("template arguments the templates sheet cannot hold: ",
                                     paste(enc$lost, collapse = ", ")))
       }
