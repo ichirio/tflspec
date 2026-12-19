@@ -57,7 +57,7 @@ the page counted from the combined file's first page, of all its
 pages, a cover and the table of contents included).  \code{NULL} turns it
 off: the slots stay empty.  A report whose pages reserve no
 \code{{BOOK_PAGE}} slot is the same either way: there is nowhere to put the
-number.}
+number (when no file has a slot, \code{book_page} is not passed on).}
 }
 \value{
 Invisibly, a list:

@@ -31,13 +31,13 @@ crt_study <- function(env = parent.frame()) {
   list(dir = d, rtf = rtf, root = root)
 }
 
-crt_rtf <- function(dir, ids) {
+crt_rtf <- function(dir, ids, slot = TRUE) {
   for (id in ids) {
     doc <- rtfreporter::rtf_titles(
       rtfreporter::rtf_tables(rtfreporter::rtf_document(),
                               data.frame(Parameter = "Age", Value = "51.0")),
       # (a {BOOK_PAGE} slot in the titles, for the book page)
-      list(c(id, "Fictional", "{BOOK_PAGE}")))
+      list(c(id, "Fictional", if (slot) "{BOOK_PAGE}")))
     rtfreporter::generate_rtfreport(doc, file.path(dir, paste0(id, ".rtf")), overwrite = TRUE)
   }
 }
@@ -204,4 +204,22 @@ test_that(".combine_order(): numbers' digits as numbers, then plain strings, no 
   expect_identical(id[o], c("A-1", "F-1", "L-1", "T-1", "T-2", "T-10", "Z-1"))
   expect_identical(tflspec:::.combine_order(c("Table 2", "Table 02", "Table 10"), c("b", "a", "c")),
                    c(2L, 1L, 3L))
+})
+
+test_that("tfl_combine_rtf(): book_page goes to assemble_rtf() only when a file has its slot (5-7-6)", {
+  s <- crt_study()
+  crt_rtf(s$rtf, c("T-14-1-1", "T-14-2-1"), slot = FALSE)
+  got <- list()
+  local_mocked_bindings(assemble_rtf = function(input_files, output_file, ..., book_page = NULL) {
+    got[[length(got) + 1L]] <<- list(book_page = book_page)
+    invisible(output_file)
+  }, .package = "rtfreporter")
+  out <- file.path(s$root, "b.rtf")
+  suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out))
+  expect_null(got[[1L]]$book_page)
+  crt_rtf(s$rtf, "T-14-2-1", slot = TRUE)
+  suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE))
+  expect_identical(got[[2L]]$book_page, "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}")
+  expect_true(tflspec:::.rtf_has_book_page_slot(file.path(s$rtf, "T-14-2-1.rtf")))
+  expect_false(tflspec:::.rtf_has_book_page_slot(file.path(s$rtf, "T-14-1-1.rtf")))
 })

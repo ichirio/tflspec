@@ -77,7 +77,7 @@
 #'   pages, a cover and the table of contents included).  `NULL` turns it
 #'   off: the slots stay empty.  A report whose pages reserve no
 #'   `{BOOK_PAGE}` slot is the same either way: there is nowhere to put the
-#'   number.
+#'   number (when no file has a slot, `book_page` is not passed on).
 #' @return Invisibly, a list:
 #'   * `file`: the path of the file written (`output_file`); `NULL` when
 #'     nothing is written.
@@ -236,11 +236,27 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
                            "table of contents or book page number."),
                     fn, included$output_id))
   } else {
+    # (the book page only when a file has a slot for it: filling none costs
+    # the whole file's lines, for nothing)
+    if (!is.null(book_page) && !any(vapply(included$rtf, .rtf_has_book_page_slot, NA))) {
+      book_page <- NULL
+    }
     rtfreporter::assemble_rtf(included$rtf, output_file, overwrite = overwrite,
                               cover = cover, toc = if (isTRUE(toc)) included$toc,
                               toc_title = toc_title, book_page = book_page)
   }
   invisible(list(file = output_file, rows = listed, included = included, missing = missing))
+}
+
+# Does an RTF file reserve a {BOOK_PAGE} slot?  rtfreporter writes the slot
+# as the ignorable destination `{\*\rtfreporterbookpage}` (its
+# rtf_commands.R, fields$book_page_slot) and assemble_rtf() fills that text
+# where it is found; the same text is looked for here.
+.rtf_has_book_page_slot <- function(file) {
+  n <- file.size(file)
+  if (is.na(n) || !n) return(FALSE)
+  txt <- readChar(file, n, useBytes = TRUE)
+  grepl("{\\*\\rtfreporterbookpage}", txt, fixed = TRUE, useBytes = TRUE)
 }
 
 # The options passed on to rtfreporter::assemble_rtf(), checked here too so
