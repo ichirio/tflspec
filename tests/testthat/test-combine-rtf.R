@@ -36,7 +36,8 @@ crt_rtf <- function(dir, ids) {
     doc <- rtfreporter::rtf_titles(
       rtfreporter::rtf_tables(rtfreporter::rtf_document(),
                               data.frame(Parameter = "Age", Value = "51.0")),
-      list(c(id, "Fictional")))
+      # (a {BOOK_PAGE} slot in the titles, for the book page)
+      list(c(id, "Fictional", "{BOOK_PAGE}")))
     rtfreporter::generate_rtfreport(doc, file.path(dir, paste0(id, ".rtf")), overwrite = TRUE)
   }
 }
@@ -85,7 +86,7 @@ test_that("tfl_combine_rtf(): `set` keeps only its reports; one file is copied (
   unlink(file.path(s$rtf, "T-14-3-1.rtf"))
   one <- file.path(s$root, "one.rtf")
   expect_message(expect_message(r1 <- tfl_combine_rtf(s$dir, s$rtf, set = "Topline", output_file = one),
-                                "no RTF left out: T-14-3-1"), "copied as it is")
+                                "no RTF left out: T-14-3-1"), "copied as it is, with no cover")
   expect_identical(unname(tools::md5sum(one)), unname(tools::md5sum(file.path(s$rtf, "T-14-2-1.rtf"))))
   expect_identical(r1$included$output_id, "T-14-2-1")
 })
@@ -116,4 +117,71 @@ test_that("tfl_combine_rtf(): the reports read once, each resolved once (CONTRIB
   tfl_combine_rtf(s$dir, s$rtf, output_file = file.path(s$root, "all.rtf"))
   expect_identical(n$read, 1L)
   expect_identical(n$resolve, 3L)
+})
+
+test_that("tfl_combine_rtf(): output_ids' order and selection, with set (#1365)", {
+  s <- crt_study()
+  crt_rtf(s$rtf, c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
+  out <- file.path(s$root, "chosen.rtf")
+  res <- tfl_combine_rtf(s$dir, s$rtf, output_file = out,
+                         output_ids = c("T-14-3-1", "T-14-1-1"))
+  expect_identical(res$included$output_id, c("T-14-3-1", "T-14-1-1"))
+  txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_false(grepl("Disposition", txt, fixed = TRUE))
+  expect_true(regexpr("Table 14.3.1 Adverse Events", txt, fixed = TRUE) <
+                regexpr("Table 14.1.1 Demographics", txt, fixed = TRUE))
+  # with set: those in the set, in output_ids' order
+  res <- tfl_combine_rtf(s$dir, s$rtf, set = "Topline", output_file = out, overwrite = TRUE,
+                         output_ids = c("T-14-3-1", "T-14-1-1", "T-14-2-1"))
+  expect_identical(res$included$output_id, c("T-14-3-1", "T-14-2-1"))
+  # an id not of the study, and one with no RTF: errors that name them
+  expect_error(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
+                               output_ids = c("T-14-1-1", "T-99", "T-98")),
+               "not reports of the study: T-99, T-98")
+  unlink(file.path(s$rtf, "T-14-2-1.rtf"))
+  expect_error(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
+                               output_ids = c("T-14-1-1", "T-14-2-1")),
+               "with no RTF in `rtf_dir`: T-14-2-1")
+})
+
+test_that("tfl_combine_rtf(): cover, toc = FALSE and book_page reach the RTF (#1365)", {
+  s <- crt_study()
+  crt_rtf(s$rtf, c("T-14-1-1", "T-14-2-1"))
+  out <- file.path(s$root, "book.rtf")
+  suppressMessages(tfl_combine_rtf(
+    s$dir, s$rtf, output_file = out,
+    cover = list(title = "Study CRT-1 Fictional Book", subtitle = "Topline",
+                 date = "2027-01-08", version = "Draft 1"),
+    toc_title = "Contents of the Fictional Book", book_page = "Book page {AUTO_PAGE}"))
+  txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_match(txt, "Study CRT-1 Fictional Book", fixed = TRUE)
+  expect_match(txt, "Draft 1", fixed = TRUE)
+  expect_match(txt, "Contents of the Fictional Book", fixed = TRUE)
+  expect_match(txt, "Book page \\chpgn", fixed = TRUE)
+  expect_false(grepl("rtfreporterbookpage", txt, fixed = TRUE))
+  # no TOC: neither its title nor its lines
+  suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
+                                   toc = FALSE))
+  txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_false(grepl("Table of Contents", txt, fixed = TRUE))
+  expect_false(grepl("Table 14.2.1 Disposition", txt, fixed = TRUE))
+  expect_error(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE, toc = NA),
+               "`toc` is TRUE or FALSE")
+  expect_error(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
+                               cover = list(heading = "X")), "`cover` is NULL or a list")
+})
+
+test_that("tfl_combine_rtf(): no output_file lists every report, writes nothing (#1365)", {
+  s <- crt_study()
+  crt_rtf(s$rtf, "T-14-1-1")
+  before <- list.files(s$root, recursive = TRUE)
+  res <- tfl_combine_rtf(s$dir, s$rtf, set = "Topline", output_ids = "T-14-3-1")
+  expect_identical(list.files(s$root, recursive = TRUE), before)
+  expect_null(res$file)
+  expect_identical(names(res$rows), c("output_id", "number", "title", "toc", "rtf", "in_set"))
+  expect_identical(res$rows$output_id, c("T-14-2-1", "T-14-1-1", "T-14-3-1"))
+  expect_identical(res$rows$in_set, c(TRUE, FALSE, TRUE))
+  expect_identical(!is.na(res$rows$rtf), c(FALSE, TRUE, FALSE))
+  expect_identical(res$rows$toc[2], "Table 14.1.1 Demographics (Safety Population)")
+  expect_error(tfl_combine_rtf(s$dir, s$rtf, output_ids = "T-99"), "T-99")
 })
