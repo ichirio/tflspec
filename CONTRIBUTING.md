@@ -39,6 +39,17 @@ fork's `main` up to date the same way ("Update the fork's main" there).
   name another package only when it is the actual subject (an engine, a
   dependency, an adapter).
 
+## Performance rule
+
+A check over a study's reports (`tfl_check_spec()`, with `build = TRUE` each
+report built; the AI's check of its drafts) must do work of O(drafts +
+reports), never drafts x reports: a step for one report reads, resolves or
+makes rows for that report only, and the study-wide parts are read once a
+call (`R/outputs_once.R`).  Guard such a change with a test that counts calls
+(`local_mocked_bindings()` around `tfl_resolve_output()`,
+`tfl_read_outputs()` ...), not one that times them: see
+`tests/testthat/test-any-record-once.R`.
+
 ## The change record
 
 **Record the change in the PR description.**  A PR never edits `NEWS.md`,

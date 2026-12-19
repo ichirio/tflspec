@@ -74,7 +74,18 @@
   # only repeat)
   outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
   if (isTRUE(any_record)) {
-    ard$analyses <- .any_record_rows(ard$analyses, outs, study, b$table$tables)
+    # (`output_id`: those reports alone -- the rows of the others are
+    # dropped below anyway; each report resolved for every one made a check
+    # of n drafts n x reports, tflspec#1357)
+    a <- ard$analyses
+    ar_outs <- outs
+    if (!is.null(output_id)) {
+      if (!is.null(a) && nrow(a) && !is.null(a$output_id)) {
+        a <- a[is.na(a$output_id) | a$output_id %in% output_id, , drop = FALSE]
+      }
+      ar_outs <- Filter(function(o) isTRUE(o$id %in% output_id), outs)
+    }
+    ard$analyses <- .any_record_rows(a, ar_outs, study, b$table$tables)
   }
   for (s in c("objects", "analysis_data", "analyses")) ard[[s]] <- in_toc(ard[[s]])
   if (!is.null(output_id)) {
@@ -152,13 +163,18 @@
   for (cn in c("label", "method", "by", "statistics")) if (!cn %in% names(a)) a[[cn]] <- NA_character_
   of_ard <- function(o) {
     if (!identical(o$kind, "table")) return(FALSE)
-    if (!is.null(o$template) && !is.null(study)) {
+    if (is.null(o$template) || is.null(study)) return(.bign_applies(o))
+    # (a template report resolved once in a pass: R/outputs_once.R)
+    .any_record_once(o, study, function() {
       o <- tryCatch(suppressMessages(suppressWarnings(tfl_resolve_output(o, study))),
                     error = function(e) o)
-    }
-    .bign_applies(o)
+      isTRUE(.bign_applies(o))
+    })
   }
-  ids <- unlist(lapply(outputs, function(o) if (of_ard(o)) o$id))
+  # (only the reports with rows in `a`: the others add none, and their
+  # resolve is the slow part)
+  has <- unique(a$output_id[!is.na(a$output_id)])
+  ids <- unlist(lapply(outputs, function(o) if (isTRUE(o$id %in% has) && of_ard(o)) o$id))
   col <- function(d, cn) if (cn %in% names(d)) as.character(d[[cn]]) else rep(NA_character_, nrow(d))
   # (a cell with no value: NA, or an empty list cell)
   none <- function(d, cn) {
