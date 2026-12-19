@@ -77,30 +77,26 @@ pp_seq_data <- function(adam, data, pop, id, stage, category, palette) {
 #' [tfl_plot_sankey()].
 #'
 #' @inheritParams tfl_fig_km
-#' @param style `grey_links` (links in light grey), `colored_links` (links in
-#'   the colour of their source node) or `subgroups` (one panel per value of
-#'   `by`, on a shared scale).
+#' @param style `grey_links` (links in light grey) or `colored_links` (links
+#'   in the colour of their source node).
 #' @param data Dataset with one row per subject and line.
 #' @param id,stage,category Subject, line and category (e.g. treatment class)
 #'   variables.
-#' @param by Subgroup variable for `style = "subgroups"`.
 #' @param palette Palette preset for the categories.
 #' @param width,height,dpi,units Figure size.
 #' @return A `tfl_code` object: the figure's 'ggplot2' script, a character
 #'   vector of class `tfl_code` with its specification in attribute `spec`;
 #'   printing it shows the script.
 #' @export
-tfl_fig_sankey <- function(adam = NULL, style = c("grey_links", "colored_links", "subgroups"),
+tfl_fig_sankey <- function(adam = NULL, style = c("grey_links", "colored_links"),
                       data = "ADLOT", id = "USUBJID", stage = "LINE", category = "TRT",
-                      by = NULL, pop = "FASFL", palette = "treatment", title = NULL,
+                      pop = "FASFL", palette = "treatment", title = NULL,
                       width = 9, height = 5, dpi = 300, units = "in",
                       file = NULL, plot_id = "sankey") {
   style <- match.arg(style)
   adam <- pp_prep_adam(adam)
-  if (style == "subgroups" && is.null(by)) stop('`style = "subgroups"` needs `by`.', call. = FALSE)
-  if (style != "subgroups") by <- NULL
-  sk_call <- sprintf("sk <- tfl_sankey_data(seq_df, id = %s, stage = %s, category = %s%s)",
-                     q(id), q(stage), q(category), if (!is.null(by)) paste0(", by = ", q(by)) else "")
+  sk_call <- sprintf("sk <- tfl_sankey_data(seq_df, id = %s, stage = %s, category = %s)",
+                     q(id), q(stage), q(category))
   common <- paste0(
     "  node_label = \"label\",\n",
     "  node_value = \"n\",\n",
@@ -109,27 +105,12 @@ tfl_fig_sankey <- function(adam = NULL, style = c("grey_links", "colored_links",
     if (style == "colored_links") "  use_link_color_by_source = TRUE,\n" else "",
     "  link_alpha = 0.55,\n",
     "  label_size = 2.5")
-  plot <- if (style == "subgroups") {
-    c(sk_call,
-      "grps <- unique(sk$nodes$grp)",
-      paste0("res <- tfl_plot_sankey_batch(\n",
-             "  sk$nodes, sk$links,\n",
-             "  subgroup_specs = data.frame(\n",
-             "    subgroup = grps,\n",
-             "    filter   = sprintf('grp == \"%s\"', grps),\n",
-             "    title    = ifelse(grps == \"ALL\", \"All subjects\", paste(", q(by), ", \"=\", grps))\n",
-             "  ),\n",
-             "  scale_strategy = \"shared_max\",\n",
-             "  save_png = FALSE,\n", common, "\n)"),
-      paste0("fig <- wrap_plots(res$plots, ncol = 2)",
-             if (!is.null(title)) paste0(" +\n  plot_annotation(title = ", q(title), ")") else ""))
-  } else {
-    c(sk_call,
-      paste0("p <- tfl_plot_sankey(\n  sk$nodes, sk$links,\n", common, "\n)",
-             if (!is.null(title)) paste0(" +\n  labs(title = ", q(title), ")") else ""),
-      "fig <- p")
-  }
-  libs <- c("dplyr", "ggplot2", if (style == "subgroups") "patchwork", "tflspec")
+  plot <- c(
+    sk_call,
+    paste0("p <- tfl_plot_sankey(\n  sk$nodes, sk$links,\n", common, "\n)",
+           if (!is.null(title)) paste0(" +\n  labs(title = ", q(title), ")") else ""),
+    "fig <- p")
+  libs <- c("dplyr", "ggplot2", "tflspec")
   seq_data <- pp_seq_data(adam, data, pop, id, stage, category, palette)
   code <- paste(c(
     pp_seq_header(plot_id, "Sankey diagram of treatment sequences (tflspec::tfl_plot_sankey)", title, libs,
@@ -140,8 +121,7 @@ tfl_fig_sankey <- function(adam = NULL, style = c("grey_links", "colored_links",
     "# nodes: one per line x category (n = subjects); links: subjects moving to the next line",
     plot, "fig",
     "",
-    pp_seq_save(plot_id, if (style == "subgroups" && missing(width)) 12 else width,
-                if (style == "subgroups" && missing(height)) 8 else height, dpi, units)
+    pp_seq_save(plot_id, width, height, dpi, units)
   ), collapse = "\n")
   pp_seq_finish(code, file)
 }

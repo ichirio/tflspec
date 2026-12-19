@@ -34,7 +34,11 @@ test_that("SR0422 the series found first is read: a series folder by option is t
   # fallback to tflspec
   e <- expect_error(tfl_ard_methods(), class = "tflspec_part_missing")
   expect_match(conditionMessage(e), "Series tflspec_v1 .* has no ARD methods: no ard_methods.yml at")
-  expect_identical(normalizePath(e$file, "/", FALSE), normalizePath(file.path(s, "ard_methods.yml"), "/", FALSE))
+  # (the file is missing, so compare its folder, which exists: a temp path
+  # can be spelt two ways -- a Windows 8.3 short name, a macOS symlinked
+  # prefix -- and only a path that exists is resolved, #1371)
+  expect_identical(basename(e$file), "ard_methods.yml")
+  expect_identical(normalizePath(dirname(e$file), "/", TRUE), normalizePath(s, "/", TRUE))
 })
 
 test_that("SR0422 a study reads its copy's part file; one the copy has not is an error with the fix", {

@@ -3,9 +3,15 @@
 # tfl_fig_types(), the Excel plot list and the README; the planned rows record
 # the classification for later types.
 
+# The types with a quick figure function of their own (tfl_fig_<type>());
+# the figure designer's templates draw the other implemented types.
+pp_fig_fun_types <- c("km", "waterfall", "swimmer", "individual", "forest", "ae_dot",
+                      "butterfly", "edish", "sankey", "sunburst")
+
 pp_catalog_rows <- function() {
-  r <- function(category, type, style, default, engine, data, description,
-                status = "implemented", fun = paste0("tfl_fig_", type), subtypes = "") {
+  r <- function(category, type, style, default, engine, data, description, status = "implemented",
+                fun = if (type %in% pp_fig_fun_types) paste0("tfl_fig_", type) else NA_character_,
+                subtypes = "") {
     data.frame(category = category, type = type, style = style, default = default,
                status = status, fun = if (status == "implemented") fun else NA_character_,
                engine = engine, data = data, subtypes = subtypes, description = description,
@@ -110,8 +116,6 @@ pp_catalog_rows <- function() {
       "Treatment-line nodes (subjects per line x category) + links in light grey"),
     r("Treatment patterns", "sankey", "colored_links", FALSE, "tflspec (ggplot2)", "ADLOT",
       "Treatment-line nodes + links in the colour of their source node"),
-    r("Treatment patterns", "sankey", "subgroups", FALSE, "tflspec (ggplot2) + patchwork", "ADLOT",
-      "One sankey per subgroup (`by`) on a shared scale, side by side"),
     r("Treatment patterns", "sunburst", "rings", TRUE, "tflspec (ggplot2)", "ADLOT",
       "One ring per line (inner = first line); arcs = subjects, gaps = no further line")
   )
@@ -124,7 +128,7 @@ pp_catalog_rows <- function() {
 #'
 #' @param status `"implemented"`, `"planned"` or `NULL` for all.
 #' @return A data frame: `category`, `type`, `style`, `default`, `status`,
-#'   `fun` (quick function), `engine`, `data` (default input), `subtypes`
+#'   `fun` (quick function; `NA` when the type has none), `engine`, `data` (default input), `subtypes`
 #'   (argument-level variants) and `description`.
 #' @examples
 #' cat <- tfl_fig_catalog()
@@ -139,11 +143,14 @@ tfl_fig_catalog <- function(status = NULL) {
 
 #' Styles of the quick API
 #'
-#' The implemented rows of [tfl_fig_catalog()].
+#' The implemented rows of [tfl_fig_catalog()] whose type has a quick
+#' figure function.
 #'
 #' @return A data frame: `type`, `style`, `default`, `description`.
 #' @export
 tfl_fig_types <- function() {
   x <- tfl_fig_catalog("implemented")
-  x[c("type", "style", "default", "description")]
+  x <- x[!is.na(x$fun), c("type", "style", "default", "description")]
+  rownames(x) <- NULL
+  x
 }

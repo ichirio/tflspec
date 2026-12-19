@@ -39,7 +39,7 @@ jobs:
       matrix:
         config:
           - {name: min-gg, pins: 'ggplot2@3.5.2 ggsurvfit@1.1.0'}
-          - {name: min-cards, pins: 'cards@0.8.0 cardx@0.3.1'}
+          - {name: min-cards, pins: 'cards@0.8.0 cardx@0.3.4'}
           - {name: latest, pins: 'any::ggplot2 any::ggsurvfit any::cards any::cardx'}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

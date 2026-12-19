@@ -40,13 +40,12 @@ test_that("tfl_fig_sankey / tfl_fig_sunburst generate runnable code for every st
   skip_if_not_installed("patchwork")
   adam <- tfl_example_adam()
   for (use_adam in list(adam, NULL)) {
-    for (st in c("grey_links", "colored_links", "subgroups")) {
-      code <- tfl_fig_sankey(use_adam, style = st, by = if (st == "subgroups") "AGEGR1")
+    for (st in c("grey_links", "colored_links")) {
+      code <- tfl_fig_sankey(use_adam, style = st)
       expect_match(code, "library(tflspec)", fixed = TRUE)
       expect_no_error(run_code(code))
     }
     expect_no_error(run_code(tfl_fig_sunburst(use_adam)))
   }
-  expect_error(tfl_fig_sankey(style = "subgroups"), "needs `by`")
   expect_error(tfl_fig_sankey(adam, category = "NOPE"), "no column")
 })

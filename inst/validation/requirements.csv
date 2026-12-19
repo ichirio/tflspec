@@ -227,8 +227,6 @@
 "SR0592","","1-24","behaviour","図の種類とスタイルの一覧を、臨床の分類と実装の状況とともに返すこと（`tfl_fig_catalog()`）。","tfl_fig_catalog","","active","1-24-7 実装済"
 "SR0593","","1-24","behaviour","図の種類の名前の一覧を返すこと（`tfl_fig_types()`）。","tfl_fig_types","","active","1-24-8 実装済"
 "SR0594","","1-24","behaviour","図のプログラムは、時間の単位の換算に、表「時間の単位の日数」の値を使うこと（`tfl_time_unit_days()`）（[tflplanner 1-9-6](../tflplanner/01-prepare.md#1-9-キーとセットアップコード)）。","tfl_time_unit_days","","active","1-24-9 実装済"
-"SR0595","","1-24","behaviour","利用者は、部分集団ごとの Sankey 図を、まとめて描けること（`tfl_plot_sankey_batch()`）。","tfl_plot_sankey_batch","","active","1-24-10 実装済"
-"SR0596","SR0595","1-24","argument","まとめて描く時は、利用者は、すべての部分集団で同じ目盛りを使えること。","","","active","1-24-10-1 実装済"
 "SR0597","","1-24","behaviour","被験者と治療ラインごとの行のデータから、sunburst 図のデータを作ること（`tfl_sunburst_data()`）。","tfl_sunburst_data","","active","1-24-11 実装済"
 "SR0598","","1-24","behaviour","試すための見本の ADaM データを返すこと（`tfl_example_adam()`）。","tfl_example_adam","","active","1-24-12 実装済"
 "SR0599","","1-24","behaviour","試すための見本の図の SPEC を返すこと（`tfl_example_fig_spec()`）。","tfl_example_fig_spec","","active","1-24-13 実装済"

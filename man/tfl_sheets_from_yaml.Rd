@@ -39,8 +39,10 @@ key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
 \code{figures} (a figure's design list, by id), \code{study} (study.yml's
 fields), \code{templates} and \code{template_rows} (the template reports; with
 \code{templates = "expand"} both are empty), \code{template_maps} (\code{output_id},
-\code{param}: a template report's arguments that are maps, which the sheets
-do not hold), \code{study_codelists} (the study's code lists,
+\code{param}: a template report's arguments the other cells cannot hold --
+a map, a list of maps such as \code{col_header}, an explicit \code{~} -- each
+one \code{template_rows} row whose \code{value} is the argument as YAML),
+\code{study_codelists} (the study's code lists,
 \code{spec/defaults.yml} \verb{codelists:}: \code{name}, \code{value}, \code{label}, \code{order}, a
 code a row, \code{label} blank when the list has none), \code{study_options}
 (\code{tokens}: \code{spec/options.yml}'s company tokens, which the default

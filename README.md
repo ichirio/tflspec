@@ -158,8 +158,9 @@ cat(tfl_fig_design_code(d), sep = "\n")
 
 `tfl_fig_style()` holds every look-and-feel value of a study's figures.
 The older sheet-based figure spec and its quick figures (`tfl_fig_km()`,
-`tfl_fig_waterfall()`, ... `tfl_fig_catalog()`) remain while the
-development team decides between the two.
+`tfl_fig_waterfall()`, ... `tfl_fig_catalog()`) remain only for the types
+that the onco example and the figure designer's whole-script templates
+still use; new work should use the figure design.
 
 ## CDISC ARS
 

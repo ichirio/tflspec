@@ -93,9 +93,11 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   setup code), `ard` (the ARD sheets), `listing` (`listings`,
 #'   `listing_cols`), `figures` (a figure's design list, by id), `study`
 #'   (study.yml's fields), `templates`, `template_rows` and `template_maps`
-#'   (the template reports: [tfl_sheets_from_yaml()]; a template report's
-#'   map arguments, which the sheets do not hold, are taken from its file
-#'   already in `to`, else named in a warning and a note), `study_codelists`
+#'   (the template reports: [tfl_sheets_from_yaml()]; an argument named on
+#'   `template_maps` is its `template_rows` row's YAML; one named there
+#'   without that row (sheets made before) is taken from the report's file
+#'   already in `to`, else named in a warning of class
+#'   `tflspec_sheets_not_kept` and a note), `study_codelists`
 #'   (the study's code lists, written to `spec/defaults.yml` `codelists:`,
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`
 #'   already in `to`, else the lists the reports refer to named in a warning
@@ -421,15 +423,18 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (is_tpl) {
       # (the items the other sheets would make of an empty report are not its own)
       # (its condition rows: the conditions sheet's with a blank analysis_id)
-      out$template <- .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions)[[id]]$template
+      # (the arguments the other cells cannot hold -- maps, lists of maps,
+      # `~` -- are template_rows rows of YAML, named on template_maps, #1373)
+      tm <- sheets$template_maps
+      out$template <- .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions, tm)[[id]]$template
       out$content <- list()
       out$data <- NULL
-      # (its maps, which the sheets do not hold: the report's file being
-      # written over gives them back, else they are said)
-      tm <- sheets$template_maps
+      # (in the report file's order, else the template's; a map that sheets
+      # made before #1373 do not hold: the report's file being written over
+      # gives it back, else it is said)
       maps <- if (is.data.frame(tm) && nrow(tm)) tm$param[tm$output_id %in% id] else character()
       out$template <- .tpl_maps_back(out$template, file.path(.study_path("outputs", to), paste0(id, ".yml")),
-                                     maps, id, note)
+                                     maps, id, note, study_dir = to)
       # (its own cards, analysis rows and data, which the sheets do not hold
       # either: the report's file being written over gives them back, as
       # tfl_sheets_from_spec() says they stay in YAML)

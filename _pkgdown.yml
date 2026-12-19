@@ -350,12 +350,7 @@ reference:
       - tfl_fig_waterfall
       - tfl_fig_swimmer
       - tfl_fig_forest
-      - tfl_fig_mean
-      - tfl_fig_box
-      - tfl_fig_bar
-      - tfl_fig_scatter
       - tfl_fig_individual
-      - tfl_fig_pk
       - tfl_fig_ae_dot
       - tfl_fig_butterfly
       - tfl_fig_edish
@@ -364,7 +359,6 @@ reference:
   - subtitle: Sankey diagrams and sunbursts
     contents:
       - tfl_plot_sankey
-      - tfl_plot_sankey_batch
       - tfl_sankey_data
       - tfl_plot_sunburst
   - title: CDISC ARS export and import

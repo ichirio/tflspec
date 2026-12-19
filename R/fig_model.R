@@ -557,7 +557,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 
 tfl_fig_types_implemented <- function() {
   cat <- tfl_fig_catalog()
-  unique(cat$type[cat$status == "implemented"])
+  unique(cat$type[cat$status == "implemented" & !is.na(cat$fun)])
 }
 
 # ---- the design -------------------------------------------------------------
