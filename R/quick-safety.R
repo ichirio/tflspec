@@ -39,8 +39,10 @@ pp_q_ae_data <- function(adam, data, term, group, pop, tefl, key, top, min_pct, 
 #' Incidence by preferred term for two arms, with the risk difference and
 #' its 95% CI (Wald) in a second panel.
 #'
-#' @inheritParams tfl_fig_bar
+#' @inheritParams tfl_fig_forest
 #' @param style `risk_diff` (incidence + risk difference) or `incidence`.
+#' @param legend Legend preset (`none`, `right`, `bottom`, `top`, `inside`, ...).
+#' @param palette Palette preset of the group.
 #' @param term AE term variable.
 #' @param tefl Treatment-emergent flag (`NULL` for all records).
 #' @param top,min_pct Show at most `top` terms with incidence of at least

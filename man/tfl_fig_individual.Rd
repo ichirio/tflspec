@@ -59,8 +59,8 @@ over time, coloured by best overall response, with +20\% / -30\% lines).}
 
 \item{legend}{Legend preset (\code{none}, \code{right}, \code{bottom}, \code{top}, \code{inside}, ...).}
 
-\item{palette}{Palette preset of the group (\code{rate_ci}, \code{dodged}) or of the
-category (\code{stacked}, default \code{response}).}
+\item{palette}{Palette preset of the group (\code{spaghetti}, default
+\code{treatment}) or of the best response (\code{spider}, default \code{response}).}
 
 \item{key}{Subject key used to join ADSL.}
 

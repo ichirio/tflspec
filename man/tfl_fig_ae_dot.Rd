@@ -52,8 +52,7 @@ tfl_fig_ae_dot(
 
 \item{legend}{Legend preset (\code{none}, \code{right}, \code{bottom}, \code{top}, \code{inside}, ...).}
 
-\item{palette}{Palette preset of the group (\code{rate_ci}, \code{dodged}) or of the
-category (\code{stacked}, default \code{response}).}
+\item{palette}{Palette preset of the group.}
 
 \item{key}{Subject key used to join ADSL.}
 
