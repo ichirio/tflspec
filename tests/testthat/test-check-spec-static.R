@@ -116,5 +116,5 @@ test_that("SR1189 (K27): a denominator a call splits by a column besides the gro
   expect_null(.check_den_split_rows(res("t_shift", denominator = "lb_post",
     data = list(list(id = "lb_post", from = "rec_sub", distinct = c("USUBJID", "PARAMCD")))), "T1"))
   expect_null(.check_den_split_rows(res("t_shift"), "T1"))
-  expect_null(.check_den_split_rows(res("t_summary", categorical = "SEX"), "T1"))
+  expect_null(.check_den_split_rows(res("t_summary", population = "SAF", categorical = "SEX"), "T1"))
 })
