@@ -50,3 +50,4 @@ tfl_item_written(it)
 below <- tfl_item("plan_cells", list(default = "{n} ({p}\%)"), from = "defaults")
 tfl_item_own(it, below)$args
 }
+\keyword{internal}

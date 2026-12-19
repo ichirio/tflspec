@@ -32,3 +32,4 @@ or \code{output};
 \item \code{choices}: for \code{choice}, the values, \code{|} between them.
 }
 }
+\keyword{internal}

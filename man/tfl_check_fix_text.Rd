@@ -29,3 +29,4 @@ text names rather than repeats.  In English, or in Japanese
 \seealso{
 \code{\link[=tfl_check_spec]{tfl_check_spec()}}, \code{\link[=tfl_check_reports]{tfl_check_reports()}}
 }
+\keyword{internal}

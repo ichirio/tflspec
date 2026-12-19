@@ -86,7 +86,6 @@ reference:
       - tfl_build_ard
       - tfl_ard_for
       - tfl_ard_spec_hash
-      - tfl_ard_reads
   - subtitle: Methods, statistics and functions of one's own
     desc: >
       What a `method` may name: the keywords, any cards / cardx function
@@ -103,7 +102,6 @@ reference:
       - tfl_ard_model_args
       - tfl_ard_as_custom
       - tfl_ard_function_template
-      - tfl_ard_function_info
   - title: The functions the programs call
     desc: >
       The code of the functions the generated programs call as they run (the
@@ -112,10 +110,6 @@ reference:
       tflspec.
     contents:
       - tfl_helpers_code
-      - tfl_runner_code
-      - tfl_runner_file
-      - tfl_run_index
-      - tfl_latest_run
       - tfl_study_layout
   - title: Data, analysis data and populations
     desc: >
@@ -162,32 +156,21 @@ reference:
       - tfl_read_output
       - tfl_resolve_output
       - tfl_page_origins
-      - tfl_report_set
       - tfl_set_report_set
       - tfl_styles
       - tfl_run_output
       - tfl_output_objects
-      - tfl_output_object_uses
-      - tfl_output_rename
       - tfl_default_name
-      - tfl_output_name_check
-      - tfl_code_refs
       - tfl_write_study_part
       - tfl_study_rounding
       - tfl_study_fields
-      - tfl_study_value
-      - tfl_item_code
       - tfl_schema
-      - tfl_fn_defs
-      - tfl_object_defs
       - tfl_arg_defs
       - tfl_choice_sources
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
       - tfl_check_build
-      - tfl_check_reports
-      - tfl_check_fix_text
       - tfl_spec_r_exprs
       - tfl_study_refs
       - tfl_check_study_refs
@@ -201,7 +184,6 @@ reference:
       - tfl_write_spec_xlsx
       - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
-      - tfl_report_codelists
   - title: Table spec and table plan
     desc: >
       A table as a workbook: its roles and the rtfreporter plan verbs it
@@ -280,9 +262,7 @@ reference:
       changes it there.
     contents:
       - tfl_series_dir
-      - tfl_series_list
       - tfl_series_look_from_sheets
-      - tfl_with_series_fns
   - title: Template SPEC, a template's help
     desc: >
       A template's parameters by tier (required, usual, other): the value
@@ -305,7 +285,6 @@ reference:
       - tfl_report_setup_code
       - tfl_study_setup_code
       - tfl_report_tokens
-      - tfl_report_overwrite
       - tfl_report_path
       - tfl_combine_rtf
   - title: Listings
@@ -328,11 +307,9 @@ reference:
       - tfl_fig_parts
       - tfl_fig_objects
       - tfl_fig_page_size
-      - tfl_fig_uses_ard
       - tfl_fig_add_layer
       - tfl_fig_calls
       - tfl_fig_compat
-      - tfl_fig_data_name
       - tfl_r
   - subtitle: Figure content functions
     desc: >
@@ -365,7 +342,6 @@ reference:
       - tfl_example_fig_spec
       - tfl_fig_code
       - tfl_write_fig_code
-      - tfl_fig_schema
       - tfl_fig_types
       - tfl_fig_catalog
       - tfl_fig_list_template
@@ -457,7 +433,6 @@ reference:
       - tfl_review_rules
       - tfl_review_templates
       - tfl_data_facts
-      - tfl_ard_facts
   - title: Helpers
     contents:
       - tflspec_code_options

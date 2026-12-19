@@ -183,6 +183,7 @@ tfl_ard_function_template <- function(name, type = c("summary", "test", "free"),
 #' info <- tfl_ard_function_info(f)
 #' info[, c("name", "title", "stat_names")]
 #' info$args[[1]]
+#' @keywords internal
 #' @export
 tfl_ard_function_info <- function(files) {
   files <- files[!grepl("^test-", basename(files))]

@@ -25,3 +25,4 @@ already.
 tfl_fig_data_name(tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
                                    pop = "SAFFL", group = "TRT01A"))
 }
+\keyword{internal}

@@ -15,6 +15,7 @@
 #' @seealso [tfl_series_dir()], `tflplanner::tfl_copy_templates()`
 #' @examples
 #' tfl_series_list()[, c("name", "label", "source")]
+#' @keywords internal
 #' @export
 tfl_series_list <- function(dir = NULL) {
   s <- .series_search(dir)

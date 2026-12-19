@@ -2061,6 +2061,7 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
 #' @examples
 #' tfl_fig_data_name(tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
 #'                                    pop = "SAFFL", group = "TRT01A"))
+#' @keywords internal
 #' @export
 tfl_fig_data_name <- function(design) {
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
@@ -2132,6 +2133,7 @@ tfl_fig_data_name <- function(design) {
 #' @return `TRUE` or `FALSE`.
 #' @examples
 #' tfl_fig_uses_ard(tfl_fig_template("km_risk_table", group = "TRT01P"))
+#' @keywords internal
 #' @export
 tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
 

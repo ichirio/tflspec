@@ -52,3 +52,4 @@ r$content[[3]]$args$plots
 \seealso{
 \code{\link[=tfl_output_objects]{tfl_output_objects()}}, \code{\link[=tfl_output_object_uses]{tfl_output_object_uses()}}
 }
+\keyword{internal}

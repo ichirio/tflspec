@@ -46,6 +46,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' tfl_ard_reads(d)
+#' @keywords internal
 #' @export
 tfl_ard_reads <- function(study, outputs = NULL) {
   st <- if (inherits(study, "tfl_study_spec")) study else tfl_read_study_spec(study)

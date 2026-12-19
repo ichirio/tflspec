@@ -182,6 +182,7 @@
 #' @param type A figure type ([tfl_fig_types()]); `NULL` for all.
 #' @return A data frame: `type`, `fun`, `arg`, `section`, `kind`, `level`,
 #'   `label`, `help`, `of`, `default`, `choices`.
+#' @keywords internal
 #' @export
 tfl_fig_schema <- function(type = NULL) {
   cat <- tfl_fig_catalog()

@@ -32,6 +32,7 @@
 #' dir.create(d)
 #' writeLines(c("spec_version: 3", "study_id: S-1"), file.path(d, "study.yml"))
 #' tfl_latest_run(d, c("T-1", "T-2"))
+#' @keywords internal
 #' @export
 tfl_run_index <- function(study_dir) {
   root <- .tfl_runs_dir(study_dir)

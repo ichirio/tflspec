@@ -103,6 +103,7 @@
 #'   sources = character(), check_code = character(), kind = "run",
 #'   paths = list())
 #' head(tfl_runner_code(m), 8)
+#' @keywords internal
 #' @export
 tfl_runner_code <- function(manifest) {
   .runner_check(manifest)
