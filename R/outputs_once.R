@@ -21,6 +21,7 @@
 .outputs_once <- new.env(parent = emptyenv())
 .outputs_once$on <- FALSE
 .outputs_once$entries <- list()
+.outputs_once$any_record <- list()
 
 # Open the keep for a pass: TRUE when this call opened it (and closes it,
 # `on.exit(.outputs_once_close())`), FALSE inside a pass already open (the
@@ -29,12 +30,14 @@
   if (isTRUE(.outputs_once$on)) return(FALSE)
   .outputs_once$on <- TRUE
   .outputs_once$entries <- list()
+  .outputs_once$any_record <- list()
   TRUE
 }
 
 .outputs_once_close <- function() {
   .outputs_once$on <- FALSE
   .outputs_once$entries <- list()
+  .outputs_once$any_record <- list()
   invisible()
 }
 
@@ -67,4 +70,20 @@
   .outputs_once$entries <- c(.outputs_once$entries,
                              list(list(key = key, value = value, conditions = conditions)))
   value
+}
+
+# Whether a report has the subjects with a record (.any_record_rows(): `f`,
+# a function of no arguments, resolves the report and asks), kept in a pass
+# under the hash of the report and the study as given: each draft's ARD
+# definitions (its data paths, code, objects, build) asked it again for the
+# same report, a template report resolved each time (tflspec#1357).  The
+# memo lives as long as the pass, as the reports' read above.
+.any_record_once <- function(o, study, f) {
+  if (!isTRUE(.outputs_once$on)) return(f())
+  key <- rlang::hash(list(o, study))
+  v <- .outputs_once$any_record[[key]]
+  if (!is.null(v)) return(v)
+  v <- f()
+  .outputs_once$any_record[[key]] <- v
+  v
 }
