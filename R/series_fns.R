@@ -474,6 +474,7 @@
 #' tfl_with_series_fns(o, tfl_arg_defs(fn = "demo_curves"))[, c("name", "type")]
 #' options(old)
 #' @seealso [tfl_series_read()], [tfl_schema()]
+#' @keywords internal
 #' @export
 tfl_with_series_fns <- function(output, code, study = NULL) {
   .with_series_fns(output, code, study_dir = .series_study_dir(study))

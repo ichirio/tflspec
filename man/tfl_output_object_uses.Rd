@@ -33,3 +33,4 @@ tfl_output_object_uses(out, "risk")
 \seealso{
 \code{\link[=tfl_output_objects]{tfl_output_objects()}}, \code{\link[=tfl_output_rename]{tfl_output_rename()}}
 }
+\keyword{internal}

@@ -190,6 +190,7 @@ tfl_template_routes <- function(output, study) {
 #' @examples
 #' s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_study_value(s, "plan_cells.continuous")$from
+#' @keywords internal
 #' @export
 tfl_study_value <- function(study, key, output = NULL) {
   fn <- "tfl_study_value()"

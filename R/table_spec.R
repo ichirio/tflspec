@@ -2507,6 +2507,7 @@ tfl_report_path <- function(spec, output_id = NULL, study = NULL) {
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' tfl_report_overwrite(tfl_read_outputs(d)[["T-14-1-1"]], tfl_read_study_spec(d))
 #' @seealso [tfl_report_path()]
+#' @keywords internal
 #' @export
 tfl_report_overwrite <- function(output, study = NULL) {
   if (!inherits(output, "tfl_output")) .ard_stop("tfl_report_overwrite(): `output` is a tfl_output.")

@@ -26,3 +26,4 @@ for every report.
 \seealso{
 \code{\link[=tfl_check_spec]{tfl_check_spec()}}, \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}}
 }
+\keyword{internal}

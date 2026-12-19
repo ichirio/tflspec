@@ -312,6 +312,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' tfl_report_codelists(tfl_read_study_spec(d))
+#' @keywords internal
 #' @export
 tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   if (!inherits(study, "tfl_study_spec")) {

@@ -55,3 +55,4 @@ happens.  A report file that cannot be read is named by its file's name
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 tfl_ard_reads(d)
 }
+\keyword{internal}

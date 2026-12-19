@@ -280,6 +280,7 @@
 #'   analyses = list(list(id = "BIGN", method = "categorical", data = "adsl_saf",
 #'                        variables = "TRT01A"))))
 #' tfl_report_set(o)
+#' @keywords internal
 #' @export
 tfl_report_set <- function(output, study = NULL) {
   if (!is.list(output)) stop("tfl_report_set(): `output` is a report (tfl_output()).", call. = FALSE)

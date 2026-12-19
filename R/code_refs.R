@@ -16,6 +16,7 @@
 #' tfl_code_refs(c(where = "AGE >= 65 & USUBJID %in% adsl_sub$USUBJID",
 #'                 derive = "n_jp / 2"),
 #'               c("adsl_sub", "n_jp", "adae_sub"))
+#' @keywords internal
 #' @export
 tfl_code_refs <- function(code, names) {
   if (is.list(code)) code <- vapply(code, function(x) paste(as.character(x), collapse = "\n"), "")

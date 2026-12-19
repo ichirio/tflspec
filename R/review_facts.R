@@ -294,6 +294,7 @@ print.tfl_data_facts <- function(x, ...) {
 #'   ard <- cards::ard_summary(cards::ADSL, by = ARM, variables = AGE)
 #'   str(tfl_ard_facts(ard)$variables$AGE$stats)
 #' }
+#' @keywords internal
 #' @export
 tfl_ard_facts <- function(ard) {
   ard <- as.data.frame(ard, stringsAsFactors = FALSE)

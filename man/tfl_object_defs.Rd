@@ -51,3 +51,4 @@ tfl_object_defs("analysis")
 \seealso{
 \code{\link[=tfl_fn_defs]{tfl_fn_defs()}} (the functions a process card calls).
 }
+\keyword{internal}

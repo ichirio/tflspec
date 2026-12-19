@@ -679,6 +679,7 @@ tfl_check_build <- function(study, output_id = NULL) {
 #'   (the counts), `confirms` (how many marked to confirm) and `confirm`
 #'   (their texts, `; ` between them; `NA` for none).
 #' @seealso [tfl_check_spec()], [tfl_check_fix_text()]
+#' @keywords internal
 #' @export
 tfl_check_reports <- function(problems) {
   ids <- attr(problems, "ids") %||% unique(stats::na.omit(problems$output_id))
@@ -718,6 +719,7 @@ tfl_check_reports <- function(problems) {
 #' @return A character vector named by report id, one text a report (its
 #'   lines joined with newlines); empty when no report needs a fix.
 #' @seealso [tfl_check_spec()], [tfl_check_reports()]
+#' @keywords internal
 #' @export
 tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   ja <- tolower(as.character(language)[1L]) %in% c("ja", "japanese", "\u65e5\u672c\u8a9e")

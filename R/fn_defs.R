@@ -240,6 +240,7 @@
 #' d[d$fn %in% c("data_row", "ard_summary", "table_plan", "plan_cells", "ggplot",
 #'               "geom_line", "labs"), ]
 #' head(tfl_fn_defs("analysis"))
+#' @keywords internal
 #' @export
 tfl_fn_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_fn_defs()")
@@ -313,6 +314,7 @@ tfl_fn_defs <- function(step = NULL) {
 #' @examples
 #' tfl_object_defs()
 #' tfl_object_defs("analysis")
+#' @keywords internal
 #' @export
 tfl_object_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_object_defs()")

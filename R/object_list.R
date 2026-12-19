@@ -637,6 +637,7 @@ tfl_output_objects <- function(output, study = NULL) {
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
 #' tfl_output_object_uses(out, "risk")
 #' @seealso [tfl_output_objects()], [tfl_output_rename()]
+#' @keywords internal
 #' @export
 tfl_output_object_uses <- function(output, name, study = NULL) {
   if (!is.character(name) || length(name) != 1L || is.na(name)) {
@@ -714,6 +715,7 @@ tfl_output_object_uses <- function(output, name, study = NULL) {
 #' r <- tfl_output_rename(out, "km", "km_os")
 #' r$content[[3]]$args$plots
 #' @seealso [tfl_output_objects()], [tfl_output_object_uses()]
+#' @keywords internal
 #' @export
 tfl_output_rename <- function(output, old, new, study = NULL) {
   who <- "tfl_output_rename()"
@@ -967,6 +969,7 @@ tfl_default_name <- function(output, kind, from = NULL, id = NULL) {
 #'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
 #' tfl_output_name_check(out)
 #' @seealso [tfl_check_spec()], [tfl_output_objects()]
+#' @keywords internal
 #' @export
 tfl_output_name_check <- function(output, study = NULL) {
   if (!inherits(output, "tfl_output")) {
