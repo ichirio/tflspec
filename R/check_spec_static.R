@@ -349,7 +349,7 @@
 # every by / strata column of the call that the denominator also has, so a
 # denominator row with such a column -- the analysis's own data row, or one
 # made from it that keeps the column -- gives percentages within each value
-# of that column, not of the group's subjects (tflspec_shift's cells by the
+# of that column, not of the group's subjects (t_shift's cells by the
 # category after baseline over `denominator: rec_sub`).  The analysis's
 # groups are its by, strata and the columns of its `analyses: {per: }`.  A
 # warning, with the row to write instead.  `ro` is the report resolved; not
