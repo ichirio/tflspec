@@ -137,11 +137,47 @@
 \alias{.yaml_read_file}
 \alias{.yaml_write}
 \alias{pp_shape_names}
+\alias{tfl_report_printed_titles}
 \title{tflspec functions tflplanner uses}
+\usage{
+tfl_report_printed_titles(spec, output_id, fill = TRUE)
+}
+\arguments{
+\item{spec}{The study: its folder (the one with study.yml), or the study
+read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}.}
+
+\item{output_id}{The report's id, a single string.}
+
+\item{fill}{\code{TRUE} (default) or \code{FALSE}: the lines with their tokens
+filled, or the tokens' bare values.}
+}
 \description{
 The AI kit, which moves to tflplanner, calls these tflspec functions (and
 reads these objects).  They are internal: their names and arguments may
 change at any time, and no one else should use them.  tflspec#1153 cuts
 the list down.
 }
+\section{tfl_report_printed_titles()}{
+
+One report's printed titles, for tflplanner: its AI check of the printed
+titles (K05) and the combined RTF's table of contents
+(\code{\link[=tfl_combine_rtf]{tfl_combine_rtf()}}) read the same lines.  A character vector, one
+element a line.
+\itemize{
+\item \code{fill = TRUE}: the lines as printed, as \code{\link[=tfl_combine_rtf]{tfl_combine_rtf()}}'s TOC line
+reads them: the lines of the page's header or titles that print the
+report's own tokens (\code{{OUTPUT_LABEL}}, \code{{OUTPUT_TITLE}},
+\code{{OUTPUT_POPULATION}}), their tokens filled (\code{"(Safety Population)"}),
+then the page's own \code{titles} lines; a line whose token is empty left
+out, a line given twice kept once.
+\item \code{fill = FALSE}: the bare values of the report's own tokens the page
+prints (\code{"Safety Population"}), in the order the page names them, then
+the page's own \code{titles} lines; none when the page prints none of the
+report's own tokens or the report cannot be resolved.
+}
+
+Whether a study's header prints the titles at all (the AI kit's
+\code{titles_in_header}) is the caller's to check.
+}
+
 \keyword{internal}
