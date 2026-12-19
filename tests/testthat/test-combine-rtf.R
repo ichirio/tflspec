@@ -159,6 +159,16 @@ test_that("tfl_combine_rtf(): cover, toc = FALSE and book_page reach the RTF (#1
   expect_match(txt, "Contents of the Fictional Book", fixed = TRUE)
   expect_match(txt, "Book page \\chpgn", fixed = TRUE)
   expect_false(grepl("rtfreporterbookpage", txt, fixed = TRUE))
+  # (by default the book's "Page x of y" fills the slot; NULL leaves it empty)
+  suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE))
+  txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_match(txt, "Page \\chpgn  of {\\field{\\*\\fldinst NUMPAGES}", fixed = TRUE)
+  expect_false(grepl("rtfreporterbookpage", txt, fixed = TRUE))
+  suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
+                                   book_page = NULL))
+  txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_match(txt, "rtfreporterbookpage", fixed = TRUE)
+  expect_false(grepl("Page \\chpgn", txt, fixed = TRUE))
   # no TOC: neither its title nor its lines
   suppressMessages(tfl_combine_rtf(s$dir, s$rtf, output_file = out, overwrite = TRUE,
                                    toc = FALSE))

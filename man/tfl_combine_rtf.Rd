@@ -14,7 +14,7 @@ tfl_combine_rtf(
   cover = NULL,
   toc = TRUE,
   toc_title = "Table of Contents",
-  book_page = NULL
+  book_page = "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"
 )
 }
 \arguments{
@@ -49,11 +49,15 @@ written.}
 \item{toc_title}{The table of contents' title, a single string, as
 \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{toc_title}.}
 
-\item{book_page}{\code{NULL} (default) or a single string: the combined file's
-page number put into every \code{{BOOK_PAGE}} slot the reports' pages
-reserved, as \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{book_page} (typically
-\code{"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}).  \code{NULL} leaves the slots
-empty.}
+\item{book_page}{The combined file's page number, put into every
+\code{{BOOK_PAGE}} slot the reports' pages reserved, as
+\code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{book_page}: a single string.  Default
+\code{"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"} (rtfreporter's form for it:
+the page counted from the combined file's first page, of all its
+pages, a cover and the table of contents included).  \code{NULL} turns it
+off: the slots stay empty.  A report whose pages reserve no
+\code{{BOOK_PAGE}} slot is the same either way: there is nowhere to put the
+number.}
 }
 \value{
 Invisibly, a list:

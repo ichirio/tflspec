@@ -69,11 +69,15 @@
 #'   written.
 #' @param toc_title The table of contents' title, a single string, as
 #'   [rtfreporter::assemble_rtf()]'s `toc_title`.
-#' @param book_page `NULL` (default) or a single string: the combined file's
-#'   page number put into every `{BOOK_PAGE}` slot the reports' pages
-#'   reserved, as [rtfreporter::assemble_rtf()]'s `book_page` (typically
-#'   `"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"`).  `NULL` leaves the slots
-#'   empty.
+#' @param book_page The combined file's page number, put into every
+#'   `{BOOK_PAGE}` slot the reports' pages reserved, as
+#'   [rtfreporter::assemble_rtf()]'s `book_page`: a single string.  Default
+#'   `"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"` (rtfreporter's form for it:
+#'   the page counted from the combined file's first page, of all its
+#'   pages, a cover and the table of contents included).  `NULL` turns it
+#'   off: the slots stay empty.  A report whose pages reserve no
+#'   `{BOOK_PAGE}` slot is the same either way: there is nowhere to put the
+#'   number.
 #' @return Invisibly, a list:
 #'   * `file`: the path of the file written (`output_file`); `NULL` when
 #'     nothing is written.
@@ -143,7 +147,8 @@
 #' @export
 tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overwrite = FALSE,
                             output_ids = NULL, cover = NULL, toc = TRUE,
-                            toc_title = "Table of Contents", book_page = NULL) {
+                            toc_title = "Table of Contents",
+                            book_page = "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}") {
   fn <- "tfl_combine_rtf()"
   one_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
   if (!is.null(output_file) && (!one_string(output_file) || !nzchar(output_file))) {
