@@ -5,7 +5,7 @@ pp_list_cols <- c("plot_id", "type", "style", "title", "param", "group", "pop", 
 # type -> quick function, from the catalogue
 pp_quick_fun_list <- function() {
   x <- tfl_fig_catalog("implemented")
-  x <- x[!duplicated(x$type), ]
+  x <- x[!is.na(x$fun) & !duplicated(x$type), ]
   as.list(stats::setNames(x$fun, x$type))
 }
 

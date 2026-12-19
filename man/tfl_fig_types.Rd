@@ -10,5 +10,6 @@ tfl_fig_types()
 A data frame: \code{type}, \code{style}, \code{default}, \code{description}.
 }
 \description{
-The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}.
+The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}} whose type has a quick
+figure function.
 }

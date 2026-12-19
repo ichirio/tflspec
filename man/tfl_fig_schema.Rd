@@ -14,7 +14,8 @@ A data frame: \code{type}, \code{fun}, \code{arg}, \code{section}, \code{kind}, 
 \code{label}, \code{help}, \code{of}, \code{default}, \code{choices}.
 }
 \description{
-One row per argument of each figure type's \verb{tfl_fig_<type>()} (and, for
+One row per argument of each figure type's \verb{tfl_fig_<type>()} (the types
+with a quick figure function: \code{tfl_fig_types()}; and, for
 \code{km}, \code{waterfall} and \code{swimmer}, the axis and look options it takes
 through \code{...}): what a figure design (\code{\link[=tfl_fig_design]{tfl_fig_design()}}) may say, and
 what a GUI draws its form from.
