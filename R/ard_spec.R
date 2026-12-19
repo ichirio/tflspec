@@ -1515,9 +1515,16 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     # an analysis whose ARD relevel_ard() puts in the lists'
     # order (an ARD made before it is made again; ": codes"
     # since it matches a named list's codes, not its labels)
-    if (length(lv) && any(vapply(seq_len(nrow(a)), function(i)
-      !.ard_keeps_order(a[i, , drop = FALSE]) &&
-        any(names(lv) %in% .ard_read_vars(a[i, , drop = FALSE])), NA)))
+    # (the rows that read a code list's column asked first; the series'
+    # methods read once, tflplanner#1207)
+    if (length(lv) && local({
+      mk <- NULL
+      any(vapply(seq_len(nrow(a)), function(i) {
+        ai <- a[i, , drop = FALSE]
+        any(names(lv) %in% .ard_read_vars(ai)) &&
+          !.ard_keeps_order(ai, keys = mk %||% (mk <<- .series_part("methods")))
+      }, NA))
+    }))
       "relevel_ard: codes"))
 }
 
