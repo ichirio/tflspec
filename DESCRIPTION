@@ -43,7 +43,7 @@ Suggests:
     broom.helpers,
     car,
     cards (>= 0.8.0),
-    cardx (>= 0.3.1),
+    cardx (>= 0.3.4),
     DescTools,
     dplyr,
     effectsize,
