@@ -4,6 +4,8 @@
 # one (only the study's copy of its series there, as tflplanner's bridge
 # starts).  A rows-type argument (`col_header`, a list of maps), a map, an
 # explicit `~` and a whole number come back as written.
+# Spec 10-2-6 (SR0630: the round trip keeps the keys) and 10-2-3 (template
+# arguments round trip).
 
 # the reports' files of a study folder: their text by file name
 rt_files <- function(d) {
@@ -88,7 +90,7 @@ rt_template_study <- function(root) {
   d
 }
 
-test_that("every bundled template's sample report: YAML -> sheets -> YAML is the same", {
+test_that("10-2-3, 10-2-6: every bundled template's sample report: YAML -> sheets -> YAML is the same", {
   skip_if_not_installed("haven")
   root <- withr::local_tempdir()
   d <- rt_template_study(root)
@@ -135,7 +137,7 @@ test_that("a not-kept warning of the sheets has the class tflspec_sheets_not_kep
   expect_match(conditionMessage(w), "not kept: odd", fixed = TRUE)
 })
 
-test_that("the DMY-001 study: YAML -> sheets -> YAML is the same", {
+test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
   skip_on_cran()
   src <- "/home/tfl/scratch/dry1224/home/tflh/studies/DMY-001"
   skip_if_not(dir.exists(src), "the DMY-001 study is not on this machine")
