@@ -17,7 +17,10 @@ test_that("no word from deny-words.txt appears in R/, man/, vignettes/, inst/, t
     p <- file.path(root, d)
     if (dir.exists(p)) list.files(p, recursive = TRUE, full.names = TRUE, all.files = TRUE) else character()
   }))
-  files <- files[normalizePath(files) != normalizePath(deny_file)]
+  # (the list itself, by its place under the root: under R CMD check the root
+  # found holds its own copy, a different file from deny_file, #1370)
+  rel <- substring(normalizePath(files, "/", FALSE), nchar(normalizePath(root, "/", FALSE)) + 2L)
+  files <- files[rel != "tests/testthat/deny-words.txt"]
   hits <- character()
   for (f in files) {
     bytes <- readBin(f, "raw", n = min(8192L, file.size(f)))
