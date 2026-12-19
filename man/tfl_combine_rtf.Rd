@@ -4,7 +4,18 @@
 \alias{tfl_combine_rtf}
 \title{Combine a study's report RTFs into one RTF with a table of contents}
 \usage{
-tfl_combine_rtf(spec, rtf_dir, set = NULL, output_file, overwrite = FALSE)
+tfl_combine_rtf(
+  spec,
+  rtf_dir,
+  set = NULL,
+  output_file = NULL,
+  overwrite = FALSE,
+  output_ids = NULL,
+  cover = NULL,
+  toc = TRUE,
+  toc_title = "Table of Contents",
+  book_page = "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"
+)
 }
 \arguments{
 \item{spec}{The study: its folder (the one with study.yml), or the study
@@ -17,30 +28,75 @@ character vector of RTF files.}
 reports whose TOC entry lists it in \verb{sets:}.}
 
 \item{output_file}{The combined RTF file to write: a single path, in a
-folder that exists.}
+folder that exists.  \code{NULL} (default): nothing is written; the result
+lists the reports (\code{rows}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE}: whether an existing \code{output_file} may
 be written over.}
+
+\item{output_ids}{\code{NULL} (default): the reports in the order of their
+numbers.  A
+character vector of report ids: only those reports, in this order.}
+
+\item{cover}{\code{NULL} (default): no cover page.  A cover page:
+\code{list(title = , subtitle = , date = , version = )} (and \code{meta}, more
+lines), as \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{cover}; a field left out or
+\code{""} is not printed.}
+
+\item{toc}{\code{TRUE} (default) or \code{FALSE}: whether a table of contents is
+written.}
+
+\item{toc_title}{The table of contents' title, a single string, as
+\code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{toc_title}.}
+
+\item{book_page}{The combined file's page number, put into every
+\code{{BOOK_PAGE}} slot the reports' pages reserved, as
+\code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}'s \code{book_page}: a single string.  Default
+\code{"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"} (rtfreporter's form for it:
+the page counted from the combined file's first page, of all its
+pages, a cover and the table of contents included).  \code{NULL} turns it
+off: the slots stay empty.  A report whose pages reserve no
+\code{{BOOK_PAGE}} slot is the same either way: there is nowhere to put the
+number (when no file has a slot, \code{book_page} is not passed on).}
 }
 \value{
-Invisibly, a list: \code{file}, the path of the file written
-(\code{output_file}); \code{included}, a data frame of the reports in it, in
-order (\code{output_id}, \code{number}, \code{title}, \code{toc}, the TOC line, and
-\code{rtf}, the file); \code{missing}, a data frame of the reports with no RTF
-(\code{output_id}, \code{number}, \code{title}), no rows when none is.
+Invisibly, a list:
+\itemize{
+\item \code{file}: the path of the file written (\code{output_file}); \code{NULL} when
+nothing is written.
+\item \code{rows}: a data frame of every report of the study, in the order of
+their numbers (not cut by \code{set} or \code{output_ids}): \code{output_id}, \code{number}, \code{title}
+(as printed), \code{toc} (the TOC line), \code{rtf} (its file in \code{rtf_dir},
+\code{NA} when there is none) and \code{in_set} (\code{TRUE} when \code{set} is \code{NULL} or
+the report is in it).
+\item \code{included}: a data frame of the reports in the file, in order
+(\code{output_id}, \code{number}, \code{title}, \code{toc}, \code{rtf}); \code{NULL} when nothing is
+written.
+\item \code{missing}: a data frame of the reports left out for want of an RTF
+(\code{output_id}, \code{number}, \code{title}), no rows when none is; \code{NULL} when
+nothing is written.
+}
 }
 \description{
 \code{tfl_combine_rtf()} puts the RTF files of a study's reports into one RTF
-file, a table of contents first, with \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}.  It
-is the SPEC's part of combining a run's reports: the caller (tflplanner)
-picks the run and gives its folder of RTFs and the output file.
+file, a cover and a table of contents first when asked, with
+\code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}}.  It is the SPEC's part of combining a run's
+reports: the caller (tflplanner) picks the run and gives its folder of
+RTFs and the output file.  With no \code{output_file} it writes nothing and
+lists the reports (what a screen shows to choose from).
 }
 \details{
 \itemize{
 \item \strong{The reports and their order:} the study's reports in the order of
-its TOC (\code{spec/toc.yml}), then any report the TOC does not list.  With
+their numbers (\code{"Table 14.1.1"}, below), the numbers' digits read as
+numbers: \code{"Table 14.1.2"} before \code{"Table 14.1.10"}, otherwise in plain
+string order (\code{"Figure"} before \code{"Listing"} before \code{"Table"}); a report
+with no number by its id.  With
 \code{set}, only the reports whose TOC entry names that report set
-(\verb{sets:}).
+(\verb{sets:}).  With \code{output_ids}, only those reports, in that order; with
+\code{set} too, those of \code{output_ids} that are in the set, in \code{output_ids}'
+order.  An id that is not a report of the study is an error that names
+it.
 \item \strong{Each report's RTF:} the file whose name is the one the report's
 program writes (\code{\link[=tfl_report_path]{tfl_report_path()}}'s file name), in \code{rtf_dir}.
 \item \strong{The TOC lines:} the report's number (\code{"Table 14.1.1"}, its
@@ -50,12 +106,17 @@ page's header or titles that print the report's own tokens
 them), their tokens filled, then the page's own \code{titles} lines; the
 lines joined with a space.  The lines are those the check of the
 printed titles reads (tflplanner's K05); a line that is the number
-itself, or whose token the report leaves empty, is left out.
-\item \strong{A report with no RTF} is left out of the file.  It is in the
-result's \code{missing}, and one message lists them all.  When no report has
-an RTF, it stops.  \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}} combines two files or
-more: when only one report has an RTF, that file is copied to
-\code{output_file} as it is (no table of contents), with a message.
+itself, or whose token the report leaves empty, is left out.  With
+\code{toc = FALSE} no table of contents is written.  The table of contents
+lists the reports in the file's order.
+\item \strong{A report with no RTF:} without \code{output_ids}, it is left out of the
+file; it is in the result's \code{missing}, and one message lists them all.
+A report named in \code{output_ids} with no RTF is an error that names it.
+When no report has an RTF, it stops.
+\item \strong{One RTF:} \code{\link[rtfreporter:assemble_rtf]{rtfreporter::assemble_rtf()}} combines two files or more.
+When only one report is combined, its file is copied to \code{output_file}
+as it is, with a message: no cover, table of contents or book page
+number is added to it.
 }
 
 The study's reports are read once and each report resolved once: the
@@ -95,12 +156,21 @@ for (id in c("T-14-1-1", "T-14-3-1")) {
   rtfreporter::generate_rtfreport(doc, file.path(rtf, paste0(id, ".rtf")),
                                   overwrite = TRUE)
 }
+# the reports to choose from (nothing written)
+tfl_combine_rtf(d, rtf)$rows[c("output_id", "toc", "rtf")]
 out <- tempfile(fileext = ".rtf")
 res <- tfl_combine_rtf(d, rtf, output_file = out)
 res$included[c("output_id", "toc")]
 res$missing
 # one report set only
 res <- tfl_combine_rtf(d, rtf, set = "Topline", output_file = out, overwrite = TRUE)
+res$included$output_id
+# the reports chosen, in the order chosen, with a cover and no TOC
+res <- tfl_combine_rtf(d, rtf, output_file = out, overwrite = TRUE,
+                       output_ids = c("T-14-3-1", "T-14-1-1"),
+                       cover = list(title = "Study STUDY-X", subtitle = "Topline Results",
+                                    date = "2027-01-08", version = "Draft 1"),
+                       toc = FALSE)
 res$included$output_id
 unlink(c(dirname(d), rtf, out), recursive = TRUE)
 }
