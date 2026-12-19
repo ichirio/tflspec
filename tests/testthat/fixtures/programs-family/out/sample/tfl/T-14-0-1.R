@@ -51,7 +51,7 @@ plan <- ard |>
     last = TRUE,
     counted = TRUE
   ) |>
-  plan_paginate_rows(max_rows = 24) |>
+  plan_paginate_rows(max_rows = 26) |>
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   plan_style(align_count_pct = TRUE)
 
@@ -75,7 +75,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-0-1.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "The dictionary versions are the study's (data management plan); the dates are those of ADSL (the data cut-off: DCUTDT)."),

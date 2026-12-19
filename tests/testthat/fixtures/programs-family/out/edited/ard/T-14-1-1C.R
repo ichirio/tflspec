@@ -28,7 +28,7 @@ adsl_sub <- adsl |>
 # BIGN
 .ard_bign <- adsl_sub |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A) |>
+  ard_or_none(ard_tabulate, variables = TRT01A) |>
   fmt_ard(
     modifyList(
       fmt_default,
@@ -49,7 +49,8 @@ adsl_sub <- adsl |>
 
 # AGE
 .ard_age <- adsl_sub |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = AGE,
     statistic = ~ continuous_summary_fns(
@@ -77,7 +78,7 @@ adsl_sub <- adsl |>
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("AGEGR1") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(by = TRT01A, variables = AGEGR1) |>
+  ard_or_none(ard_tabulate, by = TRT01A, variables = AGEGR1) |>
   fmt_ard(
     modifyList(
       fmt_default,
@@ -102,7 +103,7 @@ adsl_sub <- adsl |>
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("SEX") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(by = TRT01A, variables = SEX) |>
+  ard_or_none(ard_tabulate, by = TRT01A, variables = SEX) |>
   fmt_ard(
     modifyList(
       fmt_default,
@@ -127,7 +128,7 @@ adsl_sub <- adsl |>
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("RACE") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(by = TRT01A, variables = RACE) |>
+  ard_or_none(ard_tabulate, by = TRT01A, variables = RACE) |>
   fmt_ard(
     modifyList(
       fmt_default,
@@ -152,7 +153,7 @@ adsl_sub <- adsl |>
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("ECOGBL") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(by = TRT01A, variables = ECOGBL) |>
+  ard_or_none(ard_tabulate, by = TRT01A, variables = ECOGBL) |>
   fmt_ard(
     modifyList(
       fmt_default,

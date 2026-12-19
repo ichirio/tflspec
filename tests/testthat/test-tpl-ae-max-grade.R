@@ -97,7 +97,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ae_max_grade", list(population = "SAF", grade_levels = mg_lv))
   ard <- mg_ard(x)
   a <- mg_tab(tpl_ae_max_grade(ard, "SAF", grade_levels = mg_lv))
-  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content), ard))
+  b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content), ard))
   expect_identical(mg_tab(b), a)
 })
 
@@ -114,9 +114,9 @@ test_that("in a study: the ARD program runs (its analysis data made from the rec
   }
   .test_study_init(d, adam = "adam", study_id = "MG-1")
   copy_init_series(d)
-  o <- tfl_output("T-9-2", "table", common = list(population = "SAF"), label = "AEs by maximum severity",
+  o <- tfl_set_report_set(tfl_output("T-9-2", "table", label = "AEs by maximum severity",
                   template = list(name = "ae_max_grade", population = "SAF",
-                                                                     grade_levels = mg_lv))
+                                                                     grade_levels = mg_lv)), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9-2.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-2", dir = d, save = FALSE))
@@ -142,10 +142,10 @@ test_that("grade_in = cols: the arm's N is over every column, the any-grade colu
   saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
   arms <- unique(saf$TRT01A)
   for (any in c("Any grade", "Total")) {
-    o <- tfl_output("T-9-3", "table", common = list(population = "SAF"),
+    o <- tfl_set_report_set(tfl_output("T-9-3", "table",
                     template = list(name = "ae_max_grade",
                                     population = "SAF", grade_levels = mg_lv,
-                                                grade_in = "cols", any_grade = any))
+                                                grade_in = "cols", any_grade = any)), "SAF")
     f <- file.path(d, "spec", "outputs", "T-9-3.yml")
     tfl_write_output(o, f)
     st <- tfl_read_study_spec(d)

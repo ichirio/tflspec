@@ -51,7 +51,7 @@
 # of the TOC (toc.yml): the program's sections follow it.  `output_id`:
 # those reports' rows alone (and the study's own), so that one report's
 # mistake stops that report, not every other.
-.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL) {
+.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE) {
   if (is.null(study$dir)) {
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
@@ -68,6 +68,14 @@
     d[order(k, seq_len(nrow(d))), , drop = FALSE]
   }
   ard <- b$ard
+  # each table report's "subjects with a record" (SR1275), from its reports'
+  # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
+  # report's own analyses only (the data checks, which ANY_RECORD would
+  # only repeat)
+  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  if (isTRUE(any_record)) {
+    ard$analyses <- .any_record_rows(ard$analyses, outs, study, b$table$tables)
+  }
   for (s in c("objects", "analysis_data", "analyses")) ard[[s]] <- in_toc(ard[[s]])
   if (!is.null(output_id)) {
     for (s in c("objects", "analysis_data", "analyses")) {
@@ -96,8 +104,151 @@
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
   spec$adam_meta <- .adam_meta_used(study)
-  list(spec = spec, codelists = .report_codelists(study, tfl_read_outputs(study$dir, skip_bad = TRUE),
+  # (the figures none of whose items makes an ARD: they have no part in the
+  # study's, SR1204)
+  no_ard <- .figs_no_ard(spec$analyses, outs)
+  if (length(no_ard)) spec$no_ard <- no_ard
+  # (the figures: their program makes the values and the models it draws)
+  spec$figures <- .fig_ids(outs)
+  list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
+}
+
+# The figures of `outputs` with analysis items (`a`) none of which makes an
+# ARD: only values and models, objects of the figure itself
+.figs_no_ard <- function(a, outputs) {
+  if (is.null(a) || !nrow(a)) return(character())
+  ids <- intersect(unique(a$output_id), .fig_ids(outputs))
+  ids[!vapply(ids, function(id) any(.items_make_ard(a[a$output_id %in% id, , drop = FALSE])), NA)]
+}
+
+# ---- the subjects with a record (SR1275) ------------------------------------
+
+# The analysis every table report's ARD carries (spec 7-1-8-3): the subjects
+# of each group with a record of the data its analyses read, after the data
+# rows' filters (n, N, p a group; n 0 when there is none).  The report reads
+# it to say a table of no record (3-1-13-2) and never prints it (3-1-13-4,
+# bign_drop()).  Reserved, as BIGN.
+.any_record_id <- "ANY_RECORD"
+
+# The analyses sheet `a` with the row of each table report of `outputs` that
+# needs one (SR1275): a table of the ARD (not one whose rows are a
+# dataset's records, a listing with a summary part -- t_listing_summary,
+# t_pk_conc --: its part reads the ARD as it is and would print the row),
+# with or without BIGN, that has an analysis besides BIGN making an ARD.
+# None when the ARD has the number already: a nested count whose first row
+# (over_variables = TRUE, t_hierarchy's "subjects with at least one
+# event") counts the same subjects, or analyses that read exactly BIGN's
+# subjects (its data row and set, no condition of their own: demog), whose
+# count is BIGN's N.  records_none() reads whichever the report has.  The
+# row is the method `subjects` on the first analysis that reads other
+# records: its data row, set and condition (a data row of the set's whole
+# subjects is its own base, .any_record_whole_set()); its groups are
+# BIGN's, else the table's first column, else none (one row).  A report
+# that has an analysis of that id already stops, naming it.  `study`: to
+# read a template report's own kind of data; `tables`: the tables' columns.
+.any_record_rows <- function(a, outputs, study = NULL, tables = NULL) {
+  if (is.null(a) || !nrow(a) || is.null(a$output_id)) return(a)
+  for (cn in c("label", "method", "by", "statistics")) if (!cn %in% names(a)) a[[cn]] <- NA_character_
+  of_ard <- function(o) {
+    if (!identical(o$kind, "table")) return(FALSE)
+    if (!is.null(o$template) && !is.null(study)) {
+      o <- tryCatch(suppressMessages(suppressWarnings(tfl_resolve_output(o, study))),
+                    error = function(e) o)
+    }
+    .bign_applies(o)
+  }
+  ids <- unlist(lapply(outputs, function(o) if (of_ard(o)) o$id))
+  col <- function(d, cn) if (cn %in% names(d)) as.character(d[[cn]]) else rep(NA_character_, nrow(d))
+  # (a cell with no value: NA, or an empty list cell)
+  none <- function(d, cn) {
+    if (!cn %in% names(d)) return(rep(TRUE, nrow(d)))
+    v <- d[[cn]]
+    if (is.list(v)) vapply(v, function(e) !length(e) || all(is.na(e)), NA) else is.na(v)
+  }
+  add <- list()
+  for (id in intersect(unique(a$output_id), ids)) {
+    r <- a[a$output_id %in% id, , drop = FALSE]
+    if (.any_record_id %in% r$analysis_id) {
+      .ard_stop(sprintf(paste0("report %s: the analysis id %s is reserved for the subjects ",
+                               "with a record, which tflspec adds to every table's ARD; ",
+                               "give the analysis another id."), id, .any_record_id))
+    }
+    # (the analyses that make an ARD, and are not a part of another's call)
+    own <- .items_make_ard(r) & is.na(col(r, "parent")) & !is.na(col(r, "data"))
+    big <- r[r$analysis_id %in% "BIGN", , drop = FALSE]
+    rest <- r[own & !r$analysis_id %in% "BIGN", , drop = FALSE]
+    if (!nrow(rest)) next
+    dat <- col(rest, "data")
+    # (BIGN's subjects exactly: its data row, its set, no condition of
+    # their own -- BIGN's N is the count, a row the ARD holds already)
+    bigs <- if (nrow(big)) {
+      dat %in% col(big, "data")[1L] & none(rest, "where") &
+        (is.na(col(rest, "population_id")) | col(rest, "population_id") %in% col(big, "population_id")[1L])
+    } else rep(FALSE, nrow(rest))
+    if (all(bigs)) next
+    first <- rest[which(!bigs)[1L], , drop = FALSE]
+    data <- col(first, "data")
+    # (t_hierarchy: its "any" row is the count already)
+    hier <- col(rest, "method") %in% c("hierarchical", "cards::ard_stack_hierarchical") &
+      grepl("over_variables\\s*=\\s*(TRUE|T)\\b", col(rest, "args")) & dat %in% data
+    if (any(hier)) next
+    # (its groups: BIGN's, else the table's first column; none: one row,
+    # all the subjects)
+    cols <- if (is.data.frame(tables) && nrow(tables) && !is.null(tables$cols)) {
+      trimws(strsplit(as.character(tables$cols[match(id, tables$output_id)]), "[,|]")[[1L]][1L])
+    } else NA_character_
+    by <- c(if (nrow(big)) col(big, "variables")[1L], cols)
+    by <- by[!is.na(by) & nzchar(trimws(by))][1L]
+    # (the analysis's row: its data, set and condition as they are)
+    new <- first
+    keep <- c("output_id", "data", "dataset", "records", "population_id", "where")
+    # (an item of condition rows: its where is a condition row's, not the
+    # records')
+    if (!none(first, "conditions")[1L] || !none(first, "params")[1L]) keep <- setdiff(keep, "where")
+    for (cn in setdiff(names(new), keep)) new[[cn]] <- new[[cn]][NA_integer_]
+    new$analysis_id <- .any_record_id
+    new$label <- "Subjects with a record"
+    new$method <- "subjects"
+    new$by <- by
+    new$statistics <- "n | N | p"
+    add[[length(add) + 1L]] <- new
+  }
+  if (!length(add)) return(a)
+  # (each report's row after its own rows)
+  out <- rbind(a, do.call(rbind, add))
+  key <- match(out$output_id, unique(a$output_id))
+  out[order(key, seq_len(nrow(out))), , drop = FALSE]
+}
+
+# Whether a data row is its analysis set's whole subjects: a chain of data
+# rows from the set's own dataset, with no condition and no subjects of
+# another data on the way (code steps are taken as keeping the rows:
+# demog's missing levels).  ANY_RECORD on such a row counts the subjects
+# of that row itself (the ARD program's subjects form): no second copy of
+# the set for its base
+.any_record_whole_set <- function(ad, pops, data) {
+  if (is.null(ad) || !nrow(ad) || is.null(pops) || !nrow(pops) || is.na(data)) return(FALSE)
+  ch <- .adata_chain(ad, data)
+  if (is.null(ch)) return(FALSE)
+  rows <- ad[match(ch, ad$data_id), , drop = FALSE]
+  na_all <- function(cn) !cn %in% names(rows) || all(is.na(rows[[cn]]))
+  if (!na_all("where") || !na_all("subjects_in")) return(FALSE)
+  pid <- .adata_pop(ad, data)
+  if (length(pid) != 1L || is.na(pid)) return(FALSE)
+  ds <- as.character(pops$dataset[match(pid, pops$population_id)])
+  length(ds) == 1L && !is.na(ds) && identical(toupper(as.character(rows$from[1L])), toupper(ds))
+}
+
+# The ids of the figures of `outputs`
+.fig_ids <- function(outputs) {
+  as.character(unlist(lapply(outputs, function(o) if (identical(o$kind, "figure")) o$id)))
+}
+
+# Whether each analysis row makes an ARD (its type: none said, "ard")
+.items_make_ard <- function(a) {
+  type <- a$type %||% rep(NA_character_, nrow(a))
+  is.na(type) | type == "ard"
 }
 
 #' A report's code lists

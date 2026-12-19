@@ -24,7 +24,7 @@
 #'   or the path(s) of its workbook(s).
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the cards of
-#'   the study's `standard_table_style.yml` (its copy of the series), with no
+#'   the study's `style_table.yml` (its copy of the series), with no
 #'   table_plan() item.  The study's rounding
 #'   is no item: it is the study's options.yml `rounding:`, which the
 #'   converter writes.
@@ -573,6 +573,16 @@
       plan_blanks = {
         map <- c(where = "blank_where", first = "blank_first", last = "blank_last",
                  counted = "blank_counted")
+        # a blank-row rule (blank_rows_by_change() ...) or R: no column
+        # says it, so the item goes whole to content_more (its other
+        # arguments with it: no column is written)
+        w <- named[["where"]]
+        pos <- is.list(w) && length(w) && all(vapply(w, function(v)
+          is.numeric(v) && length(v) == 1L && !is.object(v), NA))
+        if (!is.null(w) && !pos && (is.list(w) || is.object(w) || !is.atomic(w))) {
+          miss(fn, "where: a blank-row rule or R")
+          map <- character()
+        }
         for (k in intersect(names(named), names(map))) lay[[map[[k]]]] <- named[[k]]
       },
       # (the layout and style sheets' columns: an argument with none is not

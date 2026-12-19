@@ -160,7 +160,8 @@
 # ending) -- at most 40
 .ai_listing_widths <- function(o, vars = NULL) {
   if (!identical(o$kind, "listing") || inherits(o$content, "tfl_r")) return(o)
-  ds <- toupper(as.character(o$data[["dataset"]] %||% ""))
+  # (its records' dataset: the `from` of the row it prints, spec 9-3)
+  ds <- toupper(as.character(unlist(.listing_row(o)[["from"]]) %||% ""))
   kind_of <- function(v) {
     k <- if (!is.null(vars)) {
       hit <- vars$kind[vars$variable == v & (!nzchar(ds) | vars$dataset == ds)]

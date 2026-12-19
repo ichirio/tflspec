@@ -5,10 +5,10 @@
 fk_lines <- function() {
   list(
     km = c("id: F-21", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_v1/km_simple", "  time_unit: months",
+           "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -44,7 +44,7 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   tplfig_study(d, c("adsl", "adtte"), id = "FK-1")
   km <- fk_spec(fk_lines()$km, d)
   # (B names the style its template's chain folds on, canon 12-01 :520)
-  expect_identical(km$template$name, "tflspec_v1/standard_letter+standard_figure_style")
+  expect_identical(km$template$name, "tflspec_v1/page_standard+style_figure")
   expect_identical(km$figure$name, "km_curves")
   # the model's arguments, then the function's params
   expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))
@@ -53,8 +53,10 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   expect_identical(km$figure$args$legend, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", size_by_n = FALSE,
-                                                                    bold_headings = FALSE,
+  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
+                                                                    size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
+                                                                    hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
+                                                                    conf_level = 0.95,
                                                                     axis_title_width = 50)))
 })
 
@@ -113,7 +115,8 @@ test_that("a code SPEC's figure program runs to a ggplot", {
   km <- fk_spec(fk_lines()$km, d)
   bign <- cards::ard_tabulate(tt, variables = "TRT01A")
   bign$analysis_id <- "BIGN"
-  p <- tfl_content_run(km, list(adtte_sub = tt, ard = bign))
+  st <- tfl_read_study_spec(d)
+  p <- tfl_content_run(tfl_resolve_output(km, st), list(adtte_sub = tt, ard = bign), study = st)
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
 })

@@ -127,8 +127,8 @@ tt_study <- function(root) {
 }
 tt_report <- function(d, id, name, args) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  tfl_write_output(tfl_output(id, "table", common = list(population = "SAF"),
-                              template = c(list(name = name), args)), f)
+  tfl_write_output(tfl_set_report_set(tfl_output(id, "table",
+                              template = c(list(name = name), args)), "SAF"), f)
   f
 }
 tt_run <- function(d, id, f) {
@@ -222,13 +222,13 @@ test_that("the layout's own page and column header: the study standard's replace
   s <- tfl_read_study_spec(d)
   fn_args <- function(ro, fn) Filter(function(i) identical(i$fn, fn), ro$content)
   res <- function(name, args) {
-    tfl_resolve_output(tfl_output("T-9", "table", common = list(population = "SAF"),
-                                  template = c(list(name = name), args)), s)
+    tfl_resolve_output(tfl_set_report_set(tfl_output("T-9", "table",
+                                  template = c(list(name = name), args)), "SAF"), s)
   }
   # no plan_paginate_rows in the standard: the layout's
   pg <- fn_args(res("summary", list(by = "TRT01A", continuous = "AGE")), "plan_paginate_rows")
   expect_identical(pg[[length(pg)]]$args, list(max_rows = 30L, split = "group_safe"))
-  # the standard's (a card of the study's copy of standard_table_style, canon 12-01
+  # the standard's (a card of the study's copy of style_table, canon 12-01
   # :515): it updates the layout's, argument by argument (the split stays)
   set_series_cards(d, "  - plan_paginate_rows: {max_rows: 15}")
   s <- tfl_read_study_spec(d)

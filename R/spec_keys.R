@@ -2,8 +2,8 @@
 #  The keys each SPEC file takes: one closed list (canon 11-28 :465,
 #  spec-keys-v2.md 2-4).  Every reader, writer and check reads it: study.yml
 #  (its top level, `settings:`, `ai:`, `keys:`) and a report file (its top
-#  level, its `ai:`; its `common:`, the maps of its analysis step and its
-#  data lines by .common_keys and .yaml_known_keys).  A key a file does not
+#  level, its `ai:`; the maps of its analysis step and its data lines by
+#  .yaml_known_keys).  A key a file does not
 #  take stops at read time: every such key of one file in one classed
 #  error, `tflspec_spec_keys` (of the family `tflspec_spec_form`, as
 #  `tflspec_old_form` is), its fields `file`, `keys` (the key paths) and
@@ -23,9 +23,8 @@
 # the order the writer writes them (canon 11-28 CANON-3): the file's form
 # (spec_version, spec SR0011: read and checked, not held), who it is (id,
 # kind, label), the layers it picks (template, style, extends), the named
-# things several steps use (codelists, common), the steps (data, analysis,
-# content, page), the rest, the run control (last_step).  `common` until
-# it goes (A2-T T4); `last_step` takes only `page` until the steps are
+# things several steps use (codelists), the steps (data, analysis,
+# content, page), the rest, the run control (last_step).  `last_step` takes only `page` until the steps are
 # built (canon 11-10 :338).  `step`: a report key that is one of its steps
 # (what a report's code list is used in: .cl_step_parts()); `obj`, the name
 # the read tfl_output() object holds it under (`analysis:` is `$ard`).
@@ -46,7 +45,7 @@
     part("report", c("id", "kind", "label"), field = TRUE),
     part("report", "template", step = TRUE),
     part("report", "codelists", field = TRUE),
-    part("report", c("common", "data"), field = TRUE, step = TRUE),
+    part("report", "data", field = TRUE, step = TRUE),
     part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
     part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
@@ -63,18 +62,23 @@
     part("options", c("rounding", "tokens", "options")),
     # a template definition (R/tpl_chain.R; plan 21): it extends its style
     # (`style:` an old form); its kinds come from its blocks and cards
-    # (inst/spec/kinds.yml), `kind:` an old form
-    part("template", c("name", "label", "extends", "params", "groups", "derive", "check", "data",
+    # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
+    # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
+    part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
                        "analysis", "content", "page", "figure", "figure_style")))
 })
 
 # The keys of every part: study.yml's top level from the field definitions
 # (inst/spec/study_fields.yml, tfl_study_fields()), the rest as above
+# (made once: both tables are the package's own; every map a report has
+# asks for it)
+.spec_keys_memo <- new.env(parent = emptyenv())
 .spec_keys_all <- function() {
+  if (!is.null(.spec_keys_memo$all)) return(.spec_keys_memo$all)
   s <- .study_fields_table()
   study <- data.frame(part = "study", key = s$key, kinds = "", field = FALSE, step = FALSE,
                       obj = s$key, stringsAsFactors = FALSE)
-  rbind(study, .spec_keys)
+  .spec_keys_memo$all <- rbind(study, .spec_keys)
 }
 
 # The old keys, by the map they were keys of, and their old form
@@ -95,6 +99,7 @@
     c("keys", "rounding", "ard_study_rounding"),
     c("keys", "output", "ard_study_output"),
     c("report", "population", "population"),
+    c("report", "common", "report_common"),
     c("report", "settings", "report_settings"),
     c("report", "ard", "ard_key"),
     c("report", "layers", "report_layers"),
@@ -159,9 +164,14 @@
                             more = "", takes = NA_character_) {
   n <- length(key)
   if (!n) {
-    return(data.frame(file = character(), key = character(), kind = character(),
-                      near = character(), form = character(), text = character(),
-                      more = character(), takes = character(), stringsAsFactors = FALSE))
+    # (no problem, the common case: the one empty frame, made once)
+    if (is.null(.spec_keys_memo$none)) {
+      .spec_keys_memo$none <- data.frame(file = character(), key = character(), kind = character(),
+                                         near = character(), form = character(), text = character(),
+                                         more = character(), takes = character(),
+                                         stringsAsFactors = FALSE)
+    }
+    return(.spec_keys_memo$none)
   }
   data.frame(file = rep_len(file, n), key = key, kind = rep_len(kind, n),
              near = rep_len(near, n), form = rep_len(form, n), text = rep_len(text, n),
@@ -169,10 +179,8 @@
 }
 
 # Keys still read but no longer written, by part: never in the list of the
-# keys a map takes (a draft is told the form to write).  A report's
-# `common:` (its set on the subjects data row, its label in `tokens:`)
-# until tflspec#1156 (2)(3) makes it an old form.
-.spec_keys_unlisted <- list(report = "common")
+# keys a map takes (a draft is told the form to write).  None now.
+.spec_keys_unlisted <- list()
 
 # The keys of the map `x` (`part`, at `path` in `file`) that it does not
 # take: a frame of .spec_keys_rows().  `kind`, a report's kind; `ok`, the
@@ -191,7 +199,7 @@
   takes <- sprintf("%s takes %s.", label %||% .spec_keys_label(part, kind),
                    paste0("`", shown, "`", collapse = ", "))
   # (a report's maps: its `note:` holds a memo; study.yml, a `#` comment)
-  memo <- if (part %in% c("report", "report_ai", "common", "analysis", "data")) {
+  memo <- if (part %in% c("report", "report_ai", "analysis", "data")) {
     "under `note:` or in a `#` comment"
   } else {
     "in a `#` comment"
@@ -329,16 +337,33 @@
   sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
           as.character(unlist(.ctx("series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {
-    for (f in list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
-      txt <- readLines(f, warn = FALSE, encoding = "UTF-8")
-      hit <- regmatches(txt, gregexpr(
-        "!study\\s*(\\{[^}]*?\\bkey:\\s*)?['\"]?settings[.][A-Za-z][A-Za-z0-9_]*", txt, perl = TRUE))
-      out <- c(out, unlist(hit))
-    }
+    fs <- list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
+    # (each file read once for its content: every report's program checks
+    # study.yml's form, so a study of 100 reports asked 500 times)
+    md5 <- unname(tools::md5sum(fs))
+    for (i in seq_along(fs)) out <- c(out, .settings_declared_in(fs[i], md5[i]))
   }
   k <- regmatches(out, regexpr("settings[.][A-Za-z][A-Za-z0-9_]*", out))
   unique(sub("^settings[.]", "", k))
 }
+
+# A template file's `!study settings.<k>` texts, kept by the file's content
+# (its md5): the same text, the same keys
+.settings_declared_in <- function(f, md5 = NA_character_) {
+  hit <- if (!is.na(md5)) .settings_declared_memo[[md5]]
+  if (!is.null(hit)) return(hit)
+  txt <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  hit <- as.character(unlist(regmatches(txt, gregexpr(
+    "!study\\s*(\\{[^}]*?\\bkey:\\s*)?['\"]?settings[.][A-Za-z][A-Za-z0-9_]*", txt, perl = TRUE))))
+  if (!is.na(md5)) {
+    if (length(.settings_declared_memo) > 5000L) {
+      rm(list = ls(.settings_declared_memo, all.names = TRUE), envir = .settings_declared_memo)
+    }
+    .settings_declared_memo[[md5]] <- hit
+  }
+  hit
+}
+.settings_declared_memo <- new.env(hash = TRUE, parent = emptyenv())
 
 # study.yml read as a list (`study`; `dir` the study folder, NULL when not
 # known; `file` its name in the lines): the keys it, its `settings:`, `ai:`
@@ -461,16 +486,28 @@
   # call written as code (an anonymous function) has none
   if (is.na(fn) || !grepl("^([A-Za-z][A-Za-z0-9.]*::)?[A-Za-z.][A-Za-z0-9._]*$", fn)) return(none)
   ent <- tryCatch(tfl_schema(fn), error = function(e) NULL)
+  # (a confirmed kind of its `...`, inst/dict/dots.csv: a list of values
+  # takes any key; one it does not use, none of its own)
+  by_kind <- function(any) {
+    dk <- .dots_kind(fn, ent$package)
+    if (identical(dk, "variadic")) TRUE else if (identical(dk, "ignored")) FALSE else any
+  }
   if (length(ent$args)) {
     dots <- ent$dots
     return(list(keys = unique(c(own, names(ent$args),
                                 if (identical(dots$style, "positional")) dots$key)),
-                any = identical(dots$style, "named"), fn = fn))
+                any = identical(dots$style, "named") || (is.null(dots) && identical(by_kind(FALSE), TRUE)),
+                fn = fn))
   }
   f <- .method_fun(m)
-  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn))
+  # (a study's own function -- a plain name, not a keyword, that the schema
+  # does not know: `own`; its arguments are its own, so a key that takes
+  # any is no typo of the analysis's keys; spec: SR1265)
+  own_fn <- is.na(k) && !grepl("::", fn, fixed = TRUE)
+  if (is.null(f)) return(list(keys = own, any = TRUE, fn = fn, own = own_fn))
   fm <- names(formals(f))
-  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm, fn = fn)
+  list(keys = unique(c(own, setdiff(fm, "..."))), any = "..." %in% fm && by_kind(TRUE), fn = fn,
+       own = own_fn)
 }
 
 # An analysis item's keys where its function takes any key (`ak`,
@@ -494,10 +531,18 @@
   unique(c(.fig_plot_fields()$field, "risk_title", "facet", "scales"))
 }
 
+# Two frames of problems as one (.spec_keys_rows()); an empty one adds
+# nothing, and is not bound (a report's maps are mostly without a problem)
+.spec_keys_bind <- function(p, q) {
+  if (!NROW(q)) return(p)
+  if (!NROW(p)) return(q)
+  rbind(p, q)
+}
+
 # The problems of a report's keys (`y`, its file read as a list; `file`):
 # the top-level keys (.spec_keys, by its kind), `last_step` other than
 # `page`, a registered template's old `ard:` part, the keys of its `ai:`,
-# `common:`, its analysis step's maps and its data lines, and a key whose
+# its analysis step's maps and its data lines, and a key whose
 # value has the shape of its twin's (`plot` / `plots`), or a `content:`
 # written as a map
 .output_key_problems <- function(y, file) {
@@ -506,23 +551,19 @@
   row <- function(key, kind, text, ...) .spec_keys_rows(file, key, kind, text, ...)
   # (a report's tokens are its top-level `tokens:`, not `page: tokens:`)
   if (.is_map(y[["page"]]) && "tokens" %in% names(y[["page"]])) {
-    p <- rbind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
+    p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
-    p <- rbind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
+    p <- .spec_keys_bind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
                       form = "template_ard"))
   }
-  if (.is_map(y[["ai"]])) p <- rbind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
-  if (.is_map(y[["common"]])) {
-    p <- rbind(p, .spec_keys_find(y[["common"]], "common", file, "common", ok = .common_keys,
-                                  label = "`common:`"))
-  }
+  if (.is_map(y[["ai"]])) p <- .spec_keys_bind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
   if (named(an)) {
-    p <- rbind(p, .spec_keys_find(an, "analysis", file, "analysis",
+    p <- .spec_keys_bind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
     for (a in if (is.list(an$analyses) && is.null(names(an$analyses))) an$analyses) {
       if (!named(a)) next
@@ -537,15 +578,17 @@
         # (only a key a typo away from one of the row's own keys stops here)
         typo <- Filter(function(k) !is.na(.near_name(k, ak$keys)), setdiff(names(a), ak$keys))
         if (length(typo)) {
-          p <- rbind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
+          p <- .spec_keys_bind(p, .spec_keys_find(a[names(a) %in% c(ak$keys, typo)], "analysis", file, path,
                                         ok = ak$keys, label = "an analysis"))
         }
         next
       }
       if (ak$any) {
-        .analysis_keys_near_warn(a, ak, file, path)
+        # (a study's own function: what it takes is not known here, so no key
+        # it is given is a typo)
+        if (!isTRUE(ak$own)) .analysis_keys_near_warn(a, ak, file, path)
       } else {
-        p <- rbind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
+        p <- .spec_keys_bind(p, .spec_keys_find(a, "analysis", file, path, ok = ak$keys,
                                       label = if (is.na(ak$fn)) "an analysis" else
                                         sprintf("an analysis of %s", ak$fn)))
       }
@@ -555,7 +598,7 @@
   if (is.list(d) && is.null(names(d))) {
     for (r in d) {
       if (named(r)) {
-        p <- rbind(p, .spec_keys_find(r, "data", file, c("data", r$id %||% "?"),
+        p <- .spec_keys_bind(p, .spec_keys_find(r, "data", file, c("data", r$id %||% "?"),
                                       ok = .yaml_known_keys$data, label = "a data line"))
       }
     }
@@ -570,17 +613,17 @@
                           any(vapply(x, function(m) any(names(m) %in% plot_parts), NA)))
   }
   if (!is.null(y[["plot"]]) && plots_like(y[["plot"]])) {
-    p <- rbind(p, row("plot", "shape", paste0(
+    p <- .spec_keys_bind(p, row("plot", "shape", paste0(
       "holds plots by name, which is `plots:` (a composed figure); `plot:` is one figure's ",
       "settings (`theme`, `base_size` ...).")))
   }
   if (length(y[["plots"]]) && !maps_of_maps(y[["plots"]])) {
-    p <- rbind(p, row("plots", "shape", paste0(
+    p <- .spec_keys_bind(p, row("plots", "shape", paste0(
       "is the plots of a composed figure, by name (`plots: {km: {...}}`); one figure's ",
       "settings are `plot:`.")))
   }
   if (.is_map(y[["content"]]) && !inherits(y[["content"]], "tfl_r")) {
-    p <- rbind(p, row("content", "shape", paste0(
+    p <- .spec_keys_bind(p, row("content", "shape", paste0(
       "is a list of items (`- <fn>: {args}`); several objects on the report's pages are ",
       "named items of it (`- {name: demog, from: ard, calls: [...]}`), placed by `page: layout:`.")))
   }

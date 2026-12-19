@@ -11,8 +11,8 @@
 #' the workbooks held: for the app's grids and for the generators that
 #' still read sheets.  The sheets hold reports only: a report's rows are its
 #' own (the files as written, not layered -- the sheets' readers layer them
-#' as they always did), and the study's look (its copied series' `standard_letter`
-#' page and `standard_table_style` cards) is no row with a blank `output_id`: a
+#' as they always did), and the study's look (its copied series' `page_standard`
+#' page and `style_table` cards) is no row with a blank `output_id`: a
 #' look is edited per series, in that series' copy.  (The study's own tokens,
 #' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
 #' `output_id`.)  `tfl_sheets_from_spec()` does the same from a spec
@@ -21,8 +21,8 @@
 #' `tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))`.
 #'
 #' A report written as its own items names the styles of the study's series
-#' it is written on, its page and its look (`<series>/standard_letter |
-#' <series>/standard_table_style`, several names by " | "): the
+#' it is written on, its page and its look (`<series>/page_standard |
+#' <series>/style_table`, several names by " | "): the
 #' `template` cell of its row on the `report` sheet, always filled, which
 #' `tfl_yaml_from_sheets()` writes back (a blank cell: its kind's style of
 #' the study's series).  A report on another template is a row of the
@@ -75,11 +75,22 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                        templates = templates)
 }
 
+# A report's data rows: its ARD's analysis data; a figure's written with no
+# template of its own (a page and a style only), its flat `data:` list (a
+# template's figure has them in both places)
+.output_data_rows <- function(o) {
+  ad <- o$ard$analysis_data
+  if (length(ad) || !identical(o$kind, "figure")) return(lapply(ad %||% list(), .data_row_in))
+  d <- o$data
+  if (!is.list(d) || inherits(d, "tfl_r") || !is.null(names(d))) return(list())
+  lapply(Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), d), .data_row_in)
+}
+
 # A report's ARD analysis data as rows of the analysis_data sheet (its set
 # put on the rows that take it): the sheets' rows, and a figure's rows
 # made in a session (.fig_rows_eval())
 .output_adata_rows <- function(o, s) {
-  lapply(o$ard$analysis_data %||% list(), function(a) {
+  lapply(.output_data_rows(o), function(a) {
     a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
     m <- lapply(a, .sheet_cell)
     m$data_id <- m$id
@@ -92,12 +103,70 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
   })
 }
 
+# A report's analysis items as rows of the analyses sheet, with the rows of
+# their conditions and calls (list(analyses, conditions, ards)): the sheets'
+# rows, and a figure's items read in a session (.fig_rows_eval()).  `cell`:
+# a value as a cell; `note(output_id, where, text)`: what a sheet cannot hold
+.output_analysis_rows <- function(o, cell = .sheet_cell, note = function(...) NULL) {
+  id <- o$id
+  analyses <- list()
+  cond_rows <- list()
+  ards_rows <- list()
+  # (an analysis with analysis_ids: an analysis a variable, as a
+  # template's `analyses: {per: variable, ids}`)
+  ans <- unlist(lapply(o$ard$analyses %||% list(), .analysis_ids_split, output_id = id),
+                recursive = FALSE)
+  for (a in ans) {
+    if (!is.null(a$denominator)) a$denominator <- .den_cell(a$denominator)
+    # (`by: []`: no columns, said so)
+    if ("by" %in% names(a) && !length(a$by)) a$by <- tfl_unset()
+    # an item's condition rows and its calls: rows of their own sheets
+    # (a row's own analysis_id as row_analysis_id); its levels a cell
+    cond_rows <- c(cond_rows, .item_rows_out(a$conditions, id, a$id, cell))
+    ards_rows <- c(ards_rows, .item_rows_out(a$ards, id, a$id, cell))
+    a$conditions <- NULL
+    a$ards <- NULL
+    if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
+    # formats, a map (a name's own a map of its own): the sheet's text,
+    # checked once (tfl_formats(): a nested key PARAMCD:<value>:<stat>,
+    # SR1188); a value that is neither one value nor a name's own map is
+    # left to .analysis_keys_carried(), which stops on it, and a wrong
+    # format to the report's own check: another report's ARD is not stopped
+    if (is.list(a$formats) && !is.null(names(a$formats)) &&
+        all(vapply(a$formats, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r") ||
+                     (is.list(e) && !is.object(e) && !is.null(names(e))), NA))) {
+      fm <- tryCatch(tfl_formats(a$formats), error = function(e) e)
+      if (!inherits(fm, "error")) {
+        a$formats <- fm
+      } else if (any(vapply(a$formats, is.list, NA))) {
+        .ard_stop(sprintf("analysis %s (report %s): %s", a$id %||% "?", id %||% "?", conditionMessage(fm)))
+      }
+    }
+    # (a map on a column as its pieces, the function's other arguments in
+    # args: nothing left for cell() to drop)
+    # (`name:` / `from:`: the item's R name and its input, columns of the
+    # analyses sheet, written into the ARD program; a nested item is part
+    # of its parent's call and has neither)
+    if (!is.null(a$parent) && (!is.null(a$name) || !is.null(a$from))) {
+      .ard_stop(sprintf(paste0("`name:` / `from:` on a nested item (%s, in %s) cannot be written: ",
+                               "it is a part of its parent's call, not an object of its own; ",
+                               "put them on the parent."), a$id %||% "?", a$parent))
+    }
+    a <- .analysis_keys_carried(a, id)
+    m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
+    if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
+    if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
+    analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
+  }
+  list(analyses = analyses, conditions = cond_rows, ards = ards_rows)
+}
+
 #' @rdname tfl_sheets_from_yaml
 #' @export
 tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand")) {
   templates <- match.arg(templates)
   # the style of the study's series a report written as its own items names
-  # (`<series>/small_letter`: "small_letter"); NULL for a report on another
+  # (`<series>/page_small`: "page_small"); NULL for a report on another
   # template, a template report
   style_of <- function(o) {
     ts <- .tpl_spec_of(o)
@@ -205,7 +274,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   more_rows <- list()
   steps_more <- list()
   # (the sheets hold reports only: the study's default cards, its copied
-  # series' standard_table_style, are a series edit, made in that series' copy, not
+  # series' style_table, are a series edit, made in that series' copy, not
   # rows with no output_id; #1078)
 
   # -- the page parts ----------------------------------------------------------
@@ -354,6 +423,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # templates row, its style the `pattern` cell, P10)
     sty <- style_of(o)
     tpl <- if (!isTRUE(attr(o, "expanded")) && is.null(sty)) .tpl_spec_of(o)
+    # (a listing's printed row that says no more than the listing sheets'
+    # columns: its listings row and the planner's process_code, as the
+    # sheets say a listing's records -- not an analysis_data row; the
+    # converter makes the row again, .conv_output())
+    lmap <- if (is.null(tpl)) .listing_map_of(o)
+    if (!is.null(lmap)) {
+      rid <- .na_scalar(unlist(o$data[["data"]]))
+      o$ard$analysis_data <- Filter(function(a) !identical(.na_scalar(unlist(a[["id"]])), rid),
+                                    o$ard$analysis_data)
+      o$data <- lmap
+    }
     # (a table's or listing's steps: R in process_code; a step that is not
     # R, all of them as YAML in its content_more, the cell blank)
     tl <- o$kind %in% .kind_tabular()
@@ -394,9 +474,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     if (is.null(tpl) && is.list(o$template) && is.character(o$template$name)) {
       rr$template <- paste(.tpl_name_parts(o$template$name), collapse = " | ")
     }
-    # (the report's `common:`: its population is the planner's / templates' column,
-    # the other two the report row's)
-    for (k in c("treatment", "population_label")) if (!is.null(o$common[[k]])) rr[[k]] <- cell(o$common[[k]])
     for (k in c("file", "program")) if (!is.null(e[[k]])) rr[[k]] <- cell(e[[k]])
     # the report row: its kind, pattern, file and program here, its
     # rtfreporter arguments from page_rows() -- one row
@@ -475,37 +552,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       m <- lapply(e, cell); m$object_id <- m$id; m$id <- NULL
       objs[[length(objs) + 1L]] <- c(list(output_id = id), m)
     }
-    # (an analysis with analysis_ids: an analysis a variable, as a
-    # template's `analyses: {per: variable, ids}`)
-    ans <- unlist(lapply(o$ard$analyses %||% list(), .analysis_ids_split, output_id = id),
-                  recursive = FALSE)
-    for (a in ans) {
-      if (!is.null(a$denominator)) a$denominator <- .den_cell(a$denominator)
-      # (`by: []`: no columns, said so)
-      if ("by" %in% names(a) && !length(a$by)) a$by <- tfl_unset()
-      # an item's condition rows and its calls: rows of their own sheets
-      # (a row's own analysis_id as row_analysis_id); its levels a cell
-      cond_rows <- c(cond_rows, .item_rows_out(a$conditions, id, a$id, cell))
-      ards_rows <- c(ards_rows, .item_rows_out(a$ards, id, a$id, cell))
-      a$conditions <- NULL
-      a$ards <- NULL
-      if (is.list(a$levels) && !is.null(names(a$levels))) a$levels <- .levels_cell(a$levels)
-      # (a map on a column as its pieces, the function's other arguments in
-      # args: nothing left for cell() to drop)
-      # (`name:` / `from:`: the item's R name and its input, columns of the
-      # analyses sheet, written into the ARD program; a nested item is part
-      # of its parent's call and has neither)
-      if (!is.null(a$parent) && (!is.null(a$name) || !is.null(a$from))) {
-        .ard_stop(sprintf(paste0("`name:` / `from:` on a nested item (%s, in %s) cannot be written: ",
-                                 "it is a part of its parent's call, not an object of its own; ",
-                                 "put them on the parent."), a$id %||% "?", a$parent))
-      }
-      a <- .analysis_keys_carried(a, id)
-      m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
-      if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
-      if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
-      analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
-    }
+    it <- .output_analysis_rows(o, cell, note)
+    analyses <- c(analyses, it$analyses)
+    cond_rows <- c(cond_rows, it$conditions)
+    ards_rows <- c(ards_rows, it$ards)
     if (o$kind == "table") {
       if (!code_content) {
         tryCatch(table_rows(o$content, id), error = function(e) note(
@@ -559,7 +609,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # (its note: its listings row's, as a table's is its tables row's)
       if (!is.null(o$note)) lr$note <- cell(o$note)
       listings[[length(listings) + 1L]] <- lr
-    } else if (o$kind == "figure" && .fig_new_content(o$content)) {
+    } else if (o$kind == "figure" && .fig_is_cards(o, s$dir)) {
       # a figure of items (R/fig_content.R): its data and items as they are,
       # the design list's `content` (read back by .conv_output(), #689)
       # (its template when it is not a style of the series: a style is the
@@ -786,6 +836,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .levels_cell <- function(lv) {
   rhs <- vapply(lv, function(v) {
     if (inherits(v, "tfl_r")) return(as.character(unclass(v)))
+    # (a data row's `{order_by: <variable>}`)
+    if (is.list(v) && identical(names(v), "order_by")) return(sprintf("order_by(%s)", as.character(v$order_by)))
     v <- as.character(unlist(v))
     paste(deparse(if (length(v) == 1L) v[[1L]] else v), collapse = "")
   }, "")
@@ -803,6 +855,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     e <- tryCatch(str2lang(rhs), error = function(e) NULL)
     val <- if (is.character(e) && length(e) == 1L) {
       e
+    } else if (is.call(e) && identical(e[[1L]], as.name("order_by")) && length(e) == 2L) {
+      list(order_by = as.character(e[[2L]]))
     } else if (is.call(e) && identical(e[[1L]], as.name("c")) &&
                all(vapply(as.list(e)[-1L], is.character, NA))) {
       as.list(vapply(as.list(e)[-1L], identity, ""))

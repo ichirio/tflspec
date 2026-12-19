@@ -13,7 +13,8 @@
 #'   .ai_read_adam .ai_spec_settings .ai_table_widths .ai_widths_again
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print .ai_widths_read
 #'   .ai_widths_remember .ai_widths_unset .ai_write_text .ard_need .ard_stop
-#'   .calls_helper .check_rel_path .codelists_norm .conv_is_tpl_spec .csv_read
+#'   .calls_helper .check_rel_path .codelists_norm .content_to_check
+#'   .conv_is_tpl_spec .csv_read
 #'   .csv_write .data_both .data_both_text .data_file_must_exist
 #'   .define_vl_empty .fig_design_from_list .fig_design_list
 #'   .fig_design_of_output .fig_output_subjects .fig_pkg_env .fig_plot_fields
@@ -34,9 +35,10 @@
 #'   .tpl_is_file_name .tpl_is_name_text .tpl_is_style_name .tpl_km_look
 #'   .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
 #'   .tpl_plot_unused .tpl_plot_unused_text .tpl_ref_text .tpl_set_arg
-#'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown .tpl_spec_in
-#'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
-#'   .yaml_read_file .yaml_write pp_shape_names
+#'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown
+#'   .tpl_changed_args .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
+#'   .yaml_handlers
+#'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
 #' @keywords internal
 #' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.ai_asm_write)
@@ -72,6 +74,7 @@
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
+#' @rawNamespace export(.content_to_check)
 #' @rawNamespace export(.conv_is_tpl_spec)
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
@@ -161,6 +164,8 @@
 #' @rawNamespace export(.tpl_set_param)
 #' @rawNamespace export(.tpl_shift_params)
 #' @rawNamespace export(.tpl_shown)
+#' @rawNamespace export(.tpl_source_in)
+#' @rawNamespace export(.tpl_changed_args)
 #' @rawNamespace export(.tpl_spec_in)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)

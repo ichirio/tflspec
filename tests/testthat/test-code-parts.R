@@ -102,7 +102,7 @@ test_that("the writer checks what it writes", {
 
 test_that("a path where the makers take the code: the same programs as the data frame", {
   dir <- withr::local_tempdir()
-  x <- readRDS(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
+  x <- fx_inputs(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
   if (!is.null(x$study) && isTRUE(x$study_dir)) {
     x$study$dir <- test_path("fixtures", "programs-family", "study", "sample-company")
   }
@@ -129,4 +129,22 @@ test_that("a path where the makers take the code: the same programs as the data 
   expect_true("study <- \"FICT-1\"" %in% company(sc))
   # (anything else stops, saying what it takes)
   expect_error(company(1), "the setup code, a data frame or the path of its file")
+})
+
+test_that("a part file is read once while it is the same; changed, it is read again", {
+  b <- tfl_builtin_standards()
+  f <- withr::local_tempfile(fileext = ".yml")
+  tfl_write_setup_code(b$setup_code, f)
+  n <- 0L
+  read <- tflspec:::.spec_part_read_file
+  local_mocked_bindings(.spec_part_read_file = function(...) {
+    n <<- n + 1L
+    read(...)
+  })
+  for (i in 1:3) expect_identical(tfl_read_setup_code(f), b$setup_code)
+  expect_identical(n, 1L)
+  x <- b$setup_code[1L, , drop = FALSE]
+  tfl_write_setup_code(x, f)
+  expect_identical(tfl_read_setup_code(f), x)
+  expect_identical(n, 2L)
 })

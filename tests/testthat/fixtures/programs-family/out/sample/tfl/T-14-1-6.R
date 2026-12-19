@@ -97,7 +97,7 @@ plan <- ard |>
     last = TRUE,
     counted = TRUE
   ) |>
-  plan_paginate_rows(max_rows = 45) |>
+  plan_paginate_rows(max_rows = 22) |>
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   plan_style(align_count_pct = TRUE)
 
@@ -121,7 +121,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-1-6.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "Screened subjects: all subjects of ADSL, screen failures included (a column of their own).  Percentages of the column's subjects."),

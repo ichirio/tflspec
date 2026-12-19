@@ -44,7 +44,7 @@
   dir <- as.character(unlist(dir))
   opt <- as.character(unlist(.ctx("series_dir")))
   pkg <- .series_package_dirs()
-  list(dirs = c(dir, opt, pkg, system.file("series", package = "tflspec")),
+  list(dirs = c(dir, opt, pkg, .series_installed_dir("tflspec")),
        source = c(rep("dir", length(dir)), rep("option", length(opt)),
                   rep("company", length(pkg)), "package"))
 }
@@ -57,8 +57,22 @@
 #   options(tflspec.series_packages = union(getOption("tflspec.series_packages"), pkgname))
 .series_package_dirs <- function() {
   pk <- as.character(unlist(getOption("tflspec.series_packages")))
-  d <- vapply(pk, function(p) system.file("series", package = p), "", USE.NAMES = FALSE)
+  d <- vapply(pk, .series_installed_dir, "", USE.NAMES = FALSE)
   d[nzchar(d)]
+}
+
+# A package's inst/series as installed ("" when none), looked up once per
+# package and library path: system.file() searches the libraries each time,
+# and a screen asks for a series' folder thousands of times
+.series_dir_memo <- new.env(parent = emptyenv())
+.series_installed_dir <- function(pkg) {
+  key <- paste(c(pkg, .libPaths()), collapse = "\r")
+  d <- .series_dir_memo[[key]]
+  if (is.null(d) || (nzchar(d) && !dir.exists(d))) {
+    d <- system.file("series", package = pkg)
+    assign(key, d, envir = .series_dir_memo)
+  }
+  d
 }
 
 #' Series of templates
@@ -69,7 +83,7 @@
 #' and, optionally, what each value means under `descriptions:` (a value's
 #' key and one line of English, for a screen that shows the values) -- and
 #' `templates/<name>.yml`.  A report SPEC
-#' names a template as `template: name: tflspec_v1/tflspec_summary`.
+#' names a template as `template: name: tflspec_v1/t_summary`.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A
 #' study does not read them: it copies the `series.yml` and the templates
@@ -81,10 +95,9 @@
 #' fallback: !series ...}`).  A series's `values:` hold no `!study` (the
 #' series is the study's fallback).  A template's styles are definitions of
 #' the series it extends, a page style and a look
-#' (`extends: [standard_letter, standard_table_style]`; in `tflspec_v1` the
-#' page styles `standard_letter`, `small_letter`, `standard_a4`,
-#' `small_a4` and the looks `standard_table_style`,
-#' `standard_figure_style`).
+#' (`extends: [page_standard, style_table]`; in `tflspec_v1` the
+#' page styles `page_standard`, `page_small` and the looks `style_table`,
+#' `style_figure`).
 #'
 #' `tfl_series_dir()` finds the source folder of a series.  It looks in `dir`, then
 #' `getOption("tflspec.series_dir")` (tflplanner sets it to its home's

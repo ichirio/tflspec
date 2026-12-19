@@ -1,6 +1,6 @@
 # The two ways a column header is made (canon 11-28, CG-5): (1) the whole
 # header, `col_header`, the tables sheet's cells (line, cols, span, text),
-# in tflspec_summary, tflspec_hierarchy and tflspec_shift; (2) additions to
+# in t_summary, t_hierarchy and t_shift; (2) additions to
 # the header the template makes: `col_header_values` (plan_col_header(values
 # = )) and the short texts inside it (hierarchy: heading, value_header;
 # shift: heading, post_header, group_header).  Not both.
@@ -10,12 +10,12 @@ ch_hdr <- function(r) {
   if (length(it)) it[[1L]]$args
 }
 ch_hier <- function(...) list(id = "H", kind = "table", template = c(list(
-  name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+  name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
   hierarchy = c("AEBODSYS", "AEDECOD")), list(...)))
 ch_shift <- function(...) list(id = "S", kind = "table", template = c(list(
-  name = "tflspec_v1/tflspec_shift", by = "TRT01A"), list(...)))
+  name = "tflspec_v1/t_shift", by = "TRT01A"), list(...)))
 ch_summary <- function(...) list(id = "M", kind = "table", template = c(list(
-  name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE"), list(...)))
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE"), list(...)))
 ch_cell <- function(line, cols, span = NULL, text = NULL) {
   x <- list(line = line, cols = cols, span = span, text = text)
   x[!vapply(x, is.null, NA)]
@@ -32,7 +32,7 @@ ch_summary_header <- list(
   ch_cell("2", ".values", "each", "(N={n})"))
 
 test_that("the three templates have col_header as the header's cells, and col_header_values", {
-  for (t in c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift")) {
+  for (t in c("t_summary", "t_hierarchy", "t_shift")) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
     i <- match("col_header", d$name)
     expect_identical(d$type[[i]], "rows<line, cols, span, text>", info = t)
@@ -40,10 +40,10 @@ test_that("the three templates have col_header as the header's cells, and col_he
     expect_true("col_header_values" %in% d$name, info = t)
   }
   # summary: the old study header, written out (no study layer under it)
-  expect_identical(ch_default("tflspec_summary"), ch_summary_header)
+  expect_identical(ch_default("t_summary"), ch_summary_header)
 })
 
-test_that("tflspec_hierarchy: the default header is the one written out in col_header's default", {
+test_that("t_hierarchy: the default header is the one written out in col_header's default", {
   made <- ch_hdr(tfl_template_resolve(ch_hier()))
   expect_identical(names(made), "header")
   expect_identical(made$header, list(
@@ -51,10 +51,10 @@ test_that("tflspec_hierarchy: the default header is the one written out in col_h
     ch_cell("1", ".values", "each", "{col}\n(N={n})\nn (%)"),
     ch_cell("2", "row_label"),
     ch_cell("2", ".values")))
-  expect_identical(ch_default("tflspec_hierarchy"), made$header)
+  expect_identical(ch_default("t_hierarchy"), made$header)
 })
 
-test_that("tflspec_hierarchy: value_header and heading each change only their cell", {
+test_that("t_hierarchy: value_header and heading each change only their cell", {
   base <- ch_hdr(tfl_template_resolve(ch_hier()))$header
   vh <- ch_hdr(tfl_template_resolve(ch_hier(value_header = "{col}\n(N={n})")))$header
   expect_identical(vh[-2L], base[-2L])
@@ -64,7 +64,7 @@ test_that("tflspec_hierarchy: value_header and heading each change only their ce
   expect_identical(hd[[3L]]$text, "SOC\n  PT")
 })
 
-test_that("tflspec_shift: the default header is col_header's default; group_header changes its cell", {
+test_that("t_shift: the default header is col_header's default; group_header changes its cell", {
   made <- ch_hdr(tfl_template_resolve(ch_shift()))$header
   expect_identical(made, list(
     ch_cell("1", "row_label"),
@@ -72,7 +72,7 @@ test_that("tflspec_shift: the default header is col_header's default; group_head
     ch_cell("2", "row_label", text = "Baseline"),
     ch_cell("2", ".values", "each", "{col}")))
   # (the default written out names the group key {by}: filled when given)
-  given <- ch_hdr(tfl_template_resolve(ch_shift(col_header = ch_default("tflspec_shift"))))
+  given <- ch_hdr(tfl_template_resolve(ch_shift(col_header = ch_default("t_shift"))))
   expect_identical(given$header, made)
   gh <- ch_hdr(tfl_template_resolve(ch_shift(group_header = "{col1}")))$header
   expect_identical(gh[-2L], made[-2L])
@@ -166,7 +166,7 @@ test_that("BIGN's n goes into values that give other tokens only", {
   expect_identical(out[[1L]]$args$values, list(n = "page"))
 })
 
-test_that("a report of tflspec_summary (demog) from the package series has the N line under the arms", {
+test_that("a report of t_summary (demog) from the package series has the N line under the arms", {
   skip_if_not_installed("haven")
   skip_if_not_installed("rtfreporter")
   d <- withr::local_tempdir()
@@ -175,8 +175,8 @@ test_that("a report of tflspec_summary (demog) from the package series has the N
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "NL-1"))
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-NL.yml")
-  tfl_write_output(tfl_output("T-NL", "table", common = list(population = "SAF"),
-    template = list(name = "tflspec_v1/tflspec_summary", by = "TRT01A", continuous = "AGE",
+  tfl_write_output(tfl_output("T-NL", "table",
+    template = list(name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE",
                     categorical = "SEX")), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)

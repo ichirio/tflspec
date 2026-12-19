@@ -3,11 +3,11 @@
 # NULL itself is `!r NULL` (canon 2026-11-24).  The report read from YAML
 # text, as tfl_template_resolve() reads a report file.  Fictional values only.
 
-# a tflspec_hierarchy report file; `extra` more lines under `template:`
+# a t_hierarchy report file; `extra` more lines under `template:`
 na_file <- function(extra = character(), env = parent.frame()) {
   f <- tempfile(fileext = ".yml")
   writeLines(c("id: X", "kind: table", "label: Records by hierarchy",
-               "template:", "  name: tflspec_v1/tflspec_hierarchy", "  from: ADAE",
+               "template:", "  name: tflspec_v1/t_hierarchy", "  from: ADAE",
                "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]", extra), f)
   withr::defer(unlink(f), envir = env)
   f

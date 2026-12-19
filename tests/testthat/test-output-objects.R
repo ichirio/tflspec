@@ -10,7 +10,7 @@ oo_read <- function(lines) {
 }
 
 oo_table <- function() oo_read(c(
-  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: AE",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub",
@@ -23,7 +23,7 @@ oo_table <- function() oo_read(c(
   "content:", "  - table_plan: {rows: [AEBODSYS]}"))
 
 oo_figure <- function(plots = "[km, risk]") oo_read(c(
-  "id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "label: KM",
+  "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "label: KM",
   "data:", "  steps:", "    - {step: read, dataset: ADTTE}",
   "    - {step: survfit, name: fit, time: AVAL, censor: CNSR}",
   "content:",
@@ -140,7 +140,7 @@ test_that("a rename rewrites the fields that name it, lists the R that reads it"
 test_that("a template report: the template's rows are fixed, the report's own are not", {
   out <- oo_read(c(
     "id: T-3", "kind: table", "label: DM",
-    "template:", "  name: tflspec_v1/tflspec_summary", "  continuous: [AGE]",
+    "template:", "  name: tflspec_v1/t_summary", "  continuous: [AGE]",
     "data:", "  - id: adsl_sub", "    where: AGE > 1",
     "  - id: adsl_old", "    from: adsl_sub", "    where: AGE >= 65"))
   x <- tfl_output_objects(out)
@@ -192,7 +192,7 @@ test_that("check: a figure's name nothing above makes; a name below, twice, a da
   expect_identical(p$item, "km$ggsurvfit(x)")
   expect_match(p$message, "`fitt`, which nothing above", fixed = TRUE)
   # a table's named block is not stopped (it will be a block of every content)
-  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: x",
+  t1 <- oo_read(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: x",
                   "content:", "  - table_plan: {rows: [PARAM]}",
                   "  - blk:", "      - plan_cells: {categorical: \"{n}\"}"))
   expect_identical(nrow(tflspec:::.check_object_rows(t1, "T-9")), 0L)
@@ -329,4 +329,20 @@ test_that("a study's report: the program's own data, what reads it, the ARD prog
   # the check: the report's names keep the rules (nothing to say)
   p <- tfl_check_spec(st, output_id = "T-14-2-1")
   expect_false(any(p$part == "names" & p$level == "error"))
+})
+
+test_that("rule 7: a step that keeps the object it reads is that object; one that does not read it is a second", {
+  steps <- c("data:", "  steps:", "    - {step: read, dataset: ADTTE}",
+             "    - {step: ard_stats, name: est, analysis_id: HR, variable: TRT01A}")
+  body <- c("content:", "  - point: {data: est, x: estimate, 'y': 'y'}")
+  fig <- function(extra) oo_read(c(
+    "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+    "label: HR", steps, extra, body))
+  # a code step that reads est (the object above it) and keeps it changed
+  p <- tflspec:::.check_object_rows(fig(c("    - step: code", "      out: est", "      code: est <- est")), "F-1")
+  expect_false(any(p$part == "names" & p$level == "error"))
+  # one that reads df and writes est: a second object named est
+  p <- tflspec:::.check_object_rows(
+    fig(c("    - step: code", "      in: df", "      out: est", "      code: est <- df")), "F-1")
+  expect_true(any(p$part == "names" & p$item == "est" & grepl("names 2 objects", p$message)))
 })

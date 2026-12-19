@@ -10,7 +10,7 @@ ak_read <- function(lines) {
 }
 
 ak_table <- function(extra_a = character(), extra_b = character()) ak_read(c(
-  "id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "label: AE",
+  "id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: AE",
   "data:",
   "  - id: adsl_sub", "    from: ADSL",
   "analysis:",
@@ -89,7 +89,7 @@ test_that("the checks: `from:` with `data:`, a name that is not an R name, a nam
   expect_true(any(r$level == "error" & grepl("from:` \\(the pipe\\) or `data:` \\(the first argument\\), not both",
                                               r$message)))
   # `from:` alone: no error of this kind
-  one <- ak_read(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - id: adsl_sub", "    from: ADSL",
+  one <- ak_read(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "data:", "  - id: adsl_sub", "    from: ADSL",
                    "analysis:", "  - id: AGE", "    method: continuous",
                    "    from: adsl_sub", "    variables: [AGE]",
                    "content:", "  - table_plan: {rows: [AGE]}"))
@@ -129,7 +129,7 @@ test_that("the ARD program writes `name:` / `from:` (B-5); an item without them 
   # the same text twice: nothing changed by the reader
   expect_identical(ak_code(d, base), plain)
   nm <- ak_code(d, c(base, list(name = "walk_ard")))
-  expect_match(nm, "\nwalk_ard <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(nm, "\nwalk_ard <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
   fr <- ak_code(d, c(base[setdiff(names(base), "data")], list(from = "adsl_sub")))
-  expect_match(fr, "\n.ard_walk <- adsl_sub |>\n  ard_summary(", fixed = TRUE)
+  expect_match(fr, "\n.ard_walk <- adsl_sub |>\n  ard_or_none(\n    ard_summary,", fixed = TRUE)
 })

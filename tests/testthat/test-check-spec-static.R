@@ -48,9 +48,9 @@ test_that("in tfl_check_spec(): the percent form of a template's cell", {
   .test_study_init(d, adam = "adam", study_id = "CS-1")
   # (its copy of the series, until the AI's study init copies one: plan 22.5)
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-DM", "table",
     template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-    content = list(tfl_item("plan_cells", list(categorical = "{n} ({p:.1%})")))),
+    content = list(tfl_item("plan_cells", list(categorical = "{n} ({p:.1%})")))), "SAF"),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
   e <- p[p$level == "error", ]
@@ -86,9 +86,9 @@ test_that("in tfl_check_spec(): plan_digits() by a variable the template's analy
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
   .test_study_init(d, adam = "adam", study_id = "CS-1")
   copy_init_series(d)
-  tfl_write_output(tfl_output("T-DM", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-DM", "table",
     template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE", categorical = "SEX")),
-    content = list(tfl_item("plan_digits", list(RACE = list(ASIAN = 1))))),
+    content = list(tfl_item("plan_digits", list(RACE = list(ASIAN = 1))))), "SAF"),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
   e <- p[p$level == "error", ]

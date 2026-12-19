@@ -4,7 +4,7 @@
 \alias{km_curves}
 \title{Kaplan-Meier curves: the figure content of km_simple}
 \usage{
-km_curves(km_fit, ard = NULL, params = list())
+km_curves(km_fit, ard = NULL, params = list(), codelists = NULL)
 }
 \arguments{
 \item{km_fit}{The fit, \verb{ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ <by>, data = adtte_sub)}: CNSR 0 is the event, any other value a censoring.}
@@ -27,6 +27,11 @@ title wraps onto a new line, at the spaces between words (\code{50});
 \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
 \item \code{legend}: \code{"inside"} (top right), \code{"bottom"} or \code{"none"}.
 }}
+
+\item{codelists}{The report's code lists, each a variable's labels named
+by their codes (\code{list(TRT01A = c(A = "Drug X", P = "Control"))}): the
+groups are shown by their labels (tfl_code_labels()).  \code{NULL}: the
+program's \verb{cl_<variable>}, else the codes.}
 }
 \value{
 A ggplot.

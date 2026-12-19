@@ -95,14 +95,20 @@
 
 # The report's analysis data ids (ard.analysis_data), in its order
 .own_adata_ids <- function(output) {
-  ids <- vapply(output$ard$analysis_data %||% list(), function(a) {
+  ids <- vapply(.output_data_rows(output), function(a) {
     if (is.list(a)) as.character(a$id %||% NA_character_)[1L] else NA_character_
   }, "")
   unique(ids[!is.na(ids) & nzchar(ids)])
 }
 
-# Whether the report has analyses of its own (an ARD to read)
-.own_has_analyses <- function(output) length(output$ard$analyses %||% list()) > 0L
+# Whether the report has analyses of its own (an ARD to read): any item;
+# a figure's, one that makes an ARD (its values and models are its own
+# objects, SR1204)
+.own_has_analyses <- function(output) {
+  an <- output$ard$analyses %||% list()
+  if (!identical(output$kind, "figure")) return(length(an) > 0L)
+  any(vapply(an, function(a) is.list(a) && as.character(a$type %||% "ard")[1L] %in% "ard", NA))
+}
 
 # The objects a report's own content reads, from the study's files in the
 # study folder `dir`, by name: a figure's datasets its read steps name
@@ -113,7 +119,9 @@
 .own_content_data <- function(output, study, dir = ".") {
   data <- if (identical(output$kind, "figure")) .contents_fig_data(output, study, dir) else list()
   ids <- setdiff(.own_adata_ids(output), names(data))
-  if (length(ids)) {
+  # (and its own objects, its value and model items, made after them)
+  items <- .rows_df(.output_analysis_rows(output)$analyses, .ard_spec_sheets$analyses)
+  if (length(ids) || length(.ard_object_items(items))) {
     old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
     on.exit(.ctx_set(old), add = TRUE)
     code <- tfl_ard_code(study, output$id, part = "data", data = ids)

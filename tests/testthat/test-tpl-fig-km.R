@@ -61,6 +61,8 @@ test_that("the former km_simple / km_risk_table / km_ci: km with arguments, the 
     want <- before[[nm]]
     want$content <- lapply(want$content, function(it) {
       it$from <- "template:km"
+      # (the median line dashed, the figure style's since SR1216)
+      if (identical(it$args$linetype, "twodash")) it$args$linetype <- "dashed"
       it
     })
     # (the time's unit: now the call's first step, the steps the same)
@@ -281,14 +283,14 @@ test_that("in a study: km as the cumulative form (STF Figure 1's sample) from AD
                    vapply(built$layers, function(l) class(l$geom)[1L], ""))
   expect_identical(tplfig_png(env3$content), tplfig_png(built))
   # ADSL: no parameter, the event, the time
-  o2 <- tfl_output("F-9-adsl", "figure", common = list(population = "SAF"), label = "KM",
+  o2 <- tfl_set_report_set(tfl_output("F-9-adsl", "figure", label = "KM",
                    data = list(steps = list(
                      list(step = "read", dataset = "ADSL"),
                      list(step = "filter", expr = "SAFFL == \"Y\""),
                      list(step = "derive", variable = "CNSR",
                           expr = "as.integer(!(EOTSTT == \"DISCONTINUED\"))"))),
                    template = c(list(name = "km"), km_cumulative_args(
-                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks")))
+                     by = "TRT01A", time = "TRTDURD", time_unit = "weeks"))), "SAF")
   y <- tplfig_check(o2, d, data)
   txt <- paste(y$a, collapse = "\n")
   expect_match(txt, "mutate(CNSR = as.integer(!(EOTSTT == \"DISCONTINUED\")))", fixed = TRUE)
@@ -392,7 +394,7 @@ test_that(".tpl_plot_over(): the template's add is joined once", {
 test_that("SR0808 km_simple without by is an error naming the template and the argument", {
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",
-               "template:", "  name: tflspec_v1/km_simple"), f)
+               "template:", "  name: tflspec_v1/f_km_fn", "  population: FAS", "  param: OS"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f), study = list(settings = list())),
-               "tflspec_v1/km_simple needs by", fixed = TRUE)
+               "tflspec_v1/f_km_fn needs by", fixed = TRUE)
 })

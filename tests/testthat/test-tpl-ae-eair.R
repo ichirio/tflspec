@@ -79,7 +79,7 @@ test_that("A (the call) = B (the items as the report's content)", {
   x <- tfl_template_expand("ae_eair", list(population = "SAF"))
   ard <- eair_ard(x)
   ta <- eair_tab(tpl_ae_eair(ard, "SAF"))
-  b <- suppressMessages(tfl_content_run(spec_output("table", "T-1", content = x$content), ard))
+  b <- suppressMessages(spec_content_run(spec_output("table", "T-1", content = x$content), ard))
   expect_identical(eair_tab(b), ta)
   hd <- Filter(function(it) it$fn == "plan_col_header", x$content)[[1L]]$args$header
   expect_identical(hd[[4L]]$text, "n (EAIR per 100 PY)")
@@ -98,7 +98,7 @@ test_that("in a study: the ARD program runs, the table from its ARD", {
   }
   .test_study_init(d, adam = "adam", study_id = "EAIR-1")
   copy_series_templates(d, series = "tflspec_v1")
-  o <- tfl_output("T-9-3", "table", common = list(population = "SAF"), label = "EAIR by SOC and PT", template = list(name = "ae_eair", population = "SAF"))
+  o <- tfl_set_report_set(tfl_output("T-9-3", "table", label = "EAIR by SOC and PT", template = list(name = "ae_eair", population = "SAF")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-9-3.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE))

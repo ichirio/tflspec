@@ -29,7 +29,6 @@ data <- ard |> normalize_ard()
 data <- data[!is.na(data$variable), , drop = FALSE]
 
 # ---- report ----------------------------------------------------------------
-TRUE
 # the table, as spec/outputs/T-14-0-1.yml defines it
 # BIGN: the column headings' N, apart from the table's rows
 data <- bign_drop(data)
@@ -69,7 +68,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-0-1.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "The dictionary versions are the study's (data management plan); the dates are those of ADSL (the data cut-off: DCUTDT)."),

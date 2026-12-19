@@ -38,13 +38,18 @@ advs_saf_sysbp <- advs |>
 # BIGN
 .ard_bign <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = TRT01A,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SAF")
 
 # SYSBP: SYSBP at week 24
 .ard_sysbp <- advs_saf_sysbp |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = c(BASE, AVAL, CHG),
     statistic = ~ c(

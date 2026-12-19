@@ -1,13 +1,11 @@
 id: T-14-1-1C
 kind: table
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: Demographics (a code SPEC)
-common:
-  population: SAF
-  treatment: TRT01A
 data:
   - id: adsl_sub
     from: ADSL
+    population: SAF
 analysis:
   - id: BIGN
     method: cards::ard_tabulate
@@ -149,7 +147,7 @@ content:
         min: 0
         max: 0
   - plan_paginate_rows:
-      max_rows: 30
+      max_rows: 26
       split: group_safe
 tokens:
   OUTPUT_TITLE: Demographic Characteristics

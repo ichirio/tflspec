@@ -223,41 +223,71 @@ checked identical when rewritten).  No program's text in
   no other byte changed.  `out/*/ard/T-14-2-2.R` and the other KM figure
   programs (F-14-2-2: its own survfit) did not change.
 - 2026-12-08 (tflspec#1157, several `extends:`, canon 12-07): tflspec_v1
-  gains the styles `standard_letter`, `standard_table_style` and the
+  gains the styles `page_standard`, `style_table` and the
   template `standard_summary`, copied into `study/sample/` and
   `study/sample-company/` (`spec/series/tflspec_v1/templates/`) and the
-  setup-family's study.  `standard_letter` writes its own header and
+  setup-family's study.  `page_standard` writes its own header and
   footer, so the setup writes their objects too (P3, unchanged): written
   again by `prog_fx_setup()` of `test-report-programs.R` and
   `setup_fx_programs()` of `test-setup-programs.R`, `out/sample/`,
   `out/sample-company/` and `setup-family/out/` `study_setup.R` gain
-  `header_standard_letter` / `footer_standard_letter` (12 lines each).
+  `header_page_standard` / `footer_page_standard` (12 lines each).
   No other byte changed.  Unchanged: `in/*.rds`, `out/edited/`,
   `out/sheets/` and `_snaps/golden-rtf.md`.
 - 2026-12-08 (the style switch, canon 12-07/12-08): tflspec_v1's styles are
-  four page styles (`standard_letter`, `small_letter`, `standard_a4`,
+  four page styles (`page_standard`, `page_small`, `standard_a4`,
   `small_a4`, every page value written) and two looks
-  (`standard_table_style`, `standard_figure_style`); `standard`,
+  (`style_table`, `style_figure`); `standard`,
   `standard_table`, `standard_listing`, `standard_figure`, `small_table`,
   `small_listing` and `standard_summary` are gone.  The copies in
   `study/sample/` and `study/sample-company/` (and the setup-family's) were
   rebuilt from their own old styles: each page style holds the study's
   page (its old `standard.yml`; the small ones its old `small_table.yml`'s
-  margins and font), `standard_table_style.yml` its cards.  The reports'
-  `template:` name the page and the look (`[tflspec_v1/standard_letter,
-  tflspec_v1/standard_table_style]`; `small_table` ->
-  `[small_letter, standard_table_style]`, `standard_listing` ->
-  `standard_letter`, `standard_figure` -> `[standard_letter,
-  standard_figure_style]`), in the YAML and in `in/sample.rds` and
+  margins and font), `style_table.yml` its cards.  The reports'
+  `template:` name the page and the look (`[tflspec_v1/page_standard,
+  tflspec_v1/style_table]`; `small_table` ->
+  `[page_small, style_table]`, `standard_listing` ->
+  `page_standard`, `standard_figure` -> `[page_standard,
+  style_figure]`), in the YAML and in `in/sample.rds` and
   `in/sample-company.rds`.  Written again by the generators of
   `test-report-programs.R` and `test-setup-programs.R`: in `out/sample/`
   and `out/sample-company/`, each report's `rtf_document()` writes the
   page's paper, orientation, margins and font, and its bands are the page
-  style's objects (`header_standard_letter`, `header_small_letter`); the
+  style's objects (`header_page_standard`, `header_page_small`); the
   setups (and `setup-family/out/study_setup.R`) write the four page
   styles' header and footer objects and the study's font.  The study's
   small page now governs its listings too: these copies had their
   `small_table` at 16 half-points (the package's `small_table` and
-  `small_listing` were both 14), so a listing on `small_letter` is 16 here;
+  `small_listing` were both 14), so a listing on `page_small` is 16 here;
   the package's output does not change.  Unchanged:
   `in/edited.rds`, `in/sheets.rds`, `out/edited/`, `out/sheets/`.
+- 2026-12-17 (tflspec#1294, the ARD of no records, spec SR1272-SR1275):
+  a summary or a count in an ARD program goes through the study helper
+  `ard_or_none()`, which makes the ARD of no records too.  Written again by
+  the generators of `test-report-programs.R` (`out/*/ard/<id>.R`): each
+  such call `ard_tabulate(...)` / `ard_summary(...)` /
+  `ard_tabulate_value(...)` reads `ard_or_none(ard_tabulate, ...)` and so on
+  (a one-line call is now written over several lines).  The ARD
+  definitions are those of `in/*.rds` (frozen), so the analysis
+  `ANY_RECORD` is not in them.  And by `setup_fx_programs()` of
+  `test-setup-programs.R`: `setup-family/out/study_helpers.R` gains
+  `ard_or_none()` and `records_none()`, and `bign_drop()` takes ANY_RECORD
+  out too.  No other byte changed.  Unchanged: `in/*.rds`, `out/*/tfl/`,
+  `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
+
+
+## Rows a page: each template's own value (12-18)
+
+The series has one rows-a-page value per template (`max_rows_t_summary`,
+`max_rows_t_hierarchy`, ...; `max_rows` is gone): the largest count that
+fits that template's usual column heading and about 4 footnote lines on
+its page style.  The `sample` and `sample-company` reports that write their
+own `max_rows` are coded `page_standard` + `style_table` tables: 26 (the
+2-row heading's value), except T-14-1-5 and T-14-1-6, whose 5 footnote
+lines need 22.  Before: T-14-0-1, T-14-1-2, T-14-1-3, T-14-2-3 24;
+T-14-1-1, -1C, -1S, T-14-1-4, T-14-2-1 30; T-14-1-5, T-14-1-6 45.  They
+changed in their YAML, in `in/sample.rds` and `in/sample-company.rds` (the
+reports' `plan_paginate_rows` args, `output` and `spec_output`), and in
+`out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
+line).  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`,
+`out/sheets/`.

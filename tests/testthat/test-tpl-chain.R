@@ -420,3 +420,22 @@ test_that("several parents whose steps overlap stop, naming the step and the two
   expect_error(tflspec:::.tpl_def("tflspec_chain/round"), "goes round: round -> round", fixed = TRUE)
   expect_error(tflspec:::.tpl_def("tflspec_chain/gone"), "gone extends nothere, and there is no .*nothere[.]yml")
 })
+
+test_that("a definition is read once while its folder's files are the same", {
+  d <- local_chain_copy()
+  memo <- tflspec:::.tpl_def_memo
+  rm(list = ls(memo, all.names = TRUE), envir = memo)
+  n <- 0L
+  make <- tflspec:::.tpl_def_make
+  local_mocked_bindings(.tpl_def_make = function(...) {
+    n <<- n + 1L
+    make(...)
+  })
+  a <- tflspec:::.tpl_def("tflspec_chain/child")
+  for (i in 1:3) expect_identical(tflspec:::.tpl_def("tflspec_chain/child"), a)
+  expect_identical(n, 1L)
+  # (a file of its folder changed: read again)
+  cat("\n", file = file.path(d, "templates", "base.yml"), append = TRUE)
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_chain/child"), "chain"), c("base", "child"))
+  expect_identical(n, 2L)
+})

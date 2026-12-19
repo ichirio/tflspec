@@ -69,8 +69,8 @@
 #'            file.path(d, "spec", "data.yml"))
 #' writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
 #'            file.path(d, "spec", "options.yml"))
-#' o <- tfl_output("T-1", "table", common = list(population = "SAF"),
-#'                 template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+#' o <- tfl_output("T-1", "table",
+#'                 template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
 #'                                    population = "SAF", by = list("TRT01A"),
 #'                                    variables = list("AGE"))))

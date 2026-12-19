@@ -145,7 +145,7 @@ test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colo
   expect_true(any(grepl("fun.args = list(mult = 1)", code, fixed = TRUE)))
   expect_true(any(grepl("scale_colour_brewer(palette = \"Dark2\", name = \"Treatment\")", code, fixed = TRUE)))
   adsl <- tfl_example_adam()$ADSL
-  p <- suppressWarnings(tfl_content_run(o, list(adsl = adsl)))
+  p <- suppressWarnings(spec_content_run(o, list(adsl = adsl)))
   expect_s3_class(p, "ggplot")
   b <- suppressWarnings(ggplot2::ggplot_build(p))
   expect_length(b$data, 3L)

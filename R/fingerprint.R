@@ -93,9 +93,18 @@
 }
 
 .fp_bytes_md5 <- function(bytes) {
+  # (R 4.5 and later hash the bytes themselves: a file written and read for
+  # each md5 took milliseconds on Windows, seconds for a study)
+  if (.md5_of_bytes()) return(unname(tools::md5sum(bytes = bytes)))
   f <- .hash_memo$path
   if (is.null(f)) f <- .hash_memo$path <- tempfile("tflspec-hash-")
   writeBin(bytes, f)
   unname(tools::md5sum(f))
 }
 .hash_memo <- new.env(parent = emptyenv())
+
+# Does this R's md5sum() take the bytes (`bytes =`, R 4.5)?
+.md5_of_bytes <- function() {
+  if (is.null(.hash_memo$bytes)) .hash_memo$bytes <- "bytes" %in% names(formals(tools::md5sum))
+  .hash_memo$bytes
+}

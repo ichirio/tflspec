@@ -83,6 +83,38 @@
   tags <- match.arg(tags)
   template <- .tpl_name_in(template)
   leaf <- .template_file(template, study_dir)
+  # (kept while the files of its folder are the same: every report of a
+  # study resolves its template, the same chain read again and again; a
+  # definition read with a warning or a message is not kept, so each read
+  # says it)
+  key <- .tpl_def_key(template, study_dir, tags, leaf)
+  hit <- if (!is.null(key)) .tpl_def_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  said <- FALSE
+  out <- withCallingHandlers(.tpl_def_make(template, study_dir, tags, leaf),
+                             warning = function(w) said <<- TRUE,
+                             message = function(m) said <<- TRUE)
+  if (!is.null(key) && !said) {
+    if (length(.tpl_def_memo) > 500L) rm(list = ls(.tpl_def_memo, all.names = TRUE), envir = .tpl_def_memo)
+    .tpl_def_memo[[key]] <- out
+  }
+  out
+}
+.tpl_def_memo <- new.env(hash = TRUE, parent = emptyenv())
+
+# What a definition is read from: the template, the study, the reader, its
+# file and every definition file of its folder (a chain extends only
+# definitions of its own folder), by content.  NULL when a file cannot be
+# read (no key: read each time).
+.tpl_def_key <- function(template, study_dir, tags, leaf) {
+  dir <- dirname(leaf)
+  fs <- sort(list.files(dir, "[.]yml$", full.names = TRUE))
+  md5 <- unname(tools::md5sum(fs))
+  if (!length(fs) || anyNA(md5)) return(NULL)
+  paste(c(template, study_dir %||% "", tags, leaf, basename(fs), md5), collapse = "\r")
+}
+
+.tpl_def_make <- function(template, study_dir, tags, leaf) {
   handlers <- if (identical(tags, "arg")) .arg_yaml_handlers() else .series_handlers()
   parts <- .tpl_name_parts(template)
   lin <- if (length(parts) > 1L) {
@@ -157,8 +189,9 @@
   }
   subs <- lapply(.tpl_extends_names(y[["extends"]]), function(p) {
     pf <- file.path(dir, paste0(p, ".yml"))
+    .tpl_old_extends_check(p, dir, sprintf("template %s: %s extends %s", template, nm, p))
     # (the file by its exact name: on a file system that does not tell the
-    # letter case, `Standard_letter` would find standard_letter.yml)
+    # letter case, `Standard_letter` would find page_standard.yml)
     if (!file.exists(pf) || !paste0(p, ".yml") %in% list.files(dir)) {
       miscased <- list.files(dir)[tolower(list.files(dir)) == tolower(paste0(p, ".yml"))]
       stop(sprintf(paste0("template %s: %s extends %s, and there is no %s%s (a definition extends ",
@@ -233,7 +266,7 @@
 # A figure style block as a style definition writes it (`figure_style:`,
 # spec/defaults.yml's form: settings, colors, markers as lists of records;
 # R/fig_style.R .fig_style_study()) as the catalog's tables that differ
-# from tflspec's own (NULL: none).  standard_figure_style holds tflspec's own, so
+# from tflspec's own (NULL: none).  style_figure holds tflspec's own, so
 # a figure on it differs in none (plan 21.11).
 .tpl_fig_style_diff <- function(fs) {
   if (!is.list(fs) || !length(fs)) return(NULL)
@@ -243,8 +276,8 @@
   if (length(d)) d
 }
 
-# The keys a style definition holds (plan 12.2, canon 12-07: standard_letter, standard_table_style,
-# small_letter ...): a page, its cards (a study's copy of standard_table_style
+# The keys a style definition holds (plan 12.2, canon 12-07: page_standard, style_table,
+# page_small ...): a page, its cards (a study's copy of style_table
 # holds the study's, plan 23 P4), a figure's style, its name and the one
 # it extends -- no params, data or analysis rows (a layout's)
 .tpl_style_keys <- c("name", "label", "extends", "page", "content", "figure_style")
@@ -254,15 +287,15 @@
 
 # Which definitions of a chain (`defs`, root first) are styles: it and every
 # definition it extends hold a style's keys only, and one of them a page,
-# a figure's style or cards (standard_letter, a page, is one;
-# standard_table_style, cards only, a parent of several `extends:`, canon
+# a figure's style or cards (page_standard, a page, is one;
+# style_table, cards only, a parent of several `extends:`, canon
 # 12-07, is one; a definition with its name only is none,
 # and so is a child with a page only of a layout)
 # The styles a chain folds on (`defs` and `chain` root first, `is_style`
 # .tpl_style_flags()): its style definitions no other one of them extends,
 # joined by "+" in the chain's order -- one name for a chain of styles each
 # extending the one before (the last), the page and the look of a layout
-# on two (`standard_letter+standard_table_style`, a name .tpl_def() reads
+# on two (`page_standard+style_table`, a name .tpl_def() reads
 # as the two, canon 12-08); NA when the chain has none
 .tpl_chain_style <- function(defs, chain, is_style) {
   at <- which(is_style)
@@ -357,8 +390,8 @@
     shown <- if (is.character(p) && length(p) == 1L) p else
       tryCatch(paste(deparse(unclass(p)), collapse = " "), error = function(e) "?")
     stop(sprintf(paste0("%s: `extends:` names the definition it extends, of the same series ",
-                        "(`extends: standard_letter`), or a list of them whose steps do not overlap ",
-                        "(`extends: [standard_letter, standard_table_style]`), not %s."), file, shown),
+                        "(`extends: page_standard`), or a list of them whose steps do not overlap ",
+                        "(`extends: [page_standard, style_table]`), not %s."), file, shown),
          call. = FALSE)
   }
   invisible()
@@ -456,7 +489,13 @@
     d <- d[!vapply(d, is.null, NA)]
     if (p %in% names(out) && is.list(out[[p]])) {
       if (!length(d)) next
+      # (a default over the parent's sample value: the sample goes)
+      if (!is.null(d[["default"]]) && !.tpl_is_unset(d[["default"]])) out[[p]]$sample <- NULL
       for (key in names(d)) out[[p]][key] <- list(d[[key]])
+      # (these keys of the parent's taken away)
+      for (key in c("sample", "instead_of", "only_with")) {
+        if (.tpl_is_unset(d[[key]])) out[[p]][[key]] <- NULL
+      }
     } else {
       out[p] <- list(d)
       if (!"type" %in% names(d)) untyped <- c(untyped, p)
@@ -464,6 +503,13 @@
     if ("type" %in% names(d)) typed <- c(typed, p)
     from[[p]] <- nm
     if ("default" %in% names(d)) defaults[[p]] <- nm
+  }
+  # (a param removed is no longer one the others take the place of or need)
+  for (p in names(out)) for (key in c("instead_of", "only_with")) {
+    if (any(unlist(out[[p]][[key]]) %in% removed)) {
+      out[[p]][[key]] <- setdiff(unlist(out[[p]][[key]]), removed)
+      if (!length(out[[p]][[key]])) out[[p]][[key]] <- NULL
+    }
   }
   list(params = out, from = from, defaults = defaults, untyped = untyped, typed = typed,
        removed = removed)
@@ -743,7 +789,9 @@
 # template (an error, .tpl_dangling_rows()); a chain of more than
 # .tpl_chain_note_depth definitions (a note).  None for a report on no series
 # template, or one whose definition cannot be read (its resolve says why).
-.tpl_chain_check_rows <- function(o, study, id) {
+# `outs`: the study's reports by id, or NULL (a figure's ARD source report
+# is then read from the study's folder).
+.tpl_chain_check_rows <- function(o, study, id, outs = NULL) {
   ts <- tryCatch(.tpl_spec_of(o), error = function(e) NULL)
   if (is.null(ts) || !grepl("/", ts$name, fixed = TRUE)) return(.check_rows())
   def <- tryCatch(.tpl_def(ts$name, study$dir), error = function(e) NULL)
@@ -752,7 +800,18 @@
   rows <- list()
   rows[[1L]] <- .tpl_kind_check_rows(def, as.character(o$kind %||% .tpl_kind_of(def))[1L], id, ts$name)
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
-  if (!is.null(res)) rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name)
+  if (!is.null(res)) {
+    src_ids <- .tpl_fig_source_ids(o, study, id, outs)
+    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids)
+    # (a source table that is not in the study: one row, not one a card)
+    if (!is.null(attr(src_ids, "missing"))) {
+      rows[[length(rows) + 1L]] <- .check_rows(
+        output_id = id, part = "page", item = "report: ard_source", level = "error",
+        message = sprintf(paste0("`ard_source: table:%s` names a report the study does not have: ",
+                                 "the figure reads that table's ARD. Name a table of the study."),
+                          attr(src_ids, "missing")))
+    }
+  }
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
@@ -794,11 +853,40 @@
               message = msg)
 }
 
+# The analysis ids a figure's cards may name besides its own: a figure
+# whose ARD is a table's (`page: report: ard_source: table:<id>`) reads
+# that report's ARD, so its analysis rows' ids (spec 3-11-5 of the planner,
+# SR1206), with the attribute `source` (that id).  NA: the ids are not
+# known (an ARD taken in, `import:`; a source whose rows make their ids or
+# that does not read) -- no card is checked; with the attribute `missing`
+# when the source table is not in the study.  character(): no other ids.
+.tpl_fig_source_ids <- function(o, study, id, outs = NULL) {
+  if (!identical(as.character(o$kind %||% "")[1L], "figure")) return(character())
+  src <- tryCatch(.reads_fig_source(o, id, FALSE), error = function(e) NULL)
+  if (is.null(src)) return(character())
+  if (identical(src$kind, "import")) return(NA_character_)
+  if (!identical(src$kind, "table") || identical(src$id, id)) return(character())
+  f <- if (!is.null(study$dir)) file.path(.outputs_dir(study$dir), paste0(src$id, ".yml"))
+  if (!src$id %in% names(outs) && !(length(f) && file.exists(f))) {
+    return(structure(NA_character_, missing = src$id))
+  }
+  so <- outs[[src$id]] %||% tryCatch(tfl_read_output(f), error = function(e) NULL)
+  an <- if (inherits(so, "tfl_output")) {
+    tryCatch(.reads_analyses(so, study)$analyses, error = function(e) NULL)
+  }
+  if (!is.list(an) || !is.null(names(an))) return(NA_character_)
+  if (any(vapply(an, function(a) is.list(a) && !is.null(a[["analyses"]]), NA))) return(NA_character_)
+  structure(as.character(unlist(lapply(an, function(a) if (is.list(a)) as.character(unlist(a[["id"]]))[1L]))),
+            source = src$id)
+}
+
 # A resolved template report's (`out`) ids that name nothing: an analysis
 # row's `data:` that is no data row's id, a card's `analysis_id` that is no
 # analysis row's id (not when an analysis row makes its ids, `analyses:
-# {per: }`).  An error row each.
-.tpl_dangling_rows <- function(out, id, template) {
+# {per: }`).  An error row each.  `more_ids`: the ids of the ARD the report
+# reads besides its own (a figure's source table's, .tpl_fig_source_ids());
+# NA: not known, no card is checked.
+.tpl_dangling_rows <- function(out, id, template, more_ids = character()) {
   row_ids <- function(rows) {
     if (!is.list(rows) || !is.null(names(rows))) return(character())
     as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r[["id"]]))[1L])))
@@ -820,6 +908,10 @@
     }
   }
   per <- is.list(an) && any(vapply(an, function(a) is.list(a) && !is.null(a[["analyses"]]), NA))
+  if (anyNA(more_ids)) per <- TRUE
+  src <- attr(more_ids, "source")
+  own_ids <- an_ids
+  an_ids <- unique(c(an_ids, more_ids))
   cards <- out$content
   if (!per && is.list(cards) && !inherits(cards, "tfl_r")) {
     for (it in cards) {
@@ -828,8 +920,14 @@
       ref <- trimws(unlist(strsplit(a, ",", fixed = TRUE)))
       for (r in setdiff(ref[nzchar(ref) & !grepl("{", ref, fixed = TRUE)], an_ids)) {
         item <- c(item, sprintf("content: %s: analysis_id", it$fn))
-        msg <- c(msg, sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s).", r,
-                              if (length(an_ids)) paste(an_ids, collapse = ", ") else "none"))
+        msg <- c(msg, if (is.null(src)) {
+          sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s).", r,
+                  if (length(an_ids)) paste(an_ids, collapse = ", ") else "none")
+        } else {
+          sprintf("`analysis_id: %s` names no analysis row (the analysis rows: %s; of %s, the ARD it reads: %s).",
+                  r, if (length(own_ids)) paste(own_ids, collapse = ", ") else "none", src,
+                  if (length(more_ids)) paste(more_ids, collapse = ", ") else "none")
+        })
       }
     }
   }

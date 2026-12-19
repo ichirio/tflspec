@@ -93,7 +93,7 @@ test_that("SR0865: a value or a model item's code: !r is the object, under its n
   val <- yk_code(d, list(id = "NSUBJ", type = "value", data = "adsl_sub",
                          code = tfl_r("nrow(data)")))
   expect_false(startsWith(val, "ERROR:"))
-  nm <- tflspec:::.ard_item_names("NSUBJ")
+  nm <- "nsubj"
   expect_match(val, sprintf("# NSUBJ: a value, kept as %s (not in the ARD)\n%s <- nrow(adsl_sub)",
                             nm, nm), fixed = TRUE)
   mod <- yk_code(d, list(id = "FIT", type = "model", data = "adsl_sub",
@@ -138,4 +138,37 @@ test_that("SR0886: tfl_check_spec() gives a value item with method: custom as an
   expect_identical(nrow(hit), 1L)
   expect_identical(hit$level, "error")
   expect_match(hit$message, "item `age_stats`:.*delete `method:`.*delete `type:`")
+})
+
+test_that("an analysis's nested formats through the sheets; a wrong one names its analysis (SR1185, SR1188)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  own <- yk_code(d, c(yk_base, list(formats = list(mean = 2, AGE = list(sd = 3)))))
+  expect_identical(own, yk_code(d, c(yk_base, list(formats = list(mean = 2, "AGE:sd" = 3)))))
+  expect_match(yk_code(d, c(yk_base, list(formats = list(AGE = list(sd = 1.5))))),
+               "^ERROR: analysis WALK \\(report T-14-1-1\\): formats: AGE:sd: a number of decimals")
+  # the sheet's text is the map's, and reads back as it
+  an <- .output_analysis_rows(list(id = "T", ard = list(analyses = list(
+    c(yk_base, list(formats = list(mean = 2, AUCLST = list(mean = "4s"))))))))$analyses[[1L]]
+  expect_identical(an$formats, "mean=2 | PARAMCD:AUCLST:mean=4s")
+  expect_identical(tfl_formats(an$formats), an$formats)
+})
+
+test_that("a wrong format of one report does not stop another report's ARD", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- yk_study()
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o2 <- o
+  o2$id <- "T-OTHER"
+  tfl_write_output(o2, file.path(d, "spec", "outputs", "T-OTHER.yml"))
+  o$ard$analyses[[length(o$ard$analyses) + 1L]] <- c(yk_base, list(formats = list(mean = 1.5)))
+  tfl_write_output(o, f)
+  st <- tfl_read_study_spec(d)
+  expect_gt(length(suppressMessages(tfl_ard_code(st, output_id = "T-OTHER", save = FALSE))), 1L)
+  expect_error(suppressMessages(tfl_ard_code(st, output_id = "T-14-1-1", save = FALSE)), "formats")
 })

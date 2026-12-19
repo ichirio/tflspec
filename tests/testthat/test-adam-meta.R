@@ -134,8 +134,8 @@ amt_run_study <- function(levels = "define_xml", env = parent.frame()) {
       "    - {codelist: CL.SEX, value: F, order: 1}",
       "    - {codelist: CL.SEX, value: U, order: 3}", "",
       sep = "\n", file = file.path(d, "spec", "defaults.yml"), append = TRUE)
-  writeLines(c("id: T-AM", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
-               "common: {population: SAF}", "analysis:", "  - id: A1", "    method: categorical",
+  writeLines(c("id: T-AM", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+               "analysis:", "  - id: A1", "    method: categorical",
                "    population: SAF", "    by: [ARM]", "    variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
              file.path(d, "spec", "outputs", "T-AM.yml"))
@@ -235,8 +235,8 @@ test_that("a listing's own read and tflspec's own reads put the same levels on",
 test_that("a data whose filter keeps one level of an adam_meta column has that level only", {
   skip_on_cran()
   d <- amt_run_study()
-  writeLines(c("id: T-AN", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
-               "common: {population: SAF}", "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
+  writeLines(c("id: T-AN", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+               "data:", "  - {id: adsl_f, from: ADSL, population: SAF, where: !r SEX == \"F\"}",
                "analysis:", "  - id: A1", "    method: categorical",
                "    data: adsl_f", "    by: [ARM]", "    variables: [SEX]",
                "content:", "  - table_plan: {cols: ARM}"),
@@ -313,10 +313,10 @@ test_that("study$codelists references: left out when the study has not the list,
   item <- function(args) tfl_item("plan_labels", args)
   ct <- list(item(list(SEX = tfl_r('c(SEX = "Sex", study$codelists$SEX)'),
                        RACE = tfl_r("study$codelists$RACE"), AGE = "Age")))
-  p <- .study_refs_prune(ct, "SEX")
+  p <- .study_refs_prune(ct, list(SEX = c(F = "Female", M = "Male")))
   expect_identical(names(p[[1L]]$args), c("SEX", "AGE"))
   expect_identical(p[[1L]]$args$SEX, ct[[1L]]$args$SEX)
-  p0 <- .study_refs_prune(ct, character())
+  p0 <- .study_refs_prune(ct, list())
   expect_identical(as.character(unclass(p0[[1L]]$args$SEX)), 'c(SEX = "Sex")')
   e <- .study_refs_eval(ct, list(SEX = c(F = "Female", M = "Male")))
   expect_identical(e[[1L]]$args$SEX, c(SEX = "Sex", F = "Female", M = "Male"))
@@ -327,7 +327,7 @@ test_that("study$codelists references: left out when the study has not the list,
 test_that("demog's value_labels: the study's lists by name, for the columns the report shows", {
   # (demog left tflspec_v1, canon 2026-11-24: its copy in the test series)
   local_test_series()
-  r <- list(id = "T-DM", kind = "table", common = list(population = "SAF"),
+  r <- list(id = "T-DM", kind = "table",
             template = list(name = "tflspec_test/demog",
                             by = list("TRT01A"), categorical = list("SEX", "AGEGR1"),
                             labels = list(SEX = "Sex, n (%)")))
@@ -345,4 +345,15 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
   expect_identical(lab[[1L]]$args, list(variable = list(SEX = "Sex, n (%)")))
+})
+
+test_that("SR1316: a study code list of codes alone labels nothing: the column keeps its codes", {
+  ct <- list(tfl_item("plan_labels", list(SEX = tfl_r('c(SEX = "Sex", study$codelists$SEX)'),
+                                          RACE = tfl_r("study$codelists$RACE"))),
+             tfl_item("plan_levels", list(SEX = tfl_r("study$codelists$SEX"))))
+  p <- .study_refs_prune(ct, list(SEX = c("F", "M"), RACE = c("WHITE", "ASIAN")))
+  expect_identical(names(p[[1L]]$args), "SEX")
+  expect_identical(as.character(unclass(p[[1L]]$args$SEX)), 'c(SEX = "Sex")')
+  # (another card may read its codes)
+  expect_identical(p[[2L]], ct[[2L]])
 })

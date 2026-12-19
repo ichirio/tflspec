@@ -1,4 +1,4 @@
-# tflspec_v1/tflspec_by_visit: a BDS summary by parameter and visit, the
+# tflspec_v1/t_by_visit: a BDS summary by parameter and visit, the
 # columns each group's value and change from baseline, a page a parameter
 # (canon 11-18 V1-V6, 11-23 Q3, 12-11).  The package's sample data
 # (fictional) only; the study: helper-tpl-bds.R.
@@ -6,7 +6,7 @@
 
 bv_report <- function(id, tpl) {
   c(paste0("id: ", id), "kind: table", "label: Vital signs by visit",
-    "template:", "  name: tflspec_v1/tflspec_by_visit", tpl)
+    "template:", "  name: tflspec_v1/t_by_visit", tpl)
 }
 
 bv_tpl <- c("  population: SAF", "  from: ADVS", "  param: [SYSBP, WEIGHT]", "  by: [TRT01A]")
@@ -18,7 +18,7 @@ bv_resolve <- function(tpl) {
   tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
 }
 
-test_that("tflspec_by_visit resolves: its rows, its items, its cards", {
+test_that("t_by_visit resolves: its rows, its items, its cards", {
   o <- bv_resolve(bv_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(r$adsl_sub$population, "SAF")
@@ -33,14 +33,14 @@ test_that("tflspec_by_visit resolves: its rows, its items, its cards", {
                    "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & (ANL01FL == \"Y\")")
 })
 
-test_that("tflspec_by_visit's value_labels: the study's code list PARAMCD by default (SR0976)", {
-  dflt <- tfl_arg_defs(template = "tflspec_v1/tflspec_by_visit")
+test_that("t_by_visit's value_labels: the study's code list PARAMCD by default (SR0976)", {
+  dflt <- tfl_arg_defs(template = "tflspec_v1/t_by_visit")
   vl <- dflt$default[[match("value_labels", dflt$name)]]
   expect_identical(names(vl), "PARAMCD")
   expect_identical(vl$PARAMCD$value, "study$codelists$PARAMCD")
 })
 
-test_that("tflspec_by_visit prints a parameter's text from the study's code list PARAMCD", {
+test_that("t_by_visit prints a parameter's text from the study's code list PARAMCD", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
   f <- file.path(d, "spec", "defaults.yml")
@@ -54,7 +54,7 @@ test_that("tflspec_by_visit prints a parameter's text from the study's code list
   expect_false(any(grepl("Parameter: SYSBP", txt, fixed = TRUE)))
 })
 
-test_that("tflspec_by_visit with the study's code list PARAMCD passes tfl_check_spec and builds (SR0976)", {
+test_that("t_by_visit with the study's code list PARAMCD passes tfl_check_spec and builds (SR0976)", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
   f <- file.path(d, "spec", "defaults.yml")
@@ -65,25 +65,25 @@ test_that("tflspec_by_visit with the study's code list PARAMCD passes tfl_check_
   expect_identical(r$message[r$output_id %in% "T-1" & r$level == "error"], character())
 })
 
-test_that("tflspec_by_visit: population, from, param and by are required (canon 12-11)", {
+test_that("t_by_visit: population, from, param and by are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by")) {
     tpl <- bv_tpl[!startsWith(bv_tpl, paste0("  ", p, ":"))]
     expect_error(bv_resolve(tpl), p, info = p)
   }
 })
 
-test_that("tflspec_by_visit on two arms: the ARD as dplyr's, the baseline's change empty, a page a parameter", {
+test_that("t_by_visit on two arms: the ARD as dplyr's, the baseline's change empty, a page a parameter", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
   r <- bds_run(d, "T-1", bv_report("T-1", bv_tpl))
   # an analysis a parameter (its code), BIGN first
-  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SYSBP", "WEIGHT"))
+  expect_identical(unique(r$ard$analysis_id), c("BIGN", "SYSBP", "WEIGHT", "ANY_RECORD"))
   h <- bds_helpers()
   for (v in c("AVAL", "CHG")) {
     got <- h$ard_stats(r$ard, "SYSBP", variable = v, stats = c("N", "mean", "mean_lcl"),
                        by = c("TRT01A", "AVISIT"))
     want <- bds_direct("SYSBP", v)
-    got <- got[order(got$TRT01A, got$AVISIT), ]
+    got <- got[order(as.character(got$TRT01A), as.character(got$AVISIT)), ]
     want <- want[order(want$TRT01A, want$AVISIT), ]
     expect_identical(as.integer(got$N), want$N, info = v)
     expect_equal(got$mean, want$mean, info = v)
@@ -100,15 +100,15 @@ test_that("tflspec_by_visit on two arms: the ARD as dplyr's, the baseline's chan
   }
 })
 
-test_that("tflspec_by_visit on one arm, and its Total column", {
+test_that("t_by_visit on one arm, and its Total column", {
   bds_skip()
   d <- bds_study(withr::local_tempdir(), one_arm = TRUE)
   r <- bds_run(d, "T-1", bv_report("T-1", bv_tpl))
   h <- bds_helpers()
   got <- h$ard_stats(r$ard, "WEIGHT", variable = "CHG", stats = "N", by = c("TRT01A", "AVISIT"))
   want <- bds_direct("WEIGHT", "CHG", one_arm = TRUE)
-  expect_identical(unique(got$TRT01A), "Drug X")
-  expect_identical(as.integer(got$N[order(got$AVISIT)]), want$N[order(want$AVISIT)])
+  expect_identical(unique(as.character(got$TRT01A)), "Drug X")
+  expect_identical(as.integer(got$N[order(as.character(got$AVISIT))]), want$N[order(want$AVISIT)])
   txt <- readLines(r$rtf, warn = FALSE)
   expect_true(any(grepl("Drug X (N=80)", txt, fixed = TRUE)))
   expect_false(any(grepl("Control", txt, fixed = TRUE)))

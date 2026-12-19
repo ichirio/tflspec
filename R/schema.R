@@ -528,6 +528,10 @@ tfl_schema_check <- function(item) {
                    c("...", "plan", ".plan", "data", if (is.null(ent$figure)) "x"))
   known <- unique(c(known, names(ent$args)))
   if (!is.null(dots) && identical(dots$style, "positional")) known <- c(known, dots$key)
+  # what its `...` is, when a person confirmed it (inst/dict/dots.csv): a
+  # name of none of its arguments is then a value (variadic) or an error
+  # (ignored); `reads` names are the schema's, as the formals' are
+  dk <- if ("..." %in% names(f)) .dots_kind(fn, ent$package) else character()
   for (a in names(args)) {
     v <- args[[a]]
     if (inherits(v, "tfl_unset")) next
@@ -575,6 +579,11 @@ tfl_schema_check <- function(item) {
       } else if (!is.null(dots) && identical(dots$style, "named")) {
         msg <- .schema_fits(v, .schema_type(dots$type), a)
         if (!is.null(msg)) bad(a, msg)
+      } else if (identical(dk, "variadic")) {
+        next                                 # its `...` is a list of values (1-20-4-5)
+      } else if (identical(dk, "ignored")) {
+        bad(a, sprintf("%s has no argument `%s` and takes no other%s", fn, a,
+                       if (length(known)) paste0(" (it has: ", paste(known, collapse = ", "), ")") else ""))
       } else if (!is.null(f) && "..." %in% names(f) && is.null(ent)) {
         next                                 # a function of `...` the schema does not cover
       } else {
@@ -790,15 +799,19 @@ tfl_schema_check <- function(item) {
     if (is.data.frame(v)) return(all(names(v) %in% ty$args))
     return(is.list(v) && all(vapply(v, function(r) is.list(r) && all(names(r) %in% ty$args), NA)))
   }
-  # an object made by a call (km_1's `x: !r survfit2(...)`), and a figure
+  # an object made by a call (`x: !r survfit2(...)`) or the report's own by
+  # its name (f_km's `x: !r km_fit`, its model item), and a figure
   # style value the program reads (!r tfl_num("censor_size", "km"),
   # tfl_fig_setup_code()'s accessors; canon 12-07: the look in one place)
   if (inherits(v, "tfl_r")) {
-    if (identical(k, "object") && .schema_r_is_call(v)) return(TRUE)
+    if (identical(k, "object") && .schema_r_is_call(v, name = TRUE)) return(TRUE)
     if (k %in% c("number", "integer", "string", "enum") && .schema_r_is_style(v)) return(TRUE)
   }
   # a scalar; a number written as arithmetic of constants (!r 1/5, !r -0.4 * pi)
   if (k %in% c("number", "integer") && inherits(v, "tfl_r")) v <- .schema_r_number(v) %||% v
+  # a logical constant written as R (table_plan(label = !r NA): no label column)
+  if (identical(k, "logical") && inherits(v, "tfl_r") &&
+      trimws(paste(as.character(unclass(v)), collapse = "\n")) %in% c("TRUE", "FALSE", "NA")) return(TRUE)
   # a text built of constants (labs(caption = sprintf("N = %d", 120L)))
   if (identical(k, "string") && inherits(v, "tfl_r")) {
     tx <- .schema_r_texts(v)
@@ -819,10 +832,11 @@ tfl_schema_check <- function(item) {
     is.character(v) || is.numeric(v) || is.logical(v))
 }
 
-# Is the !r expression one call (survfit2(...), pkg::f(...))?
-.schema_r_is_call <- function(v) {
+# Is the !r expression one call (survfit2(...), pkg::f(...)), or, with
+# `name`, an object's name (km_fit)?
+.schema_r_is_call <- function(v, name = FALSE) {
   e <- tryCatch(str2lang(paste(as.character(unclass(v)), collapse = "\n")), error = function(err) NULL)
-  is.call(e)
+  is.call(e) || (name && is.name(e))
 }
 
 # Is the !r expression a figure style value: tfl_num() or tfl_setting() of

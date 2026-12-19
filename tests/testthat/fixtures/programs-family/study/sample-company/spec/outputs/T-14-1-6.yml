@@ -1,19 +1,19 @@
 id: T-14-1-6
 kind: table
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: Demographics, race's Asian sub-categories as a block of their own (screened
   subjects by arm, Total; ASIANSUB derived for demonstration)
-common:
-  population: ENR
 data:
   - id: adsl_enr
     from: ADSL
+    population: ENR
     derive: !r ARMGRP = dplyr::if_else(ARMNRS %in% "SCREEN FAILURE", "Screen Failure",
       as.character(ARM)) | ASIANSUB = dplyr::case_when(RACE == "ASIAN" & COUNTRY ==
       "CHN" ~ "CHINESE", RACE == "ASIAN" & COUNTRY == "JPN" ~ "JAPANESE", RACE ==
       "ASIAN" & COUNTRY == "KOR" ~ "KOREAN", RACE == "ASIAN" ~ "OTHER")
   - id: adsl_enr_1
     from: ADSL
+    population: ENR
 analysis:
   - id: BIGN
     method: categorical
@@ -158,7 +158,7 @@ content:
         ASIANSUB: Asian sub-category, n (%)
         ETHNIC: Ethnicity, n (%)
   - plan_paginate_rows:
-      max_rows: 45
+      max_rows: 22
 tokens:
   OUTPUT_TITLE: Demographic Characteristics and the Asian Sub-categories of Race
   OUTPUT_POPULATION: All Screened Subjects

@@ -10,7 +10,7 @@ sr_study <- function(rounding = "sas") {
   tfl_study_rounding(st, rounding)
 }
 sr_output <- function(content = list(), kind = "table") {
-  spec_output(kind, "T-9", common = list(population = "SAF"), content = c(list(
+  spec_output(kind, "T-9", content = c(list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_digits", list(AGE = 0))), content))
 }
@@ -227,7 +227,7 @@ test_that("a content of objects: the study's rounding reaches each object's call
     writeLines(txt, f)
     tfl_read_output(f)
   }
-  obj <- rd(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content:",
+  obj <- rd(c("id: T-9", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content:",
               "  - name: plan", "    from: ard", "    calls:",
               "      - table_plan: {cols: TRT01A}",
               "      - plan_digits: {rounding: r}",
@@ -298,8 +298,8 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
   expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
-  # (the study's default cards, its copy's standard_table_style: no rounding card)
-  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "standard_table_style.yml"))
+  # (the study's default cards, its copy's style_table: no rounding card)
+  y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "style_table.yml"))
   expect_false(any(grepl("rounding", unlist(y$content), fixed = TRUE)))
   # tfl_yaml_from_sheets() over a folder that has options.yml: only `rounding:`
   # is set, the file's `tokens:` stay
@@ -433,7 +433,7 @@ test_that("a YAML study's ARD setup carries its rounding", {
                  "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
                file.path(dir, "spec", "data.yml"))
     writeLines(c("outputs:", "  - id: T-1", "    kind: table"), file.path(dir, "spec", "toc.yml"))
-    writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "analysis:",
+    writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "analysis:",
                  "  - id: AGE", "    method: continuous", "    population: SAF",
                  "    by: [ARM]", "    variables: [AGE]", "content:", "  - table_plan: {cols: ARM}"),
                file.path(dir, "spec", "outputs", "T-1.yml"))

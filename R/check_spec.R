@@ -96,8 +96,8 @@
 #' @param adam Where the data for the data check come from.  `TRUE`
 #'   (default): the study's own datasets, from the paths of `spec/data.yml`
 #'   (from the study folder), read as the study's program reads them and
-#'   only when needed: a study with no `!=` condition reads no data, and a
-#'   dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
+#'   only when needed: a study with no `!=` condition and no n of subjects
+#'   reads no data, and a dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
 #'   data as [tfl_check_fig_design()]'s `adam` takes it ([tfl_read_adam()]: a
 #'   folder or a named list of data frames).  The check: a condition of the
 #'   ARD definition (a `where` of the populations, records, analysis data or
@@ -115,7 +115,17 @@
 #'   subject (the subject counted under one group in the N, another in the
 #'   rows).  Only a table whose header shows the N (`{n}` in a column
 #'   header that gives no values of its own) is looked at, and only the
-#'   datasets of such tables are read.
+#'   datasets of such tables are read.  And an analysis whose n is a count
+#'   of subjects (`continuous`, `categorical`, `dichotomous`, `missing`,
+#'   `mean_ci`, `proportion_ci`): after its data's steps that can be run
+#'   here (the conditions, a `derive` of `NAME = expression`, `arrange`,
+#'   `distinct`), a group of its by, strata or per where a subject has more
+#'   than one record gives a `warning` row with the number of such groups,
+#'   one of them, and what to check (the subject variable, the group
+#'   variables, the data row's where, duplicates in the data).  Not for the
+#'   methods that count records or events or each subject once themselves,
+#'   data with no subject variable, or a step that cannot be run here
+#'   (`then`, `code`, condition rows).
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
 #'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
@@ -163,7 +173,7 @@
 #'   writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
 #'              file.path(d, "spec", "options.yml"))
 #'   tfl_write_output(
-#'     tfl_output("T-DM", "table", common = list(population = "SAF"),
+#'     tfl_output("T-DM", "table",
 #'                template = list(name = "demog", args = list(population = "SAF"))),
 #'     file.path(d, "spec", "outputs", "T-DM.yml"))
 #'   p <- tfl_check_spec(d)
@@ -176,6 +186,9 @@
 #' @export
 tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL,
                            standards = NULL) {
+  # (the study's reports read once for the whole check, not again for each
+  # report: R/outputs_once.R)
+  if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
   tokens <- .tokens_arg(tokens, "tfl_check_spec()")
   if (!is.null(standards)) .rp_check_standards("tfl_check_spec()", standards)
   # (a key the study's files do not take: a row each, the study checked as
@@ -330,7 +343,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- wk <- .check_r_parse_rows(o, id)  # an `!r` value that is not R
     # its template's definition: a param with no type, a chain deeper than 6 (R/tpl_chain.R)
     # (a check that stops is an error row of the report)
-    rows[[length(rows) + 1L]] <- tryCatch(.tpl_chain_check_rows(o, study, id), error = function(e) {
+    rows[[length(rows) + 1L]] <- tryCatch(.tpl_chain_check_rows(o, study, id, outs), error = function(e) {
       .check_rows(output_id = id, part = "template", item = "template", level = "error",
                   message = paste0("its template's definition does not read: ", conditionMessage(e)))
     })
@@ -338,6 +351,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # are errors; what the installed packages do not know, notes; a program
     # that cannot be written otherwise, a warning
     if (!is.null(study$dir) && length(o$ard$analyses)) {
+      own_fns <- list()
       withCallingHandlers(
         tryCatch(tfl_ard_code(study, output_id = id, save = FALSE,
                               statistics = ck_cat$statistics, methods = ck_cat$methods), error = function(e) {
@@ -373,7 +387,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                 message = if (length(at)) substring(m, nchar(at[1L]) + 1L) else m)
           }
           invokeRestart("muffleWarning")
+        },
+        # (information of the read, .tfl_ard_spec(): a note of the report)
+        tflspec_ard_note = function(m) {
+          add(output_id = id, part = "ard", item = "", level = "note",
+              message = sub("\n$", "", conditionMessage(m)))
+          invokeRestart("muffleMessage")
+        },
+        tflspec_ard_own_methods = function(m) {
+          own_fns[[length(own_fns) + 1L]] <<- m
         })
+      # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
+      rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a `plot:` key that does nothing in the template: a warning of the report;
     # a rounding argument is an error of it, SR0359)
@@ -419,7 +444,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # the report as written: what stops the build far from its cause
     rows[[length(rows) + 1L]] <- .check_static_rows(o, id, study)
     # its analysis set against the study: data.yml's sets, the TOC's line
-    rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study)
+    rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study, ro)
     # the names its fields give: a figure's that nothing above makes, a
     # table's named block (R/object_list.R)
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
@@ -472,12 +497,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       function(it) names(it$args))))
     groups <- groups[nzchar(groups) & !startsWith(groups, ".")]
     # (a reference to the study's code lists, `!r study$codelists$SEX` -- a
-    # template's default, demog_baseline's value_labels -- is checked as its
+    # template's default, t_dm_baseline's value_labels -- is checked as its
     # value, the study's list, as the program's setup and tfl_content_run()
     # have it: R the check would refuse in a slot of texts)
-    checked <- tryCatch(.study_refs_eval(ro$content, attr(ro, "study_codelists")),
-                        error = function(e) ro$content)
-    for (it in checked) {
+    for (it in .content_to_check(ro)) {
       p <- tfl_schema_check(it)
       if (nrow(p) && identical(it$fn, "plan_cells") && length(groups)) {
         p <- p[!(p$arg %in% groups & grepl("is a row's label", p$message, fixed = TRUE)), , drop = FALSE]
@@ -519,11 +542,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     }
   }
   .series_fns_scope(sf_was)
-  # (with the study's data: a `!=` that drops the rows where the variable is NA)
-  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id))
+  # (with the study's data, each dataset read once for the data checks: a
+  # `!=` that drops the rows where the variable is NA)
+  get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
+  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id),
+                                                 get_df = get_df)
   # (and a table's header N and its counts: a column variable of two data that
   # differs for a subject, R/check_spec_n.R)
-  rows[[length(rows) + 1L]] <- .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown))
+  rows[[length(rows) + 1L]] <- .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown),
+                                             get_df = get_df)
+  # (and an n of subjects that counts a subject more than once in a group,
+  # R/check_spec_n_subjects.R)
+  rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
@@ -592,6 +622,9 @@ tfl_check_build <- function(study, output_id = NULL) {
 # One error row a report that cannot be made: its content or its RTF (in
 # the study folder, with the study's rounding, as tfl_run_output() makes it)
 .check_build_rows <- function(outs, study) {
+  # (the study's reports read once for the pass, not again in each report's
+  # ARD build: R/outputs_once.R)
+  if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
   old <- setwd(study$dir)
   on.exit(setwd(old), add = TRUE)
   old_r <- .study_rounding_option(study)

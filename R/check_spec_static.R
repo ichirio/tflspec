@@ -111,14 +111,11 @@
   d <- if (is.list(o$data)) o$data else list()
   # (Q3) subjects' records -- a dataset, an analysis data, the report's code
   # -- and no analysis set on the data (canon 11-15): on the data, or on
-  # its analysis data rows (the report's own ARD's, a template's rows).
-  # Until `common` goes, its `population` and `population_label` (all
-  # subjects) still count
+  # its analysis data rows (the report's own ARD's, a template's rows)
   reads <- !is.null(d[["dataset"]]) || !is.null(d[["data"]]) ||
     (as.character(d[["source"]] %||% "ard")[1L] %in% c("dataset", "code"))
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
-  if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets)) &&
-      is.na(.na_scalar(o$common$population_label))) {
+  if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
     add(part = "data", item = "data$population", level = "warning", message = paste0(
       "the ", o$kind, " reads subjects' records and has no analysis set: write `population:` on its ",
       "data or its analysis data rows (a population of spec/data.yml)"))
@@ -149,7 +146,7 @@
 # report's analysis data writes no dataset or set beside it (.data_both(),
 # the rule of the sheets and of the AI's check); the TOC's line names the set
 # the report's data names (the data's wins in the sheets)
-.check_set_rows <- function(o, id, study) {
+.check_set_rows <- function(o, id, study, ro = o) {
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
   pops <- .study_set_ids(study$data)
@@ -159,21 +156,25 @@
   if (length(both)) {
     add(part = "data", item = "data$data", level = "error",
         message = paste("the", o$kind %||% "report", .data_both_text(both)))
-  } else if (is.na(.na_scalar(unlist(map[["data"]])))) {
+  } else if (is.na(.na_scalar(unlist(map[["data"]]))) || !is.null(.listing_map_of(o))) {
+    # (a listing's records row that says what its data map said, spec 9-3:
+    # its set checked as the map's was)
     m <- .pop_unknown_text(.report_set(o, study$dir), pops)
     if (!is.null(m)) add(part = "data", item = "data$population", level = "error",
                          message = paste("the report's analysis set:", m))
   }
   # the page's set (.report_set()) is one its rows carry, as the
   # ARD program reads them (a subjects row with none takes the report's,
-  # .rows_set()): else the page names a set its numbers are not of
+  # .rows_set()): else the page names a set its numbers are not of.  The rows
+  # are the resolved report's (`ro`): a template report with a data row of its
+  # own has its template's rows too
   op <- .report_set(o, study$dir)
   rs <- .rows_set(o)
-  data_rows <- lapply(.data_rows(o), function(a) {
+  data_rows <- lapply(.data_rows(ro), function(a) {
     .entry_pop_inject(a, rs, .pop_from(study$data$populations %||% list(), rs))
   })
   # (an analysis of a dataset and a set, no analysis data, carries its own)
-  carriers <- c(data_rows, Filter(is.list, o[["ard"]][["analyses"]] %||% list()))
+  carriers <- c(data_rows, Filter(is.list, ro[["ard"]][["analyses"]] %||% list()))
   row_sets <- unique(stats::na.omit(vapply(carriers, function(a) .na_scalar(unlist(a[["population"]])), "")))
   if (!is.na(op) && length(data_rows) && !op %in% row_sets) {
     add(part = "data", item = "data$population", level = "warning", message = sprintf(paste0(

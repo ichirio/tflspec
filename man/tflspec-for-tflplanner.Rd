@@ -36,6 +36,7 @@
 \alias{.calls_helper}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
+\alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
 \alias{.csv_read}
 \alias{.csv_write}
@@ -125,6 +126,8 @@
 \alias{.tpl_set_param}
 \alias{.tpl_shift_params}
 \alias{.tpl_shown}
+\alias{.tpl_source_in}
+\alias{.tpl_changed_args}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
 \alias{.yaml_flow_tags}

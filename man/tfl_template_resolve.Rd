@@ -107,7 +107,8 @@ the rows' order (SR0943).  A row without \code{k} gives nothing; one
 without \code{v} gives nothing for its name.  A name twice stops.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
-count), else nothing.  A name that is not a param of the template
+count, nor one the report writes out at the template's default),
+else nothing.  A name that is not a param of the template
 stops.}
 \item{\code{tokens: x}}{the names of the \code{{name}} (or \code{{name:format}}) spots
 in the texts of \code{x}, a cell template or a map of them, in order, once
@@ -115,6 +116,16 @@ each: the statistics a table's cells show.}
 \item{\code{unique: x}}{the elements of the list \code{x} once each, in order
 (\verb{unique: ["\{a\}", "\{b\}"]}: those of \code{a}, then those of \code{b} not in
 \code{a}).}
+\item{\verb{wrap: x, width: n}}{the text \code{x} with line breaks, at the spaces
+between words, so that a line is no longer than \code{n} characters; a
+\code{width} that is nothing or \code{!unset}: \code{x} as it is.}
+\item{\verb{pick: x, from: m, else: d}}{for each name in the list \code{x}, its
+text in the map \code{m}, else in the map \code{d}, else the name itself.}
+\item{\code{label: x}}{the label of the variable named \code{x}: the study's code
+list \code{variable} (its codes the variables' names), else the name
+itself.}
+\item{\code{percent: x}}{the number \code{x} as percent, without the sign: \code{"95"}
+for 0.95 (a confidence level in a title).}
 }
 Each gives nothing for an empty \code{x}.  A value that is nothing drops its
 key, its list element, and an item whose map is left empty; so a content

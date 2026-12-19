@@ -46,22 +46,7 @@
 #'   data, to tell whether a figure changed between two runs).
 #' @export
 tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
-  vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
-  df_code <- function(name, d) {
-    d <- d[setdiff(names(d), "note")]
-    cols <- vapply(names(d), function(k) sprintf("  %s = %s", k, vec(d[[k]])),
-                   character(1))
-    c(sprintf("%s <- data.frame(", name),
-      paste0(cols, ","),
-      "  stringsAsFactors = FALSE)")
-  }
-  pals <- .fs_palettes(style)
-  pal_code <- vapply(names(pals), function(n) {
-    p <- pals[[n]]
-    v <- if (is.null(names(p))) vec(p) else
-      paste0("c(", paste(sprintf("%s = %s", q(names(p)), q(p)), collapse = ", "), ")")
-    sprintf("  %s = %s", encodeString(n, quote = "`"), v)
-  }, character(1))
+  tables <- .fig_style_code(.fs_fill(style))
   helpers <- readLines(system.file("fig", "fig_helpers.R", package = "tflspec"),
                        warn = FALSE, encoding = "UTF-8")
   .drop_attached_ns(c(
@@ -72,13 +57,11 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
            format(date, "%Y-%m-%d")),
     "# ============================================================================",
     "",
-    df_code("tfl_settings", style$settings),
+    tables$settings,
     "",
-    "tfl_palettes <- list(",
-    paste0(pal_code, c(rep(",", length(pal_code) - 1L), "")),
-    ")",
+    tables$colors,
     "",
-    df_code("tfl_markers", style$markers),
+    tables$markers,
     "",
     "# km_curves() and forest_hr() read the style from this option: the same tables",
     "options(tflspec.fig_style = list(",
@@ -98,7 +81,7 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "",
     # (the figure functions a report's `figure:` calls, and what they use:
     # tflspec's own, written here; their style is the tables above, 6-2-7)
-    .fn_defs_lines(c("km_curves", "forest_hr", "tfl_km_summary"),
+    .fn_defs_lines(c("km_curves", "forest_hr", "tfl_km_summary", "tfl_legend_n", "tfl_code_labels"),
                    shims = list(tfl_fig_style = c(
       "function() list(",
       "  settings = tfl_settings,",
@@ -118,6 +101,35 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
   e <- new.env(parent = globalenv())
   .fig_setup_eval(e)
   e$tfl_check(plot, levels = levels, quiet = quiet)
+}
+
+# A figure style's tables as the code of the objects the setup's helpers
+# read: `settings` (tfl_settings), `colors` (tfl_palettes) and `markers`
+# (tfl_markers), each the lines of one assignment; only those `style` has.
+.fig_style_code <- function(style) {
+  vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
+  df_code <- function(name, d) {
+    d <- d[setdiff(names(d), "note")]
+    cols <- vapply(names(d), function(k) sprintf("  %s = %s", k, vec(d[[k]])),
+                   character(1))
+    c(sprintf("%s <- data.frame(", name),
+      paste0(cols, ","),
+      "  stringsAsFactors = FALSE)")
+  }
+  pal_code <- function(pals) {
+    x <- vapply(names(pals), function(n) {
+      p <- pals[[n]]
+      v <- if (is.null(names(p))) vec(p) else
+        paste0("c(", paste(sprintf("%s = %s", q(names(p)), q(p)), collapse = ", "), ")")
+      sprintf("  %s = %s", encodeString(n, quote = "`"), v)
+    }, character(1))
+    c("tfl_palettes <- list(", paste0(x, c(rep(",", length(x) - 1L), "")), ")")
+  }
+  out <- list()
+  if (!is.null(style$settings)) out$settings <- df_code("tfl_settings", style$settings)
+  if (!is.null(style$colors)) out$colors <- pal_code(.fs_palettes(style))
+  if (!is.null(style$markers)) out$markers <- df_code("tfl_markers", style$markers)
+  out
 }
 
 # The setup script run into `env` for tflspec's own use: the style option it

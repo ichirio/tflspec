@@ -97,6 +97,53 @@
   is.character(name) && length(name) == 1L && !is.na(name) && grepl("/", name, fixed = TRUE)
 }
 
+# A template's source datasets (SR1285, SR1286): its params that pick one of
+# the study's datasets (`choices: study_data`; `from` in tflspec's series),
+# by name, each its default as a report of `study` takes it (`!series` /
+# `!study` worked out); one with no default, or a `!fixed` one, which a
+# report cannot write, is left out.  `study`: a tfl_study_spec, a study
+# folder or NULL (the series folders).  Empty for a template that has none
+# or cannot be read (reading the report says so).
+.tpl_source_defaults <- function(name, study = NULL) {
+  if (!.tpl_is_file_name(name)) return(list())
+  tryCatch(.tpl_source_of(.tpl_defaults(name, study)), error = function(e) list())
+}
+
+# ... of a template's defaults (`d`, .tpl_defaults())
+.tpl_source_of <- function(d) {
+  src <- d$defs$name[vapply(d$defs$choices, identical, NA, "study_data")]
+  out <- lapply(d$defaults[src], function(v) {
+    if (is.character(v) && !inherits(v, "tfl_unset") && !isTRUE(attr(v, "fixed"))) as.character(v)
+  })
+  out[lengths(out) == 1L]
+}
+
+# A report's `template:` (a tfl_output's, `list(name, args)`, or a file's,
+# the arguments beside `name`) with its source datasets written: those it
+# gives no value for (none, or `~`) at their defaults, first after `name`
+# (a report file's order: its datasets, then the rest)
+.tpl_source_in <- function(t, study = NULL) {
+  if (!is.list(t) || is.null(t$name)) return(t)
+  src <- .tpl_source_defaults(t$name, study)
+  # (the arguments beside `name`, a file's form, else the list `args`)
+  beside <- length(setdiff(names(t), c("name", "args"))) > 0L
+  args <- if (beside) t[setdiff(names(t), "name")] else as.list(t[["args"]])
+  src <- src[!names(src) %in% names(args)[!vapply(args, is.null, NA)]]
+  if (!length(src)) return(t)
+  args <- .tpl_source_first(args, src)
+  if (beside) return(c(t["name"], args))
+  t$args <- args
+  t
+}
+
+# Arguments with the source datasets they lack (`src`): first, or beside the
+# `from` they give
+.tpl_source_first <- function(args, src) {
+  args <- args[setdiff(names(args), names(src))]
+  at <- match("from", names(args), nomatch = 0L)
+  append(args, src, after = at)
+}
+
 # A template file's own parameter names (a key of a section's name that is
 # one of them is that parameter, not the section): the study's copy first,
 # else the series folders'; none when it cannot be read
@@ -198,7 +245,7 @@
     km = .tpl_km_style_value(path[1L]),
     {
       # (the range is merged already: an `!unset` in it took the value away;
-      # no range given: the study's series' standard_table_style cards, P5 --
+      # no range given: the study's series' style_table cards, P5 --
       # never defaults.yml)
       items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
       if (inherits(items, "tfl_r") || !length(items)) return(NULL)
@@ -601,7 +648,7 @@
 #' YAML file): the report as a report SPEC that prints the same as the
 #' template report (A = B).  Its `template:` names the style the template
 #' report folds on -- the style in its template's chain
-#' (`<series>/standard_letter+standard_table_style`, `<series>/small_letter`
+#' (`<series>/page_standard+style_table`, `<series>/page_small`
 #' ...), or the style a registry template takes (its `style` argument,
 #' else its kind's page and look; a registry template's own fixed set, as
 #' stf_t02_demog's, folds on no style of the series: its kind's page and
@@ -625,7 +672,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
-#' o <- tfl_output("T-9", "table", common = list(population = "SAF"),
+#' o <- tfl_output("T-9", "table",
 #'                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
 #' b <- tfl_template_to_spec(o, s)
 #' b$template$name
@@ -674,11 +721,6 @@ tfl_template_to_spec <- function(output, study) {
   fo$codelists <- rcl
   af <- .report_fold_registry(fo, study)
   output$ard <- .merge_ard(e$x$ard, output$ard)
-  # the report's analysis set is on the subjects rows the template made
-  # (A2-T: the set lives on the data), never in `common:`
-  if (is.list(output$common) && !is.null(output$common[["population"]])) {
-    output$common <- output$common[setdiff(names(output$common), "population")]
-  }
   own <- if (.tpl_composes(output$data, e$x)) .tpl_compose_data(output$data, e$x) else output$data
   output$data <- .merge_map(e$x$data %||% list(), own %||% list())
   output$content <- af$content

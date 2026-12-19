@@ -11,7 +11,7 @@
 rbg_fx <- function(...) test_path("fixtures", "programs-family", ...)
 
 rbg_inputs <- function() {
-  x <- readRDS(rbg_fx("in", "sample.rds"))
+  x <- fx_inputs(rbg_fx("in", "sample.rds"))
   if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rbg_fx("study", "sample")
   if (isTRUE(x$ard$dir)) x$ard$dir <- rbg_fx("study", "sample")
   x
@@ -84,14 +84,14 @@ rbg_study <- function(env = parent.frame()) {
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl)[seq_len(30L), ], file.path(d, "adam", "adsl.xpt"))
   invisible(.test_study_init(d, adam = "adam", study_id = "RBG"))
   copy_series_templates(d, series = "tflspec_v1")
-  o <- spec_output(
-    "table", "T-1", common = list(population = "SAF"), label = "Sex",
+  o <- tfl_set_report_set(spec_output(
+    "table", "T-1", label = "Sex",
     ard = list(
       analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
       analyses = list(list(id = "SEX", method = "categorical", data = "adsl_sub", by = "TRT01A",
                            variables = "SEX"))),
     content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
-                   tfl_item("plan_cells", list(default = "{n:.0f} ({p:.1f%})", na = "-"))))
+                   tfl_item("plan_cells", list(default = "{n:.0f} ({p:.1f%})", na = "-")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
   d
 }

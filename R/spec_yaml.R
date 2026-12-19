@@ -31,8 +31,8 @@
 #' * `tfl_item()`: one layer of `content:` -- a function (`fn`), its
 #'   arguments by name (`args`), and where it came from (`from`: `"own"`,
 #'   `"defaults"` or `"pattern:<name>"`).
-#' * `tfl_output()`: one report: `id`, `kind`, `label`, `common`,
-#'   `extends`, `data`, `codelists`, `content` (a list of `tfl_item`) and
+#' * `tfl_output()`: one report: `id`, `kind`, `label`,
+#'   `data`, `codelists`, `content` (a list of `tfl_item`) and
 #'   `page`.
 #'
 #' @param code One string of R code.
@@ -51,13 +51,9 @@
 #' @param kind `"table"` (the default), `"listing"` or `"figure"`: a kind
 #'   of tflspec's `spec/kinds.yml`.
 #' @param label The report's label (`NA`: none).
-#' @param common What several steps of the report read, a list with the keys
-#'   `population` (an analysis set's id, the one filter of the report's
-#'   subjects), `treatment` (the report's arm variable) and `population_label`
-#'   (the text `{OUTPUT_POPULATION}` prints when the report has no set, or
-#'   to replace the set's label); a report may have none of them.  Any other
-#'   key stops.  The old `population` argument stops: write
-#'   `common = list(population = )`.
+#' @param common Removed: a report has no `common:` (spec 9-3); its set
+#'   is the data's ([tfl_set_report_set()]), its set's label the report's
+#'   `tokens = list(OUTPUT_POPULATION = )`.  Given, it stops.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
 #' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
 #'   the report's own tokens, written as its top-level `tokens:`.
@@ -67,9 +63,13 @@
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data; or, for a
-#'   figure (and a listing or a records table that still has the map), a
+#'   figure (and a records table that still has the map), a
 #'   list (`source` -- `"ard"`, `"code"` or `"dataset"` -- and `object`,
-#'   `steps`, `code`, `dataset` ...).
+#'   `steps`, `code`, `dataset` ...).  A listing's records are a definition
+#'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
+#'   arrange = ...)`): it prints the last one.  Its old map (`source =
+#'   "dataset"` with `dataset`, `population`, `where`, `sort` or `steps`)
+#'   stops (spec 9-3, SR0021).
 #' @param ard The report's part of the study ARD, made in the ARD stage
 #'   before any report (a list: `analyses`, and `analysis_data` for a figure);
 #'   `NULL` none.  A table's or listing's definitions are `data:` in a file.
@@ -82,23 +82,29 @@
 #'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
 #' @param template The report's template, required:
 #'   `list(name = , <argument> = ...)`, its name a series' definition
-#'   (`"tflspec_v1/tflspec_summary"`, `<series>/<name>`: a layout or a
+#'   (`"tflspec_v1/t_summary"`, `<series>/<name>`: a layout or a
 #'   style; several definitions of one series as a vector, a page style
-#'   and a look: `c("tflspec_v1/standard_letter",
-#'   "tflspec_v1/standard_table_style")`) or a registered template's, its arguments beside the name (or
+#'   and a look: `c("tflspec_v1/page_standard",
+#'   "tflspec_v1/style_table")`) or a registered template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
 #'   [tfl_template_to_spec()]).  `NULL`: none, a report built in R that is
 #'   not resolved against a study.  A report's old `extends =` and
-#'   `style =` stop: its template names its style.
+#'   `style =` stop: its template names its style.  The template's source
+#'   dataset (its argument that picks one of the study's datasets, `from`)
+#'   is written with its default when not given, so the report says which
+#'   dataset it reads.
+#' @param study The study the report is for, whose copy of the template
+#'   gives that default: a [tfl_read_study_spec()] or the study folder;
+#'   `NULL`: the series folders ([tfl_series_dir()]).
 #' @return `tfl_r()`: a string of class `tfl_r`; `tfl_unset()`: an object
 #'   of class `tfl_unset`; the rest: lists of class `tfl_call`, `tfl_item`,
 #'   `tfl_output`.
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 #' out <- tfl_output("T-1", "table", content = list(it),
-#'                   template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+#'                   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' out$content[[1]]$fn
 #' @export
 tfl_r <- function(code) {
@@ -147,10 +153,10 @@ tfl_item <- function(fn, args = list(), from = "own", when = NULL) {
 #' @rdname tfl_r
 #' @export
 tfl_output <- function(id, kind = "table",
-                       label = NA_character_, common = list(),
+                       label = NA_character_, common = NULL,
                        data = NULL, codelists = list(),
                        content = list(), page = list(), ard = NULL, template,
-                       population = NULL, tokens = list(), ...) {
+                       population = NULL, tokens = list(), study = NULL, ...) {
   if (!is.character(id) || length(id) != 1L || is.na(id) ||
       !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", id)) {
     stop("tfl_output(): `id` is letters, digits, '.', '_' or '-' (T-14-1-1).",
@@ -164,6 +170,20 @@ tfl_output <- function(id, kind = "table",
                         "its kind's style, \"tflspec_v1/standard_<kind>\"); NULL for none."), id),
          call. = FALSE)
   }
+  out <- .output_new(id, kind, label = label, common = common, data = data, codelists = codelists,
+                     content = content, page = page, ard = ard, template = template,
+                     population = population, tokens = tokens, ...)
+  # (the source dataset always in the report, SR1286: not when a file is
+  # read, .output_new() -- the report is then what its file says)
+  if (is.list(out$template)) out$template <- .tpl_source_in(out$template, study)
+  out
+}
+
+# A report's object as given: tfl_output() without the source dataset's
+# default written (a report read from its file or from the sheets)
+.output_new <- function(id, kind = "table", label = NA_character_, common = NULL,
+                        data = NULL, codelists = list(), content = list(), page = list(),
+                        ard = NULL, template = NULL, population = NULL, tokens = list(), ...) {
   kind <- match.arg(kind, .kinds())
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
@@ -177,7 +197,10 @@ tfl_output <- function(id, kind = "table",
     stop(sprintf("tfl_output(): no argument `%s`.", k), call. = FALSE)
   }
   if (!is.null(population)) .old_form_stop("population", paste0("tfl_output(): ", id))
-  common <- .common_in(common, paste0("tfl_output(): ", id))
+  if (length(common)) .old_form_stop("report_common", paste0("tfl_output(): ", id))
+  if (identical(kind, "listing") && .listing_map_old(data)) {
+    .old_form_stop("listing_data_map", paste0("tfl_output(): ", id))
+  }
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
     stop("tfl_output(): `content` is a list of tfl_item(), or one tfl_r() (the content as code).",
@@ -185,7 +208,7 @@ tfl_output <- function(id, kind = "table",
   }
   if (!is.null(template)) template <- .tpl_spec_in(template, paste0("tfl_output(): ", id))
   out <- structure(list(id = id, kind = kind,
-                        label = .na_scalar(label), common = common,
+                        label = .na_scalar(label),
                         ard = ard, data = data, codelists = codelists,
                         content = content, page = page),
                    class = "tfl_output")
@@ -226,10 +249,10 @@ tfl_output <- function(id, kind = "table",
 # a style of the study's copy of the series now (spec 1-10-4, no alias)
 .tpl_old_style_names <- c(
   tfl_standard = paste0("the series' standard look is the template's default style ",
-                        "(standard: the copy's standard_letter and the kind's look); remove `style`"),
-  tfl_small = paste0("the small look is the series page style small_letter of the study's copy ",
-                     "(spec/series/<series>/templates/small_letter.yml), with the kind's look; ",
-                     "write `style: small_letter+standard_table_style`"))
+                        "(standard: the copy's page_standard and the kind's look); remove `style`"),
+  tfl_small = paste0("the small look is the series page style page_small of the study's copy ",
+                     "(spec/series/<series>/templates/page_small.yml), with the kind's look; ",
+                     "write `style: page_small+style_table`"))
 .tpl_old_style_stop <- function(style, who) {
   if (!is.character(style) || length(style) != 1L || is.na(style) ||
       !style %in% names(.tpl_old_style_names)) return(invisible())
@@ -532,6 +555,10 @@ tfl_read_output <- function(path) {
     y$template$name <- .tpl_name_in(y$template$name, paste0(
       "tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"))
   }
+  # (an old name of the bundled series' templates, canon 12-14: spec SR1191)
+  .tpl_old_name_check(if (is.list(y[["template"]])) y[["template"]][["name"]] else y[["template"]],
+                      paste0("tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id %||% "?"),
+                      study_dir)
   # (a file's `analysis:` list; a resolved report, built in the model's
   # form by tfl_template_resolve(), keeps its map: `template = FALSE`)
   if (!is.null(y[["analysis"]]) && template) {
@@ -564,7 +591,7 @@ tfl_read_output <- function(path) {
   old_id <- .spec_read$id
   .spec_read$id <- y$id
   on.exit(.spec_read$id <- old_id, add = TRUE)
-  common <- .common_in(y$common, who)
+  if (!is.null(y[["common"]])) .old_form_stop("report_common", who)
   y <- .data_list_in(y, who)
   # the ARD's analyses are the report's analysis: section (2026-10-15), not data:'s
   old <- intersect(c("analysis_data", "analyses"), names(y$data))
@@ -595,41 +622,14 @@ tfl_read_output <- function(path) {
     # (a resolved report, the fold's: its repeats are the layers' override)
     content <- .plan_merge_repeats(content, y$id, own_file, quiet = !template, own = template)
   }
-  out <- tfl_output(
-    id = y$id, kind = y$kind, label = y$label, common = common,
+  out <- .output_new(
+    id = y$id, kind = y$kind, label = y$label,
     template = .tpl_spec_in(.calls_in(y$template), who, yaml = TRUE),
     ard = if (!is.null(y[["analysis"]])) .calls_in(y[["analysis"]]),
     data = .data_steps_in(.calls_in(y$data)), codelists = .codelists_norm(y$codelists, y$id),
     content = content, page = .calls_in(y$page %||% list()),
     tokens = .calls_in(y[["tokens"]] %||% list()))
   for (k in setdiff(names(y), c(.output_yaml_keys, "template"))) out[[k]] <- .calls_in(y[[k]])
-  out
-}
-
-# The keys of a report's `common:` (what several steps read): a closed list
-.common_keys <- c("population", "treatment", "population_label")
-
-# A report's `common:` as a list (the keys it gives, in the list's order;
-# a value that is empty or NA is not given); any other key stops
-.common_in <- function(common, who) {
-  if (is.null(common) || !length(common)) return(list())
-  if (!is.list(common) || is.null(names(common)) || any(!nzchar(names(common)))) {
-    stop(who, ": `common` is a map: `population`, `treatment`, `population_label`.", call. = FALSE)
-  }
-  bad <- setdiff(names(common), .common_keys)
-  if (length(bad)) {
-    stop(who, ": `common` takes `population`, `treatment` and `population_label`, not ",
-         paste0("`", bad, "`", collapse = ", "), ".", call. = FALSE)
-  }
-  out <- list()
-  for (k in intersect(.common_keys, names(common))) {
-    v <- common[[k]]
-    if (is.null(v) || (length(v) == 1L && (is.na(v) || !nzchar(as.character(v))))) next
-    if (!is.character(v) || length(v) != 1L) {
-      stop(who, ": `common: ", k, "` is one text.", call. = FALSE)
-    }
-    out[[k]] <- v
-  }
   out
 }
 
@@ -667,21 +667,16 @@ tfl_read_output <- function(path) {
 # (a key a row is newly read for is reserved until it is passed).
 .ard_row_keys_own <- setdiff(.yaml_known_keys$analysis, .ard_row_keys_passed)
 
-# The report's analysis set (NA when it has none)
-# (`[[`: a `$` would read `population_label` when the set is not written)
-.out_population <- function(o) .na_scalar(o[["common"]][["population"]])
-
 # The analysis set of a report's data (a listing's, a records part's): the
 # data's own `population` (canon 11-15: the set lives on the data), else the
-# one set its data rows carry (`rows`, the report's: .rows_carried_set(), A2-T);
-# the report's `common: population` is read only until `common` goes, last
+# one set its data rows carry (`rows`, the report's: .rows_carried_set(), A2-T)
 # (NA when none) -- one rule, the sheets' and the YAML's alike (A2 Q7).  A
 # data that reads one of the report's analysis data (`data: <id>`) has that
 # data's set (.adata_pop(): its own, else that of the subjects it keeps,
 # else the nearest above it), never one written beside it (.data_both());
 # its rows -- here and for the set they carry -- as the ARD program reads
-# them (a subjects row with no set has the report's `common: population`,
-# .rows_set() / .entry_pop_inject(), until `common` goes)
+# them (a subjects row with no set has the set its data map says,
+# .rows_set() / .entry_pop_inject())
 .data_population <- function(data, o, rows = .data_rows(o)) {
   id <- .na_scalar(if (is.list(data)) unlist(data[["data"]]))
   if (!is.na(id)) {
@@ -690,25 +685,23 @@ tfl_read_output <- function(path) {
   }
   if (!is.null(data[["population"]])) return(data[["population"]])
   rs <- .rows_carried_set(lapply(rows, .entry_pop_inject, .rows_set(o)), o[["ard"]][["analyses"]])
-  if (!is.na(rs)) rs else .out_population(o)
+  rs
 }
 
 # The set a report's subjects rows that name none take (.entry_pop_inject()),
 # as the ARD program reads them: the set the report says beside its rows --
-# its data map's `population:` (a figure's, a listing's), else `common:
-# population` until `common` goes (the one transition read,
-# .out_population()); a map that reads one of the report's analysis data
-# (`data: <id>`) has that data's set, which comes from the rows themselves:
-# `common` only.  Never the set the rows carry (.rows_carried_set(), which
+# its data map's `population:` (a figure's, a listing's); a map that reads
+# one of the report's analysis data (`data: <id>`) has that data's set,
+# which comes from the rows themselves: none here.  Never the set the rows carry (.rows_carried_set(), which
 # .report_set() reads): a row of no set is not given its neighbour's
 # (A2-T).  One rule for every path that writes the rows out (the sheets,
 # the workbook) and reads them back (NA when none)
 .rows_set <- function(o) {
   d <- o[["data"]]
   map <- if (is.list(d) && !is.null(names(d))) d
-  if (!is.na(.na_scalar(unlist(map[["data"]])))) return(.out_population(o))
+  if (!is.na(.na_scalar(unlist(map[["data"]])))) return(NA_character_)
   p <- .na_scalar(unlist(map[["population"]]))
-  if (!is.na(p)) p else .out_population(o)
+  p
 }
 
 # The sheets' population column of a report (the planner's: the TOC's line
@@ -759,6 +752,43 @@ tfl_read_output <- function(path) {
   rows <- c(if (is.list(d) && length(d) && is.null(names(d))) d,
             if (is.list(o[["ard"]][["analysis_data"]])) o[["ard"]][["analysis_data"]])
   Filter(is.list, rows)
+}
+
+# The data row a listing prints (its data map's `data`, spec 9-3: its
+# records are that row -- `from`, `where`, `arrange` ...); NULL when none
+.listing_row <- function(o) {
+  d <- o[["data"]]
+  id <- .na_scalar(if (is.list(d) && !is.null(names(d))) unlist(d[["data"]]))
+  if (is.na(id)) return(NULL)
+  for (r in rev(.data_rows(o))) if (identical(.na_scalar(unlist(r[["id"]])), id)) return(r)
+  NULL
+}
+
+# A listing's printed row as the listing sheets' columns say records: its
+# dataset (`from`), set, condition, order (`arrange`) and rework (its `then`,
+# one step on `data`) -- what the program of a listing of the sheets reads
+# (tfl_listing_code()), so a row of these keys makes the program it made
+# before it was a row (spec 9-3: its id `<dataset in lower case>_sub`).
+# NULL for a row that says more (its subjects from another row, added
+# columns ...), reads another row or has another id: the program reads it
+# as the analysis data it is (`data`)
+.listing_row_keys <- c("id", "from", "population", "where", "arrange", "then")
+.listing_map_of <- function(o) {
+  if (!identical(o[["kind"]], "listing")) return(NULL)
+  r <- .listing_row(o)
+  if (is.null(r) || !all(names(r) %in% .listing_row_keys)) return(NULL)
+  from <- .na_scalar(unlist(r[["from"]]))
+  ids <- vapply(.data_rows(o), function(a) .na_scalar(unlist(a[["id"]])), "")
+  if (is.na(from) || from %in% ids) return(NULL)
+  # (the row's id the one the sheets' converter gives it, so the sheets
+  # make the same row again; a row of another id is printed as the
+  # analysis data it is)
+  if (!identical(.na_scalar(unlist(r[["id"]])), paste0(tolower(from), "_sub"))) return(NULL)
+  thn <- .na_scalar(unlist(r[["then"]]))
+  Filter(Negate(is.null), list(
+    source = "dataset", dataset = from, population = r[["population"]], where = r[["where"]],
+    sort = r[["arrange"]],
+    steps = if (!is.na(thn)) list(tfl_r(paste0("data <- data |>\n  ", thn)))))
 }
 
 # .adata_pop() of the data `id` among a report's data rows as the file says
@@ -814,8 +844,7 @@ tfl_read_output <- function(path) {
 
 # The report's subjects definition (`from: ADSL`, or from the dataset its
 # analysis set is defined on: data.yml `populations:`; no `subjects_in`, no code)
-# has no `population` of its own: the report's `common: population` is its
-# set.  Written out in the sheets (the ARD's definition); a definition that
+# has no `population` of its own: the set its data map says is its set.  Written out in the sheets (the ARD's definition); a definition that
 # names its own set (a denominator of another set) keeps it.  A definition of
 # a record-level dataset takes its subjects from `subjects_in:`, not from here
 .entry_is_subjects <- function(a, from = .subject_data()) {
@@ -861,6 +890,12 @@ tfl_read_output <- function(path) {
 # and a table's `data: {source: ard}` map (a table reads its ARD, said nowhere)
 .data_list_in <- function(y, who) {
   if (!y$kind %in% .kind_tabular()) return(y)
+  # (a listing's records are its `data:` rows, spec 9-3 (SR0021): its old
+  # map stops, at `data:` or under `analysis: data:`)
+  if (identical(y$kind, "listing") &&
+      (.listing_map_old(y[["data"]]) || .listing_map_old(y[["analysis"]]$data))) {
+    .old_form_stop("listing_data_map", who)
+  }
   ad0 <- y[["analysis"]]$analysis_data
   if (is.list(ad0) && length(names(ad0)) && .data_map_is_rework(ad0) && identical(y$kind, "table")) {
     stop(who, ": ", .rework_old_line, call. = FALSE)
@@ -871,9 +906,10 @@ tfl_read_output <- function(path) {
          call. = FALSE)
   }
   # (DP-2: place pending, see S1)  The map form that has no place beside the
-  # list: a listing's where / sort is written under `analysis: data:` (DP-5 moves
-  # it); a table's rework steps are the content's `rework:` item.  Both come
-  # into the model's `data` map here, and leave it in .output_to_list()
+  # list: a listing's map that names a row other than the last is written
+  # under `analysis: data:` (its where / sort stopped above: its rows say
+  # them); a table's rework steps are the content's `rework:` item.  Both
+  # come into the model's `data` map here, and leave it in .output_to_list()
   m <- y[["analysis"]]$data
   if (is.list(m) && length(names(m))) {
     if (identical(y$kind, "table") && .data_map_is_rework(m)) stop(who, ": ", .rework_old_line, call. = FALSE)
@@ -910,7 +946,7 @@ tfl_read_output <- function(path) {
     }
     y[["data"]] <- y[["place_map"]]
     y[["place_map"]] <- NULL
-    d <- lapply(d, .derive_map_in)
+    d <- lapply(d, .data_row_in)
     y[["analysis"]] <- c(list(analysis_data = d), y[["analysis"]][setdiff(names(y[["analysis"]]), "analysis_data")])
     if (identical(y$kind, "listing") && is.null(y[["data"]])) {
       rows <- d[vapply(d, is.list, NA)]
@@ -933,6 +969,16 @@ tfl_read_output <- function(path) {
 # steps}`, are the file's `content: rework:` item (the first of the list);
 # the model keeps them as the report's `data` map
 .rework_old_line <- "a table's rework steps: write them under `content: rework:`."
+
+# A listing's old data map (spec 9-3, SR0021): a map that says its records
+# itself -- `dataset`, `population`, `where`, `sort` or `steps` -- where the
+# records are now a `data:` row.  The model's own map, `{source: dataset,
+# data: <id>}` (the row it prints), is no old form
+.listing_map_keys_old <- c("dataset", "population", "where", "sort", "steps")
+.listing_map_old <- function(m) {
+  is.list(m) && !inherits(m, c("tfl_r", "tfl_unset")) && length(names(m)) > 0L &&
+    any(.listing_map_keys_old %in% names(m))
+}
 .data_map_is_rework <- function(m) {
   is.list(m) && !(as.character(m$source %||% "ard") %in% c("dataset", "code")) &&
     (!is.null(m$steps) || !identical(as.character(m$object %||% "ard"), "ard"))
@@ -1138,8 +1184,8 @@ tfl_write_output <- function(x, path) {
 }
 
 # A report's several templates written as a report file writes them, on
-# one line: `template:` `name: [<series>/standard_letter,
-# <series>/standard_table_style]` (yaml writes the list a line a name)
+# one line: `template:` `name: [<series>/page_standard,
+# <series>/style_table]` (yaml writes the list a line a name)
 .tpl_name_flow <- function(txt) {
   x <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
   at <- which(x == "template:")
@@ -1174,7 +1220,6 @@ tfl_write_output <- function(x, path) {
 .output_to_list <- function(x) {
   y <- list(id = x$id, kind = x$kind)
   if (!is.na(x$label)) y$label <- x$label
-  if (length(x$common)) y$common <- as.list(x$common)
   # a table's or listing's definitions are its `data:` list (a listing's map
   # then says only that it prints the last of them); the ARD keeps the analyses
   defs <- if (x$kind %in% .kind_tabular()) x$ard$analysis_data
@@ -1182,10 +1227,10 @@ tfl_write_output <- function(x, path) {
   ard <- x$ard
   if (length(defs)) {
     ard$analysis_data <- NULL
-    y$data <- lapply(.calls_out(defs), .seqs_out, .seq_keys$analysis_data)
-    # a map that says more than that (a listing's where / sort, a table's
-    # rework steps) has no place beside the list: `analysis: data:`
-    # (DP-2: place pending, see S1)  a listing's map: `analysis: data:`
+    y$data <- lapply(.calls_out(defs), function(r) .data_row_out(.seqs_out(r, .seq_keys$analysis_data)))
+    # a map that says more than that (a listing's map that names a row
+    # other than the last) has no place beside the list: `analysis: data:`
+    # (a listing's records are its rows, spec 9-3: no where / sort on it)
     if (!is.null(x$data) && !.data_map_trivial(x) && !rw_out) ard$data <- x$data
   }
   if (length(ard)) y[["analysis"]] <- .ard_seqs_out(.calls_out(ard))
@@ -1196,6 +1241,8 @@ tfl_write_output <- function(x, path) {
   if (!is.null(x$data) && !length(defs) && !rw_out &&
       !(identical(x$kind, "table") && .data_map_bare_ard(x$data))) {
     y$data <- .calls_out(x$data)
+    # (a figure's data rows)
+    if (is.list(y$data) && is.null(names(y$data))) y$data <- lapply(y$data, .data_row_out)
   }
   if (length(x$codelists)) y$codelists <- x$codelists
   y$content <- if (inherits(x$content, "tfl_r")) x$content else .items_to_list(x$content)
@@ -1349,7 +1396,14 @@ tfl_write_output <- function(x, path) {
       return(stats::setNames(list(calls), it$fn))
     }
     if (identical(it$fn, ".r")) return(it$args$code)
-    if (.is_part(it)) return(stats::setNames(list(.part_out(it$args)), it$fn))
+    if (.is_part(it)) {
+      # (a part's card keeps its `id:` and `when:` as any card does: a
+      # report's plan_append with the template's id replaces that part)
+      out <- stats::setNames(list(.part_out(it$args)), it$fn)
+      if (!is.null(it[["when"]])) out$when <- it[["when"]]
+      if (!is.null(it[["id"]])) out <- c(list(id = it[["id"]]), out)
+      return(out)
+    }
     # (a card the report takes away: `- fn: !unset` with its `id:`)
     if (isTRUE(it[["unset"]])) {
       out <- stats::setNames(list(tfl_unset()), it$fn)

@@ -36,6 +36,8 @@ navbar:
           href: articles/spec-rules.html
         - text: "Series base templates"
           href: articles/series-templates.html
+        - text: "Writing a series"
+          href: articles/series-authoring.html
         - text: -------
         - text: "Listings, figures and ARS"
         - text: "Listings"
@@ -58,6 +60,7 @@ articles:
       - articles/reports
       - articles/spec-rules
       - articles/series-templates
+      - articles/series-authoring
   - title: Listings, figures and ARS
     navbar: Listings, figures and ARS
     contents:
@@ -94,6 +97,7 @@ reference:
       - tfl_ard_statistics
       - tfl_read_ard_methods
       - tfl_read_code_templates
+      - tfl_formats
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args
@@ -193,6 +197,7 @@ reference:
       - tfl_content_run
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
+      - tfl_spec_rename_templates
       - tfl_write_spec_xlsx
       - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
@@ -337,6 +342,8 @@ reference:
       - km_curves
       - forest_hr
       - tfl_km_summary
+      - tfl_legend_n
+      - tfl_code_labels
       - tfl_check_groups
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
@@ -404,6 +411,7 @@ reference:
       the flat view as a workbook.
     contents:
       - tfl_output
+      - tfl_report_params
       - tfl_plot
       - tfl_read_output
       - tfl_read_study_spec

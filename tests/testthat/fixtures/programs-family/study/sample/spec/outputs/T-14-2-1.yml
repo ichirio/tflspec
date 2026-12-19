@@ -1,12 +1,11 @@
 id: T-14-2-1
 kind: table
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 label: 'Systolic blood pressure: change from baseline at week 24 (cycle 9 day 1)'
-common:
-  population: SAF
 data:
   - id: adsl_saf
     from: ADSL
+    population: SAF
   - id: advs_saf_sysbp
     from: ADVS
     subjects_in: adsl_saf
@@ -62,7 +61,7 @@ content:
         AVAL: Week 24, cycle 9 day 1 (mmHg)
         CHG: Change from baseline (mmHg)
   - plan_paginate_rows:
-      max_rows: 30
+      max_rows: 26
       split: group_safe
 tokens:
   OUTPUT_TITLE: 'Systolic Blood Pressure (mmHg): Change from Baseline at Week 24
