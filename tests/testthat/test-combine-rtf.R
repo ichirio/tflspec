@@ -42,17 +42,17 @@ crt_rtf <- function(dir, ids) {
   }
 }
 
-test_that("tfl_combine_rtf(): the TOC's order and lines, the missing one listed (#1360)", {
+test_that("tfl_combine_rtf(): the numbers' order, the TOC lines, the missing one listed (#1360)", {
   s <- crt_study()
   crt_rtf(s$rtf, c("T-14-1-1", "T-14-2-1"))
   out <- file.path(s$root, "combined.rtf")
   expect_message(res <- tfl_combine_rtf(s$dir, s$rtf, output_file = out),
                  "1 report\\(s\\) with no RTF left out: T-14-3-1")
   expect_identical(res$file, out)
-  expect_identical(res$included$output_id, c("T-14-2-1", "T-14-1-1"))
+  expect_identical(res$included$output_id, c("T-14-1-1", "T-14-2-1"))
   expect_identical(res$included$toc,
-                   c("Table 14.2.1 Disposition All Randomized Subjects",
-                     "Table 14.1.1 Demographics (Safety Population)"))
+                   c("Table 14.1.1 Demographics (Safety Population)",
+                     "Table 14.2.1 Disposition All Randomized Subjects"))
   expect_identical(res$missing,
                    data.frame(output_id = "T-14-3-1", number = "Table 14.3.1",
                               title = "Adverse Events", stringsAsFactors = FALSE))
@@ -60,8 +60,8 @@ test_that("tfl_combine_rtf(): the TOC's order and lines, the missing one listed 
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(txt, "Table 14.2.1 Disposition All Randomized Subjects", fixed = TRUE)
   expect_match(txt, "Table 14.1.1 Demographics (Safety Population)", fixed = TRUE)
-  expect_true(regexpr("Table 14.2.1 Disposition", txt, fixed = TRUE) <
-                regexpr("Table 14.1.1 Demographics", txt, fixed = TRUE))
+  expect_true(regexpr("Table 14.1.1 Demographics", txt, fixed = TRUE) <
+                regexpr("Table 14.2.1 Disposition", txt, fixed = TRUE))
   # (the files given as a vector: the same)
   res2 <- suppressMessages(tfl_combine_rtf(tfl_read_study_spec(s$dir),
                                            list.files(s$rtf, full.names = TRUE),
@@ -179,9 +179,19 @@ test_that("tfl_combine_rtf(): no output_file lists every report, writes nothing 
   expect_identical(list.files(s$root, recursive = TRUE), before)
   expect_null(res$file)
   expect_identical(names(res$rows), c("output_id", "number", "title", "toc", "rtf", "in_set"))
-  expect_identical(res$rows$output_id, c("T-14-2-1", "T-14-1-1", "T-14-3-1"))
-  expect_identical(res$rows$in_set, c(TRUE, FALSE, TRUE))
-  expect_identical(!is.na(res$rows$rtf), c(FALSE, TRUE, FALSE))
-  expect_identical(res$rows$toc[2], "Table 14.1.1 Demographics (Safety Population)")
+  expect_identical(res$rows$output_id, c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
+  expect_identical(res$rows$in_set, c(FALSE, TRUE, TRUE))
+  expect_identical(!is.na(res$rows$rtf), c(TRUE, FALSE, FALSE))
+  expect_identical(res$rows$toc[1], "Table 14.1.1 Demographics (Safety Population)")
   expect_error(tfl_combine_rtf(s$dir, s$rtf, output_ids = "T-99"), "T-99")
+})
+
+test_that(".combine_order(): numbers' digits as numbers, then plain strings, no number by id (5-7-2)", {
+  number <- c("Table 14.1.10", "Table 14.1.2", "Listing 16.2.1", "Figure 14.2.1",
+              NA, "Table 14.1.1", "")
+  id <- c("T-10", "T-2", "L-1", "F-1", "A-1", "T-1", "Z-1")
+  o <- tflspec:::.combine_order(number, id)
+  expect_identical(id[o], c("A-1", "F-1", "L-1", "T-1", "T-2", "T-10", "Z-1"))
+  expect_identical(tflspec:::.combine_order(c("Table 2", "Table 02", "Table 10"), c("b", "a", "c")),
+                   c(2L, 1L, 3L))
 })

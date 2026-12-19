@@ -14,7 +14,10 @@
 #' lists the reports (what a screen shows to choose from).
 #'
 #' * **The reports and their order:** the study's reports in the order of
-#'   its TOC (`spec/toc.yml`), then any report the TOC does not list.  With
+#'   their numbers (`"Table 14.1.1"`, below), the numbers' digits read as
+#'   numbers: `"Table 14.1.2"` before `"Table 14.1.10"`, otherwise in plain
+#'   string order (`"Figure"` before `"Listing"` before `"Table"`); a report
+#'   with no number by its id.  With
 #'   `set`, only the reports whose TOC entry names that report set
 #'   (`sets:`).  With `output_ids`, only those reports, in that order; with
 #'   `set` too, those of `output_ids` that are in the set, in `output_ids`'
@@ -30,7 +33,8 @@
 #'   lines joined with a space.  The lines are those the check of the
 #'   printed titles reads (tflplanner's K05); a line that is the number
 #'   itself, or whose token the report leaves empty, is left out.  With
-#'   `toc = FALSE` no table of contents is written.
+#'   `toc = FALSE` no table of contents is written.  The table of contents
+#'   lists the reports in the file's order.
 #' * **A report with no RTF:** without `output_ids`, it is left out of the
 #'   file; it is in the result's `missing`, and one message lists them all.
 #'   A report named in `output_ids` with no RTF is an error that names it.
@@ -54,7 +58,8 @@
 #'   lists the reports (`rows`).
 #' @param overwrite `TRUE` or `FALSE`: whether an existing `output_file` may
 #'   be written over.
-#' @param output_ids `NULL` (default): the reports in the TOC's order.  A
+#' @param output_ids `NULL` (default): the reports in the order of their
+#'   numbers.  A
 #'   character vector of report ids: only those reports, in this order.
 #' @param cover `NULL` (default): no cover page.  A cover page:
 #'   `list(title = , subtitle = , date = , version = )` (and `meta`, more
@@ -72,8 +77,8 @@
 #' @return Invisibly, a list:
 #'   * `file`: the path of the file written (`output_file`); `NULL` when
 #'     nothing is written.
-#'   * `rows`: a data frame of every report of the study, in the TOC's order
-#'     (not cut by `set` or `output_ids`): `output_id`, `number`, `title`
+#'   * `rows`: a data frame of every report of the study, in the order of
+#'     their numbers (not cut by `set` or `output_ids`): `output_id`, `number`, `title`
 #'     (as printed), `toc` (the TOC line), `rtf` (its file in `rtf_dir`,
 #'     `NA` when there is none) and `in_set` (`TRUE` when `set` is `NULL` or
 #'     the report is in it).
@@ -154,7 +159,7 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   if (!is.null(output_ids) && (!is.character(output_ids) || !length(output_ids) ||
                                anyNA(output_ids) || !all(nzchar(output_ids)))) {
     .ard_stop(fn, ": `output_ids` is the ids of the reports to combine, a character ",
-              "vector (NULL: every report, in the TOC's order).")
+              "vector (NULL: every report, in the order of their numbers).")
   }
   if (anyDuplicated(output_ids)) {
     .ard_stop(fn, ": `output_ids` gives ", paste(unique(output_ids[duplicated(output_ids)]),
@@ -265,8 +270,8 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   rtf_dir[file.exists(rtf_dir) & !dir.exists(rtf_dir)]
 }
 
-# Every report of the study, in the TOC's order (then those the TOC does
-# not list): a data frame of output_id, number, title, toc (the TOC line),
+# Every report of the study, in the order of their numbers
+# (.combine_order()): a data frame of output_id, number, title, toc (the TOC line),
 # file (the RTF's name its program writes) and in_set (in `set`, or TRUE
 # when `set` is NULL)
 .combine_rtf_rows <- function(study, set, fn) {
@@ -274,7 +279,6 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   toc <- study$toc$outputs %||% list()
   toc_ids <- vapply(toc, function(e) .na_scalar(e$id), "")
   ids <- names(outs)
-  ids <- ids[order(match(ids, toc_ids, nomatch = length(toc_ids) + 1L), seq_along(ids))]
   if (!length(ids)) .ard_stop(fn, ": the study has no report.")
   in_set <- rep(TRUE, length(ids))
   if (!is.null(set)) {
@@ -288,7 +292,28 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   }
   rows <- do.call(rbind, lapply(ids, function(id) .combine_rtf_row(outs[[id]], study)))
   rows$in_set <- in_set
+  rows <- rows[.combine_order(rows$number, rows$output_id), , drop = FALSE]
+  rownames(rows) <- NULL
   rows
+}
+
+# The combine's order (tflplanner spec 5-7-2): by the reports' numbers
+# ("Table 14.1.1"; the id when a report has none), a natural sort: the runs
+# of digits compared as numbers ("Table 14.1.2" before "Table 14.1.10"),
+# the rest as plain strings, the same in every locale ("Figure" before
+# "Listing" before "Table").  The id breaks a tie.  An index vector.
+.combine_order <- function(number, id) {
+  key <- ifelse(is.na(number) | !nzchar(trimws(number)), id, number)
+  # (each run of digits, its leading zeros dropped, left-padded with zeros
+  # to one width: compared as strings they compare as numbers)
+  nat <- vapply(key, function(k) {
+    runs <- regmatches(k, gregexpr("[0-9]+|[^0-9]+", k))[[1L]]
+    dig <- grepl("^[0-9]", runs)
+    d <- sub("^0+(?=[0-9])", "", runs[dig], perl = TRUE)
+    runs[dig] <- paste0(strrep("0", pmax(0L, 30L - nchar(d))), d)
+    paste(runs, collapse = "")
+  }, "", USE.NAMES = FALSE)
+  order(nat, id, method = "radix")
 }
 
 # One report's row: its number and printed title, its TOC line and file

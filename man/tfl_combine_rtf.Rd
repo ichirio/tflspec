@@ -34,7 +34,8 @@ lists the reports (\code{rows}).}
 \item{overwrite}{\code{TRUE} or \code{FALSE}: whether an existing \code{output_file} may
 be written over.}
 
-\item{output_ids}{\code{NULL} (default): the reports in the TOC's order.  A
+\item{output_ids}{\code{NULL} (default): the reports in the order of their
+numbers.  A
 character vector of report ids: only those reports, in this order.}
 
 \item{cover}{\code{NULL} (default): no cover page.  A cover page:
@@ -59,8 +60,8 @@ Invisibly, a list:
 \itemize{
 \item \code{file}: the path of the file written (\code{output_file}); \code{NULL} when
 nothing is written.
-\item \code{rows}: a data frame of every report of the study, in the TOC's order
-(not cut by \code{set} or \code{output_ids}): \code{output_id}, \code{number}, \code{title}
+\item \code{rows}: a data frame of every report of the study, in the order of
+their numbers (not cut by \code{set} or \code{output_ids}): \code{output_id}, \code{number}, \code{title}
 (as printed), \code{toc} (the TOC line), \code{rtf} (its file in \code{rtf_dir},
 \code{NA} when there is none) and \code{in_set} (\code{TRUE} when \code{set} is \code{NULL} or
 the report is in it).
@@ -83,7 +84,10 @@ lists the reports (what a screen shows to choose from).
 \details{
 \itemize{
 \item \strong{The reports and their order:} the study's reports in the order of
-its TOC (\code{spec/toc.yml}), then any report the TOC does not list.  With
+their numbers (\code{"Table 14.1.1"}, below), the numbers' digits read as
+numbers: \code{"Table 14.1.2"} before \code{"Table 14.1.10"}, otherwise in plain
+string order (\code{"Figure"} before \code{"Listing"} before \code{"Table"}); a report
+with no number by its id.  With
 \code{set}, only the reports whose TOC entry names that report set
 (\verb{sets:}).  With \code{output_ids}, only those reports, in that order; with
 \code{set} too, those of \code{output_ids} that are in the set, in \code{output_ids}'
@@ -99,7 +103,8 @@ them), their tokens filled, then the page's own \code{titles} lines; the
 lines joined with a space.  The lines are those the check of the
 printed titles reads (tflplanner's K05); a line that is the number
 itself, or whose token the report leaves empty, is left out.  With
-\code{toc = FALSE} no table of contents is written.
+\code{toc = FALSE} no table of contents is written.  The table of contents
+lists the reports in the file's order.
 \item \strong{A report with no RTF:} without \code{output_ids}, it is left out of the
 file; it is in the result's \code{missing}, and one message lists them all.
 A report named in \code{output_ids} with no RTF is an error that names it.
