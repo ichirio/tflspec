@@ -229,12 +229,12 @@ test_that("Q3: a set on the analysis data rows counts (canon 11-15)", {
 test_that("the page's analysis set line reads the data's set (canon 11-15)", {
   st <- list(data = list(populations = list(list(id = "SAF", label = "Safety Analysis Set"),
                                             list(id = "FAS", label = "Full Analysis Set"))))
-  fig <- list(kind = "figure", data = list(population = "SAF", source = "code"))
+  fig <- list(kind = "figure", data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")))
   expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Safety Analysis Set")
   # a `common` is read by none: the data's set wins, and without it there is none
   fig$common <- list(population = "FAS")
   expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Safety Analysis Set")
-  fig$data$population <- NULL
+  fig$data[[1L]]$population <- NULL
   expect_null(.page_own_tokens(fig, st)$OUTPUT_POPULATION)
   # a report's data entries (a list of rows): the subjects row's set
   tab <- list(kind = "table", data = list(list(id = "adsl_sub", from = "ADSL", population = "FAS")))
@@ -266,21 +266,18 @@ test_that("a report with only a population text has no analysis set (no `$` part
 
 # ---- the Codex review of 2026-11-26 -------------------------------------------
 
-test_that("a data map with no set: the page's set line is none, it does not stop (Codex 5)", {
+test_that("data rows with no set: the page's set line is none, it does not stop (Codex 5)", {
   st <- list(data = list(populations = list(list(id = "SAF", label = "Safety Analysis Set"))))
   # a figure of its code, no set and no `common` (SAMPLE-01's F-14-2-4 with
   # tflplanner#858, before its rows are read)
-  fig <- list(kind = "figure", data = list(source = "code"))
-  expect_null(.page_own_tokens(fig, st)$OUTPUT_POPULATION)
-  expect_length(.data_rows(fig), 0L)
-  fig$data$steps <- list(list(step = "read", dataset = "ADTTE"))
+  fig <- list(kind = "figure", data = list(list(id = "adtte_sub", from = "ADTTE")))
   expect_null(.page_own_tokens(fig, st)$OUTPUT_POPULATION)
   lst <- list(kind = "listing", data = list(source = "dataset", data = "adae_sub"),
               ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
   expect_null(.page_own_tokens(lst, st)$OUTPUT_POPULATION)
   # its set on its subjects row only (F-14-2-4's form): that set
-  fig$ard <- list(analysis_data = list(list(id = "adtte_saf", from = "ADTTE", population = "SAF"),
-                                       list(id = "adsl_saf", from = "ADSL", population = "SAF")))
+  fig$data <- list(list(id = "adtte_saf", from = "ADTTE", population = "SAF"),
+                   list(id = "adsl_saf", from = "ADSL", population = "SAF"))
   expect_length(.data_rows(fig), 2L)
   expect_identical(.page_own_tokens(fig, st)$OUTPUT_POPULATION, "Safety Analysis Set")
 })
