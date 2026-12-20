@@ -3171,16 +3171,9 @@ tfl_fig_forest_analyses <- function(data = "ADTTE", param = "OS", pop = "FASFL",
 }
 
 # The `plot:` keys of a figure design that its template reads itself, not
-# figure settings: by the template's layout; a design without the template
-# (the expanded one) by the layer the key went to (.tpl_plot_routed)
+# figure settings: by the layer the key went to (.tpl_plot_routed)
 .fig_plot_routed <- function(design) {
-  tn <- if (is.list(design$template)) design$template$name else design$template
-  layout <- if (is.character(tn) && length(tn) == 1L) {
-    tryCatch(.tpl_get(tn, "")$layout, error = function(e) NULL)
-  }
-  if (is.null(layout)) {
-    ls <- Filter(is.list, design$layers %||% list())
-    layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
-  }
+  ls <- Filter(is.list, design$layers %||% list())
+  layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
   as.character(unlist(.tpl_plot_routed[intersect(layout, names(.tpl_plot_routed))], use.names = FALSE))
 }

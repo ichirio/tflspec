@@ -323,17 +323,12 @@
 # ---- study.yml ---------------------------------------------------------------
 
 # The study's `settings:` keys its templates declare they read, beyond the
-# list: a registered template's parameter (`tfl_param(study =
-# "settings.<k>")`) and a series template copied into the study (`!study
+# list: a series template copied into the study (`!study
 # settings.<k>`, `!study {key: settings.<k>, ...}` with its keys in any
 # order) -- the study's copies (`dir` the study folder) and the series
 # folders of the option tflspec.series_dir
 .settings_declared <- function(dir = NULL) {
   out <- character()
-  for (nm in ls(.tpl_registry)) {
-    t <- get0(nm, envir = .tpl_registry, inherits = FALSE)
-    for (p in t$params %||% list()) out <- c(out, as.character(unlist(p$study)))
-  }
   sd <- c(if (!is.null(dir)) file.path(.spec_dir(dir), .study_file("series")),
           as.character(unlist(.ctx("series_dir"))))
   for (s in sd[nzchar(sd) & dir.exists(sd)]) {

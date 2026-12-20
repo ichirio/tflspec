@@ -735,7 +735,7 @@
 "","","","SR0356","R/spec_setup.R: tfl_study_setup_code() / man/tfl_study_setup_code.Rd; R/spec_code_report.R: tfl_report_setup_code() / man/tfl_report_setup_code.Rd; R/spec_options.R: .rounding_lines() / man/tflspec-for-tflplanner.Rd"
 "","","","SR0357","R/spec_setup.R: tfl_study_setup_code() / man/tfl_study_setup_code.Rd; R/spec_code_report.R: tfl_report_setup_code() / man/tfl_report_setup_code.Rd"
 "","","","SR0358","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_keys.R: .spec_keys_stop(); R/spec_old_forms.R: .old_form_stop()"
-"","","","SR0359","R/spec_options.R: .rounding_over(); R/spec_options.R: .layer_rounding_gone(); R/spec_study.R: tfl_resolve_output() / man/tfl_resolve_output.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
+"","","","SR0359","R/spec_options.R: .rounding_over(); R/spec_study.R: tfl_resolve_output() / man/tfl_resolve_output.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0360","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR0363","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_ard.R: tfl_report_codelists() / man/tfl_report_codelists.Rd"
 "","","","SR0364","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_setup.R: .study_codelists()"

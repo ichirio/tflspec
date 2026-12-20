@@ -213,9 +213,6 @@
     # (the study's rounding has one place, options.yml `rounding:`: R/spec_options.R)
     c("settings_rounding", "study.yml `settings: rounding`",
       .rounding_instead("sas", "and remove the setting"), "368, 369, 378"),
-    c("content_rounding", paste0("a `plan_digits: {rounding: }` card in the study's content ",
-                                 "(its copy of the series' style_table.yml `content:`)"),
-      .rounding_instead("sas", "and take `rounding` out of the card"), "369, 378"),
     # (a template definition's keys, R/tpl_chain.R; plan 14 and 8.2 row 4)
     c("template_defaults", "a template definition's `defaults:` block",
       paste0("write each default inside its param, `params: <name>: default: <value>` (a child ",

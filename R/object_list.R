@@ -67,21 +67,14 @@
 }
 
 # The template's own data rows and analysis items, as its definition says
-# them (a series template's file; a registry template expanded with the
-# report's arguments), or NULL: what the report cannot rename
-.obj_template_defs <- function(output, study = NULL) {
+# them (a series template's file), or NULL: what the report cannot rename
+.obj_template_defs <- function(output) {
   ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
   if (is.null(ts)) return(NULL)
-  if (grepl("/", ts$name, fixed = TRUE)) {
-    y <- tryCatch(.tpl_def(ts$name), error = function(e) NULL)
-    if (is.null(y)) return(NULL)
-    return(list(name = ts$name, data = y$data %||% list(), analyses = y$analysis %||% list()))
-  }
-  x <- tryCatch(suppressMessages(suppressWarnings(
-    tfl_template_expand(ts$name, ts$args, population = study$data$populations))),
-    error = function(e) NULL)
-  if (is.null(x)) return(NULL)
-  list(name = ts$name, data = x$ard$analysis_data %||% list(), analyses = x$ard$analyses %||% list())
+  if (!grepl("/", ts$name, fixed = TRUE)) return(NULL)
+  y <- tryCatch(.tpl_def(ts$name), error = function(e) NULL)
+  if (is.null(y)) return(NULL)
+  list(name = ts$name, data = y$data %||% list(), analyses = y$analysis %||% list())
 }
 
 # What one entry of each list is, for the message of one that is not a map
@@ -223,7 +216,7 @@
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_output_objects(): `output` is a report (tfl_read_output()).")
   }
-  tpl <- .obj_template_defs(output, study)
+  tpl <- .obj_template_defs(output)
   # (each list's entries are maps, else a plain stop: .obj_entries())
   own <- .obj_own_entries(output)
   data <- .obj_merge(.obj_entries(tpl$data, "data row", output$id, tpl$name), own$data)
@@ -568,9 +561,7 @@
 #' @param study The study ([tfl_read_study_spec()]), or `NULL`.  With it
 #'   the list also has the data the ARD program makes itself (an analysis
 #'   set's subjects, an analysis's own condition), and a data's `used_by`
-#'   the analyses that read it as the program does ([tfl_ard_data_names()]);
-#'   a registry template's rows are expanded with the study's analysis
-#'   sets.
+#'   the analyses that read it as the program does ([tfl_ard_data_names()]).
 #' @return A data frame, one row an object: `output_id`; `object` (the
 #'   object of a report part: `NA`, one report is one template); `name` (`adsl_sub`,
 #'   `km`, an ARD item's default name, `ard`); `id` (an analysis item's id,

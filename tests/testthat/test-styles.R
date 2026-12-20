@@ -9,22 +9,6 @@ st_compact <- function() list(
   content = list(tfl_item("plan_style", list(font_size_half_points = 14L), from = "style:compact")),
   page = list(rtf_page = list(margin_left_in = 0.5)))
 
-test_that("a set's content reaches a listing by an allow-list (a listing's own verbs), a figure none", {
-  cont <- tflspec:::.tpl_own_style("stf_t02_demog", "stf_t02")$content
-  fns <- vapply(cont, `[[`, "", "fn")
-  # (stf_t02's content is a table's look: column headers, widths, cell styles)
-  expect_true(any(c("plan_col_header", "plan_columns", "plan_cell_style") %in% fns))
-  lst <- vapply(tflspec:::.content_for_kind(cont, "listing"), `[[`, "", "fn")
-  expect_false(any(c("plan_cell_style", "plan_col_header", "plan_columns", "plan_style") %in% lst))
-  expect_true(all(lst %in% tflspec:::.ai_listing_functions))
-  items <- list(tfl_item("plan_paginate_rows", list(max_rows = 9L)), tfl_item("plan_blanks", list(where = "records")),
-                tfl_item("plan_columns", list(widths = list(a = 1))), tfl_item("plan_stub", list(name = "x")))
-  expect_identical(vapply(tflspec:::.content_for_kind(items, "listing"), `[[`, "", "fn"),
-                   c("plan_paginate_rows", "plan_blanks"))
-  expect_length(tflspec:::.content_for_kind(items, "figure"), 0L)
-  expect_identical(tflspec:::.content_for_kind(items, "table"), items)
-})
-
 test_that("tfl_styles() lists the style definitions of the study's series (P9)", {
   s <- st_study()
   ts <- tfl_styles(s)

@@ -1117,9 +1117,8 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       # receiving function's `join`; R code and the like `+`, as before)
       joins <- character()
       # (the report's own layer code, `layer_code: {code}`: statements on
-      # `p` after the other items -- one expression or several -- as a
-      # template's figure writes them, R/tpl_fig_code.R: the item's piece,
-      # as the figure model reads it)
+      # `p` after the other items -- one expression or several: the item's
+      # piece, as the figure model reads it)
       layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)

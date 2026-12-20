@@ -28,14 +28,12 @@
   }, NA))
 }
 
-# Whether a report's template has a `widths` parameter with a value (the
-# report's argument, else its default): "auto" or given widths
+# Whether a report's template gives a `widths` argument with a value
+# ("auto" or given widths)
 .tpl_says_widths <- function(o) {
   tp <- attr(o, "template") %||% o$template
   if (!is.list(tp) || is.null(tp$name)) return(FALSE)
-  if ("widths" %in% names(tp$args)) return(!is.null(tp$args$widths))
-  t <- tryCatch(.tpl_get(tp$name, "tfl_ai_run()"), error = function(e) NULL)
-  !is.null(t$params$widths$default)
+  "widths" %in% names(tp$args) && !is.null(tp$args$widths)
 }
 
 # Whether a resolved item comes from the report's series style (the kind's

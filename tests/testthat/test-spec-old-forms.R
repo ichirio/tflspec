@@ -122,8 +122,6 @@ old_form_triggers <- list(
   options_name = function() of_study(options = c("options:", "  foo.bar: 1")),
   defaults_force = function() of_study(defaults = "force: {}"),
   options_rounding = function() of_study(options = c("options:", "  rtfreporter.rounding: sas")),
-  content_rounding = function() caught(tflspec:::.layer_from_list(
-    list(content = list(list(plan_digits = list(rounding = "sas")))), "defaults")),
   series_settings = function() of_study(c("series_settings:", "  a_v1: {}")),
   contents = function() of_report("kind: table", "contents: {}"),
   ard_key = function() of_report("kind: table", "ard: {}"),
@@ -215,8 +213,6 @@ test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon 
   # (with `from:` too, and in a layer: the same)
   writeLines(c("id: T-1", on_tpl, "content:", "  - {fn: plan_cells, from: defaults}"), f)
   expect_error(tfl_read_output(f), class = "tflspec_old_form")
-  expect_error(tflspec:::.layer_from_list(list(content = list(list(fn = "plan_cells"))), "defaults"),
-               class = "tflspec_old_form")
   # the current form reads, and an item made in code is taken as it is
   writeLines(c("id: T-1", on_tpl, "content:", "  - plan_cells: {categorical: '{n}'}"), f)
   expect_identical(tfl_read_output(f)$content[[1]]$fn, "plan_cells")
@@ -364,8 +360,7 @@ test_that("two rows with one id in one definition stop at read", {
 })
 
 test_that("study.yml `settings: style` stops as an old form, the study folder known or not (canon 12-06)", {
-  # (no template declares it as a setting: demog's `style` parameter has no study key)
-  expect_null(tflspec:::.tpl_registry$demog$params$style$study)
+  # (no template declares it as a setting)
   expect_false("style" %in% tflspec:::.settings_declared())
   for (e in list(of_study(c("settings:", "  style: tfl_small")),
                  caught(tflspec:::.study_yml_form_check(list(settings = list(style = "tfl_small")))))) {

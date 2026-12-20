@@ -56,8 +56,7 @@
   vars <- names(output$codelists)
   if (!length(vars)) return(character())
   parts <- unclass(output)[intersect(names(unclass(output)), .cl_step_parts())]
-  # (a template's items, when the study has put them on the report)
-  said <- c(.cl_said_names(parts), .cl_said_names(attr(output, "template")))
+  said <- .cl_said_names(parts)
   tp <- output$template
   tp <- if (is.character(tp)) tp[1L] else if (is.list(tp)) tp$name
   if (is.character(tp) && length(tp) == 1L && !is.na(tp)) {
@@ -65,8 +64,6 @@
     # of the series -- the cards its style gives every report too)
     def <- if (.tpl_is_file_name(tp)) {
       tryCatch(.tpl_def(tp, .report_fold_dir(study, sub("/.*$", "", tp))), error = function(e) NULL)
-    } else {
-      tryCatch(.tpl_get(tp, "codelists"), error = function(e) NULL)
     }
     said <- c(said, .cl_said_names(unclass(def)))
   }

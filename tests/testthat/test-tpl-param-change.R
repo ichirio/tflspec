@@ -1,45 +1,9 @@
 # param_change: parameters' value and change from baseline at each visit
 
-pc_args <- list(population = "SAF", by = "TRT01A", data = "ADLB", params = c("ALT", "AST"),
-                visits = c("BASELINE", "CYCLE 2 DAY 1", "CYCLE 9 DAY 1", "CYCLE 10 DAY 1"),
-                param_order = NULL,
-                # (the parameters' text: the table's, outside the ARD, canon 1.42)
-                param_labels = list(ALT = "Alanine Aminotransferase (U/L)",
-                                    AST = "Aspartate Aminotransferase (U/L)"))
-
-# the ARD as the study's program makes it (its analysis data's steps)
-pc_ard <- function(x) {
-  eval(parse(text = tfl_helpers_code()))  # reorder_by()
-  adsl_sub <- adsl[adsl$SAFFL == "Y", ]
-  d <- x$ard$analysis_data
-  e <- function(s) eval(parse(text = s))
-  adlb_sub <- adlb[adlb$USUBJID %in% adsl_sub$USUBJID, ]
-  adlb_sub <- adlb_sub[eval(parse(text = d[[2L]]$where), adlb_sub), ]
-  if (length(d[[2L]]$derive)) adlb_sub <- e(sprintf("dplyr::mutate(adlb_sub, %s)",
-                                                    gsub(" | ", ", ", d[[2L]]$derive, fixed = TRUE)))
-  chg <- adlb_sub[!is.na(adlb_sub$CHG), ]
-  if (length(d[[3L]]$derive)) chg$AVISIT <- droplevels(chg$AVISIT)
-  st <- ~ cards::continuous_summary_fns(c("N", "mean", "sd", "median", "min", "max"))
-  # (as the template's ARD: by PARAMCD; its text, PARAM, is the table's)
-  cards::bind_ard(
-    cards::ard_tabulate(adsl_sub, variables = TRT01A),
-    cards::ard_summary(adlb_sub, by = c(TRT01A, PARAMCD, AVISIT), variables = AVAL, statistic = st),
-    drop_empty_groups(cards::ard_summary(chg, by = c(TRT01A, PARAMCD, AVISIT), variables = CHG,
-                                         statistic = st)))
-}
-
-pc_tab <- function(p) {
-  t <- as.data.frame(suppressMessages(rtfreporter::plan_apply(p, "table")))
-  t[] <- lapply(t, function(v) if (is.factor(v)) as.character(v) else v)
-  t
-}
 pc_skip <- function() {
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")
 }
-
-pc_n1_args <- list(population = "SAF", by = "TRT01A", data = "ADLB", params = "ALT", param_order = NULL,
-                   visits = c("CYCLE 17 DAY 1", "CYCLE 18 DAY 1", "CYCLE 20 DAY 1"))
 
 test_that("param_change: a cell with n < 3 prints its mean with the parameter's digits (#968)", {
   skip_if_not_installed("rtfreporter")
@@ -82,22 +46,6 @@ test_that("param_change: a cell with n < 3 prints its mean with the parameter's 
 
 # the stub's heading (#641): param_change's `heading`, and a report's own plan_stub
 pch_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-# a report on the study's copy of the series, resolved, run on the ARD the
-# program makes; `extends = "none"`: a study whose copy has no cards (the
-# package's series with its style_table's look taken away)
-pch_run <- function(content = list(), args = list(), extends = "defaults", template = TRUE) {
-  a <- utils::modifyList(pc_args, args)
-  o <- tfl_set_report_set(tfl_output("T-PCH", "table", content = content,
-                  template = if (template) c(list(name = "param_change"), a)), "SAF")
-  ro <- tfl_resolve_output(o, if (identical(extends, "none")) series_study(cards = FALSE) else pch_study())
-  ard <- pc_ard(tfl_template_expand("param_change", a))
-  p <- suppressMessages(tfl_content_run(ro, ard))
-  f <- tempfile(fileext = ".rtf")
-  suppressWarnings(suppressMessages(rtfreporter::generate_rtfreport(
-    rtfreporter::rtf_tables(rtfreporter::rtf_document(), rtfreporter::plan_apply(p)), f)))
-  list(ro = ro, tab = pc_tab(p), rtf = paste(readLines(f), collapse = "\n"),
-       code = paste(tfl_content_code(ro), collapse = "\n"))
-}
 
 test_that("a table with its own plan_stub and no name takes the layers' name; extends: none does not", {
   pc_skip()
