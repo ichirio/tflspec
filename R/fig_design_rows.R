@@ -2,8 +2,9 @@
 #  A figure design's data steps as a report's data (spec 1-10, #1268): the
 #  report the designer writes has data rows and analysis items only, never
 #  the old `data: {source: code, steps}` map.  The design itself keeps its
-#  steps (the designer's own state); this is what it writes into a report,
-#  and .fig_rows_as_steps() what it reads back from one.
+#  steps (the designer's own state); this is what it writes into a report.
+#  A report's rows are not read back into steps: its program's data part
+#  makes them.
 #
 #  * Each object the steps make is a data row (`read`: `{id, from}`), the
 #    report's analysis set on its subjects row (`{id: adsl_sub, from: ADSL,
@@ -116,7 +117,7 @@
       r <- .fig_stats_code(list(s), src = "data")
       txt <- paste(r$code[nzchar(r$code)], collapse = "\n")
       txt <- sub(paste0("^", nm, " <- "), "", txt)
-      src <- if (identical(k, "ard_stats")) names(rows)[1L] else a
+      src <- if (identical(k, "ard_stats")) names(rows)[length(rows)] else a
       if (src %in% names(items)) {
         # (on another object of the analysis: its code, then this one)
         txt <- gsub("\\bdata\\b", src, txt)
@@ -194,63 +195,6 @@
     it
   })
   list(data = out_rows, analysis = out_items)
-}
-
-#' @noRd
-# A figure report's data rows and analysis items (as the report holds them)
-# read back as design steps: what the designer opens.  Lossy: a row's
-# `where` comes back as one filter step (not the param / flag it was
-# written from), `derive` as derive steps, `then:` and `code:` as code
-# steps, a value or model item as a code step of its own (its `out` its
-# id), an ARD item as an `ard` step; the subjects row (the analysis set)
-# is the report's population, no step.
-.fig_rows_as_steps <- function(rows, items = list()) {
-  steps <- list()
-  subj <- character()
-  for (r in Filter(is.list, rows %||% list())) {
-    id <- as.character(r$id %||% "df")
-    if (!is.null(r$population) && toupper(as.character(r$from %||% "")) == .subject_data()) {
-      subj <- c(subj, id)
-      next
-    }
-    if (!is.null(r$code)) {
-      steps[[length(steps) + 1L]] <- list(step = "code", out = id, code = as.character(r$code))
-      next
-    }
-    from <- as.character(r$from %||% "")
-    steps[[length(steps) + 1L]] <- if (from %in% c(subj, vapply(steps, function(z) z$out %||% "", ""))) {
-      list(step = "read", data = from, out = id)
-    } else {
-      list(step = "read", dataset = from, out = id)
-    }
-    if (!is.null(r$where)) steps[[length(steps) + 1L]] <- list(step = "filter", expr = as.character(r$where))
-    d <- r$derive
-    if (is.character(d) && length(d) == 1L) {
-      for (p in trimws(strsplit(d, "|", fixed = TRUE)[[1L]])) {
-        steps[[length(steps) + 1L]] <- list(step = "derive", variable = trimws(sub("=.*$", "", p)),
-                                            expr = trimws(sub("^[^=]*=", "", p)))
-      }
-    } else if (is.list(d)) {
-      for (n in names(d)) steps[[length(steps) + 1L]] <- list(step = "derive", variable = n,
-                                                               expr = as.character(d[[n]]))
-    }
-    if (!is.null(r$then)) {
-      steps[[length(steps) + 1L]] <- list(step = "code", `in` = id, out = id,
-                                          code = sprintf("%s <- %s |>\n  %s", id, id, as.character(r$then)))
-    }
-  }
-  for (it in Filter(is.list, items %||% list())) {
-    id <- as.character(it$id)
-    if (identical(it$method, "custom") && is.null(it$type)) {
-      steps[[length(steps) + 1L]] <- list(step = "ard", analysis_id = id, `in` = it$data,
-                                          fn = sub("\\(.*$", "", as.character(it$code)))
-      next
-    }
-    steps[[length(steps) + 1L]] <- list(step = "code", out = id,
-                                        code = sprintf("%s <- local({\n  data <- %s\n  %s\n})", id,
-                                                       as.character(it$data %||% "df"), as.character(it$code)))
-  }
-  steps
 }
 
 #' What a report's content reads

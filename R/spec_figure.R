@@ -58,12 +58,8 @@
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
-  # (its data rows and its object items read back as steps: lossy,
-  # .fig_rows_as_steps(); #1268)
-  rows <- .output_data_rows(output)
-  objs <- Filter(function(a) is.list(a) && isTRUE(a$type %in% c("model", "value")) && !is.null(a$code),
-                 output$ard$analyses %||% list())
-  if (is.null(fd$template) && (length(rows) || length(objs))) fd$data <- .fig_rows_as_steps(rows, objs)
+  # (no data steps: its data are its data rows and its object items, which
+  # its program's data part makes before the design's lines, #1268)
   if (!is.null(output$plot)) fd$plot <- output$plot
   # (a report's layers are its content's items: a report's `layers:` is an
   # old form, R/spec_keys.R)

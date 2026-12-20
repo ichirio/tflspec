@@ -36,9 +36,6 @@ test_that("the designer writes a report of data rows and analysis items, no map 
   expect_false(any(grepl("source:|steps:", readLines(f))))
   back <- tfl_read_output(f)
   expect_identical(vapply(back$data, function(r) r$id, ""), c("adsl_sub", "df"))
-  # read back into the designer's steps (lossy: the param is a filter)
-  st <- tflspec:::.fig_design_of_output(back)$data
-  expect_identical(vapply(st, function(s) s$step, ""), c("read", "filter", "code", "code"))
 })
 
 test_that("tfl_content_source() says whether the content reads the ARD or records (SR1338)", {
