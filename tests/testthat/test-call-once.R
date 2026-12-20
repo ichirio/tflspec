@@ -174,3 +174,133 @@ test_that("guard: the bridge checks the table sheets once a call, not once a rep
   n6 <- conv(6L)
   expect_identical(n6, n2)
 })
+
+# ---- the cold path: work kept across calls by content or file stamp (#1392) ----
+
+# The folds (.tr_resolve()) and report files read (tfl_read_output()) while
+# `f()` runs
+co_cold_counts <- function(f) {
+  n <- list(fold = 0L, read = 0L, attach = 0L, attach_rows = 0L)
+  fold <- tflspec:::.tr_resolve
+  read <- tflspec:::tfl_read_output
+  attach <- tflspec:::.item_attach_now
+  local_mocked_bindings(
+    .tr_resolve = function(...) {
+      n$fold <<- n$fold + 1L
+      fold(...)
+    },
+    tfl_read_output = function(...) {
+      n$read <<- n$read + 1L
+      read(...)
+    },
+    .item_attach_now = function(x, a) {
+      n$attach <<- n$attach + 1L
+      n$attach_rows <<- n$attach_rows + nrow(a)
+      attach(x, a)
+    })
+  v <- f()
+  c(n, list(value = v))
+}
+
+co_programs <- function(d) {
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  lapply(outs, function(o) {
+    suppressWarnings(suppressMessages(tfl_report_program(co_report(o), study = st,
+                                                         shared = list(report_setup = TRUE))))
+  })
+}
+
+test_that("guard: a report's fold and its file's read are kept across calls while the files are as they were (#1392)", {
+  co_skip()
+  skip_if_not_installed("rtfreporter")
+  d <- co_study(4L)
+  first <- co_cold_counts(function() co_programs(d))
+  # (the same programs again, as a save after a status: no fold, no read)
+  again <- co_cold_counts(function() co_programs(d))
+  p1 <- first$value
+  p2 <- again$value
+  expect_gt(first$fold, 0L)
+  expect_identical(again$fold, 0L)
+  expect_identical(again$read, 0L)
+  expect_identical(p2, p1)
+  # (one report's file written again: that file read again; its fold made
+  # again, the study's spec files being new)
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(sub("^label: Subjects$", "label: Subjects again", readLines(f)), f)
+  edited <- co_cold_counts(function() co_programs(d))
+  p3 <- edited$value
+  expect_identical(edited$read, 1L)
+  expect_gt(edited$fold, 0L)
+  expect_false(identical(p3[["T-1"]], p1[["T-1"]]))
+  expect_identical(p3[["T-2"]], p1[["T-2"]])
+})
+
+test_that("guard: the folds of a report a call do not grow with the study's reports (#1392)", {
+  co_skip()
+  skip_if_not_installed("rtfreporter")
+  # (a new session's first pass: nothing kept)
+  clear <- function() rm(list = ls(tflspec:::.pure_memo, all.names = TRUE), envir = tflspec:::.pure_memo)
+  clear()
+  c2 <- co_cold_counts(function() co_programs(co_study(2L)))
+  clear()
+  c6 <- co_cold_counts(function() co_programs(co_study(6L)))
+  # (each report folded a few times, as many times a report for 6 as for 2;
+  # each report file read once)
+  expect_identical(c6$fold / 6, c2$fold / 2)
+  expect_identical(c6$read, 6L)
+  expect_identical(c2$read, 2L)
+})
+
+test_that("guard: the ARD programs attach the study's item rows once, not once a report (#1392)", {
+  co_skip()
+  ard_progs <- function(d) {
+    st <- tfl_read_study_spec(d)
+    sp <- suppressWarnings(suppressMessages(tflspec:::.ard_spec_of_study(st)))
+    ids <- unique(stats::na.omit(sp$spec$analyses$output_id))
+    co_cold_counts(function() {
+      for (id in ids) {
+        suppressWarnings(suppressMessages(tfl_ard_program(sp$spec, id, dir = d, codelists = sp$codelists)))
+      }
+    })
+  }
+  rm(list = ls(tflspec:::.pure_memo, all.names = TRUE), envir = tflspec:::.pure_memo)
+  a2 <- ard_progs(co_study(2L))
+  rm(list = ls(tflspec:::.pure_memo, all.names = TRUE), envir = tflspec:::.pure_memo)
+  a6 <- ard_progs(co_study(6L))
+  # (the rows attached grow with the reports, not with their square: the
+  # study's rows once, then each report's own)
+  expect_gt(a2$attach_rows, 0L)
+  expect_lte(a6$attach_rows, 3L * a2$attach_rows)
+})
+
+test_that(".item_rows_of(): each item's rows, as the sheet's own filter finds them (#1392)", {
+  d <- data.frame(output_id = c("T-1", "T-2", NA, "T-1", "NA"),
+                  analysis_id = c("A", "A", "A", "A", "A"), row = 1:5, stringsAsFactors = FALSE)
+  o <- c("T-1", "T-2", NA, "T-3", "NA")
+  a <- rep("A", 5L)
+  got <- tflspec:::.item_rows_of(d, o, a)
+  want <- lapply(seq_along(o), function(i) which(d$output_id %in% o[i] & d$analysis_id %in% a[i]))
+  expect_identical(got, want)
+})
+
+test_that("a kept value gives its warnings again, and a call that stops is not kept (#1392)", {
+  k <- 0L
+  f <- function() {
+    k <<- k + 1L
+    warning("said once")
+    "value"
+  }
+  key <- list("a test key", Sys.time())
+  expect_warning(v1 <- tflspec:::.keep_pure("test", key, f), "said once")
+  expect_warning(v2 <- tflspec:::.keep_pure("test", key, f), "said once")
+  expect_identical(c(v1, v2), c("value", "value"))
+  expect_identical(k, 1L)
+  bad <- function() {
+    k <<- k + 1L
+    stop("no")
+  }
+  expect_error(tflspec:::.keep_pure("test_stop", key, bad), "no")
+  expect_error(tflspec:::.keep_pure("test_stop", key, bad), "no")
+  expect_identical(k, 3L)
+})
