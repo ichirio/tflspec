@@ -528,10 +528,9 @@
 # `subject` (a row with population), `records` (a row with subjects_in:
 # subjects_by needs it, and population and subjects_in are not both on a
 # row) or `all` (add takes the subjects' columns of either:
-# .adata_add_from()).  The defaults are the ones the resolver applies to a
-# blank key: subjects_in none (every subject: .adata_sheet()), subjects_by
-# the study's subject key, study.yml `keys: id`, else USUBJID
-# (.adata_subjects_by(), .subject_key()).
+# .adata_add_from()).  subjects_by's default is the one the resolver applies
+# to a blank key: the study's subject key, study.yml `keys: id`, else
+# USUBJID (.adata_subjects_by(), .subject_key()).
 .data_row_arg_defs <- function() {
   .arg_with_texts(list(
     id = list(rows = "all", type = "string", input = "text", required = TRUE, tier = "required",
@@ -543,7 +542,7 @@
                       tier = "key",
                       description = "The analysis set the row keeps (data.yml's where)."),
     subjects_in = list(rows = "records", type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
-                       values = "none", default = "none", tier = "key",
+                       values = "none", tier = "key",
                        description = "The row whose subjects are kept (inner join); none keeps all."),
     subjects_by = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                        ordered = TRUE, tier = "key", only_with = "subjects_in",

@@ -637,22 +637,15 @@ test_that("the records row's own keys say the subject-level row in ja", {
   expect_true(all(grepl("症例レベル", ja[c("subjects_in", "subjects_by", "add")])))
 })
 
-test_that("a records row's subjects_in and subjects_by defaults are what the resolver does with them blank", {
+test_that("a records row's subjects_by default is what the resolver does with it blank", {
   d <- tfl_arg_defs(fn = "data")
   def <- function(n) d$default[[match(n, d$name)]]
-  # subjects_in: none, every subject -- blank and none alike (no row named
-  # none in the report)
-  expect_identical(def("subjects_in"), "none")
-  ad <- data.frame(output_id = "T-1", data_id = c("subj", "rec_blank", "rec_none"), from = c("ADSL", "ADAE", "ADAE"),
-                   population_id = c("SAF", NA, NA), subjects_in = c(NA, NA, "none"),
+  ad <- data.frame(output_id = "T-1", data_id = c("subj", "rec_blank"), from = c("ADSL", "ADAE"),
+                   population_id = c("SAF", NA), subjects_in = c(NA, "subj"),
                    subjects_by = NA_character_, stringsAsFactors = FALSE)
-  s <- tflspec:::.adata_sheet(list(analysis_data = ad))
-  expect_identical(s$subjects_in[2:3], c(NA_character_, NA_character_))
-  expect_true(is.na(tflspec:::.adata_add_from(s, "rec_blank")))
   # subjects_by: the study's keys: id, else USUBJID
   by <- def("subjects_by")
   expect_identical(d$default_kind[d$name == "subjects_by"], "study")
-  ad$subjects_in[2] <- "subj"
   s <- tflspec:::.adata_sheet(list(analysis_data = ad))
   for (key in c(NA, "SUBJID")) {
     st <- if (!is.na(key)) list(keys = list(id = key)) else list()
