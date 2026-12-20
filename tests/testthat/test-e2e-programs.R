@@ -39,29 +39,6 @@ ep_run_child <- function(d, id) {
   list(ard = if (file.exists("ard.rds")) readRDS("ard.rds"), out = out, code = code)
 }
 
-test_that("lab_abnormal on a data without PARAMN: the parameters in their own order, a message", {
-  ep_skip()
-  expect_false("PARAMN" %in% names(adlb))
-  d <- ep_study(withr::local_tempdir(), c("adsl", "adlb"))
-  f <- file.path(d, "spec", "outputs", "T-LA.yml")
-  tfl_write_output(tfl_set_report_set(tfl_output("T-LA", "table",
-                              template = list(name = "lab_abnormal",
-                                              levels = c("LOW", "HIGH"))), "SAF"), f)
-  r <- ep_run_child(d, "T-LA")
-  expect_true(any(grepl("PARAM = reorder_by(PARAM, PARAMN)", r$code, fixed = TRUE)))
-  expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
-  expect_true(any(grepl("reorder_by(): the data has no PARAMN", r$out, fixed = TRUE)))
-  expect_true(any(r$ard$analysis_id == "ABNORMAL"))
-  # the parameters as factor levels, in their own order
-  pm <- unique(unlist(r$ard$group2_level[r$ard$group2 %in% "PARAM"]))
-  expect_true(length(pm) >= 2L)
-  # the same in this R: tfl_build_ard() with the message
-  st <- tfl_read_study_spec(d)
-  expect_message(a <- tfl_build_ard(st, output_id = "T-LA", dir = d, save = FALSE),
-                 "reorder_by\\(\\): the data has no PARAMN")
-  expect_identical(nrow(a), nrow(r$ard))
-})
-
 test_that("reorder_by(): the order variable's order, or the values' own with a message", {
   e <- new.env()
   eval(parse(text = tfl_helpers_code(), encoding = "UTF-8"), envir = e)
@@ -70,23 +47,6 @@ test_that("reorder_by(): the order variable's order, or the values' own with a m
   expect_message(f <- dplyr::mutate(d, PARAM = e$reorder_by(PARAM, NOPE))$PARAM,
                  "the data has no NOPE")
   expect_identical(levels(f), c("ALT", "AST"))
-})
-
-test_that("ancova: the differences by emmeans' trt.vs.ctrl, adjusted as `adjust` says", {
-  ep_skip()
-  skip_if_not_installed("cardx")
-  skip_if_not_installed("emmeans")
-  d <- ep_study(withr::local_tempdir(), c("adsl", "advs"))
-  f <- file.path(d, "spec", "outputs", "T-AN.yml")
-  tfl_write_output(tfl_set_report_set(tfl_output("T-AN", "table",
-                              template = list(name = "ancova", param = "SYSBP", visit = "CYCLE 2 DAY 1", data = "ADVS")), "SAF"), f)
-  r <- ep_run_child(d, "T-AN")
-  expect_true(any(grepl("method = \"trt.vs.ctrl\"", r$code, fixed = TRUE)))
-  expect_true(any(grepl("adjust = \"none\"", r$code, fixed = TRUE)))
-  expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
-  expect_false(any(grepl("non-character", r$out)))
-  expect_true(any(r$ard$analysis_id == "LSDIFF"))
-  expect_true(any(r$ard$variable == "DIFF"))
 })
 
 test_that("a denominator's by column the subjects' data lacks (AESEV): the records' own", {

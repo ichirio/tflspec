@@ -153,10 +153,8 @@ test_that("a list a report's template or the study's layers use is not warned of
   # (a study that has not copied the series: the package's style, no cards)
   expect_identical(tflspec:::.cl_unused(o, structure(list(dir = withr::local_tempdir()),
                                                      class = "tfl_study_spec")), c("TRT01A", "ETHNIC"))
-  # (a template's own definition: hierarchical's arms are TRT01A, by default)
+  # (a template that is not there)
   ot <- o
-  ot$template <- c(list(name = "hierarchical"), ae_soc_args())
-  expect_identical(tflspec:::.cl_unused(ot), "ETHNIC")
   ot$template <- "no_such_template"
   expect_identical(tflspec:::.cl_unused(ot), c("TRT01A", "ETHNIC"))
 })

@@ -3,15 +3,13 @@ est_df <- data.frame(label = c("Overall", "Male", "Female"), est = c(0.8, 0.7, 0
 
 test_that("the catalogue classifies every type and marks the defaults", {
   cat <- tfl_fig_catalog()
-  expect_true(all(c("category", "type", "style", "default", "status", "fun", "subtypes") %in% names(cat)))
+  expect_true(all(c("category", "type", "style", "default", "status", "subtypes") %in% names(cat)))
   expect_false(anyDuplicated(paste(cat$type, cat$style)) > 0)
   impl <- tfl_fig_catalog("implemented")
-  expect_gte(length(unique(impl$type)), 15)
+  expect_gte(length(unique(impl$type)), 10)
   # exactly one default style per type
   expect_true(all(tapply(cat$default, cat$type, sum) == 1))
-  for (f in unique(stats::na.omit(impl$fun))) expect_true(exists(f, mode = "function"), info = f)
-  expect_true(all(is.na(tfl_fig_catalog("planned")$fun)))
-  expect_identical(tfl_fig_types()$type, impl$type[!is.na(impl$fun)])
+  expect_identical(tfl_fig_types()$type, impl$type)
 })
 
 test_that("every style of the template types generates runnable code", {
@@ -46,7 +44,6 @@ test_that("the onco example study is shipped, and runs: specs -> programs -> out
   w <- withr::local_tempdir()
   file.copy(d, w, recursive = TRUE)
   withr::local_dir(file.path(w, "onco"))
-  withr::local_options(tflspec.data_expr = NULL, tflspec.fig_path = NULL)
   suppressMessages(suppressWarnings(utils::capture.output(source("run_all.R", local = new.env()))))
   out <- paste0("T-14-", c("1-1", "2-1", "3-1", "3-2"), ".rtf")
   expect_true(all(file.exists(file.path("output", out))), label = paste(out, collapse = ", "))

@@ -363,3 +363,124 @@ test_that("a where with | keeps its brackets: only the selected parameter's reco
   expect_identical(as.character(y$ard$analysis_data[[2L]]$where),
                    "ONTRTFL == \"Y\" & PARAMCD %in% c(\"ALT\")")
 })
+
+test_that("in a study: the ARD program runs and the table is made from it", {
+  skip_on_cran()
+  pc_skip()
+  skip_if_not_installed("haven")
+  d <- tempfile()
+  on.exit(unlink(d, recursive = TRUE))
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adlb")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
+                     file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "PC-1")
+  copy_init_series(d)
+  f <- file.path(d, "spec", "outputs", "T-9-3.yml")
+  tfl_write_output(tfl_set_report_set(tfl_output("T-9-3", "table", label = "Liver tests",
+                              template = c(list(name = "param_change"), c(pc_args[-1L], list(population = "SAF")))), "SAF"),
+                   f)
+  st <- tfl_read_study_spec(d)
+  ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE))
+  t <- pc_tab(suppressMessages(tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), ard)))
+  expect_true(nrow(t) > 0L)
+  expect_identical(unique(t$group2), pc_args$visits)
+  # a code list on the visits puts the baseline level back on the change's
+  # records: its change cells stay empty ("-") all the same (no "0" for n)
+  o <- tfl_read_output(f)
+  o$codelists <- list(AVISIT = lapply(pc_args$visits, function(v) list(value = v, label = tools::toTitleCase(tolower(v)))))
+  tfl_write_output(o, f)
+  st <- tfl_read_study_spec(d)
+  code <- paste(tfl_ard_code(st, output_id = "T-9-3", save = FALSE), collapse = "\n")
+  expect_match(code, "drop_empty_groups()", fixed = TRUE)
+  ard <- suppressMessages(tfl_build_ard(st, output_id = "T-9-3", dir = d, save = FALSE))
+  t <- pc_tab(suppressMessages(tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), ard)))
+  chg <- grep("Change", names(t), value = TRUE)
+  expect_true(length(chg) > 0L)
+  expect_true(all(unlist(t[t$group2 == "Baseline", chg]) == "-"))
+})
+
+test_that("vs_change's table (removed) from param_change: a baseline block, its labels and cells", {
+  skip_on_cran()
+  pc_skip()
+  skip_if_not_installed("haven")
+  d <- tempfile()
+  on.exit(unlink(d, recursive = TRUE))
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "advs")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
+                     file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "VS-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  pc <- list(population = "SAF", data = "ADVS", params = "SYSBP", visits = "CYCLE 9 DAY 1",
+             by = "TRT01A", layout = "rows", param_order = NULL, baseline = TRUE,
+             # (the parameter's text: the report's, outside the ARD, canon 1.42)
+             param_labels = list(SYSBP = "Systolic Blood Pressure (mmHg)"),
+             baseline_label = "Baseline (mmHg)", value_label = "Week 24 (mmHg)",
+             change_label = "Change from baseline (mmHg)",
+             cells = list(n = "{N:.0f}", `Mean (SD)` = "{mean:.1f} ({sd:.2f})", SE = "{se:.2f}",
+                          `95% CI of the mean` = "{mean_lcl:.1f}, {mean_ucl:.1f}",
+                          Median = "{median:.1f}", `Min, Max` = "{min:.0f}, {max:.0f}"))
+  o <- tfl_set_report_set(tfl_output("T-P", "table",
+                  template = c(list(name = "param_change"), pc)), "SAF")
+  f <- file.path(d, "spec", "outputs", "T-P.yml")
+  tfl_write_output(o, f)
+  st <- tfl_read_study_spec(d)
+  ard <- suppressMessages(tfl_build_ard(st, dir = d, save = FALSE))
+  p <- pc_tab(suppressMessages(tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), ard)))
+  p[] <- lapply(p, as.character)
+  # vs_change's table on the package data, as its template made it before
+  # it was removed (0.0.24.9193)
+  v <- data.frame(
+    group = rep(c("Baseline (mmHg)", "Week 24 (mmHg)", "Change from baseline (mmHg)"), each = 6L),
+    label = rep(c("n", "Mean (SD)", "SE", "95% CI of the mean", "Median", "Min, Max"), 3L),
+    Control = c("23", "126.6 (14.60)", "3.05", "120.3, 132.9", "126.0", "99, 150",
+                "23", "124.4 (16.56)", "3.45", "117.3, 131.6", "121.0", "95, 157",
+                "23", "-2.1 (8.40)", "1.75", "-5.8, 1.5", "-1.0", "-25, 13"),
+    `Drug X` = c("39", "130.8 (14.72)", "2.36", "126.0, 135.5", "131.0", "104, 174",
+                 "39", "135.7 (15.76)", "2.52", "130.6, 140.8", "138.0", "106, 168",
+                 "39", "4.9 (9.71)", "1.56", "1.8, 8.1", "6.0", "-17, 30"),
+    check.names = FALSE, stringsAsFactors = FALSE)
+  # (the arms in their N order now: Drug X, then Control)
+  v <- v[c("group", "label", "Drug X", "Control")]
+  # the same rows and cells; param_change's blocks of the parameter and the
+  # visit (one each here) are what vs_change left to the title
+  expect_identical(unique(p$group1), "Systolic Blood Pressure (mmHg)")
+  expect_identical(unique(p$group2), "CYCLE 9 DAY 1")
+  p <- data.frame(group = p$group3, p[setdiff(names(p), c("group1", "group2", "group3"))],
+                  check.names = FALSE, stringsAsFactors = FALSE)
+  expect_identical(p, v)
+})
+
+test_that("a report's plan_stub keeps the stub's name from the layers below (widths row_label builds)", {
+  pc_skip()
+  w <- list(tfl_item("plan_columns", list(widths = list(row_label = 2, .values = 1))))
+  st <- function(r) Filter(function(it) it$fn == "plan_stub", r$ro$content)
+  # the issue's draft: the report's plan_stub with a heading, and widths by the stub's name
+  r <- pch_run(c(list(tfl_item("plan_stub", list(heading = "Visit / Statistic"))), w))
+  expect_length(st(r), 1L)
+  expect_identical(st(r)[[1L]]$args$name, "row_label")
+  expect_identical(st(r)[[1L]]$args$heading, "Visit / Statistic")
+  # (it builds: the widths name the stub column `row_label`; the plan was applied)
+  expect_true(nrow(r$tab) > 0L)
+  # a name the report writes wins: widths name `other`, and `row_label` is no column
+  wo <- list(tfl_item("plan_columns", list(widths = list(other = 2, .values = 1))))
+  r3 <- pch_run(c(list(tfl_item("plan_stub", list(name = "other", heading = "H"))), wo))
+  expect_identical(st(r3)[[1L]]$args$name, "other")
+  # widths by a name that is no column: rtfreporter skips it with a warning
+  # (rtfreporter#1122), and the stub column `other` is then left without a
+  # width -- it stops, naming it
+  expect_error(pch_run(c(list(tfl_item("plan_stub", list(name = "other", heading = "H"))), w)),
+               "not for: 'other'", fixed = TRUE)
+})
+
+test_that("the template's heading is printed, the report's plan_stub heading is not (the template's header wins)", {
+  pc_skip()
+  w <- list(tfl_item("plan_columns", list(widths = list(row_label = 2, .values = 1))))
+  r <- pch_run(c(list(tfl_item("plan_stub", list(heading = "Own heading"))), w),
+               args = list(heading = "Visit / Statistic"))
+  expect_match(r$rtf, "Visit / Statistic", fixed = TRUE)
+  expect_false(grepl("Own heading", r$rtf, fixed = TRUE))
+})

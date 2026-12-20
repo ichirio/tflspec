@@ -190,19 +190,88 @@ test_that("SR0603 the classes of the table print a summary", {
   }
 })
 
-test_that("SR0408 tflspec.data_expr and tflspec.fig_path set the code's data and where it saves", {
-  withr::local_options(tflspec.data_expr = "adam_data${ds}", tflspec.fig_path = "file.path(\"figs\", \"{plot_id}.png\")")
-  spec <- tfl_example_fig_spec()
-  id <- spec$plots$plot_id[1L]
-  code <- paste(tfl_fig_code(spec, id), collapse = "\n")
-  expect_match(code, "adam_data$", fixed = TRUE)
-  expect_match(code, sprintf("file.path(\"figs\", \"%s.png\")", id), fixed = TRUE)
-})
-
 test_that("SR0875 derive: given is TRUE when the report SPEC wrote one of the arguments", {
   env <- list(a = 1, b = 2)
   e <- tflspec:::.tr_derive(list(ga = list(given = list("a")), gb = list(given = list("b"))), env,
                             c("a", "b"), "t/x", origins = c(a = "report", b = "template"))
   expect_true(e$ga)
   expect_null(e$gb)
+})
+
+# ---- on a series template (these requirements' tests once used a
+# registered template, now in attic/) ------------------------------------
+
+# A study with the package series copied and one t_summary report SPEC
+# (spec/outputs/T-S.yml), `extra` lines after its template
+rbd_series <- function(extra = character(), env = parent.frame()) {
+  d <- withr::local_tempdir("reqd", .local_envir = env)
+  write_study_yml(d, "study_id: RQ-1")
+  suppressMessages(copy_series_templates(d, series = "tflspec_v1"))
+  dir.create(file.path(d, "spec", "outputs"))
+  f <- file.path(d, "spec", "outputs", "T-S.yml")
+  writeLines(c("id: T-S", "kind: table", "label: Summary of Age", "template:",
+               "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]", extra), f)
+  list(study = tfl_read_study_spec(d), output = tfl_read_output(f), file = f)
+}
+rbd_cards <- function(o, fn) Filter(function(it) identical(it$fn, fn), o$content)
+
+test_that("SR0129 a template's denominator is its subjects row, adsl_sub, by default", {
+  x <- rbd_series()
+  ro <- tfl_resolve_output(x$output, x$study)
+  expect_true("adsl_sub" %in% vapply(ro$ard$analysis_data, function(d) as.character(d$id), ""))
+  expect_identical(unique(unlist(lapply(ro$ard$analyses, `[[`, "denominator"))), "adsl_sub")
+})
+
+test_that("SR0168 the paging arguments sit in the content step", {
+  x <- rbd_series(c("content:", "  - plan_paginate_rows: {max_rows: 12}"))
+  ro <- tfl_resolve_output(x$output, x$study)
+  pr <- rbd_cards(ro, "plan_paginate_rows")
+  expect_length(pr, 1L)
+  expect_identical(pr[[1L]]$args$max_rows, 12L)
+  expect_identical(pr[[1L]]$args$split, "group_safe")
+})
+
+test_that("SR0196 the report's label is the value of {OUTPUT_TITLE}", {
+  x <- rbd_series()
+  ro <- tfl_resolve_output(x$output, x$study)
+  expect_identical(tfl_report_tokens(ro)[["OUTPUT_TITLE"]], "Summary of Age")
+})
+
+test_that("SR0198 SR0207 a report SPEC gives its template's arguments and adds cards; one resolved report", {
+  x <- rbd_series(c("content:", "  - plan_paginate_rows: {max_rows: 12}"))
+  expect_identical(x$output$template$name, "tflspec_v1/t_summary")
+  expect_identical(x$output$template$args$categorical, "SEX")
+  ro <- tfl_resolve_output(x$output, x$study)
+  expect_s3_class(ro, "tfl_output")
+  # the series' layers, the template's items and the report's own card, in one report
+  from <- vapply(ro$content, function(it) as.character(it$from %||% NA), "")
+  expect_true(all(c("defaults", "template:t_summary") %in% from))
+  expect_identical(rbd_cards(ro, "plan_paginate_rows")[[1L]]$args$max_rows, 12L)
+})
+
+test_that("SR0200 a report SPEC writes its template's arguments flat in `template:`", {
+  x <- rbd_series()
+  g <- withr::local_tempfile(fileext = ".yml")
+  tfl_write_output(x$output, g)
+  txt <- readLines(g, encoding = "UTF-8")
+  expect_true(all(c("  name: tflspec_v1/t_summary", "  by: TRT01A") %in% txt))
+  expect_false(any(grepl("^  args:", txt)))
+})
+
+test_that("SR0215 tfl_template_to_spec() turns a template report into one of function cards only when called", {
+  x <- rbd_series()
+  # read and resolved, the report keeps its template
+  expect_identical(x$output$template$name, "tflspec_v1/t_summary")
+  b <- tfl_template_to_spec(x$output, x$study)
+  expect_false(identical(b$template$name, "tflspec_v1/t_summary"))
+  expect_true(length(b$content) > 0L)
+})
+
+test_that("SR0221 tfl_set_report_set() writes the report's analysis set", {
+  o <- tfl_output("T-2", "table", template = list(name = "tflspec_v1/t_summary", by = "TRT01A",
+                                                  continuous = "AGE"))
+  o2 <- tfl_set_report_set(o, "ITT")
+  expect_identical(tfl_report_set(o2), "ITT")
+  expect_identical(o2$template$args$population, "ITT")
 })

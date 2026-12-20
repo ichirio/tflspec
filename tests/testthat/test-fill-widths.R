@@ -129,19 +129,14 @@ fw_skip <- function() {
                                    error = function(e) NULL)))
 }
 
-test_that("a code listing's and the listing template's widths are fitted to the data, as integers in the SPEC", {
+test_that("a code listing's widths are fitted to the data, as integers in the SPEC", {
   fw_skip()
   d <- fw_study()
   fw_put(d, fw_code("L-1", fw_cols()))
-  fw_put(d, fw_tpl("L-2", fw_tpl_cols()))
   set <- suppressMessages(tfl_fill_widths(d))
-  expect_setequal(set, c("L-1", "L-2"))
+  expect_setequal(set, "L-1")
   wc <- fw_code_w(d, "L-1")
-  wt <- fw_tpl_w(d, "L-2")
   expect_false(anyNA(wc))
-  expect_false(anyNA(wt))
-  # the same listing, the same data and page: the same widths, by either route
-  expect_identical(wc, wt)
   # the fitted number is not the first guess, and the id fits on one line
   guess <- vapply(.ai_listing_widths(fw_code("L-9", fw_cols()))$content[[1L]]$args$cols,
                   function(cl) cl$args$width, 1L)
@@ -157,12 +152,6 @@ test_that("a code listing's and the listing template's widths are fitted to the 
   tfl_write_output(o, fw_file(d, "L-1"))
   expect_identical(readLines(fw_file(d, "L-1")), txt)
   expect_identical(fw_code_w(d, "L-1"), wc)
-  # the template's report is still the template: its columns carry the widths
-  y <- yaml::read_yaml(fw_file(d, "L-2"))
-  expect_identical(y$template$name, "listing")
-  expect_length(y$content, 0L)
-  # (the arguments beside `name:` in the file)
-  expect_type(y$template$columns[[1L]]$width, "integer")
   # the assumption says which: fitted
   ass <- yaml::read_yaml(file.path(d, "spec", "_assumptions.yml"))
   wa <- Filter(function(x) identical(x$item, "widths"), ass)
@@ -171,50 +160,22 @@ test_that("a code listing's and the listing template's widths are fitted to the 
   expect_length(suppressMessages(tfl_fill_widths(d)), 0L)
 })
 
-test_that("the listing template's `by` it does not print gets no width and takes none from the others", {
-  fw_skip()
-  d <- fw_study()
-  cols <- fw_tpl_cols()[-6L]  # no Severity column: AESEV is the hidden `by`
-  by_tpl <- function(id, brk) {
-    o <- fw_tpl(id, cols)
-    o$template$args$by <- "AESEV"
-    o$template$args$by_break <- brk
-    o
-  }
-  fw_put(d, fw_tpl("L-0", cols))
-  fw_put(d, by_tpl("L-P", "page"))
-  fw_put(d, by_tpl("L-B", "block"))
-  set <- suppressMessages(tfl_fill_widths(d))
-  expect_setequal(set, c("L-0", "L-P", "L-B"))
-  w0 <- fw_tpl_w(d, "L-0")
-  expect_false(anyNA(w0))
-  # the printed columns are fitted as if the hidden one were not there
-  expect_identical(fw_tpl_w(d, "L-P"), w0)
-  expect_identical(fw_tpl_w(d, "L-B"), w0)
-  # and the template's columns are its own: no width for the `by` variable
-  expect_length(tfl_read_output(fw_file(d, "L-P"))$template$args$columns, length(cols))
-})
-
 test_that("a width a person set stays; the fit gives the other columns theirs", {
   fw_skip()
   d <- fw_study()
   cols <- fw_cols()
   cols[[3L]]$args$width <- 31L
   fw_put(d, fw_code("L-1", cols))
-  tc <- fw_tpl_cols()
-  tc[[3L]]$width <- 31L
-  fw_put(d, fw_tpl("L-2", tc))
   # a listing with every width set is not touched, byte for byte
   full <- lapply(fw_cols(), function(cl) { cl$args$width <- 14L; cl })
   fw_put(d, fw_code("L-3", full))
   before <- readLines(fw_file(d, "L-3"))
   set <- suppressMessages(tfl_fill_widths(d))
-  expect_setequal(set, c("L-1", "L-2"))
+  expect_setequal(set, "L-1")
   expect_identical(readLines(fw_file(d, "L-3")), before)
   wc <- fw_code_w(d, "L-1")
   expect_identical(wc[3L], 31L)
   expect_false(anyNA(wc))
-  expect_identical(fw_tpl_w(d, "L-2"), wc)
   # the others were fitted around the 31: the listing still fits the page
   expect_lte(sum(wc), 126L)
   expect_gte(wc[1L], max(nchar(tflspec::adae$USUBJID)))
@@ -374,14 +335,13 @@ test_that("the study is read into sheets once for all the listings, not once a l
   d <- fw_study()
   fw_put(d, fw_code("L-1", fw_cols()))
   fw_put(d, fw_code("L-2", fw_cols(), var = "AEDECOD"))
-  fw_put(d, fw_tpl("L-3", fw_tpl_cols()))
   n <- fw_count()
   set <- suppressMessages(tfl_fill_widths(d))
-  expect_setequal(set, c("L-1", "L-2", "L-3"))
+  expect_setequal(set, c("L-1", "L-2"))
   expect_identical(n$sheets, 1L)
   # the widths are the fitted ones
   expect_false(anyNA(fw_code_w(d, "L-1")))
-  expect_false(anyNA(fw_tpl_w(d, "L-3")))
+  expect_false(anyNA(fw_code_w(d, "L-2")))
   ass <- yaml::read_yaml(file.path(d, "spec", "_assumptions.yml"))
   wa <- Filter(function(x) identical(x$item, "widths"), ass)
   expect_true(all(vapply(wa, `[[`, "", "value") == "fitted widths"))

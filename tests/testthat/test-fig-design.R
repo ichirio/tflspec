@@ -43,18 +43,6 @@ test_that("the templates make figures that draw, and check clean", {
   }
 })
 
-test_that("a design goes to YAML and back", {
-  d <- tfl_fig_template("mean_ci", group = "TRT01A", param = "ALT")
-  f <- tempfile(fileext = ".yml")
-  tfl_write_fig_design(d, f)
-  expect_equal(unclass(tfl_read_fig_design(f)), unclass(d))
-  # a type / style / args design (0.0.12) reads as a whole-figure layer
-  writeLines(c("type: km", "style: simple", "args:", "  param: OS"), f)
-  d1 <- tfl_read_fig_design(f)
-  expect_equal(d1$layers[[1]]$layer, "figure")
-  expect_match(paste(tfl_fig_design_code(d1), collapse = "\n"), "PARAMCD == \"OS\"")
-})
-
 test_that("your own code, and any function, fit in", {
   d <- tfl_fig_design(
     data = list(list(step = "read", dataset = "ADLB"),
@@ -124,18 +112,6 @@ test_that("the checks find what does not fit the data", {
   expect_true(any(grepl("first layer", tfl_check_fig_design(d2)$problem)))
 })
 
-test_that("every template has its clinical category and the data it reads", {
-  tp <- tfl_fig_templates()
-  expect_true(all(c("category", "data") %in% names(tp)))
-  expect_false(anyNA(tp$category))
-  expect_false(anyNA(tp$data))
-  # the catalog's categories, not new ones
-  expect_true(all(tp$category %in% tfl_fig_catalog()$category))
-  expect_identical(tp$data[tp$template == "km_risk_table"], "ADTTE")
-  expect_identical(tp$category[tp$template == "ae_dot_incidence"], "Safety")
-  expect_identical(tp$data[tp$template == "mean_se"], "ADLB / ADVS + ADSL")
-})
-
 test_that("every template draws on the example data and checks clean", {
   # every figure type drawn with ggplot2: about 20 s on CRAN's machines; CI
   # runs it on every configuration
@@ -153,26 +129,6 @@ test_that("every template draws on the example data and checks clean", {
     ard <- if (!is.null(attr(d, "analyses"))) forest_example_ard(adam, d)
     expect_true(run_design(d, adam, ard)$png, info = t)
   }
-})
-
-test_that("the new statistics and settings write what they say", {
-  d <- tfl_fig_template("bar_rate_ci", group = "TRT01P")
-  code <- paste(tfl_fig_design_code(d), collapse = "\n")
-  expect_match(code, "binom.test", fixed = TRUE)
-  expect_match(code, 'label = paste0(fmt_num(rate, 1), "% (", x, "/", n, ")")', fixed = TRUE)
-  d <- tfl_fig_template("pk_individual", group = "TRT01A")
-  code <- paste(tfl_fig_design_code(d), collapse = "\n")
-  expect_match(code, "scale_y_log10()", fixed = TRUE)
-  expect_match(code, "facet_wrap(vars(TRT01A))", fixed = TRUE)
-  d <- tfl_fig_template("swimmer_assessment")
-  code <- paste(tfl_fig_design_code(d), collapse = "\n")
-  expect_match(code, "assess <- adrs |>", fixed = TRUE)
-  expect_match(code, "inner_join(adsl_sub |> select(USUBJID, Y_ID)", fixed = TRUE)
-  expect_match(code, "arrow = arrow(", fixed = TRUE)
-  # a whole-script template is one figure layer
-  d <- tfl_fig_template("edish_alt")
-  expect_equal(d$layers[[1]]$layer, "figure")
-  expect_equal(nrow(tfl_fig_advice(d)), 0L)
 })
 
 test_that("a time can stay in days: no conversion, no check error", {
@@ -526,18 +482,6 @@ test_that("a script of its own names every package its own code calls as pkg::fn
   on.exit(options(old), add = TRUE)
   expect_identical(tflspec:::.fig_script_needs("a <- rtfreporter::round_num(x, 1)",
                                                needs = "ggtext"), "ggtext")
-})
-
-test_that("a template whose own code calls rtfreporter:: names it in its script", {
-  needs_line <- function(code) grep("^# also needs:", unlist(strsplit(code, "\n", fixed = TRUE)), value = TRUE)
-  for (tpl in c("forest_or", "butterfly_soc", "butterfly_pt")) {
-    own <- tfl_fig_design_code(tfl_fig_template(tpl), "F1")
-    expect_true(any(grepl("rtfreporter", needs_line(own))), info = tpl)
-    st <- tfl_fig_design_code(tfl_fig_template(tpl), "F1", setup = TRUE)
-    # the code is there, only the line is gone
-    expect_true(any(grepl("rtfreporter::round_num", st, fixed = TRUE)), info = tpl)
-    expect_length(needs_line(st), 0L)
-  }
 })
 
 test_that("the in-program option works end to end: a report's content code has no helper definitions (A3)", {
