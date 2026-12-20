@@ -427,7 +427,7 @@ test_that("a data of one of the report's analysis data has that data's set; a se
                list(id = "ae_all", from = "ADAE", subjects_in = "adsl_saf"))
   o <- spec_output("listing", "L-1")
   o$data <- list(source = "dataset", data = "ae_all")
-  # (no subject row yet: the set is not written, an error -- #1156)
+  # (no subject-level row yet: the set is not written, an error -- #1156)
   expect_error(tfl_set_report_set(o, "SCRF"), class = "tflspec_no_subject_row")
   o$ard <- list(analysis_data = rows)
   # the analysis data's set (of the subjects it keeps), not the map's

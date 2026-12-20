@@ -177,15 +177,15 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   st <- tfl_read_study_spec(ts_dir(list()))
   pk <- tfl_set_report_set(ts_tables()[[3L]], "PKS", st)
   expect_identical(pk$ard$analysis_data[[1L]]$population, "PKS")
-  # no subject row: it stops, a classed error that names the report and
+  # no subject-level row: it stops, a classed error that names the report and
   # the set (#1156, 12-15); taking the set away still works
   e <- expect_error(tfl_set_report_set(spec_output("table", "T-0"), "SAF"),
                     class = "tflspec_no_subject_row")
-  expect_match(conditionMessage(e), "T-0 has no subject row", fixed = TRUE)
-  expect_match(conditionMessage(e), "add a subject row with `population`", fixed = TRUE)
+  expect_match(conditionMessage(e), "T-0 has no subject-level row", fixed = TRUE)
+  expect_match(conditionMessage(e), "add a subject-level row with `population`", fixed = TRUE)
   expect_identical(c(e$output_id, e$population), c("T-0", "SAF"))
   expect_no_error(tfl_set_report_set(spec_output("table", "T-0"), NA))
-  # (a template whose data has no subject row stops the same way)
+  # (a template whose data has no subject-level row stops the same way)
   d0 <- ts_dir(list())
   writeLines(c("name: t_ae_records", "label: AE records", "extends: [page_standard, style_table]",
                "data:", "  - {id: rec_ae, from: ADAE}",
