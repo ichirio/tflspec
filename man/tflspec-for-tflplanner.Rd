@@ -138,10 +138,13 @@
 \alias{.yaml_write}
 \alias{pp_shape_names}
 \alias{tfl_report_printed_titles}
+\alias{tfl_reports_printed_titles}
 \alias{tfl_template_data_fields}
 \title{tflspec functions tflplanner uses}
 \usage{
 tfl_report_printed_titles(spec, output_id, fill = TRUE)
+
+tfl_reports_printed_titles(spec, output_ids = NULL, fill = TRUE)
 
 tfl_template_data_fields(template, series_dir = NULL)
 }
@@ -153,6 +156,9 @@ read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}.}
 
 \item{fill}{\code{TRUE} (default) or \code{FALSE}: the lines with their tokens
 filled, or the tokens' bare values.}
+
+\item{output_ids}{The reports' ids, a character vector; \code{NULL} (default)
+every report of the study.}
 
 \item{template}{The template, \code{"<series>/<template>"} (e.g.
 \code{"tflspec_v1/f_km"}); with \code{series_dir}, also its bare name.}
@@ -188,6 +194,21 @@ report's own tokens or the report cannot be resolved.
 
 Whether a study's header prints the titles at all (the AI kit's
 \code{titles_in_header}) is the caller's to check.
+}
+
+\section{tfl_reports_printed_titles()}{
+
+The printed titles of several reports, or of every report, in one call
+(tflplanner's K05 over a study): the study's reports are read once
+(tflspec#1389).  A named list, never simplified: its names the ids in
+the order given (\code{output_ids = NULL}: every report, in
+\code{\link[=tfl_read_outputs]{tfl_read_outputs()}}'s order), each element what
+\code{tfl_report_printed_titles(spec, id, fill)} gives (\code{character()} when
+the report prints none).  A report that fails (an id the study has not,
+a report that cannot be read or fails even as read) stops no other: its
+element is the condition, of class \code{tflspec_printed_titles_error}
+(an \code{error}), its message naming the id.  The call stops only on a bad
+\code{spec} or \code{fill}, or \code{output_ids} neither a character vector nor \code{NULL}.
 }
 
 \section{tfl_template_data_fields()}{
