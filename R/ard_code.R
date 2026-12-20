@@ -2809,13 +2809,23 @@
 # (a list of calls, each a list of cells), unless the rows hold them already
 .item_attach <- function(x, a) {
   if (!nrow(a)) return(a)
+  if (!is.null(a$conditions) && !is.null(a$ards)) return(a)
+  # (a function of the sheets alone: kept by them, tflspec#1392 -- each
+  # report's ARD program attached the study's rows again)
+  .keep_pure("item_attach", list(x$conditions, x$ards, a),
+             function() .item_attach_now(x, a))
+}
+.item_attach_now <- function(x, a) {
   if (is.null(a$conditions) && is.data.frame(x$conditions) && nrow(x$conditions)) {
+    at <- .item_rows_of(x$conditions, a$output_id, a$analysis_id)
     a$conditions <- I(lapply(seq_len(nrow(a)), function(i)
-      .item_cond_rows(x$conditions, a$output_id[i], a$analysis_id[i], .item_params(a[i, ]))))
+      .item_cond_rows(x$conditions, a$output_id[i], a$analysis_id[i], .item_params(a[i, ]),
+                      rows = if (!is.null(at)) at[[i]])))
   }
   if (is.null(a$ards) && is.data.frame(x$ards) && nrow(x$ards)) {
+    at <- .item_rows_of(x$ards, a$output_id, a$analysis_id)
     a$ards <- I(lapply(seq_len(nrow(a)), function(i)
-      .item_ards_rows(x$ards, a$output_id[i], a$analysis_id[i])))
+      .item_ards_rows(x$ards, a$output_id[i], a$analysis_id[i], rows = if (!is.null(at)) at[[i]])))
   }
   a
 }

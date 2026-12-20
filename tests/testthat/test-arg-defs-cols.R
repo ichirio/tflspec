@@ -61,14 +61,23 @@ test_that("every template of the series reads, with valid new columns", {
   expect_gte(n, 7L)
 })
 
-test_that("tier key comes from the function's visible: list and main: true", {
+test_that("tier key comes from the card table for a listed function, else from visible: and main: true", {
+  tab <- tflspec:::.arg_tier_table()
+  # (a function in arg_tiers.csv: its rows are the whole key set; visible:
+  # no longer adds to it)
   d <- tfl_arg_defs(fn = "ggsurvfit")
-  vis <- intersect(unlist(tfl_schema("ggsurvfit")$visible), d$name)
-  expect_true(length(vis) > 0L)
-  expect_true(all(d$tier[d$name %in% vis] == "key"))
-  expect_false(any(d$tier[!d$name %in% vis] == "key"))
+  key <- intersect(tab$arg[tab$fn == "ggsurvfit" & tab$tier == "key"], d$name)
+  expect_true(length(key) > 0L)
+  expect_true(all(d$tier[d$name %in% key] == "key"))
+  expect_false(any(d$tier[!d$name %in% key] == "key"))
   m <- tfl_arg_defs(fn = "plan_columns")
-  expect_identical(m$tier[m$name == "row_title"], "key")
+  expect_identical(m$tier[m$name == "widths"], "key")
+  # (a function not in it: visible: and main: true still give key)
+  expect_false("ggcuminc" %in% tab$fn)
+  g <- tfl_arg_defs(fn = "ggcuminc")
+  vis <- intersect(unlist(tfl_schema("ggcuminc")$visible), g$name)
+  expect_true(length(vis) > 0L)
+  expect_true(all(g$tier[g$name %in% vis] %in% c("key", "required")))
   # straight from definitions: a written tier and a required one keep theirs
   a <- .arg_schema_key(list(x = list(type = "string"), y = list(type = "string", tier = "other"),
                             z = list(type = "string", required = TRUE), w = list(main = TRUE)),

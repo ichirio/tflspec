@@ -5,12 +5,6 @@
 # the resolver's own reader (.tr_spots()), its computed values (`derive:`)
 # traced to the params they read.
 
-# The fields of a data row in the order the card shows them (3-6-6-3), the
-# order of the data row's definitions (.data_row_arg_defs()); a key not
-# listed comes after them, in the order the row writes it
-.tdf_field_order <- c("id", "from", "population", "subjects_in", "subjects_by", "where", "add",
-                      "join", "derive", "keep", "levels", "distinct", "arrange", "then", "code")
-
 #' @section tfl_template_data_fields():
 #' The data card's map of a series template's data rows (spec 1-10-17,
 #' tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
@@ -27,8 +21,11 @@
 #' * `kind`: `"subject"` for a row with `population` (the subjects), else
 #'   `"records"` (a row with `subjects_in`, or one made from another row).
 #' * `field`: the row's key.
-#' * `input`, `tier`, `label_en`, `label_ja`: the key's GUI type, display
-#'   attribute and label, from the data row's argument definitions
+#' * `input`, `tier`, `rows`, `default`, `default_kind`, `label_en`,
+#'   `label_ja`: the key's GUI type, display attribute, the kind of data row
+#'   it is for (`subject`, `records`, `all`), what a blank key is (a list
+#'   column, as [tfl_arg_defs()] gives it: `subjects_in` `"adsl_sub"`,
+#'   `subjects_by` the study's `keys: id`, else USUBJID) and label, from the data row's argument definitions
 #'   (`tfl_arg_defs(fn = "data")`): `tier` `required` or `key` shown on the
 #'   card, `usual` or `other` folded; `NA` for a key with no definition
 #'   (such as `when`).
@@ -84,8 +81,8 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
 .tdf_add_defs <- function(m) {
   d <- tfl_arg_defs(fn = "data")
   i <- match(m$field, d$name)
-  add <- c("input", "tier", "label_en", "label_ja")
-  for (k in add) m[[k]] <- d[[k]][i]
+  add <- c("input", "tier", "rows", "default", "default_kind", "label_en", "label_ja")
+  for (k in add) m[[k]] <- if (is.list(d[[k]])) I(unclass(d[[k]])[i]) else d[[k]][i]
   at <- max(match(c("field", "item"), names(m)), na.rm = TRUE)
   rest <- setdiff(names(m), add)
   m[, c(rest[seq_len(at)], add, rest[-seq_len(at)]), drop = FALSE]
@@ -97,11 +94,14 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
   derive <- def$derive
   if (!is.list(derive) || is.null(names(derive))) derive <- list()
   memo <- new.env(hash = TRUE, parent = emptyenv())
+  order <- names(.data_row_arg_defs())
   rows <- list()
   for (r in def$data %||% list()) {
     if (!is.list(r) || is.object(r)) next
     keys <- names(r)
-    keys <- c(intersect(.tdf_field_order, keys), setdiff(keys, .tdf_field_order))
+    # (a row's fields in the order of the data row's definitions, the card's
+    # (3-6-6-3); a key not defined after them, as the row writes it)
+    keys <- c(intersect(order, keys), setdiff(keys, order))
     kind <- if (!is.null(r[["population"]])) "subject" else "records"
     rid <- .tdf_text(r[["id"]])
     for (k in keys) {

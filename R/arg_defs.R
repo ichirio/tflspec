@@ -523,43 +523,53 @@
 
 # A data row's display attributes (tflplanner 3-6-6-3): shown are id and
 # from (required), population, subjects_in, subjects_by, where and add
-# (key); the other keys are folded (usual, other).
+# (key); the other keys are folded (usual, other).  `rows:` is the kind of
+# data row a key is for (spec 1-10-17-1 SR1334, 1-10-17-2 SR1335):
+# `subject` (a row with population), `records` (a row with subjects_in:
+# subjects_by needs it, and population and subjects_in are not both on a
+# row) or `all` (add takes the subjects' columns of either:
+# .adata_add_from()).  The defaults are the ones the resolver applies to a
+# blank key: subjects_in adsl_sub, when the report has it above
+# (.adata_subjects_in_default(), SR0237); subjects_by the study's subject
+# key, study.yml `keys: id`, else USUBJID (.adata_subjects_by(),
+# .subject_key()).
 .data_row_arg_defs <- function() {
   .arg_with_texts(list(
-    id = list(type = "string", input = "text", required = TRUE, tier = "required",
+    id = list(rows = "all", type = "string", input = "text", required = TRUE, tier = "required",
               description = "The row's name; the analysis items read it by this id."),
-    from = list(type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
+    from = list(rows = "all", type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
                 required = TRUE, tier = "required",
                 description = "The dataset the row reads: a study dataset or a row above."),
-    population = list(type = "string", input = "pick", choices = "populations", free = FALSE,
+    population = list(rows = "subject", type = "string", input = "pick", choices = "populations", free = FALSE,
                       tier = "key",
                       description = "The analysis set the row keeps (data.yml's where)."),
-    subjects_in = list(type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
+    subjects_in = list(rows = "records", type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
                        values = "none", default = "adsl_sub", tier = "key",
                        description = paste("The row whose subjects are kept (inner join); blank: the report's",
                                            "subject-level row adsl_sub, when one is above (SR0237); none keeps all.")),
-    subjects_by = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
+    subjects_by = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                        ordered = TRUE, tier = "key", only_with = "subjects_in",
+                       default = .arg_tagged("study")(list(key = "keys.id", fallback = "USUBJID")),
                        description = "The columns the subjects of subjects_in are kept by (default: USUBJID)."),
-    where = list(type = "r", input = "condition", choices = "vars(from_args(from))",
+    where = list(rows = "all", type = "r", input = "condition", choices = "vars(from_args(from))",
                  tier = "key", description = "The records kept."),
-    add = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
+    add = list(rows = "all", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                tier = "key", description = "Columns of the subjects' row added by USUBJID."),
-    join = list(type = "map<string,string>", input = "table", tier = "other",
+    join = list(rows = "all", type = "map<string,string>", input = "table", tier = "other",
                 description = "Variables of another row added by a key: {data, vars, by}; by: the subject when not given."),
-    derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
+    derive = list(rows = "all", type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
                   description = "Columns made: name = R."),
-    keep = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
+    keep = list(rows = "all", type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                 description = "The columns kept (USUBJID and add: always)."),
-    levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
+    levels = list(rows = "all", type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
                   description = "A variable's values in order, or {order_by: <variable>}; no code list is put on it."),
-    distinct = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))",
+    distinct = list(rows = "all", type = "list<column>", input = "pick", choices = "vars(from_args(from))",
                     description = "One row a set of these columns."),
-    arrange = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
+    arrange = list(rows = "all", type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                    description = "The row order (a minus for descending)."),
-    then = list(type = "r", input = "r",
+    then = list(rows = "all", type = "r", input = "r",
                 description = "R after the keys above, on the row's data."),
-    code = list(type = "r", input = "r", tier = "other",
+    code = list(rows = "all", type = "r", input = "r", tier = "other",
                 description = "R for a row the keys cannot say.")
   ), .data_row_texts)
 }
@@ -745,7 +755,12 @@
 #' large card made from its `params:`.
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
-#'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
+#'   of a `data:` row) or `"analysis"` (the keys of an analysis item).  A
+#'   schema function in the card table `inst/spec/arg_tiers.csv` (`fn`,
+#'   `arg`, `tier`) takes its arguments' `tier` from it: the arguments it
+#'   lists are the function's `key` ones (in place of its `visible:` list
+#'   and `main: true`), the rest folded; a `tier:` written in schema.yml
+#'   wins.
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
 #'   (tflplanner sets it to its home's `standards/series/`), the company
@@ -842,6 +857,9 @@
 #'     \item{role}{a template param's role (`role:`): `"population"` for
 #'       the param that is the report's analysis set (one a template at
 #'       most); `NA` otherwise.}
+#'     \item{rows}{(`fn = "data"` only) the kind of data row the key is
+#'       for: `"subject"` (a row with `population`), `"records"` (a row
+#'       with `subjects_in`) or `"all"`.}
 #'     \item{sample}{(a list column) a template argument's sample value
 #'       (`sample:`): a typical value to edit for each study, which
 #'       [tfl_report_params()] writes in a new report; it is no default and
@@ -909,7 +927,10 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   }
   fn <- as.character(fn)[1L]
   if (identical(fn, "data")) {
-    out <- .arg_table(.data_row_arg_defs(), "data", "data row")
+    defs <- .data_row_arg_defs()
+    out <- .arg_table(defs, "data", "data row")
+    # (the kind of data row a key is for, `rows:`: subject, records or all)
+    out$rows <- vapply(defs, function(d) d$rows, "", USE.NAMES = FALSE)
     attr(out, "fn") <- .fn_def_row(fn)
     return(out)
   }
@@ -924,7 +945,7 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
                  encodeString(fn, quote = "\"")), call. = FALSE)
   }
   args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
-                          ent$visible)
+                          ent$visible, fn)
   args <- .arg_formal_defaults(args, ent$formal_defaults)
   # (an argument the schema says is not offered, `offered: false`, is no field: the cards and
   # the AI kit do not show it -- plan_digits()' `rounding`, options.yml's)
@@ -1001,15 +1022,38 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   args
 }
 
-# A schema function's tier `key` (shown even at its default), from the
-# function's `visible:` list and its arguments' `main: true`; a written
-# tier and a required argument keep theirs.
-.arg_schema_key <- function(args, visible) {
+# A schema function's display attributes (`tier`): a function in the card
+# table (inst/spec/arg_tiers.csv, spec 1-22-8-1 SR1341) takes its rows --
+# the arguments listed are its whole `key` set, the rest folded; another
+# function's `key` comes from its `visible:` list and its arguments'
+# `main: true`.  A tier written in schema.yml and a required argument keep
+# theirs.
+.arg_schema_key <- function(args, visible, fn = NULL) {
+  tab <- .arg_tier_table()
+  rows <- if (!is.null(fn)) tab[tab$fn == fn, , drop = FALSE]
   visible <- as.character(unlist(visible))
   for (n in names(args)) {
     d <- args[[n]]
     if (!is.list(d) || !is.null(d$tier) || isTRUE(d$required)) next
-    if (n %in% visible || isTRUE(d$main)) args[[n]]$tier <- "key"
+    if (length(rows) && nrow(rows)) {
+      if (n %in% rows$arg) args[[n]]$tier <- rows$tier[match(n, rows$arg)]
+    } else if (n %in% visible || isTRUE(d$main)) {
+      args[[n]]$tier <- "key"
+    }
   }
   args
+}
+
+# The card table of display attributes: fn, arg, tier (read once)
+.arg_tier_store <- new.env(parent = emptyenv())
+.arg_tier_table <- function() {
+  if (is.null(.arg_tier_store$tab)) {
+    f <- system.file("spec", "arg_tiers.csv", package = "tflspec")
+    .arg_tier_store$tab <- if (nzchar(f)) {
+      .csv_read(f, colClasses = "character", stringsAsFactors = FALSE)
+    } else {
+      data.frame(fn = character(), arg = character(), tier = character())
+    }
+  }
+  .arg_tier_store$tab
 }
