@@ -39,13 +39,14 @@ test_that("every param a figure content function takes from its template is the 
   }
 })
 
-test_that("forest_hr's look params: forest_hr()'s defaults, folded, on the content step", {
+test_that("forest_hr's look params: forest_hr()'s defaults, folded but favours, on the content step", {
   d <- tfl_arg_defs(template = "tflspec_v1/f_forest_hr")
   look <- c("subgroup_labels", "favours", "x_breaks", "size_by_n", "bold_headings", "n_by_arm")
   expect_true(all(look %in% d$name))
   d <- d[match(look, d$name), , drop = FALSE]
   expect_identical(d$step, rep("content", length(look)))
-  expect_identical(d$tier, rep("other", length(look)))
+  # (favours: key, shown up front, #1395)
+  expect_identical(d$tier, ifelse(look == "favours", "key", "other"))
   expect_false(any(d$required))
   # (forest_hr()'s own: NULL, but the two flags FALSE)
   got <- stats::setNames(d$default, d$name)
