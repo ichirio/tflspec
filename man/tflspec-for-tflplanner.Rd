@@ -228,9 +228,11 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
-\item \code{input}, \code{tier}, \code{rows}, \code{label_en}, \code{label_ja}: the key's GUI type,
-display attribute, the kind of data row it is for (\code{subject},
-\code{records}, \code{all}) and label, from the data row's argument definitions
+\item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
+\code{label_ja}: the key's GUI type, display attribute, the kind of data row
+it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list
+column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_in} \code{"none"},
+\code{subjects_by} the study's \code{keys: id}, else USUBJID) and label, from the data row's argument definitions
 (\code{tfl_arg_defs(fn = "data")}): \code{tier} \code{required} or \code{key} shown on the
 card, \code{usual} or \code{other} folded; \code{NA} for a key with no definition
 (such as \code{when}).

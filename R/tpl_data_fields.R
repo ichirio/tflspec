@@ -21,9 +21,11 @@
 #' * `kind`: `"subject"` for a row with `population` (the subjects), else
 #'   `"records"` (a row with `subjects_in`, or one made from another row).
 #' * `field`: the row's key.
-#' * `input`, `tier`, `rows`, `label_en`, `label_ja`: the key's GUI type,
-#'   display attribute, the kind of data row it is for (`subject`,
-#'   `records`, `all`) and label, from the data row's argument definitions
+#' * `input`, `tier`, `rows`, `default`, `default_kind`, `label_en`,
+#'   `label_ja`: the key's GUI type, display attribute, the kind of data row
+#'   it is for (`subject`, `records`, `all`), what a blank key is (a list
+#'   column, as [tfl_arg_defs()] gives it: `subjects_in` `"none"`,
+#'   `subjects_by` the study's `keys: id`, else USUBJID) and label, from the data row's argument definitions
 #'   (`tfl_arg_defs(fn = "data")`): `tier` `required` or `key` shown on the
 #'   card, `usual` or `other` folded; `NA` for a key with no definition
 #'   (such as `when`).
@@ -79,8 +81,8 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
 .tdf_add_defs <- function(m) {
   d <- tfl_arg_defs(fn = "data")
   i <- match(m$field, d$name)
-  add <- c("input", "tier", "rows", "label_en", "label_ja")
-  for (k in add) m[[k]] <- d[[k]][i]
+  add <- c("input", "tier", "rows", "default", "default_kind", "label_en", "label_ja")
+  for (k in add) m[[k]] <- if (is.list(d[[k]])) I(unclass(d[[k]])[i]) else d[[k]][i]
   at <- max(match(c("field", "item"), names(m)), na.rm = TRUE)
   rest <- setdiff(names(m), add)
   m[, c(rest[seq_len(at)], add, rest[-seq_len(at)]), drop = FALSE]

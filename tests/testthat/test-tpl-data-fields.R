@@ -13,7 +13,7 @@ test_that("the map of every tflspec_v1 template is made, each {name} a param or 
     tpl <- paste0("tflspec_v1/", t)
     m <- tfl_template_data_fields(tpl)
     expect_s3_class(m, "data.frame")
-    expect_identical(names(m), c("order", "row_id", "kind", "field", "input", "tier", "rows", "label_en", "label_ja",
+    expect_identical(names(m), c("order", "row_id", "kind", "field", "input", "tier", "rows", "default", "default_kind", "label_en", "label_ja",
                                  "text", "params", "via", "edit"))
     expect_identical(m$order, seq_len(nrow(m)), info = t)
     expect_true(all(m$kind %in% c("subject", "records")), info = t)
@@ -103,7 +103,8 @@ test_that("each field carries its input, display attribute, rows and label from 
   d <- tfl_arg_defs(fn = "data")
   m <- tfl_template_data_fields("tflspec_v1/f_km")
   i <- match(m$field, d$name)
-  for (k in c("input", "tier", "rows", "label_en", "label_ja")) expect_identical(m[[k]], d[[k]][i], info = k)
+  for (k in c("input", "tier", "rows", "default_kind", "label_en", "label_ja")) expect_identical(m[[k]], d[[k]][i], info = k)
+  expect_identical(unclass(m$default), unclass(d$default)[i])
   # (a subject row's own key, a records row's own keys)
   rows <- setNames(d$rows, d$name)
   expect_identical(unname(rows[c("population", "subjects_in", "subjects_by")]), c("subject", "records", "records"))
@@ -113,6 +114,6 @@ test_that("each field carries its input, display attribute, rows and label from 
   expect_identical(unique(m$input[m$field == "where"]), "condition")
   # (a key with no definition: NA)
   x <- tflspec:::.tdf_add_defs(data.frame(order = 1L, field = "when", text = "", stringsAsFactors = FALSE))
-  expect_identical(names(x), c("order", "field", "input", "tier", "rows", "label_en", "label_ja", "text"))
+  expect_identical(names(x), c("order", "field", "input", "tier", "rows", "default", "default_kind", "label_en", "label_ja", "text"))
   expect_true(is.na(x$tier) && is.na(x$input))
 })
