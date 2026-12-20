@@ -785,6 +785,9 @@ tfl_read_output <- function(path) {
   # analysis data it is)
   if (!identical(.na_scalar(unlist(r[["id"]])), paste0(tolower(from), "_sub"))) return(NULL)
   thn <- .na_scalar(unlist(r[["then"]]))
+  # (the sheets' rework runs before their order; a row arranges before its
+  # `then` (tflspec#1383 F): a row of both is the analysis data it is)
+  if (!is.na(thn) && length(unlist(r[["arrange"]]))) return(NULL)
   Filter(Negate(is.null), list(
     source = "dataset", dataset = from, population = r[["population"]], where = r[["where"]],
     sort = r[["arrange"]],

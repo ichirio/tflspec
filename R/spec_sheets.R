@@ -94,6 +94,8 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
 .output_adata_rows <- function(o, s) {
   lapply(.output_data_rows(o), function(a) {
     a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    # (a `where` list: its items as YAML in the cell, R/data_rows.R)
+    if (!is.null(a[["where"]])) a[["where"]] <- .where_cell(a[["where"]])
     m <- lapply(a, .sheet_cell)
     m$data_id <- m$id
     m$id <- NULL
