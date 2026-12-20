@@ -262,6 +262,9 @@
 .spec_keys_state <- new.env(parent = emptyenv())
 .spec_keys_raise <- function(p) {
   if (!NROW(p)) return(invisible())
+  # (a value kept across calls keeps its problems too, to raise them again
+  # on a later call: .keep_pure())
+  if (!is.null(.spec_keys_state$log)) .spec_keys_state$log <- c(.spec_keys_state$log, list(p))
   if (!is.null(.spec_keys_state$rows)) {
     .spec_keys_state$rows <- rbind(.spec_keys_state$rows, p)
     return(invisible())

@@ -33,9 +33,9 @@
 #'   `"sheet"` (the default): one row of the `templates` sheet (and its
 #'   `template_rows`, and its `conditions` as rows of the ARD's
 #'   `conditions` sheet with `analysis_id` blank), by the template's name
-#'   and arguments, as [tfl_yaml_from_sheets()] reads them back; an argument
-#'   that is a map (`formats`) is not on the sheets and stays in the
-#'   report's YAML file; the report's page parts,
+#'   and arguments, as [tfl_yaml_from_sheets()] reads them back (an
+#'   argument the cells cannot hold, and the report's own data rows,
+#'   analysis and cards, as YAML: `template_maps`); the report's page parts,
 #'   codelists and report row are the other sheets' as for any report. Nothing is expanded; a
 #'   report is written out as its items only by [tfl_template_to_spec()],
 #'   called on purpose.  `"expand"`: the report is expanded first
@@ -54,7 +54,9 @@
 #'   `templates = "expand"` both are empty), `template_maps` (`output_id`,
 #'   `param`: a template report's arguments the other cells cannot hold --
 #'   a map, a list of maps such as `col_header`, an explicit `~` -- each
-#'   one `template_rows` row whose `value` is the argument as YAML),
+#'   one `template_rows` row whose `value` is the argument as YAML; and the
+#'   report's own `data:` rows, `analysis:` and `content:` cards, as the
+#'   params `.data`, `.analysis` and `.content`, each its key's YAML),
 #'   `study_codelists` (the study's code lists,
 #'   `spec/defaults.yml` `codelists:`: `name`, `value`, `label`, `order`, a
 #'   code a row, `label` blank when the list has none), `study_options`
@@ -529,13 +531,17 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         note(id, "template", paste0("template arguments the templates sheet cannot hold: ",
                                     paste(enc$lost, collapse = ", ")))
       }
-      own <- c(if (length(o$content)) "content", if (length(o$ard)) "analysis",
-               if (length(o$data$steps)) "data steps")
-      if (length(own)) {
-        warning(sprintf("%s: the report's own %s stay in YAML; the templates sheet has no place for them",
-                        id, paste(own, collapse = ", ")), call. = FALSE)
-        note(id, "template", paste0("the report's own ", paste(own, collapse = ", "),
-                                    " stay in YAML: the templates sheet has no place for them"))
+      # (its own items -- data rows, analysis, cards -- are template_rows
+      # rows of YAML too, `.data` / `.analysis` / `.content`, named on
+      # template_maps, #1379)
+      own <- .tpl_own_rows(id, o)
+      tparam_rows <- c(tparam_rows, own$rows)
+      for (ow in own$rows) tmap_rows[[length(tmap_rows) + 1L]] <- list(output_id = id, param = ow$param)
+      if (length(own$lost)) {
+        .sheets_not_kept(sprintf("%s: the report's own %s are not kept: no YAML can write them",
+                                 id, paste(own$lost, collapse = ", ")))
+        note(id, "template", paste0("the report's own ", paste(own$lost, collapse = ", "),
+                                    " are not kept: no YAML can write them"))
       }
       next
     }
