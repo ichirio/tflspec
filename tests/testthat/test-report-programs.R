@@ -1,6 +1,6 @@
 # The study's report programs and ARD programs (tflspec#910, G5-1c), moved
 # from tflplanner: byte for byte what tflplanner wrote before the move
-# (tests/testthat/fixtures/programs-family/: README.md says how they were
+# (tests/testthat/fixtures/pf/: README.md says how they were
 # frozen).  For each study of the fixtures, in/<study>.rds holds the values
 # tflplanner gives tfl_report_program() and tfl_ard_program() (its
 # .report_values(), .report_shared(), the company's inputs), and out/<study>/
@@ -11,7 +11,7 @@
 # study setup, study_setup.R (out/<study>/study_setup.R: its ARD section was
 # ard/ard_setup.R, its page section tflplanner's report_setup.R).
 
-prog_fx <- function(...) test_path("fixtures", "programs-family", ...)
+prog_fx <- function(...) test_path("fixtures", "pf", ...)
 
 # a program's text as it is written (writeLines(): a line an element), its
 # Generated line masked.  An ARD program's fingerprint (save_ard(definition
@@ -36,11 +36,11 @@ prog_fx_studies <- function() sub("\\.rds$", "", list.files(prog_fx("in"), "\\.r
 # a study's values; its spec reads its series copies from the fixture's
 # copy of its study.yml and spec folder (study/<study>/)
 prog_fx_inputs <- function(study) {
-  x <- fx_inputs(prog_fx("in", paste0(study, ".rds")))
-  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- prog_fx("study", study)
+  x <- readRDS(prog_fx("in", paste0(study, ".rds")))
+  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- prog_fx("st", study)
   # the ARD programs' fingerprint reads the study's own function files
   # from the study folder: the fixture's copy of them
-  if (isTRUE(x$ard$dir)) x$ard$dir <- prog_fx("study", study)
+  if (isTRUE(x$ard$dir)) x$ard$dir <- prog_fx("st", study)
   x
 }
 
@@ -108,7 +108,7 @@ prog_fx_diff <- function(study) {
 
 test_that("the report and ARD programs are tflplanner's, byte for byte (golden fixtures)", {
   studies <- prog_fx_studies()
-  expect_true(all(c("sample", "sample-company", "edited", "sheets") %in% studies))
+  expect_true(all(c("sample", "co", "edited", "sheets") %in% studies))
   n <- 0L
   for (study in studies) {
     x <- prog_fx_inputs(study)
@@ -158,7 +158,7 @@ test_that("the fixtures hold every kind of report and of ARD program", {
   # an output's ARD program
   expect_gt(length(x$ard$ids), 0L)
   # the company's every input differs from tflspec's own
-  s <- prog_fx_inputs("sample-company")$standards
+  s <- prog_fx_inputs("co")$standards
   expect_false(identical(s$code_templates$code, tfl_builtin_standards()$code_templates$code))
   expect_identical(s$settings$value[s$settings$key == "listing_type"], "compact")
 })
@@ -327,9 +327,9 @@ test_that("the sample studies' copied series: the running header and footer in s
   foot_sample <- c(paste("Source: tflspec's oncology sample study XYZ-ONC-01 (simulated",
                          "ADaM data; not real patients)."),
                    "{PROGRAM}       Generated on: {DATETIME}")
-  for (study in c("sample", "sample-company")) {
+  for (study in c("sample", "co")) {
     x <- prog_fx_inputs(study)
-    y <- tfl_read_study_spec(prog_fx("study", study))
+    y <- tfl_read_study_spec(prog_fx("st", study))
     expect_identical(tflspec:::.study_setup_code(y), tflspec:::.study_setup_code(x$study), info = study)
     # (every report's program made from the spec as read is the frozen one's,
     # and is a program: no error in its place)
@@ -343,7 +343,7 @@ test_that("the sample studies' copied series: the running header and footer in s
     # the whole running header and footer: the copy's page_standard; on
     # page_small the same lines in the study's small look (its old
     # small_table's: 16 half-points)
-    outs <- tfl_read_outputs(prog_fx("study", study))
+    outs <- tfl_read_outputs(prog_fx("st", study))
     lst <- outs[["L-16-2-7"]]
     pg <- tfl_resolve_output(lst, y)$page
     expect_identical(lines(pg$header), head_study, info = study)

@@ -144,9 +144,9 @@ test_that("one reader of a report's analysis set (.report_set()): its data's fir
 # ---- the report programs (the golden fixtures' edited study) ---------------
 
 a2f_fx <- function() {
-  dir <- test_path("fixtures", "programs-family")
+  dir <- test_path("fixtures", "pf")
   x <- readRDS(file.path(dir, "in", "edited.rds"))
-  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- file.path(dir, "study", "edited")
+  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- file.path(dir, "st", "edited")
   x
 }
 

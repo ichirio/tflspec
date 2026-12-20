@@ -35,13 +35,13 @@ expect_copy_same <- function(copy, edited, own = character()) {
 
 test_that("each committed study's copy of tflspec_v1 is the installed one but its edits", {
   sv <- function(...) file.path(..., "series", "tflspec_v1")
-  pf <- test_path("fixtures", "programs-family", "study")
+  pf <- test_path("fixtures", "pf", "st")
   # (a study's own page edits are in each of the four page styles)
   pages <- c("page_standard", "page_small")
-  for (s in c("sample", "sample-company")) {
+  for (s in c("sample", "co")) {
     expect_copy_same(sv(pf, s, "spec"), c(pages, "style_table"))
   }
-  expect_copy_same(sv(test_path("fixtures", "setup-family", "study", "spec")),
+  expect_copy_same(sv(test_path("fixtures", "sf", "study", "spec")),
                    c(pages, "style_table"), own = "wide")
   # The shipped example is a study that edits only style_table.yml:
   # its older look (`{n:.0f}` cells, its own `col_header` card, a

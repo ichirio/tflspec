@@ -1,7 +1,7 @@
 # The study's setup programs (tflspec#910, G5-1b), moved from tflplanner:
 # byte for byte what tflplanner wrote before the move, for a fictional
 # study (XMP-204) and a company whose every input differs from the
-# built-in one (tests/testthat/fixtures/setup-family/: the study's YAML,
+# built-in one (tests/testthat/fixtures/sf/: the study's YAML,
 # the company's inputs in company.dput, the programs in out/ with the
 # `Generated` line masked).  They were frozen from tflplanner's own makers
 # (its G5-1a branch, before the move), with the study's context a save sets
@@ -10,9 +10,9 @@
 # (setup_fx_programs() below), and the diff is the review.  Since tflspec#1038
 # study_setup.R is the one setup (sections common, ARD, page), and
 # report_setup.R is gone; the fixture study has no ARD definition (the ARD
-# section with one is programs-family's study_setup.R).
+# section with one is pf's study_setup.R).
 
-setup_fx <- function(...) test_path("fixtures", "setup-family", ...)
+setup_fx <- function(...) test_path("fixtures", "sf", ...)
 
 # a program's text as it is written (writeLines(): a line an element), its
 # Generated line masked, and tflspec's own functions it ends with (6-2-7:

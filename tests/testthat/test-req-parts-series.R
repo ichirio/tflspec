@@ -59,7 +59,7 @@ test_that("SR0422 a study reads its copy's part file; one the copy has not is an
 
 test_that("SR0422 tfl_check_spec(): a part the study's copy has not is an error row naming the file", {
   d <- withr::local_tempdir()
-  file.copy(list.files(test_path("fixtures", "setup-family", "study"), full.names = TRUE), d,
+  file.copy(list.files(test_path("fixtures", "sf", "study"), full.names = TRUE), d,
             recursive = TRUE)
   unlink(file.path(d, "spec", "series", "tflspec_v1", "ard_statistics.yml"))
   r <- tfl_check_spec(d)

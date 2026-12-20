@@ -8,12 +8,12 @@
 
 # the frozen sample study of the programs fixtures: the values tflplanner
 # gives the program makers, its folders as the fixtures keep them
-rbg_fx <- function(...) test_path("fixtures", "programs-family", ...)
+rbg_fx <- function(...) test_path("fixtures", "pf", ...)
 
 rbg_inputs <- function() {
-  x <- fx_inputs(rbg_fx("in", "sample.rds"))
-  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rbg_fx("study", "sample")
-  if (isTRUE(x$ard$dir)) x$ard$dir <- rbg_fx("study", "sample")
+  x <- readRDS(rbg_fx("in", "sample.rds"))
+  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rbg_fx("st", "sample")
+  if (isTRUE(x$ard$dir)) x$ard$dir <- rbg_fx("st", "sample")
   x
 }
 

@@ -234,7 +234,7 @@ test_that("a listing's label `\\n`: the same line break on both paths", {
 
 test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listing, a figure, a small table (P10)", {
   skip_on_cran()
-  src <- test_path("fixtures", "programs-family", "study", "sample")
+  src <- test_path("fixtures", "pf", "st", "sample")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
   # each report file's `template:`, as written

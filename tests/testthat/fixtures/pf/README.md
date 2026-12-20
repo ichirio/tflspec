@@ -1,4 +1,4 @@
-# programs-family: the study's report and ARD programs, frozen
+# pf (programs-family): the study's report and ARD programs, frozen
 
 Golden fixtures of `test-report-programs.R` (tflspec#910, step G5-1c): the
 report programs and ARD programs tflplanner wrote before they moved to
@@ -41,7 +41,7 @@ change in the move; these files are the text it had.
 ## Studies
 
 - `sample`: SAMPLE-01 (`create_sample_study()`), the default company home.
-- `sample-company`: SAMPLE-01 under a company home where every input
+- `co` (`sample-company` until 12-20): SAMPLE-01 under a company home where every input
   differs from tflplanner's own: its code templates, its settings
   (`listing_type: compact`), its figure sizes, the labels of its ARD
   statistics and methods.
@@ -274,6 +274,21 @@ checked identical when rewritten).  No program's text in
   `ard_or_none()` and `records_none()`, and `bign_drop()` takes ANY_RECORD
   out too.  No other byte changed.  Unchanged: `in/*.rds`, `out/*/tfl/`,
   `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
+- 2026-12-20 (tflspec#1359 G1.2 and G5.1 gap 2): short paths, so that
+  every file of the package is at most 100 bytes from its name (R CMD
+  build's portable tarball limit; the longest was 123 bytes).  Renamed
+  with `git mv`, no byte changed: `programs-family/` is `pf/`, its
+  `study/` is `st/`, the study `sample-company` is `co` (`in/co.rds`,
+  `out/co/`, `st/co/`), and the setup-family (`fixtures/setup-family/`)
+  is `fixtures/sf/`.  The entries above keep the names of their day.
+  And `in/*.rds` are in the current form: each holds what the test
+  helper `fx_inputs()` made of it when read (a report's `common:
+  population` moved by `tfl_set_report_set()`, a listing's old `data:`
+  map made its analysis data row), saved once; reading them again
+  through that conversion changes nothing, so the helper
+  (`helper-programs-family.R`) is gone and the tests read them with
+  `readRDS()`.  Unchanged: every file under `out/` and
+  `_snaps/golden-rtf.md`.
 
 
 ## Rows a page: each template's own value (12-18)

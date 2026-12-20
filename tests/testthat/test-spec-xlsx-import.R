@@ -62,7 +62,7 @@ xi_edit <- function(f, sheet, fun) {
 test_that("the sample study's workbook imports unchanged; a row with no report on a page sheet stops", {
   skip_if_not_installed("openxlsx")
   # (the sample study: its page, its copied series' standard)
-  src <- test_path("fixtures", "programs-family", "study", "sample")
+  src <- test_path("fixtures", "pf", "st", "sample")
   d <- withr::local_tempdir()
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
   before <- readLines(file.path(d, "spec", "defaults.yml"))

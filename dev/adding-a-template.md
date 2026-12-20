@@ -36,8 +36,8 @@ A template is a YAML file of a series. Do not add one to the old R registry
 4. The same file, byte for byte, in each copy of the series:
    `inst/extdata/spec-yaml/series/tflspec_v1/templates/` and the test
    fixtures' `series/tflspec_v1/templates/` folders (`ai-init`, `twin`,
-   `setup-family/study/spec`, `programs-family/study/sample/spec` and
-   `programs-family/study/sample-company/spec`), in each folder's line
+   `sf/study/spec`, `pf/st/sample/spec` and
+   `pf/st/co/spec`), in each folder's line
    endings. `test-series-copies.R` fails when a copy misses it or differs.
 
 Nothing is registered anywhere else. The series folder is read as it is.

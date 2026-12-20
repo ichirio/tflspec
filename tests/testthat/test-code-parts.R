@@ -102,9 +102,9 @@ test_that("the writer checks what it writes", {
 
 test_that("a path where the makers take the code: the same programs as the data frame", {
   dir <- withr::local_tempdir()
-  x <- fx_inputs(test_path("fixtures", "programs-family", "in", "sample-company.rds"))
+  x <- readRDS(test_path("fixtures", "pf", "in", "co.rds"))
   if (!is.null(x$study) && isTRUE(x$study_dir)) {
-    x$study$dir <- test_path("fixtures", "programs-family", "study", "sample-company")
+    x$study$dir <- test_path("fixtures", "pf", "st", "co")
   }
   ct <- file.path(dir, "code_templates.yml")
   tfl_write_code_templates(x$standards$code_templates, ct)

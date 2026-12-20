@@ -2,15 +2,15 @@
 # G5-1c) that no other test reaches: values given as functions, the paths
 # and the attached packages, a table of records, a template listing, a
 # report's own code next to a design, the TODOs, the arguments.  The
-# reports are the golden fixtures' (fixtures/programs-family/), changed
+# reports are the golden fixtures' (fixtures/pf/), changed
 # here and there.  Fictional data only.
 
-rpc_fx <- function(...) test_path("fixtures", "programs-family", ...)
+rpc_fx <- function(...) test_path("fixtures", "pf", ...)
 
 # a fixture study's values, its spec reading from the fixture's study folder
 rpc_inputs <- function(study) {
-  x <- fx_inputs(rpc_fx("in", paste0(study, ".rds")))
-  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rpc_fx("study", study)
+  x <- readRDS(rpc_fx("in", paste0(study, ".rds")))
+  if (!is.null(x$study) && isTRUE(x$study_dir)) x$study$dir <- rpc_fx("st", study)
   x
 }
 
