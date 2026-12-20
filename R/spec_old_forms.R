@@ -268,8 +268,7 @@
              "`[<series>/page_standard, <series>/style_figure]`"),
       "G3, plan 23 P11"),
     c("old_template_name", "an old name of a template of the bundled series (before canon 12-14)",
-      paste0("write its new name (", .tpl_renamed_series, "/t_summary, f_km, page_standard ...); ",
-             "tfl_spec_rename_templates(\"<study folder>\") rewrites the study's old names"),
+      paste0("write its new name (", .tpl_renamed_series, "/t_summary, f_km, page_standard ...)"),
       "12-14 names, spec SR1191"),
     c("series_styles", "series.yml `styles:` (the series' page sets)",
       paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",
@@ -394,4 +393,77 @@
   x <- stats::setNames(vector("list", length(keys)), keys)
   .spec_keys_raise(.spec_keys_find(x, "report", who, kind = as.character(kind %||% "")[1L]))
   invisible()
+}
+
+# ---- the old names of the bundled series' templates ---------------------------
+# (canon 12-14, the name rows; spec 9-3-3, SR1191).  The one map of old ->
+# new names: the readers stop on an old name (.tpl_old_name_stop(), the old
+# form `old_template_name`).  (A rename script must leave this part and its
+# test as they are: the old names here are the point.)
+
+# The bundled series whose names changed
+.tpl_renamed_series <- "tflspec_v1"
+
+# Its old template names -> the new ones (canon 12-14).  The A4 page
+# styles are removed: a report on one uses the Letter one and says
+# `page: rtf_page: {paper_size: A4}` itself (.tpl_renamed_a4).
+.tpl_renamed <- c(
+  standard_letter = "page_standard", small_letter = "page_small",
+  standard_a4 = "page_standard", small_a4 = "page_small",
+  standard_table_style = "style_table", standard_figure_style = "style_figure",
+  tflspec_summary = "t_summary", tflspec_hierarchy = "t_hierarchy",
+  tflspec_shift = "t_shift", tflspec_event = "t_event", tflspec_by_visit = "t_by_visit",
+  tflspec_listing = "l_records", tflspec_box = "f_box", tflspec_trend = "f_trend",
+  forest_hr = "f_forest_hr", km_1 = "f_km", km_simple = "f_km_fn",
+  demog_baseline = "t_dm_baseline",
+  tflspec_listing_summary = "t_listing_summary", tflspec_pk_conc = "t_pk_conc")
+
+# The removed A4 page styles (their new name is the Letter one's)
+.tpl_renamed_a4 <- c("standard_a4", "small_a4")
+
+# The old bundled names among the template names `x` ("<series>/<name>",
+# several as a list or joined by "+"), as written
+.tpl_old_names <- function(x) {
+  x <- as.character(unlist(x, use.names = FALSE))
+  x <- x[!is.na(x) & grepl("/", x, fixed = TRUE)]
+  x <- unlist(lapply(x, .tpl_name_parts), use.names = FALSE)
+  s <- sub("/.*$", "", x)
+  x[s == .tpl_renamed_series & sub("^[^/]*/", "", x) %in% names(.tpl_renamed)]
+}
+
+# The new form of the old name `old` (a bare name of .tpl_renamed)
+.tpl_new_name_text <- function(old) {
+  new <- paste0("`", .tpl_renamed_series, "/", .tpl_renamed[[old]], "`")
+  if (old %in% .tpl_renamed_a4) {
+    paste0(new, " with the report's `page: rtf_page: {paper_size: A4}` (the A4 page styles ",
+           "are removed)")
+  } else {
+    new
+  }
+}
+
+# Stop on the old bundled name `old` (a bare name of .tpl_renamed) found at
+# `where`; `study_dir` the study's folder when known
+.tpl_old_name_stop <- function(old, where, study_dir = NULL) {
+  dir <- if (is.null(study_dir)) "<study folder>" else study_dir
+  .old_form_stop("old_template_name", where,
+                 was = sprintf("the old template name `%s/%s`", .tpl_renamed_series, old),
+                 instead = sprintf("it is %s now: write it in %s's files", .tpl_new_name_text(old), q(dir)))
+}
+
+# A report's template names (`name`, as read) checked: an old bundled name stops
+.tpl_old_name_check <- function(name, where, study_dir = NULL) {
+  old <- .tpl_old_names(name)
+  if (length(old)) .tpl_old_name_stop(sub("^[^/]*/", "", old[[1L]]), where, study_dir)
+  invisible()
+}
+
+# A definition's `extends:` name `p` checked (`dir` its templates folder):
+# in the bundled series an old name stops; in another series (a company's,
+# made from the bundled one) an old name that is no file of its own does
+.tpl_old_extends_check <- function(p, dir, where) {
+  if (!p %in% names(.tpl_renamed)) return(invisible())
+  own <- basename(dirname(dir)) != .tpl_renamed_series
+  if (own && file.exists(file.path(dir, paste0(p, ".yml")))) return(invisible())
+  .tpl_old_name_stop(p, where)
 }

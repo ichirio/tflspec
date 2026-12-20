@@ -65,6 +65,5 @@
 "spec_levels.R","a card name looked up (is_fn, cards, last_arg, match)",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "codelist_labels.R","a card name looked up (is_fn, cards, last_arg, match)",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "tpl_resolve.R","a card name looked up (is_fn, cards, last_arg, match)",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
-"spec_old_forms.R","a style name ""standard_<kind>""",1,"stays: the retired template names and their replacements (data read by one lookup, not a branch)"
-"spec_rename.R","a style name ""standard_<kind>""",4,"stays: the old names' map of tfl_spec_rename_templates() (data read by one lookup, not a branch; SR1191)"
+"spec_old_forms.R","a style name ""standard_<kind>""",5,"stays: the retired template names and their replacements, and the old names' map (data read by one lookup, not a branch; SR1191)"
 "tpl_report_fold.R","a style name ""standard_<kind>""",3,"the series' root style and the style per kind from series.yml (#1180 step 2, C2)"
