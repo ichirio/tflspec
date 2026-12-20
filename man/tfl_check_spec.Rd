@@ -200,7 +200,7 @@ if (requireNamespace("haven", quietly = TRUE)) {
   tfl_write_output(
     tfl_output("T-DM", "table",
                template = list(name = "tflspec_v1/t_summary", population = "SAF",
-                               by = "TRT01A", continuous = "AGE"))),
+                               by = "TRT01A", continuous = "AGE")),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
   p
