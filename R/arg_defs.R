@@ -40,6 +40,9 @@
 # required: must be given; key: shown even at its default; usual and other:
 # folded
 .arg_tiers <- c("required", "key", "usual", "other")
+# A template param's roles (`role:`): `population`, the param that is the
+# report's analysis set (one a template at most)
+.arg_roles <- "population"
 # what "(none)" (`!unset`) does, tfl_param()'s words (canon 1.17-1.20):
 # omit (the argument is left out), step_off (its step is not made), stop
 # (the body needs a value: "(none)" is not offered)
@@ -410,6 +413,11 @@
   if (!(is.character(member_of) && length(member_of) == 1L)) {
     stop(sprintf("%s: member_of is the name of one argument (a list).", where_arg), call. = FALSE)
   }
+  # (a template param's role: `population`, the report's analysis set)
+  role <- d[["role"]] %||% NA_character_
+  if (!(is.character(role) && length(role) == 1L && (is.na(role) || role %in% .arg_roles))) {
+    stop(sprintf("%s: role is one of %s.", where_arg, paste(.arg_roles, collapse = ", ")), call. = FALSE)
+  }
   label <- .arg_en_ja(d[["label"]], where_arg, "label")
   help <- .arg_en_ja(d[["help"]], where_arg, "help")
   description <- as.character(d[["description"]] %||% help[["en"]])
@@ -440,6 +448,7 @@
   row$tier <- tier
   row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
   row$member_of <- member_of
+  row$role <- role
   row$sample <- I(list(.arg_report_value(d[["sample"]])))
   row$instead_of <- I(list(instead_of))
   row$only_with <- I(list(only_with))
@@ -492,6 +501,12 @@
                  out$name[bad][1L], encodeString(out$member_of[bad][1L], quote = "\"")),
          call. = FALSE)
   }
+  for (r in .arg_roles) {
+    if (sum(out$role %in% r) > 1L) {
+      stop(sprintf("%s: role %s is on more than one argument (%s); give it to one.", where, r,
+                   paste(out$name[out$role %in% r], collapse = ", ")), call. = FALSE)
+    }
+  }
   for (key in c("instead_of", "only_with")) for (i in seq_len(nrow(out))) {
     bad <- setdiff(out[[key]][[i]], setdiff(out$name, out$name[i]))
     if (length(bad)) {
@@ -506,33 +521,37 @@
 # ---- the keys of a data: row and of an analysis item ------------------------
 # (the cards of a report SPEC; the same keys in a template)
 
+# A data row's display attributes (tflplanner 3-6-6-3): shown are id and
+# from (required), population, subjects_in, subjects_by, where and add
+# (key); the other keys are folded (usual, other).
 .data_row_arg_defs <- function() {
-  list(
+  .arg_with_texts(list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The row's name; the analysis items read it by this id."),
     from = list(type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
                 required = TRUE, tier = "required",
                 description = "The dataset the row reads: a study dataset or a row above."),
     population = list(type = "string", input = "pick", choices = "populations", free = FALSE,
+                      tier = "key",
                       description = "The analysis set the row keeps (data.yml's where)."),
     subjects_in = list(type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
-                       values = "none",
+                       values = "none", tier = "key",
                        description = "The row whose subjects are kept (inner join); none keeps all."),
     subjects_by = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
-                       ordered = TRUE, tier = "other", only_with = "subjects_in",
+                       ordered = TRUE, tier = "key", only_with = "subjects_in",
                        description = "The columns the subjects of subjects_in are kept by (default: USUBJID)."),
-    add = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
-               description = "Columns of the subjects' row added by USUBJID."),
     where = list(type = "r", input = "condition", choices = "vars(from_args(from))",
-                 description = "The records kept."),
-    derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
-                  description = "Columns made: name = R."),
+                 tier = "key", description = "The records kept."),
+    add = list(type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
+               tier = "key", description = "Columns of the subjects' row added by USUBJID."),
     join = list(type = "map<string,string>", input = "table", tier = "other",
                 description = "Variables of another row added by a key: {data, vars, by}; by: the subject when not given."),
-    levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
-                  description = "A variable's values in order, or {order_by: <variable>}; no code list is put on it."),
+    derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
+                  description = "Columns made: name = R."),
     keep = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                 description = "The columns kept (USUBJID and add: always)."),
+    levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
+                  description = "A variable's values in order, or {order_by: <variable>}; no code list is put on it."),
     distinct = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))",
                     description = "One row a set of these columns."),
     arrange = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
@@ -541,12 +560,23 @@
                 description = "R after the keys above, on the row's data."),
     code = list(type = "r", input = "r", tier = "other",
                 description = "R for a row the keys cannot say.")
-  )
+  ), .data_row_texts)
+}
+
+# Definitions with their labels and help from a table of texts (name =
+# c(label en, label ja, help en, help ja)); a definition's own win
+.arg_with_texts <- function(defs, texts) {
+  for (n in intersect(names(defs), names(texts))) {
+    t <- texts[[n]]
+    defs[[n]]$label <- defs[[n]]$label %||% list(en = t[[1L]], ja = t[[2L]])
+    defs[[n]]$help <- defs[[n]]$help %||% list(en = t[[3L]], ja = t[[4L]])
+  }
+  defs
 }
 
 .analysis_item_arg_defs <- function() {
   methods <- tryCatch(as.character(tfl_ard_methods()$method), error = function(e) NULL)
-  list(
+  .arg_with_texts(list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The item's id: the ARD's analysis_id (a variable's own id: analysis_ids)."),
     label = list(type = "string", input = "text", description = "The item's name for people."),
@@ -598,7 +628,7 @@
     post = list(type = "r", input = "r", tier = "other", description = "R on the item's result."),
     code = list(type = "r", input = "r", tier = "other",
                 description = "R for an item the keys cannot say.")
-  )
+  ), .analysis_item_texts)
 }
 
 # ---- a template's params: ---------------------------------------------------
@@ -802,8 +832,9 @@
 #'       ALL row of forest_hr's conditions), a data frame whose attribute
 #'       `"position"` gives each row's place, `"before"` or `"after"` the
 #'       report's rows; `NULL` otherwise.}
-#'     \item{tier}{`required` (must be given), `key` (shown even at its
-#'       default), `usual` or `other` (both shown folded).  A schema
+#'     \item{tier}{the display attribute: `required` (must be given),
+#'       `key` (shown even at its default), `usual` or `other` (both shown
+#'       folded).  A schema
 #'       function's argument in its `visible:` list or marked `main: true` is
 #'       `key`.}
 #'     \item{passes_to}{(a list column) where the value goes, as written in
@@ -812,6 +843,9 @@
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
 #'       `member_of:`, after its parent); `NA` otherwise.}
+#'     \item{role}{a template param's role (`role:`): `"population"` for
+#'       the param that is the report's analysis set (one a template at
+#'       most); `NA` otherwise.}
 #'     \item{sample}{(a list column) a template argument's sample value
 #'       (`sample:`): a typical value to edit for each study, which
 #'       [tfl_report_params()] writes in a new report; it is no default and

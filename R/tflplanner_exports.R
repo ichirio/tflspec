@@ -222,14 +222,16 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
   if (is.null(o)) {
     .ard_stop(fn, ": the study has no report ", output_id, ".")
   }
+  # (the titles read from the report's page and tokens, its content not
+  # folded: .report_for_titles(), tflspec#1368)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   if (fill) {
     # (as tfl_combine_rtf()'s TOC line: the report as read when it cannot
     # be resolved)
-    ro <- tryCatch(suppressMessages(tfl_resolve_output(o, spec)), error = function(e) NULL)
+    ro <- .report_for_titles(o, spec)
     return(.report_printed_titles(ro %||% o, spec, resolved = !is.null(ro))$titles)
   }
-  ro <- tryCatch(suppressMessages(suppressWarnings(tfl_resolve_output(o, spec))),
-                 error = function(e) NULL)
+  ro <- suppressWarnings(.report_for_titles(o, spec))
   if (is.null(ro)) return(character())
   pg <- ro$page %||% list()
   used <- .page_output_tokens_used(pg)

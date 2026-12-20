@@ -251,7 +251,7 @@ test_that("a template report written as a code SPEC: its set on the subjects def
 test_that("tokens: OUTPUT_POPULATION is the text {OUTPUT_POPULATION} prints", {
   o <- spec_output("table", "T-1", tokens = list(OUTPUT_POPULATION = "All subjects"))
   expect_identical(unname(tfl_report_tokens(o)["OUTPUT_POPULATION"]), "All subjects")
-  o2 <- tfl_set_report_set(spec_output("table", "T-1", tokens = list(OUTPUT_POPULATION = "The safety set")), "SAF")
+  o2 <- spec_output("table", "T-1", tokens = list(OUTPUT_POPULATION = "The safety set"))
   expect_identical(unname(tfl_report_tokens(o2)["OUTPUT_POPULATION"]), "The safety set")
   expect_null(tflspec:::.page_own_tokens(spec_output("table", "T-1"))$OUTPUT_POPULATION)
 })
