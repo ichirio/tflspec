@@ -125,7 +125,10 @@
 #'   variables, the data row's where, duplicates in the data).  Not for the
 #'   methods that count records or events or each subject once themselves,
 #'   data with no subject variable, or a step that cannot be run here
-#'   (`then`, `code`, condition rows).
+#'   (`then`, `code`, condition rows).  And a data row's `subjects_by` (spec
+#'   1-10-3-2): a column of it that is not in the row's data or in the data
+#'   of its `subjects_in`, where the columns are known here, is an `error`
+#'   row naming the data row.
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
 #'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
@@ -554,6 +557,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and an n of subjects that counts a subject more than once in a group,
   # R/check_spec_n_subjects.R)
   rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
+  rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
