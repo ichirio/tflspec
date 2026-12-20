@@ -564,6 +564,36 @@
   list(rows = rows, from = from)
 }
 
+# A report's row that merges into a template's row of its id (a data row,
+# an analysis item) keeps the template's name: the template names the
+# objects in it, the report does not change them (canon 12-06, spec 1-5-4
+# SR0035, tflspec#1128).  A row of the report's own id (appended) names
+# its own object freely (1-5-5 SR0036).  `tpl`, `own`: the rows; `what`
+# "data row" or "analysis"; `who` heads the stop (the report's id).  A
+# `name:` the report writes that is the template's own is no change.
+.tpl_own_name_stop <- function(tpl, own, what, who) {
+  if (!length(own) || !length(tpl) || !is.null(names(own)) || !is.null(names(tpl))) return(invisible())
+  rid <- function(e) {
+    if (!is.list(e) || is.object(e)) return(NA_character_)
+    as.character(unlist(e[["id"]]) %||% NA_character_)[1L]
+  }
+  ids <- vapply(tpl, rid, "")
+  for (r in own) {
+    if (!is.list(r) || is.object(r) || !"name" %in% names(r) || is.null(r[["name"]])) next
+    k <- match(rid(r), ids)
+    if (is.na(k) || is.na(ids[[k]])) next
+    was <- if (is.list(tpl[[k]])) tpl[[k]][["name"]]
+    v <- r[["name"]]
+    if (!.tpl_is_unset(v) && identical(as.character(unlist(v)), as.character(unlist(was)))) next
+    shown <- if (.tpl_is_unset(v)) "!unset" else paste(as.character(unlist(v)), collapse = ", ")
+    stop(sprintf(paste0("%s: %s %s is the template's: its name is the template's (remove name: %s, ",
+                        "or give your own %s another id)."),
+                 who, what, ids[[k]], shown, if (identical(what, "analysis")) "card" else "row"),
+         call. = FALSE)
+  }
+  invisible()
+}
+
 # The cards over the cards above (plan 12.3): the creator cards
 # (inst/spec/kinds.yml `creators:`) first, in that order, one each, a later
 # definition's merged into the one above by argument (`<arg>: !unset`

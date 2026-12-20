@@ -348,6 +348,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   rows <- tpl$data %||% list()
   if (length(report$data)) {
+    # (a row of a template row's id merges into it key by key and keeps its
+    # name, spec 1-10-17-1 SR1334, 1-5-4 SR0035)
+    .tpl_own_name_stop(rows, report$data, "data row", report$id %||% template)
     rows <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"))$rows
   }
   .tr_when_rows_stop(rows, template)
@@ -367,6 +370,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   an_rows <- tpl$analysis %||% list()
   own_an <- if (is.list(report$analysis)) report$analysis[["analyses"]]
   if (length(own_an)) {
+    .tpl_own_name_stop(an_rows, own_an, "analysis", report$id %||% template)
     an_rows <- .rows_over(an_rows, own_an, "report",
                           where = paste0(report$id %||% "the report", ": analysis"))$rows
   }

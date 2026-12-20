@@ -478,7 +478,7 @@
     for (l in rev(c(list(tl), layers, list(tlook)))) acc <- .layer_over(acc, l)
     layers <- c(list(tl), layers, list(tlook))
   }
-  output$ard <- .merge_ard(tpl$x$ard, output$ard)
+  output$ard <- .merge_ard(tpl$x$ard, output$ard, output$id %||% "the report")
   # a figure's design: its settings (`plot:`) under the report's own
   if (!is.null(tpl$x$plot)) output$plot <- .tpl_plot_over(tpl$x$plot, output$plot)
   own <- list(data = output$data %||% list(), codelists = output$codelists,

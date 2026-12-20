@@ -617,22 +617,29 @@
 # A report's analysis: over the template's: an analysis of the report's replaces
 # the template's of the same id; a data row merges key by key into the
 # template's row of its id (what the report does not write stays the
-# template's); the others go after
-.merge_ard <- function(tpl, own) {
+# template's); the others go after.  A row merged into the template's keeps
+# its name (.tpl_own_name_stop(); `who`, the report's id, heads the stop)
+.merge_ard <- function(tpl, own, who = "the report") {
   if (!length(tpl)) return(own)
   if (!length(own)) return(tpl)
   out <- tpl
   for (part in union(names(tpl), names(own))) {
     a <- tpl[[part]] %||% list()
     b <- own[[part]] %||% list()
+    if (part %in% c("analysis_data", "analyses")) {
+      .tpl_own_name_stop(a, b, if (identical(part, "analyses")) "analysis" else "data row", who)
+    }
     ids <- vapply(a, function(e) e$id %||% NA_character_, "")
     for (e in b) {
       k <- match(e$id %||% NA_character_, ids)
       if (is.na(k)) {
         a <- c(a, list(e))
       } else if (identical(part, "analysis_data") && is.list(a[[k]]) && is.list(e)) {
-        # (a data row: the keys the report writes, over the template's row)
-        for (key in names(e)) a[[k]][[key]] <- e[[key]]
+        # (a data row: the keys the report writes, over the template's row;
+        # `!unset` takes the key away, spec 1-10-17-1)
+        for (key in names(e)) {
+          a[[k]][[key]] <- if (.tpl_is_unset(e[[key]])) NULL else e[[key]]
+        }
       } else {
         a[[k]] <- e
       }
@@ -720,7 +727,7 @@ tfl_template_to_spec <- function(output, study) {
   fo <- output
   fo$codelists <- rcl
   af <- .report_fold_registry(fo, study)
-  output$ard <- .merge_ard(e$x$ard, output$ard)
+  output$ard <- .merge_ard(e$x$ard, output$ard, output$id %||% "the report")
   own <- if (.tpl_composes(output$data, e$x)) .tpl_compose_data(output$data, e$x) else output$data
   output$data <- .merge_map(e$x$data %||% list(), own %||% list())
   output$content <- af$content
