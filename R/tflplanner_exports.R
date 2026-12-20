@@ -210,13 +210,8 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
   if (!is.character(output_id) || length(output_id) != 1L || is.na(output_id) || !nzchar(output_id)) {
     .ard_stop(fn, ": `output_id` is a report's id, a single string.")
   }
-  if (!is.logical(fill) || length(fill) != 1L || is.na(fill)) {
-    .ard_stop(fn, ": `fill` is TRUE or FALSE.")
-  }
-  if (is.character(spec) && length(spec) == 1L) spec <- tfl_read_study_spec(spec)
-  if (!inherits(spec, "tfl_study_spec")) {
-    .ard_stop(fn, ": `spec` is a study read with tfl_read_study_spec(), or its folder.")
-  }
+  .printed_titles_fill_check(fn, fill)
+  spec <- .printed_titles_spec(fn, spec)
   outs <- if (!is.null(spec$dir)) tfl_read_outputs(spec$dir) else list()
   o <- outs[[output_id]]
   if (is.null(o)) {
@@ -225,6 +220,83 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
   # (the titles read from the report's page and tokens, its content not
   # folded: .report_for_titles(), tflspec#1368)
   if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
+  .printed_titles_of(o, spec, fill)
+}
+
+#' @section tfl_reports_printed_titles():
+#' The printed titles of several reports, or of every report, in one call
+#' (tflplanner's K05 over a study): the study's reports are read once
+#' (tflspec#1389).  A named list, never simplified: its names the ids in
+#' the order given (`output_ids = NULL`: every report, in
+#' [tfl_read_outputs()]'s order), each element what
+#' `tfl_report_printed_titles(spec, id, fill)` gives (`character()` when
+#' the report prints none).  A report that fails (an id the study has not,
+#' a report that cannot be read or fails even as read) stops no other: its
+#' element is the condition, of class `tflspec_printed_titles_error`
+#' (an `error`), its message naming the id.  The call stops only on a bad
+#' `spec` or `fill`, or `output_ids` neither a character vector nor `NULL`.
+#'
+#' @param output_ids The reports' ids, a character vector; `NULL` (default)
+#'   every report of the study.
+#' @rdname tflspec-for-tflplanner
+#' @export
+tfl_reports_printed_titles <- function(spec, output_ids = NULL, fill = TRUE) {
+  fn <- "tfl_reports_printed_titles()"
+  if (!is.null(output_ids) && !is.character(output_ids)) {
+    .ard_stop(fn, ": `output_ids` is a character vector of report ids, or NULL.")
+  }
+  .printed_titles_fill_check(fn, fill)
+  spec <- .printed_titles_spec(fn, spec)
+  # (one read of the study's reports: a file that cannot be read is left
+  # out with tfl_read_outputs()'s warning, its report then not found)
+  outs <- if (!is.null(spec$dir)) {
+    tryCatch(tfl_read_outputs(spec$dir, skip_bad = TRUE), error = function(e) e)
+  } else list()
+  read_error <- if (inherits(outs, "error")) conditionMessage(outs)
+  if (!is.null(read_error)) {
+    outs <- list()
+    if (is.null(output_ids)) {
+      warning(fn, ": the study's reports cannot be read: ", read_error, call. = FALSE)
+    }
+  }
+  ids <- output_ids %||% names(outs) %||% character()
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
+  fail <- function(id, why) {
+    structure(class = c("tflspec_printed_titles_error", "error", "condition"),
+              list(message = paste0(fn, ": ", id, ": ", why), call = NULL, output_id = id))
+  }
+  res <- lapply(ids, function(id) {
+    if (is.na(id) || !nzchar(id)) return(fail(id, "not a report id."))
+    o <- if (is.null(read_error)) outs[[id]]
+    if (is.null(o)) {
+      return(fail(id, if (is.null(read_error)) "the study has no such report." else
+        paste("the study's reports cannot be read:", read_error)))
+    }
+    tryCatch(.printed_titles_of(o, spec, fill),
+             error = function(e) fail(id, conditionMessage(e)))
+  })
+  names(res) <- ids
+  res
+}
+
+.printed_titles_fill_check <- function(fn, fill) {
+  if (!is.logical(fill) || length(fill) != 1L || is.na(fill)) {
+    .ard_stop(fn, ": `fill` is TRUE or FALSE.")
+  }
+  invisible()
+}
+
+.printed_titles_spec <- function(fn, spec) {
+  if (is.character(spec) && length(spec) == 1L) spec <- tfl_read_study_spec(spec)
+  if (!inherits(spec, "tfl_study_spec")) {
+    .ard_stop(fn, ": `spec` is a study read with tfl_read_study_spec(), or its folder.")
+  }
+  spec
+}
+
+# One report's printed titles (`o` as read): tfl_report_printed_titles()'s
+# and tfl_reports_printed_titles()'s rule
+.printed_titles_of <- function(o, spec, fill) {
   if (fill) {
     # (as tfl_combine_rtf()'s TOC line: the report as read when it cannot
     # be resolved)
