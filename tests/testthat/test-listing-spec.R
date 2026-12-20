@@ -15,6 +15,16 @@ ls_rows <- function() {
     figures = data.frame(output_id = "F-1", datasets = "ADSL"))
 }
 
+ls_adae <- function() {
+  data.frame(
+    USUBJID = c("S-01", "S-01", "S-02", "S-02", "S-03", "S-03"),
+    AEDECOD = c("Headache", "Nausea", "Rash", "Fatigue", "Cough", "Fever"),
+    AESEV   = c("SEVERE", "SEVERE", "MILD", "SEVERE", NA, "SEVERE"),
+    ASTDY   = c(3, 10, 5, 7, 2, 4),
+    ASTDT   = as.Date("2024-01-01") + c(3, 10, 5, 7, 2, 4),
+    stringsAsFactors = FALSE)
+}
+
 test_that("the definition is normalised: text, blanks NA, empty rows gone, other sheets ignored", {
   x <- ls_rows()
   x$listing_cols[6, ] <- list("L-2", " ", NA, "", NA)
@@ -130,6 +140,45 @@ test_that("the code: from the definition or its workbook, one listing at a time"
   f <- tempfile(fileext = ".xlsx")
   tfl_write_listing_spec(sp, f)
   expect_identical(tfl_listing_code(f, "L-1", cat), code)
+})
+
+test_that("tfl_listing() gives the pages the code gives", {
+  sp <- tfl_listing_spec(ls_rows())
+  adae <- ls_adae()
+  rds <- normalizePath(tempfile(fileext = ".rds"), winslash = "/", mustWork = FALSE)
+  saveRDS(adae, rds)
+  cat <- data.frame(dataset = "ADAE", path = rds, derive = NA)
+  env <- new.env(parent = asNamespace("rtfreporter"))
+  eval(parse(text = tfl_helpers_code()), env)
+  eval(parse(text = tfl_listing_code(sp, "L-1", cat)), env)
+  pages <- tfl_listing(adae, sp, "L-1")
+  expect_identical(pages, env$content)
+
+  # what the definition says happened: SEVERE only (NA dropped), sorted,
+  # dates as text, 4 rows a page
+  d <- env$data
+  expect_equal(d$AEDECOD, c("Nausea", "Headache", "Fatigue", "Fever"))
+  expect_type(d$ASTDT, "character")
+  expect_gt(length(pages), 0L)
+  expect_s3_class(pages[[1]], "rtftable")
+})
+
+test_that("tfl_listing(): one listing needs no output_id; a bad sort says so", {
+  sp <- tfl_listing_spec(lapply(ls_rows(), function(d)
+    d[d$output_id == "L-2", , drop = FALSE]))
+  adsl <- data.frame(USUBJID = c("A", "B", "C"), AGE = c(30, 50, 40))
+  pages <- tfl_listing(adsl, sp)
+  expect_s3_class(pages[[1]], "rtftable")
+  expect_error(tfl_listing(adsl["USUBJID"], sp), "sorts by AGE, which the data has not")
+})
+
+test_that("tfl_listing() in the old order (spec, data) says the order changed", {
+  sp <- tfl_listing_spec(lapply(ls_rows(), function(d)
+    d[d$output_id == "L-2", , drop = FALSE]))
+  adsl <- data.frame(USUBJID = c("A", "B", "C"), AGE = c(30, 50, 40))
+  msg <- "the order of the arguments changed: tfl_listing\\(data, spec\\)"
+  expect_error(tfl_listing(sp, adsl), msg)
+  expect_error(tfl_listing("listing.xlsx", adsl), msg)
 })
 
 test_that("a dataset the catalog has not stops the program, saying so", {

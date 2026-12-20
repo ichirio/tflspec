@@ -34,6 +34,7 @@
 "R/listing_spec.R","tfl_listing_spec"
 "R/output_objects.R",".listing_data_of"
 "R/report_params.R",".tpl_changed_args"
+"R/report_params.R","tfl_report_params"
 "R/report_set.R",".tpl_set_arg"
 "R/report_set.R",".tpl_set_fill"
 "R/report_set.R",".tpl_set_param"

@@ -21,8 +21,3 @@ check_build <- function(study, output_id = NULL) {
   rownames(out) <- NULL
   out
 }
-
-# a report's object-name check rows (as tfl_check_spec() gives them)
-name_check <- function(output, study = NULL) {
-  tflspec:::.check_object_rows(output, output$id, tflspec:::.obj_study_datasets(study))
-}

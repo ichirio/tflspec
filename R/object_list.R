@@ -9,7 +9,10 @@
 #  is written with (.ard_item_names(), .ard_model_name(), .fig_plot_name())
 #  -- and where each is used: a field that names it (a structured
 #  reference, `ref`) or R code that reads it (`r`, tfl_code_refs()).
-#  tfl_check_spec() calls .check_object_rows(): a name a
+#  tfl_output_rename() rewrites the references, lists the R that still
+#  says the old name; tfl_output_object_uses() says whether an object can
+#  be deleted; tfl_default_name() names a new one, as a screen and the AI
+#  kit both do.  tfl_check_spec() calls .check_object_rows(): a name a
 #  figure's field gives that nothing above defines.
 # ============================================================================
 
@@ -27,6 +30,8 @@
   page = list(name_key = NULL, refs = character(), result_key = NULL)
 )
 
+# the kinds of a report's objects a person names, and the stage results
+.obj_kinds <- c("data", "object", "ard", "model", "value", "plot")
 .obj_result_kinds <- c("ard", "plan", "content", "doc")
 # a name read from a step written as R, but for the step's result (`unknown`:
 # the kinds of tfl_fn_defs()' `returns`, and this one for what R makes)
@@ -549,7 +554,8 @@
 #' `plan` or `content`, `doc`).  A written name is the R object's name
 #' (card rule 7); a default name is made by the same code that writes the
 #' program.  For a screen that lists a report's objects, lets a person
-#' pick one where a field names one.
+#' pick one where a field names one, rename one ([tfl_output_rename()]) or
+#' delete one ([tfl_output_object_uses()]).
 #'
 #' @param output A report ([tfl_read_output()]).
 #' @param study The study ([tfl_read_study_spec()]), or `NULL`.  With it
@@ -588,7 +594,8 @@
 #' x <- tfl_output_objects(out)
 #' x[, c("name", "stage", "kind", "where", "used")]
 #' attr(x, "uses")
-#' @seealso [tfl_code_refs()]
+#' @seealso [tfl_output_rename()], [tfl_output_object_uses()],
+#'   [tfl_default_name()], [tfl_code_refs()]
 #' @export
 tfl_output_objects <- function(output, study = NULL) {
   x <- .obj_table(output, study)
@@ -600,6 +607,42 @@ tfl_output_objects <- function(output, study = NULL) {
   k <- which(!is.na(objects$spec_name) & objects$spec_name == name)
   if (!length(k)) k <- which(objects$code_name == name)
   k
+}
+
+#' Where a report uses one of its objects: can it be deleted
+#'
+#' The uses of one object of a report ([tfl_output_objects()]): each field
+#' that names it and each piece of R code that reads it.  No row: nothing
+#' uses it, it can be deleted.
+#'
+#' @param output A report ([tfl_read_output()]).
+#' @param name The object's name (`adsl_sub`, `km`), or an analysis
+#'   item's id.
+#' @param study The study, or `NULL` (as [tfl_output_objects()]).
+#' @return A data frame, one row a use: `name` (as written there),
+#'   `stage`, `where`, `item`, `arg`, `how` (`ref` or `r`).
+#' @examples
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
+#'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
+#'   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
+#'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
+#' tfl_output_object_uses(out, "risk")
+#' @seealso [tfl_output_objects()], [tfl_output_rename()]
+#' @keywords internal
+#' @export
+tfl_output_object_uses <- function(output, name, study = NULL) {
+  if (!is.character(name) || length(name) != 1L || is.na(name)) {
+    .ard_stop("tfl_output_object_uses(): `name` is one object's name.")
+  }
+  x <- .obj_table(output, study)
+  k <- .obj_find(x$objects, name)
+  if (!length(k)) {
+    .ard_stop(sprintf("tfl_output_object_uses(): %s has no object %s.", output$id, name))
+  }
+  nms <- unique(stats::na.omit(c(x$objects$spec_name[k], x$objects$code_name[k])))
+  u <- x$uses[x$uses$name %in% nms, setdiff(names(x$uses), "pos"), drop = FALSE]
+  rownames(u) <- NULL
+  u
 }
 
 # The name rule of a kind's name (a data row's id, a plot's)
@@ -624,6 +667,306 @@ tfl_output_objects <- function(output, study = NULL) {
   if (name %in% others) return("other")
   if (name %in% functions) return("function")
   NA_character_
+}
+
+#' Rename an object of a report
+#'
+#' A report with one of its objects renamed: the object's own name (a
+#' data row's `id`, an objects sheet's id, a figure's plot or data step)
+#' and every field that names it -- a data row's `from` and
+#' `subjects_in`, an analysis's `data` and `denominator`, a table's
+#' `data: {object:}`, a figure's object arguments (`ggsurvfit`'s `x`,
+#' `data`, `fit`) and `wrap_plots`'s `plots`, a template's argument that
+#' names a data.  An analysis item's name is its stage's default, made
+#' from its `id`: renaming the item changes its `id` (and an item's
+#' `parent` that names it), and its R name follows.  R code that reads
+#' the name (a `where`, a `derive`, an `!r`) is not changed: it is listed,
+#' to change by hand; a text that says an analysis id (a content filter
+#' on `analysis_id`) is not found.
+#'
+#' Stops for a name the report cannot change (`fixed` in
+#' [tfl_output_objects()]: the template's, the program's), a new name
+#' another object has, and a new name its kind does not take (a data
+#' row's: lower case letters, digits, `_` and `.`, a letter first; a
+#' plot's: letters, digits and `_`, a letter first, not a function's
+#' name).
+#'
+#' @param output A report ([tfl_read_output()]).
+#' @param old,new The object's name and its new name, as the SPEC writes
+#'   them.
+#' @param study The study, or `NULL` (as [tfl_output_objects()]).
+#' @return The report, renamed.  Its attribute `r_uses`: the R code that
+#'   still says the old name (the rows of [tfl_output_object_uses()] whose
+#'   `how` is `r`).
+#' @examples
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
+#'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
+#'   tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit")))),
+#'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
+#' r <- tfl_output_rename(out, "km", "km_os")
+#' r$content[[3]]$args$plots
+#' @seealso [tfl_output_objects()], [tfl_output_object_uses()]
+#' @keywords internal
+#' @export
+tfl_output_rename <- function(output, old, new, study = NULL) {
+  who <- "tfl_output_rename()"
+  if (!is.character(old) || length(old) != 1L || is.na(old) ||
+      !is.character(new) || length(new) != 1L || is.na(new)) {
+    .ard_stop(sprintf("%s: `old` and `new` are one name each.", who))
+  }
+  x <- .obj_table(output, study)
+  ob <- x$objects
+  k <- which(!is.na(ob$spec_name) & ob$spec_name == old)
+  if (!length(k)) {
+    a <- which(ob$code_name == old & ob$stage == "analysis" & !is.na(ob$spec_name))
+    if (length(a)) {
+      .ard_stop(sprintf(paste0("%s: %s is analysis item %s's default name, made from its id: ",
+                               "rename the item by its id (%s)."), who, old, ob$spec_name[a[1L]],
+                        ob$spec_name[a[1L]]))
+    }
+    s <- which(ob$code_name == old & is.na(ob$spec_name) & !ob$fixed &
+                 ob$where %in% c("analysis", "content"))
+    if (length(s)) {
+      return(.obj_rename_result(output, x, ob[s[1L], ], old, new, who))
+    }
+    if (any(ob$code_name == old)) {
+      .ard_stop(sprintf("%s: %s cannot be renamed: it is the page's or the program's own.",
+                        who, old))
+    }
+    .ard_stop(sprintf("%s: %s has no object %s to rename (its names: %s).", who, output$id, old,
+                      paste(unique(stats::na.omit(ob$spec_name)), collapse = ", ")))
+  }
+  k <- k[1L]
+  r <- ob[k, ]
+  if (identical(old, new)) return(structure(output, r_uses = x$uses[0L, , drop = FALSE]))
+  if (isTRUE(r$fixed)) {
+    if (grepl(" (R)", r$where, fixed = TRUE)) {
+      .ard_stop(sprintf("%s: %s is a name the step's R makes: edit the R to change it.", who, old))
+    }
+    .ard_stop(sprintf("%s: %s is %s's name: the report cannot change it.", who, old,
+                      if (r$stage == "data" && !is.na(r$spec_name)) "the template" else "the program"))
+  }
+  if (!.obj_name_ok(r$kind, new)) {
+    .ard_stop(sprintf("%s: %s is not a name of a %s.", who, new, r$kind))
+  }
+  # the new R name, by the builder that gives the old one
+  # (an analysis item with `name:`: the name is the R name, as written)
+  by_name <- r$stage == "analysis" && identical(r$name_source, "spec")
+  new_code <- switch(r$kind,
+    ard = if (r$stage == "analysis" && !by_name) .ard_item_names(new) else new,
+    model = , value = if (r$stage == "analysis" && !by_name) .ard_model_name(new) else new,
+    plot = if (identical(r$code_name, "content")) "content" else .fig_plot_name(new),
+    new)
+  others <- ob[-k, , drop = FALSE]
+  clash <- intersect(c(new, new_code), stats::na.omit(c(others$spec_name, others$code_name)))
+  if (length(clash)) {
+    .ard_stop(sprintf("%s: %s already names an object of %s.", who, clash[1L], output$id))
+  }
+  # a field names the object by its SPEC name, or (a model) its R name
+  swap <- function(v) {
+    if (!is.character(v) || length(v) != 1L || is.na(v)) return(v)
+    if (identical(v, old)) return(new)
+    if (identical(v, r$code_name) && !identical(r$code_name, "content")) return(new_code)
+    v
+  }
+  rn_entries <- function(l, fields, own = FALSE, own_key = "id") {
+    lapply(l, function(e) {
+      if (!is.list(e)) return(e)
+      if (own && identical(own_key, "name") && identical(.obj_chr(e$name), old)) e$name <- new
+      if (own && identical(own_key, "id") && identical(.obj_chr(e$id), old)) e$id <- new
+      if (own && identical(.obj_chr(e$object_id), old)) e$object_id <- new
+      for (f in intersect(fields, names(e))) e[[f]] <- swap(e[[f]])
+      if (own_key == "id" && !is.null(e[["join"]])) e[["join"]] <- .join_renamed(e[["join"]], swap)
+      e
+    })
+  }
+  is_data <- r$stage == "data" && grepl("^data\\[", r$where)
+  is_ob <- grepl("^objects\\[", r$where)
+  is_an <- r$stage == "analysis"
+  is_step <- grepl("data\\.steps\\[", r$where)
+  if (!is.null(output$ard$analysis_data)) {
+    output$ard$analysis_data <- rn_entries(output$ard$analysis_data, .obj_stage_keys$data$refs, is_data)
+  }
+  if (.obj_flat_data(output)) {
+    output$data <- rn_entries(output$data, .obj_stage_keys$data$refs, is_data)
+  }
+  if (!is.null(output$ard$objects)) output$ard$objects <- rn_entries(output$ard$objects, character(), is_ob)
+  if (!is.null(output$ard$analyses)) {
+    output$ard$analyses <- rn_entries(output$ard$analyses,
+                                      c(.obj_stage_keys$analysis$refs, if (is_an && !by_name) "parent"),
+                                      is_an, if (by_name) "name" else "id")
+  }
+  # (TODO, OBJECTS.md b-2: the page's `from` once the key exists --
+  # .obj_stage_keys$page$refs)
+  for (f in intersect(.obj_stage_keys$page$refs, names(output$page))) {
+    output$page[[f]] <- swap(output$page[[f]])
+  }
+  rn_steps <- function(steps) {
+    lapply(steps, function(s) {
+      if (!is.list(s)) return(s)
+      if (is_step) {
+        for (f in intersect(c("out", "name"), names(s))) if (identical(s[[f]], old)) s[[f]] <- new
+      }
+      if (identical(s[["in"]], old)) s[["in"]] <- new
+      s
+    })
+  }
+  rn_items <- function(items, tbl = FALSE) {
+    if (inherits(items, "tfl_r") || !is.list(items)) return(items)
+    lapply(items, function(it) {
+      if (inherits(it, "tfl_plot")) {
+        if (identical(r$kind, "plot") && identical(it$fn, old)) it$fn <- new
+        # (a table's content object: its name, if a helper's, and its `from:`;
+        # the items are table calls, which name no figure object)
+        if (tbl && identical(r$stage, "content") && identical(it$fn, old)) it$fn <- new
+        if (!is.null(it[["input"]])) it$input <- swap(it$input)
+        if (!tbl) it$items <- rn_items(it$items)
+        return(it)
+      }
+      fn <- .schema_fn_name(it$fn %||% "")
+      if (identical(fn, ".r") || !is.list(it$args)) return(it)
+      oa <- tryCatch(.fig_objects_of(fn), error = function(e) .fig_object_args)
+      for (a in intersect(oa, names(it$args))) it$args[[a]] <- swap(it$args[[a]])
+      if (identical(fn, "wrap_plots") && !is.null(it$args$plots)) {
+        it$args$plots <- lapply(it$args$plots, swap)
+      }
+      it
+    })
+  }
+  if (identical(output$kind, "figure")) {
+    if (!is.null(output$data$steps)) output$data$steps <- rn_steps(output$data$steps)
+    output$content <- rn_items(output$content)
+  } else if (.content_has_objects(output$content)) {
+    output$content <- rn_items(output$content, tbl = TRUE)
+    # (the layout places the objects by name: it follows)
+    if (.has_layout(output)) {
+      output$page$layout <- lapply(output$page$layout, function(r) {
+        if (is.list(r) && is.character(r$object)) r$object <- swap(r$object)
+        r
+      })
+    }
+  }
+  if (is.list(output$data) && !is.null(output$data$object)) output$data$object <- swap(output$data$object)
+  # a template's argument that names a data
+  if (is.list(output$template) && length(x$uses) &&
+      any(x$uses$stage == "template" & x$uses$name == old)) {
+    # (where `template:` gives it, .tpl_args_placed())
+    given <- .tpl_args_placed(output$template, study_dir = study$dir)$args
+    for (a in x$uses$arg[x$uses$stage == "template" & x$uses$name == old]) {
+      if (identical(given[[a]], old)) output$template <- .tpl_arg_put(output$template, a, new, study$dir)
+    }
+  }
+  nms <- unique(stats::na.omit(c(r$spec_name, r$code_name)))
+  ru <- x$uses[x$uses$how == "r" & x$uses$name %in% nms, setdiff(names(x$uses), "pos"), drop = FALSE]
+  rownames(ru) <- NULL
+  structure(output, r_uses = ru)
+}
+
+# A stage's result renamed (canon 356b2ae): the fields that name it follow
+# (a table's `data: {object:}`), the name is written to the stage's result
+# key -- which the SPEC does not have yet (.obj_stage_keys, B-4): until it
+# does, the rename stops, saying so
+.obj_rename_result <- function(output, x, r, old, new, who) {
+  key <- .obj_stage_keys[[r$stage]]$result_key
+  if (is.null(key)) {
+    .ard_stop(sprintf(paste0("%s: %s is the %s stage's result: its name can change, but the SPEC has ",
+                             "no key for it yet (OBJECTS.md B-4)."), who, old, r$stage))
+  }
+  if (!identical(make.names(new), new)) .ard_stop(sprintf("%s: %s is not an R name.", who, new))
+  others <- x$objects[x$objects$code_name != old, , drop = FALSE]
+  if (new %in% stats::na.omit(c(others$spec_name, others$code_name))) {
+    .ard_stop(sprintf("%s: %s already names an object of %s.", who, new, output$id))
+  }
+  if (r$stage == "analysis") output$ard[[key]] <- new else output[[key]] <- new
+  if (is.list(output$data) && identical(output$data$object, old)) output$data$object <- new
+  ru <- x$uses[x$uses$how == "r" & x$uses$name == old, setdiff(names(x$uses), "pos"), drop = FALSE]
+  rownames(ru) <- NULL
+  structure(output, r_uses = ru)
+}
+
+#' The default name of a new object of a report
+#'
+#' The name a screen and the AI kit give an object a person adds to a
+#' report, so that both give the same (OBJECTS.md B-9): a data row
+#' `<dataset, lower case>_sub` (`adsl_sub`; `adsl_sub2`, `adsl_sub3` ...
+#' when the report has it), a new object `<kind>_<n>` (`plot_1`,
+#' `model_1`, `value_1`; a kind tflspec does not know, `obj_<n>`), the
+#' first `<n>` the report does not have.  An ARD item's is the program's,
+#' made from its `id`; a stage's result is `plan` (a table's or a
+#' listing's content), `content` (a figure's) and `doc` (the page).
+#'
+#' @param output A report ([tfl_read_output()]).
+#' @param kind `"data"`, `"ard"`, `"plan"`, `"content"`, `"doc"`, or the
+#'   kind of a new object (`"plot"`, `"model"`, `"value"`, `"object"`;
+#'   another: `obj`).
+#' @param from A data row's: what it is made from (`"ADSL"`, a data above).
+#' @param id An ARD item's: its id (the ARS analysis id).
+#' @return The name, a string.
+#' @examples
+#' out <- tfl_output("T-1", "table", template = NULL)
+#' tfl_default_name(out, "data", from = "ADSL")
+#' tfl_default_name(out, "plot")
+#' tfl_default_name(out, "model")
+#' tfl_default_name(out, "something")
+#' @seealso [tfl_output_objects()]
+#' @export
+tfl_default_name <- function(output, kind, from = NULL, id = NULL) {
+  if (!is.character(kind) || length(kind) != 1L || is.na(kind) || !nzchar(kind)) {
+    .ard_stop("tfl_default_name(): `kind` is one kind (\"data\", \"plot\", \"model\" ...).")
+  }
+  one <- function(x, what) {
+    if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
+      .ard_stop(sprintf("tfl_default_name(): a %s's name needs `%s`, one text.", kind, what))
+    }
+    x
+  }
+  ob <- .obj_table(output)$objects
+  have <- unique(stats::na.omit(c(ob$spec_name, ob$code_name)))
+  free <- function(base, first, sep = "") {
+    if (!is.null(first) && !first %in% have) return(first)
+    k <- if (is.null(first)) 1L else 2L
+    while (paste0(base, sep, k) %in% have) k <- k + 1L
+    paste0(base, sep, k)
+  }
+  if (identical(kind, "data")) {
+    b <- paste0(gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(one(from, "from")))), "_sub")
+    return(free(b, b))
+  }
+  # (the program's own name for the item, by its builder)
+  if (identical(kind, "ard")) return(.ard_item_names(one(id, "id"), have))
+  if (kind %in% c("plan", "content", "doc")) return(kind)
+  free(if (kind %in% c(.obj_kinds, "object")) kind else "obj", NULL, "_")
+}
+
+#' Check a report's names: the card rules
+#'
+#' The rows [tfl_check_spec()] gives for a report's names (card rules 5, 7
+#' and 11): a field that names an object made below it, or (a figure's
+#' `wrap_plots` `plots`, an object argument such as `ggsurvfit`'s `x`) one
+#' nothing above makes, an error; a name given twice in the report, a
+#' study dataset's or a function's name, an error; an object the report
+#' names and nothing uses, a note.  For a screen that moves a card or a
+#' block: the report as it would be is checked, and a move that gives an
+#' error row is not kept.
+#'
+#' @param output A report ([tfl_read_output()]).
+#' @param study The study ([tfl_read_study_spec()]), or `NULL`: its
+#'   datasets' names are not taken.
+#' @return A data frame, the columns of [tfl_check_spec()]'s: `output_id`,
+#'   `part`, `item`, `level`, `message`.  No row: the names keep the rules.
+#' @examples
+#' out <- tfl_output("F-1", "figure", template = NULL, content = list(
+#'   tfl_plot("km", list(tfl_item("ggsurvfit", list(x = "fit")))),
+#'   tfl_item("wrap_plots", list(plots = list("km", "risk")))))
+#' tfl_output_name_check(out)
+#' @seealso [tfl_check_spec()], [tfl_output_objects()]
+#' @keywords internal
+#' @export
+tfl_output_name_check <- function(output, study = NULL) {
+  if (!inherits(output, "tfl_output")) {
+    .ard_stop("tfl_output_name_check(): `output` is a report (tfl_read_output()).")
+  }
+  .check_object_rows(output, output$id, .obj_study_datasets(study))
 }
 
 # the study's datasets' names (no object of a report takes one)

@@ -458,6 +458,37 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   x
 }
 
+# The content, a layer over the layers below (S1's finding on the sample's
+# 12 tables, 2026-10-14; widened to every plan verb 2026-11-09).  An
+# appended card overrides only what it writes.  By the verb's merge kind
+# (.merge_kind(): the schema's `merge:`, .card_merge(), SR0934):
+# * "dots": an rtfreporter verb whose `...` is named (plan_cells,
+#   plan_labels, plan_levels, plan_digits, plan_nest, plan_stat_groups,
+#   plan_compare: the schema's dots style "named") merges by key -- the
+#   report's keys win, the layers' others stay, in the layers' order first;
+# * "stack": a verb that stacks several items (`merge: stack`:
+#   plan_cell_style, plan_filter, plan_hide, plan_after, plan_append): the
+#   layers' items stay where they are and the report's go right after the
+#   last of them, as rtfreporter accumulates them;
+# * "args": any other rtfreporter verb (one item per table), when the layers below
+#   have one item of it: the report's items are folded onto that one in
+#   order, argument by argument (.merge_by_arg) -- the report's win, one it
+#   leaves out stays (a template's page_by, decimal, where survive a
+#   report's max_rows, widths, a style key; titles are replaced whole, as a
+#   positional argument is one argument).  rtfreporter merges two calls of
+#   these the same way, last wins per argument.  `!unset` takes the
+#   layers' argument away; a `~` is no argument (.drop_null()).  With
+#   several items below, the report's replace them;
+# * "whole": anything else (a figure's ggplot calls; table_plan,
+#   normalize_ard and rtfplot say `merge: whole`): the
+#   report's items replace every item of that verb below, in the place the
+#   first of them had;
+# * a verb only the report has goes where the generators' order puts it
+#   (the schema's `rank`), else last.
+.merge_content <- function(base, over) {
+  .drop_unset_items(.merge_content_layers(base, over))
+}
+
 # an !unset argument with nothing under it means "leave the argument out", on
 # every item that leaves the merge (the early returns, a verb only the report
 # has, a "whole" or "stack" item: not only where the "args" merge ran)
@@ -467,6 +498,80 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
     if (is.list(it) && is.list(it$args) && length(it$args)) it$args <- .drop_unset(it$args)
     it
   })
+}
+
+.merge_content_layers <- function(base, over) {
+  # the content as R code (one !r): the later one wins whole
+  if (inherits(over, "tfl_r")) return(over)
+  if (inherits(base, "tfl_r")) return(if (length(over)) .content_ends(over) else base)
+  if (!length(over)) return(.content_ends(base))
+  if (!length(base)) return(.content_ends(over))
+  fns_over <- unique(vapply(over, `[[`, "", "fn"))
+  n_base <- table(vapply(base, `[[`, "", "fn"))
+  out <- list()
+  placed <- character()
+  seen <- list()
+  used <- list()
+  for (it in base) {
+    if (!it$fn %in% fns_over) {
+      out <- c(out, list(it))
+      next
+    }
+    own <- Filter(function(o) identical(o$fn, it$fn), over)
+    kind <- .merge_kind(it$fn)
+    if (kind == "stack") {
+      # the layers' items stay; the report's follow the last of them.  A
+      # report's item that is the layers' one again (the same arguments; a
+      # plan_append part of the same name) updates it by argument instead of
+      # adding a second (a saved report that repeats its template's part)
+      hit <- .stack_same(it, own, used[[it$fn]])
+      if (length(hit)) {
+        upd <- own[[hit]]
+        upd$args <- .merge_by_arg(it$args, own[[hit]]$args)
+        out <- c(out, list(upd))
+        used[[it$fn]] <- c(used[[it$fn]], hit)
+      } else {
+        out <- c(out, list(it))
+      }
+      seen[[it$fn]] <- (seen[[it$fn]] %||% 0L) + 1L
+      if (seen[[it$fn]] == n_base[[it$fn]]) {
+        out <- c(out, own[setdiff(seq_along(own), used[[it$fn]])])
+        placed <- c(placed, it$fn)
+      }
+    } else if (!it$fn %in% placed) {
+      if (kind == "dots" && length(own) == 1L) {
+        merged <- own[[1L]]
+        merged$args <- .merge_dots(it$args, own[[1L]]$args)
+        out <- c(out, list(merged))
+      } else if (kind == "args" && n_base[[it$fn]] == 1L) {
+        merged <- own[[1L]]
+        merged$args <- it$args
+        for (o in own) {
+          merged$args <- .merge_by_arg(.drop_alternatives(it$fn, merged$args, o$args), o$args)
+        }
+        out <- c(out, list(merged))
+      } else {
+        out <- c(out, own)
+      }
+      placed <- c(placed, it$fn)
+    }
+  }
+  rest <- Filter(function(o) !o$fn %in% placed, over)
+  for (o in rest) out <- .insert_by_rank(out, o)
+  .content_ends(out)
+}
+
+# the report's item of a stacking verb that is the layers' `it` again: a
+# plan_append part of the same `name`, or any other item with the same
+# arguments; its index in `own` (not one already `used`), else none
+.stack_same <- function(it, own, used = integer()) {
+  for (i in setdiff(seq_along(own), used)) {
+    o <- own[[i]]
+    if (identical(it$args, o$args)) return(i)
+    if (.card_has_role(it$fn, "append") && !is.null(it$args$name) &&
+        identical(it$args$name, o$args$name)) return(i)
+  }
+  integer()
 }
 
 # how a report's item of `fn` meets the layers' (see .merge_content):
@@ -483,6 +588,35 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   for (grp in .arg_alternatives[[fn]]) {
     wrote <- intersect(grp, names(over))
     if (length(wrote)) base[setdiff(grp, wrote)] <- NULL
+  }
+  base
+}
+
+# the base's arguments updated by the over's, by name: the over's value
+# replaces the base's whole; an argument over leaves out stays, and one it
+# writes `~` (NULL: not written, L463); !unset takes it away.  When both
+# values are maps (a named list, all names set: widths = list(...), a
+# style's keys), they merge by key, one level:
+# the over's key wins, an !unset key goes, a NULL key leaves the base's
+.merge_by_arg <- function(base, over) {
+  base <- base %||% list()
+  for (k in names(over)) {
+    if (!nzchar(k)) next
+    v <- over[[k]]
+    if (is.null(v)) next
+    if (inherits(v, "tfl_unset")) {
+      base[[k]] <- NULL
+    } else if (.is_map(v) && .is_map(base[[k]])) {
+      b <- base[[k]]
+      for (kk in names(v)) {
+        vv <- v[[kk]]
+        if (is.null(vv)) next
+        b[[kk]] <- if (inherits(vv, "tfl_unset")) NULL else vv
+      }
+      base[[k]] <- b
+    } else {
+      base[[k]] <- v
+    }
   }
   base
 }
@@ -594,6 +728,26 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
          .spec_version, ". Update tflspec.", call. = FALSE)
   }
   invisible()
+}
+
+# A named-dots verb's arguments over the layers' (plan_cells ...): by key,
+# as .merge_map(); and a key that is one template in one layer and rows by
+# name in the other (`default: "{n} ({p}%)"` in the defaults, `default:
+# {n: ..., orr_ci: ...}` in the report) is both -- the template first, the
+# rows after (what the sheets' default row and a report's rows make)
+.merge_dots <- function(base, over) {
+  tpl <- function(v) is.character(v) && length(v) == 1L && !inherits(v, c("tfl_r", "tfl_unset"))
+  rows <- function(v) .is_map(v)
+  for (k in intersect(names(base), names(over))) {
+    b <- base[[k]]
+    o <- over[[k]]
+    if (tpl(b) && rows(o)) {
+      over[[k]] <- c(list(b), o)
+    } else if (rows(b) && tpl(o)) {
+      over[[k]] <- c(list(o), b)
+    }
+  }
+  .merge_map(base, over)
 }
 
 # page: rtf_tables's font_size_half_points (written by a converter before

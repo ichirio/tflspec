@@ -120,6 +120,14 @@ test_that("`from:` names an object made above, or a study dataset", {
   expect_true(any(.check_object_rows(ds, "F-1")$level == "error"))
 })
 
+test_that("a rename follows `from:`", {
+  o <- co_output(tfl_plot("a", co_calls(), form = "map"),
+                 tfl_plot("b", list(tfl_item("geom_point", list())), input = "a", form = "map"))
+  n <- tfl_output_rename(o, "a", "first")
+  expect_identical(n$content[[1L]]$fn, "first")
+  expect_identical(n$content[[2L]]$input, "first")
+})
+
 test_that("B-7: a call that writes the argument the pipe fills is an error", {
   d <- tfl_fn_defs()
   first <- d$first_arg_name[d$fn == "ggplot"]

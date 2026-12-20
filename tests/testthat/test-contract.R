@@ -153,6 +153,16 @@ test_that("tfl_ard_args() of cards' two old names is as recorded", {
   expect_contract("ard_args_categorical")
 })
 
+test_that("tfl_ard_model_args() of lm is as recorded", {
+  # always: stats' lm() formals (R's own, the R version is in versions.csv)
+  expect_contract("model_args_lm")
+})
+
+test_that("tfl_ard_model_args() of survfit is as recorded", {
+  # third-party (survival): survfit()'s and survfitKM()'s formals
+  expect_contract("model_args_survfit")
+})
+
 # ---- 8. errors and edge cases ------------------------------------------------------
 
 test_that("tfl_arg_defs() with neither fn nor template says the same", {

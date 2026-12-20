@@ -1,6 +1,6 @@
 # Catalogue of clinical figure types: category, type, style (subtype),
 # status, engine, default input and description. The implemented rows are
-# the styles the figure designer's templates draw; the
+# the styles the figure designer's templates draw (tfl_fig_types()); the
 # planned rows record the classification for later types.
 
 pp_catalog_rows <- function() {
@@ -130,6 +130,20 @@ pp_catalog_rows <- function() {
 tfl_fig_catalog <- function(status = NULL) {
   x <- pp_catalog_rows()
   if (!is.null(status)) x <- x[x$status %in% status, , drop = FALSE]
+  rownames(x) <- NULL
+  x
+}
+
+#' Figure types and styles
+#'
+#' The implemented rows of [tfl_fig_catalog()]: the types and styles the
+#' figure designer's templates draw ([tfl_fig_templates()]).
+#'
+#' @return A data frame: `type`, `style`, `default`, `description`.
+#' @export
+tfl_fig_types <- function() {
+  x <- tfl_fig_catalog("implemented")
+  x <- x[, c("type", "style", "default", "description")]
   rownames(x) <- NULL
   x
 }

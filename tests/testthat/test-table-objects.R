@@ -188,6 +188,18 @@ test_that("tfl_output_objects(): the objects, `from:` as a use, the plan fixed",
   expect_identical(r$from, c("ard", "ard2"))
   expect_identical(r$changeable, c(TRUE, FALSE))
   expect_true(all(r$used))
+  u <- tfl_output_object_uses(o, "ard2")
+  expect_identical(u$where[u$arg == "from"], "content[2]")
+})
+
+test_that("a rename follows `from:`, and the plan cannot be renamed", {
+  o <- to_out(tfl_plot("ard2", list(tfl_item("normalize_ard", list())), input = "ard", form = "map"),
+              tfl_plot("plan", to_calls(), input = "ard2", form = "map"))
+  n <- tfl_output_rename(o, "ard2", "ard_n")
+  expect_identical(vapply(n$content, function(it) it$fn, ""), c("ard_n", "plan"))
+  expect_identical(n$content[[2L]]$input, "ard_n")
+  expect_identical(n$content[[1L]]$input, "ard")
+  expect_error(tfl_output_rename(o, "plan", "plan2"), "cannot change")
 })
 
 test_that("checks: `from:`, the last object, two inputs, mixed content, B-7", {

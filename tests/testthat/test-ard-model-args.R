@@ -31,6 +31,34 @@ test_that("each catalogued model argument is one of the installed function's", {
   }
 })
 
+test_that("tfl_ard_model_args() lists the model's arguments, described first by the catalog", {
+  skip_if_not_installed("survival")
+  s <- tfl_ard_model_args("survfit", "survival")
+  expect_identical(unique(s$fn), "survival::survfit")
+  # survfit.formula()'s own and survfitKM()'s, where its `...` go
+  expect_true(all(c("stype", "ctype", "conf.type", "conf.int", "start.time") %in% s$arg))
+  expect_false(any(c("formula", "data", "...") %in% s$arg))
+  ct <- s[s$arg == "conf.type", ]
+  expect_identical(ct$kind, "choice")
+  expect_true(ct$described)
+  expect_match(ct$choices, "log-log", fixed = TRUE)
+  # a name of a package as "pkg::fun" or `package =`
+  expect_identical(tfl_ard_model_args("survival::coxph")$fn[1L], "survival::coxph")
+  # the search path for "base": glm is stats'; glm.control()'s too
+  g <- tfl_ard_model_args("glm")
+  expect_identical(g$fn[1L], "stats::glm")
+  expect_true(all(c("family", "maxit", "epsilon") %in% g$arg))
+  expect_false(g$described[g$arg == "etastart"])
+  # an unknown model: NULL
+  expect_null(tfl_ard_model_args("no_such_model_fn"))
+  # a company's row
+  old <- options(tflspec.ard_model_args = data.frame(
+    fn = "stats::glm", arg = "family", default = "binomial", kind = "code",
+    hint = "Ours.", choices = ""))
+  on.exit(options(old))
+  expect_identical(tfl_ard_model_args("glm")$hint[g$arg == "family"], "Ours.")
+})
+
 test_that("a model's argument written in method.args is looked for in the model function", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
@@ -99,6 +127,32 @@ test_that("the model method and package name the function method.args are checke
   expect_no_warning(exact_spec(own))
 })
 
+test_that("MMRM's degrees of freedom are written in method.args", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("mmrm")
+  mmrm_row <- function(extra) list(
+    method = "lsmeans_diff", dataset = "ADLB", population_id = "SAF",
+    args = paste("formula = AVAL ~ TRTA + AVISIT + us(AVISIT | USUBJID),",
+                 "method = \"mmrm\", package = \"mmrm\",", extra))
+  # mmrm_control()'s names are mmrm()'s
+  expect_no_warning(exact_spec(mmrm_row(
+    "method.args = list(method = \"Kenward-Roger\", reml = TRUE)")))
+  # mmrm() takes a vector, not a column name: neither form is judged as a column
+  expect_no_warning(exact_spec(mmrm_row("method.args = list(weights = WTS)")))
+  expect_no_warning(exact_spec(mmrm_row("method.args = list(weights = data$WTS)")))
+  # ... but a column's name in quotes is not a vector
+  expect_warning(exact_spec(mmrm_row("method.args = list(weights = \"WTS\")")),
+                 "mmrm\\(weights = \\) is a numeric vector as long as the data")
+  expect_warning(exact_spec(mmrm_row("method.args = list(method = \"KR\")")),
+                 "mmrm\\(method = \\) is one of \"Satterthwaite\", \"Kenward-Roger\"")
+  expect_warning(exact_spec(mmrm_row("method.args = list(metod = \"Kenward-Roger\")")),
+                 "gives `metod`, which mmrm .*'s mmrm\\(\\) does not have")
+  m <- tfl_ard_model_args("mmrm", "mmrm")
+  expect_identical(m$kind[match(c("reml", "method", "vcov"), m$arg)],
+                   c("logical", "choice", "choice"))
+})
+
 test_that("a model's call written in x has its arguments checked", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
@@ -164,6 +218,71 @@ test_that("method.args reaches the model: the log-log interval of a KM estimate"
   expect_equal(sort(unname(got)), sort(unname(lo)), tolerance = 1e-8)
 })
 
+test_that("MMRM's covariance structure in method.args is judged", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("mmrm")
+  mmrm_row <- function(extra) list(
+    method = "lsmeans_diff", dataset = "ADLB", population_id = "SAF",
+    args = paste("formula = AVAL ~ TRTA + AVISIT, method = \"mmrm\", package = \"mmrm\",",
+                 extra))
+  ok <- c(
+    "method.args = list(covariance = cov_struct(\"us\", visits = \"AVISIT\", subject = \"USUBJID\"))",
+    "method.args = list(covariance = mmrm::cov_struct(type = \"toep\", \"AVISIT\", \"USUBJID\"))",
+    "method.args = list(covariance = ~ ar1(AVISIT | USUBJID))",
+    "method.args = list(covariance = my_cov)")
+  for (x in ok) expect_no_warning(exact_spec(mmrm_row(x)), message = x)
+  expect_warning(exact_spec(mmrm_row(
+    "method.args = list(covariance = cov_struct(\"un\", visits = \"AVISIT\", subject = \"USUBJID\"))")),
+    "type \"un\" is not one of mmrm .*'s cov_types\\(\\)")
+  expect_warning(exact_spec(mmrm_row(
+    "method.args = list(covariance = cov_struct(\"us\", visits = AVISIT, subject = \"USUBJID\"))")),
+    "`visits` is a column in quotes \\(\"AVISIT\"\\)")
+  expect_warning(exact_spec(mmrm_row(
+    "method.args = list(covariance = cov_struct(\"us\", visits = \"AVISIT\"))")),
+    "`subject` \\(the column, in quotes\\) is not given")
+  expect_warning(exact_spec(mmrm_row("method.args = list(covariance = ~ un(AVISIT | USUBJID))")),
+                 "un is not one of mmrm")
+  expect_warning(exact_spec(mmrm_row("method.args = list(covariance = \"us\")")),
+                 "mmrm\\(covariance = \\) is cov_struct\\(")
+  m <- tfl_ard_model_args("mmrm", "mmrm")
+  expect_identical(m$kind[match(c("covariance", "weights"), m$arg)],
+                   c("covariance", "vector"))
+})
+
+test_that("a negative binomial model (MASS::glm.nb) has its arguments checked", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("MASS")
+  nb <- function(extra) list(
+    method = "regression", population_id = "SAF",
+    args = paste("formula = AGE ~ TRT01A + SEX, method = \"glm.nb\", package = \"MASS\",",
+                 "exponentiate = TRUE,", extra))
+  # glm.nb()'s own names and glm.control()'s, where its `...` go
+  expect_no_warning(exact_spec(nb("method.args = list(link = log, init.theta = 2, maxit = 50)")))
+  # (a valid link; since 2026-11-16 exponentiate = TRUE on it is said:
+  # R/ard_model_scale.R)
+  expect_warning(exact_spec(nb("method.args = list(link = \"sqrt\")")),
+                 "^T / A: ard_regression\\(exponentiate = TRUE\\): glm.nb\\(\\) with `link = sqrt`")
+  expect_warning(exact_spec(nb("method.args = list(lnik = log)")),
+                 "gives `lnik`, which MASS .*'s glm.nb\\(\\) does not have")
+  expect_warning(exact_spec(nb("method.args = list(link = logit)")),
+                 "glm.nb\\(link = \\) is one of log, sqrt, identity")
+  expect_warning(exact_spec(nb("method.args = list(init.theta = 0)")),
+                 "glm.nb\\(init.theta = \\) is a number above 0")
+  expect_warning(exact_spec(nb("method.args = list(weights = \"WTS\")")),
+                 "glm.nb\\(weights = \\) is a column of the data, not in quotes")
+  # a model's call in x
+  expect_warning(exact_spec(list(
+    method = "regression", population_id = "SAF",
+    args = "x = MASS::glm.nb(AGE ~ TRT01A, data = data, lnik = log)")),
+    "ard_regression\\(x = glm.nb\\(\\)\\) gives `lnik`")
+  g <- tfl_ard_model_args("glm.nb", "MASS")
+  expect_identical(g$fn[1L], "MASS::glm.nb")
+  expect_true(all(c("link", "init.theta", "maxit") %in% g$arg))
+  expect_true(all(g$described[match(c("link", "init.theta"), g$arg)]))
+})
+
 test_that("a parametric survival model (survival::survreg) has its arguments checked", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
@@ -199,6 +318,74 @@ test_that("method.args reaches a negative binomial model: its rate ratio", {
                  "method.args = list(link = log, init.theta = 5))"))
   r <- exact_run(cs, adam, dir)
   expect_true(isTRUE(r$same), info = r$error)
+})
+
+test_that("a GEE model (geepack::geeglm) has its arguments checked, its id required", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("geepack")
+  gee <- function(extra) list(
+    method = "regression", dataset = "ADLB", population_id = "SAF",
+    where = "PARAMCD == \"ALB\"",
+    args = paste("formula = AVAL ~ TRTA + AVISIT, method = \"geeglm\",",
+                 "package = \"geepack\",", extra))
+  # geeglm()'s own names and glm.control()'s, where its `...` go
+  expect_no_warning(exact_spec(gee(paste(
+    "method.args = list(id = factor(USUBJID), waves = AVISITN, corstr = \"ar1\",",
+    "std.err = \"san.se\", maxit = 50, epsilon = 1e-6)"))))
+  expect_warning(exact_spec(gee("method.args = list(id = factor(USUBJID), corstr = \"exch\")")),
+                 "geeglm\\(corstr = \\) is one of \"independence\", \"exchangeable\"")
+  expect_warning(exact_spec(gee("method.args = list(id = factor(USUBJID), std.err = \"robust\")")),
+                 "geeglm\\(std.err = \\) is one of \"san.se\"")
+  # (USUBJID is text: geeglm() would take the whole data as one cluster)
+  expect_warning(exact_spec(gee("method.args = list(id = USUBJID)")),
+                 "gives `id = USUBJID`, a text column: .* write `id = factor\\(USUBJID\\)`")
+  expect_warning(exact_spec(gee("method.args = list(id = \"USUBJID\")")),
+                 "geeglm\\(id = \\) is a column of the data, not in quotes")
+  expect_warning(exact_spec(gee("method.args = list(id = factor(USUBJID), scale.value = 0)")),
+                 "geeglm\\(scale.value = \\) is a number above 0")
+  # (jack = goes to geese.control() but stops glm(): not a name to write)
+  expect_warning(exact_spec(gee("method.args = list(id = factor(USUBJID), jack = TRUE)")),
+                 "gives `jack`, which geepack .*'s geeglm\\(\\) does not have")
+  # the subject column is required: in method.args, or method.args at all
+  expect_warning(exact_spec(gee("method.args = list(corstr = \"exchangeable\")")),
+                 "gives no `id`, which geeglm\\(\\) needs")
+  expect_warning(exact_spec(gee("exponentiate = FALSE")),
+                 "fits geeglm\\(\\) with no method.args; it needs method.args = list\\(id = factor\\(USUBJID\\)\\)")
+  # a model's call in x
+  expect_warning(exact_spec(list(
+    method = "regression", dataset = "ADLB", population_id = "SAF",
+    args = "x = geepack::geeglm(AVAL ~ TRTA, data = data, id = factor(USUBJID), cosrtr = \"ar1\")")),
+    "ard_regression\\(x = geeglm\\(\\)\\) gives `cosrtr`")
+  g <- tfl_ard_model_args("geeglm", "geepack")
+  expect_identical(g$fn[1L], "geepack::geeglm")
+  expect_true(all(c("id", "corstr", "std.err", "maxit") %in% g$arg))
+  expect_true(all(g$described[match(c("id", "corstr", "waves"), g$arg)]))
+})
+
+test_that("a proportional odds model (MASS::polr) has its arguments checked", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("MASS")
+  po <- function(extra) list(
+    method = "regression", population_id = "SAF",
+    args = paste("formula = factor(AGEGR1, ordered = TRUE) ~ TRT01A,",
+                 "method = \"polr\", package = \"MASS\",", extra))
+  expect_no_warning(exact_spec(po(paste(
+    "method.args = list(method = \"probit\", Hess = TRUE, control = list(maxit = 500))"))))
+  # (broom's tidy.polr() takes p.values: passed on, not a mistake)
+  expect_no_warning(exact_spec(po("method.args = list(Hess = TRUE), p.values = TRUE")))
+  expect_warning(exact_spec(po("method.args = list(method = \"logit\")")),
+                 "polr\\(method = \\) is one of \"logistic\", \"probit\"")
+  # optim() gets hessian from polr(): a second one would stop it
+  expect_warning(exact_spec(po("method.args = list(hessian = TRUE)")),
+                 "gives `hessian`, which MASS .*'s polr\\(\\) does not have")
+  expect_warning(exact_spec(po("method.args = list(Hess = \"yes\")")),
+                 "polr\\(Hess = \\)")
+  p <- tfl_ard_model_args("polr", "MASS")
+  expect_identical(p$fn[1L], "MASS::polr")
+  expect_true(all(c("method", "Hess", "control") %in% p$arg))
+  expect_true(all(p$described[match(c("method", "Hess", "control"), p$arg)]))
 })
 
 test_that("method.args reaches a GEE model and a proportional odds model", {
