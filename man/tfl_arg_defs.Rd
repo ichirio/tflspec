@@ -113,6 +113,9 @@ one or several; empty for none.}
 \item{role}{a template param's role (\verb{role:}): \code{"population"} for
 the param that is the report's analysis set (one a template at
 most); \code{NA} otherwise.}
+\item{rows}{(\code{fn = "data"} only) the kind of data row the key is
+for: \code{"subject"} (a row with \code{population}), \code{"records"} (a row
+with \code{subjects_in}) or \code{"all"}.}
 \item{sample}{(a list column) a template argument's sample value
 (\verb{sample:}): a typical value to edit for each study, which
 \code{\link[=tfl_report_params]{tfl_report_params()}} writes in a new report; it is no default and
