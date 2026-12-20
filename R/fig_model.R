@@ -2241,6 +2241,8 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
   objects <- list()     # stats objects: their columns (NULL = unknown)
   # (a report's data rows and analysis items: made by its data part, #1268)
   for (nm in attr(design, "objects")) objects[nm] <- list(NULL)
+  # (the design's `df` is the report's data row its code draws)
+  if (!is.null(attr(design, "data_name"))) objects["df"] <- list(NULL)
   check_fields <- function(p, part, kind) {
     f <- pieces[[kind]]$fields
     for (i in seq_len(nrow(f))) {
