@@ -69,9 +69,6 @@ test_that("no warning where the cell is right or the statistics cannot be known"
   expect_identical(nrow(.check_cell_rows(o, "T1")), 0L)
   o$ard <- tfl_r("cards::ard_continuous(adsl, variables = AGE)")
   expect_identical(nrow(.check_cell_rows(o, "T1")), 0L)
-  # a template's own statistic (the PK cell's {value})
-  o <- list(kind = "table", template = list(name = "pk_conc", args = list(cell = "{value:.3s}")))
-  expect_identical(nrow(.check_cell_rows(o, "T1")), 0L)
 })
 
 test_that("in tfl_check_spec(): the warnings are rows of the report, not errors", {

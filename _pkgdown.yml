@@ -205,7 +205,6 @@ reference:
     contents:
       - tfl_template_to_spec
       - tfl_template_resolve
-      - tfl_template_routes
   - title: Template SPEC, series
     desc: >
       A series is a versioned folder of template SPECs (`tflspec_v1`, ...)

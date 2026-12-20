@@ -272,3 +272,28 @@ test_that("forest_hr headings: the code list's variable label, subgroup_labels o
   expect_match(heads(v), "SEX = \"Sex\"", fixed = TRUE)
   expect_false(grepl("AGE =", heads(v), fixed = TRUE))
 })
+
+test_that("ref: the default reference is Placebo (the first level); ref = Drug B makes it Drug B", {
+  fr_skip()
+  d <- fr_data()
+  for (ref in list(NULL, "Placebo", "Drug B")) {
+    used <- ref %||% "Placebo"
+    r <- fr_hr(ref)
+    d2 <- d
+    d2$TRT01A <- stats::relevel(d2$TRT01A, ref = used)
+    fit <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = d2)
+    hr <- exp(stats::coef(fit))
+    names(hr) <- sub("^TRT01A", "", names(hr))
+    others <- setdiff(fr_arms, used)
+    expect_setequal(r$est$TRT01A, fr_arms)
+    expect_true(is.na(r$est$conf.low[r$est$TRT01A == used]), info = used)
+    expect_equal(stats::setNames(r$est$estimate, r$est$TRT01A)[others], hr[others],
+                 tolerance = 1e-6, info = used)
+    ci <- exp(stats::confint.default(fit))
+    rownames(ci) <- sub("^TRT01A", "", rownames(ci))
+    expect_equal(r$est$conf.low[match(others, r$est$TRT01A)], unname(ci[others, 1L]),
+                 tolerance = 1e-6, info = used)
+    expect_equal(r$est$conf.high[match(others, r$est$TRT01A)], unname(ci[others, 2L]),
+                 tolerance = 1e-6, info = used)
+  }
+})

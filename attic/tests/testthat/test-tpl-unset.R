@@ -1,5 +1,25 @@
 # Moved out of tests/testthat/test-tpl-unset.R (attic).
 
+# a test-only template: `ind` goes straight into an inner call, `lab` has an
+# `!unset` default, `mr` a value
+us_register <- function(name) {
+  tflspec:::.tfl_template(name, "table", "summary", ai = TRUE,
+    params = list(tfl_param("population", "SAF", type = "text"),
+                  tfl_param("ind", 2, type = "number", doc = "plan_stub(indent = )"),
+                  tfl_param("lab", tfl_unset(), type = "text", doc = "plan_stub(label = )"),
+                  tfl_param("mr", 30, type = "number", doc = "plan_paginate_rows(max_rows = )")),
+    body = function(a, ctx) {
+      x <- tfl_template_expand("summary", list(by = "TRT01A", population = a$population, continuous = "AGE"),
+                               codelists = ctx$codelists, population = ctx$population)
+      x$content <- c(x$content, list(
+        tfl_item("plan_stub", list(indent = a$ind, label = a$lab)),
+        tfl_item("plan_paginate_rows", list(max_rows = a$mr))))
+      x$given <- ctx$given
+      x
+    },
+    example = list(population = "SAF"))
+}
+
 us_code <- function(x, fn) paste(tfl_item_code(us_item(x, fn)), collapse = "
 ")
 
@@ -177,4 +197,62 @@ test_that("expanded inner calls leave an `!unset` argument out", {
   expect_null(x$ard$analyses[[1L]]$where)
   expect_false("plan_total" %in% vapply(x$content, `[[`, "", "fn"))
   expect_setequal(x$unset, c("where", "total"))
+})
+
+test_that("a SPEC's `!unset` (a flat argument) reaches the body as absent", {
+  us_register("us_t")
+  withr::defer(rm("us_t", envir = tflspec:::.tpl_registry))
+  s <- us_study()
+  # (the arguments are flat under `template:`: the step sections are an old form)
+  for (template in list(list(name = "us_t", mr = tfl_unset()))) {
+    o <- tfl_output("T-9", "table", template = template)
+    r <- tfl_resolve_output(o, s)
+    expect_s3_class(attr(r, "template")$args$mr, "tfl_unset")
+    expect_identical(Filter(function(i) identical(i$fn, "plan_paginate_rows"), r$content)[[1L]]$args$max_rows, 30L)
+  }
+})
+
+test_that("tfl_check_spec() accepts `!unset` on a template argument", {
+  d <- withr::local_tempdir()
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  # (the spec-yaml study's layout: its reports beside defaults.yml)
+  yml <- file.path(d, "outputs")
+  tfl_write_output(tfl_set_report_set(tfl_output("T-US", "table", label = "Summary",
+    template = list(name = "summary", by = "TRT01A", continuous = "AGE", cells = tfl_unset(),
+                                                  sd_missing = tfl_unset())), "SAF"),
+    file.path(yml, "T-US.yml"))
+  expect_match(paste(readLines(file.path(yml, "T-US.yml")), collapse = "\n"), "cells: !unset",
+               fixed = TRUE)
+  p <- suppressMessages(tfl_check_spec(d))
+  # (the report written here: the fixture's own report reads data the
+  # fixture has no data.yml for)
+  expect_identical(nrow(p[p$level == "error" & p$output_id %in% "T-US", ]), 0L)
+})
+
+test_that("a template's call writes `!unset` as tflspec::tfl_unset(), tfl_unset() when attached", {
+  s <- us_study()
+  r <- tfl_resolve_output(us_unset_output(), s)
+  code <- paste(tfl_content_code(r), collapse = "\n")
+  expect_match(code, "cells = tflspec::tfl_unset()", fixed = TRUE)
+  expect_match(code, "sd_missing = tflspec::tfl_unset()", fixed = TRUE)
+  expect_no_match(code, "structure(", fixed = TRUE)
+  expect_no_match(code, "class = ", fixed = TRUE)
+  withr::local_options(tflspec.attached = "tflspec")
+  att <- paste(tfl_content_code(r), collapse = "\n")
+  expect_match(att, "cells = tfl_unset()", fixed = TRUE)
+  expect_no_match(att, "tflspec::", fixed = TRUE)
+  # the written program is R that makes the same value
+  e <- str2lang("tfl_unset()")
+  expect_s3_class(eval(e), "tfl_unset")
+})
+
+test_that("a figure template's call writes `!unset` the same way", {
+  o <- tfl_output("F-9", "figure", data = list(steps = list(
+    list(step = "read", dataset = "ADTTE"), list(step = "param", value = "OS"))),
+    template = c(list(name = "km"), km_survival_args(by = "TRT01A", title = tfl_unset())))
+  r <- tfl_resolve_output(o, us_study())
+  code <- paste(tfl_content_code(r), collapse = "\n")
+  expect_match(code, "title = tflspec::tfl_unset()", fixed = TRUE)
+  expect_no_match(code, "structure(", fixed = TRUE)
 })
