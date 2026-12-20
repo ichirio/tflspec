@@ -301,7 +301,7 @@ tfl_template_to_spec <- function(output, study) {
 # the style its template's chain folds on (`attr(, "style")` of the chain;
 # a chain with no style: its kind's standard_<kind>)
 .to_spec_series_tpl <- function(output, study) {
-  out <- tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study))
+  out <- .tr_resolve_of(output, study)
   # a figure template's content: the report's `figure: {name, args}`
   if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
   series <- sub("/.*$", "", output$template$name)

@@ -13,7 +13,12 @@ tfl_ard_args(call)
 A data frame, one row per argument (\code{...} left out, the
 arguments it passes on through \code{...} after its own): \code{arg}, \code{default},
 \code{required}, \code{kind}, \code{hint}, \code{choices}, \code{column}, \code{passed_to} (\code{""} for
-the function's own argument).
+the function's own argument), \code{input} (the GUI type, from \code{kind}:
+\code{pick} for a column, a choice, levels or a flag, \code{text} for a number
+or a text, \code{r} for code and a formula) and \code{tier} (the display
+attribute: \code{required} for an argument with no default, else the
+catalog's \code{tier} column -- \code{key} shown, \code{usual} or \code{other} folded;
+\code{usual} when it gives none).
 }
 \description{
 Read from the function's own \code{formals()} (its data frame method), so it
@@ -51,7 +56,7 @@ gives (one value) and, since 2026-11-14, tidy_plus_plus()'s
 \code{auto_group_by()} or NULL) and \code{group_labels} (labels by name).
 
 A company adds its own rows with \verb{options(tflspec.ard_args = <data frame>)}: \code{call} (or \code{*} for every function), \code{arg}, \code{kind}, \code{hint},
-\code{choices}; a row for the same call and argument wins, and a row for the
+\code{choices}, \code{tier}; a row for the same call and argument wins, and a row for the
 function wins over a \code{*} row.
 
 The arguments a function passes on through \code{...} to the function that
