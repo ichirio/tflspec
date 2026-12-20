@@ -44,8 +44,10 @@
 #'   as it is, with a message: no cover, table of contents or book page
 #'   number is added to it.
 #'
-#' The study's reports are read once and each report resolved once: the
-#' work grows with the number of reports, never its square.
+#' The study's reports are read once, and their titles read from each
+#' report's page and tokens without resolving its content (a report whose
+#' page depends on its template's arguments is resolved, once): the work
+#' grows with the number of reports, never its square.
 #'
 #' @param spec The study: its folder (the one with study.yml), or the study
 #'   read with [tfl_read_study_spec()].
@@ -311,6 +313,8 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
                 if (length(sets)) paste(sets, collapse = ", ") else "none", ").")
     }
   }
+  # (each template's chain resolved once for the listing, R/call_once.R)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   rows <- do.call(rbind, lapply(ids, function(id) .combine_rtf_row(outs[[id]], study)))
   rows$in_set <- in_set
   rows <- rows[.combine_order(rows$number, rows$output_id), , drop = FALSE]
@@ -339,7 +343,7 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
 
 # One report's row: its number and printed title, its TOC line and file
 .combine_rtf_row <- function(o, study) {
-  ro <- tryCatch(suppressMessages(tfl_resolve_output(o, study)), error = function(e) NULL)
+  ro <- .report_for_titles(o, study)
   pt <- .report_printed_titles(ro %||% o, study, resolved = !is.null(ro))
   title <- paste(pt$titles[pt$titles != pt$number], collapse = " ")
   if (!nzchar(title) && is.character(o$label) && length(o$label) == 1L && !is.na(o$label)) {
@@ -397,4 +401,60 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   lines <- vapply(c(hd, unname(own)), fill, "", USE.NAMES = FALSE)
   lines <- unique(lines[!is.na(lines) & nzchar(lines)])
   list(number = number, titles = lines)
+}
+
+# A report as its printed titles read it (.report_printed_titles()): the
+# light path, its page and tokens without its content folded
+# (.report_light()), else tfl_resolve_output(); NULL when it cannot be
+# resolved (tflspec#1368: listing 200 reports).
+.report_for_titles <- function(o, study) {
+  lo <- tryCatch(.report_light(o, study), error = function(e) NULL)
+  if (!is.null(lo)) return(lo)
+  tryCatch(suppressMessages(tfl_resolve_output(o, study)), error = function(e) NULL)
+}
+
+# A report's page and tokens as tfl_resolve_output() gives them, without
+# folding its content (tflspec#1368): its template's chain resolved in the
+# study's copy of the series (once in a pass of R/call_once.R: a listing
+# opens one, each template's chain read once), its own page over the
+# chain's, its label, its data rows and its tokens resolved as the fold
+# resolves them.  Only for a report whose page and tokens cannot depend on
+# its content or its template's arguments: a series template's report that
+# gives the template no argument, the chain with no data rows, no analysis
+# and no `{argument}` in its page or label.  NULL for any other (the caller
+# resolves it).
+.report_light <- function(o, study) {
+  if (!inherits(o, "tfl_output") || isTRUE(attr(o, "resolved"))) return(NULL)
+  ts <- .tpl_spec_of(o)
+  if (is.null(ts) || !.tpl_is_file_name(ts$name) || length(ts$args)) return(NULL)
+  name <- .tpl_name_in(ts$name, "tfl_resolve_output()")
+  ch <- .once("titles_chain", list(name, study, .call_once_options()),
+              function() .report_light_chain(name, study))
+  if (isFALSE(ch)) return(NULL)
+  r <- .series_resolve(list(page = o$page, label = o$label, tokens = o$tokens), ch$series,
+                       ch$study, name, origin = "report")
+  lo <- structure(list(id = o$id, kind = o$kind, label = r$label %||% ch$tpl$label,
+                       data = o$data, ard = o$ard, content = o$content, tokens = r$tokens,
+                       page = .report_fold_page(.page_over(ch$tpl$page %||% list(), r$page))),
+                  class = class(o))
+  lo <- .tokens_resolve(lo, study)
+  attr(lo, "resolved") <- TRUE
+  lo
+}
+
+# A series template's chain as .report_light() reads it: list(tpl, series,
+# study), or FALSE when its page or label can depend on the report (it has
+# data rows, analysis rows or an `{argument}` in its page or label) or it
+# cannot be read
+.report_light_chain <- function(name, study) {
+  tryCatch({
+    st <- .tr_study_of(study)
+    def <- .tpl_def(name, attr(st, "study_dir"))
+    sr <- .tr_series(name, attr(def, "file"), attr(st, "study_dir"), "tfl_resolve_output()")
+    tpl <- .series_resolve(def, sr, st, name)
+    txt <- as.character(unlist(c(tpl$page, tpl$label)))
+    if (length(tpl$data) || length(tpl$analysis) ||
+        any(grepl("\\{[a-z_][A-Za-z0-9_.]*\\}", txt))) FALSE else
+      list(tpl = tpl, series = sr, study = st)
+  }, error = function(e) FALSE)
 }
