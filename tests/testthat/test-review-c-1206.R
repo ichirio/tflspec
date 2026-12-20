@@ -64,7 +64,12 @@ test_that("a block's own !unset is said on the sheets, not dropped in silence (M
 test_that("the import keeps a template report's own cards, analysis rows and data from its file (M2)", {
   s <- rc_study()
   o <- rc_summary(content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))))
-  expect_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)), "stay in YAML")
+  sh <- tfl_sheets_from_spec(s, list(`T-9` = o))
+  # (sheets made before #1379, which do not carry them: the file's)
+  own <- startsWith(sh$template_rows$param, ".")
+  expect_true(any(own))
+  sh$template_rows <- sh$template_rows[!own, , drop = FALSE]
+  sh$template_maps <- sh$template_maps[!startsWith(sh$template_maps$param, "."), , drop = FALSE]
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   f <- file.path(to, "spec", "outputs", "T-9.yml")

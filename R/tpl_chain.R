@@ -789,7 +789,9 @@
 # template's kinds exclude, or kind-bound content of no kind in common (an
 # error naming the definition and the block or card); a card's
 # `analysis_id` or an analysis row's `data:` naming no row of the merged
-# template (an error, .tpl_dangling_rows()); a chain of more than
+# template (an error, .tpl_dangling_rows()); an argument whose `ard_arg:`
+# an analysis row holds at another value (a warning, .tpl_ard_arg_rows(),
+# spec 1-8-3-4); a chain of more than
 # .tpl_chain_note_depth definitions (a note).  None for a report on no series
 # template, or one whose definition cannot be read (its resolve says why).
 # `outs`: the study's reports by id, or NULL (a figure's ARD source report
@@ -814,6 +816,7 @@
                                  "the figure reads that table's ARD. Name a table of the study."),
                           attr(src_ids, "missing")))
     }
+    rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
   }
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
