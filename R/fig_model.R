@@ -703,6 +703,12 @@ tfl_read_fig_design <- function(path) {
 }
 
 .fig_design_from_list <- function(x, study_dir = NULL) {
+  # (a report's design keeps what its data rows make, #1268)
+  out <- .fig_design_from_list_(x, study_dir)
+  for (a in c("data_name", "objects")) attr(out, a) <- attr(x, a, exact = TRUE)
+  out
+}
+.fig_design_from_list_ <- function(x, study_dir = NULL) {
   # a design of type / style / args (tflspec 0.0.12): one whole-figure layer
   if (!is.null(x$type)) {
     return(tfl_fig_design(layers = list(list(
@@ -2036,6 +2042,9 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
 #' @keywords internal
 #' @export
 tfl_fig_data_name <- function(design) {
+  # (a report's design: the row its figure reads, .fig_design_of_output())
+  given <- attr(design, "data_name", exact = TRUE)
+  if (!is.null(given)) return(given)
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   st <- design$data %||% list()
   hit <- Filter(function(x) identical(x$step, "read"), st)

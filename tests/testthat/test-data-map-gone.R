@@ -62,3 +62,21 @@ test_that("a figure's content reads its rows' and items' ids: the check knows th
   ids <- vapply(ars$analyses, function(a) a$id, "")
   expect_false(any(grepl("(^|_)(fit|est)($|_)", ids)))
 })
+
+test_that("a figure's code draws the records row its report names, never a fixed df (#1268)", {
+  src <- test_path("fixtures", "programs-family", "study", "sample")
+  o <- tfl_read_output(file.path(src, "spec", "outputs", "F-14-2-3.yml"))
+  # its records row renamed X: the code reads X
+  ren <- function(x) if (identical(x, "adtte_sub")) "recs_x" else x
+  o$data <- lapply(o$data, function(r) {
+    r$id <- ren(r$id)
+    r
+  })
+  o$ard$analyses <- lapply(o$ard$analyses, function(a) {
+    a$data <- ren(a$data)
+    a
+  })
+  code <- tfl_content_code(o)
+  expect_true(any(grepl("recs_x$TRT01A", code, fixed = TRUE)))
+  expect_false(any(grepl("\\bdf\\$", code)))
+})

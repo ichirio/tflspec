@@ -1082,6 +1082,16 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 # figure setup is around it (theme_tfl(), scale_colour_tfl(),
 # tfl_colours()).  Returns the lines, with the attributes of
 # tfl_fig_design_code()'s (reads, libs, needs, ard).
+# The data a figure report's layers draw, by its data rows (#1268): its
+# records row (the last row with no analysis set), else its subjects row;
+# NULL when it has no row
+.fig_rows_data_name <- function(output) {
+  rows <- Filter(function(r) !is.null(r$id), .output_data_rows(output))
+  rec <- Filter(function(r) is.null(r$population), rows)
+  pick <- if (length(rec)) rec[[length(rec)]] else if (length(rows)) rows[[1L]]
+  if (!is.null(pick)) as.character(pick$id)
+}
+
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
@@ -1173,6 +1183,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     .fig_factor_dodge(body),
     .fig_image_save(output, parts$image, name))
   code <- .code_lines(code)
+  code <- .fig_rename_df(code, .fig_rows_data_name(output))
   code <- .fig_tidy_names(code)
   needs <- setdiff(unique(needs), c("ggplot2", "ggsurvfit", "patchwork"))
   # no head (.fig_script_head() is a script of its own's): the content is

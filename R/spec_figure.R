@@ -79,6 +79,7 @@
             vapply(output$ard$analyses %||% list(), function(a) as.character(a$id %||% NA), ""))
   made <- unique(stats::na.omit(made))
   if (length(made)) attr(fd, "objects") <- made
+  attr(fd, "data_name") <- .fig_rows_data_name(output)
   fd
 }
 
