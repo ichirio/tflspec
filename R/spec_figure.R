@@ -73,6 +73,12 @@
     }
   }
   for (k in c("plots", "compose")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
+  # (the objects its data part makes: its data rows' and its analysis
+  # items' ids, which tfl_check_fig_design() takes as made, #1268)
+  made <- c(vapply(.output_data_rows(output), function(r) as.character(r$id %||% NA), ""),
+            vapply(output$ard$analyses %||% list(), function(a) as.character(a$id %||% NA), ""))
+  made <- unique(stats::na.omit(made))
+  if (length(made)) attr(fd, "objects") <- made
   fd
 }
 
