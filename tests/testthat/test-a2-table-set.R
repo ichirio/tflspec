@@ -185,6 +185,16 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
   expect_match(conditionMessage(e), "add a subject row with `population`", fixed = TRUE)
   expect_identical(c(e$output_id, e$population), c("T-0", "SAF"))
   expect_no_error(tfl_set_report_set(spec_output("table", "T-0"), NA))
+  # (a template whose data has no subject row stops the same way)
+  d0 <- ts_dir(list())
+  writeLines(c("name: t_ae_records", "label: AE records", "extends: [page_standard, style_table]",
+               "data:", "  - {id: rec_ae, from: ADAE}",
+               "analysis:", "  - {id: AE, method: categorical, data: rec_ae, by: [TRT01A], variables: [AEDECOD]}",
+               "content:", "  - table_plan: {cols: TRT01A}"),
+             file.path(d0, "spec", "series", "tflspec_v1", "templates", "t_ae_records.yml"))
+  expect_error(tfl_set_report_set(tfl_output("T-NS", "table", template = list(name = "tflspec_v1/t_ae_records")),
+                                  "SAF", tfl_read_study_spec(d0)),
+               class = "tflspec_no_subject_row")
   # 1. a figure's map: its key; a listing's records row (spec 9-3): its key
   l <- spec_output("listing", "L-1")
   l$data <- list(source = "dataset", data = "adae_sub")
