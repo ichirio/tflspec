@@ -744,7 +744,12 @@
 #' large card made from its `params:`.
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
-#'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
+#'   of a `data:` row) or `"analysis"` (the keys of an analysis item).  A
+#'   schema function in the card table `inst/spec/arg_tiers.csv` (`fn`,
+#'   `arg`, `tier`) takes its arguments' `tier` from it: the arguments it
+#'   lists are the function's `key` ones (in place of its `visible:` list
+#'   and `main: true`), the rest folded; a `tier:` written in schema.yml
+#'   wins.
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
 #'   (tflplanner sets it to its home's `standards/series/`), the company
@@ -923,7 +928,7 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
                  encodeString(fn, quote = "\"")), call. = FALSE)
   }
   args <- .arg_schema_key(.arg_schema_fill(.arg_schema_dots(ent$args %||% list(), ent$dots)),
-                          ent$visible)
+                          ent$visible, fn)
   args <- .arg_formal_defaults(args, ent$formal_defaults)
   # (an argument the schema says is not offered, `offered: false`, is no field: the cards and
   # the AI kit do not show it -- plan_digits()' `rounding`, options.yml's)
@@ -1000,15 +1005,38 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   args
 }
 
-# A schema function's tier `key` (shown even at its default), from the
-# function's `visible:` list and its arguments' `main: true`; a written
-# tier and a required argument keep theirs.
-.arg_schema_key <- function(args, visible) {
+# A schema function's display attributes (`tier`): a function in the card
+# table (inst/spec/arg_tiers.csv, spec 1-22-8-1 SR1341) takes its rows --
+# the arguments listed are its whole `key` set, the rest folded; another
+# function's `key` comes from its `visible:` list and its arguments'
+# `main: true`.  A tier written in schema.yml and a required argument keep
+# theirs.
+.arg_schema_key <- function(args, visible, fn = NULL) {
+  tab <- .arg_tier_table()
+  rows <- if (!is.null(fn)) tab[tab$fn == fn, , drop = FALSE]
   visible <- as.character(unlist(visible))
   for (n in names(args)) {
     d <- args[[n]]
     if (!is.list(d) || !is.null(d$tier) || isTRUE(d$required)) next
-    if (n %in% visible || isTRUE(d$main)) args[[n]]$tier <- "key"
+    if (length(rows) && nrow(rows)) {
+      if (n %in% rows$arg) args[[n]]$tier <- rows$tier[match(n, rows$arg)]
+    } else if (n %in% visible || isTRUE(d$main)) {
+      args[[n]]$tier <- "key"
+    }
   }
   args
+}
+
+# The card table of display attributes: fn, arg, tier (read once)
+.arg_tier_store <- new.env(parent = emptyenv())
+.arg_tier_table <- function() {
+  if (is.null(.arg_tier_store$tab)) {
+    f <- system.file("spec", "arg_tiers.csv", package = "tflspec")
+    .arg_tier_store$tab <- if (nzchar(f)) {
+      .csv_read(f, colClasses = "character", stringsAsFactors = FALSE)
+    } else {
+      data.frame(fn = character(), arg = character(), tier = character())
+    }
+  }
+  .arg_tier_store$tab
 }

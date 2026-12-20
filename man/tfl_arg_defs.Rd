@@ -8,7 +8,12 @@ tfl_arg_defs(fn = NULL, template = NULL, study_dir = NULL)
 }
 \arguments{
 \item{fn}{A function of the schema (\code{"plan_cells"}), or \code{"data"} (the keys
-of a \verb{data:} row) or \code{"analysis"} (the keys of an analysis item).}
+of a \verb{data:} row) or \code{"analysis"} (the keys of an analysis item).  A
+schema function in the card table \code{inst/spec/arg_tiers.csv} (\code{fn},
+\code{arg}, \code{tier}) takes its arguments' \code{tier} from it: the arguments it
+lists are the function's \code{key} ones (in place of its \verb{visible:} list
+and \code{main: true}), the rest folded; a \verb{tier:} written in schema.yml
+wins.}
 
 \item{template}{A template, \code{"<series>/<template>"} (\code{"tflspec_v1/t_summary"}).
 Its file is found in the series folders: the option \code{tflspec.series_dir}
