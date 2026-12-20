@@ -5,8 +5,9 @@
 # the resolver's own reader (.tr_spots()), its computed values (`derive:`)
 # traced to the params they read.
 
-# The fields of a data row in the order the card shows them (3-6-6-3); a
-# key not listed comes after them, in the order the row writes it
+# The fields of a data row in the order the card shows them (3-6-6-3), the
+# order of the data row's definitions (.data_row_arg_defs()); a key not
+# listed comes after them, in the order the row writes it
 .tdf_field_order <- c("id", "from", "population", "subjects_in", "subjects_by", "where", "add",
                       "join", "derive", "keep", "levels", "distinct", "arrange", "then", "code")
 
@@ -14,7 +15,8 @@
 #' The data card's map of a series template's data rows (spec 1-10-17,
 #' tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
 #' template's definition (its `extends:` chain folded), the template's rows
-#' in their order, a row's fields in the order `id`, `from`, `population`,
+#' in their order, a row's fields in the order of the data row's
+#' definitions, `id`, `from`, `population`,
 #' `subjects_in`, `subjects_by`, `where`, `add`, `join`, `derive`, `keep`,
 #' `levels`, `distinct`, `arrange`, `then`, `code` (a key not in the list,
 #' such as `when`, after them, as the row writes it).  A data.frame with
@@ -28,6 +30,11 @@
 #' * `item`: for a `where` list (its conditions joined by `&`), 1 .. k, a
 #'   map row each condition, in the list's order; `NA` for any other field
 #'   (a `where` of one condition included).
+#' * `input`, `tier`, `label_en`, `label_ja`: the key's GUI type, display
+#'   attribute and label, from the data row's argument definitions
+#'   (`tfl_arg_defs(fn = "data")`): `tier` `required` or `key` shown on the
+#'   card, `usual` or `other` folded; `NA` for a key with no definition
+#'   (such as `when`).
 #' * `text`: the value as written (`!r` code as its text): a list's elements
 #'   joined by `", "`, a map's entries written `name: value` and joined by
 #'   `", "`, nothing `""`, `!series key` and `!unset` as written.
@@ -72,7 +79,19 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
     if (!file.exists(leaf)) .ard_stop(fn, ": no template ", name, " in ", series_dir, " (no ", leaf, ").")
     def <- .tpl_def_make(paste0(basename(series_dir), "/", name), NULL, "series", leaf)
   }
-  .tdf_map(def)
+  .tdf_add_defs(.tdf_map(def))
+}
+
+# The map with each field's `input`, `tier` and label from the data row's
+# argument definitions, after `field` (and `item`, when the map has one)
+.tdf_add_defs <- function(m) {
+  d <- tfl_arg_defs(fn = "data")
+  i <- match(m$field, d$name)
+  add <- c("input", "tier", "label_en", "label_ja")
+  for (k in add) m[[k]] <- d[[k]][i]
+  at <- max(match(c("field", "item"), names(m)), na.rm = TRUE)
+  rest <- setdiff(names(m), add)
+  m[, c(rest[seq_len(at)], add, rest[-seq_len(at)]), drop = FALSE]
 }
 
 # The map of a definition as read (.tpl_def()'s)
