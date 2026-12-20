@@ -116,7 +116,8 @@ test_that("tfl_combine_rtf(): the reports read once, each resolved once (CONTRIB
     })
   tfl_combine_rtf(s$dir, s$rtf, output_file = file.path(s$root, "all.rtf"))
   expect_identical(n$read, 1L)
-  expect_identical(n$resolve, 3L)
+  # (no report resolved: its titles read light, #1368)
+  expect_identical(n$resolve, 0L)
 })
 
 test_that("tfl_combine_rtf(): output_ids' order and selection, with set (#1365)", {
@@ -222,4 +223,61 @@ test_that("tfl_combine_rtf(): book_page goes to assemble_rtf() only when a file 
   expect_identical(got[[2L]]$book_page, "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}")
   expect_true(tflspec:::.rtf_has_book_page_slot(file.path(s$rtf, "T-14-2-1.rtf")))
   expect_false(tflspec:::.rtf_has_book_page_slot(file.path(s$rtf, "T-14-1-1.rtf")))
+})
+
+# (tflspec#1368: the titles read from the page and tokens, the report's
+# content not folded -- the same as the full resolve gives)
+crt_light_same <- function(dir) {
+  s <- tfl_read_study_spec(dir)
+  rtf <- withr::local_tempdir()
+  light <- suppressMessages(tfl_combine_rtf(s, rtf))$rows
+  full <- with_mocked_bindings(suppressMessages(tfl_combine_rtf(s, rtf))$rows,
+                               .report_light = function(...) NULL)
+  expect_identical(light, full, label = paste("the light rows of", basename(dir)))
+  # (tfl_report_printed_titles(), both forms, every report)
+  titles <- function(fill) lapply(light$output_id, function(id) {
+    suppressMessages(suppressWarnings(tfl_report_printed_titles(s, id, fill = fill)))
+  })
+  for (fill in c(TRUE, FALSE)) {
+    full_t <- with_mocked_bindings(titles(fill), .report_light = function(...) NULL)
+    expect_identical(titles(fill), full_t,
+                     label = paste0("the light titles (fill = ", fill, ") of ", basename(dir)))
+  }
+  invisible(light)
+}
+
+test_that("tfl_combine_rtf(): the light titles equal the resolved ones, every test study (#1368)", {
+  s <- crt_study()
+  crt_light_same(s$dir)
+  fx <- test_path("fixtures", "programs-family", "study")
+  for (st in c("sample", "sample-company")) {
+    d <- file.path(withr::local_tempdir(), st)
+    dir.create(d)
+    file.copy(list.files(file.path(fx, st), full.names = TRUE, all.files = TRUE, no.. = TRUE), d,
+              recursive = TRUE)
+    rows <- crt_light_same(d)
+    expect_gt(nrow(rows), 10L)
+  }
+  # (every series template's report: a template whose page depends on its
+  # arguments is resolved, the rest read light)
+  crt_light_same(ep_study(withr::local_tempdir()))
+})
+
+test_that("tfl_combine_rtf(): listing resolves no report (#1368, CONTRIBUTING Performance)", {
+  s <- crt_study()
+  crt_rtf(s$rtf, c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
+  n <- 0L
+  resolve <- asNamespace("tflspec")$tfl_resolve_output
+  local_mocked_bindings(tfl_resolve_output = function(...) {
+    n <<- n + 1L
+    resolve(...)
+  })
+  res <- tfl_combine_rtf(s$dir, s$rtf)
+  expect_identical(nrow(res$rows), 3L)
+  # (tfl_report_printed_titles(), K05's: none either)
+  expect_identical(tfl_report_printed_titles(s$dir, "T-14-1-1"),
+                   c("Table 14.1.1", "Demographics", "(Safety Population)"))
+  expect_identical(tfl_report_printed_titles(s$dir, "T-14-1-1", fill = FALSE),
+                   c("Table 14.1.1", "Demographics", "Safety Population"))
+  expect_identical(n, 0L)
 })

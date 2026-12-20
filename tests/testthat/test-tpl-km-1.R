@@ -861,3 +861,48 @@ test_that("f_km's program draws the curves from a design list too (a figure read
   expect_match(code, "content <- ggsurvfit(", fixed = TRUE)
   expect_match(code, "add_risktable(", fixed = TRUE)
 })
+
+# a study of the package's sample data with one f_km report F-9 and its
+# `extra` lines; tfl_check_spec()'s rows of that report
+kmc_check <- function(extra, env = parent.frame()) {
+  adam <- tfl_example_adam()
+  d <- withr::local_tempdir(.local_envir = env)
+  dir.create(file.path(d, "adam"))
+  for (x in c("ADSL", "ADTTE")) {
+    haven::write_xpt(.ai_chr(adam[[x]]), file.path(d, "adam", paste0(tolower(x), ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "SAMPLE-01")
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
+  writeLines(c("id: F-9", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/f_km",
+               "  population: FAS", "  param: OS", "  by: TRT01P", extra),
+             file.path(d, "spec", "outputs", "F-9.yml"))
+  suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+}
+
+test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard_arg:)", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  # (the declaration: f_km's conf_level is the ARD's conf.level)
+  def <- tflspec:::.tpl_def("tflspec_v1/f_km")
+  expect_identical(def$params$conf_level$ard_arg, "conf.level")
+  # the levels equal: COX takes conf_level, no row
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]"))
+  expect_false(any(grepl("conf.level", p$item, fixed = TRUE)))
+  # the levels differ: the report's COX row at 0.95 (written), a warning
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]",
+                   "analysis:", "  - id: COX",
+                   "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\", exponentiate = TRUE, conf.level = 0.95'"))
+  w <- p[p$item == "COX$conf.level", , drop = FALSE]
+  expect_identical(nrow(w), 1L)
+  expect_identical(w$level, "warning")
+  expect_identical(w$output_id, "F-9")
+  expect_match(w$message, "`conf_level` 0.9, and the analysis COX computes `conf.level` at 0.95", fixed = TRUE)
+  # not written: the function's default (ard_regression() passes 0.95 on)
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [hr_ci]",
+                   "analysis:", "  - id: COX",
+                   "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\"'"))
+  w <- p[p$item == "COX$conf.level", , drop = FALSE]
+  expect_identical(w$level, "warning")
+  expect_match(w$message, "ard_regression()'s default", fixed = TRUE)
+})
