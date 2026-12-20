@@ -528,9 +528,11 @@
 # `subject` (a row with population), `records` (a row with subjects_in:
 # subjects_by needs it, and population and subjects_in are not both on a
 # row) or `all` (add takes the subjects' columns of either:
-# .adata_add_from()).  subjects_by's default is the one the resolver applies
-# to a blank key: the study's subject key, study.yml `keys: id`, else
-# USUBJID (.adata_subjects_by(), .subject_key()).
+# .adata_add_from()).  The defaults are the ones the resolver applies to a
+# blank key: subjects_in adsl_sub, when the report has it above
+# (.adata_subjects_in_default(), SR0237); subjects_by the study's subject
+# key, study.yml `keys: id`, else USUBJID (.adata_subjects_by(),
+# .subject_key()).
 .data_row_arg_defs <- function() {
   .arg_with_texts(list(
     id = list(rows = "all", type = "string", input = "text", required = TRUE, tier = "required",
@@ -542,8 +544,9 @@
                       tier = "key",
                       description = "The analysis set the row keeps (data.yml's where)."),
     subjects_in = list(rows = "records", type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
-                       values = "none", tier = "key",
-                       description = "The row whose subjects are kept (inner join); none keeps all."),
+                       values = "none", default = "adsl_sub", tier = "key",
+                       description = paste("The row whose subjects are kept (inner join); blank: the report's",
+                                           "subject-level row adsl_sub, when one is above (SR0237); none keeps all.")),
     subjects_by = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                        ordered = TRUE, tier = "key", only_with = "subjects_in",
                        default = .arg_tagged("study")(list(key = "keys.id", fallback = "USUBJID")),

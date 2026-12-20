@@ -27,8 +27,8 @@
 #' * `input`, `tier`, `rows`, `default`, `default_kind`, `label_en`,
 #'   `label_ja`: the key's GUI type, display attribute, the kind of data row
 #'   it is for (`subject`, `records`, `all`), what a blank key is (a list
-#'   column, as [tfl_arg_defs()] gives it: `subjects_by` the study's
-#'   `keys: id`, else USUBJID) and label, from the data row's argument definitions
+#'   column, as [tfl_arg_defs()] gives it: `subjects_in` `"adsl_sub"`,
+#'   `subjects_by` the study's `keys: id`, else USUBJID) and label, from the data row's argument definitions
 #'   (`tfl_arg_defs(fn = "data")`): `tier` `required` or `key` shown on the
 #'   card, `usual` or `other` folded; `NA` for a key with no definition
 #'   (such as `when`).

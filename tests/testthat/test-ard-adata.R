@@ -117,7 +117,8 @@ test_that("the sheet and the analyses' data are checked", {
   bad(d, msg = "neither a dataset nor an analysis data above it")
   d <- ad_rows(); d$population_id[2L] <- "ITT"
   bad(d, msg = "population ITT is not in `populations`")
-  d <- ad_rows(); d$population_id[2L] <- NA
+  # (no adsl_sub's subjects either: none, SR0237)
+  d <- ad_rows(); d$population_id[2L] <- NA; d$subjects_in <- c(NA, "none", NA, NA)
   bad(d, msg = "`add` takes columns from the population's data")
   # a derive piece that is not `name = expression` (R's `|` inside
   # parentheses is one piece; a bare expression is not)
@@ -518,4 +519,36 @@ test_that("a data row's where list: joined by &, `|` in parentheses, empty items
   i <- grep("^adae_ser <-", code)
   expect_match(code[i], "AESER == \"Y\"", fixed = TRUE)
   expect_match(code[i], "(AESEV == \"SEVERE\" | AEREL == \"Y\")", fixed = TRUE)
+})
+
+test_that("a records row with no subjects_in keeps adsl_sub's subjects; none keeps all; no adsl_sub, all (SR0237)", {
+  an <- ad_df(output_id = "T1", analysis_id = "AE", method = "cards::ard_tabulate",
+              data = "adae_x", variables = "AEDECOD")
+  code <- function(s_in, sub_id = "adsl_sub") {
+    ad <- ad_df(output_id = "T1", data_id = c(sub_id, "adae_x"), from = c("ADSL", "ADAE"),
+                population_id = c("SAF", NA), subjects_in = c(NA, s_in))
+    tfl_ard_code(ad_spec(ad, an), output_id = "T1", save = FALSE, part = "body")
+  }
+  # (blank: as the def's default, adsl_sub)
+  d <- tfl_arg_defs(fn = "data")
+  expect_identical(d$default[[match("subjects_in", d$name)]], "adsl_sub")
+  expect_identical(code(NA), code("adsl_sub"))
+  expect_false(identical(code(NA), code("none")))
+  # (a report with no adsl_sub row: every subject, no error)
+  expect_no_error(x <- code(NA, "adsl_pop"))
+  expect_identical(x, code("none", "adsl_pop"))
+  # (a row of a data above has that data's subjects: no second join)
+  ad <- ad_df(output_id = "T1", data_id = c("adsl_sub", "adae_x", "adae_y"), from = c("ADSL", "ADAE", "adae_x"),
+              population_id = c("SAF", NA, NA), subjects_in = NA_character_)
+  expect_identical(.adata_subjects_in_default(ad)$subjects_in, c(NA, "adsl_sub", NA))
+  # (a row of the subject-level data is a subject row: every subject, as
+  # adsl_all)
+  ad <- ad_df(output_id = "T1", data_id = c("adsl_sub", "adsl_all"), from = c("ADSL", "ADSL"),
+              population_id = c("SAF", NA), subjects_in = NA_character_)
+  expect_identical(.adata_subjects_in_default(ad)$subjects_in, c(NA_character_, NA_character_))
+  # (once: a definition made again keeps none, made blank, as none)
+  ad <- ad_df(output_id = "T1", data_id = c("adsl_sub", "adae_x"), from = c("ADSL", "ADAE"),
+              population_id = c("SAF", NA), subjects_in = c(NA, "none"))
+  x <- ad_spec(ad, an)
+  expect_identical(.ard_spec_shaped(x)$analysis_data$subjects_in, c(NA_character_, NA_character_))
 })
