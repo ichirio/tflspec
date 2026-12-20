@@ -399,9 +399,12 @@ tfl_set_report_set <- function(output, population, study = NULL) {
     takes <- .set_row_taker(rr, rold, unique(c(.pop_from(pops, pop), .pop_from(pops, rold))), fn, o$id,
                             replace = TRUE)
     ids <- unlist(lapply(rr, function(a) if (takes(a)) .na_scalar(unlist(a[["id"]]))))
-    # (a template whose data has no subject row: the set would apply to no
-    # data -- an error, as for a report of its own rows below)
-    if (!length(stats::na.omit(ids)) && !is.na(pop)) .no_subject_row_stop(fn, o$id, pop)
+    # (a series template whose data has no subject row: the set would apply
+    # to no data -- an error, as for a report of its own rows below.  The
+    # registered templates, on their way out (#1340), are left as they were)
+    if (!length(stats::na.omit(ids)) && !is.na(pop) && .tpl_is_file_name(ts$name)) {
+      .no_subject_row_stop(fn, o$id, pop)
+    }
     own <- if (is.list(o$data) && is.null(names(o$data))) o$data else list()
     for (i in stats::na.omit(ids)) {
       k <- match(i, vapply(own, function(a) .na_scalar(unlist(a[["id"]])), ""))
