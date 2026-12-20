@@ -340,7 +340,7 @@
     fs <- list.files(s, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
     # (each file read once for its content: every report's program checks
     # study.yml's form, so a study of 100 reports asked 500 times)
-    md5 <- unname(tools::md5sum(fs))
+    md5 <- .file_md5(fs)
     for (i in seq_along(fs)) out <- c(out, .settings_declared_in(fs[i], md5[i]))
   }
   k <- regmatches(out, regexpr("settings[.][A-Za-z][A-Za-z0-9_]*", out))

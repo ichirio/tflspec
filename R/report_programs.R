@@ -1318,6 +1318,9 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(generator)
   force(tokens)
   part <- match.arg(part)
+  # (each report resolved, each series and template read once in the call,
+  # R/call_once.R)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   if (!is.list(report) || !is.character(report$id) || length(report$id) != 1L ||
       !isTRUE(report$type %in% .kinds()) ||
       !is.character(report$program) || length(report$program) != 1L) {

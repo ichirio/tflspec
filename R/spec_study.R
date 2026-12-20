@@ -323,6 +323,13 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' vapply(out$content, function(it) it$fn, "")
 #' @export
 tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL) {
+  # (once a call: a maker asks for the same report again, R/call_once.R)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
+  .once("resolve", list(output, study, provenance, tokens, .call_once_options()),
+        function() .resolve_output(output, study, provenance, tokens))
+}
+
+.resolve_output <- function(output, study, provenance, tokens) {
   # its template's series' functions (tflspec#1096): in scope while it is
   # resolved, and kept on the result for its code and checks
   # (.with_series_fns())
