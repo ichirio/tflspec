@@ -473,6 +473,15 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # written before it was added: empty), a column a definition does not have
 # yet (written before it was added) blank
 .ard_spec_shaped <- function(x) {
+  # (a records row with no `subjects_in` keeps the subjects of the report's
+  # subject-level row adsl_sub, above it -- spec 1-10-3-1 SR0237; a report
+  # with none above it: every subject, no error.  Once: shaped, `none` is
+  # blank too)
+  if (!isTRUE(attr(x, "tflspec_subjects_in")) && is.data.frame(x$analysis_data) &&
+      nrow(x$analysis_data) && !is.null(x$analysis_data$subjects_in)) {
+    x$analysis_data <- .adata_subjects_in_default(x$analysis_data)
+  }
+  attr(x, "tflspec_subjects_in") <- TRUE
   x$analysis_data <- .adata_sheet(x)
   # `by` "(none)": no columns, said so (.by_needed_problems()); for the
   # program, no by

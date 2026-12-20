@@ -43,6 +43,28 @@
 }
 .adata_memo <- new.env(parent = emptyenv())
 
+# The subjects of a records row with no `subjects_in` (spec 1-10-3-1
+# SR0237), on the sheet as written (.ard_spec_shaped(): before `none` is
+# made blank): the report's subject-level row adsl_sub when a row above has
+# that id; not a row of a population or of the subject-level data (ADSL:
+# a subject row, as adsl_all), of code (it makes its data itself), of a
+# data above (it has that data's subjects already), nor adsl_sub itself
+.adata_subjects_in_default <- function(out) {
+  sid <- "adsl_sub"
+  na <- function(cn) {
+    v <- out[[cn]]
+    if (is.null(v)) rep(TRUE, nrow(out)) else is.na(v) | !nzchar(trimws(as.character(v)))
+  }
+  blank <- na("subjects_in") & na("population_id") & na("code") & !out$data_id %in% sid &
+    !toupper(out$from) %in% .subject_data()
+  for (i in which(blank)) {
+    rows <- which(out$output_id %in% out$output_id[i])
+    above <- out$data_id[rows[rows < i]]
+    if (sid %in% above && !out$from[i] %in% above) out$subjects_in[i] <- sid
+  }
+  out
+}
+
 # a report's rows of the sheet
 .adata_of <- function(ad, output_id) {
   ad[!is.na(ad$output_id) & ad$output_id %in% output_id, , drop = FALSE]

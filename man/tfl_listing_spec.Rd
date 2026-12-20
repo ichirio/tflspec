@@ -73,5 +73,5 @@ spec <- tfl_listing_spec(
 spec
 }
 \seealso{
-\code{\link[=tfl_listing_code]{tfl_listing_code()}} (the program), \code{\link[=tfl_listing]{tfl_listing()}} (the pages).
+\code{\link[=tfl_listing_code]{tfl_listing_code()}} (the program).
 }

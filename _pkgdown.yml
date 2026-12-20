@@ -230,9 +230,7 @@ reference:
     desc: Two sheets keyed by `output_id`, the pages and the program.
     contents:
       - tfl_listing_spec
-      - tfl_listing
       - tfl_listing_code
-      - tfl_as_listing_spec
   - title: Figures
     desc: >
       A figure as a YAML design -- its data steps, statistics and layers --
