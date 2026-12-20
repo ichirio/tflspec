@@ -107,10 +107,11 @@
   }
   if (!identical(o$kind, "figure") && !identical(o$kind, "listing")) return(do.call(rbind, rows))
   d <- if (is.list(o$data)) o$data else list()
-  # (Q3) subjects' records -- a listing's records row -- and no analysis set
-  # on the data (canon 11-15): on the data, or on its analysis data rows (the
-  # report's own ARD's, a template's rows)
-  reads <- !is.null(d[["data"]]) || identical(as.character(d[["source"]] %||% ""), "dataset")
+  # (Q3) subjects' records -- a listing's records row, a data row of a
+  # dataset -- and no analysis set on the data (canon 11-15): on the data, or
+  # on its analysis data rows (the report's own ARD's, a template's rows)
+  reads <- !is.null(d[["data"]]) || identical(as.character(d[["source"]] %||% ""), "dataset") ||
+    any(vapply(.data_rows(o), function(a) !is.null(a[["from"]]), logical(1)))
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
   if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
     add(part = "data", item = "data$population", level = "warning", message = paste0(
