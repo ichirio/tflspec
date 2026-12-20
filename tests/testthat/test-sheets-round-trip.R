@@ -161,6 +161,65 @@ test_that("10-2-6, 10-2-3: a template report's own data rows, analysis and cards
   }
 })
 
+# A save through the sheets of a template report's own data rows (S1's
+# data card): the study of t_summary's report whose `data:` is `rows`,
+# written into an EMPTY folder (only the study's copy of its series):
+# the same YAML, and the same report resolved (its tokens by name: the
+# study's tokens, not the report's, come in another order from a folder
+# with no spec/options.yml)
+rt_data_card <- function(rows) {
+  root <- withr::local_tempdir(.local_envir = parent.frame())
+  d <- ep_study(root)
+  keep <- file.path(d, "spec", "outputs", "X-t_summary.yml")
+  unlink(setdiff(list.files(file.path(d, "spec", "outputs"), full.names = TRUE), keep))
+  txt <- readLines(keep, encoding = "UTF-8")
+  at <- grep("^data:$", txt)
+  writeLines(c(txt[-(at + 0:2)], "data:", rows), keep)
+  tfl_write_output(tfl_read_output(keep), keep)
+  res <- function(dir) {
+    o <- tfl_resolve_output(tfl_read_output(file.path(dir, "spec", "outputs", "X-t_summary.yml")),
+                            tfl_read_study_spec(dir))
+    o$tokens <- o$tokens[order(names(o$tokens))]
+    o
+  }
+  before <- res(d)
+  sh <- suppressMessages(tfl_sheets_from_yaml(d))
+  expect_true(".data" %in% sh$template_maps$param[sh$template_maps$output_id == "X-t_summary"])
+  to <- file.path(root, "fresh")
+  dir.create(file.path(to, "spec"), recursive = TRUE)
+  file.copy(file.path(d, "spec", "series"), file.path(to, "spec"), recursive = TRUE)
+  suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
+  f <- function(dir) paste(readLines(file.path(dir, "spec", "outputs", "X-t_summary.yml"), encoding = "UTF-8"),
+                           collapse = "\n")
+  expect_identical(rt_parse(f(to)), rt_parse(f(d)))
+  after <- res(to)
+  expect_identical(after, before)
+  after
+}
+
+test_that("10-2-6: a template report's appended data row (a new id) survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_extra, from: ADSL, where: !r SAFFL == \"Y\"}")
+  ids <- vapply(o$ard$analysis_data, function(r) r$id, "")
+  expect_identical(ids, c("adsl_sub", "adsl_extra"))
+})
+
+test_that("10-2-6: a template report's data row of a template row's id (one key) survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_sub, where: !r SAFFL == \"Y\"}")
+  r <- Filter(function(r) identical(r$id, "adsl_sub"), o$ard$analysis_data)
+  expect_length(r, 1L)
+  expect_identical(as.character(r[[1L]]$where), "SAFFL == \"Y\"")
+})
+
+test_that("10-2-6: a template report's !unset on a template row's key survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_sub, where: !unset}")
+  r <- Filter(function(r) identical(r$id, "adsl_sub"), o$ard$analysis_data)
+  expect_length(r, 1L)
+  expect_null(r[[1L]]$where)
+})
+
 test_that("a whole number written 26.0 comes back 26.0; one written 26 comes back 26", {
   expect_identical(tflspec:::.tpl_cell_value("26"), 26L)
   expect_identical(tflspec:::.tpl_cell_value("26.0"), 26)
