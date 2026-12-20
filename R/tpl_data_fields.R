@@ -1,0 +1,170 @@
+# The map of a series template's data rows: each field of each row, the
+# params it reads (spec tflspec 1-10-17 SR1332; tflplanner 3-6-6 .. 3-6-6-3,
+# the data card, tflspec#1383 B).  The definition is read once a call
+# (.tpl_def(), its `extends:` chain folded); its "{name}" spots are read by
+# the resolver's own reader (.tr_spots()), its computed values (`derive:`)
+# traced to the params they read.
+
+# The fields of a data row in the order the card shows them (3-6-6-3); a
+# key not listed comes after them, in the order the row writes it
+.tdf_field_order <- c("id", "from", "population", "subjects_in", "subjects_by", "where", "add",
+                      "join", "derive", "keep", "levels", "distinct", "arrange", "then", "code")
+
+#' @section tfl_template_data_fields():
+#' The data card's map of a series template's data rows (spec 1-10-17,
+#' tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
+#' template's definition (its `extends:` chain folded), the template's rows
+#' in their order, a row's fields in the order `id`, `from`, `population`,
+#' `subjects_in`, `subjects_by`, `where`, `add`, `join`, `derive`, `keep`,
+#' `levels`, `distinct`, `arrange`, `then`, `code` (a key not in the list,
+#' such as `when`, after them, as the row writes it).  A data.frame with
+#' the columns:
+#'
+#' * `order`: 1 .. n, the order above.
+#' * `row_id`: the data row's `id`.
+#' * `kind`: `"subject"` for a row with `population` (the subjects), else
+#'   `"records"` (a row with `subjects_in`, or one made from another row).
+#' * `field`: the row's key.
+#' * `text`: the value as written (`!r` code as its text): a list's elements
+#'   joined by `", "`, a map's entries written `name: value` and joined by
+#'   `", "`, nothing `""`, `!series key` and `!unset` as written.
+#' * `params`: a list column, the template's params the field reads, in the
+#'   order met: its own `{name}`s of a param, then those its computed values
+#'   read.
+#' * `via`: a list column, the computed values (`derive:`) the field reads,
+#'   itself or through another computed value; none when it reads none.
+#' * `edit`: `"param"` when the text is exactly one `{name}` of a param (the
+#'   card edits that param's value); `"part"` when the field reads params
+#'   besides fixed text, or through a computed value (the card edits the
+#'   params in place); `"fixed"` when it reads none (shown read-only).
+#'
+#' A `{name}` that is neither a param nor a computed value of the template
+#' adds to neither `params` nor `via`.
+#'
+#' @param template The template, `"<series>/<template>"` (e.g.
+#'   `"tflspec_v1/f_km"`); with `series_dir`, also its bare name.
+#' @param series_dir `NULL` (default): the series found as a report's is
+#'   ([tfl_series_dir()]); else the series' folder (a study's copy,
+#'   `spec/series/tflspec_v1`).
+#' @rdname tflspec-for-tflplanner
+#' @export
+tfl_template_data_fields <- function(template, series_dir = NULL) {
+  fn <- "tfl_template_data_fields()"
+  if (!is.character(template) || length(template) != 1L || is.na(template) || !nzchar(template)) {
+    .ard_stop(fn, ": `template` is one template, \"<series>/<template>\".")
+  }
+  if (is.null(series_dir)) {
+    if (!grepl("^[^/]+/[^/]+$", template)) {
+      .ard_stop(fn, ": write `template` as <series>/<template> (e.g. \"tflspec_v1/f_km\"), or give ",
+                "`series_dir`.")
+    }
+    def <- .tpl_def(template)
+  } else {
+    if (!is.character(series_dir) || length(series_dir) != 1L || is.na(series_dir) ||
+          !dir.exists(series_dir)) {
+      .ard_stop(fn, ": `series_dir` is a series' folder.")
+    }
+    name <- sub("^.*/", "", template)
+    leaf <- .series_template_file(series_dir, name)
+    if (!file.exists(leaf)) .ard_stop(fn, ": no template ", name, " in ", series_dir, " (no ", leaf, ").")
+    def <- .tpl_def_make(paste0(basename(series_dir), "/", name), NULL, "series", leaf)
+  }
+  .tdf_map(def)
+}
+
+# The map of a definition as read (.tpl_def()'s)
+.tdf_map <- function(def) {
+  params <- names(def$params)
+  derive <- def$derive
+  if (!is.list(derive) || is.null(names(derive))) derive <- list()
+  memo <- new.env(hash = TRUE, parent = emptyenv())
+  rows <- list()
+  for (r in def$data %||% list()) {
+    if (!is.list(r) || is.object(r)) next
+    keys <- names(r)
+    keys <- c(intersect(.tdf_field_order, keys), setdiff(keys, .tdf_field_order))
+    kind <- if (!is.null(r[["population"]])) "subject" else "records"
+    rid <- .tdf_text(r[["id"]])
+    for (k in keys) {
+      v <- r[[k]]
+      text <- .tdf_text(v)
+      tr <- .tdf_trace_names(.tdf_spots(v), params, derive, memo)
+      one <- regmatches(text, regexec(paste0("^", .tr_ref_re, "$"), text, perl = TRUE))[[1L]]
+      edit <- if (length(one) == 2L && one[[2L]] %in% params) "param" else
+        if (length(tr$params)) "part" else "fixed"
+      rows[[length(rows) + 1L]] <- list(row_id = rid, kind = kind, field = k, text = text,
+                                        params = tr$params, via = tr$via, edit = edit)
+    }
+  }
+  chr <- function(k) vapply(rows, function(x) x[[k]], "")
+  lst <- function(k) I(lapply(rows, function(x) x[[k]]))
+  data.frame(order = seq_along(rows), row_id = chr("row_id"), kind = chr("kind"),
+             field = chr("field"), text = chr("text"), params = lst("params"), via = lst("via"),
+             edit = chr("edit"), stringsAsFactors = FALSE)
+}
+
+# The "{name}" names of a value, its "{{" and "}}" (a brace each) left out
+.tdf_spots <- function(x) {
+  s <- unlist(x, use.names = FALSE)
+  s <- as.character(s[vapply(s, is.character, NA)])
+  s <- gsub("{{", "", gsub("}}", "", s, fixed = TRUE), fixed = TRUE)
+  .tr_spots(s)
+}
+
+# The params and the computed values that `nms` read, a computed value
+# traced through the ones it reads (each traced once a map, in `memo`)
+.tdf_trace_names <- function(nms, params, derive, memo) {
+  p <- character()
+  via <- character()
+  for (nm in nms) {
+    if (nm %in% params) {
+      p <- c(p, nm)
+    } else if (nm %in% names(derive)) {
+      t <- .tdf_trace_derived(nm, params, derive, memo)
+      via <- c(via, nm, t$via)
+      p <- c(p, t$params)
+    }
+  }
+  list(params = unique(p), via = unique(via))
+}
+
+# One computed value: the params and the computed values it reads
+.tdf_trace_derived <- function(nm, params, derive, memo, path = character()) {
+  if (!is.null(memo[[nm]])) return(memo[[nm]])
+  # (a value that reads itself round: the names met so far)
+  if (nm %in% path) return(list(params = character(), via = character()))
+  d <- derive[[nm]]
+  nms <- .tdf_spots(d)
+  # (`given:` names the params bare)
+  if (is.list(d) && !is.null(d[["given"]])) nms <- c(nms, as.character(unlist(d[["given"]])))
+  p <- character()
+  via <- character()
+  for (k in unique(nms)) {
+    if (k %in% params) {
+      p <- c(p, k)
+    } else if (k %in% names(derive)) {
+      t <- .tdf_trace_derived(k, params, derive, memo, c(path, nm))
+      via <- c(via, k, t$via)
+      p <- c(p, t$params)
+    }
+  }
+  out <- list(params = unique(p), via = unique(via))
+  memo[[nm]] <- out
+  out
+}
+
+# A field's value as text: `!r` code its text, a list's elements joined by
+# ", ", a map's entries "name: value"
+.tdf_text <- function(v) {
+  if (is.null(v)) return("")
+  if (inherits(v, "tfl_unset")) return("!unset")
+  if (inherits(v, "tfl_series_ref")) return(paste("!series", as.character(unlist(v$key))[1L]))
+  if (inherits(v, "tfl_r")) return(paste(as.character(unclass(v)), collapse = ", "))
+  if (is.list(v)) {
+    s <- vapply(v, .tdf_text, "", USE.NAMES = FALSE)
+    if (!is.null(names(v)) && all(nzchar(names(v)))) s <- paste0(names(v), ": ", s)
+    return(paste(s, collapse = ", "))
+  }
+  if (is.logical(v)) v <- ifelse(v, "true", "false")
+  paste(as.character(v), collapse = ", ")
+}

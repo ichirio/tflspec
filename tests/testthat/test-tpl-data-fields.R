@@ -1,0 +1,97 @@
+# tfl_template_data_fields(): the data card's map of a series template's
+# data rows (spec 1-10-17 SR1332; tflplanner 3-6-6 .. 3-6-6-3; #1383 B)
+
+tdf_templates <- function() {
+  sub("[.]yml$", "", list.files(file.path(system.file("series", package = "tflspec"),
+                                          "tflspec_v1", "templates"), "[.]yml$"))
+}
+
+test_that("the map of every tflspec_v1 template is made, each {name} a param or a traced value", {
+  for (t in tdf_templates()) {
+    tpl <- paste0("tflspec_v1/", t)
+    m <- tfl_template_data_fields(tpl)
+    expect_s3_class(m, "data.frame")
+    expect_identical(names(m), c("order", "row_id", "kind", "field", "text", "params", "via", "edit"))
+    expect_identical(m$order, seq_len(nrow(m)), info = t)
+    expect_true(all(m$kind %in% c("subject", "records")), info = t)
+    expect_true(all(m$edit %in% c("param", "part", "fixed")), info = t)
+    def <- tflspec:::.tpl_def(tpl)
+    known <- c(names(def$params), names(def$derive))
+    for (i in seq_len(nrow(m))) {
+      spots <- tflspec:::.tdf_spots(m$text[[i]])
+      expect_true(all(spots %in% known), info = paste(t, m$row_id[[i]], m$field[[i]]))
+      # (a computed value it names is in via, and every param it reads is a param)
+      expect_true(all(intersect(spots, names(def$derive)) %in% m$via[[i]]), info = paste(t, i))
+      expect_true(all(m$params[[i]] %in% names(def$params)), info = paste(t, i))
+      expect_identical(m$edit[[i]] == "fixed", !length(m$params[[i]]), info = paste(t, i))
+    }
+    # (a row's fields in the card's order, rows as the template writes them)
+    for (r in unique(m$row_id)) {
+      f <- m$field[m$row_id == r]
+      known_f <- f[f %in% tflspec:::.tdf_field_order]
+      expect_identical(known_f, intersect(tflspec:::.tdf_field_order, known_f), info = paste(t, r))
+      expect_identical(f[[1L]], "id")
+    }
+    expect_identical(unique(m$row_id), vapply(def$data, function(r) r$id, ""))
+  }
+})
+
+test_that("f_km's map: where traced to param and where, the kinds of its rows", {
+  m <- tfl_template_data_fields("tflspec_v1/f_km")
+  w <- m[m$row_id == "adtte_sub" & m$field == "where", ]
+  expect_identical(w$text, "{rec_where}")
+  expect_setequal(w$params[[1L]], c("param", "where"))
+  expect_identical(w$via[[1L]], "rec_where")
+  expect_identical(w$edit, "part")
+  expect_identical(unique(m$kind[m$row_id == "adsl_sub"]), "subject")
+  expect_identical(unique(m$kind[m$row_id == "adtte_sub"]), "records")
+  pop <- m[m$row_id == "adsl_sub" & m$field == "population", ]
+  expect_identical(pop$edit, "param")
+  expect_identical(pop$params[[1L]], "population")
+  add <- m[m$row_id == "adtte_sub" & m$field == "add", ]
+  expect_identical(add$edit, "param")
+  expect_identical(add$params[[1L]], "by")
+  sub_in <- m[m$row_id == "adtte_sub" & m$field == "subjects_in", ]
+  expect_identical(c(sub_in$text, sub_in$edit), c("adsl_sub", "fixed"))
+  expect_identical(m$field[m$row_id == "adtte_sub"],
+                   c("id", "from", "subjects_in", "where", "add", "then"))
+  # (fixed text and params: part)
+  l <- tfl_template_data_fields("tflspec_v1/l_records")
+  a <- l[l$row_id == "lst_sub" & l$field == "arrange", ]
+  expect_identical(c(a$text, a$edit), c("{by}, {sort}", "part"))
+})
+
+test_that("a study's copy of the series is read with series_dir", {
+  d <- withr::local_tempdir()
+  file.copy(file.path(system.file("series", package = "tflspec"), "tflspec_v1"), d, recursive = TRUE)
+  sd <- file.path(d, "tflspec_v1")
+  expect_identical(tfl_template_data_fields("f_km", series_dir = sd),
+                   tfl_template_data_fields("tflspec_v1/f_km"))
+  expect_error(tfl_template_data_fields("f_km"), "<series>/<template>")
+  expect_error(tfl_template_data_fields("nope", series_dir = sd), "no template nope")
+})
+
+test_that("the definition is read once a call (call-count guard)", {
+  n <- 0L
+  def <- tflspec:::.tpl_def
+  local_mocked_bindings(.tpl_def = function(...) {
+    n <<- n + 1L
+    def(...)
+  })
+  tfl_template_data_fields("tflspec_v1/f_km")
+  expect_identical(n, 1L)
+  n <- 0L
+  for (t in tdf_templates()) tfl_template_data_fields(paste0("tflspec_v1/", t))
+  expect_identical(n, length(tdf_templates()))
+  # (a series folder: its chain read and folded once, not from a memo)
+  d <- withr::local_tempdir()
+  file.copy(file.path(system.file("series", package = "tflspec"), "tflspec_v1"), d, recursive = TRUE)
+  k <- 0L
+  make <- tflspec:::.tpl_def_make
+  local_mocked_bindings(.tpl_def_make = function(...) {
+    k <<- k + 1L
+    make(...)
+  })
+  tfl_template_data_fields("f_km", series_dir = file.path(d, "tflspec_v1"))
+  expect_identical(k, 1L)
+})
