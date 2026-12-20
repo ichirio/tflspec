@@ -119,8 +119,10 @@ as it is, with a message: no cover, table of contents or book page
 number is added to it.
 }
 
-The study's reports are read once and each report resolved once: the
-work grows with the number of reports, never its square.
+The study's reports are read once, and their titles read from each
+report's page and tokens without resolving its content (a report whose
+page depends on its template's arguments is resolved, once): the work
+grows with the number of reports, never its square.
 }
 \examples{
 # a fictional study of three reports; the RTFs of two of them
