@@ -60,4 +60,3 @@ tfl_spec_columns <- function(sheet = NULL) {
   rownames(d) <- NULL
   d
 }
-

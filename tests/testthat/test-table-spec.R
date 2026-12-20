@@ -187,6 +187,25 @@ test_that("an argument given in the call wins over the spec", {
   expect_false("group" %in% names(tbl))
 })
 
+test_that("a workbook is read back as written, and nothing but a workbook is one", {
+  skip_if_no_cards()
+  sp <- dm_spec("DM")
+  expect_error(tfl_read_table_spec("spec.csv"), ".xlsx workbook")
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("readxl")
+  f <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(f), add = TRUE)
+  book_write(sp, f)
+  back <- tfl_read_table_spec(f, output_id = "DM")
+  expect_identical(attr(back, "output_id"), "DM")
+  expect_identical(tflspec:::.ard_spec_study_value(back, "rounding"), "sas")
+  expect_equal(back$cells$template, sp$cells$template)
+  expect_equal(back$variables$levels, sp$variables$levels)
+  a <- spec_table(normalize_ard(make_ard()), back)
+  b <- spec_table(normalize_ard(make_ard()), sp)
+  expect_equal(a, b)
+})
+
 test_that("rows with the same key are one chain, and `when` guards one", {
   skip_if_no_cards()
   d <- normalize_ard(make_ard())
@@ -469,6 +488,25 @@ test_that("a report can drop the running footer and use the page sheet", {
   } else {
     expect_length(doc$footnotes, 1L)
   }
+})
+
+test_that("a definition can be split over workbooks, and a sheet said once", {
+  # about 10 s or more; CI runs it on every configuration
+  skip_on_cran()
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("readxl")
+  a <- tempfile(fileext = ".xlsx"); b <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(c(a, b)), add = TRUE)
+  book_write(rep_spec(), a)
+  book_write(tfl_table_spec(study = c(rounding = "sas"),
+                            tables = data.frame(output_id = "T1", cols = "TRT")), b)
+  sp <- tfl_read_table_spec(c(a, b), output_id = "T1")
+  expect_identical(tflspec:::.ard_spec_study_value(sp, "rounding"), "sas")
+  expect_identical(tflspec:::.ard_spec_study_value(sp, "output_path"), "out")
+  expect_identical(sp$tables$cols, "TRT")
+  expect_identical(nrow(sp$header), 4L)
+  # the same sheet with rows in both is refused
+  book_write(tfl_table_spec(header = data.frame(line = 1, left = "x")), b)
+  expect_error(tfl_read_table_spec(c(a, b)), "has rows in both")
 })
 
 test_that("the line is the key: a report's line replaces the default one", {

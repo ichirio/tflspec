@@ -11,8 +11,7 @@ tfl_report_tokens(spec, output_id = NULL, study = NULL, tokens = NULL)
 report; or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}), as read or
 resolved.}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{study}{For a YAML report as read: the study
 (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), its tokens and fields.}

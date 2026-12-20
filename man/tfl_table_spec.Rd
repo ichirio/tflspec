@@ -31,7 +31,7 @@ tfl_table_spec(
 vector such as \code{c(rounding = "sas")}.}
 
 \item{report, page, header, footer, titles, footnotes, tokens}{The report sheets, as
-data frames with the columns \code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}} describes.  \code{tables} may instead be a named list of the
+data frames with the columns \code{\link[=tfl_spec_columns]{tfl_spec_columns()}} lists.  \code{tables} may instead be a named list of the
 sheets, or an \code{tfl_table_spec} (returned as it is).}
 }
 \value{

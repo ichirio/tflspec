@@ -15,8 +15,7 @@ calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: it
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
 (the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{content}{The report's content: an \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} or \code{rtftable}
 pages for a table or listing, figures for a \code{type = figure} report.  A

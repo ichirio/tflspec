@@ -14,22 +14,6 @@ sc_ard <- function() {
     .total_n = TRUE)))
 }
 
-sc_plan <- function(d) {
-  table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_levels(SEX = c("M", "F")) |>
-    plan_labels(AGE = "Age (years)", SEX = "Sex") |>
-    plan_cells(continuous  = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})", notes = FALSE) |>
-    plan_digits(1, rounding = "sas") |>
-    plan_stub(name = "row_label", before = TRUE) |>
-    plan_blanks(where = "between_groups", first = TRUE) |>
-    plan_paginate_rows(max_rows = 6, split = "group_safe") |>
-    plan_columns(widths = c(4, 2)) |>
-    plan_style(align_count_pct = TRUE) |>
-    plan_col_header(values = list(n = TRUE), rtf_col_header(c("", "{col}"),
-                                                 c("Characteristic", "(N={n})")))
-}
-
 # run the written code with `data` bound, give the plan
 sc_run <- function(code, d, name = "plan") {
   env <- study_env(asNamespace("tflspec"))
@@ -74,7 +58,7 @@ test_that("the example workbooks write code that runs to the same plan", {
   dir <- system.file("extdata", "ard-spec", package = "tflspec")
   skip_if(!nzchar(dir), "examples not installed")
   for (id in c("DM", "AE", "ORR", "LB", "PK")) {
-    code <- tfl_table_code(file.path(dir, paste0(id, ".xlsx")), pipe = "|>")
+    code <- tfl_table_code(tfl_read_table_spec(file.path(dir, paste0(id, ".xlsx"))), pipe = "|>")
     expect_true(is.character(code) && length(code) > 1L, label = id)
     expect_silent(parse(text = code))
   }

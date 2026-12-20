@@ -1188,7 +1188,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #' each made once under its `data_id`), what a figure's or a listing's
 #' program starts with before its own steps read them by name.
 #'
-#' @param spec An [tfl_ard_spec()] (or the path of one), or a study of the
+#' @param spec An [tfl_ard_spec()], or a study of the
 #'   YAML spec ([tfl_read_study_spec()]): its data catalog and its reports'
 #'   `ard.analysis_data` / `ard.analyses`, the reports in the TOC's order,
 #'   its code lists the reports' own (when `codelists` is `NULL`).

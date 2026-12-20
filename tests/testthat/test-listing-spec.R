@@ -105,7 +105,6 @@ test_that("the code: from the definition, one listing at a time", {
     "  dplyr::arrange(USUBJID, dplyr::desc(ASTDY)) |>\n  dplyr::mutate("))))
   expect_identical(utils::tail(cp, 1L), utils::tail(code, 1L))
   expect_null(tfl_listing_code(draft, "L-3", cat, part = "content"))
-  skip_if_not_installed("writexl")
 })
 
 test_that("a dataset the catalog has not stops the program, saying so", {

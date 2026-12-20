@@ -863,7 +863,7 @@
 #' @param tables,variables,cells,digits,layout,columns,style,col_header,cell_styles
 #'   Data frames with the columns above; missing columns are added as `NA`.
 #' @param report,page,header,footer,titles,footnotes,tokens The report sheets, as
-#'   data frames with the columns [tfl_read_table_spec()] describes.  `tables` may instead be a named list of the
+#'   data frames with the columns [tfl_spec_columns()] lists.  `tables` may instead be a named list of the
 #'   sheets, or an `tfl_table_spec` (returned as it is).
 #' @param study The `study` sheet: a `key` / `value` frame, or a named
 #'   vector such as `c(rounding = "sas")`.
@@ -1879,8 +1879,8 @@ print.tfl_table_spec <- function(x, ...) {
 #'
 #' @param path An `.xlsx` workbook (needs \pkg{readxl}) with the sheets
 #'   of [tfl_table_spec()] (`study`, `tables`, `variables`, `cells`, `layout`,
-#'   `columns`, `style`, `col_header`).  Any of them may be absent.  A definition is one file with several sheets,
-#'   so it is an Excel workbook and nothing else.
+#'   `columns`, `style`, `col_header`) and the report sheets.  Any of them may be absent.  A definition may be
+#'   split over several workbooks (a sheet said once); it is an Excel workbook and nothing else.
 #' @param output_id The report to narrow the workbook to.  Rows with a blank
 #'   `output_id` are the study's defaults and stay; a row naming this
 #'   report replaces the default with the same key.  `NULL` (default)
@@ -2167,8 +2167,7 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
 #'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
 #'   (the report's `tokens` are its top-level `tokens:`, not part of `page:`).
-#' @param output_id The report, when `spec` is a path or still defines
-#'   several.
+#' @param output_id The report, when `spec` still defines several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
 #'   pages for a table or listing, figures for a `type = figure` report.  A
 #'   YAML report that places several objects (`page: layout:`): its objects
@@ -2322,7 +2321,7 @@ tfl_report_overwrite <- function(output, study = NULL) {
 }
 
 # ---------------------------------------------------------------------------
-#  A plan written as code, back to a workbook
+#  A YAML report's file
 # ---------------------------------------------------------------------------
 
 # A YAML report's RTF path (tfl_report_path(); the document's file too):

@@ -25,13 +25,6 @@ plan_ard <- function() {
     .total_n = TRUE)
 }
 
-base_plan <- function(ard = plan_ard()) {
-  table_plan(nz(ard), cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(continuous  = c("n"         = "{N:d}",
-                               "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})")
-}
-
 # --------------------------------------------------------------- the rule
 
 
@@ -445,22 +438,6 @@ test_that("col_header refuses what it cannot place", {
 
 
 # ------------------------------------------------ plan -> workbook
-
-code_plan <- function(d = spec_pages_ard()) {
-  table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(notes = FALSE) |>
-    plan_labels(AGE = "Age (years)", SEX = "Sex") |>
-    plan_cells(continuous  = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})") |>
-    plan_digits(1, rounding = "sas") |>
-    plan_stub(name = "row_label", before = TRUE) |>
-    plan_blanks(where = "between_groups", first = TRUE) |>
-    plan_paginate_rows(max_rows = 6, split = "group_safe") |>
-    plan_columns(widths = c(4, 2)) |>
-    plan_style(align_count_pct = TRUE) |>
-    plan_col_header(values = list(n = TRUE), rtf_col_header(c("", "{col}"),
-                                             c("Characteristic", "(N={n})")))
-}
 
 
 # ------------------------------- the header N, level by level (#482) --

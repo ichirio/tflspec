@@ -172,5 +172,3 @@
     },
     listing = if (inherits(x, "tfl_listing_spec")) x else refuse())
 }
-
-

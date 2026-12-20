@@ -5,32 +5,6 @@
 
 rbf_ex <- function(f) system.file("extdata", "ard-spec", f, package = "tflspec")
 
-# a plan over the fictional cards::ADSL: the age and the sex by arm
-rbf_plan <- function() {
-  skip_if_not_installed("cards")
-  adsl <- cards::ADSL
-  adsl$SEX <- as.character(adsl$SEX)
-  adsl$TRT <- as.character(adsl$ARM)
-  ard <- cards::ard_stack(
-    adsl, .by = TRT,
-    cards::ard_continuous(
-      variables = AGE,
-      statistic = ~ cards::continuous_summary_fns(c("N", "mean", "sd"))),
-    cards::ard_categorical(variables = SEX, statistic = ~ c("n", "p")),
-    .total_n = TRUE)
-  table_plan(suppressMessages(normalize_ard(ard)), cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(continuous = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})")
-}
-
-rbf_listing_rows <- function() {
-  list(
-    listings = data.frame(output_id = "L-1", type = NA, dataset = "ADAE", where = NA,
-                          sort = "USUBJID", max_rows = NA, stringsAsFactors = FALSE),
-    listing_cols = data.frame(output_id = c("L-1", "L-1"), vars = c("USUBJID", "AEDECOD"),
-                              label = c("Subject", "Term"), stringsAsFactors = FALSE))
-}
-
 test_that("SR0887 tfl_read_table_spec() reads a table definition workbook", {
   skip_if_not_installed("readxl")
   sp <- tfl_read_table_spec(rbf_ex("DM.xlsx"))
@@ -39,7 +13,7 @@ test_that("SR0887 tfl_read_table_spec() reads a table definition workbook", {
   expect_gt(nrow(sp$variables), 0L)
 })
 
-test_that("SR0893 tfl_read_table_spec() reads a report definition workbook", {
+test_that("SR0887 tfl_read_table_spec() reads the report sheets of a definition workbook", {
   skip_if_not_installed("readxl")
   sp <- tfl_read_table_spec(rbf_ex(c("report.xlsx", "study.xlsx")))
   expect_s3_class(sp, "tfl_table_spec")

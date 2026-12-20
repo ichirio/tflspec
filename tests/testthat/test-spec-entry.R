@@ -15,6 +15,11 @@ test_that("a function given something other than a spec says so", {
   expect_error(tfl_report_path(42), "got a numeric", fixed = TRUE)
 })
 
+test_that("a file that is not there is said", {
+  expect_error(tfl_read_table_spec("nope.xlsx"),
+               "tfl_read_table_spec(): no file 'nope.xlsx'", fixed = TRUE)
+})
+
 test_that("tfl_ard_for() refuses an output the ARD has not, naming those it has", {
   ard <- data.frame(output_id = c("A", "A", "B"), analysis_id = "x",
                     population_id = NA, stat = 1:3)

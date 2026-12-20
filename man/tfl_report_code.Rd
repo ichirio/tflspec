@@ -23,8 +23,7 @@ calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: it
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
 (the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{content}{The name of the report's content in the program: a plan
 (\code{\link[=tfl_table_code]{tfl_table_code()}}), \code{rtftable} pages (\code{\link[=tfl_listing_code]{tfl_listing_code()}}) or the
