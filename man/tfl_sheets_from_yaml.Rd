@@ -39,8 +39,10 @@ key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
 \code{figures} (a figure's design list, by id), \code{study} (study.yml's
 fields), \code{templates} and \code{template_rows} (the template reports; with
 \code{templates = "expand"} both are empty), \code{template_maps} (\code{output_id},
-\code{param}: a template report's arguments that are maps, which the sheets
-do not hold), \code{study_codelists} (the study's code lists,
+\code{param}: a template report's arguments the other cells cannot hold --
+a map, a list of maps such as \code{col_header}, an explicit \code{~} -- each
+one \code{template_rows} row whose \code{value} is the argument as YAML),
+\code{study_codelists} (the study's code lists,
 \code{spec/defaults.yml} \verb{codelists:}: \code{name}, \code{value}, \code{label}, \code{order}, a
 code a row, \code{label} blank when the list has none), \code{study_options}
 (\code{tokens}: \code{spec/options.yml}'s company tokens, which the default
@@ -53,8 +55,8 @@ rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps 
 the workbooks held: for the app's grids and for the generators that
 still read sheets.  The sheets hold reports only: a report's rows are its
 own (the files as written, not layered -- the sheets' readers layer them
-as they always did), and the study's look (its copied series' \code{standard_letter}
-page and \code{standard_table_style} cards) is no row with a blank \code{output_id}: a
+as they always did), and the study's look (its copied series' \code{page_standard}
+page and \code{style_table} cards) is no row with a blank \code{output_id}: a
 look is edited per series, in that series' copy.  (The study's own tokens,
 \code{study.yml}'s \verb{tokens:}, are the \code{tokens} sheet's rows with a blank
 \code{output_id}.)  \code{tfl_sheets_from_spec()} does the same from a spec
@@ -64,7 +66,7 @@ already read (or changed in memory, not written yet):
 }
 \details{
 A report written as its own items names the styles of the study's series
-it is written on, its page and its look (\verb{<series>/standard_letter | <series>/standard_table_style}, several names by " | "): the
+it is written on, its page and its look (\verb{<series>/page_standard | <series>/style_table}, several names by " | "): the
 \code{template} cell of its row on the \code{report} sheet, always filled, which
 \code{tfl_yaml_from_sheets()} writes back (a blank cell: its kind's style of
 the study's series).  A report on another template is a row of the

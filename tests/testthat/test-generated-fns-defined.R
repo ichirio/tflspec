@@ -16,15 +16,18 @@
 # A template with optional parts has several entries, "<template>#<suffix>":
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
-  demog_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
-  forest_hr = list("figure", list(subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
+  t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
+  f_forest_hr = list("figure", list(param = "OS", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
-  km_1 = list("figure", list(by = "TRT01A")),
-  `km_1#options` = list("figure", list(by = "TRT01A", risktable = FALSE, median_line = TRUE,
+  f_km = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
+  `f_km#options` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A", risktable = FALSE, median_line = TRUE,
                                        conf_band = "pointwise")),
-  `km_1#risktable_stats` = list("figure", list(by = "TRT01A",
+  `f_km#summary` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
+                                         summary_stats = list("n", "events", "median_ci",
+                                                              "hr_ci", "pvalue"))),
+  `f_km#risktable_stats` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
                                                risktable_stats = list("n.risk", "cum.event"))),
-  km_simple = list("figure", list(by = "TRT01A")),
+  f_km_fn = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
   sample_dm_fn = list("table", list(by = list("TRT01A"))),
   sample_dm_rows = list("table", list(by = list("TRT01A"))),
   sample_km_fn = list("figure", list(by = list("TRT01A"), population = "ITT")),
@@ -32,30 +35,46 @@ gf_reports <- list(
   sample_shift_fn = list("table", list(by = list("TRT01A"), conditions = list(
     list(analysis_id = "SH_ALT", param = "ALT"), list(analysis_id = "SH_HGB", param = "HGB")),
     where = tfl_r("PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\""))),
-  tflspec_box = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
+  f_box = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
                                     by = "TRT01A", value = "AVAL")),
-  tflspec_by_visit = list("table", list(population = "SAF", from = "ADLB", param = list("ALT"),
+  t_by_visit = list("table", list(population = "SAF", from = "ADLB", param = list("ALT"),
                                         by = list("TRT01A"))),
-  tflspec_event = list("table", list(by = list("TRT01A"), events = list(
+  t_event = list("table", list(by = list("TRT01A"), events = list(
     list(id = "ANY", label = "Any TEAE")), from = "ADAE")),
-  tflspec_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
+  t_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
-  `tflspec_hierarchy#options` = list("table", list(
+  `t_hierarchy#options` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     any_row = FALSE, total = TRUE, min_pct = 5, count_cell = "n")),
-  `tflspec_hierarchy#one_level` = list("table", list(
+  `t_hierarchy#one_level` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
-  tflspec_listing = list("listing", list(from = "ADAE", columns = list(
+  `t_hierarchy#risk_diff` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
+  `t_hierarchy#worst` = list("table", list(
+    from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
+    worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),
+  l_records = list("listing", list(from = "ADAE", columns = list(
     list(vars = list("USUBJID"), label = "Subject"),
     list(vars = list("AEDECOD"), label = "Preferred term")))),
-  tflspec_shift = list("table", list(by = list("TRT01A"))),
-  tflspec_summary = list("table", list(by = list("TRT01A"), continuous = list("AGE"),
+  t_listing_summary = list("table", list(population = "SAF", from = "ADLB",
+    by = list("TRT01A"), param_var = "PARAMCD", across = "AVISIT")),
+  t_pk_conc = list("table", list(population = "SAF", from = "ADLB",
+    by = list("TRT01A"), across = "AVISIT")),
+  t_shift = list("table", list(by = list("TRT01A"))),
+  t_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
-  tflspec_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
+  f_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
                                       by = "TRT01A", value = "CHG"))
 )
 
-# a report's template and its output id ("km_1#options": km_1, "X-km_1-options")
+# a report's template and its output id ("f_km#options": f_km, "X-f_km-options")
+# the reports to run: the risk difference's needs the package ratesci, and only it
+gf_names <- function() {
+  nm <- names(gf_reports)
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "t_hierarchy#risk_diff")
+}
+
 gf_template <- function(nm) sub("#.*$", "", nm)
 gf_id <- function(nm) paste0("X-", gsub("#", "-", nm, fixed = TRUE))
 
@@ -98,7 +117,7 @@ gf_programs <- function(d) {
   dir.create(held)
   # (the packages the study's setup attaches)
   att <- c("cards", "dplyr", "rtfreporter")
-  for (nm in names(gf_reports)) {
+  for (nm in gf_names()) {
     id <- gf_id(nm)
     o <- tfl_output(id, gf_reports[[nm]][[1L]], label = nm, template = list(
       name = paste0("tflspec_v1/", gf_template(nm)), args = gf_reports[[nm]][[2L]]))
@@ -106,7 +125,7 @@ gf_programs <- function(d) {
   }
   groups <- list()
   # (a report's ARD code reads every report of the folder: one at a time)
-  for (nm in names(gf_reports)) {
+  for (nm in gf_names()) {
     id <- gf_id(nm)
     file.copy(file.path(held, paste0(id, ".yml")), out_dir)
     st <- tfl_read_study_spec(d)
@@ -396,6 +415,8 @@ gf_unresolved <- function(progs, rfiles, parts = c("company_setup", "study_helpe
       }
       miss <- setdiff(cl$name, known)
       q <- unique(q$name)
+      # (ratesci's call is in the helpers; without the package only its report is left out)
+      if (!requireNamespace("ratesci", quietly = TRUE)) q <- q[!startsWith(q, "ratesci::")]
       bad_q <- q[!vapply(strsplit(q, "::", fixed = TRUE), function(x) {
         requireNamespace(x[[1L]], quietly = TRUE) && x[[2L]] %in% gf_exports(x[[1L]])
       }, NA)]
@@ -506,4 +527,31 @@ test_that("a source() the guard cannot follow is a failure unless listed", {
                           "study_setup: file:programs/missing.R",
                           "prog [study_setup]: file.path(a, \"x.R\")",
                           "prog [study_setup]: file:programs/missing.R"))
+})
+
+test_that("SR1265 SR1266 the sample templates' own functions read with no typo or own-function warning", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- gf_study(withr::local_tempdir("gfsample"))
+  nms <- c("sample_dm_fn", "sample_dm_rows", "sample_shift_fn")
+  for (nm in nms) {
+    o <- tfl_output(gf_id(nm), gf_reports[[nm]][[1L]], label = nm, template = list(
+      name = paste0("tflspec_v1/", nm), args = gf_reports[[nm]][[2L]]))
+    tfl_write_output(o, file.path(d, "spec", "outputs", paste0(gf_id(nm), ".yml")))
+  }
+  st <- tfl_read_study_spec(d)
+  w <- character()
+  withCallingHandlers({
+    for (nm in nms) {
+      tflspec:::.ard_spec_of_study(st, output_id = gf_id(nm))
+      tfl_ard_code(st, output_id = gf_id(nm), save = FALSE)
+    }
+  }, warning = function(x) {
+    w <<- c(w, conditionMessage(x))
+    invokeRestart("muffleWarning")
+  }, message = function(m) invokeRestart("muffleMessage"))
+  expect_false(any(grepl("a typo\\?|own function", w)))
+  # (the series defines them: no "defined nowhere" row in the check)
+  p <- suppressWarnings(tfl_check_spec(d, adam = FALSE))
+  expect_false(any(grepl("no function of this name is defined", p$message, fixed = TRUE)))
 })

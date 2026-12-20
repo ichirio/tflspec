@@ -52,13 +52,13 @@ of_report <- function(...) {
   writeLines(c("id: T-1", ...), f)
   caught(tfl_read_output(f))
 }
-on_tpl <- c("kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}")
-on_fig <- c("kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}")
+on_tpl <- c("kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}")
+on_fig <- c("kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}")
 # a definition of the study's copy of tflspec_v1 with these lines, read
 of_def <- function(...) {
   d <- withr::local_tempdir()
-  copy_series_templates(d, templates = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style"))
-  writeLines(c("name: bad", "extends: [standard_letter, standard_table_style]", ...),
+  copy_series_templates(d, templates = c("tflspec_v1/page_standard", "tflspec_v1/style_table"))
+  writeLines(c("name: bad", "extends: [page_standard, style_table]", ...),
              file.path(d, "spec", "series", "tflspec_v1", "templates", "bad.yml"))
   caught(tflspec:::.tpl_def("tflspec_v1/bad", d))
 }
@@ -105,6 +105,11 @@ old_form_triggers <- list(
   titles_at = function() of_study(c("settings:", "  titles_at: header")),
   footnotes_at = function() of_study(c("settings:", "  footnotes_at: footer")),
   population = function() of_report("kind: table", "population: SAF"),
+  listing_data_map = function() of_report("kind: listing", "template: {name: tflspec_v1/page_standard}",
+                                          "data: {source: dataset, dataset: ADAE, sort: [USUBJID]}",
+                                          "content: []"),
+  analysis_map = function() of_report(on_tpl, "analysis:", "  analyses:",
+                                      "    - {id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}"),
   defaults_page = function() of_study(defaults = c("page:", "  header: {}")),
   report_page_tokens = function() of_report(on_tpl, "page:", "  tokens: {A: b}"),
   defaults_styles = function() of_study(defaults = "styles: {}"),
@@ -152,11 +157,15 @@ old_form_triggers <- list(
   report_extends = function() of_report("kind: table", "extends: [defaults]"),
   report_style = function() of_report("kind: table", "style: small_table"),
   report_last_step = function() of_report("kind: table", "last_step: page"),
+  report_common = function() of_report("kind: table", "common: {population: SAF}"),
   template_style_name = function() of_report("kind: table", "template: {name: demog, style: tfl_small}"),
   template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
   template_preset = function() of_report("kind: figure", "template: km_simple"),
   old_style_name = function() caught(tflspec:::.template_file("tflspec_v1/tfl_small")),
+  # (an old name of the bundled series, from the map: R/spec_rename.R)
+  old_template_name = function() of_report("kind: table", paste0(
+    "template: {name: tflspec_v1/", names(tflspec:::.tpl_renamed)[[1L]], "}")),
   series_styles = function() {
     d <- withr::local_tempdir()
     dir.create(file.path(d, "x_v1"))
@@ -201,7 +210,7 @@ test_that("defaults.yml page: stops as an old form, whatever it holds: the page 
     e <- of_study(defaults = lines)
     expect_s3_class(e, c("tflspec_spec_keys", "tflspec_spec_form"))
     expect_identical(e$problems$form, "defaults_page")
-    expect_match(conditionMessage(e), "standard_letter.yml", fixed = TRUE)
+    expect_match(conditionMessage(e), "page_standard.yml", fixed = TRUE)
   }
 })
 
@@ -225,7 +234,7 @@ test_that("#11 a content item written as a {fn:, args:, from:} map stops (canon 
   writeLines(c("id: T-1", on_tpl, "content:", "  - plan_cells: {categorical: '{n}'}"), f)
   expect_identical(tfl_read_output(f)$content[[1]]$fn, "plan_cells")
   o <- tflspec:::.output_from_list(list(id = "T-2", kind = "table",
-                                        template = list(name = "tflspec_v1/standard_letter+standard_table_style"),
+                                        template = list(name = "tflspec_v1/page_standard+style_table"),
                                         content = list(tfl_item("plan_cells", list(categorical = "{n}")))))
   expect_identical(o$content[[1]]$args$categorical, "{n}")
   # (a call's value {fn, args} is a nested call, not an item: untouched)
@@ -285,16 +294,16 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
                fixed = TRUE)
   expect_error(rd("kind: table", "layers: []"), "a figure's layers are its content's items", fixed = TRUE)
   # the kept keys beside canon :380's list read as they are
-  o <- rd(on_tpl, "note: why", "common: {population: SAF}")
+  o <- rd(on_tpl, "note: why")
   expect_identical(o$note, "why")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "note: n",
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "note: n",
                "ggplot2_version: '4.0'", "content: [{point: {}}]"), f)
   o <- tfl_read_output(f)
   expect_identical(o$ggplot2_version, "4.0")
   expect_identical(o$content[[1]]$fn, "point")
   # the writer writes the closed list only
   o <- tfl_output("T-2", "table", content = list(tfl_item("plan_cells", list(categorical = "{n}"))),
-                  template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+                  template = list(name = "tflspec_v1/page_standard+style_table"))
   o$note <- "kept"
   g <- file.path(d, "T-2.yml")
   tfl_write_output(o, g)
@@ -306,11 +315,11 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   o$plots <- list(a = list())
   expect_error(tfl_write_output(o, g), "`plots`: a key of a figure report, not of a table one", fixed = TRUE)
   # the kept keys, beside canon :380's
-  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "common", "template") %in%
+  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "template") %in%
                     tflspec:::.output_keys$key))
-  expect_false(any(c("layers", "extends", "style", "last_step") %in% tflspec:::.output_keys$key))
+  expect_false(any(c("layers", "extends", "style", "last_step", "common") %in% tflspec:::.output_keys$key))
   expect_setequal(tflspec:::.output_fields,
-                  c("id", "kind", "label", "common", "ard", "data", "codelists", "content", "tokens", "page"))
+                  c("id", "kind", "label", "ard", "data", "codelists", "content", "tokens", "page"))
 })
 
 test_that("#7 a report's own settings: file is not read: its TOC entry's, else the study's", {
@@ -323,10 +332,10 @@ test_that("#7 a report's own settings: file is not read: its TOC entry's, else t
 
 test_that("an old built-in style name stops with the new name, wherever a style is looked up", {
   # a series template lookup: the new name by kind, bare or after a series
-  expect_error(tflspec:::.template_file("tflspec_v1/tfl_small"), "tfl_small.*small_letter, standard_table_style.*small_letter")
+  expect_error(tflspec:::.template_file("tflspec_v1/tfl_small"), "tfl_small.*page_small, style_table.*page_small")
   expect_error(tflspec:::.template_file("tflspec_v1/tfl_standard"),
-               "tfl_standard.*standard_letter, standard_table_style.*standard_letter.*standard_figure_style")
-  expect_error(tflspec:::.template_file("tfl_small"), "small_letter")
+               "tfl_standard.*page_standard, style_table.*page_standard.*style_figure")
+  expect_error(tflspec:::.template_file("tfl_small"), "page_small")
   e <- tryCatch(tflspec:::.template_file("tflspec_v1/tfl_small"), error = function(e) e)
   expect_s3_class(e, "tflspec_old_form")
   expect_identical(e$form, "old_style_name")
@@ -336,13 +345,13 @@ test_that("an old built-in style name stops with the new name, wherever a style 
   # a registry template's `style` argument (demog's), the kind says the one name
   t <- tflspec:::.tpl_get("demog", "x")
   o <- list(id = "T-1", kind = "table", template = list(name = "demog", args = list(style = "tfl_standard")))
-  expect_error(tflspec:::.registry_style(o, t), "tfl_standard.*standard_letter, standard_table_style")
+  expect_error(tflspec:::.registry_style(o, t), "tfl_standard.*page_standard, style_table")
   o$template$args$style <- "tfl_small"
-  expect_error(tflspec:::.registry_style(o, t), "tfl_small.*small_letter, standard_table_style.*plan_paginate_rows")
+  expect_error(tflspec:::.registry_style(o, t), "tfl_small.*page_small, style_table.*plan_paginate_rows")
 })
 
 test_that("tfl_output() stops on an old report key with its old form, and names any other argument", {
-  tp <- list(name = "tflspec_v1/standard_letter+standard_table_style")
+  tp <- list(name = "tflspec_v1/page_standard+style_table")
   expect_error(tfl_output("T-1", "table", template = tp, extends = "x"),
                "`extends:` .*is no longer read|report's `extends:`")
   e <- tryCatch(tfl_output("T-1", "table", template = tp, style = "tfl_small"), error = function(e) e)
@@ -350,8 +359,8 @@ test_that("tfl_output() stops on an old report key with its old form, and names 
   expect_identical(e$form, "report_style")
   expect_error(tfl_output("T-1", "table", template = tp, last_step = "page"), "last_step")
   expect_error(tfl_output("T-1", "table", template = tp, nope = 1), "no argument `nope`")
-  # the positional order is kept: `tokens` stays the last argument before `...`
-  expect_identical(utils::tail(names(formals(tfl_output)), 2L), c("tokens", "..."))
+  # the positional order is kept: a new argument (`study`) only after `tokens`
+  expect_identical(utils::tail(names(formals(tfl_output)), 3L), c("tokens", "study", "..."))
 })
 
 test_that("a figure whose template is a design preset in the map form stops with the template_preset line", {
@@ -382,7 +391,7 @@ test_that("two rows with one id in one definition stop at read", {
   expect_silent(tflspec:::.tpl_def_read(f, tflspec:::.series_handlers()))
   g <- file.path(tempdir(), "T-DUP.yml")
   on.exit(unlink(g), add = TRUE)
-  writeLines(c("id: T-DUP", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: T-DUP", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "data:", "  - {id: d, from: adsl}", "  - {id: d, from: adae}"), g)
   expect_error(tfl_read_output(g), "T-DUP.yml: two data rows have id `d`")
 })
@@ -402,4 +411,28 @@ test_that("study.yml `settings: style` stops as an old form, the study folder kn
   write_study_yml(d, "study_id: S-1")
   p <- tflspec:::.study_yml_key_problems(list(settings = list(style = "x")), dir = d)
   expect_true("settings_style" %in% p$form)
+})
+
+test_that("spec 9-3 (SR0021): a report whose only old part is a report-level common: stops, it is not read", {
+  tpl <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}",
+           "common: {population: SAF}")
+  code <- c("id: T-2", "kind: table",
+            "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+            "common: {population: SAF}",
+            "data:", "  - {id: adsl_sub, from: ADSL}",
+            "content:", "  - table_plan: {cols: TRT01A}")
+  for (lines in list(tpl, code)) {
+    f <- withr::local_tempfile(fileext = ".yml")
+    writeLines(lines, f)
+    e <- expect_error(tfl_read_output(f), class = "tflspec_spec_form")
+    expect_s3_class(e, "tflspec_spec_keys")
+    expect_identical(e$problems$form, "report_common")
+    expect_match(conditionMessage(e), "common", fixed = TRUE)
+    expect_match(conditionMessage(e), "OUTPUT_POPULATION", fixed = TRUE)
+  }
+  e2 <- expect_error(tfl_output(id = "T-1", kind = "table", common = list(population = "SAF"),
+                                template = list(name = "tflspec_v1/page_standard+style_table")),
+                     class = "tflspec_old_form")
+  expect_match(conditionMessage(e2), "common", fixed = TRUE)
+  expect_match(conditionMessage(e2), "OUTPUT_POPULATION", fixed = TRUE)
 })

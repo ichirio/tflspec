@@ -38,7 +38,7 @@
     t("report", c("spec_version"), "integer"),
     t("report", c("id", "kind", "label"), "text"),
     t("report", "template", "text|map"),
-    t("report", c("codelists", "common", "tokens", "page", "ai"), "map"),
+    t("report", c("codelists", "tokens", "page", "ai"), "map"),
     t("report", c("data", "analysis"), "map|list"),
     t("report", "content", "list|code"),
     t("report", c("plot", "figure", "plots", "compose", "note"), "any"),
@@ -48,6 +48,7 @@
     t("options", c("rounding"), "text"),
     t("options", c("tokens", "options"), "map"),
     t("template", c("name", "label", "figure"), "any"),
+    t("template", "ai", "logical"),
     t("template", "extends", "text|list"),
     t("template", c("params", "groups", "derive", "check", "data", "analysis", "content", "page",
                     "figure_style"), "any"))

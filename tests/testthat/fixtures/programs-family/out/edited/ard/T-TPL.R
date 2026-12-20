@@ -32,13 +32,18 @@ adsl_miss <- mutate(adsl_sub, across(any_of(c("SEX")), function(x) {
 # BIGN: Subjects per group
 .ard_bign <- adsl_sub |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = TRT01A,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SAF")
 
 # CONT: Continuous
 .ard_cont <- adsl_sub |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = AGE,
     statistic = ~ continuous_summary_fns(
@@ -58,7 +63,8 @@ adsl_miss <- mutate(adsl_sub, across(any_of(c("SEX")), function(x) {
     across(where(is.character), ~ na_if(.x, "")),
     across(any_of("SEX") & where(is.factor), droplevels)
   ) |>
-  ard_tabulate(
+  ard_or_none(
+    ard_tabulate,
     by = TRT01A,
     variables = SEX,
     denominator = adsl_sub,

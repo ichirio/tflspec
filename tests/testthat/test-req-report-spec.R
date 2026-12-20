@@ -42,7 +42,7 @@ test_that("SR0203 a report SPEC file with no template: stops when it is read", {
   expect_s3_class(e, "tflspec_no_template")
   expect_match(conditionMessage(e), "report T-NT names no template", fixed = TRUE)
   # (the message says what to write: the kind's style)
-  expect_match(conditionMessage(e), "standard_table", fixed = TRUE)
+  expect_match(conditionMessage(e), "style_table", fixed = TRUE)
 })
 
 test_that("SR0874 a report SPEC names its analyses' method and statistics by the part SPEC's names", {
@@ -52,7 +52,7 @@ test_that("SR0874 a report SPEC names its analyses' method and statistics by the
   d <- as_study(root)
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   writeLines(c("id: X-1", "kind: table", "label: Age",
-               "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
                "analysis:",
                "  - {id: AGE, method: my_summary, data: adsl_sub, by: [TRT01A], variables: [AGE],",
@@ -71,8 +71,9 @@ test_that("SR0874 a report SPEC names its analyses' method and statistics by the
                                                    part = "body", methods = methods)))
   }
   code <- body(fm)
-  expect_true(any(grepl("ard_summary(", code, fixed = TRUE)))
-  expect_false(any(grepl("my_summary(", code, fixed = TRUE)))
+  # (the call, or the function ard_or_none() calls: SR1272)
+  expect_true(any(grepl("ard_summary[(,]", code)))
+  expect_false(any(grepl("my_summary[(,]", code)))
   expect_true(any(grepl("continuous_summary_fns(c(\"N\", \"mean\"))", code, fixed = TRUE)))
   # a part SPEC without the name: the method is read as the study's own function
   code <- body(tflspec:::.series_part("methods"))
@@ -85,9 +86,9 @@ test_that("SR0201 a report written as its own code names its kind's page and loo
   s <- tfl_read_study_spec(d)
   # the styles of tflspec_v1 by kind: a table and a figure a page and a look,
   # a listing the page only
-  want <- list(table = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style"),
-               listing = "tflspec_v1/standard_letter",
-               figure = c("tflspec_v1/standard_letter", "tflspec_v1/standard_figure_style"))
+  want <- list(table = c("tflspec_v1/page_standard", "tflspec_v1/style_table"),
+               listing = "tflspec_v1/page_standard",
+               figure = c("tflspec_v1/page_standard", "tflspec_v1/style_figure"))
   for (k in names(want)) {
     expect_identical(tflspec:::.tpl_name_parts(paste0("tflspec_v1/", tflspec:::.kind_style(k))),
                      want[[k]], info = k)
@@ -113,20 +114,20 @@ test_that("SR0218 tfl_template_to_spec() names the style its template's chain fo
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "spec", "outputs", "T-S.yml")
   writeLines(c("id: T-S", "kind: table", "label: A summary",
-               "template:", "  name: tflspec_v1/tflspec_summary", "  by: TRT01A",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
                "  continuous: [AGE]", "  categorical: [SEX]"), f)
   b <- tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(d))
-  # (the layout extends [standard_letter, standard_table_style])
-  expect_identical(b$template, list(name = "tflspec_v1/standard_letter+standard_table_style"))
+  # (the layout extends [page_standard, style_table])
+  expect_identical(b$template, list(name = "tflspec_v1/page_standard+style_table"))
   # written back, the name is the list of the two
   g <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(b, g)
-  expect_true(any(grepl("[tflspec_v1/standard_letter, tflspec_v1/standard_table_style]",
+  expect_true(any(grepl("[tflspec_v1/page_standard, tflspec_v1/style_table]",
                         readLines(g, encoding = "UTF-8"), fixed = TRUE)))
   # the chain's style for a figure layout and a listing layout, by the same rule
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/km_1", d), "style"),
-                   "standard_letter+standard_figure_style")
-  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/tflspec_listing", d), "style"), "small_letter")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/f_km", d), "style"),
+                   "page_standard+style_figure")
+  expect_identical(attr(tflspec:::.tpl_def("tflspec_v1/l_records", d), "style"), "page_small")
 })
 
 test_that("SR0868 a report SPEC removes a template's analysis row with `!unset {id: x}`", {

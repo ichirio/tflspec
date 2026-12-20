@@ -99,8 +99,25 @@
 #'     without `v` gives nothing for its name.  A name twice stops.}
 #'   \item{`given: [name, ...]`}{`TRUE` when the report itself set any of
 #'     these arguments (a default, a series' or a study's value does not
-#'     count), else nothing.  A name that is not a param of the template
+#'     count, nor one the report writes out at the template's default),
+#'     else nothing.  A name that is not a param of the template
 #'     stops.}
+#'   \item{`tokens: x`}{the names of the `{name}` (or `{name:format}`) spots
+#'     in the texts of `x`, a cell template or a map of them, in order, once
+#'     each: the statistics a table's cells show.}
+#'   \item{`unique: x`}{the elements of the list `x` once each, in order
+#'     (`unique: ["{a}", "{b}"]`: those of `a`, then those of `b` not in
+#'     `a`).}
+#'   \item{`wrap: x, width: n`}{the text `x` with line breaks, at the spaces
+#'     between words, so that a line is no longer than `n` characters; a
+#'     `width` that is nothing or `!unset`: `x` as it is.}
+#'   \item{`pick: x, from: m, else: d`}{for each name in the list `x`, its
+#'     text in the map `m`, else in the map `d`, else the name itself.}
+#'   \item{`label: x`}{the label of the variable named `x`: the study's code
+#'     list `variable` (its codes the variables' names), else the name
+#'     itself.}
+#'   \item{`percent: x`}{the number `x` as percent, without the sign: `"95"`
+#'     for 0.95 (a confidence level in a title).}
 #' }
 #' Each gives nothing for an empty `x`.  A value that is nothing drops its
 #' key, its list element, and an item whose map is left empty; so a content
@@ -109,7 +126,7 @@
 #'
 #' A template's content card, data row or analysis row, and a report's own
 #' content card, may carry `when:`, a key of the item (a card is its one
-#' function key with `when:` beside it), in two forms and no R: `when:
+#' function key with `when:` beside it, a named plot's own cards too), in two forms and no R: `when:
 #' "{x}"` places the item when the param `x` is true (`x` must be a logical
 #' param), and `when: {x: value}` when `x` equals the value (text, after
 #' `as.character()`; a list of values: one of them; a list param never
@@ -233,6 +250,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   env <- list()
   origins <- character()
   missing <- character()
+  # the arguments the report changes: given, and not the default written out
+  # (SR1297) -- a default a report writes acts as one left out
+  changed <- character()
+  dflt <- lapply(tpl$params, function(p) p$default)
   for (i in seq_len(nrow(defs))) {
     p <- defs$name[[i]]
     def <- tpl$params[[p]]$default
@@ -260,6 +281,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
       }
+      if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
       o <- "report"
     } else {
       val <- def
@@ -271,7 +293,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
                   an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
                                   function(a) as.character(a$id %||% NA_character_), ""))
-    .tr_list_value(val, defs$type[[i]], p, o, template, who)
+    # (a default `[]` the report writes out is the template's)
+    .tr_list_value(val, defs$type[[i]], p, if (p %in% changed) o else "template", template, who)
     if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
     env[p] <- list(val)
     origins[[p]] <- o
@@ -280,24 +303,30 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
+  # (what `given:` and the rules below ask: the arguments the report changes)
+  asked <- origins
+  asked[setdiff(names(given), changed)] <- "template"
+  .tr_param_pairs(defs, env, changed, template, who,
+                  .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
   .tr_fig_check(tpl[["figure"]], env, template, who)
 
   # (a standard's variable set for a variable the report does not use: not read)
   if (!is.null(env[["formats"]])) {
-    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], names(given$formats),
+    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], .tr_changed_names(given$formats, dflt$formats),
                                              env[setdiff(names(env), "formats")]))
   }
   # (a header's cells the report gives, col_header: their {name}s of the
   # template's arguments filled, as the written-out default's span: "{by}")
-  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% changed]) {
     env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
   }
   .tr_header_cells(env, defs, given, template, who)
   args_env <- env
-  env <- .tr_derive(tpl$derive, env, defs$name, template, origins)
-  .tr_check(tpl$check, env, defs$name, origins, template, who)
+  labels <- attr(study, "variable_labels")
+  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
+  .tr_check(tpl$check, env, defs$name, asked, template, who, labels)
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -329,7 +358,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   fill_row <- function(r) {
     r <- .tr_fill(r, env)
     if (is.list(r)) r <- r[!vapply(r, function(v) is.null(v) || inherits(v, "tfl_unset"), NA)]
-    .derive_map_in(r)
+    .data_row_in(r)
   }
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
@@ -404,12 +433,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   page_from <- .page_from_over(attr(chain_def, "from")$page, report$page, "report")
 
   # (a figure's data rows are its analysis data, with analyses or without:
-  # a card chain reads them by id, km_1's adtte_sub)
+  # a card chain reads them by id, f_km's adtte_sub)
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
-            # (its set is on the rows the set parameter filled, A2-T: not in `common:`)
-            common = if (length(report$common)) report$common[setdiff(names(report$common), "population")],
             # (a figure's content key: its template's, else the report's own
             # `figure: {name, args}` on a style with none)
             figure = tpl[["figure"]] %||% report[["figure"]], data = rows,
@@ -417,9 +444,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                                                         if (length(items)) list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
             page = page)
-  # (the set stays in `common:` when no argument filled it; a figure's
-  # own analysis data over its data rows; the report's other keys kept)
-  if (is.na(sp)) y$common <- report$common
+  # (a figure's own analysis data over its data rows; the report's other
+  # keys kept)
   an <- if (is.list(report$analysis) && !is.null(names(report$analysis))) report$analysis else list()
   an$analyses <- if (length(items)) items
   if (fig_rows) {
@@ -524,7 +550,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   repeat {
     k <- match(read, ids)
     more <- unlist(lapply(rows[k[!is.na(k)]], function(e)
-      c(as.character(unlist(e$subjects_in)), as.character(unlist(e$from)))))
+      c(as.character(unlist(e$subjects_in)), as.character(unlist(e$from)),
+        unlist(lapply(.join_parts(e[["join"]]), function(j) j$data)))))
     new <- setdiff(intersect(more, ids), read)
     if (!length(new)) break
     read <- c(read, new)
@@ -554,9 +581,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
-                       pairs = c("key", "value"), given = character())
+                       pairs = c("key", "value"), given = character(), tokens = character(),
+                       unique = character(), wrap = "width",
+                       pick = c("from", "else"), label = character(), percent = character())
 
-.tr_derive <- function(derive, env, params, template, origins = character()) {
+# (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
+.tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL) {
   if (is.null(derive)) return(env)
   where <- sprintf("template %s: derive:", template)
   if (!is.list(derive) || is.null(names(derive)) || !all(nzchar(names(derive)))) {
@@ -567,7 +597,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       stop(where, " ", nm, " is an argument's name; a derived value takes a name of its own.",
            call. = FALSE)
     }
-    env[nm] <- list(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins))
+    env[nm] <- list(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels))
   }
   env
 }
@@ -575,7 +605,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # The template's check: list, in order, after derive: -- each item
 # {fail: <one derive operation>, message: text}; a fail value that is
 # something stops with the filled message.
-.tr_check <- function(check, env, params, origins, template, who) {
+.tr_check <- function(check, env, params, origins, template, who, labels = NULL) {
   if (is.null(check)) return(invisible(NULL))
   where <- sprintf("template %s: check:", template)
   ok <- is.list(check) && is.null(names(check))
@@ -604,7 +634,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.character(it$message) || length(it$message) != 1L) {
       stop(at, ": message is one text.", call. = FALSE)
     }
-    x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins)
+    x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins, labels)
     if (.tr_is_something(x)) {
       msg <- paste0(who, ": ", template, ": ", .tr_fill(it$message, env))
       # (`args`: the arguments the rule asks for, one of them enough -- the
@@ -616,7 +646,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   invisible(NULL)
 }
 
-.tr_derive_one <- function(d, env, where, params = names(env), origins = character()) {
+.tr_derive_one <- function(d, env, where, params = names(env), origins = character(), labels = NULL) {
   ops <- names(.tr_derive_ops)
   op <- if (is.list(d) && !is.null(names(d))) intersect(names(d), ops) else character()
   # (an operation's option named as another operation, pairs' value: the
@@ -648,7 +678,44 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     join = if (n) paste(as.character(unlist(x)), collapse = .tr_option(d$sep, ", ")),
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
     each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)),
-    pairs = if (n) .tr_derive_pairs(x, d, where))
+    pairs = if (n) .tr_derive_pairs(x, d, where),
+    tokens = .tr_derive_tokens(x),
+    unique = if (n) {
+      v <- unique(as.character(unlist(x, use.names = FALSE)))
+      v <- v[!is.na(v) & nzchar(v)]
+      if (length(v)) v
+    },
+    wrap = if (n) .fig_wrap_title(x, .tr_fill(d$width, env)),
+    pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)),
+    label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
+    percent = if (n) .tr_derive_percent(x, where))
+}
+
+# `pick:` -- the text of each name of the list x in the map `from`, else in
+# the map `other`, else the name itself
+.tr_derive_pick <- function(x, from, other) {
+  vapply(as.character(unlist(x, use.names = FALSE)), function(k) {
+    as.character(unlist(from[[k]] %||% other[[k]] %||% k))[1L]
+  }, "", USE.NAMES = FALSE)
+}
+
+# `percent:` -- a number as percent, "95" for 0.95
+.tr_derive_percent <- function(x, where) {
+  v <- suppressWarnings(as.numeric(unlist(x)))
+  if (length(v) != 1L || is.na(v)) stop(where, ": percent is of one number.", call. = FALSE)
+  .ci_pct(v)
+}
+
+# `tokens:` -- the names of the {name} / {name:format} spots in the texts of
+# x (a cell template, a map of them), in order, once each; nothing for none
+.tr_derive_tokens <- function(x) {
+  s <- unlist(x, use.names = FALSE)
+  s <- as.character(s[vapply(s, is.character, NA)])
+  if (!length(s)) return(NULL)
+  s <- gsub("{{", "", s, fixed = TRUE)
+  m <- unlist(regmatches(s, gregexpr("\\{[A-Za-z_.][A-Za-z0-9_.]*", s)), use.names = FALSE)
+  v <- unique(sub("^\\{", "", m))
+  if (length(v)) v
 }
 
 # `pairs:` -- a map from a table's rows: column `key` the name, column
@@ -683,7 +750,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # `given:` -- TRUE when the report itself set any of the named arguments
-# (origin "report"), else nothing
+# (origin "report"; one written at the template's default is not set,
+# SR1297), else nothing
 .tr_derive_given <- function(x, params, origins, where) {
   nm <- as.character(unlist(x))
   if (!length(nm) || anyNA(nm)) stop(where, ": given takes argument names.", call. = FALSE)
@@ -761,17 +829,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # The study as a list: a list as given, study.yml, or a folder that holds
 # it.  Read from a file or a folder, it has attribute "study_dir" (the
-# study folder: the series are read from its copies) and "figure_style"
+# study folder: the series are read from its copies), "figure_style"
 # (its spec/defaults.yml `figure_style:`, which a `!study
-# figure_style.<key>` reads).  Its old forms stop
+# figure_style.<key>` reads) and "variable_labels" (its code list
+# `variable`, which derive:'s `label:` reads).  Its old forms stop
 # (.study_yml_form_check()).
 .tr_study <- function(study, who) {
   if (is.null(study)) return(study)
   if (is.list(study)) {
     .study_yml_form_check(study, attr(study, "study_dir"))
-    # (a list with its folder and no figure style given: the folder's)
-    if (is.null(attr(study, "figure_style")) && !is.null(attr(study, "study_dir"))) {
-      attr(study, "figure_style") <- .tr_figure_style(attr(study, "study_dir"))
+    # (a list with its folder and no figure style or labels given: the folder's)
+    sd <- attr(study, "study_dir")
+    if (!is.null(sd)) {
+      for (k in c("figure_style", "variable_labels")) if (is.null(attr(study, k))) {
+        attr(study, k) <- .tr_study_defaults(sd)[[k]]
+      }
     }
     return(study)
   }
@@ -784,20 +856,29 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (!file.exists(f)) stop(who, ": no file ", f, call. = FALSE)
   out <- .series_read_yaml(f) %||% list()
   .study_yml_form_check(out, sd, f)
-  structure(out, study_dir = sd, figure_style = .tr_figure_style(sd))
+  d <- .tr_study_defaults(sd)
+  structure(out, study_dir = sd, figure_style = d$figure_style, variable_labels = d$variable_labels)
 }
 
-# A study folder's figure style standard: its spec/defaults.yml
-# `figure_style:` (NULL: none)
-.tr_figure_style <- function(dir) {
-  f <- file.path(.spec_dir(dir), "defaults.yml")
-  if (file.exists(f)) .series_read_yaml(f)$figure_style
+# A study folder's figure style standard (its spec/defaults.yml
+# `figure_style:`) and variable labels (its code list `variable`: its own,
+# else its series copies'); NULL where it has none
+.tr_study_defaults <- function(dir) {
+  spec <- .spec_dir(dir)
+  f <- file.path(spec, "defaults.yml")
+  d <- if (file.exists(f)) .series_read_yaml(f)
+  own <- .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"])
+  # (two series' lists that differ: said when the study is read)
+  cl <- suppressWarnings(.study_codelists_with_series(own, spec))
+  list(figure_style = d$figure_style, variable_labels = cl[["variable"]])
 }
 
 # A study spec's study.yml as .tr_study() gives it: with its folder, so
-# that its series are read from its copies, and its figure style
+# that its series are read from its copies, its figure style and its
+# variables' labels
 .tr_study_of <- function(study) {
-  structure(study$study %||% list(), study_dir = study$dir, figure_style = study$figure_style)
+  structure(study$study %||% list(), study_dir = study$dir, figure_style = study$figure_style,
+            variable_labels = study$codelists[["variable"]])
 }
 
 # The series of a template file `tf`: the study's copy of series.yml (next
@@ -964,7 +1045,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_header_cells_type <- "rows<line, cols, span, text>"
 
 # A header's cells the report gives: each a map of line, cols, span and
-# text, with a line and cols.  The old row form of tflspec_summary's
+# text, with a line and cols.  The old row form of t_summary's
 # col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
 # saying how a cell is written (canon 11-28: no alias for the old shape)
 .tr_header_cells <- function(env, defs, given, template, who) {
@@ -1388,7 +1469,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # a value with its "{name}" spots filled in
 .tr_fill <- function(x, env, shadow = character()) {
   if (is.null(x) || inherits(x, "tfl_unset")) return(x)
-  if (inherits(x, "tfl_r")) return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow)))
+  if (inherits(x, "tfl_r")) {
+    # (`!r "{x}"` with x nothing: nothing, as "{x}" is)
+    w <- .tr_whole(as.character(unclass(x)), env, shadow)
+    if (w$hit && is.null(w$value)) return(NULL)
+    return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow)))
+  }
   if (is.character(x) && is.null(attributes(x))) {
     if (length(x) == 1L) {
       w <- .tr_whole(x, env, shadow)

@@ -14,7 +14,7 @@ pal <- tfl_colours("treatment", levels(factor(adtte_sub$TRT01P)))
 
 plot <- ggsurvfit(fit, linewidth = 0.3) +
   add_censor_mark(shape = 3, size = 3, stroke = 0.6) +
-  geom_hline(yintercept = 0.5, linetype = "twodash", colour = "grey50",
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50",
              linewidth = 0.3) +
   add_risktable(times = x_breaks, risktable_stats = "n.risk", size = 3) +
   scale_colour_manual(values = pal, breaks = names(pal)) +

@@ -319,7 +319,7 @@ plan_blanks:
   label: {en: "Blank rows", ja: "空行"}
   tier: usual
   args:
-    where: {main: true, label: {en: "Where", ja: "置き場"}, help: "Where blank rows go: \"between_groups\" between the outermost row groups, \"between_parts\" between a table's appended parts, \"records\" after each record of a listing, \"none\" none, or as R (the rows' numbers, 0 before the first). e.g. \"between_groups\"", type: "enum[between_groups|between_parts|records|none]|list<integer>|r"}
+    where: {main: true, label: {en: "Where", ja: "置き場"}, help: "Where blank rows go: \"between_groups\" between the outermost row groups, \"between_parts\" between a table's appended parts, \"records\" after each record of a listing, \"none\" none, the rows' numbers (0 before the first), a rule (a blank row at each change of a column's value, blank_rows_by_change(); before or after the rows whose text matches, blank_rows_by_rule()), a list of rules, or as R. e.g. \"between_groups\"", type: "enum[between_groups|between_parts|records|none]|list<integer>|call<blank_rows_by_change>|call<blank_rows_by_rule>|list<call<blank_rows_by_change>|call<blank_rows_by_rule>>|r"}
     first: {main: true, label: {en: "Before the first", ja: "最初の前"}, help: "TRUE: a blank row at the top of every page. Blank: none. e.g. TRUE", type: logical}
     last: {main: true, label: {en: "After the last", ja: "最後の後"}, help: "TRUE: a blank row at the bottom of every page. Blank: none. e.g. TRUE", type: logical}
     counted: {label: {en: "Count blank rows", ja: "空行も数える"}, help: "TRUE: the blank rows count toward a page's rows (plan_paginate_rows()' most rows a page), so a page never overflows. Blank: only the table's rows are counted. e.g. TRUE", type: logical}
@@ -439,12 +439,14 @@ plan_empty:
   stage: mapping
   label: {en: "Empty table", ja: "該当なしの表"}
   tier: other
-  description: A table of no events -- one row saying so, and a footnote, only when the table has no row or its overall row is 0.
+  description: A table of no events -- one row saying so, and a footnote, only when the table has no row or its overall row is 0 (or, with when all_zero, every count is 0).
   args:
     text: {label: {en: "Row text", ja: "行の文字"}, type: string, description: "The row's text; blank: \"No subjects met the criteria.\"."}
-    when: {label: {en: "When the table is empty", ja: "空とみなす時"}, type: "enum[auto|no_rows|overall_zero]", default: auto, description: "When the table counts as empty: no row (no_rows), its overall row 0 (overall_zero), or either (auto, the default)."}
+    when: {label: {en: "When the table is empty", ja: "空とみなす時"}, type: "enum[auto|no_rows|overall_zero|all_zero]|logical|r", default: auto, description: "When the table counts as empty: no row (no_rows), its overall row 0 (overall_zero), either (auto, the default), or no row or every count 0 in every column, the n of the categorical rows and the N of the continuous ones (all_zero, a summary table); or the report's own judgment, true (empty whatever its rows) or false (never empty, even with no row)."}
     position: {label: {en: "Place", ja: "位置"}, type: "enum[last|first|replace]", default: last, description: "Where the row goes: after the rows (last: the overall row's 0 stays), first, or alone (replace)."}
     footnote: {label: {en: "Footnote", ja: "脚注"}, type: string, description: "A footnote added only when the table is empty."}
+    border_top: {label: {en: "Rule above the text", ja: "文の上の罫線"}, type: logical, description: "A rule on top of the sentence's row, on an empty table only. Blank: when the sentence stands alone (position replace, or no other row); TRUE always; FALSE never."}
+    align: {label: {en: "Alignment", ja: "揃え"}, type: "enum[left|center|right]", description: "The alignment of the sentence that stands alone, in its one cell across the table: \"left\", \"center\" or \"right\". Blank: center. Beside other rows it keeps the label column's."}
 
 plan_col_header:
   package: rtfreporter
@@ -458,7 +460,7 @@ plan_col_header:
     values: {editor: header_lines, label: {en: "Values of the tokens", ja: "トークンの値"}, help: "What the header's tokens take: TRUE (list(n = TRUE)) reads each column's N from the ARD; numbers named by column give them by hand. e.g. list(n = TRUE)", type: "map<string, logical|vec<string, number>>"}
     col_header_align: {label: {en: "Alignment", ja: "揃え"}, help: "The column header's alignment: \"left\", \"center\" or \"right\". Blank: center. e.g. \"left\"", type: string}
     header_sep: {label: {en: "Header separator", ja: "見出しの区切り"}, help: "The text a plain table's column names are cut at into spanning header rows. e.g. \"____\"", type: "string"}
-    span: {label: {en: "Cells over columns", ja: "複数列にまたがるセル"}, help: "How a cell of the header lines over several columns is made: \"each\" a cell a column, \"one\" one cell over them all, or a key's name (a cell a value of that key: a spanner). Blank: each. e.g. \"one\"", type: "string|r"}
+    span: {label: {en: "Cells over columns", ja: "複数列にまたがるセル"}, help: "How a cell of the header lines over several columns is made: \"each\" a cell a column, \"one\" one cell over them all, or a key's name (a cell a value of that key: a spanner). Blank: each. e.g. \"one\"", type: "string|list<vec<string, string>>|r"}
 
 plan_columns:
   package: rtfreporter
@@ -786,7 +788,7 @@ rtf_style:
     title_width: {type: "number|string"}
     footnote_width: {type: "number|string"}
     table: {type: "map<string, object>", description: "rtftable()'s style arguments for every content table: {header_row_height_twips: 260, cell_valign: center}."}
-    titles: {type: "map<string, object>", description: "rtf_titles()'s style arguments: font, font_size_half_points, row_height_twips, markup, align."}
+    titles: {type: "map<string, object>", description: "rtf_titles()'s style arguments: font, font_size_half_points, row_height_twips, markup, align, border."}
     footnotes: {type: "map<string, object>", description: "rtf_footnotes()'s style arguments: font, font_size_half_points, row_height_twips, markup, align, border."}
     header: {type: "map<string, object>", description: "rtf_header()'s style arguments: font, font_size_half_points, row_height_twips, markup, the cell padding, border, color."}
     footer: {type: "map<string, object>", description: "rtf_footer()'s style arguments, as header."}
@@ -866,6 +868,7 @@ rtf_titles:
     markup: {type: "enum[script|relational|all|none]|list<enum[script|relational]>"}
     font: {input: table, type: "string|vec<enum[latin|east_asian|complex|hansi], string>", columns: {key: {label: {en: "Part", ja: "部分"}, type: "enum[latin|east_asian|complex|hansi]", input: pick}, value: {label: {en: "Font", ja: "フォント"}, type: string, input: text}}}
     align: {type: "enum[left|center|right]"}
+    border: {type: "call<rtf_border>", description: "The title block's border, the block as a whole: {fn: rtf_border, args: {bottom: true}} (a rule under the last title row). Drawn with page.rtf_style.title_format: table."}
 
 rtf_footnotes:
   package: rtfreporter
@@ -920,6 +923,23 @@ rtf_footer:
     cell_padding_bottom_twips: {type: integer}
     drop_empty_rows: {type: logical, description: "TRUE: a line whose own tokens are all empty is left out."}
     color: {type: string, description: "The band's text colour, \"#7F7F7F\" (blank: the document's, black); added to the colour table."}
+
+blank_rows_by_change:
+  package: rtfreporter
+  description: "A blank-row rule for plan_blanks(where = ): a blank row at each change of a column's value -- each SOC of an AE table, each parameter of a lab table: {fn: blank_rows_by_change, args: {cols: AEBODSYS}}."
+  args:
+    cols: {type: "list<column>", description: "The columns whose change (any of them) starts a block. On a stub's single label column, group_by says what a change is."}
+    group_by: {type: "enum[value|indent|filled|auto]", description: "What counts as a change: value (a run of equal values; the default), indent (a cell with no indent starts a group: a stub's heading), filled (a non-blank cell starts a group) or auto (one of these, picked from the column's content)."}
+    include_before_first: {type: logical, description: "FALSE: no blank row before the first row. Default TRUE."}
+    include_after_last: {type: logical, description: "FALSE: no blank row after the last row. Default TRUE."}
+
+blank_rows_by_rule:
+  package: rtfreporter
+  description: "A blank-row rule for plan_blanks(where = ): a blank row before or after each row whose text in a column matches a regular expression: {fn: blank_rows_by_rule, args: {col: row_label, pattern: \"^Any\", where: after}}."
+  args:
+    col: {type: column, description: "The column the pattern is matched against."}
+    pattern: {type: string, description: "A regular expression (R's grepl()), e.g. \"^Any\" or \"^[^ ]\" (a row with no indent)."}
+    where: {type: "enum[before|after]", description: "Whether the blank row goes before or after a matching row. Default before."}
 
 # ---- the spec sheets' columns: the help of each, in the sheets' order -------
 # What tfl_spec_columns() returns (the xlsx's header comments, the GUI's ?,
@@ -1150,6 +1170,20 @@ rtf_footer:
           argument; a pipe of several steps is fine, and it may do anything R does.
           Not together with code (code makes the whole data); blank: nothing added.'
         example: dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = USUBJID)
+      - column: join
+        description: 'Columns of other analysis data above, by their key, after add
+          and before derive: join(<data>, <column>, <new name> = <column>, by = <key>),
+          | between them; by is the subject key when not written, c(...) for several.
+          The joined data has one row a key, and a column the data already has is
+          an error; blank: none.'
+        example: join(adlb_sub, BASE = AVAL, by = c(USUBJID, PARAMCD))
+      - column: levels
+        description: 'A column made a factor of these values, in this order, after
+          the other columns'' work and before then: COLUMN = c("a", "b"), or COLUMN
+          = order_by(<column>), | between them. No code list is put on the column
+          in the report; a value not among them stops the program (a missing or blank
+          one is NA); blank: none.'
+        example: SEX = c("M", "F") | AGEGR1 = order_by(AGEGR1N)
   - sheet: analyses
     description: 'ARD: one analysis a row; each becomes one cards / cardx call in
       the ARD program, its result tagged with output_id, analysis_id and population_id.'
@@ -1903,7 +1937,7 @@ rtf_footer:
         example: center
   - sheet: cell_styles
     description: 'Table: one row a plan_cell_style(), applied in order; a report''s
-      own rows are its own cell styles (the series'' `standard_table_style` holds the study''s).'
+      own rows are its own cell styles (the series'' `style_table` holds the study''s).'
     columns:
       - column: cols
         description: 'The columns styled, | between them (.values = every value column);
@@ -1984,8 +2018,8 @@ rtf_footer:
           may be its own code instead (data_code, content_code).'
         example: listing
       - column: template
-        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's page and look styles, separated by ' | ', for example tflspec_v1/standard_letter | tflspec_v1/standard_table_style. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
-        example: tflspec_v1/standard_letter | tflspec_v1/standard_table_style
+        description: "The template the report names: <series>/<template> in the study's copy of the series. A report written as its own items names its kind's page and look styles, separated by ' | ', for example tflspec_v1/page_standard | tflspec_v1/style_table. Blank: the standard style of the report's kind in the study's series; a study with several series names the template in every report."
+        example: tflspec_v1/page_standard | tflspec_v1/style_table
       - column: file
         description: 'The RTF file, relative to the study key output_path; {output_id}
           is the report''s id; blank: {output_id}.rtf.'
@@ -2831,6 +2865,7 @@ annotate:
 
 tfl_ard_number:
   package: tflspec
+  reads: ard
   figure: layer
   rank: 291
   stage: mapping
@@ -2853,6 +2888,7 @@ tfl_ard_number:
 
 tfl_km_summary:
   package: tflspec
+  reads: ard
   figure: layer
   rank: 292
   stage: mapping
@@ -2863,6 +2899,8 @@ tfl_km_summary:
     ard: {type: r, label: {en: ARD, ja: ARD}}
     stats: {type: "list<enum[n|events|median|median_ci|hr|hr_ci|pvalue]>", input: pick, label: {en: Statistics, ja: 統計量}, description: "The numbers shown, in this order."}
     labels: {type: "map<string, string>", input: table, label: {en: Labels, ja: 見出し}, columns: {key: {label: {en: Statistic, ja: 統計量}, type: "enum[n|events|median|median_ci|hr|hr_ci|pvalue]", input: pick}, value: {label: {en: Label, ja: 見出し}, type: string, input: text}}}
+    conf_level: {type: number, label: {en: Confidence level, ja: 信頼水準}, description: "The level of the intervals the ARD holds; the percent of the default headings of median_ci and hr_ci."}
+    formats: {type: "map<enum[median|median_ci|hr|hr_ci|pvalue], integer>", input: table, label: {en: Decimals, ja: 小数の桁}, description: "The decimals of each statistic; one left out keeps its default.", columns: {key: {label: {en: Statistic, ja: 統計量}}, value: {label: {en: Decimals, ja: 小数の桁}}}}
     position: {type: "enum[top_right|top_left|bottom_right|bottom_left]", label: {en: Corner, ja: 角}}
     size: {type: "number|r", label: {en: Text size, ja: 文字の大きさ}}
     ids: {type: "map<string, string>", input: table, label: {en: Analysis ids, ja: 解析の ID}, columns: {key: {label: {en: Analysis, ja: 解析}, type: "enum[km|events|cox|logrank]", input: pick}, value: {label: {en: Analysis id, ja: 解析の ID}, type: string, input: text}}}
@@ -3012,7 +3050,9 @@ scale_colour_tfl:
   args:
     palette: {type: string, label: {en: Palette, ja: パレット}}
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
+    labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_fill_tfl:
   package: tflspec
@@ -3024,7 +3064,9 @@ scale_fill_tfl:
   args:
     palette: {type: string, label: {en: Palette, ja: パレット}}
     values: {type: "list<string>|r", label: {en: Groups in order, ja: 群（順に）}}
+    labels: {type: "list<string>|vec<string, string>|r", label: {en: Names shown, ja: 表示する名前}}
     na.value: {type: string, label: {en: Colour of missing, ja: 欠測の色}}
+    guide: {type: string, label: {en: Legend, ja: 凡例}}
 
 scale_colour_manual:
   package: ggplot2

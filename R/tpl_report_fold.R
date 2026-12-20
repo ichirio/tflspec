@@ -71,12 +71,34 @@
 # report that names one is written as its own items (a report SPEC report:
 # the sheets, the AI kit's answers); one on a layout or a registry template
 # is a template report.
+# (every report asks it when read: for a study's copy of a series, the
+# answer is kept with the time and size of the definition's files, its
+# `extends:` chain, and given again while they are as they were.  A name
+# that does not read, or read from the series folders -- found by the
+# library paths and options -- is asked again)
+.tpl_style_name_memo <- new.env(parent = emptyenv())
 .tpl_is_style_name <- function(name, study_dir = NULL) {
   if (!.tpl_is_file_name(name)) return(FALSE)
   name <- .tpl_name_in(name)
   sd <- .report_fold_dir(list(dir = study_dir), sub("/.*$", "", name))
+  key <- if (length(sd) == 1L && nzchar(sd)) paste(name, sd, sep = "\r")
+  m <- if (!is.null(key)) .tpl_style_name_memo[[key]]
+  if (!is.null(m) && identical(.tpl_files_stamp(m$files), m$stamp)) return(m$style)
   def <- tryCatch(.tpl_def(name, sd), error = function(e) NULL)
-  !is.null(def) && identical(attr(def, "style"), sub("^[^/]*/", "", name))
+  if (is.null(def)) return(FALSE)
+  style <- identical(attr(def, "style"), sub("^[^/]*/", "", name))
+  files <- as.character(attr(def, "files"))
+  if (!is.null(key) && length(files)) {
+    assign(key, list(style = style, files = files, stamp = .tpl_files_stamp(files)),
+           envir = .tpl_style_name_memo)
+  }
+  style
+}
+
+# Files' time and size, as one text (a file gone: NA)
+.tpl_files_stamp <- function(files) {
+  i <- file.info(files, extra_cols = FALSE)
+  paste(format(as.numeric(i$mtime), digits = 15L), i$size, collapse = "|")
 }
 
 # The study a report file belongs to, read from where the file is: the
@@ -174,7 +196,7 @@
   # lists go with the report, for the package's runners.  The report's own
   # references are checked, not taken out in silence: tfl_check_spec().
   out$content <- .cards_apply(out$content, out$kind,
-                              function(items) .study_refs_prune(items, names(study$codelists)))
+                              function(items) .study_refs_prune(items, study$codelists))
   attr(out, "study_codelists") <- study$codelists %||% list()
   out$content <- .cards_apply(out$content, out$kind,
                               function(items) .listing_rows_default(items, out$kind, provenance))
@@ -189,6 +211,14 @@
   # the tokens: the report's (`tokens:`, `tokens =`), the study's, options.yml's
   out <- .tokens_resolve(out, study)
   out <- .page_font_to_plan(out)
+  # (a variable a data row gives its levels takes no code list: the study's is
+  # not put on it, SR1200; one the report writes too says which to keep, SR1253)
+  both <- intersect(.levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]])), names(out$codelists))
+  if (length(both)) {
+    stop("report ", out$id, ": ", paste(both, collapse = ", "), " has both `levels:` (a data row) and ",
+         "`codelists:`. Keep one: `codelists:` for the order and the labels, `levels:` for the order alone.",
+         call. = FALSE)
+  }
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out
@@ -244,26 +274,26 @@
 }
 
 # A kind's style in the series (canon 12-07, 12-08): the standard page style
-# and the kind's look, as one name (.tpl_name_in(): "standard_letter+
-# standard_table_style") -- what a report of the kind written as its own
+# and the kind's look, as one name (.tpl_name_in(): "page_standard+
+# style_table") -- what a report of the kind written as its own
 # items names, and the style a registry template's report folds on.
 # .kind_look(): the look alone, whose cards are the study's defaults; NA
 # for a listing (its look is its layout's)
 .kind_look <- function(kind) {
-  switch(kind %||% "table", table = "standard_table_style", figure = "standard_figure_style",
+  switch(kind %||% "table", table = "style_table", figure = "style_figure",
          NA_character_)
 }
 .kind_style <- function(kind) {
   lk <- .kind_look(kind)
   paste(c(.page_style_default, if (!is.na(lk)) lk), collapse = "+")
 }
-# (as a report writes it: `[<series>/standard_letter, <series>/standard_table_style]`)
+# (as a report writes it: `[<series>/page_standard, <series>/style_table]`)
 .kind_style_shown <- function(kind, series = "<series>") {
   p <- .tpl_name_parts(paste0(series, "/", .kind_style(kind)))
   if (length(p) > 1L) paste0("[", paste(p, collapse = ", "), "]") else p
 }
 # (the study's page: the series' standard page style)
-.page_style_default <- "standard_letter"
+.page_style_default <- "page_standard"
 
 # A report that names no template stops (canon 12-01 :520: a report uses
 # one template), naming the style a report SPEC report takes: a classed
@@ -643,8 +673,27 @@
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) .series_templates_dir(file.path(.study_series_root(sdir), series)) else
     .series_templates_dir(tfl_series_dir(series))
+  # (kept while the folder's files are as they were: every report's
+  # program asked again, each definition read again, tflspec#1377)
+  fs <- list.files(dir, "[.]yml$", full.names = TRUE)
+  key <- paste(c(series, sdir %||% "", dir, fs, .file_md5(fs)), collapse = "\r")
+  hit <- .setup_band_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  said <- FALSE
+  out <- withCallingHandlers(.setup_band_styles_of(fs, series, sdir),
+                             warning = function(w) said <<- TRUE,
+                             message = function(m) said <<- TRUE)
+  if (!said && !anyNA(.file_md5(fs))) {
+    if (length(.setup_band_memo) > 100L) rm(list = ls(.setup_band_memo, all.names = TRUE), envir = .setup_band_memo)
+    .setup_band_memo[[key]] <- out
+  }
+  out
+}
+.setup_band_memo <- new.env(hash = TRUE, parent = emptyenv())
+
+.setup_band_styles_of <- function(fs, series, sdir) {
   out <- list(header = character(), footer = character())
-  for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
+  for (f in fs) {
     nm <- sub("[.]yml$", "", basename(f))
     y <- tryCatch(.tpl_def_read(f, .series_handlers()), error = function(e) NULL)
     pg <- if (is.list(y)) y[["page"]]

@@ -39,7 +39,7 @@ adae_saf <- adae |>
 # BIGN: Subjects per group
 .ard_bign <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A) |>
+  ard_or_none(ard_tabulate, variables = TRT01A) |>
   fmt_ard(
     modifyList(
       fmt_default,

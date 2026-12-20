@@ -461,9 +461,9 @@ tpl_ars <- function(template, args = list()) {
   haven::write_xpt(a[a$SAFFL == "Y", ], file.path(d, "adam", "adsl.xpt"))
   .test_study_init(d, adam = "adam", study_id = "ARSDEN-1")
   copy_series_templates(d, series = "tflspec_v1")
-  o <- tfl_output("T-DD", "table", common = list(population = "SAF"), label = "tpl",
+  o <- tfl_set_report_set(tfl_output("T-DD", "table", label = "tpl",
     template = c(list(name = template), c(list(
-      by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE")), args)))
+      by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE")), args))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-DD.yml"))
   sp <- tflspec:::.ard_spec_of_study(tfl_read_study_spec(d), output_id = "T-DD")$spec
   list(spec = sp, ars = tfl_ars(sp))

@@ -118,7 +118,7 @@ test_that("run: the objects made as the program makes them; the layout's checks 
   o <- po_out(po_card("ard2", "ard", list(tfl_item("normalize_ard", list()))),
               po_card("demog", "ard2"), po_card("again", "ard2"),
               layout = list(list(object = "demog"), list(object = "again", page_break = FALSE)))
-  objs <- tfl_content_run(o, ard)
+  objs <- spec_content_run(o, ard)
   expect_identical(names(objs), c("ard2", "demog", "again"))
   expect_s3_class(objs$demog, "table_plan")
   # the program's statements give the same plans
@@ -152,7 +152,7 @@ test_that("run: the objects made as the program makes them; the layout's checks 
   # one object, a flat content: placed by its fixed name, `plan`
   flat <- spec_output("table", "T-1", content = c(list(tfl_item("normalize_ard", list())), po_cols()))
   flat$page <- list(layout = list(list(object = "plan", space_before = 1L)))
-  p <- tfl_content_run(flat, ard)
+  p <- spec_content_run(flat, ard)
   expect_s3_class(tfl_report(flat, content = p), "rtf_document")
   expect_match(paste(tfl_report_code(flat, content = "plan"), collapse = "\n"), "rtf_tables(plan)",
                fixed = TRUE)
@@ -166,18 +166,18 @@ test_that("own content code that leaves a named list: the layout places its obje
     "                again = rtfreporter::table_plan(a, cols = \"ARM\"))", sep = "\n")
   o <- spec_output("table", "M-2", content = tfl_r(code))
   o$page <- list(layout = list(list(object = "demog"), list(object = "again", page_break = FALSE)))
-  objs <- suppressMessages(tfl_content_run(o, list(ard = po_ard())))
+  objs <- suppressMessages(spec_content_run(o, list(ard = po_ard())))
   expect_identical(names(objs), c("demog", "again"))
   expect_s3_class(tfl_report(o, content = objs), "rtf_document")
   # (names the code makes are known when it runs: a name it does not make stops then)
   o$page$layout[[2L]]$object <- "zz"
-  expect_error(suppressMessages(tfl_content_run(o, list(ard = po_ard()))),
+  expect_error(suppressMessages(spec_content_run(o, list(ard = po_ard()))),
                "places zz, which the content does not make \\(it makes demog, again\\)",
                class = "tfl_page_layout")
   # with no layout: the content contract, as before (#1024: a list of
   # table_plans is content too)
   o$page <- list()
-  expect_type(suppressMessages(tfl_content_run(o, list(ard = po_ard()))), "list")
+  expect_type(suppressMessages(spec_content_run(o, list(ard = po_ard()))), "list")
 })
 
 test_that("tfl_bign_drop() keeps the rows it takes out aside: a second table from the ARD reads them", {
@@ -307,7 +307,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
 test_that("a listing beside a table: its records from a study dataset, a check note for what is not placed", {
   d <- po_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  m <- spec_output("table", "M-9", label = "AEs and their listing", common = list(population = "SAF"))
+  m <- spec_output("table", "M-9", label = "AEs and their listing")
   m$ard <- list(analyses = list(list(id = "AE", method = "categorical", dataset = "ADAE",
                                      population = "SAF", by = list("TRT01A"),
                                      variables = list("AESEV"))))

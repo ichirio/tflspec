@@ -6,12 +6,11 @@
 \usage{
 tfl_fig_sankey(
   adam = NULL,
-  style = c("grey_links", "colored_links", "subgroups"),
+  style = c("grey_links", "colored_links"),
   data = "ADLOT",
   id = "USUBJID",
   stage = "LINE",
   category = "TRT",
-  by = NULL,
   pop = "FASFL",
   palette = "treatment",
   title = NULL,
@@ -27,16 +26,13 @@ tfl_fig_sankey(
 \item{adam}{Optional ADaM data (\code{\link[=tfl_read_adam]{tfl_read_adam()}}); values found in the data
 (groups, colours) are written literally into the code.}
 
-\item{style}{\code{grey_links} (links in light grey), \code{colored_links} (links in
-the colour of their source node) or \code{subgroups} (one panel per value of
-\code{by}, on a shared scale).}
+\item{style}{\code{grey_links} (links in light grey) or \code{colored_links} (links
+in the colour of their source node).}
 
 \item{data}{Dataset with one row per subject and line.}
 
 \item{id, stage, category}{Subject, line and category (e.g. treatment class)
 variables.}
-
-\item{by}{Subgroup variable for \code{style = "subgroups"}.}
 
 \item{pop}{Population flag (\verb{== "Y"}); \code{NULL} for none.}
 

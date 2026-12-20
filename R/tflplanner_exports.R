@@ -13,7 +13,8 @@
 #'   .ai_read_adam .ai_spec_settings .ai_table_widths .ai_widths_again
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print .ai_widths_read
 #'   .ai_widths_remember .ai_widths_unset .ai_write_text .ard_need .ard_stop
-#'   .calls_helper .check_rel_path .codelists_norm .conv_is_tpl_spec .csv_read
+#'   .calls_helper .check_rel_path .codelists_norm .content_to_check
+#'   .conv_is_tpl_spec .csv_read
 #'   .csv_write .data_both .data_both_text .data_file_must_exist
 #'   .define_vl_empty .fig_design_from_list .fig_design_list
 #'   .fig_design_of_output .fig_output_subjects .fig_pkg_env .fig_plot_fields
@@ -34,9 +35,10 @@
 #'   .tpl_is_file_name .tpl_is_name_text .tpl_is_style_name .tpl_km_look
 #'   .tpl_km_look_what .tpl_map_field .tpl_name_text_map .tpl_plot_routed
 #'   .tpl_plot_unused .tpl_plot_unused_text .tpl_ref_text .tpl_set_arg
-#'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown .tpl_spec_in
-#'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
-#'   .yaml_read_file .yaml_write pp_shape_names
+#'   .tpl_set_fill .tpl_set_param .tpl_shift_params .tpl_shown
+#'   .tpl_changed_args .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
+#'   .yaml_handlers
+#'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
 #' @keywords internal
 #' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.ai_asm_write)
@@ -72,6 +74,7 @@
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
+#' @rawNamespace export(.content_to_check)
 #' @rawNamespace export(.conv_is_tpl_spec)
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
@@ -161,6 +164,8 @@
 #' @rawNamespace export(.tpl_set_param)
 #' @rawNamespace export(.tpl_shift_params)
 #' @rawNamespace export(.tpl_shown)
+#' @rawNamespace export(.tpl_source_in)
+#' @rawNamespace export(.tpl_changed_args)
 #' @rawNamespace export(.tpl_spec_in)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)
@@ -171,3 +176,69 @@
 #' @rawNamespace export(.yaml_write)
 #' @rawNamespace export(pp_shape_names)
 NULL
+
+# (its rule is .report_printed_titles(), R/combine_rtf.R: tflplanner#1208)
+#' @section tfl_report_printed_titles():
+#' One report's printed titles, for tflplanner: its AI check of the printed
+#' titles (K05) and the combined RTF's table of contents
+#' ([tfl_combine_rtf()]) read the same lines.  A character vector, one
+#' element a line.
+#'
+#' * `fill = TRUE`: the lines as printed, as [tfl_combine_rtf()]'s TOC line
+#'   reads them: the lines of the page's header or titles that print the
+#'   report's own tokens (`{OUTPUT_LABEL}`, `{OUTPUT_TITLE}`,
+#'   `{OUTPUT_POPULATION}`), their tokens filled (`"(Safety Population)"`),
+#'   then the page's own `titles` lines; a line whose token is empty left
+#'   out, a line given twice kept once.
+#' * `fill = FALSE`: the bare values of the report's own tokens the page
+#'   prints (`"Safety Population"`), in the order the page names them, then
+#'   the page's own `titles` lines; none when the page prints none of the
+#'   report's own tokens or the report cannot be resolved.
+#'
+#' Whether a study's header prints the titles at all (the AI kit's
+#' `titles_in_header`) is the caller's to check.
+#'
+#' @param spec The study: its folder (the one with study.yml), or the study
+#'   read with [tfl_read_study_spec()].
+#' @param output_id The report's id, a single string.
+#' @param fill `TRUE` (default) or `FALSE`: the lines with their tokens
+#'   filled, or the tokens' bare values.
+#' @rdname tflspec-for-tflplanner
+#' @export
+tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
+  fn <- "tfl_report_printed_titles()"
+  if (!is.character(output_id) || length(output_id) != 1L || is.na(output_id) || !nzchar(output_id)) {
+    .ard_stop(fn, ": `output_id` is a report's id, a single string.")
+  }
+  if (!is.logical(fill) || length(fill) != 1L || is.na(fill)) {
+    .ard_stop(fn, ": `fill` is TRUE or FALSE.")
+  }
+  if (is.character(spec) && length(spec) == 1L) spec <- tfl_read_study_spec(spec)
+  if (!inherits(spec, "tfl_study_spec")) {
+    .ard_stop(fn, ": `spec` is a study read with tfl_read_study_spec(), or its folder.")
+  }
+  outs <- if (!is.null(spec$dir)) tfl_read_outputs(spec$dir) else list()
+  o <- outs[[output_id]]
+  if (is.null(o)) {
+    .ard_stop(fn, ": the study has no report ", output_id, ".")
+  }
+  if (fill) {
+    # (as tfl_combine_rtf()'s TOC line: the report as read when it cannot
+    # be resolved)
+    ro <- tryCatch(suppressMessages(tfl_resolve_output(o, spec)), error = function(e) NULL)
+    return(.report_printed_titles(ro %||% o, spec, resolved = !is.null(ro))$titles)
+  }
+  ro <- tryCatch(suppressMessages(suppressWarnings(tfl_resolve_output(o, spec))),
+                 error = function(e) NULL)
+  if (is.null(ro)) return(character())
+  pg <- ro$page %||% list()
+  used <- .page_output_tokens_used(pg)
+  if (!length(used)) return(character())
+  tk <- tryCatch(tfl_report_tokens(ro, study = spec), error = function(e) character())
+  v <- unname(as.character(tk[intersect(used, names(tk))]))
+  own <- vapply(pg$titles %||% list(), function(l) {
+    x <- unlist(l[intersect(c("left", "center", "right"), names(l))])
+    trimws(paste(x[!is.na(x) & nzchar(x)], collapse = " "))
+  }, "")
+  c(v[nzchar(v)], unname(own))
+}

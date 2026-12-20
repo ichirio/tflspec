@@ -110,6 +110,20 @@ test_that("the ARD program puts relevel_ard() after an analysis that is not card
                                           collapse = "\n"), fixed = TRUE))
   # the fingerprint says the step (an ARD made before it is made again)
   h1 <- tflspec:::.ard_output_hash(sp, "T", codelists = cl)
-  local_mocked_bindings(.ard_keeps_order = function(a) TRUE)
+  local_mocked_bindings(.ard_keeps_order = function(a, ...) TRUE)
   expect_false(identical(h1, tflspec:::.ard_output_hash(sp, "T", codelists = cl)))
+})
+
+test_that("the series' methods are read once for many analyses (tflplanner#1207)", {
+  keys <- tflspec:::.series_part("methods")
+  a <- data.frame(method = c("categorical", "continuous"), stringsAsFactors = FALSE)
+  n <- 0L
+  local_mocked_bindings(.series_part = function(...) { n <<- n + 1L; keys })
+  # given the keys: none read
+  for (i in 1:2) tflspec:::.ard_keeps_order(a[i, , drop = FALSE], keys = keys)
+  expect_identical(n, 0L)
+  # as before without them
+  expect_identical(tflspec:::.ard_keeps_order(a[1, , drop = FALSE]),
+                   tflspec:::.ard_keeps_order(a[1, , drop = FALSE], keys = keys))
+  expect_identical(n, 1L)
 })

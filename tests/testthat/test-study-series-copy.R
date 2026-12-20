@@ -13,7 +13,7 @@ ssc_root <- function() {
 ssc_study <- function(root, id = "STUDY-W") {
   st <- file.path(root, id)
   dir.create(file.path(st, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("spec_version: 2", paste0("study_id: ", id)), file.path(st, "study.yml"))
+  writeLines(c("spec_version: 3", paste0("study_id: ", id)), file.path(st, "study.yml"))
   # (the study's rounding is spec/options.yml `rounding:`, not study.yml `settings:`)
   writeLines(tflspec:::.rounding_yaml("sas"), file.path(st, "spec", "options.yml"))
   st
@@ -21,26 +21,38 @@ ssc_study <- function(root, id = "STUDY-W") {
 
 ssc_copy <- function(st, ...) file.path(st, "spec", "series", "tflspec_v1", ...)
 
-ssc_basic <- c("tflspec_summary", "tflspec_hierarchy", "tflspec_shift", "tflspec_listing", "km_1")
+ssc_basic <- c("t_summary", "t_hierarchy", "t_shift", "l_records", "f_km")
 
 # the package's tflspec_v1 templates, as its folder has them
 ssc_source_templates <- function() {
   d <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
   # (the series' styles left out: the look a template extends, no template)
-  st <- c("standard_letter", "small_letter", "standard_a4", "small_a4",
-          "standard_table_style", "standard_figure_style")
+  st <- c("page_standard", "page_small",
+          "style_table", "style_figure")
   setdiff(sort(sub("[.]yml$", "", list.files(d, "[.]yml$"))), st)
 }
+test_that("SR1198: a template's `ai: false` is read (the samples), a template without it is TRUE", {
+  d <- tfl_series_dir("tflspec_v1")
+  rows <- tflspec:::.series_template_rows(dirname(d), basename(d))
+  sample <- startsWith(rows$template, "sample_")
+  expect_true(any(sample))
+  expect_false(any(rows$ai[sample]))
+  # f_km_fn is a function-built sample of a figure: not offered either
+  fn <- rows$template == "f_km_fn"
+  expect_false(any(rows$ai[fn]))
+  expect_true(all(rows$ai[!sample & !fn]))
+})
+
 test_that(".series_templates() lists the study's copied templates with label and kind", {
   root <- ssc_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   st <- ssc_study(root)
   none <- tflspec:::.series_templates(st)
-  expect_identical(names(none), c("series", "template", "label", "kind", "file"))
+  expect_identical(names(none), c("series", "template", "label", "kind", "ai", "file"))
   expect_identical(nrow(none), 0L)
   invisible(copy_series_templates(st, series = "tflspec_v1"))
   x <- tflspec:::.series_templates(st)
-  expect_identical(names(x), c("series", "template", "label", "kind", "file"))
+  expect_identical(names(x), c("series", "template", "label", "kind", "ai", "file"))
   expect_identical(x$template, ssc_source_templates())
   expect_identical(unique(x$series), "tflspec_v1")
   expect_true(all(x$kind %in% c("table", "listing", "figure")))

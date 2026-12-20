@@ -1,17 +1,18 @@
 # A template report's nested arguments on the sheets: its `conditions` (a
 # list of maps) are rows of the ARD's conditions sheet with a blank
 # analysis_id, read back as the same rows; a map (`formats`, `analysis_ids`)
-# is not on the sheets -- it stays in the report's YAML file: back to YAML,
-# taken from the report's file written over, else said.  The reports are of
-# the test series tflspec_test (local_test_series(): the purpose templates
-# that left tflspec_v1, canon 2026-11-24; each builder sets it for the
+# is a template_rows row of YAML, named on template_maps (#1373); sheets
+# made before, with no such row: taken from the report's file written over,
+# else said.  The reports are of the test series tflspec_test
+# (local_test_series(): the purpose templates that left tflspec_v1, canon
+# 2026-11-24; each builder sets it for the
 # calling test).
 
 tn_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 
 tn_code <- function() {
-  tfl_output("T-8", "table", label = "Plain", common = list(population = "SAF"),
-             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/standard_letter+standard_table_style"))
+  tfl_output("T-8", "table", label = "Plain",
+             content = list(tfl_item("plan_paginate_rows", list(max_rows = 24L))), template = list(name = "tflspec_v1/page_standard+style_table"))
 }
 
 tn_demog <- function() {
@@ -92,18 +93,16 @@ test_that("a template's conditions are rows of the conditions sheet, analysis_id
   expect_false(any(sh$not_converted$part == "template"))
 })
 
-test_that("lab_tox_shift: its conditions come back the same, its formats are not on the sheets", {
+test_that("lab_tox_shift: its conditions and its formats (a YAML row) come back the same", {
   s <- tn_study()
   o <- tn_lab()
   expect_no_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-14` = o, `T-8` = tn_code()))))
-  expect_warning(b <- tn_round_trip(sh)[["T-14"]], "formats", fixed = TRUE)
+  expect_no_warning(b <- tn_round_trip(sh)[["T-14"]])
   expect_identical(b$template$name, o$template$name)
-  a0 <- tn_drop(o$template$args, "formats")
-  a1 <- b$template$args
-  expect_identical(a1[names(a0)], a0)
-  expect_null(a1$formats)
-  expect_identical(tn_resolve(b, s), tn_resolve(tfl_output("T-14", "table", label = "Lab shift",
-    template = list(name = o$template$name, args = a0)), s))
+  # (into an empty folder: in the template's order, which this report's is not)
+  expect_setequal(names(b$template$args), names(o$template$args))
+  expect_identical(b$template$args[names(o$template$args)], o$template$args)
+  expect_identical(tn_resolve(b, s), tn_resolve(o, s))
 })
 
 test_that("orr_subgroup: its conditions (with an R where) come back the same, and resolve the same", {
@@ -118,17 +117,18 @@ test_that("orr_subgroup: its conditions (with an R where) come back the same, an
   expect_identical(tn_resolve(b, s), tn_resolve(o, s))
 })
 
-test_that("demog: its maps are not on the sheets and not said there; the other arguments come back", {
+test_that("demog: its maps are template_rows rows of YAML, named on template_maps; all come back", {
   s <- tn_study()
   o <- tn_demog()
   expect_no_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-11` = o))))
   expect_false(any(sh$not_converted$part == "template"))
   expect_false(any(grepl("AGE_STATS", unlist(sh$templates))))
-  expect_false(any(sh$template_rows$param %in% c("analysis_ids", "formats")))
+  r <- sh$template_rows[sh$template_rows$output_id == "T-11", , drop = FALSE]
+  expect_identical(r$value[r$param == "analysis_ids"], "AGE: AGE_STATS")
+  expect_identical(r$value[r$param == "formats"], "mean: 1\nsd: 2")
   expect_identical(sh$template_maps$param[sh$template_maps$output_id == "T-11"], c("analysis_ids", "formats"))
-  expect_warning(b <- tn_round_trip(sh)[["T-11"]], "analysis_ids", fixed = TRUE)
-  a0 <- tn_drop(o$template$args, c("analysis_ids", "formats"))
-  expect_identical(b$template$args[names(a0)], a0)
+  expect_no_warning(b <- tn_round_trip(sh)[["T-11"]])
+  expect_identical(b$template$args, o$template$args)
 })
 
 test_that("the workbook of the three sheets is read back with the template's conditions", {
@@ -153,16 +153,21 @@ test_that("an empty conditions is no rows and not said; a list of maps of anothe
   expect_no_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-13` = o))))
   expect_false("T-13" %in% sh$ard$conditions$output_id)
   o <- tn_orr()
-  o$template$args$extra <- list(list(a = "1"))
+  o$template$args$extra <- new.env()
   expect_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-13` = o))), "extra", fixed = TRUE)
   expect_false(grepl("conditions", sh$not_converted$reason[sh$not_converted$part == "template"]))
 })
 
-test_that("a condition row the sheet cannot say as it was is still said", {
+test_that("condition rows the conditions sheet cannot say as they were are a YAML row", {
   s <- tn_study()
   o <- tn_orr()
   o$template$args$conditions[[1L]]$subgroup_lvl <- c("F", "M")
-  expect_warning(suppressMessages(tfl_sheets_from_spec(s, list(`T-13` = o))), "conditions", fixed = TRUE)
+  expect_no_warning(sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-13` = o))))
+  expect_false("T-13" %in% sh$ard$conditions$output_id)
+  expect_true("conditions" %in% sh$template_maps$param)
+  a1 <- tn_round_trip(sh)[["T-13"]]$template$args
+  expect_setequal(names(a1), names(o$template$args))
+  expect_identical(a1[names(o$template$args)], o$template$args)
 })
 
 test_that("demog back to YAML over its own file: the maps come from the file, all arguments the same", {
@@ -178,15 +183,17 @@ test_that("demog back to YAML over its own file: the maps come from the file, al
   expect_identical(tn_resolve(b, s), tn_resolve(o, s))
 })
 
-test_that("demog back to YAML into an empty folder: the maps lost are named, in a warning and a note", {
+test_that("demog back to YAML into an empty folder: maps named with no row (sheets made before) are said", {
   s <- tn_study()
   sh <- suppressMessages(tfl_sheets_from_spec(s, list(`T-11` = tn_demog())))
+  # (sheets made before #1373: the maps named on template_maps, no rows)
+  sh$template_rows <- sh$template_rows[!sh$template_rows$param %in% c("analysis_ids", "formats"), , drop = FALSE]
   to <- tempfile("tn-yaml")
   dir.create(to)
   on.exit(unlink(to, recursive = TRUE), add = TRUE)
   copy_series_templates(to, series = "tflspec_v1")
   expect_warning(r <- suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)),
-                 "analysis_ids, formats", fixed = TRUE)
+                 "analysis_ids, formats", fixed = TRUE, class = "tflspec_sheets_not_kept")
   nc <- r$not_converted
   expect_true(any(grepl("analysis_ids", nc$reason) & nc$output %in% "T-11"))
 })

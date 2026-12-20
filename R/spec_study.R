@@ -31,7 +31,10 @@
 #' or `r`, a half to even), which every report of the study uses whatever a
 #' layer, a template or the report says, and `tokens:`, the company's default
 #' tokens (the lowest layer: a report's `tokens:` > study.yml `tokens:` >
-#' options.yml `tokens:`):
+#' options.yml `tokens:`).  A token a report's page says that none of them
+#' gives takes the series' default: the `tokens:` of the `options.yml` of
+#' the study's series copies (`spec/series/<series>/options.yml`; a name two
+#' copies give with different values is the study's to give):
 #'
 #' ```yaml
 #' rounding: sas
@@ -55,7 +58,7 @@
 #' * `codelists:` the study's code lists for display, by name (`SEX: [{value:
 #'   F, label: Female}, ...]`; the lists of value-level metadata too).  A
 #'   report or a template refers to one by its name, in R (a content
-#'   argument `!r study$codelists$SEX`, as a `tflspec_v1/tflspec_summary`
+#'   argument `!r study$codelists$SEX`, as a `tflspec_v1/t_summary`
 #'   report's `value_labels` names `SEX`, `RACE`, `ETHNIC` and `AGEGR1`); a
 #'   reference to a list the study has not got is left out when the report is
 #'   resolved.  No list reaches a report through its template: a report's code
@@ -87,8 +90,8 @@
 #' of the part file `ard_statistics.yml`, [tfl_read_ard_statistics()]).  The
 #' study's page and content defaults are its copy of the series
 #' (`spec/series/<series>/templates/`: the page in its page styles,
-#' `standard_letter.yml` and the others, the table's cards, each with an
-#' `id:`, in `standard_table_style.yml`), which every report reaches
+#' `page_standard.yml` and the others, the table's cards, each with an
+#' `id:`, in `style_table.yml`), which every report reaches
 #' through the template it
 #' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
 #' places stop with the classed error below, each saying where it moved:
@@ -107,6 +110,8 @@
 #'   a named list, empty when the study has none, and `options`, rtfreporter's
 #'   and tflspec's options that are not a look, by name, as a named list: the
 #'   look options, the font and its size, are the series style's),
+#'   `series_tokens` (the series' default tokens: its series copies'
+#'   `options.yml` `tokens:`, a named list),
 #'   `codelists` (the study's code lists by name, each a
 #'   character vector of the codes in order, named by the code when the list
 #'   has labels: `c(F = "Female", M = "Male")`), `adam_meta` (a
@@ -193,6 +198,9 @@ tfl_read_study_spec <- function(dir) {
     # the study's options (spec/options.yml: the rounding every report uses
     # and the company's tokens; R/spec_options.R)
     options = .options_yml_read(spec),
+    # the series' default tokens: its series copies' options.yml `tokens:`,
+    # for a token a report's page says that the study does not give (.tokens_resolve())
+    series_tokens = .study_series_tokens(spec),
     # (its own lists, then the names only its series copies have: their
     # series.yml `codelists:`, R/series_codelists.R)
     codelists = .study_codelists_with_series(.study_codelists_read(dflt$codelists), spec),
@@ -232,6 +240,11 @@ tfl_read_study_spec <- function(dir) {
 #' @rdname tfl_read_study_spec
 #' @export
 tfl_read_outputs <- function(dir, skip_bad = FALSE) {
+  # (in a pass over the study's reports, read once: R/outputs_once.R)
+  .outputs_read_once(dir, skip_bad, function() .read_outputs_files(dir, skip_bad))
+}
+
+.read_outputs_files <- function(dir, skip_bad = FALSE) {
   out_dir <- .outputs_dir(dir)
   files <- list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
   outs <- list()
@@ -299,7 +312,8 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' @return The `tfl_output`, resolved (attribute `resolved` = `TRUE`).  Its
 #'   `$tokens` is the merged set: the report's `tokens:` and `tokens =`, then
 #'   study.yml's `tokens:` and the `STUDY_*` fields, then options.yml's `tokens:`,
-#'   the earlier winning; its `$page` carries no tokens.  Its attribute
+#'   the earlier winning, and for a token its page says that none of them
+#'   gives, the series copies' options.yml `tokens:`; its `$page` carries no tokens.  Its attribute
 #'   `"from"` holds `page`: for each page key, band, block and line, the
 #'   definition that last set it, or `"report"` ([tfl_template_resolve()]).
 #' @examples
@@ -309,6 +323,13 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' vapply(out$content, function(it) it$fn, "")
 #' @export
 tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL) {
+  # (once a call: a maker asks for the same report again, R/call_once.R)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
+  .once("resolve", list(output, study, provenance, tokens, .call_once_options()),
+        function() .resolve_output(output, study, provenance, tokens))
+}
+
+.resolve_output <- function(output, study, provenance, tokens) {
   # its template's series' functions (tflspec#1096): in scope while it is
   # resolved, and kept on the result for its code and checks
   # (.with_series_fns())
@@ -316,6 +337,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   out <- .with_series_fns_value(fns, .report_fold(output, study, provenance, tokens,
                                                   who = "tfl_resolve_output()"))
   if (!is.null(fns)) attr(out, "series_fns") <- fns
+  .fig_cards_no_plot(out)
   out
 }
 
@@ -711,8 +733,9 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 # reader's.  A study of a newer form is refused (update tflspec); one of
 # an older form, or with none, stops with the list of the old forms and
 # what to write instead (.old_form_lines(); canon 11-10 :377).  2: the old
-# forms of R/spec_old_forms.R stop.
-.spec_version <- 2L
+# forms of R/spec_old_forms.R stop; 3: the first version of the new form
+# (spec SR0012), an older one stops (SR0014).
+.spec_version <- 3L
 
 # the packages a spec is written with: their versions, stamped into
 # study.yml by whatever writes it (the app, the converter, the AI kit)
@@ -910,9 +933,9 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
 #' The styles a report may name in `template:` (`<series>/<name>`): the
 #' style definitions of the study's copied series
 #' (`spec/series/<series>/templates/<name>.yml`, else the installed
-#' series'), such as `tflspec_v1`'s page styles `standard_letter`,
-#' `small_letter`, `standard_a4`, `small_a4` and its looks
-#' `standard_table_style`, `standard_figure_style`.  A style is a definition of a style's keys only
+#' series'), such as `tflspec_v1`'s page styles `page_standard`,
+#' `page_small` and its looks
+#' `style_table`, `style_figure`.  A style is a definition of a style's keys only
 #' (`name`, `label`, `extends`, `page`, `content`, `figure_style`).  A
 #' study's extra style is a definition file added to its copy.
 #'

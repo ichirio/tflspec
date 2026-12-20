@@ -88,7 +88,7 @@ test_that("in a study: the report's own ARD built, the table made from it", {
   }
   .test_study_init(d, adam = "adam", study_id = "SB-1")
   copy_init_series(d)
-  o <- tfl_output("T-SB", "table", common = list(population = "ITT"),
+  o <- tfl_output("T-SB", "table",
     ard = list(
       analysis_data = list(list(id = "adrs_bor", from = "ADRS", population = "ITT",
                                 where = tfl_r("PARAMCD == \"BOR\""),
@@ -134,7 +134,7 @@ test_that("orr(stat_layout = \"cols\"): each arm's rate and CI side by side, the
   }
   .test_study_init(d, adam = "adam", study_id = "SB-2")
   copy_init_series(d)
-  o <- tfl_output("T-C", "table", common = list(population = "ITT"),
+  o <- tfl_output("T-C", "table",
                   template = list(name = "orr", population = "ITT", stat_layout = "cols",
                                                             conf_level = 0.9))
   f <- file.path(d, "spec", "outputs", "T-C.yml")

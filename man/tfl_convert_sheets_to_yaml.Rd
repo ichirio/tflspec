@@ -53,9 +53,11 @@ several, stop.}
 setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
 (study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
-(the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; a template report's
-map arguments, which the sheets do not hold, are taken from its file
-already in \code{to}, else named in a warning and a note), \code{study_codelists}
+(the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on
+\code{template_maps} is its \code{template_rows} row's YAML; one named there
+without that row (sheets made before) is taken from the report's file
+already in \code{to}, else named in a warning of class
+\code{tflspec_sheets_not_kept} and a note), \code{study_codelists}
 (the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
 each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
 already in \code{to}, else the lists the reports refer to named in a warning
@@ -80,18 +82,20 @@ a report.  The sheets hold reports only: nothing is written into a copy of
 a series (\code{to}'s \verb{spec/series/<series>/templates/}), and a row with no
 \code{output_id} on the page and table sheets (a study-wide look row) is an old
 form that stops -- a look is edited per series, in that series' copy
-(\code{standard_letter.yml}, \code{standard_table_style.yml}).  (The \code{tokens} sheet's rows with no
+(\code{page_standard.yml}, \code{style_table.yml}).  (The \code{tokens} sheet's rows with no
 report are the study's own values, \code{study.yml}'s \verb{tokens:}: kept.)  Each report names its template: its
 kind's page and look of a series
-(\verb{template: \{name: [<series>/standard_letter, <series>/standard_table_style]\}})
+(\verb{template: \{name: [<series>/page_standard, <series>/style_table]\}})
 or the template its \code{template} cell names; a report on the
 templates sheet its template.  A report's style is the \code{template} cell of
-its row on the \code{report} sheet (\code{tflspec_v1/small_letter | tflspec_v1/standard_table_style}), written back as
+its row on the \code{report} sheet (\code{tflspec_v1/page_small | tflspec_v1/style_table}), written back as
 it is; a blank cell is its kind's style of the series.  The \verb{@<name>} rows of the page sheets (a
 page configuration of the sheets) are an old form and stop.  The \code{study}
 sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:}, which
 keeps its \verb{tokens:}.  Loose files (a table and a report workbook alone)
-convert too: \code{from} may be a folder holding them.
+convert too: \code{from} may be a folder holding them.  A report key the sheets
+do not hold -- its \verb{ai:}, the AI's assumptions and points to confirm --
+is kept from the report's file in \code{to} it writes over.
 }
 \details{
 A table's \verb{content:} (its layers) is made by \code{content_fn(spec, output_id)} -- the bridge from the sheets to the plan's layers; without

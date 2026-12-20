@@ -83,6 +83,21 @@ test_that("a layer is added to the catalog, and used like the others", {
   expect_true(run_design(d)$png)
 })
 
+test_that("the schema's layer entries are made once while the catalog is the same", {
+  n <- 0L
+  build <- .schema_fig_entries_build
+  local_mocked_bindings(.schema_fig_entries_build = function() {
+    n <<- n + 1L
+    build()
+  })
+  .fig_registry$cache$schema_entries <- NULL
+  for (i in 1:3) a <- .schema_all()
+  expect_identical(n, 1L)
+  tfl_fig_add_layer("my_rug2", "geom_rug", "ggplot2", "Rug 2", aes = c(x = "X"))
+  expect_true("my_rug2" %in% names(.schema_all()))
+  expect_identical(n, 2L)
+})
+
 test_that("the checks find what does not fit the data", {
   adam <- tfl_example_adam()
   d <- tfl_fig_design(

@@ -164,7 +164,8 @@
 
 #' The arguments of every figure type, described
 #'
-#' One row per argument of each figure type's `tfl_fig_<type>()` (and, for
+#' One row per argument of each figure type's `tfl_fig_<type>()` (the types
+#' with a quick figure function: `tfl_fig_types()`; and, for
 #' `km`, `waterfall` and `swimmer`, the axis and look options it takes
 #' through `...`): what a figure design ([tfl_fig_design()]) may say, and
 #' what a GUI draws its form from.
@@ -182,10 +183,11 @@
 #' @param type A figure type ([tfl_fig_types()]); `NULL` for all.
 #' @return A data frame: `type`, `fun`, `arg`, `section`, `kind`, `level`,
 #'   `label`, `help`, `of`, `default`, `choices`.
+#' @keywords internal
 #' @export
 tfl_fig_schema <- function(type = NULL) {
   cat <- tfl_fig_catalog()
-  types <- unique(cat$type[cat$status == "implemented"])
+  types <- unique(cat$type[cat$status == "implemented" & !is.na(cat$fun)])
   if (!is.null(type)) types <- intersect(types, type)
   info <- .fig_arg_info()
   styles_of <- function(t) cat$style[cat$type == t & cat$status == "implemented"]

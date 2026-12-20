@@ -63,3 +63,4 @@ options(old)
 \seealso{
 \code{\link[=tfl_series_read]{tfl_series_read()}}, \code{\link[=tfl_schema]{tfl_schema()}}
 }
+\keyword{internal}

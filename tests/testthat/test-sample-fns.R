@@ -1,6 +1,6 @@
 # tflspec_v1's samples of series functions (R/, package tflspecv1) and
 # their templates: each gives the output of the card template to use
-# (tflspec_summary, tflspec_shift, km_1); the analysis functions keep each
+# (t_summary, t_shift, f_km); the analysis functions keep each
 # analysis's own id; inst/examples/dm-three-forms is what its make.R makes.
 # Fictional data only (the package's adsl, adlb, adtte).
 
@@ -117,13 +117,13 @@ test_that("DM: the three forms give one table, and each analysis keeps its id", 
   }
 })
 
-test_that("Lab shift: sample_shift_fn gives tflspec_shift's table and ids; two conditions on one parameter, two ids", {
+test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditions on one parameter, two ids", {
   d <- sf_study()
   rec <- c("data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\"",
            paste0("    then: !r 'dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
                   "dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)'"))
   for (pt in c("false", "true")) {
-    sf_report(d, paste0("T-SH1-", pt), "tflspec_shift", more = rec,
+    sf_report(d, paste0("T-SH1-", pt), "t_shift", more = rec,
               lines = c("by: [TRT01A]", paste0("post_total: ", pt), "analysis_ids: {ALT: SH_ALT, HGB: SH_HGB}"))
     sf_report(d, paste0("T-SH3-", pt), "sample_shift_fn", more = rec,
               lines = c("by: [TRT01A]", paste0("post_total: ", pt), "conditions:",
@@ -143,17 +143,17 @@ test_that("Lab shift: sample_shift_fn gives tflspec_shift's table and ids; two c
     expect_identical(table(a3$ard$analysis_id), table(a1$ard$analysis_id), info = pt)
   }
   v <- r[["T-SH-VIS"]]$ard
-  expect_setequal(unique(v$analysis_id), c("BIGN", "ALT_C2", "ALT_C3"))
+  expect_setequal(unique(v$analysis_id), c("BIGN", "ALT_C2", "ALT_C3", "ANY_RECORD"))
   n <- table(v$analysis_id)
   expect_identical(n[["ALT_C2"]], n[["ALT_C3"]])
   expect_gt(n[["ALT_C2"]], 0L)
 })
 
-test_that("KM: sample_km_fn and sample_km_hybrid draw km_1's figure", {
+test_that("KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
   skip_if_not_installed("ggsurvfit")
   d <- sf_study()
-  for (x in list(c("F-KM1", "km_1"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {
-    sf_report(d, x[1], x[2], kind = "figure", lines = c("by: [TRT01A]", "population: ITT"))
+  for (x in list(c("F-KM1", "f_km"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {
+    sf_report(d, x[1], x[2], kind = "figure", lines = c("by: [TRT01A]", "population: ITT", if (x[2] == "f_km") "param: OS"))
   }
   r <- sf_build(d, c("F-KM1", "F-KM2", "F-KM3"))
   for (id in c("F-KM2", "F-KM3")) {
@@ -198,9 +198,9 @@ test_that("sample_dm_fn: value_labels, a map of code to text, labels the values 
 
 test_that("total: a Total column headed by total_label, as the built-in demographics (#1130)", {
   d <- sf_study()
-  tpls <- c("tflspec_summary", "sample_dm_rows", "sample_dm_fn")
+  tpls <- c("t_summary", "sample_dm_rows", "sample_dm_fn")
   for (t in tpls) {
-    more <- if (identical(t, "tflspec_summary")) c("continuous: [AGE]", "categorical: [SEX]")
+    more <- if (identical(t, "t_summary")) c("population: SAF", "continuous: [AGE]", "categorical: [SEX]")
     sf_report(d, paste0(t, "-no"), t, lines = c("by: [TRT01A]", "total: false", more))
     sf_report(d, paste0(t, "-yes"), t, lines = c("by: [TRT01A]", "total: true", more))
     sf_report(d, paste0(t, "-lab"), t, lines = c("by: [TRT01A]", "total: true", "total_label: All Subjects", more))

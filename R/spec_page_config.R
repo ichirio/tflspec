@@ -2,7 +2,7 @@
 #
 # A page is complete in a style of the study's copy of its series
 # (spec/series/<series>/templates/<name>.yml, its `page:`; standard,
-# standard_table_style, small_letter ...): every setting function -- rtf_page,
+# style_table, page_small ...): every setting function -- rtf_page,
 # rtf_style, rtf_document, rtf_tables, rtf_figures, rtf_titles,
 # rtf_footnotes, rtf_header, rtf_footer -- and the fixed lines of the four
 # bands, header, footer, titles, footnotes, in two blocks, `first` and
@@ -163,10 +163,20 @@
 # The merged tokens of a report as read (the report's layer, `$tokens`, over
 # the study's: study.yml's and the STUDY_* fields, then options.yml's, .study_tokens()):
 # `$tokens` of the resolved report.  The names of the report's own layer
-# are kept (attribute `tokens_own`).
+# are kept (attribute `tokens_own`).  A token its page says that none of
+# them gives takes the series' default, its series copies' options.yml
+# `tokens:` (study$series_tokens, .study_series_tokens()): study first, then
+# the series' default.  Only such a token: the study's setup and a page that
+# does not say it are as before.
 .tokens_resolve <- function(output, study) {
   own <- output$tokens %||% list()
   tk <- .merge_map(.study_tokens(study), own)
+  dflt <- .page_args(study$series_tokens)
+  if (length(dflt)) {
+    miss <- .page_missing_tokens(output$page %||% list(), tk, .report_page_value_cols(output))$token
+    take <- intersect(unique(miss), names(dflt))
+    if (length(take)) tk <- c(tk, dflt[take])
+  }
   output$tokens <- if (length(tk)) tk
   attr(output, "tokens_own") <- names(own)
   output
@@ -523,8 +533,8 @@ tfl_page_origins <- function(output, study) {
 # fonts and every `standard_*` report start from
 .study_default_page <- function(study, series = NULL) {
   if (is.null(series)) {
-    series <- .report_fold_series(study, fn = "the study's page (its `standard_letter` style)",
-                                  name_with = "the page is one series' `standard_letter`: copy one series, or name it by a report's template (`<series>/<template>`)")
+    series <- .report_fold_series(study, fn = "the study's page (its `page_standard` style)",
+                                  name_with = "the page is one series' `page_standard`: copy one series, or name it by a report's template (`<series>/<template>`)")
   }
   pg <- .style_def_page(.page_style_default, series, study$dir)
   if (is.null(pg)) {

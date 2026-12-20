@@ -266,9 +266,9 @@ dv_study <- function(root) {
 # a report of a template: its ARD (as a data frame) and the header's text
 dv_report <- function(s, name, args, own = NULL) {
   f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
-  tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-DV", "table",
                               template = c(list(name = name), c(list(population = "SAF"), args)),
-                              ard = own), f)
+                              ard = own), "SAF"), f)
   st <- tfl_read_study_spec(s$dir)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "T-DV", dir = s$dir, save = FALSE))
   ro <- tfl_resolve_output(tfl_read_output(f), st)
@@ -304,9 +304,9 @@ dv_skip <- function() {
 test_that("an analysis data the report does not have stops, naming what it has", {
   dv_skip()
   s <- dv_study(withr::local_tempdir())
-  o <- tfl_output("T-DV", "table", common = list(population = "SAF"),
+  o <- tfl_set_report_set(tfl_output("T-DV", "table",
                   template = list(name = "hierarchical", population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
-                                                                  denominator = "adsl_zzz"))
+                                                                  denominator = "adsl_zzz")), "SAF")
   st <- tfl_read_study_spec(s$dir)
   expect_error(tfl_resolve_output(o, st),
                  paste0("T-DV: template hierarchical: denominator \"adsl_zzz\" is not an analysis data ",
@@ -457,10 +457,10 @@ test_that("a named vector is a small data frame in the program; a number is a nu
   s <- dv_study(withr::local_tempdir())
   f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
   code <- function(den) {
-    tfl_write_output(tfl_output("T-DV", "table", common = list(population = "SAF"),
+    tfl_write_output(tfl_set_report_set(tfl_output("T-DV", "table",
                                 template = list(name = "hierarchical",
                                                 population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD"),
-                                                            denominator = den)), f)
+                                                            denominator = den)), "SAF"), f)
     st <- tfl_read_study_spec(s$dir)
     paste(suppressMessages(tfl_ard_code(st, output_id = "T-DV")), collapse = "\n")
   }

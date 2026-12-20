@@ -108,9 +108,14 @@ default in \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}}) are in the c
 \code{fmt_fun = everything() ~ modifyList(fmt_default, list(mean = 2L))}, a
 variable's own (\code{BMIBL:sd=3}) with its own list.  An integer is
 that many decimals, \verb{xx.x\%} is \code{label_round(1, scale = 100)},
-\code{xx.x*1000} is \code{label_round(1, scale = 1000)} and
+\code{xx.x*1000} is \code{label_round(1, scale = 1000)}, \verb{4s} (significant
+digits) is \code{function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")} and
 \code{pvalue} the program's \code{fmt_pvalue()} (\verb{<0.001}, or 3 decimals by the
 study's rounding);
+a parameter's own (\code{PARAMCD:AUC:mean=2}, a nested key of the YAML's
+\code{formats}, when the analysis's \code{by} has PARAMCD) is set after the format step,
+\code{cards::update_ard_fmt_fun(filter = )} on that parameter's rows (see
+\code{\link[=tfl_formats]{tfl_formats()}});
 \code{cards::apply_fmt_fun()} then fills \code{stat_fmt}.  What takes no \code{fmt_fun}
 gets the same formats after the call, from \code{fmt_ard()}: cardx's tests, CIs
 and models, \code{cards::ard_stack_hierarchical()}, a study's own function,
@@ -121,7 +126,7 @@ changes the ARD, a variable's own format for \code{ard_hierarchical()} or
 
 The functions the program calls -- \code{set_levels()}, \code{tag_ard()},
 \code{fmt_ard()}, \code{keep_stats()}, \code{fmt_pvalue()}, \code{save_ard()}, \code{collect_ard()} -- are
-\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries them,
+\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}'s: the whole program (\code{part = "all"}) carries the ones it calls,
 and a study keeps them in a file of its own, so its programs run without
 tflspec.
 

@@ -12,11 +12,11 @@
 # once); FALSE / NULL, none; or the ADaM data as tfl_check_fig_design(adam = )
 # takes it.  No data, a dataset that is not found and a variable not in it
 # give no row.
-.check_ne_na_rows <- function(study, adam, ids, study_rows = TRUE) {
+.check_ne_na_rows <- function(study, adam, ids, study_rows = TRUE, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir)) return(.check_rows())
-  get_df <- .ne_na_reader(study, adam)
+  get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
   ad <- .adata_sheet(x)

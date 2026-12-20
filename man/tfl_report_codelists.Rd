@@ -58,3 +58,4 @@ figure) is a warning, naming the variable.
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 tfl_report_codelists(tfl_read_study_spec(d))
 }
+\keyword{internal}

@@ -99,6 +99,13 @@
   if (identical(join, "+")) "plot" else NA_character_
 }
 
+# Whether the schema marks a function as one that reads the report's ARD
+# (`reads: ard` in its entry: tfl_ard_number, tfl_km_summary)
+.fn_reads_ard <- function(fn) {
+  ent <- .schema_all(figure = FALSE)[[.schema_fn_name(fn)]]
+  is.list(ent) && identical(ent[["reads"]], "ard")
+}
+
 # The place of every function of the schema (named by function, in the
 # schema's order); cached, as tfl_fn_defs()
 .fn_def_plot_places <- function() {
@@ -233,6 +240,7 @@
 #' d[d$fn %in% c("data_row", "ard_summary", "table_plan", "plan_cells", "ggplot",
 #'               "geom_line", "labs"), ]
 #' head(tfl_fn_defs("analysis"))
+#' @keywords internal
 #' @export
 tfl_fn_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_fn_defs()")
@@ -306,6 +314,7 @@ tfl_fn_defs <- function(step = NULL) {
 #' @examples
 #' tfl_object_defs()
 #' tfl_object_defs("analysis")
+#' @keywords internal
 #' @export
 tfl_object_defs <- function(step = NULL) {
   .fn_def_check_step(step, .fn_def_steps, "tfl_object_defs()")

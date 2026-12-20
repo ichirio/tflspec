@@ -68,7 +68,11 @@ adsl_enr <- adsl_sub |>
 # BIGN
 .ard_bign <- adsl_enr |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = ARMGRP, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = ARMGRP,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "ENR")
 
@@ -77,7 +81,8 @@ adsl_enr <- adsl_sub |>
 .ard_race <- bind_rows(
   adsl_enr |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       by = ARMGRP,
       variables = RACE,
       denominator = adsl_enr,
@@ -87,7 +92,8 @@ adsl_enr <- adsl_sub |>
   adsl_enr |>
     filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       variables = RACE,
       denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),
@@ -102,7 +108,8 @@ adsl_enr <- adsl_sub |>
 .ard_asiansub <- bind_rows(
   adsl_enr |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       by = ARMGRP,
       variables = ASIANSUB,
       denominator = adsl_enr,
@@ -112,7 +119,8 @@ adsl_enr <- adsl_sub |>
   adsl_enr |>
     filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       variables = ASIANSUB,
       denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),
@@ -126,7 +134,8 @@ adsl_enr <- adsl_sub |>
 # (and the Total column: the same call without `by`)
 .ard_cont <- bind_rows(
   adsl_enr |>
-    ard_summary(
+    ard_or_none(
+      ard_summary,
       by = ARMGRP,
       variables = AGE,
       statistic = ~ continuous_summary_fns(
@@ -136,7 +145,8 @@ adsl_enr <- adsl_sub |>
     ),
   adsl_enr |>
     filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
-    ard_summary(
+    ard_or_none(
+      ard_summary,
       variables = AGE,
       statistic = ~ continuous_summary_fns(
         c("N", "mean", "sd", "median", "min", "max")
@@ -152,7 +162,8 @@ adsl_enr <- adsl_sub |>
 .ard_cat <- bind_rows(
   adsl_enr |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       by = ARMGRP,
       variables = c(AGEGR1, SEX, ETHNIC),
       denominator = adsl_enr,
@@ -162,7 +173,8 @@ adsl_enr <- adsl_sub |>
   adsl_enr |>
     filter(!is.na(ARMGRP), !ARMGRP %in% "") |>
     mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-    ard_tabulate(
+    ard_or_none(
+      ard_tabulate,
       variables = c(AGEGR1, SEX, ETHNIC),
       denominator = filter(adsl_enr, !is.na(ARMGRP), !ARMGRP %in% ""),
       statistic = ~ c("n", "p"),

@@ -60,7 +60,7 @@
 #' dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 #' saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 #' dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-#' writeLines(c("spec_version: 2", "study_id: STUDY", "title: Example study",
+#' writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
 #'            "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
 #'            "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 #' writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
@@ -69,8 +69,8 @@
 #'            file.path(d, "spec", "data.yml"))
 #' writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
 #'            file.path(d, "spec", "options.yml"))
-#' o <- tfl_output("T-1", "table", common = list(population = "SAF"),
-#'                 template = list(name = c("tflspec_v1/standard_letter", "tflspec_v1/standard_table_style")))
+#' o <- tfl_output("T-1", "table",
+#'                 template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
 #'                                    population = "SAF", by = list("TRT01A"),
 #'                                    variables = list("AGE"))))

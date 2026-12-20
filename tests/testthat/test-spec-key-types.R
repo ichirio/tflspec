@@ -14,7 +14,7 @@ test_that("SR0008 a key's value that is not of the key's type is an error row: f
   d <- type_study(
     c("study_id: [A, B]", "title: {a: 1}", "phase: 3", "settings: x", "ai:", "  max_rounds: three",
       "  language: [en, ja]"),
-    c("id: T-1", "kind: table", "label: {a: 1}", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+    c("id: T-1", "kind: table", "label: {a: 1}", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
       "codelists: [a, b]", "content: []"))
   r <- tfl_check_spec(d, adam = FALSE)
   k <- r[r$part == "file", , drop = FALSE]
@@ -37,7 +37,7 @@ test_that("SR0008 a value of its key's type, `!r`, an empty value, a key with ty
   d <- type_study(
     c("study_id: S-1", "phase: 3", "title:", "settings: {output_path: out, formats: [a, b]}",
       "ai: {max_rounds: 2, carry: [all, dataset]}", "tflplanner: 0.0.2.9285"),
-    c("id: T-1", "kind: table", "label: !r paste('a', 'b')", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+    c("id: T-1", "kind: table", "label: !r paste('a', 'b')", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
       "note: [a, b]", "content: []"))
   r <- tfl_check_spec(d, adam = FALSE)
   expect_identical(nrow(r[r$part == "file", , drop = FALSE]), 0L)
@@ -59,7 +59,7 @@ test_that("SR0008 defaults.yml, options.yml and a series' template file are chec
 test_that("SR0008 a report with a key it does not take and a value of the wrong type has both rows", {
   d <- type_study("study_id: S-1",
                   c("id: T-1", "kind: table", "label: [a, b]", "mood: ok",
-                    "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "content: []"))
+                    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "content: []"))
   r <- tfl_check_spec(d, adam = FALSE)
   expect_setequal(r$item[r$part == "file"], c("T-1.yml: label", "T-1.yml: mood"))
 })

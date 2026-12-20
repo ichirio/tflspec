@@ -60,3 +60,4 @@ head(tfl_fn_defs("analysis"))
 \code{\link[=tfl_object_defs]{tfl_object_defs()}} (the objects a step holds), \code{\link[=tfl_arg_defs]{tfl_arg_defs()}}
 (a card's arguments; its attribute \code{"fn"} is the function's row here).
 }
+\keyword{internal}

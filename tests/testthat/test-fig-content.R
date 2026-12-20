@@ -137,7 +137,7 @@ test_that("a figure of items runs and is written by the report's functions", {
   expect_true(any(startsWith(code, "p_risk <- ggplot(risk")))
   expect_true(any(grepl("^content <- wrap_plots\\(p_plot, p_risk, ncol = 1", code)))
   expect_true(any(grepl("scale_colour_tfl(palette = \"treatment\"", code, fixed = TRUE)))
-  p <- suppressWarnings(tfl_content_run(o, list(adtte = adam$ADTTE, adsl = adam$ADSL)))
+  p <- suppressWarnings(spec_content_run(o, list(adtte = adam$ADTTE, adsl = adam$ADSL)))
   expect_s3_class(p, "patchwork")
   # one plot: no p_, no arrangement
   y <- tfl_fig_content_from_design(fc_template("mean_se", adam))
@@ -265,7 +265,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_true("ggrepel" %in% attr(.fig_content_code(o), "needs"))
   skip_if_not_installed("ggrepel")
   adsl <- tfl_example_adam()$ADSL
-  p <- suppressWarnings(tfl_content_run(o, list(adsl = adsl[1:20, ])))
+  p <- suppressWarnings(spec_content_run(o, list(adsl = adsl[1:20, ])))
   expect_s3_class(p, "ggplot")
 })
 
@@ -304,7 +304,7 @@ test_that("a figure type of its own converts to its R, the same figure; a compos
     expect_false(grepl("ggsave|fig_path", x$content), info = t)
     o <- spec_output("figure", "F-1", data = x$data, content = x$content)
     set.seed(1)
-    new <- suppressWarnings(suppressMessages(tfl_content_run(o, data)))
+    new <- suppressWarnings(suppressMessages(spec_content_run(o, data)))
     expect_equal(built(new), built(run_old(d)), ignore_attr = TRUE, info = t)
   }
   # several designs, one data part: each plot's objects renamed after it
@@ -323,7 +323,7 @@ test_that("a figure type of its own converts to its R, the same figure; a compos
   expect_true(any(grepl("plot_annotation(tag_levels = \"A\") &", code, fixed = TRUE)))
   expect_true(any(grepl("fit_km <- survfit2", code, fixed = TRUE)))
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
-  new <- suppressWarnings(tfl_content_run(o, data))
+  new <- suppressWarnings(spec_content_run(o, data))
   expect_equal(built(new), built(run_old(d)), ignore_attr = TRUE)
   # a layout of more than one row or column is not converted
   d$compose$layout <- "(km | box) / km"

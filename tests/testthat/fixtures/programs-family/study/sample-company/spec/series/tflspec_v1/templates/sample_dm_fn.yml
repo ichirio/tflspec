@@ -3,15 +3,26 @@
 # one row of sample_dm_ard_rows() (R/sample_dm_ard_rows.R, a definition
 # table, one row an analysis variable), the content one card,
 # sample_dm_table() (R/sample_dm_table.R), which makes the whole table.
-# Use tflspec_summary (cards for both); this shows how such functions are
+# Use t_summary (cards for both); this shows how such functions are
 # defined and called, and a company may delete it from its copy.  The
 # generated program calls the two functions: what they do is in R/, not in
 # the program.  The same demographics in three forms:
 # inst/examples/dm-three-forms/.
 name: sample_dm_fn
-label: "Demographics: a sample of an analysis and a content function (use tflspec_summary)"
-extends: [standard_letter, standard_table_style]
+label: "Demographics: a sample of an analysis and a content function (use t_summary)"
+ai: false
+extends: [page_standard, style_table]
 params:
+  from:
+    label: {en: "Dataset of the subjects", ja: "被験者のデータセット"}
+    type: string
+    input: pick
+    choices: study_data
+    default: ADSL
+    unset: stop
+    step: data
+    tier: usual
+    description: The dataset of the subjects (the data row adsl_sub's from), one row a subject. Default ADSL.
   population:
     type: string
     input: pick
@@ -25,7 +36,7 @@ params:
     input: condition
     choices: vars(adsl_sub)
     step: data
-    tier: usual
+    tier: key
     label: {en: "Subjects kept", ja: "残す被験者の条件"}
     description: "A condition on the subjects adsl_sub keeps besides the analysis set, as R (AGE >= 65); none - every subject of the set."
     help: {ja: "解析対象集団に加えて、adsl_sub に残す被験者の条件（R の式。例 AGE >= 65）。指定しない時は、解析対象集団の全員。"}
@@ -169,7 +180,7 @@ params:
     step: content
     tier: usual
     description: The cell template of a categorical count; empty for the
-      series' standard_table_style cells card (an n (%) template has no default
+      series' style_table cells card (an n (%) template has no default
       of its own, canon 2026-11-16).
   col_header:
     type: rows<line, cols, span, text>
@@ -200,7 +211,7 @@ params:
     tier: other
     description: "The whole column header, one row a cell (line, cols, span,
       text), as the tables sheet's col_header; empty for the series'
-      standard_table_style header card (the arm name line and the (N={n}) line
+      style_table header card (the arm name line and the (N={n}) line
       there)."
   col_header_values:
     type: map<string,logical|string|r>
@@ -215,7 +226,7 @@ params:
   max_rows:
     type: number
     input: text
-    default: !series max_rows
+    default: !series max_rows_sample_dm_fn
     step: content
     tier: other
     description: The most rows a page holds.
@@ -226,11 +237,11 @@ derive:
   denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
 data:
   - id: adsl_sub
-    from: ADSL
+    from: "{from}"
     population: "{population}"
     where: "{where}"
 analysis:
-  # (the headings' N: its own row, as tflspec_summary's -- the ARD writer
+  # (the headings' N: its own row, as t_summary's -- the ARD writer
   # gives a row's results one analysis id, and BIGN is read by its id)
   - id: BIGN
     label: Subjects per group
@@ -257,7 +268,7 @@ content:
   - sample_dm_table:
       by: "{by}"
       # (value_labels is in labels: the resolve joins them into one map, as
-      # tflspec_summary's plan_labels)
+      # t_summary's plan_labels)
       labels: "{labels}"
       nest: "{nest}"
       cells: "{cells}"
@@ -265,7 +276,7 @@ content:
       col_header: "{col_header}"
       col_header_values: "{col_header_values}"
       max_rows: "{max_rows}"
-  # (the Total column: the overall rows, as tflspec_summary)
+  # (the Total column: the overall rows, as t_summary)
   - plan_total: {label: "{total_label}", position: last}
     id: total
     when: "{total}"

@@ -12,55 +12,37 @@ ed_study <- function(d) {
 
 ed_shift <- function(d, where) {
   f <- file.path(d, "spec", "outputs", "T-ED.yml")
-  tfl_write_output(tfl_output("T-ED", "table", common = list(population = "SAF"),
+  tfl_write_output(tfl_set_report_set(tfl_output("T-ED", "table",
                               template = list(name = "shift",
-                                              population = "SAF", where = where)), f)
+                                              population = "SAF", where = where)), "SAF"), f)
   st <- tfl_read_study_spec(d)
   tryCatch(suppressMessages(tfl_build_ard(st, output_id = "T-ED", dir = d, save = FALSE)),
            error = function(e) e)
 }
 
-test_that("a template whose where selects no record: the report, dataset, set and where are named", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
-  skip_if_not_installed("cards")
-  skip_if_not_installed("dplyr")
-  d <- withr_tempdir()
-  data <- ed_study(d)
-  # (a blank is NA in study$adam: the flag cannot be both)
-  w <- 'PARAMCD %in% c("ALT", "HGB") & ONTRTFL == "Y" & is.na(ABLFL) & ABLFL == "Y"'
-  # no record passes it (counted from the file, not from the code)
-  lb <- data$adlb
-  expect_identical(sum(lb$PARAMCD %in% c("ALT", "HGB") & lb$ONTRTFL == "Y" & lb$ABLFL == "Y" &
-                         lb$ABLFL == ""), 0L)
-  e <- ed_shift(d, w)
-  expect_s3_class(e, "tflspec_empty_data")
-  msg <- conditionMessage(e)
-  expect_match(msg, "report T-ED", fixed = TRUE)
-  expect_match(msg, "dataset ADLB", fixed = TRUE)
-  expect_match(msg, "analysis set SAF", fixed = TRUE)
-  expect_match(msg, w, fixed = TRUE)
-  # (no hint about blanks: is.na() finds them in study$adam)
-  expect_false(grepl("transport file", msg, fixed = TRUE))
-  # the error it stopped with comes after
-  expect_match(msg, "\nThe build stopped with: .+")
-  # is.na() selects the baseline-free records: it builds
-  ok <- ed_shift(d, 'PARAMCD %in% c("ALT", "HGB") & ONTRTFL == "Y" & is.na(ABLFL)')
-  expect_false(inherits(ok, "error"))
-  expect_gt(NROW(ok), 0L)
-})
-
-test_that("a where with no is.na() gets no hint about blanks", {
+# (SR1272: since #1294 a where that selects no record builds the ARD of
+# none -- the header N, and the subjects with a record 0 -- in place of
+# #678's stop; the stop's message is the next test's, an analysis that
+# still stops)
+test_that("SR1272: a template whose where selects no record builds its ARD of none", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")
   d <- withr_tempdir()
   ed_study(d)
-  e <- ed_shift(d, 'PARAMCD == "NOSUCH"')
-  expect_s3_class(e, "tflspec_empty_data")
-  expect_match(conditionMessage(e), 'where PARAMCD == "NOSUCH"', fixed = TRUE)
-  expect_false(grepl("transport file", conditionMessage(e), fixed = TRUE))
+  for (w in c('PARAMCD %in% c("ALT", "HGB") & ONTRTFL == "Y" & is.na(ABLFL) & ABLFL == "Y"',
+              'PARAMCD == "NOSUCH"')) {
+    e <- ed_shift(d, w)
+    expect_false(inherits(e, "error"), info = w)
+    n <- e$stat[e$analysis_id %in% "ANY_RECORD" & e$stat_name %in% "n"]
+    expect_gt(length(n), 0L)
+    expect_true(all(unlist(n) == 0), info = w)
+  }
+  # is.na() selects the baseline-free records: its subjects are counted
+  ok <- ed_shift(d, 'PARAMCD %in% c("ALT", "HGB") & ONTRTFL == "Y" & is.na(ABLFL)')
+  expect_false(inherits(ok, "error"))
+  expect_gt(sum(unlist(ok$stat[ok$analysis_id %in% "ANY_RECORD" & ok$stat_name %in% "n"])), 0)
 })
 
 test_that("an analysis of an analysis: analyses report on no records: named too", {

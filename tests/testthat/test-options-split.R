@@ -6,7 +6,7 @@
 os_dir <- function(defaults = character(), options = character()) {
   d <- withr::local_tempdir(.local_envir = parent.frame())
   dir.create(file.path(d, "spec"))
-  writeLines(c("spec_version: 2", "study_id: STUDY-OS"), file.path(d, "study.yml"))
+  writeLines(c("spec_version: 3", "study_id: STUDY-OS"), file.path(d, "study.yml"))
   if (length(defaults)) writeLines(defaults, file.path(d, "spec", "defaults.yml"))
   if (length(options)) writeLines(options, file.path(d, "spec", "options.yml"))
   d
@@ -81,7 +81,7 @@ test_that("the look options come from the style's page: font and size in the set
   d <- os_dir(options = c("options:", "  rtfreporter.png_device: ragg"))
   copy_series_templates(d, series = "tflspec_v1")
   # (the style's page: the study's copy of the series, canon 12-01 :515)
-  f <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "standard_letter.yml")
+  f <- file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "page_standard.yml")
   pg <- tflspec:::.series_read_yaml(f)$page
   pg$rtf_style <- list(font = "Arial", font_size_half_points = 16L)
   pg$rtf_document <- list(font_lang = list(east_asian = "ja"))
@@ -101,7 +101,7 @@ test_that("a series figure template reads its chain's figure_style:", {
   root <- withr::local_tempdir()
   src <- system.file("series", "tflspec_v1", package = "tflspec")
   file.copy(src, root, recursive = TRUE)
-  writeLines(c("name: km_big", "extends: km_simple", "figure_style:", "  settings:",
+  writeLines(c("name: km_big", "extends: f_km_fn", "figure_style:", "  settings:",
                "    - {key: base_size, value: \"14\", note: \"\"}"),
              file.path(root, "tflspec_v1", "templates", "km_big.yml"))
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"))
@@ -109,15 +109,19 @@ test_that("a series figure template reads its chain's figure_style:", {
     f <- tempfile(fileext = ".yml")
     on.exit(unlink(f))
     writeLines(c("id: F-1", "kind: figure", "label: KM", "template:", paste0("  name: tflspec_v1/", nm),
-                 "  by: TRT01A"), f)
+                 "  population: FAS", "  param: OS", "  by: TRT01A"), f)
     tflspec:::.series_read_yaml(f)
   }
   o <- tfl_template_resolve(rep("km_big"), study = list(settings = list()))
   fs <- attr(o, "figure_style")
   expect_identical(names(fs), "settings")
-  expect_identical(fs$settings$value, "14")
+  expect_identical(fs$settings$value[1L], "14")
+  # (the keys it does not write have tflspec's own rows, SR1251)
+  own <- tflspec:::.fig_style_builtin()$settings
+  own <- own[!(own$key == "base_size" & is.na(own$type)), ]
+  expect_identical(fs$settings$value[-1L], own$value)
   # the program sets it for the content call
   expect_true(any(grepl("options(tflspec.fig_style", tfl_content_code(o), fixed = TRUE)))
   # the packaged one holds tflspec's own catalog: none differs
-  expect_null(attr(tfl_template_resolve(rep("km_simple"), study = list(settings = list())), "figure_style"))
+  expect_null(attr(tfl_template_resolve(rep("f_km_fn"), study = list(settings = list())), "figure_style"))
 })

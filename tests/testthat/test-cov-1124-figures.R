@@ -78,7 +78,7 @@ test_that("a figure run with a study given as its folder reads the study", {
   skip_if_not_installed("haven")
   d <- cov_study()
   f <- spec_output("figure", "F-9", content = list(tfl_item("point", list(x = "AGE", y = "AGE"))))
-  p <- suppressMessages(tfl_content_run(f, data.frame(AGE = c(30, 40)), study = d))
+  p <- suppressMessages(spec_content_run(f, data.frame(AGE = c(30, 40)), study = d))
   expect_s3_class(p, "ggplot")
 })
 
@@ -137,4 +137,11 @@ test_that("a population argument the same as the data's set is kept", {
   r <- .tr_report_set(rep, list(population = "SAF"), "population", "tpl_x", "who")
   expect_null(r$data)
   expect_identical(r$given, list(population = "SAF"))
+})
+
+test_that("the walks' study has no report the check calls an error", {
+  skip_if_not_installed("haven")
+  d <- cov_study()
+  p <- suppressMessages(tfl_check_spec(d))
+  expect_identical(p[p$level == "error", c("output_id", "message")], p[0L, c("output_id", "message")])
 })

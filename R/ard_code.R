@@ -296,8 +296,10 @@
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
-                       "ard_hierarchical_or_none", "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "missing_level", "tte_time")
+                       "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "order_arms", "order_levels", "bind_items",
+                       "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
+                       "tfl_check_groups", "ard_or_none")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -329,8 +331,12 @@
   libs <- if (isTRUE(getOption("tflspec.plain_ns"))) "cards" else
     setdiff(.ard_pkgs, getOption("tflspec.user_attached"))
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  ct <- if (isTRUE(getOption("tflspec.study_setup"))) NULL else
-    .cards_round_type(.study_rounding(x))
+  rnd <- if (!isTRUE(getOption("tflspec.study_setup"))) .study_rounding(x)
+  ct <- .cards_round_type(rnd)
+  # (fmt_signif(), the 4s formats', rounds by rtfreporter's option)
+  opts <- c(list("options"),
+            if (!is.null(ct) && .signif_used(x)) list(rtfreporter.rounding = rnd),
+            list(cards.round_type = ct))
   c(if (length(libs)) sprintf("library(%s)", libs),
     if (length(src)) c(
       "",
@@ -339,12 +345,19 @@
     "",
     # the study's rounding, for cards' formats
     if (!is.null(ct)) c("# the study's rounding, for the numbers cards formats",
-                        .spec_call_code(.spec_call("options", cards.round_type = ct), 0L), ""),
+                        .spec_call_code(do.call(.spec_call, opts), 0L), ""),
     if (length(helpers)) c("# ---- the functions the program calls ----",
                            helpers, ""),
     .ard_helpers(used),
     # (the sets the analyses name, over fmt_default: R/format_sets.R)
     if (!is.null(x)) .fmtset_lines(.fmtsets_used(x), x$format_sets))
+}
+
+# Does a format of the ARD definition ask for significant digits (4s): an
+# analysis's, a set's or a statistic's default
+.signif_used <- function(x) {
+  f <- as.character(c(x$analyses$formats, unlist(x$format_sets), tfl_ard_statistics()$fmt))
+  any(grepl("(^|[= ])[1-9][0-9]*s( |$)", f))
 }
 
 # the computed statistics the programs use, and each statistic's format
@@ -356,7 +369,7 @@
   c(if (nrow(cst)) c(
       "# statistics cards does not compute itself (company standards)",
       paste("tfl_stats <-", .lay(.cl("list", stats::setNames(
-        as.list(.fun_block(cst$fun, nchar(cst$statistic) + 5L)), cst$statistic)),
+        as.list(.min_n_funs(cst)), cst$statistic)),
         lead = 13L)),
       ""),
     "# each statistic's format (company standards), as cards' fmt_fun takes",
@@ -367,19 +380,32 @@
     "")
 }
 
+# The statistics' functions as the setup writes them (.fun_block()); one with
+# a `min_n` (the values it needs, SR1167) in tfl_min_n(): missing for fewer
+# non-missing values, whatever its function does on them
+.min_n_funs <- function(cst) {
+  n <- if ("min_n" %in% names(cst)) trimws(as.character(cst$min_n)) else rep(NA_character_, nrow(cst))
+  has <- !is.na(n) & nzchar(n)
+  f <- .fun_block(cst$fun, nchar(cst$statistic) + 5L + ifelse(has, 10L, 0L))
+  f[has] <- sprintf("tfl_min_n(%s, %sL)", f[has], n[has])
+  f
+}
+
 # A statistic's function as the setup writes it: on its line when it fits
 # in 80 characters (`lead`: what comes before it), else its body a block of
-# its own, `function(x) {` ... `}`
+# its own, `function(x) {` ... `}` (a head with more arguments, `conf.level
+# = 0.95`, as it is)
 .fun_block <- function(f, lead) {
   vapply(seq_along(f), function(i) {
-    if (lead[i] + nchar(f[i]) <= 78L || !startsWith(f[i], "function(x) ")) return(f[i])
-    body <- trimws(substring(f[i], nchar("function(x) ") + 1L))
+    head <- regmatches(f[i], regexpr("^function\\(x(, [^()]*)?\\) ", f[i]))
+    if (lead[i] + nchar(f[i]) <= 78L || !length(head)) return(f[i])
+    body <- trimws(substring(f[i], nchar(head) + 1L))
     if (startsWith(body, "(") && endsWith(body, ")")) {
       inner <- substr(body, 2L, nchar(body) - 1L)
       ok <- tryCatch(identical(str2lang(body)[[1L]], as.name("(")), error = function(e) FALSE)
       if (ok) body <- inner
     }
-    paste0("function(x) {\n  ", body, "\n}")
+    paste0(head, "{\n  ", body, "\n}")
   }, "")
 }
 
@@ -388,9 +414,14 @@
 # A format of the spec as R that cards' fmt_fun takes: an integer is that
 # many decimals (cards::label_round(d)), xx.x% a proportion as a percent,
 # xx.x*1000 the value times 1000 (a rate per 1,000), pvalue the program's
-# fmt_pvalue()
+# fmt_pvalue(), 4s that many significant digits (rtfreporter's fmt_signif(),
+# the rule a table's {mean:.4s} prints by; a missing value stays missing, as
+# with cards' formats, not fmt_signif()'s "")
 .fmt_r <- function(f) {
   if (identical(f, "pvalue")) return("fmt_pvalue")
+  if (grepl("^[1-9][0-9]*s$", f)) {
+    return(sprintf("function(x) dplyr::na_if(rtfreporter::fmt_signif(x, %sL), \"\")", sub("s$", "", f)))
+  }
   scale <- if (endsWith(f, "%")) "100" else if (grepl("*", f, fixed = TRUE)) {
     sub("^[^*]*[*]", "", f)
   }
@@ -526,6 +557,67 @@
   } else "fmt_default"
   .cl("fmt_ard", c(list(formats),
                             if (length(skip)) list(skip = .cl("c", q(skip)))))
+}
+
+# An analysis's formats (.analysis_fmt(): its method's, its own over
+# them, a set it names opened) with a parameter's own
+# (PARAMCD:AUCLST:mean=2) taken off first: the steps after the format step
+# (.fmt_param_split())
+.analysis_fmt_param <- function(r, keys, x, k) {
+  f0 <- .parse_formats(r$formats)
+  pf <- .fmt_param_split(f0, r)
+  if (!identical(pf$fmt, f0)) {
+    r$formats <- if (length(pf$fmt)) paste(names(pf$fmt), pf$fmt, sep = "=", collapse = " | ") else NA_character_
+  }
+  list(fmt = .analysis_fmt(r, keys, x, k), steps = pf$steps)
+}
+
+# An analysis's formats split into those of its statistics and variables
+# (`mean`, `AGE:sd`) and a parameter's own (SR1186, canon 2026-11-18).  A
+# parameter's own is a nested key of the YAML (`{AUCLST: {mean: 2}}`),
+# `PARAMCD:AUCLST:mean` in the text (tfl_formats()); a flat key `X:stat`
+# is always the variable X's.  When the analysis's by has PARAMCD, a
+# parameter's own is a step after the format step, a statistic and
+# parameter each, cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun =
+# 2L, filter = sapply(group2_level, as.character) %in% "AUCLST") (its group
+# the place of PARAMCD in by; as text, for a level is a factor when the
+# parameter has a code list, which `==` on the list compares by its
+# number); the ARD is formatted again after them (.post_fmt_split()).  When it
+# has not, the nested key stays a variable's own (`AUCLST:mean`).  `fmt`:
+# the rest; `steps`: those steps, as text.
+.fmt_param_split <- function(fmt, r) {
+  re <- "^PARAMCD:([^:]+):([^:]+)$"
+  par <- grepl(re, names(fmt))
+  if (!any(par)) return(list(fmt = fmt, steps = list()))
+  key <- sub(re, "\\1", names(fmt))
+  stat <- sub(re, "\\2", names(fmt))
+  pos <- match("PARAMCD", .split_bar(r$by))
+  if (is.na(pos)) {
+    names(fmt)[par] <- paste0(key[par], ":", stat[par])
+    return(list(fmt = fmt, steps = list()))
+  }
+  steps <- lapply(which(par), function(i) sprintf(
+    "cards::update_ard_fmt_fun(stat_names = %s, fmt_fun = %s, filter = sapply(group%d_level, as.character) %%in%% %s)",
+    q(stat[i]), .fmt_r(fmt[[i]]), pos, q(key[i])))
+  list(fmt = fmt[!par], steps = unname(steps))
+}
+
+# The formats of an analysis inside ard_stack(), ard_strata() or
+# ard_pairwise(), or of that call itself: a nested key is a variable's own.
+# A parameter's own (PARAMCD in `by`, the cells of the groups) is not for
+# these calls -- their ARD is several analyses' --: it stops, to be an
+# analysis of its own.
+.wrapper_formats <- function(r, by, output_id) {
+  f0 <- .parse_formats(r$formats)
+  by <- unlist(lapply(by, .split_bar))
+  pf <- .fmt_param_split(f0, list(by = if ("PARAMCD" %in% by) "PARAMCD" else NA))
+  if (length(pf$steps)) {
+    .ard_stop(sprintf(paste(
+      "%s / %s: formats: a parameter's own formats ({<PARAMCD value>: {statistic: format}})",
+      "are not for an analysis of a stack, of subgroups or of pairs; write it as an analysis of its own."),
+      output_id, r$analysis_id))
+  }
+  if (identical(pf$fmt, f0)) r$formats else paste(names(pf$fmt), pf$fmt, sep = "=", collapse = " | ")
 }
 
 # A `post` step that sets statistics' formats (cards::update_ard_fmt_fun():
@@ -697,18 +789,25 @@
             pop, paste(keep, collapse = ", "), q(subj)))
 }
 
-.stat_arg <- function(method, stats) {
+# The statistics an analysis asks for, as the `statistic` argument of its
+# call.  `level`: the item's `conf.level` (its text), given to the computed
+# statistics that take one (.level_stats(), SR1241); the functions' own
+# default is written as none.
+.stat_arg <- function(method, stats, level = NULL) {
   s <- .split_bar(stats)
   if (!length(s)) return(NULL)
   switch(method,
     continuous = {
       # cards' own statistics and those computed by tfl_stats, in the
       # order asked
-      own <- !s %in% .computed_stats()
-      run <- cumsum(c(TRUE, own[-1L] != own[-length(own)]))
+      of <- ifelse(s %in% .computed_stats(), "computed", "cards")
+      if (!is.null(level)) of[s %in% .level_stats(but = level)] <- "level"
+      run <- cumsum(c(TRUE, of[-1L] != of[-length(of)]))
       parts <- lapply(split(seq_along(s), run), function(i) {
-        if (own[i[1L]]) .cl("cards::continuous_summary_fns", list(.cl("c", q(s[i]))))
-        else sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "cards") return(.cl("cards::continuous_summary_fns", list(.cl("c", q(s[i])))))
+        mine <- sprintf("tfl_stats[%s]", .lay(.c_str(s[i]), width = Inf))
+        if (of[i[1L]] == "computed") return(mine)
+        .cl("purrr::map", list(mine, "purrr::partial", conf.level = level))
       })
       if (length(parts) == 1L) {
         p <- parts[[1L]]
@@ -743,15 +842,23 @@
     vars <- sprintf("cards::any_of(%s)", .lay(.c_str(.split_bar(r$variables)), width = Inf))
   }
   strata <- .vars(r$strata)
-  user <- as.list(vapply(.split_args(r$args), own_r, ""))
+  # (a confidence level the asked statistics take is theirs, not the call's)
+  level <- if (identical(kind, "continuous")) .stats_level(stats, r$args)
+  args <- .split_args(r$args)
+  if (!is.null(level)) args <- args[!grepl("^conf\\.level\\s*=", args)]
+  user <- as.list(vapply(args, own_r, ""))
   own <- c(if (!is.null(strata)) list(strata = strata),
            if (!is.null(den)) list(denominator = den))
   st <- if (!has("statistic")) .stat_arg(if (identical(form, "subjects"))
-    "categorical" else kind, stats)
+    "categorical" else kind, stats, level)
   if (identical(form, "subjects")) {
     flag <- if (length(.split_bar(r$variables))) .split_bar(r$variables)[1L] else
       make.names(r$analysis_id)
-    return(.cl("cards::ard_tabulate_value", c(
+    # (a program's call through ard_or_none(): the ARD of no subjects, too,
+    # SR1272)
+    none <- isTRUE(program) && !is.null(data) && !identical(data, "NULL")
+    return(.cl(if (none) "ard_or_none" else "cards::ard_tabulate_value", c(
+      if (none) list("cards::ard_tabulate_value"),
       if (!is.null(by)) list(by = by),
       list(variables = flag, value = sprintf("list(%s = TRUE)", flag)),
       if (!is.null(st)) list(statistic = st), own, unname(user),
@@ -780,8 +887,27 @@
   # of no records too (cards stops on none); the call as ARS shows it: cards'
   instead <- .ard_fn_col(fn, "program_call")
   call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
-  .cl(call_as, c(
+  # (a nested count split by the worst level: the worst helper itself, so
+  # a program without one does not carry it)
+  if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
+        "worst" %in% .args_given(r$args)) call_as <- "ard_hierarchical_worst"
+  # a method that needs values in a group (`min_n`, SR1167): the program
+  # calls it through tfl_ard_min_n(), which gives a group with fewer values
+  # missing statistics instead of the method's error (the ARS model shows
+  # the call itself)
+  min_n <- .method_col(keys, k, "min_n")
+  guard <- isTRUE(program) && nzchar(min_n) && !is.na(suppressWarnings(as.integer(min_n)))
+  # a summary or a count in a program: through ard_or_none(), which makes
+  # the ARD of no records too (cards stops on some: SR1272-SR1274); not a
+  # call of its own helper, nor a stack's part (no data of its own), nor
+  # a call in ard_strata()'s .f (.x, the records of one stratum)
+  none <- isTRUE(program) && !guard && !nzchar(instead) &&
+    kind %in% c("continuous", "categorical", "missing") &&
+    !is.null(first) && !identical(first, "NULL") && !identical(first, ".x")
+  .cl(if (guard) "tfl_ard_min_n" else if (none) "ard_or_none" else call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
+    if (guard) list(call_as, min_n = paste0(as.integer(min_n), "L")),
+    if (none) list(call_as),
     if (!is.null(by)) list(by = by),
     if (!identical(.ard_fn_col(fn, "shape"), "data") && !is.null(vars))
       list(variables = vars),
@@ -1026,11 +1152,52 @@
 # again, alphabetical.  The code lists' columns the analysis reads; none
 # for cards' own, which keep the data's order.
 .relevel_step <- function(x, r) {
+  if (.ard_keeps_order(r)) return(list())
   lv <- attr(x, "levels")[[r$output_id]]
-  if (!length(lv) || .ard_keeps_order(r)) return(list())
-  v <- intersect(names(lv), .ard_read_vars(r))
-  if (!length(v)) return(list())
-  list(.cl("relevel_ard", stats::setNames(as.list(.cl_name(v)), v)))
+  read <- .ard_read_vars(r)
+  v <- intersect(names(lv), read)
+  # (a variable its data row gives its levels: as that data has them)
+  ad <- .adata_sheet(x)
+  if (nrow(ad)) ad <- .adata_of(ad, r$output_id)
+  from <- .item_cell(r, "from")
+  d <- if (!is.na(from)) from else .data_col(r)[1L]
+  own <- if (!is.na(d) && d %in% ad$data_id) {
+    ch <- .adata_chain(ad, d)
+    intersect(.levels_vars(ad$levels[match(ch, ad$data_id)]), read)
+  }
+  if (!length(v) && !length(own)) return(list())
+  list(.cl("relevel_ard", c(stats::setNames(as.list(.cl_name(v)), v),
+                            stats::setNames(as.list(sprintf("levels(%s$%s)", d, own)), own))))
+}
+
+# What the analyses `rd` (a report's) read of each of its analysis data
+# `ids`, for .adata_lines(): `reads`, the columns (by, strata, variables; a
+# denominator's by) a data that keeps columns keeps; `needs`, the
+# subject-level columns it takes from its subjects' data: the groups its
+# analyses' denominators count by; `dens`, the denominators.  One reader for
+# the ARD program and for the data part of a report with objects of its own
+# (SR1203: the same data in both)
+.adata_uses <- function(ids, rd, keys) {
+  dcol <- .data_col(rd)
+  list(
+    reads = lapply(stats::setNames(ids, ids), function(d) {
+      on <- !is.na(dcol) & dcol == d
+      den <- !is.na(rd$denominator) & rd$denominator == d
+      # (a template item: not the columns it makes, but the ones its calls,
+      # conditions and derive read; an item whose condition rows run on d,
+      # SR0944, the columns those rows read)
+      by_rows <- vapply(seq_len(nrow(rd)), function(k) d %in% .item_cond_data(rd[k, ]), NA)
+      own <- lapply(which(on | by_rows), function(i) .item_reads(rd[i, ], d))
+      made <- unlist(lapply(own, attr, "made"))
+      unique(c(setdiff(unlist(lapply(c(rd$by[on], rd$strata[on], rd$variables[on]), .split_bar)), made),
+               unlist(own),
+               unlist(lapply(rd$by[den], .split_bar))))
+    }),
+    needs = lapply(stats::setNames(ids, ids), function(d) {
+      on <- which(!is.na(dcol) & dcol == d)
+      unique(unlist(lapply(on, function(i) .den_needs(rd[i, ], keys))))
+    }),
+    dens = rd$denominator)
 }
 
 # the steps of a derive and of the code lists: dplyr::mutate(...),
@@ -1142,9 +1309,13 @@
 # listing reads besides -- the part a figure's or a listing's program
 # starts with, its own steps reading them by name
 .ard_data_part <- function(x, o, data = NULL, population_id = NULL,
-                           dataset = NULL, levels = NULL) {
+                           dataset = NULL, levels = NULL, items = NULL,
+                           objects = NULL) {
   subj <- .subject_key(x)
   ad_o <- .adata_of(.adata_sheet(x), o)
+  # the report's own objects (its value and model items), after its data
+  ob <- .ard_objects_part(x, o, items, ad_o, levels, objects)
+  if (is.null(objects) && !is.null(data)) data <- union(data, ob$data)
   miss <- setdiff(data, ad_o$data_id)
   if (length(miss)) {
     .ard_stop(sprintf("%s reads analysis data %s, which its ard.analysis_data does not define.",
@@ -1156,10 +1327,17 @@
   a <- data.frame(population_id = population_id %||% NA_character_,
                   dataset = dataset %||% NA_character_,
                   denominator = NA_character_, stringsAsFactors = FALSE)
+  if (length(ob$lines)) a <- rbind(a, ob$reads)
   dl <- .ard_data_lines(x, a, nad, levels)
   xo <- x
   xo$analysis_data <- ad_o
-  made <- .adata_lines(xo, ids, subj, levels)
+  # (a report with objects of its own: its data with the columns its analyses
+  # read, as its ARD program makes them, SR1203)
+  use <- if (length(ob$report)) .adata_uses(ids, ob$report$items, tfl_ard_methods())
+  made <- .adata_lines(xo, ids, subj, levels, reads = use$reads %||% list(),
+                       needs = use$needs %||% list(), dens = use$dens %||% character())
+  # the named values (the study's, the report's) its objects read by name
+  vals <- .data_part_values(x, o, c(dl$pops, made, ob$lines), length(ob$lines) > 0L)
   # one section, `# ---- data ----`: the datasets as the setup (or the
   # program's own reads) made them, the analysis set, the analysis data.  The
   # analysis set is the object <dataset>_sub (.ard_sub_names()), so a code
@@ -1168,17 +1346,222 @@
   setup <- isTRUE(getOption("tflspec.study_setup"))
   head <- c(if (!setup) .adam_meta_block(x$adam_meta, dl$used_ds),
             if (length(dl$data) && !setup) c("# ---- input data ----", dl$data, ""),
+            if (length(vals)) c("# ---- objects ----", vals, ""),
             "# ---- data ----", if (setup) dl$data)
   code <- c(head,
             if (length(dl$pops)) c(if (length(head) > 1L) "", dl$pops),
-            if (length(made)) c(if (length(dl$pops) || length(head) > 1L) "", made))
+            if (length(made)) c(if (length(dl$pops) || length(head) > 1L) "", made),
+            if (length(ob$lines)) c("", ob$lines))
   code <- .pop_identity(.pop_as_adata(code, ids))
   # (the code lists' step, with each data's lists as its filter leaves them)
   code <- .levels_put(c(if (length(levels)) c(
       "# ---- code lists: each value in its order ----",
       .codelists_lines(levels), ""), code), levels)
-  code <- .adam_narrow_put(code, x$adam_meta, names(levels))
-  .data_tidy(.ard_sub_names(code, x, character(), character()))
+  code <- .adam_narrow_put(code, x$adam_meta, c(names(levels), .levels_vars(ad_o$levels)))
+  # (a data row's name is the row's, whether this part makes it or a session
+  # made it before)
+  .data_tidy(.ard_sub_names(code, x, ob$datasets, ob$notes, if (length(ob$lines)) ad_o$data_id))
+}
+
+# The lines of the named values (`analysis: objects:`) a data part with
+# objects of its own reads: all of the study's and the report's, as its ARD
+# program has them, when one is read by name; none else
+.data_part_values <- function(x, o, code, objects) {
+  ob <- .objects_sheet(x)
+  if (!objects || !nrow(ob)) return(character())
+  ob <- ob[is.na(ob$output_id) | ob$output_id == o, , drop = FALSE]
+  read <- tryCatch(all.names(parse(text = code, keep.source = FALSE)), error = function(e) character())
+  if (!any(ob$object_id %in% read)) return(character())
+  .objects_lines(ob[order(!is.na(ob$output_id)), , drop = FALSE])
+}
+
+# A report's own objects: its `type: value` and `type: model` items
+# (`items`: its analysis rows), made by its program after its data rows and
+# before its content, in the order written (SR1202), each by the ARD
+# program's own writer (.ard_item_made()).  An item that reads an item that
+# makes an ARD (by `from:` or by its name in the code) is a step of the ARD's
+# making, not an object of the report: left out, with what reads it.
+# `only`: the names of the ones to make (a session's: a data already there
+# is read by its name, not made again); NULL: all.
+# list(report = <the report's items, when it has such an item>,
+# lines, names, data = <the data rows they read>, reads = <the datasets and
+# the analysis sets they read by themselves>, datasets, notes = <the data
+# made for one>: .ard_sub_names())
+.ard_objects_part <- function(x, o, items, ad_o = .adata_of(.adata_sheet(x), o), levels = NULL,
+                              only = NULL) {
+  none <- list(lines = character(), names = character(), data = character(), reads = NULL,
+               datasets = character(), notes = character())
+  if (is.null(items) || !nrow(items)) return(none)
+  a <- items[items$output_id %in% o, , drop = FALSE]
+  want <- .ard_object_items(a)
+  if (!length(want)) return(none)
+  a <- .item_bign(.item_param_where(.item_attach(x, a)))
+  subj <- .subject_key(x)
+  keys <- tfl_ard_methods()
+  xo <- x
+  xo$analysis_data <- ad_o
+  dcol <- .data_col(a)
+  from <- .item_froms_given(a)
+  own <- !is.na(dcol)
+  for (i in which(own)) a$population_id[i] <- .adata_pop(ad_o, dcol[i])
+  # the records of one dataset, analysis set and condition: the subjects'
+  # columns the analyses that read them need, as in the ARD program
+  grp <- paste(a$dataset, a$population_id, a$where, sep = "\r")
+  take <- function(i) {
+    k <- which(!own & grp == grp[i])
+    tk <- unique(unlist(lapply(k, function(j) .den_needs(a[j, ], keys))))
+    setdiff(tk, c(subj, .derive_names(x$populations$derive[
+      x$populations$population_id %in% a$population_id[i]])))
+  }
+  # the names the ARD program gives its items, taken here too: one name in both
+  top <- which(is.na(a$parent %||% rep(NA_character_, nrow(a))))
+  sheet <- .objects_sheet(x)
+  taken <- c(.r_name(x$datasets$dataset), paste0("pop_", .r_name(x$populations$population_id)),
+             ad_o$data_id, sheet$object_id)
+  ard_names <- .ard_item_names(a$analysis_id[top], c(taken, .ard_fun_names()),
+                               given = .item_names_given(a)[top])
+  avoid <- c(taken, ard_names, "ard", "ards", "report_id",
+             if (length(levels)) .cl_name(names(levels)), .ard_helper_names)
+  out <- none
+  out$report <- list(items = a)
+  reads <- list()
+  for (i in want) {
+    r <- a[i, ]
+    .ard_from_check(a[i, , drop = FALSE])
+    pre <- character()
+    dname <- if (!is.na(from[i])) from[i] else if (own[i]) dcol[i] else "NULL"
+    pid <- r$population_id
+    ds <- r$dataset
+    whr <- if (!is.na(r$where)) r$where
+    note <- NULL
+    if (is.na(from[i]) && !own[i] && !(is.na(pid) && is.na(ds))) {
+      # no data row: its dataset's records of the analysis set's subjects
+      pop <- if (!is.na(pid)) paste0("pop_", .r_name(pid))
+      pop_ds <- if (!is.na(pid)) x$populations$dataset[match(pid, x$populations$population_id)]
+      is_pop <- !is.null(pop) && (is.na(ds) || identical(ds, pop_ds))
+      dname <- if (is_pop) pop else .r_name(ds)
+      join <- if (!is.null(pop) && !is_pop) {
+        .subjects_join(pop, subj, utils::head(take(i), 1L), utils::tail(take(i), -1L))
+      }
+      steps <- c(join, if (!is.null(whr)) sprintf("dplyr::filter(%s)", whr),
+                 if (length(levels) && !is_pop) .levels_step)
+      ds <- if (is.na(ds)) pop_ds else ds
+      note <- paste0("the records. ", ds, if (!is.null(join)) sprintf(" of the subjects of %s", pop))
+    } else {
+      steps <- if (is.na(from[i]) && !is.null(whr)) {
+        c(sprintf("dplyr::filter(%s)", whr), if (length(levels)) .levels_step)
+      }
+      ds <- if (own[i]) .adata_dataset(ad_o, dcol[i]) %||% dcol[i]
+      note <- sprintf("made from %s.", dname)
+    }
+    if (length(steps)) {
+      nm <- make.unique(c(avoid, paste0(dname, "_", .r_name(r$analysis_id))), sep = "_")[length(avoid) + 1L]
+      avoid <- c(avoid, nm)
+      pre <- .make_code(nm, dname, steps)
+      out$datasets[[nm]] <- ds
+      out$notes[[nm]] <- note
+      dname <- nm
+    }
+    it <- .ard_item_made(xo, a, i, dname, ard_names[match(i, top)], avoid, keys, subj)
+    avoid <- it$avoid
+    if (!is.null(only) && !it$name %in% only) next
+    out$lines <- c(out$lines, if (length(out$lines)) "", pre, it$lines)
+    out$names <- c(out$names, it$name)
+    out$data <- c(out$data, if (is.na(from[i]) && own[i]) dcol[i] else if (from[i] %in% ad_o$data_id) from[i],
+                  intersect(.item_code_names(r), ad_o$data_id))
+    # (the analysis set: the one it is of, when it reads it)
+    if ((is.na(from[i]) && !own[i]) || (!is.na(pid) && "population" %in% .item_code_names(r))) {
+      reads[[length(reads) + 1L]] <- data.frame(
+        population_id = pid, dataset = if (own[i] || !is.na(from[i])) NA_character_ else r$dataset,
+        denominator = NA_character_, stringsAsFactors = FALSE)
+    }
+  }
+  out$data <- unique(out$data)
+  out$reads <- do.call(rbind, reads)
+  out
+}
+
+# The names an item's R reads: its `code` and its `args`
+.item_code_names <- function(r) {
+  x <- .item_code_texts(r)
+  # (arguments as they are written in a call)
+  unique(unlist(lapply(x, function(e) {
+    p <- tryCatch(parse(text = e, keep.source = FALSE), error = function(err) NULL)
+    if (is.null(p)) p <- tryCatch(parse(text = sprintf("f(%s)", e), keep.source = FALSE),
+                                  error = function(err) NULL)
+    all.names(p)
+  })))
+}
+
+.item_code_texts <- function(r) {
+  x <- c(.item_cell(r, "code"), .item_cell(r, "args"))
+  x[!is.na(x)]
+}
+
+# The rows of a report's items `a` that are objects of the report: its top
+# value and model items, without those made from an item that makes an ARD
+.ard_object_items <- function(a) {
+  if (!nrow(a)) return(integer())
+  top <- is.na(a$parent %||% rep(NA_character_, nrow(a)))
+  type <- vapply(seq_len(nrow(a)), function(i) .item_type(a[i, ]), "")
+  given <- .item_names_given(a)
+  nm <- ifelse(is.na(given), ifelse(type == "ard", .ard_item_names(a$analysis_id),
+                                    vapply(a$analysis_id, .ard_model_name, "")), given)
+  # (an ARD by its name as a value: not a column `data$counts`, not a
+  # function's name; a value may be a function)
+  ards <- nm[top & type == "ard"]
+  gone <- character()
+  out <- integer()
+  for (i in which(top & type != "ard")) {
+    r <- a[i, ]
+    from <- .item_cell(r, "from")
+    ex <- .item_code_texts(r)
+    syms <- unlist(lapply(ex, .expr_cols))
+    if (!length(syms)) syms <- unlist(lapply(sprintf("f(%s)", ex), .expr_cols))
+    if (any(c(from, syms) %in% c(ards, gone)) || any(.item_code_names(r) %in% gone)) {
+      gone <- c(gone, nm[i])
+    } else {
+      out <- c(out, i)
+    }
+  }
+  out
+}
+
+# Which of a figure's top items `top` (rows of `a`, their own names `given`,
+# NA none) its ARD program makes: those that make an ARD, the steps made from
+# one, and the figure's objects (.ard_object_items()) one of them reads,
+# itself or through another (its name in a cell of the item or of one of its
+# sub-items, `rows` all of the report's); every one when none makes an ARD
+# (.no_report_ard_stop() says it)
+.ard_items_needed <- function(a, rows, top, given) {
+  nm <- ifelse(is.na(given), vapply(a$analysis_id[top], .ard_model_name, ""), given)
+  if (!any(vapply(top, function(i) .item_type(a[i, ]) == "ard", NA))) return(rep(TRUE, length(top)))
+  need <- !top %in% rows[.ard_object_items(a[rows, , drop = FALSE])]
+  parent <- a$parent %||% rep(NA_character_, nrow(a))
+  cells <- vapply(top, function(i) {
+    of <- a$analysis_id[i]
+    repeat {
+      more <- setdiff(a$analysis_id[rows[parent[rows] %in% of]], of)
+      if (!length(more)) break
+      of <- c(of, more)
+    }
+    r <- a[rows[a$analysis_id[rows] %in% of], setdiff(names(a), c("analysis_id", "label")), drop = FALSE]
+    x <- unlist(lapply(r, as.character), use.names = FALSE)
+    paste(x[!is.na(x)], collapse = "\n")
+  }, "")
+  word <- paste0("(?<![\\w.])\\Q", nm, "\\E(?![\\w.])")
+  repeat {
+    read <- vapply(word, function(w) any(grepl(w, cells[need], perl = TRUE)), NA, USE.NAMES = FALSE)
+    if (!any(read & !need)) return(need)
+    need <- need | read
+  }
+}
+
+# The names of a report's objects (.ard_object_items()) as its program gives them
+.ard_object_names <- function(x, output_id) {
+  a <- x$analyses
+  if (is.null(a) || !nrow(a)) return(character())
+  as.character(.ard_objects_part(x, output_id, a)$names)
 }
 
 # A program's data section without a blank line after its heading or two
@@ -1307,30 +1690,10 @@
     taken <- c(.r_name(used_ds), paste0("pop_", .r_name(pops)), ad_o$data_id,
                ob_all$object_id)
     data_of <- character()
-    # the columns each analysis data's analyses read (by, strata,
-    # variables; a denominator's by): kept by a data that keeps columns
     rd <- a[rows, , drop = FALSE]
-    reads <- lapply(stats::setNames(named[[o]], named[[o]]), function(d) {
-      on <- !is.na(dcol[rows]) & dcol[rows] == d
-      den <- !is.na(rd$denominator) & rd$denominator == d
-      # (a template item: not the columns it makes, but the ones its calls,
-      # conditions and derive read; an item whose condition rows run on d,
-      # SR0944, the columns those rows read)
-      by_rows <- vapply(seq_along(rows), function(k) d %in% .item_cond_data(rd[k, ]), NA)
-      own <- lapply(which(on | by_rows), function(i) .item_reads(rd[i, ], d))
-      made <- unlist(lapply(own, attr, "made"))
-      unique(c(setdiff(unlist(lapply(c(rd$by[on], rd$strata[on], rd$variables[on]), .split_bar)), made),
-               unlist(own),
-               unlist(lapply(rd$by[den], .split_bar))))
-    })
-    # the subject-level columns each data takes from its subjects' data:
-    # the groups its analyses' denominators count by (by, strata)
-    needs <- lapply(stats::setNames(named[[o]], named[[o]]), function(d) {
-      on <- which(!is.na(dcol[rows]) & dcol[rows] == d)
-      unique(unlist(lapply(on, function(i) .den_needs(rd[i, ], keys))))
-    })
-    made <- .adata_lines(xo, named[[o]], subj, lv, reads = reads,
-                         needs = needs, dens = rd$denominator)
+    use <- .adata_uses(named[[o]], rd, keys)
+    made <- .adata_lines(xo, named[[o]], subj, lv, reads = use$reads,
+                         needs = use$needs, dens = use$dens)
     # the analyses reading the same records (dataset, analysis set, where)
     # share one data: it takes the union of the ADSL columns they need
     grp <- paste(a$dataset[rows], a$population_id[rows], a$where[rows], sep = "\r")
@@ -1435,62 +1798,15 @@
     avoid <- c(taken, ard_names, paste0(ard_names, "_conditions"), paste0(ard_names, "_one"),
                "ard", "ards", "report_id", if (length(lv)) .cl_name(names(lv)),
                .ard_helper_names)
-    for (j in seq_along(top)) {
+    # (a figure's value or model no item that makes an ARD reads is the
+    # figure's own, made by its program: not made here, SR1203)
+    need <- if (o %in% x$figures) .ard_items_needed(a, rows, top, given_nm[top]) else
+      rep(TRUE, length(top))
+    for (j in which(need)) {
       i <- top[j]
-      r <- a[i, ]
-      kids <- which(!is.na(par) & par == r$analysis_id &
-                      a$output_id == r$output_id)
-      # (a series function as the method, with a key tflspec reads written
-      # for it at the row's top level: stops, #1103)
-      .series_row_check_in(x, r)
-      cond <- .item_conditions(r)
-      dname <- data_name[[as.character(i)]]
-      pre <- character()
-      # an item's own columns (derive, levels): its data made under a name of
-      # its own (in each condition's function, there)
-      if (is.null(cond) && length(.item_steps(r))) {
-        nm <- make.unique(c(avoid, paste0(ard_names[j], "_data")), sep = "_")[length(avoid) + 1L]
-        avoid <- c(avoid, nm)
-        pre <- .make_code(nm, dname, .item_steps(r))
-        dname <- nm
-      }
-      lines <- if (.item_by_code(r)) {
-        # a value or a model its code makes: the expression under its name
-        # (a model's name as a model's)
-        nm <- ard_names[j]
-        if (.item_type(r) == "model") {
-          nm <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
-          avoid <- c(avoid, nm)
-        }
-        .item_code_lines(r, dname, nm,
-                         if (is.na(r$population_id)) "NULL" else paste0("pop_", .r_name(r$population_id)))
-      } else if (.item_type(r) == "model") {
-        # a model: its call under its own name, not an ARD's
-        mn <- if (!is.na(given_nm[i])) given_nm[i] else .ard_model_name(r$analysis_id, avoid)
-        avoid <- c(avoid, mn)
-        .ard_model_lines(r, dname, mn, from = !is.na(from_of[i]))
-      } else if (!is.null(cond)) {
-        # condition rows: the analysis once in each (purrr::pmap); a param
-        # in the call's arguments or its post steps the function's argument
-        rp <- r
-        for (k in intersect(c("args", "post"), names(rp))) {
-          if (!is.na(rp[[k]])) rp[[k]] <- .item_param_refs(rp[[k]], .item_params(r))
-        }
-        .ard_cond_lines(r, cond, .ard_item_calls(xo, rp, keys, subj, "data", "ard"),
-                        dname, ard_names[j])
-      } else if (length(kids)) {
-        .ard_wrapper_lines(xo, r, a[kids, , drop = FALSE], keys, subj,
-                           dname, ard_names[j])
-      } else if (length(.split_bar(r$groups %||% NA))) {
-        # condition-defined groups: the analysis once in each level
-        .ard_groups_lines(xo, r, .ard_analysis_lines(xo, r, keys, subj, "data", "ard"),
-                          dname, ard_names[j])
-      } else {
-        .ard_item_calls(xo, r, keys, subj, dname,
-                        ard_names[j], per_cols = TRUE)
-      }
-      code <- c(code, if (j > 1L || several) "", pre, lines,
-                .item_per_level_lines(r, ard_names[j]))
+      it <- .ard_item_made(xo, a, i, data_name[[as.character(i)]], ard_names[j], avoid, keys, subj)
+      avoid <- it$avoid
+      code <- c(code, if (j > which(need)[1L] || several) "", it$lines)
     }
     # the report's ARD is the object named `ard` (canon 11-29), the one
     # thing that joins the study ARD: the items that make an ARD bound into
@@ -1503,7 +1819,8 @@
     if (several) {
       seg <- seq.int(seg_from, length(code))
       renamed <- .ard_sub_names(.levels_where_read(code[seg], lv, first_an = seg_an - seg_from + 1L,
-                                                    meta = x$adam_meta),
+                                                    meta = x$adam_meta,
+                                                    own = .levels_vars(.adata_of(.adata_sheet(x), o)$levels)),
                                 x, auto_ds, auto_note)
       dnames[[o]] <- .data_names_renamed(dn, attr(renamed, "renamed"), x)
       code <- c(code[seq_len(seg_from - 1L)], renamed)
@@ -1535,7 +1852,7 @@
     return(code)
   }
   out <- .ard_sub_names(.levels_where_read(.pop_identity(.pop_as_adata(code, ad$data_id)), lv1,
-                                            meta = x$adam_meta),
+                                            meta = x$adam_meta, own = .levels_vars(ad$levels)),
                         x, one_ds, one_note)
   out <- structure(.data_tidy(out), renamed = attr(out, "renamed"))
   attr(out, "data_names") <- .data_names_renamed(one_dn, attr(out, "renamed"), x)
@@ -1567,7 +1884,7 @@
 # of a dataset in the report (adsl_sub, adsl_sub2), past every name the
 # report's code gives otherwise; a comment above each says what it is.
 # A report's names mean one thing in its part only.
-.ard_sub_names <- function(code, x, auto_ds, auto_note) {
+.ard_sub_names <- function(code, x, auto_ds, auto_note, reserved = NULL) {
   head <- regmatches(code, regexpr("^[A-Za-z.][A-Za-z0-9._]* <- ", code))
   defs <- unique(sub(" <- $", "", head))
   attr(code, "renamed") <- character()
@@ -1577,7 +1894,7 @@
   autos <- defs[!is_pop & defs %in% names(auto_ds)]
   old <- c(defs[is_pop], autos)
   if (!length(old)) return(code)
-  taken <- setdiff(defs, old)
+  taken <- union(setdiff(defs, old), reserved)
   new <- character()
   note <- character()
   for (d in old) {
@@ -1626,8 +1943,9 @@
 # the levels are the same, a data's made again from its own records:
 # set_levels(SEX = cl_sex, ...).
 .levels_where_read <- function(code, levels,
-                               first_an = match("# ---- analyses ----", code), meta = NULL) {
-  if (!length(levels)) return(.adam_narrow_put(code, meta, first_an = first_an))
+                               first_an = match("# ---- analyses ----", code), meta = NULL,
+                               own = character()) {
+  if (!length(levels)) return(.adam_narrow_put(code, meta, own, first_an = first_an))
   pipe_lv <- paste0(" |>\n  ", .levels_step)
   flat_lv <- paste0(" |> ", .levels_step)
   def <- grepl("^[A-Za-z.][A-Za-z0-9._]* <- ", code)
@@ -1657,7 +1975,7 @@
       code[k] <- .make_code(nm, src, trimws(l[2L]))
     }
   }
-  .adam_narrow_put(.levels_put(code, levels), meta, names(levels), first_an)
+  .adam_narrow_put(.levels_put(code, levels), meta, c(names(levels), own), first_an)
 }
 
 # `name <- data |> call(...) |> steps`: the data piped into the call that
@@ -1735,8 +2053,10 @@
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  # (its method's, its own over them, a set it names opened: R/format_sets.R)
-  fmt <- .analysis_fmt(r, keys, x, k)
+  # (its method's, its own over them, a set it names opened:
+  # R/format_sets.R; a parameter's own formats: steps after the format step)
+  pf <- .analysis_fmt_param(r, keys, x, k)
+  fmt <- pf$fmt
   # the formats in the call (fmt_fun), when the function takes them and
   # nothing changes the ARD after it; else after it (fmt_ard())
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
@@ -1763,7 +2083,7 @@
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))
     .split_bar(r$statistics)
-  ps <- .post_fmt_split(.post_steps(x, r))
+  ps <- .post_fmt_split(c(.post_steps(x, r), pf$steps))
   steps <- c(ps$before,
              if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
@@ -1792,6 +2112,10 @@
       # keeps the set's subjects, so a denominator is the set's)
       base <- if (own && !is.na(.data_col(r)) && !is.null(.item_conditions(r))) .data_col(r) else
         pop %||% .data_col(r)
+      # (the subjects with a record, SR1275, on a data row of the set's
+      # whole subjects: that row, not a second copy of the set)
+      if (identical(r$analysis_id, .any_record_id) &&
+          .any_record_whole_set(x$analysis_data, x$populations, .data_col(r))) base <- .data_col(r)
     }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
@@ -1956,7 +2280,10 @@
   pairwise <- identical(r$method, "cards::ard_pairwise")
   # formats: a row's own, for its own variables
   fmt <- character()
+  groups <- c(r$by, if (!stack) r$strata)
+  r$formats <- .wrapper_formats(r, groups, r$output_id)
   for (j in seq_len(nrow(kids))) {
+    kids$formats[j] <- .wrapper_formats(kids[j, ], c(groups, kids$by[j]), r$output_id)
     kr <- kids[j, ]
     k <- .method_key(kr$method, keys)
     # (a set it names opened, for its own variables: the stack's formats
@@ -2092,7 +2419,10 @@
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
   den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
-  fmt <- .analysis_fmt(r, keys, x, k)
+  # (its method's, its own over them, a set it names opened:
+  # R/format_sets.R; a parameter's own formats: steps after the format step)
+  pf <- .analysis_fmt_param(r, keys, x, k)
+  fmt <- pf$fmt
   fmt_fun <- .call_fmt_fun(r, keys, given, fmt)
   lv <- attr(x, "levels")[[r$output_id]]
   node <- .analysis_node(r, keys, subj, has, den, data = data,
@@ -2103,7 +2433,7 @@
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))
     .split_bar(r$statistics)
-  ps <- .post_fmt_split(.post_steps(x, r))
+  ps <- .post_fmt_split(c(.post_steps(x, r), pf$steps))
   steps <- c(ps$before,
              if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
@@ -2255,6 +2585,62 @@
 }
 .ard_model_name <- function(id, avoid = character()) {
   make.unique(c(avoid, make.names(tolower(id))), sep = "_")[length(avoid) + 1L]
+}
+
+# One top item of a report (row `i` of its items `a`) as its program's
+# lines, its data the object `dname`: the one writer of an item, in the ARD
+# program and -- a value or a model -- in the report's (SR1202, SR1203).
+# `name`: the name of an item that makes an ARD; `avoid`: the names taken.
+# list(lines, name, avoid)
+.ard_item_made <- function(x, a, i, dname, name, avoid, keys, subj) {
+  r <- a[i, ]
+  par <- a$parent %||% rep(NA_character_, nrow(a))
+  kids <- which(!is.na(par) & par == r$analysis_id & a$output_id == r$output_id)
+  # (a series function as the method, with a key tflspec reads written
+  # for it at the row's top level: stops, #1103)
+  .series_row_check_in(x, r)
+  cond <- .item_conditions(r)
+  type <- .item_type(r)
+  # a value's or a model's name: its `name:`, else from its id (fit)
+  if (type != "ard") {
+    given <- .item_cell(r, "name")
+    if (is.na(given)) given <- .ard_model_name(r$analysis_id, avoid)
+    avoid <- c(avoid, given)
+  }
+  pre <- character()
+  # an item's own columns (derive, levels): its data made under a name of
+  # its own (in each condition's function, there)
+  if (is.null(cond) && length(.item_steps(r))) {
+    nm <- make.unique(c(avoid, paste0(name, "_data")), sep = "_")[length(avoid) + 1L]
+    avoid <- c(avoid, nm)
+    pre <- .make_code(nm, dname, .item_steps(r))
+    dname <- nm
+  }
+  if (type != "ard") name <- given
+  lines <- if (.item_by_code(r)) {
+    # a value or a model its code makes: the expression under its name
+    .item_code_lines(r, dname, name,
+                     if (is.na(r$population_id)) "NULL" else paste0("pop_", .r_name(r$population_id)))
+  } else if (type == "model") {
+    # a model: its call under its own name, not an ARD's
+    .ard_model_lines(r, dname, name, from = !is.na(.item_cell(r, "from")))
+  } else if (!is.null(cond)) {
+    # condition rows: the analysis once in each (purrr::pmap); a param
+    # in the call's arguments or its post steps the function's argument
+    rp <- r
+    for (k in intersect(c("args", "post"), names(rp))) {
+      if (!is.na(rp[[k]])) rp[[k]] <- .item_param_refs(rp[[k]], .item_params(r))
+    }
+    .ard_cond_lines(r, cond, .ard_item_calls(x, rp, keys, subj, "data", "ard"), dname, name)
+  } else if (length(kids)) {
+    .ard_wrapper_lines(x, r, a[kids, , drop = FALSE], keys, subj, dname, name)
+  } else if (length(.split_bar(r$groups %||% NA))) {
+    # condition-defined groups: the analysis once in each level
+    .ard_groups_lines(x, r, .ard_analysis_lines(x, r, keys, subj, "data", "ard"), dname, name)
+  } else {
+    .ard_item_calls(x, r, keys, subj, dname, name, per_cols = TRUE)
+  }
+  list(lines = c(pre, lines, .item_per_level_lines(r, name)), name = name, avoid = avoid)
 }
 
 # An item's type, what it makes: "ard" (the default), "model" or "value".
@@ -2570,11 +2956,11 @@
   x
 }
 
-# The steps an item's own columns make: dplyr::mutate() of its derive and
-# its levels
+# The steps an item's own columns make: dplyr::mutate() of its derive,
+# its levels and (a stratified Wilson row) its stratum as a factor
 .item_steps <- function(r, params = character()) {
   d <- c(.item_param_refs(.split_bar(.item_cell(r, "derive")), params),
-         .item_levels(r, params), .item_missing(r))
+         .item_levels(r, params), .item_missing(r), .item_strat_factor(r))
   if (!length(d)) return(character())
   sprintf("dplyr::mutate(%s)", paste(d, collapse = ", "))
 }

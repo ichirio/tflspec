@@ -15,18 +15,20 @@
 #' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
 #' `output_id` on the page and table sheets (a study-wide look row) is an old
 #' form that stops -- a look is edited per series, in that series' copy
-#' (`standard_letter.yml`, `standard_table_style.yml`).  (The `tokens` sheet's rows with no
+#' (`page_standard.yml`, `style_table.yml`).  (The `tokens` sheet's rows with no
 #' report are the study's own values, `study.yml`'s `tokens:`: kept.)  Each report names its template: its
 #' kind's page and look of a series
-#' (`template: {name: [<series>/standard_letter, <series>/standard_table_style]}`)
+#' (`template: {name: [<series>/page_standard, <series>/style_table]}`)
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
-#' its row on the `report` sheet (`tflspec_v1/small_letter | tflspec_v1/standard_table_style`), written back as
+#' its row on the `report` sheet (`tflspec_v1/page_small | tflspec_v1/style_table`), written back as
 #' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
 #' keeps its `tokens:`.  Loose files (a table and a report workbook alone)
-#' convert too: `from` may be a folder holding them.
+#' convert too: `from` may be a folder holding them.  A report key the sheets
+#' do not hold -- its `ai:`, the AI's assumptions and points to confirm --
+#' is kept from the report's file in `to` it writes over.
 #'
 #' A table's `content:` (its layers) is made by `content_fn(spec,
 #' output_id)` -- the bridge from the sheets to the plan's layers; without
@@ -91,9 +93,11 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   setup code), `ard` (the ARD sheets), `listing` (`listings`,
 #'   `listing_cols`), `figures` (a figure's design list, by id), `study`
 #'   (study.yml's fields), `templates`, `template_rows` and `template_maps`
-#'   (the template reports: [tfl_sheets_from_yaml()]; a template report's
-#'   map arguments, which the sheets do not hold, are taken from its file
-#'   already in `to`, else named in a warning and a note), `study_codelists`
+#'   (the template reports: [tfl_sheets_from_yaml()]; an argument named on
+#'   `template_maps` is its `template_rows` row's YAML; one named there
+#'   without that row (sheets made before) is taken from the report's file
+#'   already in `to`, else named in a warning of class
+#'   `tflspec_sheets_not_kept` and a note), `study_codelists`
 #'   (the study's code lists, written to `spec/defaults.yml` `codelists:`,
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`
 #'   already in `to`, else the lists the reports refer to named in a warning
@@ -174,8 +178,11 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (!is.null(bridge)) {
       # (with the ARD definition: the orders the code lists give, which the
       # ARD already has, are not written into the report's file)
+      # (the table sheets checked once for the call, not once a report:
+      # every report's bridge checked the whole study's sheets, tflspec#1377)
+      checked <- .conv_checked_spec()
       content_fn <- function(sp, id) {
-        bridge(sp, id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
+        bridge(checked(sp), id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
       }
     }
   }
@@ -394,6 +401,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                   names(figs)))
   ids <- ids[!is.na(ids) & nzchar(ids)]
   toc <- list()
+  decoded <- NULL
   for (id in ids) {
     prow <- if (!is.null(plan)) plan[!is.na(plan$output_id) & plan$output_id == id, , drop = FALSE] else NULL
     rrow <- scope(sp$report, id)
@@ -419,15 +427,25 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (is_tpl) {
       # (the items the other sheets would make of an empty report are not its own)
       # (its condition rows: the conditions sheet's with a blank analysis_id)
-      out$template <- .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions)[[id]]$template
+      # (the arguments the other cells cannot hold -- maps, lists of maps,
+      # `~` -- are template_rows rows of YAML, named on template_maps, #1373)
+      tm <- sheets$template_maps
+      # (the templates sheet decoded once for the call, at the first template
+      # report as before: each report decoded every report, tflspec#1377)
+      if (is.null(decoded)) {
+        decoded <- .with_conditions_kept(function() .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions, tm))
+      } else {
+        .conditions_again(decoded$conditions)
+      }
+      out$template <- decoded$value[[id]]$template
       out$content <- list()
       out$data <- NULL
-      # (its maps, which the sheets do not hold: the report's file being
-      # written over gives them back, else they are said)
-      tm <- sheets$template_maps
+      # (in the report file's order, else the template's; a map that sheets
+      # made before #1373 do not hold: the report's file being written over
+      # gives it back, else it is said)
       maps <- if (is.data.frame(tm) && nrow(tm)) tm$param[tm$output_id %in% id] else character()
       out$template <- .tpl_maps_back(out$template, file.path(.study_path("outputs", to), paste0(id, ".yml")),
-                                     maps, id, note)
+                                     maps, id, note, study_dir = to)
       # (its own cards, analysis rows and data, which the sheets do not hold
       # either: the report's file being written over gives them back, as
       # tfl_sheets_from_spec() says they stay in YAML)
@@ -446,6 +464,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # style: under `first:` / `last:` again, as the sheets wrote it)
     out$page <- .conv_page_blocks(out, to, note)
     f <- file.path(.study_path("outputs", to), paste0(id, ".yml"))
+    # (what the report's file being written over has that no sheet holds --
+    # its `ai:`, the AI's assumptions and points to confirm -- stays as the
+    # file had it)
+    out <- .conv_keep_unheld(out, f)
     tfl_write_output(out, f)
     files <- c(files, f)
   }
@@ -465,6 +487,26 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   nc_df <- .nc_frame(nc)
   put(file.path(tfl_study_layout()[["spec"]], "_not_converted.yml"), list(not_converted = lapply(seq_len(nrow(nc_df)), function(i) as.list(nc_df[i, ]))))
   invisible(list(to = to, files = files, not_converted = nc_df))
+}
+
+# The report keys the sheets hold: tfl_yaml_from_sheets() writes them from
+# the sheets.  A report key not among them (.output_keys: today `ai:`, the
+# AI's assumptions and points to confirm) is no sheet's, so the report's
+# file being written over keeps it: .conv_keep_unheld()
+.conv_sheet_keys <- c("spec_version", "id", "kind", "label", "template", "codelists", "data",
+                      "analysis", "content", "tokens", "page", "plot", "figure", "plots",
+                      "compose", "ggplot2_version", "note")
+
+# A report `out` from the sheets with the report keys no sheet holds taken
+# from the report's file `f` it is written over, as that file has them (the
+# same id); no file, or a file of another report: `out` as it is
+.conv_keep_unheld <- function(out, f) {
+  if (!file.exists(f)) return(out)
+  old <- tryCatch(tfl_read_output(f), error = function(e) NULL)
+  if (!inherits(old, "tfl_output") || !identical(old$id, out$id)) return(out)
+  keep <- setdiff(intersect(.output_keys$key, names(old)), c(.conv_sheet_keys, names(out)))
+  for (k in keep) if (!is.null(old[[k]])) out[k] <- list(old[[k]])
+  out
 }
 
 # -- sources ------------------------------------------------------------------
@@ -919,9 +961,81 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   isTRUE(as.character(src)[1L] %in% c("dataset", "code")) && is.null(data[["data"]])
 }
 
+# A listing's rework steps (R statements on its records, `data <- data |>
+# ...`) as its data row's `then` (spec 1-10: R piped onto the end of the
+# data): each step's pipe after `data`, the steps joined by ` |>`.  A step
+# `data <- f(data, ...)` is `f(...)`.  NULL when a step is no such
+# statement (other R, or a step that is not R): no one pipe says them (other
+# R: a row of its code after the records row, .conv_output())
+.steps_as_then <- function(steps) {
+  steps <- if (inherits(steps, "tfl_r")) list(steps) else steps
+  if (!length(steps) || !all(vapply(steps, inherits, NA, "tfl_r"))) return(NULL)
+  one <- function(s) {
+    txt <- gsub("\r\n?", "\n", as.character(s))
+    # (its comment lines are not R the row keeps)
+    l <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
+    txt <- paste(l[!grepl("^\\s*#", l)], collapse = "\n")
+    ex <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(e) NULL)
+    if (length(ex) != 1L) return(NULL)
+    e <- ex[[1L]]
+    if (!is.call(e) || !identical(e[[1L]], as.name("<-")) || !identical(e[[2L]], as.name("data"))) {
+      return(NULL)
+    }
+    rhs <- e[[3L]]
+    m <- regmatches(txt, regexec("^\\s*data\\s*<-\\s*data\\s*\\|>\\s*(.*)$", txt))[[1L]]
+    m2 <- regmatches(txt, regexec(paste0("^\\s*data\\s*<-\\s*([A-Za-z.][A-Za-z0-9._]*(::[A-Za-z.][A-Za-z0-9._]*)?)",
+                                         "\\(\\s*data\\s*,\\s*(.*)$"), txt))[[1L]]
+    cand <- if (length(m)) m[2L] else if (length(m2)) paste0(m2[2L], "(", m2[4L])
+    if (is.null(cand)) return(NULL)
+    back <- tryCatch(str2lang(paste0("data |> ", cand)), error = function(e) NULL)
+    if (!identical(back, rhs)) return(NULL)
+    cand
+  }
+  out <- lapply(steps, one)
+  if (any(vapply(out, is.null, NA))) return(NULL)
+  tfl_r(paste(unlist(out), collapse = " |>\n"))
+}
+
+# Steps that are all R text (statements on `data`)
+.steps_all_r <- function(steps) {
+  steps <- if (inherits(steps, "tfl_r")) list(steps) else steps
+  length(steps) > 0L && all(vapply(steps, inherits, NA, "tfl_r"))
+}
+
 # one report's file (`template`: a report on the templates sheet, whose data
 # the template makes: its set is the template's set argument, the templates
 # sheet's `population` column, A2-T)
+# The table sheets as the bridge checks them (tfl_table_spec()), kept for the
+# sheets last given: a function of the sheets.  Sheets that do not hold are
+# given as they are (the bridge stops on them, as before); the warnings and
+# messages of the check are given again each time.
+.conv_checked_spec <- function() {
+  last <- NULL
+  kept <- NULL
+  conditions <- list()
+  function(sp) {
+    if (!is.list(sp) || inherits(sp, "tfl_table_spec")) return(sp)
+    if (is.null(last) || !identical(last, sp)) {
+      conditions <<- list()
+      keep <- function(cnd) {
+        conditions[[length(conditions) + 1L]] <<- cnd
+        tryCatch(invokeRestart(if (inherits(cnd, "warning")) "muffleWarning" else "muffleMessage"),
+                 error = function(e) NULL)
+      }
+      kept <<- tryCatch(withCallingHandlers(.as_spec(sp, "table", ".plan_content_from_sheets"),
+                                            warning = keep, message = keep),
+                        error = function(e) NULL)
+      last <<- sp
+    }
+    # (sheets that do not hold: the bridge checks them itself, and says so)
+    if (is.null(kept)) return(sp)
+    .conditions_again(conditions)
+    out <- kept
+    attr(out, "study_codelists") <- attr(sp, "study_codelists")
+    out
+  }
+}
+
 .conv_output <- function(id, kind, entry, sp, ard, lf, fig, prow, scope, page_of, content_fn, note,
                          figures = "design", template = FALSE, series = .style_series_default) {
   rrow <- scope(sp$report, id)
@@ -944,6 +1058,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     .old_form_stop("report_extends", sprintf("report %s", sQuote(id)))
   }
   data <- NULL
+  # (a listing's records row, and the analysis data its sheet names)
+  lrow <- list()
+  lnamed <- NULL
+  lcode <- NULL
   content <- list()
   codelists <- list()
   extra <- list()
@@ -983,20 +1101,25 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   } else if (kind == "listing" && !is.null(lf)) {
     lr <- lf$listings[!is.na(lf$listings$output_id) & lf$listings$output_id == id, , drop = FALSE]
     lc <- lf$listing_cols[!is.na(lf$listing_cols$output_id) & lf$listing_cols$output_id == id, , drop = FALSE]
+    # its records: a data row, which the listing prints (spec 9-3, SR0021):
+    # the sheet's dataset, set, condition, order and rework steps (the
+    # planner row's process_code, as its `then`); a sheet that names one of
+    # the report's analysis data (`data`) prints that row
     data <- list(source = "dataset")
+    lrow <- list()
     if (nrow(lr)) {
-      for (k in c("dataset", "data")) if (!is.na(lr[[k]][1L] %||% NA)) data[[k]] <- lr[[k]][1L]
-      # (its analysis set stays on the data: canon 11-15, the set is the data's)
-      if (!is.na(lr$population_id[1L] %||% NA)) data$population <- lr$population_id[1L]
-      if (!is.na(lr$where[1L])) { data$where <- tfl_r(gsub("\r\n?", "\n", lr$where[1L])); note(id, "listings", 1, "where", "kept as R text (!r)", lr$where[1L]) }
-      if (!is.na(lr$sort[1L])) data$sort <- as.list(.conv_split(lr$sort[1L]))
+      cell <- function(k) if (k %in% names(lr) && !is.na(lr[[k]][1L])) lr[[k]][1L]
+      named <- lnamed <- cell("data")
+      lrow <- list(from = named %||% cell("dataset"))
+      # (its analysis set on the row: canon 11-15, the set is the data's)
+      if (!is.null(cell("population_id"))) lrow$population <- cell("population_id")
+      if (!is.null(cell("where"))) {
+        lrow$where <- tfl_r(gsub("\r\n?", "\n", cell("where")))
+        note(id, "listings", 1, "where", "kept as R text (!r) on the listing's data row", cell("where"))
+      }
+      if (!is.null(cell("sort"))) lrow$arrange <- .conv_split(cell("sort"))
     }
-    # its rework step (the planner row's process_code, a table's too): data.steps
-    if (!is.null(prow) && nrow(prow) && !is.na(prow$process_code[1L])) {
-      data$steps <- .steps_from_cell(prow$process_code[1L])
-      note(id, "_tflplanner", id, "process_code", sprintf("the listing's rework %s kept as R text (data.steps)",
-           if (length(data$steps) > 1L) "steps" else "step"), prow$process_code[1L])
-    }
+    steps <- if (!is.null(prow) && nrow(prow) && !is.na(prow$process_code[1L])) .steps_from_cell(prow$process_code[1L])
     # rtfreporter's chain: plan_listing(listing_col(...), ..., type, sep ...)
     # |> plan_blanks(where = "records") |> plan_paginate_rows(max_rows)
     cols <- .conv_rows(lc, note, id, "listing_cols", list_cols = "vars", drop = c("output_id", "note", "more"))
@@ -1027,7 +1150,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       more_items <- Filter(function(it) !.card_is_head(it$fn, "listing"), more_items)
       # (steps that are not all R: kept whole in content_more, not in process_code)
       st <- Filter(function(it) identical(it$fn, .more_steps_fn), more_items)
-      if (length(st) && is.null(data$steps)) data$steps <- st[[1L]]$args$steps
+      if (length(st) && is.null(steps)) steps <- st[[1L]]$args$steps
       more_items <- Filter(function(it) !identical(it$fn, .more_steps_fn), more_items)
     }
     content <- list(tfl_item("plan_listing", args))
@@ -1042,6 +1165,26 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       content <- c(content, list(tfl_item("plan_paginate_rows", list(max_rows = as.integer(lr$max_rows[1L])))))
     }
     content <- c(content, more_items)
+    # (the rework steps, one R pipe on its records: the row's `then`; R
+    # that is no one pipe: a row of code after the records row, below; a
+    # step that is not R: no row says it)
+    if (length(steps)) {
+      thn <- .steps_as_then(steps)
+      if (!is.null(thn)) {
+        lrow$then <- thn
+        note(id, "_tflplanner", id, "process_code", "the listing's rework kept as R text (its data row's then)",
+             prow$process_code[1L] %||% NA)
+      } else if (.steps_all_r(steps)) {
+        lcode <- if (inherits(steps, "tfl_r")) list(steps) else steps
+        note(id, "_tflplanner", id, "process_code",
+             "the listing's rework kept as R text (a data row of code after its records row)",
+             prow$process_code[1L] %||% NA)
+      } else {
+        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows ",
+                            "(spec 1-10): one pipe on its records as its data row's `then:`, other R ",
+                            "as a row of `code:` after it."), sQuote(id, FALSE)), call. = FALSE)
+      }
+    }
   } else if (kind %in% c("figure", "listing")) {
     # a figure with no design, a listing with no rows yet: nothing of a
     # table's (its data its own code, or a dataset)
@@ -1115,10 +1258,12 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # on the subjects rows, as the analysis_data sheet has it (a table's, A2-T:
   # never `common:`); a template report's is its template's argument (the
   # templates sheet's `population` column)
-  pop_on_data <- !isTRUE(template) && .set_on_data(kind, data)
+  # (a listing's: on its records row, below)
+  pop_on_data <- !isTRUE(template) && !identical(kind, "listing") && .set_on_data(kind, data)
   # (a data of one of the report's analysis data has that data's set: on
   # its row, not on the data)
-  pop_on_rows <- !isTRUE(template) && !pop_on_data && (!is.list(data) || is.null(data[["data"]]))
+  pop_on_rows <- !isTRUE(template) && !identical(kind, "listing") && !pop_on_data &&
+    (!is.list(data) || is.null(data[["data"]]))
   if (!is.null(ard)) {
     ob <- ard$objects
     if (!is.null(ob) && nrow(ob)) {
@@ -1130,6 +1275,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (!is.null(ad$output_id)) ad <- ad[!is.na(ad$output_id) & ad$output_id == id, , drop = FALSE]
     if (nrow(ad)) ard_part$analysis_data <- .conv_rows(ad, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
                                                     list_cols = c("add", "arrange", "keep", "distinct"), rename = c(data_id = "id", population_id = "population"))
+    if (nrow(ad)) ard_part$analysis_data <- lapply(ard_part$analysis_data, .data_row_out)
     an <- ard$analyses[!is.na(ard$analyses$output_id) & ard$analyses$output_id == id, , drop = FALSE]
     if (nrow(an)) {
       ard_part$analyses <- .conv_rows(an, note, id, "analyses", r_cols = c("where", "args", "post", "code", "derive"),
@@ -1154,6 +1300,51 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
         }
         m
       })
+    }
+  }
+  # a listing's records: its data row, the last (spec 9-3, SR0021), of id
+  # <dataset in lower case>_sub; a sheet that names one of the report's
+  # analysis data and says nothing more prints that row.  The planner's
+  # set goes on the row when the sheet names none (as it went on the data)
+  # Rework steps that are R but no one pipe: the records row (`<id
+  # base>_base`, its order not on it) and after it a row of their code,
+  # which the listing prints -- the records, the steps, then the order, as
+  # a listing's program has them
+  if (identical(kind, "listing") && length(lrow)) {
+    rows <- ard_part$analysis_data %||% list()
+    ids <- vapply(rows, function(a) as.character(a$id %||% ""), "")
+    uniq <- function(base) {
+      rid <- base
+      k <- 1L
+      while (rid %in% ids) {
+        k <- k + 1L
+        rid <- paste0(base, k)
+      }
+      ids <<- c(ids, rid)
+      rid
+    }
+    if (!is.null(lnamed) && !length(setdiff(names(lrow), "from")) && is.null(lcode)) {
+      data$data <- lnamed
+    } else if (!is.null(lrow$from)) {
+      stem <- if (!is.null(lnamed)) paste0(lnamed, "_lst") else paste0(tolower(lrow$from), "_sub")
+      if (is.null(lnamed) && is.null(lrow$population) && !isTRUE(template) && !is.null(entry$population)) {
+        lrow <- c(lrow[1L], list(population = entry$population), lrow[-1L])
+      }
+      if (is.null(lcode)) {
+        rid <- uniq(stem)
+        add <- list(c(list(id = rid), lrow))
+      } else {
+        bid <- uniq(paste0(lnamed %||% tolower(lrow$from), "_base"))
+        rid <- uniq(stem)
+        arr <- if (length(lrow$arrange)) .r_sort(paste(unlist(lrow$arrange), collapse = " | "))
+        code <- c(paste("data <-", bid),
+                  vapply(lcode, function(s) gsub("\r\n?", "\n", as.character(s)), ""),
+                  if (is.null(arr)) "data" else paste0("data |>\n  ", arr))
+        lrow$arrange <- NULL
+        add <- list(c(list(id = bid), lrow), list(id = rid, from = bid, code = tfl_r(paste(code, collapse = "\n"))))
+      }
+      ard_part$analysis_data <- c(rows, add)
+      data$data <- rid
     }
   }
   # a report whose data or content is its R code (the report row's
@@ -1189,8 +1380,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # the report's analysis set (the planner's column): on its data when the
   # data reads subjects' records, a listing's or a figure's (canon 11-15:
   # the set is the data's; the data's own wins); a table's on its subjects
-  # rows (A2-T); never in `common`
-  common <- list()
+  # rows (A2-T)
   # (the planner's set -- the report's own, .planner_set(), or one typed
   # in the sheet -- on the rows tfl_set_report_set() writes it on
   # (.set_row_taker()); a planner set its rows do not carry -- another set
@@ -1222,21 +1412,25 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # which the sheets wrote on it, .rows_set() -- its data's, else `common`'s;
   # one rule both ways, so that a row follows the report's set)
   if (!is.null(ard_part$analysis_data)) {
-    rset <- .rows_set(list(data = data, common = common))
+    rset <- .rows_set(list(data = data))
     ard_part$analysis_data <- lapply(ard_part$analysis_data, .entry_pop_strip, rset,
                                     .pop_from(ard$populations, rset))
-  }
-  for (k in c("treatment", "population_label")) {
-    if (nrow(rrow) && k %in% names(rrow) && !is.na(rrow[[k]][1L]) && nzchar(rrow[[k]][1L])) common[[k]] <- rrow[[k]][1L]
   }
   # (the report's rows of the tokens sheet are its top-level `tokens:`, not `page:`'s)
   pg <- page_of(id)
   tokens <- pg$tokens
   pg$tokens <- NULL
-  out <- tfl_output(id, kind, label = entry$label %||% NA, common = common,
-                    data = data, codelists = codelists, content = content,
-                    page = pg, ard = ard_part, tokens = tokens %||% list(),
-                    template = if (!is.null(tname)) list(name = tname))
+  # (an old report row's `population_label` cell is the report's
+  # {OUTPUT_POPULATION}, spec 9-3; its `treatment` cell was read by no
+  # program: the arm is the analyses' `by`)
+  ppl <- if (nrow(rrow) && "population_label" %in% names(rrow)) rrow$population_label[1L]
+  if (is.character(ppl) && !is.na(ppl) && nzchar(ppl) && is.null(tokens$OUTPUT_POPULATION)) {
+    tokens$OUTPUT_POPULATION <- ppl
+  }
+  out <- .output_new(id, kind, label = entry$label %||% NA,
+                     data = data, codelists = codelists, content = content,
+                     page = pg, ard = ard_part, tokens = tokens %||% list(),
+                     template = if (!is.null(tname)) list(name = tname))
   for (k in names(extra)) out[[k]] <- extra[[k]]
   if (!is.null(tnote)) out$note <- tnote
   out

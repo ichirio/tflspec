@@ -56,7 +56,7 @@ test_that("tflspec.study_setup leaves the rounding out of the report setup", {
     study = data.frame(key = "rounding", value = "sas", stringsAsFactors = FALSE))
   expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(sp))))
   # a report's rounding that is the study's stays out of its program
-  out <- spec_output("table", "T-9", common = list(population = "SAF"), content = list(
+  out <- spec_output("table", "T-9", content = list(
     tfl_item("table_plan", list(cols = "TRT01A")),
     tfl_item("plan_digits", list(AGE = 0))))
   code <- tfl_content_code(tfl_resolve_output(out, ssc_study("sas")))
@@ -573,7 +573,7 @@ test_that("adam_levels and adam_meta are part of the ARD's fingerprint", {
   expect_error(tfl_ard_spec_hash(with_key("x"), "T"), "define_xml or define_spec or none")
   expect_error(tfl_ard_spec_hash(with_key("codelists"), "T"), "no longer applies levels")
   # the ARD's study sheet of a YAML study says the file, not none
-  o <- spec_output("table", "T-9", common = list(population = "SAF"),
+  o <- spec_output("table", "T-9",
                   content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   outs <- list(`T-9` = o)
   ard_key <- function(st) {
@@ -612,23 +612,23 @@ test_that("adam_levels: none -- a report's own levels work, and so does a study 
   st <- ssc_levels_study("none")
   item <- function(...) tfl_item("table_plan", list(cols = "TRT01A"))
   # levels written as values, and the report's own list: fine
-  own <- spec_output("table", "T-1", common = list(population = "SAF"),
+  own <- tfl_set_report_set(spec_output("table", "T-1",
                     data = list(list(id = "adsl_sub", from = "ADSL",
                                      derive = list(SEXF = "factor(SEX, levels = c(\"F\", \"M\"))"))),
-                    content = list(item()))
+                    content = list(item())), "SAF")
   expect_no_error(tfl_resolve_output(own, st))
-  mine <- spec_output("table", "T-2", common = list(population = "SAF"),
+  mine <- tfl_set_report_set(spec_output("table", "T-2",
                      codelists = list(SEX = c("F", "M")),
                      data = list(list(id = "adsl_sub", from = "ADSL",
                                       derive = list(SEXF = "factor(SEX, levels = cl_sex)"))),
-                     content = list(item()))
+                     content = list(item())), "SAF")
   expect_no_error(tfl_resolve_output(mine, st))
   # the study's list by name (study$codelists$SEX): no error, and the setup
   # writes study$codelists under none too
-  named <- spec_output("table", "T-3", common = list(population = "SAF"),
+  named <- tfl_set_report_set(spec_output("table", "T-3",
                       data = list(list(id = "adsl_sub", from = "ADSL",
                                        derive = list(SEXF = "factor(SEX, levels = names(study$codelists$SEX))"))),
-                      content = list(item()))
+                      content = list(item())), "SAF")
   expect_no_error(tfl_resolve_output(named, st))
   expect_no_error(tfl_report_codelists(st, outputs = list(`T-3` = named)))
   env <- ssc_eval(tfl_study_setup_code(st))

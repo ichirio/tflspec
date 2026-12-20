@@ -18,10 +18,14 @@
 # define.
 
 # Does an analysis's ARD keep its data's factor order?  cards' functions do;
-# a cardx one, a study's own or code is not known to.
-.ard_keeps_order <- function(a) {
+# a cardx one, a study's own or code is not known to.  `keys`, the series'
+# methods: read once by a caller that asks for many analyses (a review
+# asks for every report's rows, tflplanner#1207)
+.ard_keeps_order <- function(a, keys = NULL) {
   m <- a$method %||% ""
-  keys <- .series_part("methods")
+  # (a row with no method, a model the program makes: no ARD to put in order)
+  if (length(m) != 1L || is.na(m)) return(TRUE)
+  if (is.null(keys)) keys <- .series_part("methods")
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
   startsWith(call, "cards::") || identical(.method_form(keys, k, call), "subjects")
@@ -74,7 +78,13 @@
   an <- ard$analyses
   ids <- vapply(an, function(a) a$id %||% NA_character_, "")
   reads <- function(a) unique(c(a$by, a$strata, a$variables))
-  keeps <- vapply(an, .ard_keeps_order, NA)
+  # (the series' methods read once, when a row has a method)
+  mk <- NULL
+  keeps <- vapply(an, function(a) {
+    m <- a$method %||% ""
+    if (length(m) != 1L || is.na(m)) return(TRUE)
+    .ard_keeps_order(a, keys = mk %||% (mk <<- .series_part("methods")))
+  }, NA)
   # the rows' variables in the ARD's order: those of the analyses by a
   # group (a parent's group too: ard_stack()'s children), not the column
   # key's own count

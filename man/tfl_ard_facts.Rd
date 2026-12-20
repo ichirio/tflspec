@@ -30,3 +30,4 @@ if (requireNamespace("cards", quietly = TRUE)) {
 \seealso{
 \code{\link[=tfl_data_facts]{tfl_data_facts()}}, \code{\link[=tfl_check_ard]{tfl_check_ard()}}
 }
+\keyword{internal}

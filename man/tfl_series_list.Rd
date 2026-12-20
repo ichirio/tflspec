@@ -26,3 +26,4 @@ tfl_series_list()[, c("name", "label", "source")]
 \seealso{
 \code{\link[=tfl_series_dir]{tfl_series_dir()}}, \code{tflplanner::tfl_copy_templates()}
 }
+\keyword{internal}

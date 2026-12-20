@@ -10,7 +10,7 @@
 #    tfl_arg_defs(fn = "plan_cells")             a schema function's args
 #    tfl_arg_defs(fn = "data")                   the keys of a data: row
 #    tfl_arg_defs(fn = "analysis")               the keys of an analysis item
-#    tfl_arg_defs(template = "tflspec_v1/tflspec_summary") a template's params:
+#    tfl_arg_defs(template = "tflspec_v1/t_summary") a template's params:
 # ============================================================================
 
 # the 5 input forms: pick (choose from a list; one or several follows the
@@ -61,6 +61,16 @@
 .arg_yaml_handlers <- function() {
   c(stats::setNames(lapply(.arg_tags, .arg_tagged), .arg_tags),
     .yaml_handlers()[c("bool#yes", "bool#no")])
+}
+
+# A value as a report has it: its `!r` code and `!unset` as tfl_r() and
+# tfl_unset() write them (a sample value goes into a report as it is)
+.arg_report_value <- function(x) {
+  if (inherits(x, "tfl_tagged")) {
+    return(switch(attr(x, "tag"), r = tfl_r(as.character(unlist(x$value))), unset = tfl_unset(), x))
+  }
+  if (is.list(x) && !is.object(x)) x[] <- lapply(x, .arg_report_value)
+  x
 }
 
 .arg_default_kind <- function(x) {
@@ -384,6 +394,14 @@
                  encodeString(paste(unset, collapse = ", "), quote = "\""),
                  paste(.arg_unset_words, collapse = ", ")), call. = FALSE)
   }
+  # a sample value is no default: a typical value to edit, written in a
+  # report made in full, never used in resolving (SR1282-SR1284)
+  if (!is.null(d[["sample"]]) && !is.null(default) && !.tpl_is_unset(default)) {
+    stop(sprintf("%s: give default: or sample:, not both (a sample is for an argument with no default).",
+                 where_arg), call. = FALSE)
+  }
+  instead_of <- .arg_names_key(d, "instead_of", where_arg)
+  only_with <- .arg_names_key(d, "only_with", where_arg)
   group <- d[["group"]] %||% NA_character_
   if (!(is.character(group) && length(group) == 1L)) {
     stop(sprintf("%s: group is one group's id.", where_arg), call. = FALSE)
@@ -422,6 +440,9 @@
   row$tier <- tier
   row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
   row$member_of <- member_of
+  row$sample <- I(list(.arg_report_value(d[["sample"]])))
+  row$instead_of <- I(list(instead_of))
+  row$only_with <- I(list(only_with))
   row$description <- description
   row$editor <- editor
   # the `...` row only (from .arg_schema_dots()): how the dots' entries are
@@ -430,6 +451,18 @@
   row$dots_key <- as.character(d[["dots_key"]] %||% NA_character_)
   row$dots_map <- as.logical(d[["dots_map"]] %||% NA)
   row
+}
+
+# A definition's key that names other arguments (`instead_of:`,
+# `only_with:`): one name or a list; character() for none
+.arg_names_key <- function(d, key, where) {
+  x <- d[[key]]
+  if (is.null(x)) return(character())
+  v <- if (is.character(x) || is.list(x)) unlist(x, use.names = FALSE)
+  if (!is.character(v) || !length(v) || anyNA(v) || !all(nzchar(v))) {
+    stop(sprintf("%s: %s: is the name of another argument, or a list of names.", where, key), call. = FALSE)
+  }
+  v
 }
 
 # The table of a definition list (`defs`, by argument) and its `groups:`
@@ -459,6 +492,13 @@
                  out$name[bad][1L], encodeString(out$member_of[bad][1L], quote = "\"")),
          call. = FALSE)
   }
+  for (key in c("instead_of", "only_with")) for (i in seq_len(nrow(out))) {
+    bad <- setdiff(out[[key]][[i]], setdiff(out$name, out$name[i]))
+    if (length(bad)) {
+      stop(sprintf("%s: argument `%s`: %s: %s is not another argument.", where, out$name[i], key,
+                   encodeString(bad[1L], quote = "\"")), call. = FALSE)
+    }
+  }
   attr(out, "groups") <- g
   out
 }
@@ -484,6 +524,10 @@
                  description = "The records kept."),
     derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(from))",
                   description = "Columns made: name = R."),
+    join = list(type = "map<string,string>", input = "table", tier = "other",
+                description = "Variables of another row added by a key: {data, vars, by}; by: the subject when not given."),
+    levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(from))",
+                  description = "A variable's values in order, or {order_by: <variable>}; no code list is put on it."),
     keep = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                 description = "The columns kept (USUBJID and add: always)."),
     distinct = list(type = "list<column>", input = "pick", choices = "vars(from_args(from))",
@@ -607,8 +651,10 @@
   # (an old built-in style name, bare or after a series: it is never read)
   old <- sub("^.*/", "", as.character(template)[1L])
   if (.is_old_style_name(old)) .old_style_stop(old, sprintf("template %s", template))
+  # (an old name of the bundled series' templates, canon 12-14)
+  .tpl_old_name_check(template, sprintf("template %s", template), study_dir)
   if (!is.character(template) || length(template) != 1L || !grepl("^[^/]+/[^/]+$", template)) {
-    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/tflspec_summary\".",
+    stop(sprintf("template %s: write <series>/<template>, e.g. \"tflspec_v1/t_summary\".",
                  encodeString(as.character(template)[1L], quote = "\"")), call. = FALSE)
   }
   parts <- strsplit(template, "/", fixed = TRUE)[[1L]]
@@ -640,6 +686,9 @@
 # The `groups:` of the series a template file belongs to (its folder's
 # series.yml, next to templates/); NULL when it writes none
 .arg_series_groups <- function(file) {
+  .once("series_groups", file, function() .arg_series_groups_now(file))
+}
+.arg_series_groups_now <- function(file) {
   f <- .series_spec_file(dirname(dirname(file)))
   if (!file.exists(f)) return(NULL)
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
@@ -663,7 +712,7 @@
 #'
 #' @param fn A function of the schema (`"plan_cells"`), or `"data"` (the keys
 #'   of a `data:` row) or `"analysis"` (the keys of an analysis item).
-#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/tflspec_summary"`).
+#' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
 #'   (tflplanner sets it to its home's `standards/series/`), the company
 #'   packages' (the option `tflspec.series_packages`), the series tflspec ships.
@@ -755,6 +804,17 @@
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
 #'       `member_of:`, after its parent); `NA` otherwise.}
+#'     \item{sample}{(a list column) a template argument's sample value
+#'       (`sample:`): a typical value to edit for each study, which
+#'       [tfl_report_params()] writes in a new report; it is no default and
+#'       is never used in resolving.  `NULL` when none.  An argument with a
+#'       `default:` value takes none.}
+#'     \item{instead_of}{(a list column) the arguments this one takes the
+#'       place of (`instead_of:`; `col_header`: `heading`, `value_header`):
+#'       a report gives this one or those.  Empty for none.}
+#'     \item{only_with}{(a list column) the arguments this one needs
+#'       (`only_with:`; `by_heading`: `by`): a report that gives this one
+#'       gives those too.  Empty for none.}
 #'     \item{description}{one line.}
 #'     \item{editor}{the tflplanner special editor the definition names, from
 #'       `editor:`: one of `roles`, `cells`, `header_lines`, `digits`,
@@ -791,18 +851,22 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   }
   if (!is.null(template)) {
     y <- .template_read(template, study_dir)
-    defs <- y$params %||% list()
-    if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
-      stop(sprintf("template %s: params: is a map of argument definitions.", template),
-           call. = FALSE)
-    }
     # the groups: the series' series.yml (one list for all its templates,
     # canon db1bae9); a template's own groups: replaces it
     groups <- y[["groups"]] %||% .arg_series_groups(attr(y, "file"))
-    out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)
-    y$params <- NULL
-    y[["groups"]] <- NULL
-    for (i in seq_len(nrow(out))) out$fixed_rows[i] <- list(.arg_fixed_rows(y, out$name[i]))
+    # (kept by what it is made from, the definition and its groups: every
+    # resolve of a report made the same table again, tflspec#1377)
+    key <- rlang::hash(list(template, y, groups))
+    hit <- .arg_defs_memo[[key]]
+    if (!is.null(hit)) return(hit)
+    said <- FALSE
+    out <- withCallingHandlers(.arg_defs_template(template, y, groups),
+                               warning = function(w) said <<- TRUE,
+                               message = function(m) said <<- TRUE)
+    if (!said) {
+      if (length(.arg_defs_memo) > 500L) rm(list = ls(.arg_defs_memo, all.names = TRUE), envir = .arg_defs_memo)
+      .arg_defs_memo[[key]] <- out
+    }
     return(out)
   }
   fn <- as.character(fn)[1L]
@@ -832,6 +896,22 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   attr(out, "fn") <- .fn_def_row(fn)
   out
 }
+
+# A template's argument table (tfl_arg_defs(template = )): `y` its definition
+# (.template_read()), `groups` its card's groups
+.arg_defs_template <- function(template, y, groups) {
+  defs <- y$params %||% list()
+  if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
+    stop(sprintf("template %s: params: is a map of argument definitions.", template),
+         call. = FALSE)
+  }
+  out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)
+  y$params <- NULL
+  y[["groups"]] <- NULL
+  for (i in seq_len(nrow(out))) out$fixed_rows[i] <- list(.arg_fixed_rows(y, out$name[i]))
+  out
+}
+.arg_defs_memo <- new.env(hash = TRUE, parent = emptyenv())
 
 # An argument whose definition writes no `default` takes the function's own
 # default when that is one non-NA logical (`formal_defaults`, from

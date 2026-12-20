@@ -21,3 +21,4 @@ of its figures does: what the script's \code{attr(, "ard")} says
 \examples{
 tfl_fig_uses_ard(tfl_fig_template("km_risk_table", group = "TRT01P"))
 }
+\keyword{internal}

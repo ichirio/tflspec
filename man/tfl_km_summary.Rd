@@ -8,9 +8,12 @@ tfl_km_summary(
   ard,
   stats = c("n", "events", "median_ci"),
   labels = NULL,
-  position = c("top_right", "top_left", "bottom_right", "bottom_left"),
+  conf_level = 0.95,
+  formats = NULL,
+  position = c("bottom_left", "bottom_right", "top_left", "top_right"),
   size = 3,
-  ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK")
+  ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
+  group_labels = NULL
 )
 }
 \arguments{
@@ -22,15 +25,26 @@ tfl_km_summary(
 
 \item{labels}{The heading of each statistic, by its name; one not given
 keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI)}, \code{HR},
-\verb{HR (95\% CI)}, \code{p-value}).}
+\verb{HR (95\% CI)}, \code{p-value}; the percent of the two intervals is
+\code{conf_level}'s).}
 
-\item{position}{The corner of the panel the table takes: \code{"top_right"},
-\code{"top_left"}, \code{"bottom_right"} or \code{"bottom_left"}.}
+\item{conf_level}{The confidence level of the intervals the ARD holds
+(0.95), for the default headings of \code{median_ci} and \code{hr_ci}.}
+
+\item{formats}{The decimals of each statistic, by its name (\code{median},
+\code{median_ci}, \code{hr}, \code{hr_ci}, \code{pvalue}); one not given keeps its default.}
+
+\item{position}{The corner of the panel the table takes: \code{"bottom_left"}
+(the first), \code{"bottom_right"}, \code{"top_left"} or \code{"top_right"}.}
 
 \item{size}{The text size, in ggplot2's units (mm), as \code{geom_text()}'s.}
 
 \item{ids}{The analysis ids of the four analyses, by role (\code{km},
 \code{events}, \code{cox}, \code{logrank}).}
+
+\item{group_labels}{The groups' text: a function of their codes
+(tfl_code_labels(), as the series template f_km gives it), or their
+labels named by their codes; \code{NULL}: the codes, as the ARD has them.}
 }
 \value{
 A ggplot2 layer (\code{annotation_custom()}), added with \code{+}.
@@ -45,14 +59,20 @@ computed from the fit: the analyses \code{KM} (median, \code{cardx::ard_survival
 with \code{probs = 0.5}), \code{EVENTS} (events \code{n} and subjects \code{N},
 \code{cards::ard_tabulate_value()} of the censoring variable's value 0), \code{COX}
 (\code{cardx::ard_regression()} of a Cox model, exponentiated) and \code{LOGRANK}
-(\code{cardx::ard_survival_survdiff()}), as the series template km_1 makes
+(\code{cardx::ard_survival_survdiff()}), as the series template f_km makes
 them.
 }
 \details{
 The median and its interval have 1 decimal, \code{NE} when not reached; the
-hazard ratio and its interval 2; the p-value 4 (\verb{<0.0001} below that).
+hazard ratio and its interval 2; the p-value 4 (\verb{<0.0001} below that);
+\code{formats} gives others.
 A hazard ratio or a p-value asked of a single group stops: there is
-nothing to compare (take them out of the statistics).
+nothing to compare (take them out of the statistics).  The hazard ratios
+are against the Cox model's reference (the ARD's \code{reference_row}), the
+first group that has subjects (\code{N} above 0 in \code{EVENTS}) when the ARD does
+not say it: a group of the ARD with none (a code list's level the data lack) has no
+hazard ratio row -- the Cox model leaves it out -- and its row of the
+groups shows \code{N} 0.
 }
 \examples{
 if (requireNamespace("cards", quietly = TRUE)) {

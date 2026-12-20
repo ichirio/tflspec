@@ -74,7 +74,7 @@ test_that("tpl_demog() / tpl_summary(): the object is the items run on the ARD",
   x <- tfl_template_expand("demog", dmv())
   o <- spec_output("table", "T", data = x$data,
                   content = c(list(tfl_item("normalize_ard", list())), x$content))
-  q <- suppressMessages(tfl_content_run(o, ard))
+  q <- suppressMessages(spec_content_run(o, ard))
   expect_identical(suppressMessages(rtfreporter::plan_apply(p, "table")),
                    suppressMessages(rtfreporter::plan_apply(q, "table")))
   s <- suppressMessages(tpl_summary(ard, population = "SAF", by = "TRT01A", continuous = c("AGE", "TRTDURD")))
@@ -282,7 +282,11 @@ test_that("listing: one row a record, a column's width part of its definition", 
     sort = "USUBJID", columns = list(list(vars = "USUBJID", label = "Subject", width = 14,
                                           collapse_repeats = TRUE),
                                      list(vars = c("AEBODSYS", "AEDECOD"), label = "SOC/PT"))))
-  expect_identical(x$data$dataset, "ADAE")
+  # (its records: a data row, which it prints, spec 9-3)
+  expect_identical(x$data, list(source = "dataset", data = "adae_sub"))
+  expect_identical(x$ard$analysis_data[[1L]][c("id", "from", "arrange")],
+                   list(id = "adae_sub", from = "ADAE", arrange = "USUBJID"))
+  expect_identical(as.character(x$ard$analysis_data[[1L]]$where), 'AESEV == "SEVERE"')
   cols <- x$content[[1L]]$args$cols
   expect_s3_class(cols[[1L]], "tfl_call")
   expect_identical(cols[[1L]]$args$width, 14L)
@@ -336,7 +340,9 @@ test_that("listing by, no by: the items as they were", {
   expect_identical(lby_arg(x, "plan_paginate_rows"), list(max_rows = 22L))
   expect_identical(names(lby_arg(x, "plan_listing")), c("cols", "type"))
   expect_identical(lby_listing_vars(x), c("USUBJID", "AEDECOD"))
-  expect_identical(x$data$sort, c("USUBJID", "AEDECOD"))
+  # (its order: its records row's `arrange`, spec 9-3)
+  expect_identical(.listing_row(x)$arrange, c("USUBJID", "AEDECOD"))
+  expect_null(x$data$sort)
   # by_break alone says nothing it could do
   expect_identical(lby_fns(lby_x(columns = lby_cols, by = NULL)), c("plan_listing", "plan_paginate_rows"))
   # the study's treatment is not a listing's `by`
@@ -350,7 +356,8 @@ test_that("listing by, no by: the items as they were", {
   ro <- tfl_resolve_output(o, tfl_read_study_spec(d))
   expect_null(attr(ro, "template")$args$by)
   expect_identical(vapply(ro$content, `[[`, "", "fn"), c("plan_listing", "plan_paginate_rows"))
-  expect_null(ro$data$sort)
+  expect_null(.listing_row(ro)$arrange)
+  expect_identical(.listing_row(ro)$from, "ADAE")
 })
 
 test_that("listing by page: not printed unless a column is of it; the page named", {
@@ -390,7 +397,8 @@ test_that("listing by page: not printed unless a column is of it; the page named
 })
 
 test_that("listing by: the records are ordered by the variables first, then sort", {
-  srt <- function(...) lby_x(columns = lby_cols, ...)$data$sort
+  # (its order: its records row's `arrange`, spec 9-3)
+  srt <- function(...) .listing_row(lby_x(columns = lby_cols, ...))$arrange
   expect_identical(srt(by = "AESEV"), "AESEV")
   expect_identical(srt(by = "AESEV", sort = c("USUBJID", "AEDECOD")), c("AESEV", "USUBJID", "AEDECOD"))
   # a `sort` that has the variable later: it moves first
@@ -410,7 +418,7 @@ test_that("listing by block: one variable's records together; its column carries
   expect_identical(lby_arg(x, "plan_paginate_rows"), list(max_rows = 22L))
   expect_true(lby_arg(x, "plan_listing")$cols[[3L]]$args$collapse_repeats)
   expect_null(lby_arg(x, "plan_listing")$cols[[1L]]$args$collapse_repeats)
-  expect_identical(x$data$sort, "AESEV")
+  expect_identical(.listing_row(x)$arrange, "AESEV")
   # not printed: a hidden column of its own, carried the same
   y <- lby_x(columns = lby_cols, by = "AESEV", by_break = "block")
   expect_identical(lby_fns(y), c("plan_listing", "plan_hide", "plan_row_group", "plan_paginate_rows"))
@@ -588,21 +596,24 @@ test_that("listing by: as code, as items in a file and on the sheets, nothing lo
     # to items in a file
     b <- tfl_template_to_spec(o, st)
     # (B names the style A folds on, canon 11-10 :394)
-    expect_identical(b$template, list(name = "tflspec_v1/standard_letter"))
+    expect_identical(b$template, list(name = "tflspec_v1/page_standard"))
     expect_identical(key(b$content), key(Filter(function(it) it$from != "defaults", ro$content)))
-    expect_identical(unlist(b$data$sort), unlist(ro$data$sort))
+    # (the order: the records row's `arrange`, spec 9-3; the by variables first)
+    arr <- function(x) unlist(.listing_row(x)$arrange)
+    expect_identical(arr(ro)[seq_along(args$by)], args$by)
+    expect_identical(arr(b), arr(ro))
     f <- file.path(withr::local_tempdir(), "L-1.yml")
     tfl_write_output(b, f)
     back <- tfl_read_output(f)
     expect_identical(key(back$content), key(b$content))
-    expect_identical(unlist(back$data$sort), unlist(b$data$sort))
+    expect_identical(arr(back), arr(b))
     # and on the sheets, back to a file
     sh <- suppressMessages(tfl_sheets_from_spec(st, list(`L-1` = b)))
     to <- series_tempdir()
     suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
     sb <- tfl_read_outputs(to)[["L-1"]]
     expect_identical(key(sb$content), key(b$content))
-    expect_identical(unlist(sb$data$sort), unlist(b$data$sort))
+    expect_identical(arr(sb), arr(b))
   }
 })
 

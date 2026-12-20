@@ -7,17 +7,21 @@
 # holds another value is a warning: the report shows one level, its ARD is
 # computed at another.  Driven by the declaration, not by a template's name.
 #
-# `def`, the template's definition (.tpl_def()); `res`, the report resolved
-# (.tr_resolve(): its `args` attribute the arguments' values, its
-# `ard$analyses` the rows as the program writes them).  Not judged: an
+# `def`, the template's definition (.tpl_def()); `o` and `study`, the
+# report as read and the study spec.  Only a definition with a link
+# resolves the report again (.tr_resolve(): its `args` attribute the
+# arguments' values, its `ard$analyses` the rows as the program writes
+# them; the check's fold drops those values).  Not judged: an
 # argument with no value, a row written as code, a value that is a name
 # or a call (the program's), a function that cannot be looked up.
-.tpl_ard_arg_rows <- function(def, res, id, template) {
+.tpl_ard_arg_rows <- function(def, o, study, id, template) {
   params <- def$params %||% list()
   links <- Filter(function(p) is.list(p) && is.character(p$ard_arg) && length(p$ard_arg) == 1L,
                   params)
-  an <- res$ard$analyses
-  if (!length(links) || !is.list(an) || inherits(an, "tfl_r") || !length(an)) return(.check_rows())
+  if (!length(links)) return(.check_rows())
+  res <- tryCatch(.tr_resolve(.output_to_list(o), study = .tr_study_of(study)), error = function(e) NULL)
+  an <- if (is.list(res)) res$ard$analyses
+  if (!is.list(an) || inherits(an, "tfl_r") || !length(an)) return(.check_rows())
   vals <- attr(res, "args") %||% list()
   keys <- tfl_ard_methods()
   rows <- list()

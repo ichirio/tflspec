@@ -50,13 +50,13 @@ e2e_reports <- function() {
       "id: F-1", "kind: figure", "label: Kaplan-Meier",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/km_simple",
+      "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS",
       "  by: TRT01A", "  time_unit: days")),
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
       "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/forest_hr", "  subgroup_vars: [SEX]",
+      "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
       "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
@@ -190,12 +190,13 @@ test_that("demog, AE, listing and KM: the program runs on the package's data, BI
 test_that("forest: the reference arm left empty is the first level", {
   out <- tfl_template_resolve(e2e_reports()$forest, study = e2e_settings)
   st <- Filter(function(x) identical(x$id, "adtte_sub"), out$data)
-  der <- unlist(lapply(st, function(x) as.character(unlist(x$derive))))
-  expect_length(der, 1L)
-  expect_identical(trimws(sub("=.*$", "", der)), "TRT01A")
-  rhs <- rlang::parse_expr(sub("^[^=]*=", "", der))
-  x <- data.frame(TRT01A = c("B", "A", "B"))
-  expect_identical(levels(eval(rhs, x)), c("A", "B"))
+  # (set after the code lists, in the data's `then:`, tflspec#1342: the
+  # first arm with subjects in the data's order)
+  th <- unlist(lapply(st, function(x) as.character(unlist(x$then))))
+  expect_length(th, 1L)
+  x <- data.frame(TRT01A = factor(c("B", "A", "B"), levels = c("C", "B", "A")))
+  y <- eval(rlang::parse_expr(sub("^dplyr::mutate[(]TRT01A = (.*)[)]$", "\\1", th)), x)
+  expect_identical(levels(y), c("B", "A"))
 })
 
 # an ARD's rows of one analysis: the levels of a group column, in order
@@ -219,7 +220,7 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
 
   # ORR: one id, ORR, its rows the ALL row's first
   orr <- e2e_run(reps$orr, d)
-  expect_identical(unique(orr$ard$analysis_id), c("BIGN", "ORR"))
+  expect_identical(unique(orr$ard$analysis_id), c("BIGN", "ORR", "ANY_RECORD"))
   expect_identical(e2e_levels(orr$ard, "ORR", "group1_level"), c("ALL", "SEX"))
   expect_true(any(orr$ard$stat_name[orr$ard$analysis_id == "ORR"] == "estimate"))
   e2e_check_bign(orr, itt)
@@ -233,7 +234,7 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
 
   # Lab: an id a condition row, <PARAMCD>_<direction>; its four calls in each
   lab <- e2e_run(reps$lab, d)
-  expect_identical(unique(lab$ard$analysis_id), c("BIGN", "ALT_HIGH", "HGB_LOW"))
+  expect_identical(unique(lab$ard$analysis_id), c("BIGN", "ALT_HIGH", "HGB_LOW", "ANY_RECORD"))
   for (id in c("ALT_HIGH", "HGB_LOW")) {
     expect_setequal(unique(lab$ard$variable[lab$ard$analysis_id == id]), c("worst", "base", "tox_dir"))
   }
@@ -328,7 +329,7 @@ test_that("a condition row's key that is not one of the item's params stops, nam
 
 e2e_planner_reports <- function() {
   # (km_simple and forest_hr in the test series: the study copies one series)
-  local_test_series(parent.frame(), with = c("km_simple", "forest_hr"))
+  local_test_series(parent.frame(), with = c("f_km_fn", "f_forest_hr"))
   list(
     demog = c("id: T-11", "kind: table", "label: Demographics", "template:", "  name: tflspec_test/demog",
               "  by: TRT01A", "  continuous: [AGE]", "  categorical: [SEX, RACE]",
@@ -346,10 +347,10 @@ e2e_planner_reports <- function() {
             "  conditions:", "    - {tox_dir: High, param: Alanine Aminotransferase (U/L)}",
             "    - {tox_dir: Low, param: Hemoglobin (g/L)}"),
     km = c("id: F-11", "kind: figure", "label: Kaplan-Meier", "data:", "  - id: adsl_sub", "    population: ITT",
-           "template:", "  name: tflspec_test/km_simple", "  time_unit: days",
+           "template:", "  name: tflspec_test/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: days",
            "  by: TRT01A"),
     forest = c("id: F-12", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_test/forest_hr", "  subgroup_vars: [SEX]", "  ref: Control",
+               "template:", "  name: tflspec_test/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]", "  ref: Control",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -392,7 +393,7 @@ test_that("planner: a series report becomes its code SPEC, the sheets keep its c
   # demog: analysis_ids name the analyses on the analyses sheet; nothing lost
   dm <- e2e_planner(reps$demog, d, run = FALSE)
   # (B names the style the template report folds on, canon 12-01 :520)
-  expect_match(dm$spec$template$name, "/standard_letter[+]standard_table_style$")
+  expect_match(dm$spec$template$name, "/page_standard[+]style_table$")
   expect_identical(dm$warnings, character())
   an <- dm$sheets$ard$analyses
   expect_identical(an$analysis_id[an$output_id == "T-11"], c("BIGN", "AGE_STATS", "SEX", "RACE"))
@@ -445,7 +446,8 @@ test_that("planner: the ARD of each series report from its sheets, the ids as de
 
   # forest: the reference arm's relevel in the program; HR a condition row
   fo <- e2e_planner(reps$forest, d)
-  expect_true(any(grepl("intersect(\"Control\", TRT01A)", fo$code, fixed = TRUE)))
+  expect_true(any(grepl("TRT01A = relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
+                        fo$code, fixed = TRUE)))
   expect_identical(unique(fo$ard$analysis_id), c("BIGN", "HR"))
   expect_identical(e2e_levels(fo$ard, "HR", "group1_level"), c("ALL", "SEX"))
 
@@ -513,7 +515,7 @@ test_that("Lab with no worst record in the ADaM: record_where TRUE and a then on
   f <- file.path(d, "spec", "outputs", "T-5.yml")
   # (the resolved report as a code SPEC: it names its kind's style, canon 12-01 :520)
   rep_b <- rep
-  rep_b$template <- list(name = "tflspec_v1/standard_letter+standard_table_style")
+  rep_b$template <- list(name = "tflspec_v1/page_standard+style_table")
   tfl_write_output(rep_b, f)
   sh <- tfl_sheets_from_yaml(d)
   ad5 <- sh$ard$analysis_data[sh$ard$analysis_data$output_id == "T-5", ]

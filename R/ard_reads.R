@@ -46,6 +46,7 @@
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' tfl_ard_reads(d)
+#' @keywords internal
 #' @export
 tfl_ard_reads <- function(study, outputs = NULL) {
   st <- if (inherits(study, "tfl_study_spec")) study else tfl_read_study_spec(study)
@@ -212,13 +213,13 @@ tfl_ard_reads <- function(study, outputs = NULL) {
   .fig_uses_ard(.fig_as_design(.fig_design_of_output(x, study_dir)))
 }
 
-# an item (or an item of a named plot) that is tfl_ard_number
+# an item (or an item of a named plot) that reads the ARD (tfl_ard_number, tfl_km_summary(ard = ard))
 .reads_items_use_ard <- function(content) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(FALSE)
   for (it in content) {
     if (!is.list(it)) next
     fn <- it[["fn"]]
-    if (is.character(fn) && length(fn) == 1L && identical(.schema_fn_name(fn), "tfl_ard_number")) return(TRUE)
+    if (is.character(fn) && length(fn) == 1L && isTRUE(.fig_item_reads_ard(it))) return(TRUE)
     if (inherits(it, "tfl_plot") && .reads_items_use_ard(it[["items"]])) return(TRUE)
   }
   FALSE

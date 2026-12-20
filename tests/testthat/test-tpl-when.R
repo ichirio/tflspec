@@ -161,6 +161,22 @@ test_that("when: names a derive: value too (SR0104): TRUE places the item, nothi
   expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep(flag = FALSE))))
 })
 
+test_that("SR0104 when: a derive: value alone must be TRUE or FALSE; `{derived: value}` tests its value", {
+  # (twice here is the text param `name`: "x", not a switch)
+  t <- tw_table("when: \"{twice}\"")
+  t[t == "  twice: {value: \"{flag}\"}"] <- "  twice: {value: \"{name}\"}"
+  tw_series(list(when_t = t))
+  expect_error(tfl_template_resolve(tw_rep()),
+               "card 2 \\(plan_total\\): when: \"\\{twice\\}\": twice is a name of derive: and its value is not TRUE or FALSE")
+  t2 <- t
+  t2[grepl("when: \"\\{twice\\}\"", t2)] <- "    when: {twice: x}"
+  tw_series(list(when_t = t2))
+  expect_true("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
+  t2[grepl("when: \\{twice: x\\}", t2)] <- "    when: {twice: y}"
+  tw_series(list(when_t = t2))
+  expect_false("plan_total" %in% tw_fns(tfl_template_resolve(tw_rep())))
+})
+
 test_that("a data row and an analysis row's bad forms stop too; a report's data row has no `when:`", {
   t <- tw_table()
   t[t == "  - {id: d2, from: ADSL, when: \"{flag}\"}"] <- "  - {id: d2, from: ADSL, when: \"{mode}\"}"
@@ -251,9 +267,9 @@ test_that("a card without `when:` is as it was (no check of its keys here)", {
   expect_identical(tw_fns(o)[1:2], c("table_plan", "plan_total"))
 })
 
-test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Total come and go by `when:`", {
+test_that("shipped templates: f_km's optional layers and t_hierarchy's Total come and go by `when:`", {
   km <- function(...) tfl_template_resolve(list(id = "F-9", kind = "figure", template = c(list(
-    name = "tflspec_v1/km_1", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
+    name = "tflspec_v1/f_km", population = "FAS", by = "TRT01P", param = "OS"), list(...))), study = list(settings = list()))
   np_of <- function(o, fn) { np <- tw_np(o); np[np$fn %in% fn, , drop = FALSE] }
   expect_true("add_risktable" %in% tw_fns(km(risktable = TRUE)))
   expect_false("add_risktable" %in% tw_fns(km(risktable = FALSE)))
@@ -266,11 +282,14 @@ test_that("shipped templates: km_1's optional layers and tflspec_hierarchy's Tot
   expect_true("add_censor_mark" %in% tw_fns(km(censor_mark = TRUE)))
   expect_false("add_quantile" %in% tw_fns(km(median_line = FALSE)))
   hi <- function(...) tfl_template_resolve(list(id = "X", kind = "table", template = c(list(
-    name = "tflspec_v1/tflspec_hierarchy", from = "ADAE", by = "TRT01A",
+    name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
     hierarchy = c("AEBODSYS", "AEDECOD")), list(...))))
   expect_true("plan_total" %in% tw_fns(hi(total = TRUE)))
   expect_false("plan_total" %in% tw_fns(hi(total = FALSE)))
-  expect_identical(tw_np(hi(total = FALSE))$reason, "total is false")
+  expect_identical(np_of(hi(total = FALSE), "plan_total")$reason, "total is false")
+  # (the risk difference's card and analysis, off with it)
+  expect_false("plan_compare" %in% tw_fns(hi(total = FALSE)))
+  expect_true("plan_compare" %in% tw_fns(hi(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
 })
 
 test_that("conditions: every item that carried a `when:`, placed or not, with `placed` and `layer`", {
@@ -361,7 +380,7 @@ test_that("a report file's own card with `when:`: read, resolved, written back, 
   expect_error(tfl_item("plan_empty", when = c("a", "b")), "`when` is one text")
   expect_null(tfl_item("plan_empty")$when)
   # a code SPEC report (its template its kind's style): stops, naming the card
-  writeLines(c("id: X-2", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: X-2", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "content:", "  - plan_empty: {text: x}",
                "    when: {mode: b}"), f)
   expect_error(tfl_read_output(f),
@@ -482,4 +501,24 @@ test_that("a report's data row `!unset {id: x}` reads for a table and a figure, 
   }
   # an `!unset` with no id is written as it was: `!unset ''`
   expect_identical(tflspec:::.unset_out(tfl_unset()), structure("", tag = "!unset"))
+})
+
+test_that("SR1263: a named plot's own cards carry when:", {
+  f <- tw_figure()
+  at <- match("  - ggplot: {}", f)
+  f[at + 0:5] <- c("  - p1:", "      - ggplot: {}", "      - geom_point: {}", "        when: \"{flag}\"",
+                   "      - geom_line: {}", "        when: {mode: c}")
+  f <- append(f, c("    when: {mode: [a, c]}", "  - wrap_plots: {plots: [p1]}"), at + 5L)
+  f <- f[f != "  - theme_tfl: {}"]
+  tw_series(list(when_f = f))
+  o <- tfl_template_resolve(tw_rep("when_f", "figure", flag = FALSE, mode = "c"))
+  code <- paste(tfl_content_code(o), collapse = "\n")
+  expect_match(code, "geom_line", fixed = TRUE)
+  expect_false(grepl("geom_point", code, fixed = TRUE))
+  np <- tw_np(o)
+  np <- np[np$kind == "layer", ]
+  expect_identical(c(np$id, np$fn, np$reason), c("p1", "geom_point", "flag is false"))
+  # the plot itself left out: none of its cards is read
+  o <- attr(tfl_template_resolve(tw_rep("when_f", "figure", mode = "b")), "conditions")
+  expect_false("layer" %in% o$kind)
 })

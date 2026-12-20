@@ -557,7 +557,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 
 tfl_fig_types_implemented <- function() {
   cat <- tfl_fig_catalog()
-  unique(cat$type[cat$status == "implemented"])
+  unique(cat$type[cat$status == "implemented" & !is.na(cat$fun)])
 }
 
 # ---- the design -------------------------------------------------------------
@@ -722,7 +722,7 @@ tfl_read_fig_design <- function(path) {
     return(tfl_fig_design(layers = list(list(
       layer = "figure", type = x$type, style = x$style, args = x$args %||% list()))))
   }
-  # (a template SPEC map that is its kind's style, `<series>/standard_figure_style`,
+  # (a template SPEC map that is its kind's style, `<series>/style_figure`,
   # is no design template: the design is its own, .fig_design_of_output())
   if (is.list(x$template) && .tpl_is_style_name(x$template$name, study_dir)) x$template <- NULL
   # its size (before 0.0.24.9102 the design's): its report's now
@@ -1041,7 +1041,7 @@ tfl_read_fig_design <- function(path) {
 # set.  A set the study does not define, or whose subjects cannot be made,
 # stops (no figure of every subject: the rule of the template's analysis
 # set, .tpl_population_check(), and of the ARD programs).
-.fig_subjects_part <- function(x, output_id, pop, data = character()) {
+.fig_subjects_part <- function(x, output_id, pop, data = character(), items = NULL, levels = NULL) {
   pop <- .na_scalar(pop)
   if (is.na(pop)) return(NULL)
   pops <- x$populations
@@ -1049,7 +1049,8 @@ tfl_read_fig_design <- function(path) {
   if (!pop %in% ids) .fig_subjects_stop(.fig_subjects_unknown(output_id, pop, ids))
   k <- match(pop, pops$population_id)
   ds <- pops$dataset[k]
-  made <- .ard_data_part(x, output_id, data = data, population_id = pop)
+  # (its own objects after its data, when it has some: .ard_objects_part())
+  made <- .ard_data_part(x, output_id, data = data, population_id = pop, items = items, levels = levels)
   obj <- unname(attr(made, "renamed")[paste0("pop_", .r_name(pop))])
   if (!length(obj) || is.na(obj)) {
     # (no object of its own: the analysis data that is the set itself --
@@ -1061,7 +1062,7 @@ tfl_read_fig_design <- function(path) {
     made_ids <- sub(" <- .*$", "", grep("^[A-Za-z.][A-Za-z0-9._]* <- ", unlist(made), value = TRUE))
     same <- ad$data_id[ad$data_id %in% made_ids & toupper(ad$from) %in% toupper(ds) &
                          ad$population_id %in% pop & na(ad$subjects_in) & na(ad$where) &
-                         na(ad$code)]
+                         na(ad$code) & na(ad$join) & na(ad$levels)]
     plain <- is.na(pops$where[k]) && is.na(pops$derive[k] %||% NA)
     obj <- if (length(same)) same[1L] else if (plain) .r_name(ds) else NA_character_
   }
@@ -2060,6 +2061,7 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
 #' @examples
 #' tfl_fig_data_name(tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
 #'                                    pop = "SAFFL", group = "TRT01A"))
+#' @keywords internal
 #' @export
 tfl_fig_data_name <- function(design) {
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
@@ -2131,6 +2133,7 @@ tfl_fig_data_name <- function(design) {
 #' @return `TRUE` or `FALSE`.
 #' @examples
 #' tfl_fig_uses_ard(tfl_fig_template("km_risk_table", group = "TRT01P"))
+#' @keywords internal
 #' @export
 tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
 
@@ -2732,7 +2735,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
           list(layer = "censor_mark", shape = opt("censor_shape", "x"),
                size = as.numeric(opt("censor_size", 3)), stroke = as.numeric(opt("censor_stroke", 0.6))),
           if (template != "km_simple") list(layer = "hline", yintercept = 0.5,
-               linetype = opt("median_linetype", "twodash"), colour = opt("median_colour", "grey50"),
+               linetype = opt("median_linetype", "dashed"), colour = opt("median_colour", "grey50"),
                linewidth = as.numeric(opt("median_line_width", 0.3))),
           if (template != "km_simple") list(layer = "risk_table",
                title = opt("risk_title", "Number of Patients at Risk"),

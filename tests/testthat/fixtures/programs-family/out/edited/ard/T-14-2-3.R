@@ -39,13 +39,18 @@ advs_saf_sysbp <- advs |>
 # BIGN
 .ard_bign <- adsl_saf |>
   mutate(across(where(is.character), ~ na_if(.x, ""))) |>
-  ard_tabulate(variables = TRT01A, fmt_fun = everything() ~ fmt_default) |>
+  ard_or_none(
+    ard_tabulate,
+    variables = TRT01A,
+    fmt_fun = everything() ~ fmt_default
+  ) |>
   apply_fmt_fun() |>
   tag_ard(report_id, "BIGN", population = "SAF")
 
 # N: Subjects
 .ard_n <- advs_saf_sysbp |>
-  ard_summary(
+  ard_or_none(
+    ard_summary,
     by = TRT01A,
     variables = CHG,
     statistic = ~ continuous_summary_fns(c("N")),
@@ -56,7 +61,12 @@ advs_saf_sysbp <- advs |>
 
 # CI: Mean change (95% CI), one-sample t-test
 .ard_ci <- advs_saf_sysbp |>
-  cardx::ard_continuous_ci(by = TRT01A, variables = CHG) |>
+  tfl_ard_min_n(
+    cardx::ard_continuous_ci,
+    min_n = 2L,
+    by = TRT01A,
+    variables = CHG
+  ) |>
   fmt_ard(
     modifyList(fmt_default, list(estimate = 1L, conf.low = 1L, conf.high = 1L))
   ) |>

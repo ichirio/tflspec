@@ -6,7 +6,7 @@ accept_yaml <- '
 id: T-1
 kind: table
 label: Demographics
-template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}
+template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
 content:
   - normalize_ard: {}
   - table_plan: {cols: ARM, rows: {group: variable}}
@@ -59,7 +59,7 @@ test_that("the code, run, is what tfl_content_run() makes", {
   env <- study_env()
   env$ard <- ard
   eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, pipe = "|>"))), env)
-  direct <- tfl_content_run(out, ard)
+  direct <- spec_content_run(out, ard)
   pages <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
   expect_identical(pages(env$plan), pages(direct))
 })
@@ -79,7 +79,7 @@ test_that("every table case: its code, run, is what its content makes directly",
     run_env$data <- p$data
     eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, data = "data", pipe = "|>"))),
          run_env)
-    expect_identical(pages(run_env$plan), pages(tfl_content_run(out, p$data)), label = nm)
+    expect_identical(pages(run_env$plan), pages(spec_content_run(out, p$data)), label = nm)
     n <- n + 1L
   }
   expect_gt(n, 40L)

@@ -45,6 +45,16 @@
 .fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
 # tflspec's own items, written as the code they stand for
 .fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
+# An item that reads the report's ARD (the schema's `reads: ard`), or one that is given
+# R that reads `ard` -- f_km's tfl_km_summary(ard = ard, ...) (SR0162), its
+# scales' labels = tfl_legend_n(ard, ...) (SR1223)
+.fig_item_reads_ard <- function(it) {
+  if (.fn_reads_ard(it$fn)) return(TRUE)
+  any(vapply(it$args, function(a) {
+    inherits(a, "tfl_r") && "ard" %in% tryCatch(all.vars(str2expression(as.character(unclass(a)))),
+                                                error = function(e) character())
+  }, NA))
+}
 
 #' A plot of a figure's content: its name and its items
 #'
@@ -96,6 +106,24 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   if (inherits(first, "tfl_plot")) return(TRUE)
   fn <- .schema_fn_name(first$fn %||% "")
   .fig_is_p_fn(fn) || identical(fn, ".r")
+}
+
+# The same of a report, its template's series' own functions known
+# (sample_km_fn's sample_km_plot: its definition says it makes a plot)
+.fig_is_cards <- function(output, study_dir = NULL) {
+  .with_series_fns(output, .fig_new_content(output$content), study_dir)
+}
+
+# The old keys of a figure (SR0154) in a report whose figure is cards: no
+# card reads them, so the report stops rather than draw without them.
+.fig_cards_no_plot <- function(output) {
+  if (!identical(output$kind, "figure")) return(invisible())
+  old <- Filter(function(k) length(output[[k]]) > 0L, c("plot", "plots", "compose"))
+  if (!length(old) || !.fig_is_cards(output)) return(invisible())
+  .ard_stop(sprintf(paste0("%s: %s is read by a figure of layers only; this figure is made of cards, which ",
+                           "do not read it. Give the template's params (f_km: x_max, y_max, x_label ...), ",
+                           "or a card of the report's own in content: (coord_cartesian, labs ...)."),
+                    output$id, paste0("`", old, ":`", collapse = ", ")))
 }
 
 # The content as plots (each a name and its items), then the items that
@@ -1114,6 +1142,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
           ard <- TRUE
           next
         }
+        if (.fig_item_reads_ard(it)) ard <- TRUE
         terms <- c(terms, .fig_term_text(.fig_item_lang(it)))
         joins <- c(joins, if (!is.null(p$input)) .fig_fn_join(fn) else "+")
         pk <- if (grepl("::", it$fn, fixed = TRUE)) sub("::.*$", "", it$fn) else .fig_fn_package(fn)
@@ -1145,6 +1174,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     head, d$code,
     if (length(pre)) c(pre, ""),
     section("plot"),
+    .fig_cards_style(output),
     .fig_factor_dodge(body),
     .fig_image_save(output, parts$image, name))
   code <- .code_lines(code)
@@ -1160,6 +1190,16 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   # of the arms, and its items may call the setup's theme_tfl(), which no
   # head carries
   .fig_code_out(code, d$reads, unique(libs), needs, ard = ard)
+}
+
+# The figure style of a card figure's template, where its style (the series'
+# or the study's copy of it) differs from tflspec's own: the tables the
+# cards' tfl_setting(), tfl_num(), scales and theme read, set before them
+.fig_cards_style <- function(output) {
+  fs <- attr(output, "figure_style", exact = TRUE)
+  if (!length(fs)) return(NULL)
+  c("# the figure style of the template's style (its figure_style:)",
+    unlist(.fig_style_code(fs), use.names = FALSE), "")
 }
 
 # `target <- a +` then each term on its line

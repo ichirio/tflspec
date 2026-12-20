@@ -120,7 +120,7 @@
 # the bands the setup code writes (a header and a footer object each) and the
 # name of the configuration the sheets' default rows are (the study sheet's
 # `style` row of the sheets, else the series' standard page style,
-# standard_letter, canon 12-07): the objects are
+# page_standard, canon 12-07): the objects are
 # header_<name> and footer_<name>, as the YAML spec's setup writes them
 .setup_band_names <- c(header = "header", footer = "footer")
 .sheets_style_name <- function(sp) {
@@ -147,7 +147,7 @@
 #' place, in the definition and in the code.
 #'
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
-#' the page of its copy of the series (`standard_letter.yml` `page:`) gives the
+#' the page of its copy of the series (`page_standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
 #' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
@@ -241,7 +241,8 @@ tfl_report_setup_code <- function(spec) {
 #' preview of the page.
 #'
 #' For a YAML report with its `study`, the set is the full resolved one: the
-#' study's `tokens:` over options.yml's, and the study's fields as the tokens
+#' study's `tokens:` over options.yml's (a token the page says that neither
+#' gives: its series copies' options.yml `tokens:`), and the study's fields as the tokens
 #' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
 #' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
 #' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
@@ -294,7 +295,7 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   the file is written) -- unless the report has its own, written here
 #'   as before.
 #'   `FALSE` (default): the program stands alone.  For a YAML report, the
-#'   study's are the page of its copy of the series (`standard_letter.yml`), the
+#'   study's are the page of its copy of the series (`page_standard.yml`), the
 #'   report's the page of its template's chain and its own: give the report
 #'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.

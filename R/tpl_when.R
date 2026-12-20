@@ -71,7 +71,7 @@
       stop(where, ": when: \"{", p, "}\" needs a logical param (", p, " is ",
            defs$type[match(p, defs$name)], ").", call. = FALSE)
     }
-    return(list(param = p, values = NULL))
+    return(list(param = p, values = NULL, derived = !p %in% defs$name, where = where))
   }
   if (is.list(when) && !is.null(names(when)) && length(when) == 1L && nzchar(names(when))) {
     v <- when[[1L]]
@@ -80,7 +80,8 @@
                           all(vapply(v, function(e) is.atomic(e) && length(e) == 1L, NA)))) &&
       length(v) >= 1L
     if (!ok) bad()
-    return(list(param = param_of(names(when)), values = as.character(unlist(v))))
+    return(list(param = param_of(names(when)), values = as.character(unlist(v)), derived = FALSE,
+                where = where))
   }
   bad()
 }
@@ -90,6 +91,14 @@
   p <- cond$param
   val <- env[[p]]
   if (is.null(cond$values)) {
+    # (a derive: name tested alone is TRUE or FALSE, or not set -- an `if:`
+    # that does not hold and has no `else:`; any other value would leave
+    # its item out without a word)
+    if (isTRUE(cond$derived) && !is.null(val) && !(is.logical(val) && length(val) == 1L && !is.na(val))) {
+      stop(cond$where, ": when: \"{", p, "}\": ", p, " is a name of derive: and its value is not ",
+           "TRUE or FALSE (", .when_text(val), "); write `when: {", p, ": value}` to test its value.",
+           call. = FALSE)
+    }
     return(list(placed = isTRUE(val),
                 reason = if (isTRUE(val)) paste0(p, " is true") else
                   paste0(p, if (isFALSE(val)) " is false" else " is not true"),
@@ -105,13 +114,23 @@
        param = p, expect = cond$values, value = val)
 }
 
+# Is the card a named plot with cards of its own that carry a `when:`?
+.when_is_plot <- function(card) {
+  if (!is.list(card) || is.null(names(card)) || inherits(card, c("tfl_r", "tfl_unset", "tfl_item"))) return(FALSE)
+  v <- card[!names(card) %in% .card_reserved]
+  if (length(v) != 1L || !is.list(v[[1L]]) || !is.null(names(v[[1L]])) || inherits(v[[1L]], "tfl_r")) return(FALSE)
+  any(vapply(v[[1L]], function(e) is.list(e) && "when" %in% names(e), NA))
+}
+
 # The items of one list (`kind`: "card", "data" or "analysis") kept to those
 # whose `when:` holds, `when:` taken off the rest.  `what` names the template
 # or report in a message.  A list that is not a plain list of items (a map)
 # is left as it is.  `layer`: "template" or "report" (whose list it is).
+# A named plot's cards (`trend: [{ggplot: ...}, ...]`) are read the same way,
+# `plot` its name: their conditions' kind is "layer", their id the plot.
 # -> list(items, conditions: a list of one-row lists, one for each item that
 # carried a `when:`, placed or not)
-.tr_when_items <- function(items, kind, env, defs, what, layer = "template") {
+.tr_when_items <- function(items, kind, env, defs, what, layer = "template", plot = NULL) {
   out <- list(items = items, conditions = list())
   if (!is.list(items) || !is.null(names(items)) || !length(items)) return(out)
   keep <- list()
@@ -152,11 +171,17 @@
                          if (length(id)) paste0(" (", as.character(id)[1L], ")") else "")
       res <- .when_test(.when_read(w, defs, where), env)
       out$conditions[[length(out$conditions) + 1L]] <- list(
-        kind = kind, layer = layer,
-        id = if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
+        kind = if (is.null(plot)) kind else "layer", layer = layer,
+        id = if (!is.null(plot)) plot else if (length(id) == 1L && !is.na(id)) as.character(id) else NA_character_,
         position = i, fn = fn, reason = res$reason, param = res$param,
         expect = list(res$expect), value = list(res$value), placed = res$placed)
       if (!res$placed) next
+    }
+    if (kind == "card" && .when_is_plot(it)) {
+      at <- setdiff(names(it), .card_reserved)
+      r <- .tr_when_items(it[[at]], kind, env, defs, sprintf("%s: plot %s", what, at), layer, plot = at)
+      it[[at]] <- r$items
+      out$conditions <- c(out$conditions, r$conditions)
     }
     keep[[length(keep) + 1L]] <- it
   }
@@ -165,7 +190,8 @@
 }
 
 # The items that carried a `when:` as one data frame ("conditions"; the left-out
-# ones, without `placed`, are "not_placed"): kind, layer ("template" or
+# ones, without `placed`, are "not_placed"): kind ("card", "layer" a card of
+# a named plot, "data", "analysis"), layer ("template" or
 # "report": the list the item is in, `position` is its place there), id,
 # position, fn, reason (an English sentence, for the console: why it is
 # placed or left out), placed, and the condition as data for a screen

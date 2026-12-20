@@ -125,7 +125,7 @@
         render_dpi = fa$render_dpi, png_device = fa$png_device), flow(fa)))
     }
   } else {
-    ta <- args_of("rtf_tables")
+    ta <- .page_name_once(args_of("rtf_tables"), output$content)
     st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_tables", doc, .spec_sym(content)),
       ta[intersect(c("auto_section", "section_label_align", "auto_title",
                      "title_label_align"), names(ta))], flow(ta)))
@@ -136,8 +136,9 @@
   if (length(tt)) {
     a <- args_of("rtf_titles")
     if (!is.null(a[["font"]])) a[["font"]] <- .font_slots_value(a[["font"]])
+    if (!is.null(a[["border"]])) a[["border"]] <- .page_call_value(a[["border"]])
     st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_titles", doc, list(tt)),
-                                                   a[intersect(band_style, names(a))]))
+                                                   a[intersect(c(band_style, "border"), names(a))]))
   }
   if (length(fn)) {
     a <- args_of("rtf_footnotes")
@@ -163,7 +164,7 @@
   lay <- .page_layout_rows(output)
   nms <- names(lay)
   doc <- .spec_sym("doc")
-  ta <- args_of("rtf_tables")
+  ta <- .page_name_once(args_of("rtf_tables"), output$content)
   steps <- list()
   for (k in seq_along(nms)) {
     nm <- nms[k]
@@ -298,8 +299,6 @@
   own <- list()
   lab <- output$label
   if (is.character(lab) && length(lab) == 1L && !is.na(lab) && nzchar(lab)) own$OUTPUT_TITLE <- lab
-  # (`common: population_label` is the text when there is no set, and wins
-  # when there is one, until `common:` goes)
   # (the report's analysis set as its data says it, .report_set(): a
   # template report read as written, its set argument; P8: the one set its
   # merged data rows carry -- two or more distinct sets give no value, the
@@ -310,8 +309,6 @@
     pl <- if (length(def)) def[[1L]]$label
     own$OUTPUT_POPULATION <- if (is.character(pl) && length(pl) == 1L && nzchar(pl)) pl else pop
   }
-  ppl <- output$common$population_label
-  if (is.character(ppl) && length(ppl) == 1L && !is.na(ppl) && nzchar(ppl)) own$OUTPUT_POPULATION <- ppl
   own
 }
 
@@ -488,4 +485,19 @@
   list(text = unname(cells[[1L]]),
        align = c(l = "left", c = "center", r = "right")[[names(cells)]],
        row_height_twips = h)
+}
+
+# A page's name prints in one place: where the content says (`heading_at`,
+# a template's "title").  The page style's word for the other place
+# (`auto_section: true`) is for the reports whose content says none
+.page_name_once <- function(ta, content) {
+  at <- .content_heading_at(content)
+  if ("title" %in% at && !"section" %in% at && isTRUE(ta[["auto_section"]])) ta[["auto_section"]] <- NULL
+  if ("section" %in% at && !"title" %in% at && isTRUE(ta[["auto_title"]])) ta[["auto_title"]] <- NULL
+  ta
+}
+.content_heading_at <- function(x) {
+  if (!is.list(x)) return(NULL)
+  at <- x[["heading_at"]]
+  c(if (is.character(at)) at, unlist(lapply(unname(x), .content_heading_at)))
 }

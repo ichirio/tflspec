@@ -62,7 +62,7 @@ plan <- ard |>
     last = TRUE,
     counted = TRUE
   ) |>
-  plan_paginate_rows(max_rows = 24) |>
+  plan_paginate_rows(max_rows = 26) |>
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   plan_style(align_count_pct = TRUE)
 
@@ -86,7 +86,7 @@ doc <- rtf_document(
   file = "output/tfl/T-14-2-3.rtf"
 ) |>
   rtf_section(
-    header = header_standard_letter,
+    header = header_page_standard,
     footer = rtf_footer(
       list(
         c(l = "CI = Confidence Interval.  95% CI and p-value: one-sample t-test of the change from baseline (H0: mean change = 0)."),

@@ -37,7 +37,7 @@
 #'   * `"<verb>.<argument>[.<name>]"`: that argument of the verb's item in
 #'     the cards of the report's style chain in the study's copy of the
 #'     series (`"plan_cells.continuous"`; a named-dots argument's own name
-#'     as the last part); with no report, the series' `standard_table_style.yml`
+#'     as the last part); with no report, the series' `style_table.yml`
 #'     ([tfl_study_value()]);
 #'   * `"figure_style.<key>"` (`"figure_style.km.theme"`: the type, then the
 #'     key): `defaults.yml`'s `figure_style:`, else tflspec's built-in
@@ -635,100 +635,34 @@ tfl_template_expand <- function(name, args = list(), codelists = NULL,
     out$data$steps <- st
   }
   # a listing has no analysis set: the records of ADSL's subjects the
-  # subset keeps, a semi join after its own condition (its data's rework)
-  # (not a table of records that reads an analysis data of the ARD: its
-  # subjects are narrowed above)
-  if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
-    e <- tryCatch(str2lang(s), error = function(err) NULL)
-    w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  # subset keeps, a semi join after its own condition -- piped onto its
+  # records row (its `then`, spec 9-3: a listing's records are its data
+  # row); a records map of its own (not a table of records that reads an
+  # analysis data of the ARD: its subjects are narrowed above), its rework
+  e <- tryCatch(str2lang(s), error = function(err) NULL)
+  w <- if (!is.null(e)) paste(vapply(.and_parts(e), .expr_text, ""), collapse = ", ") else s
+  join <- paste0(
+    "dplyr::inner_join(\n",
+    "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
+    "    by = \"USUBJID\",\n",
+    "    relationship = \"many-to-one\"\n",
+    "  )")
+  ad <- out$ard$analysis_data
+  rec <- if (identical(out$data$source, "dataset") && length(out$data[["data"]]) && length(ad)) {
+    match(as.character(out$data[["data"]]), vapply(ad, function(e) e$id %||% "", ""))
+  } else NA_integer_
+  if (!is.na(rec) && is.null(ad[[rec]]$population) && is.null(ad[[rec]]$subjects_in)) {
+    thn <- .na_scalar(unlist(ad[[rec]]$then))
+    ad[[rec]]$then <- tfl_r(if (is.na(thn)) join else paste0(thn, " |>\n", join))
+    out$ard$analysis_data <- ad
+  } else if (identical(out$data$source, "dataset") && is.null(out$data[["data"]])) {
     out$data$steps <- c(out$data$steps, list(tfl_r(paste0(
-      "# the subjects of the subset (ADSL)\n",
-      "data <- data |>\n",
-      "  dplyr::inner_join(\n",
-      "    adsl |> dplyr::filter(", w, ") |> dplyr::select(USUBJID),\n",
-      "    by = \"USUBJID\",\n",
-      "    relationship = \"many-to-one\"\n",
-      "  )"))))
+      "# the subjects of the subset (ADSL)\ndata <- data |>\n  ", join))))
   }
   out
 }
 
 # ---- demog: demographics, on the summary layout --------------------------------
-
-# A code list's codes in its order, as the ARD holds them: from a report's
-# code lists as the YAML holds them (rows of value / label), or from a list
-# of the values themselves (`list(TRT01A = c("Drug X", "Control"))`, what a
-# program passes to tpl_*()); a vector named by its codes (`c(F = "Female")`)
-# is its names.
-.tpl_levels <- function(vars, codelists) {
-  out <- list()
-  for (v in intersect(names(codelists), vars)) {
-    cl <- codelists[[v]]
-    out[[v]] <- if (is.character(cl)) {
-      if (is.null(names(cl))) unname(cl) else names(cl)
-    } else vapply(cl, function(r) as.character(r$value), "")
-  }
-  out
-}
-
-# A code list's labels by code, `c(F = "Female", M = "Male")` (a code with no
-# label is its own); NULL for a list that has none: the table's text of the
-# codes the ARD holds, which plan_labels() applies.
-.tpl_cl_dict <- function(cl) {
-  if (is.character(cl)) {
-    return(if (is.null(names(cl))) NULL else stats::setNames(unname(cl), names(cl)))
-  }
-  val <- vapply(cl, function(r) as.character(r$value), "")
-  lab <- vapply(cl, function(r) as.character(r$label %||% NA_character_), "")
-  lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA
-  if (all(is.na(lab))) return(NULL)
-  stats::setNames(ifelse(is.na(lab), val, lab), val)
-}
-
-# A template's items with the code lists' labels in one plan_labels(): an
-# entry a variable, `SEX = c(F = "Female")`, joined to the template's own
-# entry of the variable (its text wins), the plan_labels() item the template
-# has taking them, else an item of its own.  `covered`: a variable whose
-# entry says one of its codes already is left as it is (items made from the
-# sheets have it, narrowed).
-.tpl_labels_items <- function(content, codelists, covered = FALSE) {
-  if (inherits(content, "tfl_r") || !is.list(content)) return(content)
-  dict <- Filter(Negate(is.null), lapply(codelists, .tpl_cl_dict))
-  if (covered && length(dict)) {
-    have <- function(v) {
-      for (it in content) {
-        if (!identical(it$fn, "plan_labels")) next
-        own <- unlist(it$args[[v]])
-        if (any(names(own) %in% names(dict[[v]]))) return(TRUE)
-      }
-      FALSE
-    }
-    dict <- dict[!vapply(names(dict), have, NA)]
-  }
-  if (!length(dict)) return(content)
-  fn <- vapply(content, function(it) it$fn, "")
-  at <- match("plan_labels", fn)
-  if (is.na(at)) return(.insert_by_rank(content, tfl_item("plan_labels", dict)))
-  args <- content[[at]]$args
-  # (a code list's entry the item has not got: after the headings, before
-  # the item's own entries -- the order the sheets write them in, tflspec#856)
-  after <- if (identical(names(args)[1L], "variable")) 1L else length(args)
-  for (v in names(dict)) {
-    own <- args[[v]]
-    if (is.null(own)) {
-      args <- append(args, stats::setNames(list(dict[[v]]), v), after = after)
-      after <- after + 1L
-    } else if (is.character(own) || (is.list(own) && all(vapply(own, is.character, NA)))) {
-      # (the text it has wins; the form it has stays)
-      # (one unnamed text is the variable's own heading: keyed by its name)
-      own <- if (is.null(names(unlist(own)))) stats::setNames(unlist(own), v) else own
-      joined <- c(unlist(own), dict[[v]][!names(dict[[v]]) %in% names(own)])
-      args[[v]] <- if (is.list(own)) as.list(joined) else joined
-    }
-  }
-  content[[at]]$args <- args
-  content
-}
 
 #' A table or listing template's plan: one call for every template
 #'
@@ -2002,16 +1936,19 @@ tpl_lab_shift <- function(ard, population, ..., codelists = NULL) {
       tfl_call("listing_col", args)
     })
     by <- .listing_by(a, ctx$given, cols)
-    data <- Filter(Negate(is.null), list(
-      source = "dataset", dataset = a$data,
+    # (its records: a data row, which the listing prints, spec 9-3 (SR0021))
+    sort <- if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)
+    row <- Filter(Negate(is.null), list(
+      id = .tpl_set_id(a), from = a$data,
       where = if (!is.null(a$where)) tfl_r(a$where),
-      sort = if (is.null(by)) a$sort else .listing_by_sort(by$vars, a$sort)))
+      arrange = if (length(sort)) as.character(unlist(sort))))
     content <- c(
       list(tfl_item("plan_listing", list(cols = if (is.null(by)) cols else by$cols,
                                          type = "multiline"))),
       by$items,
       list(tfl_item("plan_paginate_rows", c(list(max_rows = .listing_rows_a_page), by$paginate))))
-    list(data = data, content = content)
+    list(ard = list(analysis_data = list(row)),
+         data = list(source = "dataset", data = row$id), content = content)
   })
 
 # A listing divided by variables (`by`): the columns (a `by` variable the

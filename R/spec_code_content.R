@@ -155,7 +155,9 @@
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
 #'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
-#'   `tfl_bign_drop()`: the ARD without its BIGN rows.
+#'   `tfl_bign_drop()`: the ARD without its BIGN rows, nor the rows of the
+#'   subjects with a record (`ANY_RECORD`, kept as its attribute
+#'   `tfl_any_record`), which no table prints.
 #' @examples
 #' ard <- data.frame(analysis_id = c("BIGN", "BIGN", "SEX"),
 #'                   variable_level = I(list("Drug X", "Control", "F")),
@@ -196,7 +198,8 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' report's own code that leaves a named list, with a layout (see
 #' [tfl_read_output()], "Several objects in one report").
 #'
-#' @param output A report ([tfl_output()]), resolved.
+#' @param output A report ([tfl_output()]), resolved: one whose template is
+#'   not applied yet ([tfl_resolve_output()]) is an error.
 #' @param data The data the content starts from: the ARD (or the normalized
 #'   ARD when the content has no `normalize_ard()` item).  With
 #'   `data.steps` (a table's Rework), the object the output names
@@ -240,6 +243,15 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (!inherits(output, "tfl_output")) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
+  # (a template not applied yet: its cards are not the report's, and a figure
+  # would draw nothing; a resolved report of a registered template still
+  # names it)
+  tpl <- if (!isTRUE(attr(output, "resolved"))) .tpl_spec_of(output)
+  if (!is.null(tpl)) {
+    .ard_stop(sprintf(paste0("tfl_content_run(): the template of %s (%s) is not applied yet; give the report ",
+                             "resolved, tfl_resolve_output(output, study)."),
+                      output$id, paste(tpl$name, collapse = ", ")))
+  }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   .with_series_fns(output, .content_run(output, data, study),
@@ -262,6 +274,7 @@ tfl_content_run <- function(output, data, study = NULL) {
     return(objs[[length(objs)]])
   }
   for (it in output$content) .schema_need_version(it)
+  output$content[] <- lapply(output$content, .page_heading_item)
   # the study's code lists the content names (`!r study$codelists$SEX`): their
   # values, as the program's setup has them
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
@@ -436,6 +449,21 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                    study_dir = .series_study_dir(study))
 }
 
+# A BY page's heading names its page columns, `{TRT01A}`, one column or
+# several.  rtfreporter takes a single column's value as `{value}` only: so
+# it is written.
+.page_heading_item <- function(it) {
+  # (a list when the report file wrote `page_by: [TRT01A]`)
+  by <- unlist(it$args$page_by)
+  h <- it$args$heading
+  if (!.card_has_role(.schema_fn_name(it$fn %||% ""), "row_pages") ||
+      !is.character(by) || length(by) != 1L || !is.character(h) || length(h) != 1L) {
+    return(it)
+  }
+  it$args$heading <- gsub(paste0("{", by, "}"), "{value}", h, fixed = TRUE)
+  it
+}
+
 # What tfl_content_code() writes.  `piped`: the plan starts from `data` as
 # its input (`plan <- data |> table_plan(...)`: a content object's `from:`),
 # not as table_plan()'s first argument.
@@ -492,6 +520,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     return(.content_objects_code(output, data, plan, pipe, template, study))
   }
   for (it in output$content) .schema_need_version(it)
+  output$content[] <- lapply(output$content, .page_heading_item)
   if (identical(output$kind, "listing")) output$content <- .content_listing_labels(output$content)
   # the study's rounding is the setup's option, not a report's item
   if (!is.null(attr(output, "study_rounding"))) {

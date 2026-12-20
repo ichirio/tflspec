@@ -71,17 +71,29 @@
 #'   `statistics`, `formats`, `note`, `form` (a method that calls no
 #'   function: `subjects`, `code`; blank: it calls `call`) and
 #'   `blank_as_missing` (`true`: the report program counts a blank text value
-#'   as missing, not as a level).
+#'   as missing, not as a level) and `min_n` (the values a group needs: a
+#'   group with fewer non-missing values of a variable gives missing
+#'   statistics, never an error; blank: no limit, SR1167).
 #' @examples
 #' tfl_ard_methods()[, c("method", "label", "note")]
 #' @export
 tfl_ard_methods <- function() {
-  m <- getOption("tflspec.ard_methods") %||% .series_part("methods")
+  src <- getOption("tflspec.ard_methods") %||% .series_part("methods")
+  # (asked for each analysis a report has: made again only when its source
+  # is not the one it was made from)
+  if (!is.null(.ard_methods_memo$src) && identical(.ard_methods_memo$src, src)) {
+    return(.ard_methods_memo$m)
+  }
+  m <- src
   m[] <- lapply(m, function(v) ifelse(is.na(v), "", v))
   if (!"label" %in% names(m)) m$label <- ""
   m$label[!nzchar(m$label)] <- m$method[!nzchar(m$label)]
-  m[c("method", "label", setdiff(names(m), c("method", "label")))]
+  m <- m[c("method", "label", setdiff(names(m), c("method", "label")))]
+  .ard_methods_memo$src <- src
+  .ard_methods_memo$m <- m
+  m
 }
+.ard_methods_memo <- new.env(parent = emptyenv())
 
 # The default transformation of the Kaplan-Meier interval: the `conf.type` of
 # the `method.args = list(...)` in the `defaults` of the `km` method of the
@@ -123,7 +135,9 @@ tfl_ard_methods <- function() {
 #'
 #' @param kind Only the statistics of these kinds; `NULL` for all.
 #' @return A data frame: `statistic`, `kind`, `group`, `label`, `fmt`,
-#'   `fun`, `note`.
+#'   `fun`, `note`, `min_n` (the values the statistic needs: fewer
+#'   non-missing values give missing, never an error or NaN; blank: no limit,
+#'   SR1167).
 #' @export
 tfl_ard_statistics <- function(kind = NULL) {
   d <- getOption("tflspec.ard_statistics") %||% .series_part("statistics")

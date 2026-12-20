@@ -15,9 +15,18 @@
 # time -- a new file made and deleted for each program made a save slow)
 .hash_file <- new.env()
 .body_hash <- function(lines) {
+  lines <- enc2utf8(lines[!grepl(.gen_line, lines)])
+  # (R 4.5 and later: the bytes writeLines() wrote -- each line ended as the
+  # platform's text files end it, a line's own \n too -- hashed as they are)
+  if (.md5_of_bytes()) {
+    eol <- if (.Platform$OS.type == "windows") "\r\n" else "\n"
+    txt <- paste0(lines, "\n", collapse = "")
+    if (eol != "\n") txt <- gsub("\n", eol, txt, fixed = TRUE)
+    return(unname(tools::md5sum(bytes = charToRaw(txt))))
+  }
   f <- .hash_file$path
   if (is.null(f)) f <- .hash_file$path <- tempfile("tflplanner-hash-")
-  writeLines(enc2utf8(lines[!grepl(.gen_line, lines)]), f, useBytes = TRUE)
+  writeLines(lines, f, useBytes = TRUE)
   unname(tools::md5sum(f))
 }
 

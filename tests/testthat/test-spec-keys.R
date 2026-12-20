@@ -94,6 +94,18 @@ test_that("study.yml settings: the keys a study's templates declare they read ar
   writeLines("  x: !study 'settings.own_rule'", file.path(od, "own_v1", "t.yml"))
   withr::local_options(tflspec.series_dir = od)
   expect_true("own_rule" %in% tflspec:::.settings_declared())
+  # (each file read once for its content: asked again, nothing read again;
+  # the file changed, its new keys)
+  memo <- tflspec:::.settings_declared_memo
+  rm(list = ls(memo, all.names = TRUE), envir = memo)
+  first <- tflspec:::.settings_declared()
+  n <- length(memo)
+  expect_gt(n, 0L)
+  expect_identical(tflspec:::.settings_declared(), first)
+  expect_identical(length(memo), n)
+  writeLines("  x: !study 'settings.other_rule'", file.path(od, "own_v1", "t.yml"))
+  expect_true("other_rule" %in% tflspec:::.settings_declared())
+  expect_false("own_rule" %in% tflspec:::.settings_declared())
   # (the converter's study, its folder not known: only the old settings stop)
   expect_identical(tflspec:::.study_yml_form_check(list(settings = list(house = 1))),
                    list(settings = list(house = 1)))
@@ -196,12 +208,12 @@ test_that("a study one key stops is checked without it: the key once, the report
   d <- withr::local_tempdir()
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE), d,
             recursive = TRUE)
-  writeLines(c("id: T-SUM", "kind: table", "label: Demographics", "common:", "  population: SAF",
-               "  treatment: TRT01A", "template:", "  name: tflspec_v1/tflspec_summary", "  by: [TRT01A]", "  continuous: [AGE]",
+  writeLines(c("id: T-SUM", "kind: table", "label: Demographics",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]",
                "content:", "  - plan_cells: {categorical: '{n:.0f} ({p:.1%})'}"),
              file.path(d, "outputs", "T-SUM.yml"))
   invisible(copy_series_templates(d))
-  write_study_yml(d, c("spec_version: 2", "settings: {adam_levels: define_xml, rouding: r}"))
+  write_study_yml(d, c("spec_version: 3", "settings: {adam_levels: define_xml, rouding: r}"))
   r <- tfl_check_spec(d)
   hit <- grepl("rouding", paste(r$item, r$message))
   expect_identical(sum(hit), 1L)
@@ -213,10 +225,10 @@ test_that("plot: a figure's settings of maps are plot:, plots: {} is none", {
   d <- withr::local_tempdir()
   f <- file.path(d, "F-1.yml")
   for (p in c("plot: {colours: {CR: darkgreen}}", "plot: {legend_labels: {A: Drug A}}", "plots: {}")) {
-    writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", p), f)
+    writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", p), f)
     expect_s3_class(tfl_read_output(f), "tfl_output")
   }
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "plot: {colours: {CR: x}, km: {data: [], content: []}}"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plot: {colours: {CR: x}, km: {data: [], content: []}}"), f)
   expect_identical(keys_err(tfl_read_output(f))$keys, "plot")
 })
 
@@ -260,16 +272,16 @@ test_that("ai: shell_code is read from study.yml's ai:", {
 test_that("a report: every key it does not take, its maps' too, in one stop naming the file", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "contnet: []", "layers: [{layer: point}]",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "contnet: []", "layers: [{layer: point}]",
                "ggplot2_version: '4.0'", "last_step: content", "outputs: []",
                "ai: {assumptions: [a], mood: ok}", "common: {population: SAF, popn: x}",
                "data:", "  - {id: ADSL, from: ADSL, wherre: x}",
-               "analysis:", "  analyses:", "    - {id: AGE, methd: continuous}"), f)
+               "analysis:", "  - {id: AGE, methd: continuous}"), f)
   e <- keys_err(tfl_read_output(f))
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$file, "T-1.yml")
   expect_setequal(e$keys, c("contnet", "layers", "ggplot2_version", "last_step", "outputs", "ai: mood",
-                            "common: popn", "data: ADSL: wherre", "analysis: analyses: AGE: methd"))
+                            "common", "data: ADSL: wherre", "analysis: analyses: AGE: methd"))
   p <- e$problems
   expect_identical(p$near[p$key == "contnet"], "content")
   expect_identical(p$kind[p$key == "ggplot2_version"], "kind")
@@ -277,26 +289,27 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_identical(p$form[p$key == "last_step"], "report_last_step")
   expect_identical(p$form[p$key == "layers"], "report_layers")
   expect_identical(p$form[p$key == "outputs"], "report_outputs")
+  expect_identical(p$form[p$key == "common"], "report_common")
   m <- conditionMessage(e)
   expect_match(m, "^T-1.yml: 9 keys it does not take:")
   expect_match(m, "`ggplot2_version`: a key of a figure report, not of a table one", fixed = TRUE)
   expect_match(m, "Your own memo: write it under `note:` or in a `#` comment", fixed = TRUE)
   expect_match(m, "a table report takes `spec_version`, `id`, `kind`, `label`", fixed = TRUE)
   # last_step: page stops too (a report is made to its last step, always)
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "last_step: page"), f)
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "last_step: page"), f)
   expect_identical(keys_err(tfl_read_output(f))$keys, "last_step")
 })
 
 test_that("plot / plots: the value's shape names the other key; contents: is an old form", {
   d <- withr::local_tempdir()
   f <- file.path(d, "F-1.yml")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "plot: {km: {theme: bw}}", "contents: [{plan_x: {}}]"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plot: {km: {theme: bw}}", "contents: [{plan_x: {}}]"), f)
   e <- keys_err(tfl_read_output(f))
   expect_setequal(e$keys, c("plot", "contents"))
   expect_match(conditionMessage(e), "`plot`: holds plots by name, which is `plots:`", fixed = TRUE)
   expect_identical(e$problems$form[e$problems$key == "contents"], "contents")
   expect_match(conditionMessage(e), "`contents`: a report's `contents:", fixed = TRUE)
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_figure_style]}", "plots: {theme: bw}", "content: {plan_x: {}}"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plots: {theme: bw}", "content: {plan_x: {}}"), f)
   e <- keys_err(tfl_read_output(f))
   expect_setequal(e$keys, c("plots", "content"))
   expect_match(conditionMessage(e), "several objects on the report's pages are named items of it",
@@ -308,7 +321,7 @@ test_that("tfl_check_spec(): a report's keys are rows, not one unreadable file",
   write_study_yml(d, "study_id: S-1")
   copy_series_parts(d)
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "contnet: []", "mood: ok"), file.path(d, "spec", "outputs", "T-1.yml"))
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "contnet: []", "mood: ok"), file.path(d, "spec", "outputs", "T-1.yml"))
   r <- tfl_check_spec(d)
   kr <- r[r$part == "file", , drop = FALSE]
   expect_identical(kr$item, c("T-1.yml: contnet", "T-1.yml: mood"))
@@ -385,9 +398,9 @@ test_that("CG-3: the tables sheet's header_n is col_header_values; header_n stop
 ak_read <- function(method, extra = character()) {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f))
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "data:", "  - {id: adsl_sub, from: ADSL}",
-               "analysis:", "  analyses:", "    - id: A", paste0("      method: ", method),
-               "      data: adsl_sub", "      variables: [AGE]", paste0("      ", extra),
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "data:", "  - {id: adsl_sub, from: ADSL}",
+               "analysis:", "  - id: A", paste0("    method: ", method),
+               "    data: adsl_sub", "    variables: [AGE]", paste0("    ", extra),
                "content: []"), f)
   tfl_read_output(f)
 }
@@ -415,7 +428,7 @@ test_that("an analysis takes its own keys and the schema's arguments of its meth
   expect_error(ak_read("custom", "stat_label: x"), "not a key", class = "tflspec_spec_keys")
 })
 
-test_that("a function the schema does not know: its formals; one that cannot be found: any key", {
+test_that("SR1265 a function the schema does not know: its formals; one that cannot be found: any key", {
   # a study's own function (fictional), found as the program finds it
   assign("ak_fn_plain", function(data, variables, conf_level = 0.95) NULL, envir = globalenv())
   assign("ak_fn_dots", function(data, variables, ...) NULL, envir = globalenv())
@@ -425,27 +438,32 @@ test_that("a function the schema does not know: its formals; one that cannot be 
                fixed = TRUE, class = "tflspec_spec_keys")
   expect_error(ak_read("ak_fn_plain", "anything: 1"), "an analysis of ak_fn_plain takes", fixed = TRUE,
                class = "tflspec_spec_keys")
-  # a function with `...`: any key goes to it; one a typo away from a key is warned of
+  # a function with `...`: any key goes to it -- an own function's, no typo
   expect_no_warning(o <- ak_read("ak_fn_dots", "anything: 1"))
   expect_false(is.null(o$ard$analyses[[1L]]$anything))
-  expect_warning(ak_read("ak_fn_dots", "variabls: [SEX]"),
-                 "`analysis: analyses: A: variabls`: a typo? did you mean `analysis: analyses: A: variables:`?",
-                 fixed = TRUE)
-  # a function that cannot be found: no stop here (its own check says so),
-  # a typo warned of
-  expect_no_warning(ak_read("ak_fn_gone", "conf_level: 0.9"))
+  expect_no_warning(ak_read("ak_fn_dots", "variabls: [SEX]"))
+  # a function that cannot be found: no stop here (its own check says so);
+  # an own function's arguments are its own (`missing` is no typo of
+  # `missing_row`), a package function's typo is warned of
+  expect_no_warning(ak_read("ak_fn_gone", c("conf_level: 0.9", "missing: x", "post_var: AVAL")))
   expect_warning(ak_read("cards::ard_no_such_fn", "variabls: [SEX]"), "did you mean `analysis: analyses: A: variables:`?",
                  fixed = TRUE)
+  # a cards function by its plain name: its typo still stops
+  expect_error(ak_read("ard_tabulate", "staistic: x"), "did you mean `analysis: analyses: A: statistic:`?",
+               fixed = TRUE, class = "tflspec_spec_keys")
 })
 
-test_that("keys message: a table report's list leaves out `common`, which is still read", {
+test_that("keys message: a table report's list leaves out `common`, an old form that stops", {
   d <- withr::local_tempdir()
   f <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}", "zzz: 1"), f)
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "zzz: 1"), f)
   m <- conditionMessage(keys_err(tfl_read_output(f)))
   expect_match(m, "a table report takes `spec_version`, `id`", fixed = TRUE)
   expect_false(grepl("`common`", m, fixed = TRUE))
-  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]}",
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
                "common: {population: SAF}"), f)
-  expect_s3_class(tfl_read_output(f), "tfl_output")
+  e <- keys_err(tfl_read_output(f))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_identical(e$problems$form, "report_common")
+  expect_match(conditionMessage(e), "tfl_set_report_set()", fixed = TRUE)
 })

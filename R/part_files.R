@@ -36,14 +36,14 @@
     unique = "method", required = c("method", "call", "kind"), present = character(),
     blank = "", check = function(d, where) .ard_part_check(d, "methods", where),
     cols = c("method", "label", "call", "kind", "defaults", "statistics", "formats", "note",
-             "form", "blank_as_missing"),
+             "form", "blank_as_missing", "min_n"),
     read = "tfl_read_ard_methods", write = "tfl_write_ard_methods"),
   statistics = list(
     file = "ard_statistics.yml", rows = "statistics", what = "ARD statistics",
     key = "statistic", unique = c("statistic", "kind"), required = c("statistic", "kind"),
     present = character(), blank = NA_character_,
     check = function(d, where) .ard_part_check(d, "statistics", where),
-    cols = c("statistic", "kind", "group", "label", "fmt", "fun", "note"),
+    cols = c("statistic", "kind", "group", "label", "fmt", "fun", "note", "min_n"),
     read = "tfl_read_ard_statistics", write = "tfl_write_ard_statistics"),
   code_templates = list(
     file = "code_templates.yml", rows = "code_templates", what = "code templates", key = "name",
@@ -92,6 +92,25 @@
     .ard_stop(sprintf("%s: `file` must be the path of %s; got %s.", fn, p$file, .what(file)))
   }
   if (!file.exists(file)) .stop_no_file(file, p$read)
+  # (kept by the file's path and content: a part is asked for by every
+  # report's program and check; one read with a warning is not kept, and an
+  # error is never kept)
+  md5 <- unname(tools::md5sum(file))
+  key <- if (!is.na(md5)) paste(part, file, md5, sep = "\r")
+  hit <- if (!is.null(key)) .spec_part_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  warned <- FALSE
+  d <- withCallingHandlers(.spec_part_read_file(file, part, p, fn),
+                           warning = function(w) warned <<- TRUE)
+  if (!is.null(key) && !warned) {
+    if (length(.spec_part_memo) > 200L) rm(list = ls(.spec_part_memo, all.names = TRUE), envir = .spec_part_memo)
+    .spec_part_memo[[key]] <- d
+  }
+  d
+}
+.spec_part_memo <- new.env(hash = TRUE, parent = emptyenv())
+
+.spec_part_read_file <- function(file, part, p, fn) {
   # (YAML 1.1's implicit booleans kept as text: a statistic is called N)
   y <- .yaml_read(file, handlers = .yaml_handlers()[c("bool#yes", "bool#no")])
   where <- sprintf("%s: %s", fn, file)

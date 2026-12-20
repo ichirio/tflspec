@@ -1,5 +1,5 @@
 ---
-title: "Series base templates: tflspec_summary and tflspec_hierarchy"
+title: "Series base templates: t_summary and t_hierarchy"
 ---
 
 ```{r, include = FALSE}
@@ -11,7 +11,7 @@ options(knitr.kable.NA = "")
 A report does not have to be written from nothing. It can name a
 **series base template** and write only what differs. This article shows
 what such a template is, the two base templates of the `tflspec_v1`
-series, `tflspec_summary` and `tflspec_hierarchy`, and the series values
+series, `t_summary` and `t_hierarchy`, and the series values
 a study can change. A last section is for the people who write
 templates. The data is the package's fictional example data (`adsl`,
 `adae`).
@@ -34,7 +34,9 @@ there too, next to `name:`:
 
 ```yaml
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
+  from: ADSL
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
 ```
@@ -67,7 +69,7 @@ The arguments of a template, with their defaults, are listed by
 ```{r, message = FALSE}
 library(tflspec)
 
-defs <- tfl_arg_defs(template = "tflspec_v1/tflspec_summary")
+defs <- tfl_arg_defs(template = "tflspec_v1/t_summary")
 defs[, c("name", "step", "required")]
 ```
 
@@ -86,7 +88,7 @@ for (x in sets) {
   saveRDS(get(x), file.path(study, "adam", paste0(x, ".rds")))
 }
 dir.create(file.path(study, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
-writeLines(c("spec_version: 2", "study_id: SERIES-1", "keys: {id: USUBJID}"),
+writeLines(c("spec_version: 3", "study_id: SERIES-1", "keys: {id: USUBJID}"),
            file.path(study, "study.yml"))
 writeLines(c("datasets:", sprintf("  - {dataset: %s, level: ADaM, path: adam/%s.rds}", toupper(sets), sets),
              "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
@@ -136,11 +138,11 @@ run_report <- function(file) {
 }
 ```
 
-## `tflspec_summary`
+## `t_summary`
 
 ### What it is for
 
-`tflspec_summary` makes a summary table of one row per subject: the
+`t_summary` makes a summary table of one row per subject: the
 descriptive statistics of continuous variables and the counts of
 categorical variables, one column a group. Demographics and baseline
 characteristics are the usual uses. It reads the ADSL-like data of one
@@ -152,10 +154,14 @@ analysis set.
 - `continuous` and `categorical`: the variables, in the order of the
   rows. Give at least one of them. Neither has a default: the template
   holds no set of variables of its own.
-- `population`: the analysis set. Its default is
-  `!series population_safety`, the series value (`SAF`, see below).
+- `population` is required: the analysis set, as `data.yml` names it
+  (`SAF` for a safety table, an efficacy set for an efficacy one).
 - `total`, `missing_row`, `formats`, `cells`, `count_cell`, `labels`,
   `max_rows` ... change the look of the table.
+- `statistics`: more statistics of the continuous variables for the
+  ARD. The ARD has the statistics the `cells` name (`{N}`, `{mean}`,
+  `{p25}` ...), then these, by their names in the statistics catalog
+  (`tfl_ard_statistics()`).
 
 The page header prints the analysis set's label through the token
 `{OUTPUT_POPULATION}`. A template report has no `common: population`, so
@@ -171,7 +177,7 @@ Three params change the content:
   table shows it.
 - `col_header`: the column header lines, each a map of cell texts.
   Empty (the default): the cards of the study's copy of
-  `standard_table_style.yml` apply.
+  `style_table.yml` apply.
 
 ### Example: a demographics table
 
@@ -180,7 +186,9 @@ id: T-DM
 kind: table
 label: Demographic characteristics
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
+  from: ADSL
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX, RACE]
@@ -232,7 +240,9 @@ id: T-DM2
 kind: table
 label: Demographic characteristics, shorter pages
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
+  from: ADSL
+  population: SAF
   by: [TRT01A]
   continuous: [AGE]
   categorical: [SEX, RACE]
@@ -251,11 +261,11 @@ cat(tail(dm2$table_code, 1), sep = "\n")
 For a single value such as `max_rows`, the argument is the simpler way.
 A card is for what the template has no argument for.
 
-## `tflspec_hierarchy`
+## `t_hierarchy`
 
 ### What it is for
 
-`tflspec_hierarchy` counts the records of a dataset in a hierarchy,
+`t_hierarchy` counts the records of a dataset in a hierarchy,
 outer level first: a system organ class, then a preferred term; a
 medication class, then a name. Each row has the number and percentage of
 subjects of each group. It is not tied to one dataset.
@@ -297,7 +307,7 @@ data:
   - id: rec_sub
     where: !r TRTEMFL == "Y"
 template:
-  name: tflspec_v1/tflspec_hierarchy
+  name: tflspec_v1/t_hierarchy
   from: ADAE
   by: [TRT01A]
   hierarchy: [AEBODSYS, AEDECOD]
@@ -325,11 +335,11 @@ total of all columns):
 cat(ae$table_code, sep = "\n")
 ```
 
-## `tflspec_event`
+## `t_event`
 
 ### What it is for
 
-`tflspec_event` counts, for each condition, the subjects who meet it,
+`t_event` counts, for each condition, the subjects who meet it,
 one row a condition, with the number and percentage of each group. An
 overview of adverse events is one use; a table of the analysis sets is
 another. The denominator is the group's subjects (BIGN). A row no
@@ -360,7 +370,7 @@ id: T-AEOV
 kind: table
 label: Overview of treatment-emergent adverse events
 template:
-  name: tflspec_v1/tflspec_event
+  name: tflspec_v1/t_event
   from: ADAE
   where: !r TRTEMFL == "Y"
   by: [TRT01A]
@@ -392,7 +402,7 @@ id: T-SETS
 kind: table
 label: Analysis sets
 template:
-  name: tflspec_v1/tflspec_event
+  name: tflspec_v1/t_event
   population: !unset
   by: [TRT01A]
   events:
@@ -404,6 +414,99 @@ template:
 aset <- run_report(file.path(tempdir(), "T-SETS.yml"))
 unique(aset$ard$analysis_id)
 ```
+
+## `t_listing_summary`
+
+### What it is for
+
+`t_listing_summary` lists one value a subject and column, the
+values of one variable across (the time points, the PK parameters, the
+visits), and under the same columns their summary statistics (n,
+Mean (SD), Median, Min, Max): one table, a page a group (and analyte).
+The listing is a table of values, not a free listing of columns; a
+listing of other columns with a summary is two reports, a
+`l_records` and a summary, printed one after the other.
+
+### Its arguments
+
+- `population`, `from`, `by` and `across` are required: the analysis
+  set, the dataset of the records, the groups (a page each; the summary
+  is by them too) and the variable whose values are the columns, in the
+  order of the study's code list. With no code list the columns are in
+  the order they first come in the data: a subject whose first visit is
+  missing can put that visit late, so give a code list when the order
+  matters. A value with no record has no column.
+- `where`, `subject_where`: the records kept (the analyte, the visits,
+  `ANL01FL`) and the subjects kept besides the analysis set.
+- `param_var`: a variable of the records that divides the pages and the
+  analyses too, such as the analyte. Empty (the default): one analysis,
+  `SUMM`; else one a value (`DRUGX`), renamed by `analysis_ids`.
+- `value` (default `AVAL`): the value in a cell and the one summarised.
+- `subject`, `subject_vars`: a subject's row label
+  (`"{USUBJID}/{AGE}/{SEX}"` with `subject_vars: [AGE, SEX]`).
+- `value_cell`, `na`: the listing's cell and the text for no value.
+- `cells`, `summary_label`: the summary's rows, as in `t_summary`.
+- `statistics` (no default): more statistics for the ARD. The ARD has
+  the statistics the `cells` name, then these, each once.
+- `heading`, `across_heading`, `page_heading`, `split_at`, `max_rows`:
+  the look.
+
+### Digits
+
+The summary's digits are the ARD's: `formats` (the series' by default),
+the same in every column. A parameter whose digits differ has its own
+map in `formats` (a nested key), keyed by its PARAMCD, when PARAMCD is
+`across` or `param_var`. A flat key (`"AGE:mean"`) stays a variable's
+own. A format may be decimals (`2`) or significant digits (`4s`).
+`tfl_formats()` shows how the ARD takes the map:
+
+```{r}
+tfl_formats(list(N = 0, mean = 2, sd = 3, AUCLST = list(mean = "4s", sd = 1)))
+```
+
+### Example: PK parameters by subject
+
+```yaml
+id: T-PK
+kind: table
+label: PK parameters by subject
+template:
+  name: tflspec_v1/t_listing_summary
+  population: PK
+  where: !r ANL01FL == "Y"
+  from: ADPP
+  by: [TRT01A]
+  param_var: PARCAT1
+  across: PARAMCD
+  across_heading: PK Parameter
+  formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2,
+            AUCLST: {mean: 4s, sd: 4s}}
+```
+
+## A report in full, or minimal
+
+`tfl_output()` writes what you give it, and the source datasets (`from`, and
+`subject_from` where a template reads records and subjects). Two other
+forms come from `tfl_report_params()`. Both make the same table.
+
+- **Full** writes every argument with its value, so that you can read and edit
+  them all in one place. The values are the report's from then on: a later
+  change of the template's default does not reach them. Arguments that cannot
+  go together are not both written (`col_header`, or `heading` and
+  `value_header`).
+- **Minimal** writes the required arguments, the source datasets and what
+  differs from the template's defaults. A required argument with no value is
+  `~`, for you to fill in.
+
+```{r}
+o <- tfl_output("T-1", "table", template = list(
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A", continuous = "AGE"))
+full <- tfl_report_params(o)
+names(full$template$args)
+names(tfl_report_params(full, params = "minimal")$template$args)
+```
+
+Reading and writing a report never change its form.
 
 ## Series values
 
@@ -425,15 +528,19 @@ side by side: a page style and its kind's look. The table templates
 write
 
 ```yaml
-extends: [standard_letter, standard_table_style]
+extends: [page_standard, style_table]
 ```
 
-the figures `extends: [standard_letter, standard_figure_style]`, and the
-listing template `extends: small_letter`. The page styles hold the page
-only, every value written: `standard_letter`, `small_letter` (0.5"
-left and right margins, 7 pt text), `standard_a4` and `small_a4`. The
-looks hold no page: `standard_table_style` the cards every table starts
-from, `standard_figure_style` the figure style. Two parents may not set
+the figures `extends: [page_standard, style_figure]`, and the
+listing template `extends: page_small`. The page styles hold the page
+only, every value written: `page_standard`, `page_small` (0.5"
+left and right margins, 7 pt text), both on Letter paper (a report
+on A4 sets `paper_size` in its `page:`). Their footer's last line
+names the program that ran by its absolute path (`{PROGRAM_FULL}`), then
+the date and time; a long path takes a second footer line, and on a
+portrait page with a raised `max_rows` the rows may need to be fewer. The
+looks hold no page: `style_table` the cards every table starts
+from, `style_figure` the figure style. Two parents may not set
 the same step. A study's own style is a definition in its copy of the
 series, `templates/<name>.yml`.
 
@@ -465,7 +572,7 @@ changes only the names it writes. With the series's `formats` above,
 
 ```yaml
 template:
-  name: tflspec_v1/tflspec_summary
+  name: tflspec_v1/t_summary
   formats: {mean: 3, "AGE:sd": !unset}
 ```
 
@@ -492,13 +599,17 @@ The operations:
 | `if: x, then: a, else: b, is: v` | with `is:`, `a` when `x` is the value `v`, else `b` |
 | `last: x` | the last element of the list `x` |
 | `but_last: x` | all but the last (nothing for fewer than two) |
+| `wrap: x, width: n` | the text `x` with line breaks, no line longer than `n` characters |
+| `pick: x, from: m, else: d` | for each name in the list `x`, its text in the map `m`, else in `d`, else the name itself |
 | `first: x` | the first element of the list `x` |
 | `rest: x` | all but the first (nothing for fewer than two) |
 | `join: x, sep: s` | the elements as one text, `s` between them (default `", "`) |
 | `keys: x, prefix: p` | a map `p1: x1, p2: x2, ...` |
 | `each: x, to: t` | a list: `t` filled in once an element of `x` (a row's columns are names inside `t`; any other element is `"{item}"`; `"{index}"` is its place, from 1 or from `from:`) |
-| `given: [name, ...]` | true when the report itself set any of these arguments (a default, series or study value does not count) |
+| `given: [name, ...]` | true when the report itself set any of these arguments (a default, series or study value does not count, nor one written out at the template's default) |
 | `pairs: x, key: k, value: v` | a map from the table `x`: each row's column `k` the name, its column `v` the value |
+| `tokens: x` | the names of the `{name}` spots in the texts of `x` (the statistics a table's cells show), once each |
+| `unique: x` | the elements of the list `x` once each, in order |
 
 Each gives nothing for an empty `x`. A value that is nothing drops its
 key. A content item left with no arguments is dropped, so a step goes
@@ -507,10 +618,10 @@ away when its arguments derive to nothing.
 A derived name is not an argument. A report cannot give it, it is not
 in `tfl_arg_defs()`, and it cannot take a param's name.
 
-Here is the `derive:` of `tflspec_hierarchy`:
+Here is the `derive:` of `t_hierarchy`:
 
 ```{r, echo = FALSE, comment = ""}
-x <- readLines(system.file("series", "tflspec_v1", "templates", "tflspec_hierarchy.yml",
+x <- readLines(system.file("series", "tflspec_v1", "templates", "t_hierarchy.yml",
                            package = "tflspec"))
 from <- grep("^derive:", x)
 to <- grep("^data:", x) - 1L

@@ -44,12 +44,12 @@ test_that("in a study: the ARD built; A (the call, the layout) = B (the design) 
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "FR-1")
-  o <- tfl_output("F-9-1", "figure", common = list(population = "SAF"), label = "Forest",
+  o <- tfl_set_report_set(tfl_output("F-9-1", "figure", label = "Forest",
                   template = list(name = "forest_hr",
                                   param = "PFS", population = "SAF", group = "TRT01A",
                                               subgroups = c("SEX", "AGEGR1")),
                   content = list(tfl_item("geom_vline", list(xintercept = 0.5, linetype = "dotted")),
-                                 tfl_item("labs", list(x = "Hazard ratio (95% CI)"))))
+                                 tfl_item("labs", list(x = "Hazard ratio (95% CI)")))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-9-1.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "F-9-1", dir = d, save = FALSE))
@@ -116,9 +116,9 @@ test_that("ref: the reference arm is put first by a relevel; comparison only sho
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "FR-2")
   # (the bundled data's arms: Drug X first, TRT01PN 1)
-  o <- tfl_output("F-9-2", "figure", common = list(population = "SAF"), label = "Forest",
+  o <- tfl_set_report_set(tfl_output("F-9-2", "figure", label = "Forest",
                   template = list(name = "forest_hr", param = "OS", population = "SAF", group = "TRT01P", subgroups = "SEX",
-                    ref = "Control", comparison = "Drug X"))
+                    ref = "Control", comparison = "Drug X")), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-9-2.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "F-9-2", dir = d, save = FALSE))
@@ -155,9 +155,9 @@ test_that("n_by_arm: each arm's events / subjects, a column each; the call's loo
   d <- tempfile()
   on.exit(unlink(d, recursive = TRUE))
   data <- tplfig_study(d, c("adsl", "adtte"), "FR-3")
-  o <- tfl_output("F-9-3", "figure", common = list(population = "SAF"), label = "Forest",
+  o <- tfl_set_report_set(tfl_output("F-9-3", "figure", label = "Forest",
                   template = list(name = "forest_hr", param = "PFS", population = "SAF", group = "TRT01A", subgroups = "SEX",
-                    favours = c("Drug X", "Control"), n_by_arm = c("Control", "Drug X")))
+                    favours = c("Drug X", "Control"), n_by_arm = c("Control", "Drug X"))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-9-3.yml"))
   st <- tfl_read_study_spec(d)
   ard <- suppressMessages(tfl_build_ard(st, output_id = "F-9-3", dir = d, save = FALSE))
@@ -346,7 +346,7 @@ test_that("forest_hr headings: the code list's variable label, subgroup_labels o
 test_that("SR0837 forest_hr without by is an error naming the template and the argument", {
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: F-9", "kind: figure", "label: Forest",
-               "template:", "  name: tflspec_v1/forest_hr"), f)
+               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS"), f)
   expect_error(tfl_template_resolve(.series_read_yaml(f), study = list(settings = list())),
-               "tflspec_v1/forest_hr needs by", fixed = TRUE)
+               "tflspec_v1/f_forest_hr needs by", fixed = TRUE)
 })
