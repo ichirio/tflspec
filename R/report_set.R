@@ -311,7 +311,10 @@ tfl_report_set <- function(output, study = NULL) {
 #'     a BIGN analysis says the report's set.  Rows of several sets and no
 #'     BIGN analysis to say the report's are all the report's (one set a
 #'     report; a second needs a BIGN analysis): each takes the set, which
-#'     replaces theirs, so the report has one set again.
+#'     replaces theirs, so the report has one set again.  A report with no
+#'     subject row (no row that makes its subjects) stops: a set needs a
+#'     subject row to apply to (error class `tflspec_no_subject_row`, with
+#'     `output_id` and `population`).
 #' }
 #' A template report's own data row over the template's subjects row
 #' gives no set of its own once the argument is written (written once); a
@@ -437,12 +440,24 @@ tfl_set_report_set <- function(output, population, study = NULL) {
   hit <- any(vapply(rows, takes, NA))
   if (is.list(d) && length(d) && is.null(names(d))) o$data <- set_rows(d)
   if (is.list(o$ard$analysis_data)) o$ard$analysis_data <- set_rows(o$ard$analysis_data)
-  if (!hit && !is.na(pop)) {
-    warning(sprintf(paste0("%s: %s has no data row that makes its subjects (a row of ADSL or of the ",
-                           "set's dataset): the set %s is on no data; add the row"),
-                    fn, o$id %||% "the report", pop), call. = FALSE)
-  }
+  # (a set with no subject row to carry it is an error, not a guess:
+  # #1156, 12-15)
+  if (!hit && !is.na(pop)) .no_subject_row_stop(fn, o$id, pop)
   o
+}
+
+# A report with no subject row (a data row of ADSL or of the set's dataset
+# that makes its subjects) to carry the set `pop`: it stops, a condition a
+# GUI reads as data (class `tflspec_no_subject_row`; `cnd$output_id`, the
+# report; `cnd$population`, the set), never a set written on no data
+.no_subject_row_stop <- function(fn, id, pop) {
+  id <- .na_scalar(unlist(id))
+  stop(structure(class = c("tflspec_no_subject_row", "error", "condition"), list(
+    message = sprintf(paste0("%s: %s has no subject row (a data row of ADSL or of the set's dataset ",
+                             "that makes its subjects), so the set %s would apply to no data: add a ",
+                             "subject row with `population`, or choose a template whose data has one"),
+                      fn, if (is.na(id)) "the report" else id, pop),
+    call = NULL, output_id = id, population = pop)))
 }
 
 # Which of a report's data rows (`rows`) take its set, as a function of a

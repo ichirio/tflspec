@@ -41,7 +41,10 @@ no set.  A row of another set (a denominator) keeps its own when
 a BIGN analysis says the report's set.  Rows of several sets and no
 BIGN analysis to say the report's are all the report's (one set a
 report; a second needs a BIGN analysis): each takes the set, which
-replaces theirs, so the report has one set again.
+replaces theirs, so the report has one set again.  A report with no
+subject row (no row that makes its subjects) stops: a set needs a
+subject row to apply to (error class \code{tflspec_no_subject_row}, with
+\code{output_id} and \code{population}).
 }
 A template report's own data row over the template's subjects row
 gives no set of its own once the argument is written (written once); a
