@@ -49,10 +49,12 @@ test_that("every template of the series reads, with valid new columns", {
       tpl <- paste0(s, "/", sub("[.]yml$", "", f))
       d <- tfl_arg_defs(template = tpl)
       check_defs(d, tpl)
-      # key only on the record filters, and every record filter key: always
-      # shown, empty by default (tflspec 3-1-18, SR1331)
+      # every record filter key: always shown, empty by default (tflspec
+      # 3-1-18, SR1331); a key besides them only on the content step, the
+      # look a statistician changes most (1-22-8, SR1340)
       filt <- d$name %in% c("where", "subject_where")
-      expect_true(all(d$tier[!filt] != "key"), info = tpl)
+      look <- d$step %in% "content"
+      expect_true(all(d$tier[!filt & !look] != "key"), info = tpl)
       expect_true(all(d$tier[filt] == "key"), info = tpl)
       n <- n + 1L
     }
