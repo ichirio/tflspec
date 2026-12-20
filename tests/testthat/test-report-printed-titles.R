@@ -96,3 +96,87 @@ test_that("tfl_report_printed_titles(): its arguments checked", {
   expect_error(tfl_report_printed_titles(s$dir, "T-14-1-1", fill = NA), "TRUE or FALSE")
   expect_error(tfl_report_printed_titles(list(), "T-14-1-1"), "tfl_read_study_spec")
 })
+
+# tfl_reports_printed_titles(): several reports, the study read once
+# (tflspec#1389)
+rpts_same_as_one <- function(dir, label) {
+  st <- suppressMessages(tfl_read_study_spec(dir))
+  q <- function(x) suppressMessages(suppressWarnings(x))
+  for (fill in c(TRUE, FALSE)) {
+    all <- q(tfl_reports_printed_titles(st, fill = fill))
+    expect_identical(names(all), names(q(tfl_read_outputs(dir, skip_bad = TRUE))))
+    for (id in names(all)) {
+      one <- tryCatch(q(tfl_report_printed_titles(st, id, fill = fill)), error = function(e) e)
+      if (inherits(one, "error")) {
+        expect_s3_class(all[[id]], "tflspec_printed_titles_error")
+      } else {
+        expect_identical(all[[id]], one, label = paste0(label, " ", id, " (fill = ", fill, ")"))
+      }
+    }
+  }
+  invisible(all)
+}
+
+test_that("tfl_reports_printed_titles(): each element as tfl_report_printed_titles() (#1389)", {
+  s <- rpt_study()
+  st <- tfl_read_study_spec(s$dir)
+  all <- tfl_reports_printed_titles(st, c("T-14-2-1", "T-14-1-1"), fill = FALSE)
+  expect_identical(names(all), c("T-14-2-1", "T-14-1-1"))
+  expect_identical(all[["T-14-1-1"]],
+                   c("Table 14.1.1", "Demographic Characteristics", "Safety Analysis Set"))
+  rpts_same_as_one(s$dir, "rpt")
+  fx <- test_path("fixtures", "programs-family", "study")
+  for (sd in c("sample", "sample-company")) {
+    d <- file.path(withr::local_tempdir(), sd)
+    dir.create(d)
+    file.copy(list.files(file.path(fx, sd), full.names = TRUE, all.files = TRUE, no.. = TRUE), d,
+              recursive = TRUE)
+    expect_gt(length(rpts_same_as_one(d, sd)), 10L)
+  }
+  rpts_same_as_one(ep_study(withr::local_tempdir()), "ep_study")
+})
+
+test_that("tfl_reports_printed_titles(): a named list, a failing report stops no other (#1389)", {
+  s <- rpt_study()
+  # (one report that cannot be read)
+  writeLines(c("id: T-14-9-1", "kind: table", "template: [oops"),
+             file.path(s$dir, "spec", "outputs", "T-14-9-1.yml"))
+  got <- suppressWarnings(tfl_reports_printed_titles(s$dir, c("T-14-1-1", "T-9", "T-14-9-1", "T-14-1-1")))
+  expect_type(got, "list")
+  expect_identical(names(got), c("T-14-1-1", "T-9", "T-14-9-1", "T-14-1-1"))
+  expect_identical(got[[1L]], c("Table 14.1.1", "Demographic Characteristics", "(Safety Analysis Set)"))
+  expect_identical(got[[4L]], got[[1L]])
+  for (i in 2:3) {
+    expect_s3_class(got[[i]], c("tflspec_printed_titles_error", "error"))
+    expect_match(conditionMessage(got[[i]]), names(got)[i], fixed = TRUE)
+  }
+  # (every report: the readable ones, in tfl_read_outputs() order)
+  all <- suppressWarnings(tfl_reports_printed_titles(s$dir))
+  expect_identical(names(all), c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
+  unlink(file.path(s$dir, "spec", "outputs", "T-14-9-1.yml"))
+  # (one report's titles: a list still)
+  one <- tfl_reports_printed_titles(s$dir, "T-14-3-1")
+  expect_type(one, "list")
+  expect_identical(one[[1L]], tfl_report_printed_titles(s$dir, "T-14-3-1"))
+  empty <- tfl_reports_printed_titles(s$dir, character())
+  expect_identical(empty, stats::setNames(list(), character()))
+  # (its arguments)
+  expect_error(tfl_reports_printed_titles(s$dir, 1), "character vector")
+  expect_error(tfl_reports_printed_titles(s$dir, fill = NA), "TRUE or FALSE")
+  expect_error(tfl_reports_printed_titles(list()), "tfl_read_study_spec")
+})
+
+test_that("tfl_reports_printed_titles(): the study's reports read once (#1389, CONTRIBUTING Performance)", {
+  s <- rpt_study()
+  st <- tfl_read_study_spec(s$dir)
+  n <- 0L
+  rd <- asNamespace("tflspec")$.read_outputs_files
+  local_mocked_bindings(.read_outputs_files = function(...) {
+    n <<- n + 1L
+    rd(...)
+  })
+  tfl_reports_printed_titles(st, fill = FALSE)
+  expect_identical(n, 1L)
+  tfl_reports_printed_titles(st, c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
+  expect_identical(n, 2L)
+})

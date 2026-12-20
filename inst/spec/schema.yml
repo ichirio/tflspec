@@ -1129,6 +1129,10 @@ blank_rows_by_rule:
           subjects: the safety set in phase 1 ...): the numerator kept to the denominator''s
           subjects. Instead of population_id; blank: no restriction here.'
         example: adsl_sub
+      - column: subjects_by
+        description: 'The columns the subjects of `subjects_in` are kept by (the join''s
+          by), | between them; blank: the subject key (USUBJID). Only with subjects_in.'
+        example: STUDYID | USUBJID
       - column: where
         description: 'An R condition on the records (the numerator''s filter); blank:
           every record.'
