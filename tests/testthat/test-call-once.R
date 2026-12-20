@@ -304,3 +304,42 @@ test_that("a kept value gives its warnings again, and a call that stops is not k
   expect_error(tflspec:::.keep_pure("test_stop", key, bad), "no")
   expect_identical(k, 3L)
 })
+
+test_that("guard: a file written again in the same second at the same size is read again (#1392)", {
+  co_skip()
+  skip_if_not_installed("rtfreporter")
+  d <- co_study(2L)
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  t0 <- file.mtime(f)
+  first <- co_programs(d)
+  # (one letter changed: the same size; the old modification time put back)
+  x <- readLines(f)
+  i <- grep("^label: Subjects$", x)
+  expect_length(i, 1L)
+  x[i] <- "label: Subjecte"
+  writeLines(x, f)
+  Sys.setFileTime(f, t0)
+  expect_identical(file.mtime(f), t0)
+  edited <- co_cold_counts(function() co_programs(d))
+  expect_identical(edited$read, 1L)
+  expect_false(identical(edited$value[["T-1"]], first[["T-1"]]))
+  expect_identical(edited$value[["T-2"]], first[["T-2"]])
+})
+
+test_that("a kept value raises its key problems again: a reader that gathers them gets them every call (#1392)", {
+  p <- tflspec:::.spec_keys_rows(file = "study.yml", key = "titel", kind = "typo", text = "not a key")
+  k <- 0L
+  f <- function() {
+    k <<- k + 1L
+    tflspec:::.spec_keys_raise(p)
+    "value"
+  }
+  key <- list("a key-problems test key", Sys.time())
+  r1 <- tflspec:::.spec_keys_collect(tflspec:::.keep_pure("test_keys", key, f))
+  r2 <- tflspec:::.spec_keys_collect(tflspec:::.keep_pure("test_keys", key, f))
+  expect_identical(k, 1L)
+  expect_identical(nrow(r1$problems), 1L)
+  expect_identical(r2, r1)
+  # (and, not gathered, they stop as the first time did)
+  expect_error(tflspec:::.keep_pure("test_keys", key, f), "titel")
+})

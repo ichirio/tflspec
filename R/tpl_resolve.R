@@ -925,10 +925,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   })
 }
 
-# Files by their path, size and modification time (a file gone: NA)
+# Files by their path, size and a hash of their bytes (a file gone: NA).
+# The bytes, not the modification time: a file written again within the
+# same second at the same size (a test, a fast save) must not look unchanged.
 .files_stamp <- function(f) {
-  info <- file.info(f, extra_cols = FALSE)
-  paste(f, info$size, format(as.numeric(info$mtime), digits = 17L), sep = ":")
+  if (!length(f)) return(character())
+  paste(f, file.size(f), unname(tools::md5sum(f)), sep = ":")
 }
 
 # The series of a template file `tf`: the study's copy of series.yml (next
