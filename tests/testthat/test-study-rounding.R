@@ -156,8 +156,10 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   }
   expect_match(tflspec:::.old_forms()$was[tflspec:::.old_forms()$id == "options_rounding"],
                "`rtfreporter.rounding`, `cards.round_type`", fixed = TRUE)
-  # both are in the old forms' list the spec_version stop gives
-  expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
+  # it is in the old forms' list the spec_version stop gives (a rounding in
+  # a content card, the series copy's too, stops as plan_digits(rounding =):
+  # tflspec_rounding_arg)
+  expect_true("settings_rounding" %in% tflspec:::.old_forms()$id)
 })
 
 test_that("the study's rounding is the setup's option, not the report's code", {
