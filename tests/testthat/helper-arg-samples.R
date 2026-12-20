@@ -162,6 +162,8 @@ as_special <- list(
   },
   data.levels = function() list(list(SEX = c("F", "M")), list(SEX = c("M", "F"), RACE = c("WHITE", "ASIAN"))),
   data.subjects_in = function() list("adsl_sub", "none", tfl_unset()),
+  # (the join's by, 1-10-3-2: with subjects_in, ea_with)
+  data.subjects_by = function() list(c("STUDYID", "USUBJID"), tfl_unset()),
   data.code = function() list(tfl_r("adae_sub <- adae")),
   data.then = function() list(tfl_r("head(10)")),
   analysis.method = function() list("cards::ard_tabulate"),

@@ -135,6 +135,21 @@
   NA_character_
 }
 
+# The columns the subjects of `.adata_add_from()` are kept by: the
+# `subjects_by` of the row whose `subjects_in` that is (spec 1-10-3-2), else
+# the subject key `subj`
+.adata_subjects_by <- function(ad, id, subj) {
+  for (d in rev(.adata_chain(ad, id))) {
+    i <- match(d, ad$data_id)
+    if (!is.na(ad$subjects_in[i] %||% NA)) {
+      by <- .split_bar(ad$subjects_by[i] %||% NA)
+      return(if (length(by)) by else subj)
+    }
+    if (!is.na(ad$population_id[i])) return(subj)
+  }
+  subj
+}
+
 # The dataset a data is first made from
 .adata_dataset <- function(ad, id) {
   ch <- .adata_chain(ad, id)
@@ -301,6 +316,17 @@
           "analysis data's (`subjects_in`); not both"), tag(i)))
       }
     }
+    # `subjects_by`: the columns the subjects of `subjects_in` are kept by
+    # (spec 1-10-3-2)
+    sby <- .split_bar(ad$subjects_by[i] %||% NA)
+    if (length(sby) && is.na(s)) {
+      add_d(i, "subjects_by", sprintf(paste(
+        "%s: `subjects_by` (%s) is the columns the subjects of `subjects_in` are kept by,",
+        "and the row has no `subjects_in`"), tag(i), paste(sby, collapse = ", ")))
+    }
+    for (v in sby[make.names(sby) != sby]) {
+      add_d(i, "subjects_by", sprintf("%s: `subjects_by` %s is not a variable name", tag(i), sQuote(v, FALSE)))
+    }
     code <- ad$code[i] %||% NA
     if (!is.na(code)) {
       m <- .r_ard_problem(code, "code")
@@ -308,7 +334,7 @@
       # (`population_id` with `code`: the set's subjects are made first,
       # in reach as <dataset>_sub; the other columns are for a data the
       # columns make)
-      also <- c("subjects_in", "where", "add", "derive", "arrange", "keep", "distinct", "then", "join", "levels")
+      also <- c("subjects_in", "subjects_by", "where", "add", "derive", "arrange", "keep", "distinct", "then", "join", "levels")
       also <- also[vapply(also, function(cn) !is.na(ad[[cn]][i] %||% NA), NA)]
       if (length(also)) {
         add_d(i, "code", sprintf(paste(
@@ -430,9 +456,10 @@
     # after the join).  A data of the subjects already: `add` takes its
     # columns by the same join
     add_from <- .adata_add_from(ad, id)
+    sby <- .adata_subjects_by(ad, id, subj)
     if (is.null(pop) && length(add) && !is.na(add_from)) {
       base <- src
-      steps0 <- c(.subjects_join(add_from, subj, add), flt)
+      steps0 <- c(.subjects_join(add_from, subj, add, by = sby), flt)
       kind <- "made"
     } else if (is.null(pop)) {
       base <- src
@@ -446,7 +473,8 @@
     } else {
       base <- src
       nd <- setdiff(take, add)
-      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, 1L)), utils::tail(nd, -1L)), flt)
+      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, 1L)), utils::tail(nd, -1L),
+                                 by = sby), flt)
       kind <- "records"
     }
     # what it is, above it
