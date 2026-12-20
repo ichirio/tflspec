@@ -7,12 +7,14 @@ tdf_templates <- function() {
 }
 
 test_that("the map of every tflspec_v1 template is made, each {name} a param or a traced value", {
+  # (a row's fields in the card's order: the data row's definitions')
+  card_order <- tfl_arg_defs(fn = "data")$name
   for (t in tdf_templates()) {
     tpl <- paste0("tflspec_v1/", t)
     m <- tfl_template_data_fields(tpl)
     expect_s3_class(m, "data.frame")
-    expect_identical(names(m), c("order", "row_id", "kind", "field", "item", "input", "tier", "label_en",
-                                 "label_ja", "text", "params", "via", "edit"))
+    expect_identical(names(m), c("order", "row_id", "kind", "field", "item", "input", "tier", "rows", "default",
+                                 "default_kind", "label_en", "label_ja", "text", "params", "via", "edit"))
     # (`item` only on a where list's rows, 1 .. k in a row's where)
     expect_true(all(is.na(m$item[m$field != "where"])), info = t)
     expect_identical(m$order, seq_len(nrow(m)), info = t)
@@ -31,8 +33,8 @@ test_that("the map of every tflspec_v1 template is made, each {name} a param or 
     # (a row's fields in the card's order, rows as the template writes them)
     for (r in unique(m$row_id)) {
       f <- m$field[m$row_id == r]
-      known_f <- unique(f[f %in% tflspec:::.tdf_field_order])
-      expect_identical(known_f, intersect(tflspec:::.tdf_field_order, known_f), info = paste(t, r))
+      known_f <- unique(f[f %in% card_order])
+      expect_identical(known_f, intersect(card_order, known_f), info = paste(t, r))
       expect_identical(f[[1L]], "id")
     }
     expect_identical(unique(m$row_id), vapply(def$data, function(r) r$id, ""))
@@ -112,18 +114,21 @@ test_that("the definition is read once a call (call-count guard)", {
   expect_identical(k, 1L)
 })
 
-test_that("each field carries its input, display attribute and label from the data row's defs", {
+test_that("each field carries its input, display attribute, rows and label from the data row's defs", {
   d <- tfl_arg_defs(fn = "data")
-  # (the card's order is the defs' order)
-  expect_identical(tflspec:::.tdf_field_order, d$name)
   m <- tfl_template_data_fields("tflspec_v1/f_km")
   i <- match(m$field, d$name)
-  for (k in c("input", "tier", "label_en", "label_ja")) expect_identical(m[[k]], d[[k]][i], info = k)
+  for (k in c("input", "tier", "rows", "default_kind", "label_en", "label_ja")) expect_identical(m[[k]], d[[k]][i], info = k)
+  expect_identical(unclass(m$default), unclass(d$default)[i])
+  # (a subject row's own key, a records row's own keys)
+  rows <- setNames(d$rows, d$name)
+  expect_identical(unname(rows[c("population", "subjects_in", "subjects_by")]), c("subject", "records", "records"))
+  expect_true(all(d$rows %in% c("subject", "records", "all")))
   expect_identical(m$tier[m$field == "id"][[1L]], "required")
   expect_identical(unique(m$tier[m$field %in% c("population", "subjects_in", "where", "add")]), "key")
   expect_identical(unique(m$input[m$field == "where"]), "condition")
   # (a key with no definition: NA)
   x <- tflspec:::.tdf_add_defs(data.frame(order = 1L, field = "when", text = "", stringsAsFactors = FALSE))
-  expect_identical(names(x), c("order", "field", "input", "tier", "label_en", "label_ja", "text"))
+  expect_identical(names(x), c("order", "field", "input", "tier", "rows", "default", "default_kind", "label_en", "label_ja", "text"))
   expect_true(is.na(x$tier) && is.na(x$input))
 })

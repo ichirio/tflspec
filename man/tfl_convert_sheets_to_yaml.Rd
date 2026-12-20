@@ -54,7 +54,10 @@ setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
 (study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
 (the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on
-\code{template_maps} is its \code{template_rows} row's YAML; one named there
+\code{template_maps} is its \code{template_rows} row's YAML, and so are the
+report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards (\code{.data},
+\code{.analysis}, \code{.content}; sheets without them: those of the report's
+file already in \code{to}); one named there
 without that row (sheets made before) is taken from the report's file
 already in \code{to}, else named in a warning of class
 \code{tflspec_sheets_not_kept} and a note), \code{study_codelists}
