@@ -2583,8 +2583,9 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
 #'   ([tfl_fig_design()]).  `"items"`: the figure report's `data:` and
 #'   `content:` of function calls ([tfl_fig_content_from_design()]): a
 #'   list of `template`, `args` (the arguments the template was given),
-#'   `data`, `content` (each item `from = "template:<name>"`) and, for a
-#'   template that makes its own ARD (`forest_hr`), `analyses`.
+#'   `data` (data rows), `analysis` (its statistics as analysis items,
+#'   when it has some), `content` (each item `from = "template:<name>"`)
+#'   and, for a template that makes its own ARD (`forest_hr`), `analyses`.
 #' @param ... Not used.
 #' @return `tfl_fig_templates()`: a data frame (`template`, `kind`,
 #'   `label`, `parts`, `category`, `data`): `category` is the clinical
@@ -2641,6 +2642,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
     args <- lapply(as.list(cl)[-c(1L, 2L)], eval, envir = parent.frame())
     out <- list(template = template, args = args, data = x$data,
                 content = .fig_mark_from(x$content, mark))
+    if (length(x$analysis)) out$analysis <- x$analysis
     if (!is.null(attr(d, "analyses"))) out$analyses <- attr(d, "analyses")
     return(out)
   }

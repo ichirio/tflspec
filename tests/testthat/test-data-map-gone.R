@@ -1,0 +1,50 @@
+# A report's `data:` is data rows only (spec 1-10-1-1, SR1336; #1268): the
+# map form is not read, and tfl_check_spec() says so once (1-12-7-2, SR1339)
+
+test_that("a figure's or a table's data map is one check error on `data` (SR1339)", {
+  src <- system.file("extdata", "spec-yaml", package = "tflspec")
+  d <- withr::local_tempdir()
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  out <- file.path(d, "outputs")
+  writeLines(c("id: F-9", "kind: figure", "label: x",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+               "data:", "  source: code", "  steps: [{step: read, dataset: ADSL}]",
+               "content: []"), file.path(out, "F-9.yml"))
+  ck <- tfl_check_spec(d)
+  r <- ck[ck$output_id %in% "F-9", , drop = FALSE]
+  expect_identical(nrow(r), 1L)
+  expect_identical(r$item, "data")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "data must be a list of data rows (spec 1-10)", fixed = TRUE)
+  # the reader stops on it, as on a listing's (the old-form line)
+  expect_error(tfl_read_output(file.path(out, "F-9.yml")), class = "tflspec_old_form")
+})
+
+test_that("the designer writes a report of data rows and analysis items, no map (SR1336)", {
+  d <- tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE", group = "TRT01A")
+  x <- tfl_fig_content_from_design(d, population = "SAF")
+  o <- tfl_output("F-1", "figure", data = x$data, ard = list(analyses = x$analysis), content = x$content,
+                  template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_figure")))
+  expect_null(names(o$data))
+  expect_identical(vapply(o$data, function(r) r$id, ""), c("adsl_sub", "df"))
+  expect_identical(o$data[[2]]$subjects_in, "adsl_sub")
+  expect_identical(as.character(o$data[[2]]$where), "PARAMCD == \"TTDE\"")
+  fit <- o$ard$analyses[[1]]
+  expect_identical(c(fit$id, fit$type, fit$data), c("fit", "model", "df"))
+  f <- withr::local_tempfile(fileext = ".yml")
+  tfl_write_output(o, f)
+  expect_false(any(grepl("source:|steps:", readLines(f))))
+  back <- tfl_read_output(f)
+  expect_identical(vapply(back$data, function(r) r$id, ""), c("adsl_sub", "df"))
+  # read back into the designer's steps (lossy: the param is a filter)
+  st <- tflspec:::.fig_design_of_output(back)$data
+  expect_identical(vapply(st, function(s) s$step, ""), c("read", "filter", "code", "code"))
+})
+
+test_that("tfl_content_source() says whether the content reads the ARD or records (SR1338)", {
+  l <- tfl_output("L-1", "listing", template = NULL, data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
+  expect_identical(tfl_content_source(l), list(kind = "records", data = "adae_sub"))
+  t <- tfl_output("T-1", "table", template = NULL)
+  expect_identical(tfl_content_source(t), list(kind = "ard", data = "ard"))
+})

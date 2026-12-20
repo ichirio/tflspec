@@ -47,7 +47,7 @@
 }
 
 # The figure design (tfl_fig_design()'s list) a figure report stands for:
-# its data steps and statistics, its layers (the content's items, each
+# its data rows and object items as steps, its layers (the content's items, each
 # `layer:` and its fields), and what it says beside them (template, plot,
 # plots, compose)
 .fig_design_of_output <- function(output, study_dir = NULL) {
@@ -58,8 +58,12 @@
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
-  if (!is.null(output$data$steps)) fd$data <- output$data$steps
-  if (!is.null(output$data$stats)) fd$stats <- output$data$stats
+  # (its data rows and its object items read back as steps: lossy,
+  # .fig_rows_as_steps(); #1268)
+  rows <- .output_data_rows(output)
+  objs <- Filter(function(a) is.list(a) && isTRUE(a$type %in% c("model", "value")) && !is.null(a$code),
+                 output$ard$analyses %||% list())
+  if (is.null(fd$template) && (length(rows) || length(objs))) fd$data <- .fig_rows_as_steps(rows, objs)
   if (!is.null(output$plot)) fd$plot <- output$plot
   # (a report's layers are its content's items: a report's `layers:` is an
   # old form, R/spec_keys.R)
@@ -153,41 +157,13 @@
 }
 
 # the figure made: its code run on the objects it reads (`data`: a named
-# list -- the datasets by their names in lower case, `ard`)
-# A dataset a figure's steps read and the data given do not hold would be
-# found on the search path -- the package's sample adtte, without the
-# study's flags, and a puzzling "object 'FASFL' not found": a clear stop
-.fig_reads_given <- function(output, data) {
-  reads <- unique(tolower(unlist(lapply(output$data$steps, function(st) {
-    if (is.list(st) && identical(st$step, "read") && is.null(.fig_read_data(st))) st$dataset
-  }))))
-  given <- if (is.list(data) && !is.data.frame(data)) tolower(names(data)) else character()
-  miss <- setdiff(reads, given)
-  if (length(miss)) {
-    .ard_stop(sprintf("tfl_content_run(): the figure reads %s, not among the data given (%s).",
-                      paste(toupper(miss), collapse = ", "),
-                      if (length(given)) paste(toupper(given), collapse = ", ") else "none"))
-  }
-  invisible(TRUE)
-}
-
+# list -- its data rows by id, the ARD), its data rows made when not given
 .content_fig_run <- function(output, data, study = NULL) {
   if (is.data.frame(data)) data <- list(df = data)
-  .fig_reads_given(output, data)
   if (is.character(study)) study <- tfl_read_study_spec(study)
-  # the report's subjects (its analysis set): made as its program's data
-  # part makes them, the part's own reads of the study's files; the
-  # datasets it reads joined to them (canon 11-15)
-  sj <- local({
-    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
-    on.exit(.ctx_set(old))
-    .fig_session_subjects(output, study, "tfl_content_run()")
-  })
-  attr(output, "fig_subjects") <- sj$subjects
   code <- .content_fig_code_out(output, .series_study_dir(study))
   # the packages it calls: their exports around it, none attached
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
-  if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)
   for (n in names(data)) assign(n, data[[n]], envir = env)
   .fig_rows_eval(output, data, study, env)
   # the content is a part of the report's program, run after the study's
@@ -209,8 +185,7 @@
 # `data` by its id is taken as given; no study: nothing made.  Then its own
 # objects (its value and model items, SR1202), which read those rows.
 .fig_rows_eval <- function(output, data, study, env) {
-  # (a design's steps name the data they read: those are given)
-  rows <- if (is.list(output$data) && length(output$data$steps)) list() else .output_data_rows(output)
+  rows <- .output_data_rows(output)
   ids <- unlist(lapply(rows, function(r) if (is.list(r)) r$id))
   ids <- setdiff(ids, names(data))
   it <- .output_analysis_rows(output)

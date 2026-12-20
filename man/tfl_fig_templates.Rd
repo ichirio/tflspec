@@ -92,8 +92,9 @@ own ARD (a relevel in the data step); \code{NULL}: the group's first level.}
 (\code{\link[=tfl_fig_design]{tfl_fig_design()}}).  \code{"items"}: the figure report's \verb{data:} and
 \verb{content:} of function calls (\code{\link[=tfl_fig_content_from_design]{tfl_fig_content_from_design()}}): a
 list of \code{template}, \code{args} (the arguments the template was given),
-\code{data}, \code{content} (each item \code{from = "template:<name>"}) and, for a
-template that makes its own ARD (\code{forest_hr}), \code{analyses}.}
+\code{data} (data rows), \code{analysis} (its statistics as analysis items,
+when it has some), \code{content} (each item \code{from = "template:<name>"})
+and, for a template that makes its own ARD (\code{forest_hr}), \code{analyses}.}
 
 \item{...}{Not used.}
 }

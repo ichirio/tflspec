@@ -18,10 +18,8 @@
 #    data-frame denominator by the call's by): a warning, the row of one
 #    record a subject to write (.check_den_split_rows(), resolved).
 #  - (A2, R5) a figure or listing that reads subjects' records with no
-#    analysis set: a warning; a data step that keeps rows by a variable of a
-#    study population's condition (`flag: SAFFL` on the records): an error
-#    (.step_keeps_population(), the AI's check's rule too), the analysis set
-#    is the report's, its data's `population:`.
+#    analysis set: a warning (.step_keeps_population() stays the AI
+#    check's rule).
 #  - (A2-T Q3, tflspec#997) a report whose data rows carry several sets
 #    and that has no BIGN analysis to say which is the report's (a report
 #    has one set; a second needs a BIGN analysis): an error.
@@ -109,32 +107,15 @@
   }
   if (!identical(o$kind, "figure") && !identical(o$kind, "listing")) return(do.call(rbind, rows))
   d <- if (is.list(o$data)) o$data else list()
-  # (Q3) subjects' records -- a dataset, an analysis data, the report's code
-  # -- and no analysis set on the data (canon 11-15): on the data, or on
-  # its analysis data rows (the report's own ARD's, a template's rows)
-  reads <- !is.null(d[["dataset"]]) || !is.null(d[["data"]]) ||
-    (as.character(d[["source"]] %||% "ard")[1L] %in% c("dataset", "code"))
+  # (Q3) subjects' records -- a listing's records row -- and no analysis set
+  # on the data (canon 11-15): on the data, or on its analysis data rows (the
+  # report's own ARD's, a template's rows)
+  reads <- !is.null(d[["data"]]) || identical(as.character(d[["source"]] %||% ""), "dataset")
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
   if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
     add(part = "data", item = "data$population", level = "warning", message = paste0(
       "the ", o$kind, " reads subjects' records and has no analysis set: write `population:` on its ",
       "data or its analysis data rows (a population of spec/data.yml)"))
-  }
-  # (Q4) a step that keeps the rows of a population by the records' own
-  # columns (the subjects outside it, and a record's own arm, stay): an
-  # error, .step_keeps_population()'s rule -- the report's set (by the one
-  # reader, .report_set(): its data's, `common:` last until it goes) when it
-  # has one, else every population of data.yml
-  rp <- .report_set(o)
-  look <- if (is.na(rp)) pops else Filter(function(p) {
-    is.list(p) && identical(.na_scalar(unlist(p$id)), rp)
-  }, pops)
-  steps <- if (is.list(d$steps)) d$steps else list()
-  for (k in seq_along(steps)) {
-    keep <- .step_keeps_population(steps[[k]], look)
-    if (is.null(keep)) next
-    add(part = "data", item = sprintf("data$steps[%d]", k), level = "error",
-        message = .step_keeps_population_text(k, keep, rp))
   }
   do.call(rbind, rows)
 }
