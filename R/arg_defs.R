@@ -1033,7 +1033,7 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   if (is.null(.arg_tier_store$tab)) {
     f <- system.file("spec", "arg_tiers.csv", package = "tflspec")
     .arg_tier_store$tab <- if (nzchar(f)) {
-      utils::read.csv(f, colClasses = "character", stringsAsFactors = FALSE)
+      .csv_read(f, colClasses = "character", stringsAsFactors = FALSE)
     } else {
       data.frame(fn = character(), arg = character(), tier = character())
     }
