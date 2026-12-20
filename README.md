@@ -136,17 +136,12 @@ spec  <- tfl_read_listing_spec("spec/listing_figure_spec.xlsx")
 tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
 ```
 
-## Figure design
+## Figures
 
-A figure is a YAML design -- its data steps, statistics and layers -- that
-`tfl_fig_design_code()` writes as a ggplot2 script depending only on dplyr
-and ggplot2 (+ ggsurvfit / patchwork). Start from one of 28 templates:
-
-```r
-d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-tfl_check_fig_design(d, adam)
-cat(tfl_fig_design_code(d), sep = "\n")
-```
+A figure is a report on one of the series' figure templates, with its
+arguments; its content is function calls (`content:`), and its program
+draws it with ggplot2 (+ ggsurvfit / patchwork). A ggplot2 script becomes
+a figure's content with `tfl_fig_content_from_r()`.
 
 | KM with the number at risk | forest plot | mean by visit |
 |---|---|---|

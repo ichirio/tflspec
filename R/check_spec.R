@@ -33,8 +33,7 @@
 #' content items against the schema and the installed rtfreporter
 #' ([tfl_schema_check()], the items of an appended part too; its code
 #' written, [tfl_content_code()]), and a figure's design against the
-#' installed ggplot2 and the version it is written for
-#' ([tfl_check_fig_design()]), and the names its fields give
+#' installed ggplot2 and the version it is written for, and the names its fields give
 #' ([tfl_output_objects()]): a field that names an object made below it,
 #' a figure's field that names an object nothing above its content makes
 #' (`wrap_plots`'s `plots`, `ggsurvfit`'s `x`, a `data` or a `fit`), and a
@@ -98,8 +97,7 @@
 #'   (from the study folder), read as the study's program reads them and
 #'   only when needed: a study with no `!=` condition and no n of subjects
 #'   reads no data, and a dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
-#'   data as [tfl_check_fig_design()]'s `adam` takes it ([tfl_read_adam()]: a
-#'   folder or a named list of data frames).  The check: a condition of the
+#'   data ([tfl_read_adam()]: a folder or a named list of data frames).  The check: a condition of the
 #'   ARD definition (a `where` of the populations, records, analysis data or
 #'   analyses) that holds `var != value` is looked at in the dataset it
 #'   applies to: where `var` has NA there, the condition drops those rows (a
@@ -186,7 +184,7 @@
 #'   attr(p, "versions")
 #' }
 #' @seealso [tfl_check_reports()], [tfl_check_fix_text()], [tfl_ard_spec()],
-#'   [tfl_schema_check()], [tfl_check_fig_design()], [tfl_study_refs()]
+#'   [tfl_schema_check()], [tfl_study_refs()]
 #' @export
 tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL,
                            standards = NULL) {

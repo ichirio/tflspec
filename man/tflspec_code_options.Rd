@@ -58,7 +58,7 @@ lists its ADaM metadata maps to the dataset's variables (the program
 writes the rows it uses as \code{study$adam_meta} first).  The functions that write code read them:
 \code{\link[=tfl_ard_code]{tfl_ard_code()}}, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, \code{\link[=tfl_table_code]{tfl_table_code()}},
 \code{\link[=tfl_report_code]{tfl_report_code()}}, \code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}}, \code{\link[=tfl_listing_code]{tfl_listing_code()}},
-\code{\link[=tfl_read_data_code]{tfl_read_data_code()}}, \code{\link[=tfl_fig_design_code]{tfl_fig_design_code()}} and
+\code{\link[=tfl_read_data_code]{tfl_read_data_code()}} and
 \code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}}.
 }
 \section{All the options tflspec reads}{

@@ -376,9 +376,8 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'
 #' A report whose content is its own code (`content: !r`, any kind: the
 #' code leaves `content`) is that code, after the data's steps.  A figure's
-#' content is its layers, as the figure designer has them
-#' ([tfl_fig_design_code()] of the design the report stands for: its
-#' `data` steps and statistics, the layers, its code lists): the figure
+#' content is its layers (the code of the design the report stands for:
+#' its `data` steps and statistics, the layers, its code lists): the figure
 #' in `content`, not saved.
 #'
 #' @param output A report ([tfl_output()]), resolved.

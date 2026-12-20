@@ -132,26 +132,3 @@ test_that("the default reaches the ARD: the log-log interval of a KM estimate", 
   expect_equal(sort(low()), sort(unname(fit("log"))), tolerance = 1e-8)
 })
 
-test_that("the figures read the same place when their own conf type is not given", {
-  km_steps <- function(...) {
-    d <- tfl_fig_template("km_simple", data = "ADTTE", param = "OS", pop = "SAFFL", group = "TRT01A")
-    paste(as.character(tfl_fig_design_code(d, "F-1", setup = TRUE, save = FALSE, name = "plot")),
-          collapse = "\n")
-  }
-  # the sample standard
-  expect_match(km_steps(), "conf.type = \"log-log\"", fixed = TRUE)
-  # km_simple's model item
-  model <- function() .fig_content_table()$km_curves$model$call
-  expect_match(model(), "data = adtte_sub, conf.type = \"log-log\")", fixed = TRUE)
-  # a company's: its own; the pieces are not kept from the sample standard's
-  withr::local_options(tflspec.ard_methods = km_catalog("method.args = list(conf.type = \"plain\")"))
-  expect_match(km_steps(), "conf.type = \"plain\"", fixed = TRUE)
-  expect_false(grepl("log-log", km_steps(), fixed = TRUE))
-  expect_match(model(), "conf.type = \"plain\"", fixed = TRUE)
-  # survfit's own default is not written; none says survfit's own
-  withr::local_options(tflspec.ard_methods = km_catalog("method.args = list(conf.type = \"log\")"))
-  expect_false(grepl("conf.type", km_steps(), fixed = TRUE))
-  expect_false(grepl("conf.type", model(), fixed = TRUE))
-  withr::local_options(tflspec.ard_methods = km_catalog(""))
-  expect_false(grepl("conf.type", model(), fixed = TRUE))
-})

@@ -173,7 +173,9 @@ test_that("SR0598 tfl_example_adam() gives sample ADaM data", {
 test_that("SR0603 the classes of the table print a summary", {
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   objs <- list(
-    tfl_code = tfl_fig_design_code(tfl_fig_template("km_simple", group = "TRT01A")),
+    tfl_code = tfl_fig_design_code(tfl_fig_design(
+      data = list(list(step = "read", dataset = "ADSL")),
+      layers = list(list(layer = "point", x = "AGE", y = "TRTDURD")))),
     tfl_output = tfl_output("T-1", "table", template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table"))),
     tfl_item = tfl_item("plan_total", list(label = "All")),
     tfl_series = tfl_series_read("tflspec_v1"),

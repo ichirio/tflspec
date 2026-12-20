@@ -60,7 +60,7 @@
                   sort = "USUBJID"),
     listing_cols = df(output_id = c("L-1", "L-1"), vars = c("USUBJID", "AEDECOD"),
                       label = c("Subject", "Preferred term")))
-  list(spec = spec, ard = ard, listings = listings, figures = NULL,
+  list(spec = spec, ard = ard, listings = listings,
        data = list(ADSL = adsl, ADAE = adae))
 }
 
@@ -72,5 +72,5 @@
     if (is.null(facts)) facts <- list()
     facts$ard <- ard_facts
   }
-  tfl_review_spec(s$spec, s$ard, s$listings, s$figures, facts = facts, ...)
+  tfl_review_spec(s$spec, s$ard, s$listings, facts = facts, ...)
 }

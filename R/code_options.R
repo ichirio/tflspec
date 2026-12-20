@@ -53,7 +53,7 @@
 #' writes the rows it uses as `study$adam_meta` first).  The functions that write code read them:
 #' [tfl_ard_code()], [tfl_build_ard()], [tfl_table_code()],
 #' [tfl_report_code()], [tfl_report_setup_code()], [tfl_listing_code()],
-#' [tfl_read_data_code()], [tfl_fig_design_code()] and
+#' [tfl_read_data_code()] and
 #' [tfl_fig_setup_code()].
 #'
 #' @section All the options tflspec reads:

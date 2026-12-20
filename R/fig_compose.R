@@ -174,18 +174,3 @@
   }
   out
 }
-
-# the advice of each plot, its part prefixed and its fixes aimed at it
-.fig_advice_compose <- function(design, adam, ggplot2_version) {
-  gg <- .fig_target_version(ggplot2_version, design)
-  rows <- lapply(names(design$plots), function(nm) {
-    a <- tfl_fig_advice(.fig_as_design(design$plots[[nm]]), adam, gg$version)
-    if (!nrow(a)) return(a)
-    a$part <- paste0("plots$", nm, " ", a$part)
-    a$fix <- I(lapply(a$fix, function(f) if (!is.null(f)) c(f, list(plot = nm))))
-    a
-  })
-  # the compose calls' own (ggplot2 version) advice
-  top <- .fig_advice_df(.fig_advice_rules()$gg_compat(design, list(gg = gg)))
-  do.call(rbind, c(rows, list(top)))
-}

@@ -94,7 +94,6 @@
 "test-plan-repeats.R","last wins argument by argument, key by key; a message says so","ST0110","SR0143",""
 "test-plan-repeats.R","the folded report's repeats (a report's card over its style's) are one call, no message","ST0111","SR0143",""
 "test-plan-repeats.R","a code SPEC file with two cards of a verb that does not stack stops, naming it and the file","ST0112","SR0144",""
-"test-fig-compose.R","ggsurvfit add_* need the KM curves; add_risktable only once","ST0113","SR0152",""
 "test-fig-extensions.R","a KM figure of ggsurvfit's functions: risk table, p-value, axes, themes","ST0114","SR0152",""
 "test-fig-key.R","an unknown figure name, a missing model argument, and figure: with content: stop","ST0116","SR0155",""
 "test-fig-key.R","tfl_template_to_spec() writes figure: {name, args} for a series figure template","ST0117","SR0155",""

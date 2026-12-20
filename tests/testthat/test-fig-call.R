@@ -92,27 +92,6 @@ test_that("a bad call does not parse and errors at generation time", {
 
 # ---- YAML round trip ---------------------------------------------------------
 
-test_that("!r round-trips through write/read, and generates the same code", {
-  d <- tfl_fig_design(
-    data = list(list(step = "read", dataset = "ADLB")),
-    plot = list(add = list(list(fn = "facet_grid", args = list(
-      rows = tfl_r("vars(PARAM)"), labeller = tfl_r("label_wrap_gen(width = 25)"))))),
-    layers = list(list(layer = "call", fn = "add_risktable", package = "ggsurvfit",
-                       args = list(risktable_stats = list("n.risk", "n.event"),
-                                  theme = tfl_r("theme_risktable_default()")))))
-  f <- tempfile(fileext = ".yml")
-  tfl_write_fig_design(d, f)
-  back <- tfl_read_fig_design(f)
-  expect_s3_class(back$plot$add[[1]]$args$rows, "tfl_r")
-  expect_equal(as.character(back$plot$add[[1]]$args$rows), "vars(PARAM)")
-  expect_s3_class(back$layers[[1]]$args$theme, "tfl_r")
-  # a plain (non-!r) sequence read back may be an atomic vector rather than a
-  # list (a YAML round trip, not our writer): the *generated code* is what
-  # must be identical.
-  expect_equal(paste(tfl_fig_design_code(d), collapse = "\n"),
-               paste(tfl_fig_design_code(back), collapse = "\n"))
-})
-
 # ---- validation ---------------------------------------------------------------
 
 test_that("an unknown argument to a function without ... errors, with a suggestion", {
@@ -180,17 +159,6 @@ test_that("a call layer's code sits at its position among the other layers", {
   i_h0 <- regexpr("yintercept = 0", code)
   i_h1 <- regexpr("yintercept = 1", code)
   expect_true(i_h0 < i_geom && i_geom < i_h1)
-})
-
-test_that("plot.add is written after the figure's settings and before panels", {
-  d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-  d$plot$add <- list(list(fn = "labs", args = list(caption = "the add")))
-  code <- paste(tfl_fig_design_code(d), collapse = "\n")
-  # one chain: the settings, then the plot.add call, then the panel's chain
-  i_settings <- regexpr("labs(x = ", code, fixed = TRUE)
-  i_add <- regexpr("labs(caption = \"the add\")", code, fixed = TRUE)
-  i_panel <- regexpr("p_risk <- ", code, fixed = TRUE)
-  expect_true(i_settings < i_add && i_add < i_panel)
 })
 
 test_that("base = TRUE on the first layer replaces p <- ggplot()", {
