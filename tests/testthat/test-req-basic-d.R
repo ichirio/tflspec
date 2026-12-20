@@ -180,7 +180,6 @@ test_that("SR0603 the classes of the table print a summary", {
     tfl_review = tfl_review_spec(st),
     tfl_data_facts = tfl_data_facts(tfl_example_adam()),
     tfl_fig_design = tfl_fig_design(),
-    tfl_fig_spec = tfl_example_fig_spec(),
     tfl_listing_spec = tfl_listing_spec(data.frame(output_id = "L-1", dataset = "ADSL", sort = "USUBJID"),
                                         data.frame(output_id = "L-1", vars = "USUBJID")),
     tfl_define = tfl_read_define(system.file("extdata", "define", "define.xml", package = "tflspec")))

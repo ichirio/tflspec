@@ -271,18 +271,10 @@ reference:
       - tfl_fig_setup_code
       - tfl_time_unit_days
       - tfl_fig_palettes
-  - subtitle: Figure spec (sheets)
+  - subtitle: Figure types
     desc: >
-      The older sheet-based figure spec, kept while the design is decided
-      ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63)),
-      and the catalogue of figure types.
+      The catalogue of figure types.
     contents:
-      - tfl_fig_spec
-      - tfl_fig_spec_template
-      - tfl_read_fig_spec
-      - tfl_example_fig_spec
-      - tfl_fig_code
-      - tfl_write_fig_code
       - tfl_fig_types
       - tfl_fig_catalog
   - title: CDISC ARS export and import
@@ -340,7 +332,6 @@ reference:
       - tfl_ard_conditions
       - tfl_check_ars
       - tfl_fig_advice
-      - tfl_check_fig_spec
   - title: Review of the whole definition
     desc: >
       Every report's problems at once, one row each: what cannot be used,

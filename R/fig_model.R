@@ -3177,3 +3177,100 @@ tfl_fig_forest_analyses <- function(data = "ADTTE", param = "OS", pop = "FASFL",
   layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
   as.character(unlist(.tpl_plot_routed[intersect(layout, names(.tpl_plot_routed))], use.names = FALSE))
 }
+
+# ---- a figure script's theme and legend terms, and its print method ----
+
+pp_q_legends <- c("none", "right", "bottom", "top", "inside", "inside_tl", "inside_br", "inside_bl")
+
+# Theme terms of a preset (shared with the engine).
+pp_theme_lines <- function(theme = "boxed", base_size = NULL, opt = NULL) {
+  # sizes and line widths come from the figure style standard (tfl_fig_style()),
+  # or from `opt(key)` -- a plot's own options -- when the caller has them
+  if (is.null(opt)) {
+    d <- pp_default_options()
+    opt <- function(k) d[[k]]
+  }
+  o <- opt
+  bs <- base_size %||% o("base_size")
+  text_sizes <- paste0(
+    "  axis.title        = element_text(size = ", o("axis_title_size"), "),
+",
+    "  axis.text         = element_text(size = ", o("axis_text_size"), "),
+",
+    "  legend.text       = element_text(size = ", o("legend_text_size"), "),
+",
+    "  legend.key.size   = unit(", o("legend_key_size"), ", \"lines\"),
+")
+  switch(theme,
+    boxed = c(
+      sprintf("theme_minimal(base_size = %s)", bs),
+      paste0("theme(
+", text_sizes,
+             "  panel.border      = element_rect(colour = \"black\", fill = NA, linewidth = ", o("panel_border_width"), "),
+",
+             "  panel.grid        = element_blank(),
+",
+             "  axis.ticks        = element_line(linewidth = ", o("tick_width"), "),
+",
+             "  axis.ticks.length = unit(", o("tick_length"), ", \"mm\")
+)")
+    ),
+    L_axis = c(
+      sprintf("theme_minimal(base_size = %s)", bs),
+      paste0("theme(
+", text_sizes,
+             "  panel.grid = element_blank(),
+",
+             "  axis.line  = element_line(colour = \"black\", linewidth = ", o("axis_line_width"), "),
+",
+             "  axis.ticks = element_line(linewidth = ", o("axis_line_width"), ")
+)")
+    ),
+    minimal = sprintf("theme_minimal(base_size = %s)", bs),
+    classic = sprintf("theme_classic(base_size = %s)", bs),
+    stop("Unknown theme: ", theme, call. = FALSE)
+  )
+}
+
+# The legend's justification at each inside position
+pp_inside_just <- list(
+  inside_tr = c(1, 1), inside_tl = c(0, 1), inside_br = c(1, 0), inside_bl = c(0, 0)
+)
+
+pp_q_legend <- function(legend, title_blank = TRUE) {
+  if (!legend %in% pp_q_legends) {
+    stop("`legend` must be one of: ", paste(pp_q_legends, collapse = ", "), call. = FALSE)
+  }
+  out <- if (legend == "none") {
+    'theme(legend.position = "none")'
+  } else if (grepl("^inside", legend)) {
+    pos <- if (legend == "inside") "inside_tr" else legend
+    j <- pp_inside_just[[pos]]
+    sprintf(paste0("theme(\n",
+                   "  legend.position        = \"inside\",\n",
+                   "  legend.position.inside = %s,\n",
+                   "  legend.justification   = %s,\n",
+                   "  legend.background      = element_rect(colour = \"black\", fill = \"white\", linewidth = 0.3)",
+                   # the legend's title in the same theme()
+                   if (title_blank) ",\n  legend.title           = element_blank()",
+                   "\n)"),
+            vec_code(abs(j - 0.02)), vec_code(j))
+  } else if (title_blank) {
+    sprintf('theme(legend.position = "%s", legend.title = element_blank())', legend)
+  } else {
+    sprintf('theme(legend.position = "%s")', legend)
+  }
+  out
+}
+
+#' Code object of a figure script
+#' @param x A `tfl_code` object.
+#' @param ... Unused.
+#' @return `x`, invisibly (the script is printed).
+#' @export
+print.tfl_code <- function(x, ...) {
+  cat(x, sep = "\n\n")
+  invisible(x)
+}
+
+pp_prep_adam <- function(adam) if (is.null(adam)) NULL else tfl_read_adam(adam)
