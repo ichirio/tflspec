@@ -283,6 +283,35 @@ test_that("the setup's band objects are the ones a report's program names: a sty
   expect_false(grepl("header_my_ae", set, fixed = TRUE))
 })
 
+test_that("a layout's chain is read before its params are filled: a card all one `{name}` is its function's, no arguments", {
+  d <- fold_study()
+  s <- tfl_read_study_spec(d)
+  for (nm in c("t_summary", "t_hierarchy", "t_shift", "l_records", "f_km")) {
+    sb <- tflspec:::.series_style_below(s, paste0("tflspec_v1/", nm))
+    expect_true(length(sb$content) > 0L, label = nm)
+  }
+  sb <- tflspec:::.series_style_below(s, "tflspec_v1/t_summary")
+  fns <- vapply(sb$content, `[[`, "", "fn")
+  lab <- sb$content[[match("plan_labels", fns)]]
+  expect_identical(lab$args, list())
+  expect_identical(lab$id, "labels")
+  # (the template's own card: the template's; its style's card: the study default)
+  expect_identical(lab$from, "template:t_summary")
+  expect_identical(sb$content[[match("plan_stub", fns)]]$from, "defaults")
+  # a report on the layout: its items say where they come from
+  o <- tfl_output("T-9", "table", template = list(name = "tflspec_v1/t_summary"))
+  its <- tflspec:::.series_provenance(list(tfl_item("plan_labels", list(AGE = "Age")),
+                                           tfl_item("plan_stub", list(name = "row_label"))),
+                                      o, s, "tflspec_v1/t_summary")
+  expect_identical(vapply(its, `[[`, "", "from"), c("template:t_summary", "defaults"))
+  # its references read the study standard, its style's cards (not the
+  # template's own "{name}" spots)
+  v <- tfl_study_value(s, "plan_cells.categorical", o)
+  expect_identical(v$from, "defaults")
+  expect_identical(v$value, tfl_study_value(s, "plan_cells.categorical")$value)
+  expect_false(identical(v$value, "{count_cell}"))
+})
+
 test_that("a body line whose cells `!unset` all takes is no line; a line written blank stays", {
   pg <- tflspec:::.page_over(list(titles = list(`1` = list(center = "Table X"), `2` = list(center = "Sub"))),
                              list(titles = list(`1` = list(center = tfl_unset()))))

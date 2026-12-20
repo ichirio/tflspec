@@ -99,6 +99,7 @@ reference:
       - tfl_formats
       - tfl_ard_functions
       - tfl_ard_args
+      - tfl_ard_model_args
       - tfl_ard_as_custom
       - tfl_ard_function_template
   - title: The functions the programs call
@@ -143,6 +144,7 @@ reference:
       - tfl_read_define
       - tfl_read_define_spec
       - tfl_define_profile
+      - tfl_define_codelists
   - title: Spec files (YAML)
     desc: >
       A study's spec as files: one report a file, its `content:` a list of
@@ -153,10 +155,12 @@ reference:
       - tfl_read_study_spec
       - tfl_read_output
       - tfl_resolve_output
+      - tfl_page_origins
       - tfl_set_report_set
       - tfl_styles
       - tfl_run_output
       - tfl_output_objects
+      - tfl_default_name
       - tfl_write_study_part
       - tfl_study_rounding
       - tfl_study_fields
@@ -226,7 +230,9 @@ reference:
     desc: Two sheets keyed by `output_id`, the pages and the program.
     contents:
       - tfl_listing_spec
+      - tfl_listing
       - tfl_listing_code
+      - tfl_as_listing_spec
   - title: Figures
     desc: >
       A figure as a YAML design -- its data steps, statistics and layers --
@@ -234,6 +240,7 @@ reference:
     contents:
       - tfl_fig_design
       - tfl_fig_content_from_design
+      - tfl_fig_content_from_r
       - tfl_fig_forest_analyses
       - tfl_fig_templates
       - tfl_fig_parts
@@ -263,17 +270,20 @@ reference:
     desc: >
       The catalogue of figure types.
     contents:
+      - tfl_fig_types
       - tfl_fig_catalog
   - title: CDISC ARS export and import
     desc: >
       The specs as CDISC's Analysis Results Standard (JSON, and CDISC's
-      Excel template to read), siera's profile, and a JSON read back.
+      Excel template to read), run by siera; anyone's ARS back as specs.
     contents:
       - tfl_ars
       - tfl_write_ars_json
       - tfl_write_ars_xlsx
       - tfl_ars_unmapped
+      - tfl_ars_ard
       - tfl_read_ars_json
+      - tfl_ars_to_specs
   - title: The YAML spec (one file a report)
     desc: >
       The study's definition as YAML -- `study.yml`, `spec/data.yml`,

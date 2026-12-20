@@ -88,6 +88,22 @@
   if (length(out) == 1L) out[[1L]] else out
 }
 
+# A row's `join` (the text, or the file's map) with its data renamed by `swap`
+.join_renamed <- function(x, swap) {
+  if (is.character(x) && length(x) == 1L && is.null(names(x)) && !is.na(x)) {
+    p <- .split_bar(x)
+    d <- vapply(.join_parts(x), function(j) j$data %||% NA_character_, "")
+    for (k in which(!is.na(d))) p[k] <- sub(d[k], swap(d[k]), p[k], fixed = TRUE)
+    return(paste(p, collapse = " | "))
+  }
+  if (!is.list(x) || inherits(x, "tfl_unset")) return(x)
+  one <- function(m) {
+    if (is.list(m) && !is.null(m[["data"]])) m[["data"]] <- swap(m[["data"]])
+    m
+  }
+  if (is.null(names(x))) lapply(x, one) else one(x)
+}
+
 # The columns the joins of some rows add
 .join_names <- function(cells) {
   as.character(unlist(lapply(cells, function(x) lapply(.join_parts(x), function(j) names(j$vars)))))

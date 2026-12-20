@@ -22,3 +22,10 @@ test_that("the attached packages: base::library() is read, a call of a call is n
 })
 
 # ---- a template reads a report's own value -------------------------------------------
+
+test_that("a template's output.<key> reads the report's own value, none when it has none", {
+  o <- spec_output("table", "T-1", label = "Demographics")
+  expect_identical(.tpl_study_read1("output.label", output = o), "Demographics")
+  expect_null(.tpl_study_read1("output.label", output = NULL))
+  expect_null(.tpl_study_read1("output.page.missing", output = o))
+})

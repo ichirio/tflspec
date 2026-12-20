@@ -440,6 +440,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' hr <- cardx::ard_regression(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ ARM, data = d),
 #'                             exponentiate = TRUE)
 #' forest_hr(hr, list(favours = c("Favours Drug X", "Favours Control")))
+#' @importFrom rlang .data
 #' @export
 forest_hr <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, overall_label = "All subjects",

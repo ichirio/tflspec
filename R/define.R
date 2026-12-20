@@ -18,7 +18,8 @@
 #'
 #' Reads a study's `define.xml` -- the CDISC standard description of its
 #' datasets -- by rule (\pkg{xml2}), and gives its datasets, variables and
-#' code lists as tidy data frames.
+#' code lists as tidy data frames.  The result is what
+#' [tfl_define_codelists()] turns into a report's `codelists` rows.
 #'
 #' * `datasets`: one row an `ItemGroupDef`: `dataset`, `label`, `class`,
 #'   `subclass`, `structure`, `purpose`, `repeating`, `reference`, `keys`
@@ -56,7 +57,8 @@
 #'   or `"ja"`.
 #' @return A `tfl_define`: a list of the data frames above, with
 #'   `attr(, "source")` (the file, `"define.xml"`, the Define-XML version).
-#' @seealso [tfl_read_define_spec()] for a define spec workbook.
+#' @seealso [tfl_read_define_spec()] for a define spec workbook;
+#'   [tfl_define_codelists()].
 #' @examples
 #' if (requireNamespace("xml2", quietly = TRUE)) {
 #'   def <- tfl_read_define(system.file("extdata", "define", "define.xml",
@@ -520,7 +522,7 @@ tfl_define_profile <- function(name = "p21") {
 #'
 #' Reads the workbook a define is made from -- by default in the Pinnacle 21
 #' layout ([tfl_define_profile()]) -- and gives the same `tfl_define` as
-#' [tfl_read_define()].
+#' [tfl_read_define()], so [tfl_define_codelists()] takes either.
 #'
 #' * Sheet and column names are matched ignoring case and surrounding
 #'   blanks.  A sheet the profile names that is not there is an error (but
@@ -769,3 +771,182 @@ tfl_read_define_spec <- function(path, map = NULL, profile = "p21") {
 # ----------------------------------------------------------------------------
 #  The define's code lists as a report's `codelists` rows
 # ----------------------------------------------------------------------------
+
+#' A define's code lists as a report's `codelists` rows
+#'
+#' Turns the code lists of the variables a report uses into rows of the
+#' spec's `codelists` sheet: `value` the coded value, `label` its decode
+#' (blank for an enumerated value: it prints as itself), `order` its order
+#' number.  With `labels`, the variables' labels too, as rows of the
+#' `variables` sheet (`attr(, "variables")`: `output_id`, `variable`,
+#' `label`, `note`): a variable's heading is that sheet's `label` (the code
+#' list of `variable` is an earlier form, moved there when a table spec is
+#' read).  The rows are a draft: nothing is written.
+#'
+#' Code lists are per report: every row carries an `output_id`, so it is
+#' required.  Several output ids give the rows once for each.
+#'
+#' A variable is looked up in the datasets given (all when `datasets` is
+#' `NULL`).  When it is in several with different code lists (`PARAMCD` of
+#' ADVS and of ADLB) that is an error naming them: give `datasets`.  What
+#' cannot be taken from the define is listed in `attr(, "set_by_hand")`
+#' (`variable`, `reason`): a variable it does not have (also a warning), one
+#' with no code list, one whose code list is an external dictionary
+#' (MedDRA ...).  Each row's `note` says where it came from (`define:
+#' CL.SEX`; `extended` for a sponsor's value), and is never read by the
+#' spec.
+#'
+#' @param define A `tfl_define` ([tfl_read_define()],
+#'   [tfl_read_define_spec()]), or the path of a `define.xml` or of a define
+#'   spec `.xlsx` (read with the Pinnacle 21 profile).
+#' @param variables The variables (names, matched ignoring case); `NULL`:
+#'   every variable of `datasets` that has a code list.
+#' @param output_id The report(s) the rows are for (required).
+#' @param datasets The datasets to look in; `NULL` for all.
+#' @param labels Add the variables' labels, as `variables` sheet rows in
+#'   `attr(, "variables")`.
+#' @return A data frame of the `codelists` sheet's columns, all character:
+#'   `output_id`, `variable`, `value`, `label`, `order`, `note`; with
+#'   `attr(, "set_by_hand")` and, with `labels`, `attr(, "variables")`.
+#' @examples
+#' if (requireNamespace("xml2", quietly = TRUE)) {
+#'   def <- tfl_read_define(system.file("extdata", "define", "define.xml",
+#'                                      package = "tflspec"))
+#'   tfl_define_codelists(def, c("SEX", "AGEGR1", "AGE"),
+#'                        output_id = "T-14-1-1", datasets = "ADSL")
+#' }
+#' @export
+tfl_define_codelists <- function(define, variables = NULL, output_id,
+                                 datasets = NULL, labels = TRUE) {
+  fn <- "tfl_define_codelists()"
+  if (missing(output_id) || !is.character(output_id) ||
+      !length(output_id) || anyNA(output_id) ||
+      any(!nzchar(trimws(output_id)))) {
+    .ard_stop(sprintf(paste0(
+      "%s: `output_id` is required -- code lists are per report: ",
+      "output_id = \"T-14-1-1\"."), fn))
+  }
+  define <- .define_get(define, fn)
+  v <- define$variables
+  if (!is.null(datasets)) {
+    miss <- setdiff(toupper(datasets), toupper(define$datasets$dataset))
+    if (length(miss)) {
+      .ard_stop(sprintf("%s: the define has no dataset %s; it has %s.", fn,
+                        paste(sQuote(miss), collapse = ", "),
+                        paste(define$datasets$dataset, collapse = ", ")))
+    }
+    v <- v[toupper(v$dataset) %in% toupper(datasets), , drop = FALSE]
+  }
+  if (is.null(variables)) {
+    variables <- unique(v$variable[!is.na(v$codelist)])
+  }
+  cl <- define$codelists
+  hand_var <- hand_why <- character()
+  rows <- list()
+  lab_rows <- list()
+  for (want in unique(variables)) {
+    here <- v[toupper(v$variable) == toupper(want), , drop = FALSE]
+    if (!nrow(here)) {
+      hand_var <- c(hand_var, want)
+      hand_why <- c(hand_why, "not in the define")
+      next
+    }
+    var <- here$variable[[1L]]
+    if (labels) {
+      lab <- here$label[!is.na(here$label)]
+      if (length(lab)) {
+        lab_ds <- here$dataset[!is.na(here$label)]
+        lab_rows[[length(lab_rows) + 1L]] <- data.frame(
+          variable = var, label = lab[[1L]],
+          note = sprintf("define: %s.%s", lab_ds[[1L]], var),
+          stringsAsFactors = FALSE)
+        if (length(unique(lab)) > 1L) {
+          hand_var <- c(hand_var, var)
+          hand_why <- c(hand_why, sprintf(
+            "its label differs between datasets (%s); the first taken",
+            paste(sprintf("%s: %s", lab_ds, sQuote(lab)), collapse = ", ")))
+        }
+      } else {
+        hand_var <- c(hand_var, var)
+        hand_why <- c(hand_why, "no label in the define")
+      }
+    }
+    oids <- unique(here$codelist[!is.na(here$codelist)])
+    if (length(oids) > 1L) {
+      .ard_stop(sprintf(paste0(
+        "%s: %s has different code lists in different datasets (%s); ",
+        "give `datasets` to say which."), fn, var,
+        paste(sprintf("%s: %s", here$dataset, here$codelist)[
+          !is.na(here$codelist)], collapse = ", ")))
+    }
+    if (!length(oids)) {
+      hand_var <- c(hand_var, var)
+      hand_why <- c(hand_why, "no code list in the define")
+      next
+    }
+    vals <- cl[cl$codelist == oids, , drop = FALSE]
+    if (!nrow(vals)) {
+      ex <- define$external[define$external$codelist == oids, , drop = FALSE]
+      hand_var <- c(hand_var, var)
+      hand_why <- c(hand_why, if (nrow(ex)) {
+        sprintf("its code list %s is an external dictionary (%s%s)", oids,
+                ex$dictionary[[1L]],
+                if (is.na(ex$version[[1L]])) "" else
+                  paste0(" ", ex$version[[1L]]))
+      } else {
+        sprintf("its code list %s has no values in the define", oids)
+      })
+      next
+    }
+    rows[[length(rows) + 1L]] <- data.frame(
+      variable = var, value = vals$value,
+      label = ifelse(is.na(vals$decode) | vals$decode == vals$value,
+                     NA_character_, vals$decode),
+      order = ifelse(is.na(vals$order), NA_character_,
+                     as.character(vals$order)),
+      note = paste0("define: ", oids,
+                    ifelse(vals$extended, ", extended", "")),
+      stringsAsFactors = FALSE)
+  }
+  one <- do.call(rbind, c(list(data.frame(
+    variable = character(), value = character(), label = character(),
+    order = character(), note = character(), stringsAsFactors = FALSE)),
+    rows))
+  per_report <- function(x) {
+    x <- do.call(rbind, lapply(output_id, function(id) {
+      cbind(data.frame(output_id = rep(id, nrow(x)),
+                       stringsAsFactors = FALSE), x)
+    }))
+    rownames(x) <- NULL
+    x
+  }
+  out <- per_report(one)
+  if (labels) {
+    attr(out, "variables") <- per_report(do.call(rbind, c(list(data.frame(
+      variable = character(), label = character(), note = character(),
+      stringsAsFactors = FALSE)), lab_rows)))
+  }
+  attr(out, "set_by_hand") <- data.frame(
+    variable = hand_var, reason = hand_why, stringsAsFactors = FALSE)
+  nf <- hand_var[hand_why == "not in the define"]
+  if (length(nf)) {
+    warning(sprintf("%s: not in the define: %s.", fn,
+                    paste(nf, collapse = ", ")), call. = FALSE)
+  }
+  out
+}
+
+# A tfl_define, or one read from a path.
+.define_get <- function(define, fn) {
+  if (inherits(define, "tfl_define")) return(define)
+  if (is.character(define) && length(define) == 1L) {
+    ext <- tolower(tools::file_ext(define))
+    if (ext == "xml") return(tfl_read_define(define))
+    if (ext %in% c("xlsx", "xlsm", "xls")) return(tfl_read_define_spec(define))
+    .ard_stop(sprintf("%s: a define is a .xml or an .xlsx; got '%s'.", fn,
+                      define))
+  }
+  .ard_stop(sprintf(paste0(
+    "%s: `define` is what tfl_read_define() or tfl_read_define_spec() ",
+    "gives, or a file; got %s."), fn, class(define)[[1L]]))
+}

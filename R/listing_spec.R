@@ -10,9 +10,9 @@
 #  output_id -- the sheets tflplanner's listing_figure_spec.xlsx has.
 #
 #  From it, tfl_listing_code() writes the program (read the data, subset,
-#  rework, sort, lay out with rtfreporter's listing_spec() / as_rtftables()).
-#  How a listing is laid out on the page stays rtfreporter's; this only
-#  calls it.
+#  rework, sort, lay out with rtfreporter's listing_spec() / as_rtftables())
+#  and tfl_listing() makes the same pages from data in hand.  How a listing
+#  is laid out on the page stays rtfreporter's; this only calls it.
 # ============================================================================
 
 #' The code that reads one dataset of a data catalog
@@ -155,7 +155,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 #' @param check `FALSE` keeps a definition still being written (a listing
 #'   with no dataset yet, a column with no variable) without refusing it.
 #' @return A `tfl_listing_spec`: a list of the two sheets, all text.
-#' @seealso [tfl_listing_code()] (the program).
+#' @seealso [tfl_listing_code()] (the program), [tfl_listing()] (the pages).
 #' @examples
 #' spec <- tfl_listing_spec(
 #'   listings = data.frame(output_id = "L-16-2-7", dataset = "ADAE",
@@ -359,8 +359,7 @@ print.tfl_listing_spec <- function(x, ...) {
 }
 
 # one listing of a definition (or of the workbook at `spec`)
-.listing_one <- function(spec, output_id) {
-  fn <- "tfl_listing_code"
+.listing_one <- function(spec, output_id, fn = "tfl_listing") {
   spec <- .as_spec(spec, "listing", fn, output_id = output_id)
   ids <- spec$listings$output_id
   if (is.null(output_id)) {
@@ -442,13 +441,14 @@ print.tfl_listing_spec <- function(x, ...) {
 #'   makes.
 #' @return The code, one element per line; `NULL` when the listing names no
 #'   dataset yet (`part = "content"`: no columns yet).
+#' @seealso [tfl_listing()] for the pages themselves.
 #' @export
 tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              rework = NULL, type = "multiline",
                              codelists = NULL,
                              part = c("all", "data", "content"), ard = NULL) {
   part <- match.arg(part)
-  x <- .listing_one(spec, output_id)
+  x <- .listing_one(spec, output_id, "tfl_listing_code")
   l <- x$listing
   cols <- x$cols
   l_data <- l$data %||% NA_character_
@@ -580,6 +580,88 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
 }
 
 # ---- the pages -------------------------------------------------------------
+
+#' A listing's pages from its definition
+#'
+#' What the program [tfl_listing_code()] writes does, done on data in hand:
+#' keep the rows `where` says, sort them, print dates as text, and lay them
+#' out with rtfreporter's `listing_spec()` / `as_rtftables()`.  The pages go
+#' to [tfl_report()] or `rtf_tables()` like a table's.
+#'
+#' The data comes first, as in [tfl_table_plan()], so a listing can be
+#' piped from its data.  (Before 0.0.24.9015 the spec came first; a call in
+#' that order stops, saying so.)
+#'
+#' @param data The listing's dataset (already read, and reworked if it
+#'   needs to be).
+#' @inheritParams tfl_listing_code
+#' @return A list of `rtftable` pages.
+#' @examples
+#' spec <- tfl_listing_spec(
+#'   listings = data.frame(output_id = "L-1", dataset = "ADSL",
+#'                         sort = "-AGE", max_rows = "10"),
+#'   listing_cols = data.frame(output_id = "L-1",
+#'                             vars = c("USUBJID", "AGE | SEX"),
+#'                             label = c("Subject", "Age / Sex")))
+#' adsl <- data.frame(USUBJID = sprintf("S-%02d", 1:12),
+#'                    AGE = 40 + 1:12, SEX = rep(c("F", "M"), 6))
+#' pages <- tfl_listing(adsl, spec)
+#' length(pages)
+#' @export
+tfl_listing <- function(data, spec, output_id = NULL, type = "multiline") {
+  # the order before 0.0.24.9015 was (spec, data): say so, not a puzzle
+  if (inherits(data, "tfl_listing_spec") ||
+      (is.data.frame(spec) && !is.data.frame(data))) {
+    .ard_stop(paste0(
+      "tfl_listing(): the order of the arguments changed: ",
+      "tfl_listing(data, spec).\n  The data comes first, as in ",
+      "tfl_table_plan(data, spec)."))
+  }
+  x <- .listing_one(spec, output_id, "tfl_listing")
+  l <- x$listing
+  cols <- x$cols
+  data <- as.data.frame(data, stringsAsFactors = FALSE)
+  if (!is.na(l$where)) {
+    keep <- eval(str2lang(l$where), data, parent.frame())
+    data <- data[!is.na(keep) & keep, , drop = FALSE]
+  }
+  s <- .split_bar(l$sort)
+  if (length(s)) {
+    keys <- lapply(s, function(k) {
+      desc <- startsWith(k, "-")
+      v <- sub("^-", "", k)
+      if (!v %in% names(data)) {
+        .ard_stop(sprintf("Listing %s sorts by %s, which the data has not.",
+                          l$output_id, v))
+      }
+      if (desc) -xtfrm(data[[v]]) else data[[v]]
+    })
+    data <- data[do.call(order, unname(keys)), , drop = FALSE]
+  }
+  data[] <- lapply(data, function(v)
+    if (inherits(v, c("Date", "POSIXt"))) format(v) else v)
+  lcols <- lapply(seq_len(nrow(cols)), function(i) {
+    c <- cols[i, ]
+    a <- list(.split_bar(c$vars))
+    if (!is.na(c$width)) a$width <- as.numeric(c$width)
+    if (!is.na(c$label)) a$label <- .listing_label(c$label)
+    if (!is.na(c$sep)) a$sep <- .listing_label(.ard_spec_unquote(c$sep))
+    if (!is.na(c$align)) a$align <- c$align
+    if (identical(toupper(c$collapse_repeats), "TRUE")) a$collapse_repeats <- TRUE
+    do.call(rtfreporter::listing_col, a)
+  })
+  la <- list(lcols, type = if (is.na(l$type)) type else l$type)
+  if (!is.na(l$blank_row)) la$blank_row <- toupper(l$blank_row) == "TRUE"
+  if (!is.na(l$wrap)) {
+    la$wrap <- eval(str2lang(l$wrap), parent.frame())
+  }
+  if (!is.na(l$align %||% NA)) la$align <- l$align
+  if (!is.na(l$record %||% NA)) la$record <- .listing_record_value(l$record)
+  lst <- do.call(rtfreporter::listing_spec, la)
+  args <- list(data, listing = lst)
+  if (!is.na(l$max_rows)) args$max_rows <- as.numeric(l$max_rows)
+  do.call(rtfreporter::as_rtftables, args)
+}
 
 # A listing's `record` cell (listing_spec(record = )): TRUE / FALSE, or the
 # hidden record column's name

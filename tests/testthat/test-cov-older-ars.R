@@ -92,6 +92,26 @@ cov_analysis <- function(id, method, variable = "AGE", dataset = "ADSL",
   a
 }
 
+cov_grouping <- function(id, var, ds = "ADSL", levels = NULL) {
+  g <- list(id = id, name = var, groupingDataset = ds,
+            groupingVariable = var, dataDriven = !length(levels))
+  if (length(levels)) {
+    g$groups <- lapply(seq_along(levels), function(k) list(
+      id = paste0(id, "_", k), name = levels[k], level = 1L, order = k))
+  }
+  g
+}
+
+# the method tflspec reads from one method of `stats` named `name`
+cov_method_read <- function(stats, name) {
+  .ars_method_of(cov_method("M1", stats, name = name))$method
+}
+
+cov_specs_unmapped <- function(re) {
+  u <- attr(tfl_ars_to_specs(re), "unmapped")
+  paste(u$where, u$item, u$reason)
+}
+
 # ---- .ars_where(): an R condition as a WhereClause --------------------------
 
 test_that(".ars_where: text that is not R has no WhereClause", {
@@ -393,6 +413,314 @@ test_that("print.tfl_ars: counts the parts and points at what is unmapped", {
   expect_match(out[3L], "1 item(s) not in the ARS", fixed = TRUE)
 })
 
+# ---- tfl_read_ars_json() and WhereClauses as R ------------------------------
+
+test_that("tfl_read_ars_json: JSON with no id or analyses stops", {
+  f <- tempfile(fileext = ".json")
+  on.exit(unlink(f), add = TRUE)
+  writeLines("{\"name\": \"not a reporting event\"}", f)
+  expect_error(tfl_read_ars_json(f), "is not an ARS reporting event")
+})
+
+test_that(".ars_r_cond: a comparator with no R form is NA", {
+  w <- list(condition = list(dataset = "ADSL", variable = "AGE",
+                             comparator = "LIKE", value = list("6%")))
+  expect_identical(.ars_r_cond(w), NA_character_)
+})
+
+test_that(".ars_r_cond: a clause with neither condition nor compound is NA", {
+  expect_identical(.ars_r_cond(list(level = 1L, order = 1L)), NA_character_)
+})
+
+test_that(".ars_r_cond: a compound with a part that has no R form is NA", {
+  w <- list(compoundExpression = list(logicalOperator = "AND", whereClauses =
+    list(list(condition = list(variable = "AGE", comparator = "GT",
+                               value = list("1"))),
+         list(condition = list(variable = "SEX", comparator = "LIKE",
+                               value = list("F"))))))
+  expect_identical(.ars_r_cond(w), NA_character_)
+})
+
+test_that(".ars_r_cond: a NOT compound is !( )", {
+  w <- list(compoundExpression = list(logicalOperator = "NOT", whereClauses =
+    list(list(condition = list(variable = "AGE", comparator = "LT",
+                               value = list("18"))))))
+  expect_identical(.ars_r_cond(w), "!(AGE < 18)")
+})
+
+test_that(".ars_cond_datasets: a compound names each clause's dataset", {
+  w <- .ars_where("AGE > 1 & SEX == \"F\"", "ADSL")
+  expect_identical(.ars_cond_datasets(w), c("ADSL", "ADSL"))
+})
+
+# ---- .ars_method_of(): a method read from what it computes ------------------
+
+test_that(".ars_method_of: a tflspec id with no keyword reads a pkg::fn code template", {
+  m <- cov_method("Mth_ownthing", "result", code = "mypkg::my_ard(data)")
+  expect_identical(.ars_method_of(m)$method, "mypkg::my_ard")
+})
+
+test_that(".ars_method_of: a p-value named Fisher is fisher", {
+  expect_identical(cov_method_read("p-value", "Fisher exact test"), "fisher")
+})
+
+test_that(".ars_method_of: a p-value named chi-square is chisq", {
+  expect_identical(cov_method_read("p-value", "Chi-square test"), "chisq")
+})
+
+test_that(".ars_method_of: a p-value named rank sum is wilcox", {
+  expect_identical(cov_method_read("p-value", "Rank sum test"), "wilcox")
+})
+
+test_that(".ars_method_of: a p-value named t-test is ttest", {
+  expect_identical(cov_method_read("p-value", "Two-sample t-test"), "ttest")
+})
+
+test_that(".ars_method_of: a p-value of an unknown test is no method", {
+  expect_identical(cov_method_read("p-value", "ANOVA"), NA_character_)
+})
+
+test_that(".ars_method_of: an estimate with its CI is proportion_ci", {
+  expect_identical(cov_method_read(c("estimate", "conf.low", "conf.high"),
+                                   "Proportion"), "proportion_ci")
+})
+
+test_that(".ars_method_of: a count with a percentage is categorical", {
+  expect_identical(cov_method_read(c("n", "pct"), "Frequency"),
+                   "categorical")
+})
+
+test_that(".ars_method_of: counts only are total_n", {
+  expect_identical(cov_method_read("count", "Big N"), "total_n")
+})
+
+test_that(".ars_method_of: operations tflspec does not know are no method", {
+  expect_identical(cov_method_read("geometric thing", "Something"),
+                   NA_character_)
+})
+
+# ---- tfl_ars_to_specs(): other reporting events ------------------------------
+
+test_that("tfl_ars_to_specs: what is not a tfl_ars stops", {
+  expect_error(tfl_ars_to_specs(list(id = "RE1")), "must be a tfl_ars()",
+               fixed = TRUE)
+})
+
+test_that("tfl_ars_to_specs: the subject key is the most used SUBJ variable when no USUBJID", {
+  re <- cov_re(list(cov_analysis("A1", "M1", variable = "SUBJID",
+                                 groupings = "G1")),
+               list(cov_method("M1", c("n", "pct"))),
+               groupings = list(cov_grouping("G1", "SEX")))
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$ard$study$value[sp$ard$study$key == "id"], "SUBJID")
+  expect_identical(sp$ard$analyses$variables, "SEX")
+})
+
+test_that("tfl_ars_to_specs: an analysis set's condition with no R form is listed", {
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))),
+               sets = list(list(id = "SAF", name = "SAF", level = 1L,
+                                order = 1L,
+                                condition = list(dataset = "ADSL",
+                                                 variable = "SAFFL",
+                                                 comparator = "LIKE",
+                                                 value = list("Y")))))
+  expect_true(any(grepl("SAF analysisSets a condition with no R form",
+                        cov_specs_unmapped(re), fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: an analysis set over two datasets is listed", {
+  set <- list(id = "SAF", name = "SAF", level = 1L, order = 1L,
+              compoundExpression = list(logicalOperator = "AND",
+                                        whereClauses = list(
+    list(level = 2L, order = 1L,
+         condition = list(dataset = "ADSL", variable = "SAFFL",
+                          comparator = "EQ", value = list("Y"))),
+    list(level = 2L, order = 2L,
+         condition = list(dataset = "ADAE", variable = "AESER",
+                          comparator = "EQ", value = list("Y"))))))
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), sets = list(set))
+  expect_true(any(grepl("conditions on several datasets (ADSL, ADAE)",
+                        cov_specs_unmapped(re), fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: outputs nested under a heading item are found", {
+  items <- list(list(name = "Section", level = 1L, order = 1L,
+                     sublist = list(listItems = list(list(
+                       name = "T1", level = 2L, order = 1L, outputId = "T1",
+                       sublist = list(listItems = list(list(
+                         name = "A1", level = 3L, order = 1L,
+                         analysisId = "A1"))))))))
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), items = items)
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$ard$analyses$output_id, "T1")
+})
+
+test_that("tfl_ars_to_specs: analyses in no output go under UNLISTED", {
+  items <- list(list(name = "T1", level = 1L, order = 1L, outputId = "T1",
+                     sublist = list(listItems = list(list(
+                       name = "A1", level = 2L, order = 1L,
+                       analysisId = "A1")))))
+  re <- cov_re(list(cov_analysis("A1", "M1"), cov_analysis("A2", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), items = items)
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$ard$analyses$output_id, c("T1", "UNLISTED"))
+  expect_identical(sp$report$report$output_id, "T1")
+  expect_true(any(grepl("1 analyses in no output", cov_specs_unmapped(re),
+                        fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: a list item naming no analysis is passed over", {
+  items <- list(list(name = "T1", level = 1L, order = 1L, outputId = "T1",
+                     sublist = list(listItems = list(
+                       list(name = "Gone", level = 2L, order = 1L,
+                            analysisId = "GONE"),
+                       list(name = "A1", level = 2L, order = 2L,
+                            analysisId = "A1")))))
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), items = items)
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$ard$analyses$analysis_id, "A1")
+})
+
+test_that("tfl_ars_to_specs: a count of subjects in record data by one grouping is subjects", {
+  re <- cov_re(list(cov_analysis("A1", "M1", variable = "USUBJID",
+                                 dataset = "ADAE", groupings = "G1")),
+               list(cov_method("M1", c("n", "pct"))),
+               groupings = list(cov_grouping("G1", "TRTA", ds = "ADAE")))
+  an <- tfl_ars_to_specs(re)$ard$analyses
+  expect_identical(an$method, "subjects")
+  expect_identical(an$by, "TRTA")
+  expect_true(is.na(an$variables))
+})
+
+test_that("tfl_ars_to_specs: a count of subjects in record data by two groupings is a hierarchy", {
+  re <- cov_re(list(cov_analysis("A1", "M1", variable = "USUBJID",
+                                 dataset = "ADAE",
+                                 groupings = c("G1", "G2"))),
+               list(cov_method("M1", c("n", "pct"))),
+               groupings = list(cov_grouping("G1", "TRTA", ds = "ADAE"),
+                                cov_grouping("G2", "AEDECOD", ds = "ADAE")))
+  an <- tfl_ars_to_specs(re)$ard$analyses
+  expect_identical(an$method, "hierarchical")
+  expect_identical(an$by, "TRTA")
+  expect_identical(an$variables, "AEDECOD")
+})
+
+test_that("tfl_ars_to_specs: a grouping without results by group is listed", {
+  a <- cov_analysis("A1", "M1", groupings = "G1")
+  a$orderedGroupings[[1L]]$resultsByGroup <- FALSE
+  re <- cov_re(list(a), list(cov_method("M1", c("mean", "sd"))),
+               groupings = list(cov_grouping("G1", "TRT01A")))
+  expect_true(any(grepl("a grouping without results by group",
+                        cov_specs_unmapped(re), fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: a data subset with no R form is listed", {
+  a <- cov_analysis("A1", "M1", dataSubsetId = "DS1")
+  re <- cov_re(list(a), list(cov_method("M1", c("mean", "sd"))),
+               subsets = list(list(id = "DS1", name = "odd", level = 1L,
+                                   order = 1L,
+                                   condition = list(dataset = "ADSL",
+                                                    variable = "AGE",
+                                                    comparator = "LIKE",
+                                                    value = list("1")))))
+  expect_true(any(grepl("data subset DS1 has no R form",
+                        cov_specs_unmapped(re), fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: a hierarchy's any-event row listed last still reads over_variables", {
+  an <- cov_ars_row(method = "hierarchical", dataset = "ADAE", by = "TRTA",
+                    variables = "AEBODSYS | AEDECOD",
+                    args = "over_variables = TRUE")
+  ars <- tfl_ars(cov_ars_spec(an))
+  it <- ars$mainListOfContents$contentsList$listItems[[1L]]$sublist$listItems
+  ids <- vapply(it, `[[`, "", "analysisId")
+  # the any-event row after the depths, as another tool may list them
+  last <- c(setdiff(seq_along(ids), grep("_ANY$", ids)), grep("_ANY$", ids))
+  ars$mainListOfContents$contentsList$listItems[[1L]]$sublist$listItems <-
+    it[last]
+  back <- tfl_ars_to_specs(ars)$ard$analyses
+  back <- back[back$method == "hierarchical", , drop = FALSE]
+  expect_identical(back$args, "over_variables = TRUE")
+  expect_identical(back$variables, "AEBODSYS | AEDECOD")
+})
+
+test_that("tfl_ars_to_specs: a hierarchy's label comes back without its depth", {
+  an <- cov_ars_row(method = "hierarchical", dataset = "ADAE", by = "TRTA",
+                    variables = "AEDECOD", label = "TEAE")
+  back <- tfl_ars_to_specs(tfl_ars(cov_ars_spec(an)))$ard$analyses
+  expect_identical(back$label[back$method == "hierarchical"], "TEAE")
+})
+
+test_that("tfl_ars_to_specs: two analyses with one id in an output are made unique", {
+  re <- cov_re(list(cov_analysis("X", "M1"), cov_analysis("An_T1_X", "M1")),
+               list(cov_method("M1", c("mean", "sd"))))
+  an <- tfl_ars_to_specs(re)$ard$analyses
+  expect_identical(an$analysis_id, c("X", "X_1"))
+})
+
+test_that("tfl_ars_to_specs: an Output with no displays has no titles", {
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), outputs = list(list(
+                 id = "T1", name = "T1", version = 1L, displays = list())))
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$report$report$output_id, "T1")
+  expect_identical(NROW(sp$report$titles), 0L)
+})
+
+test_that("tfl_ars_to_specs: a listed output with no Output is a report row with no file", {
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), outputs = list(list(
+                 id = "OTHER", name = "OTHER", version = 1L,
+                 displays = list())))
+  rp <- tfl_ars_to_specs(re)$report$report
+  expect_identical(rp$output_id, "T1")
+  expect_true(is.na(rp$file))
+})
+
+test_that("tfl_ars_to_specs: several displays are listed, the first read", {
+  disp <- function(id, title) list(order = 1L, display = list(
+    id = id, name = id, displaySections = list(list(
+      sectionType = "Title", orderedSubSections = list(list(
+        order = 1L, subSection = list(id = paste0(id, "_T"),
+                                      text = title)))))))
+  out <- list(id = "T1", name = "T1", version = 1L,
+              displays = list(disp("D1", "First"), disp("D2", "Second")))
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), outputs = list(out))
+  sp <- tfl_ars_to_specs(re)
+  expect_identical(sp$report$titles$center, "First")
+  expect_true(any(grepl("T1 displays several displays",
+                        cov_specs_unmapped(re), fixed = TRUE)))
+})
+
+test_that("tfl_ars_to_specs: a subsection with no text nor a global one is passed over", {
+  out <- list(id = "T1", name = "T1", version = 1L, displays = list(list(
+    order = 1L, display = list(id = "D1", name = "D1", displaySections = list(
+      list(sectionType = "Footnote", orderedSubSections = list(
+        list(order = 1L, subSectionId = "NOWHERE"),
+        list(order = 2L, subSection = list(id = "F2", text = "Note.")))))))))
+  re <- cov_re(list(cov_analysis("A1", "M1")),
+               list(cov_method("M1", c("mean", "sd"))), outputs = list(out))
+  fn <- tfl_ars_to_specs(re)$report$footnotes
+  expect_identical(fn$left, "Note.")
+  expect_identical(fn$line, "1")
+})
+
+test_that("tfl_ars_to_specs: a data-driven grouping gives no table spec levels", {
+  re <- cov_re(list(cov_analysis("A1", "M1", groupings = c("G1", "G2"))),
+               list(cov_method("M1", c("mean", "sd"))),
+               groupings = list(cov_grouping("G1", "TRT01A"),
+                                cov_grouping("G2", "SEX",
+                                             levels = c("F", "M"))))
+  v <- tfl_ars_to_specs(re, table = TRUE)$table$variables
+  expect_identical(v$variable, "SEX")
+  expect_identical(v$levels, "F | M")
+})
+
 # ---- tfl_write_ars_json() and tfl_check_ars() --------------------------------
 
 cov_ok_re <- function() {
@@ -404,13 +732,6 @@ cov_problems <- function(re) {
   ck <- tfl_check_ars(re, schema = FALSE)
   paste(ck$part, ck$field, ck$problem)
 }
-
-test_that("tfl_read_ars_json: JSON with no id or analyses stops", {
-  f <- tempfile(fileext = ".json")
-  on.exit(unlink(f), add = TRUE)
-  writeLines("{\"name\": \"not a reporting event\"}", f)
-  expect_error(tfl_read_ars_json(f), "is not an ARS reporting event")
-})
 
 test_that(".ars_plain: a factor is written as its labels", {
   expect_identical(.ars_plain(factor(c("b", "a"))), c("b", "a"))
