@@ -10,7 +10,8 @@ test_that("tfl_arg_defs() takes fn or template, one of them", {
 
 test_that("the data row's and the analysis item's keys are defined", {
   d <- tfl_arg_defs(fn = "data")
-  expect_identical(names(d), cols)
+  # (a data row's key also says the kind of row it is for: rows)
+  expect_identical(names(d), c(cols, "rows"))
   expect_true(all(c("id", "from", "population", "subjects_in", "add", "where", "derive",
                     "keep", "distinct", "arrange", "then", "code") %in% d$name))
 
@@ -628,4 +629,10 @@ test_that("role: population marks a template's analysis set: one at most a templ
                "role is one of population")
   two <- list(a = list(type = "string", role = "population"), b = list(type = "string", role = "population"))
   expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
+})
+
+test_that("the records row's own keys say the subject-level row in ja", {
+  d <- tfl_arg_defs(fn = "data")
+  ja <- setNames(d$label_ja, d$name)
+  expect_true(all(grepl("症例レベル", ja[c("subjects_in", "subjects_by", "add")])))
 })
