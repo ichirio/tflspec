@@ -125,10 +125,13 @@
 \alias{.yaml_write}
 \alias{pp_shape_names}
 \alias{tfl_report_printed_titles}
+\alias{tfl_reports_printed_titles}
 \alias{tfl_template_data_fields}
 \title{tflspec functions tflplanner uses}
 \usage{
 tfl_report_printed_titles(spec, output_id, fill = TRUE)
+
+tfl_reports_printed_titles(spec, output_ids = NULL, fill = TRUE)
 
 tfl_template_data_fields(template, series_dir = NULL)
 }
@@ -140,6 +143,9 @@ read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}.}
 
 \item{fill}{\code{TRUE} (default) or \code{FALSE}: the lines with their tokens
 filled, or the tokens' bare values.}
+
+\item{output_ids}{The reports' ids, a character vector; \code{NULL} (default)
+every report of the study.}
 
 \item{template}{The template, \code{"<series>/<template>"} (e.g.
 \code{"tflspec_v1/f_km"}); with \code{series_dir}, also its bare name.}
@@ -177,6 +183,21 @@ Whether a study's header prints the titles at all (the AI kit's
 \code{titles_in_header}) is the caller's to check.
 }
 
+\section{tfl_reports_printed_titles()}{
+
+The printed titles of several reports, or of every report, in one call
+(tflplanner's K05 over a study): the study's reports are read once
+(tflspec#1389).  A named list, never simplified: its names the ids in
+the order given (\code{output_ids = NULL}: every report, in
+\code{\link[=tfl_read_outputs]{tfl_read_outputs()}}'s order), each element what
+\code{tfl_report_printed_titles(spec, id, fill)} gives (\code{character()} when
+the report prints none).  A report that fails (an id the study has not,
+a report that cannot be read or fails even as read) stops no other: its
+element is the condition, of class \code{tflspec_printed_titles_error}
+(an \code{error}), its message naming the id.  The call stops only on a bad
+\code{spec} or \code{fill}, or \code{output_ids} neither a character vector nor \code{NULL}.
+}
+
 \section{tfl_template_data_fields()}{
 
 The data card's map of a series template's data rows (spec 1-10-17,
@@ -194,8 +215,11 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
-\item \code{input}, \code{tier}, \code{label_en}, \code{label_ja}: the key's GUI type, display
-attribute and label, from the data row's argument definitions
+\item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
+\code{label_ja}: the key's GUI type, display attribute, the kind of data row
+it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list
+column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_by} the study's
+\code{keys: id}, else USUBJID) and label, from the data row's argument definitions
 (\code{tfl_arg_defs(fn = "data")}): \code{tier} \code{required} or \code{key} shown on the
 card, \code{usual} or \code{other} folded; \code{NA} for a key with no definition
 (such as \code{when}).
