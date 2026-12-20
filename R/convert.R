@@ -1317,8 +1317,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       })
     }
   }
-  # a figure's statistics steps: analysis items (objects) of its own
+  # a figure's statistics steps: analysis items (objects) of its own; its
+  # rows beside the sheet's analysis data rows when it has some
   if (length(fig_items)) ard_part$analyses <- c(ard_part$analyses, fig_items)
+  if (identical(kind, "figure") && length(ard_part$analysis_data) && is.list(data) && is.null(names(data))) {
+    ard_part$analysis_data <- c(ard_part$analysis_data, data)
+    data <- NULL
+  }
   # a listing's records: its data row, the last (spec 9-3, SR0021), of id
   # <dataset in lower case>_sub; a sheet that names one of the report's
   # analysis data and says nothing more prints that row.  The planner's
