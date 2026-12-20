@@ -155,6 +155,8 @@
       for (txt in .cell_templates(it$args[[i]])) one(txt, paste0(it$fn, "(", nm[i], ")"), al, nm[i])
     }
   }
+  # the cell templates the report gives its template as arguments
+  tpl <- o$template
   args <- if (is.list(tpl)) tpl$args %||% list() else list()
   for (a in intersect(names(args), .cell_params)) {
     al <- if (is.null(known)) NULL else if (identical(a, "count_cell")) known$categorical else known$all
