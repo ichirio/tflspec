@@ -188,6 +188,10 @@ tfl_series_read <- function(series, dir = NULL) {
 # a series's series.yml read from the folder `path` (a source's, or a
 # study's copy), as tfl_series_read() gives it
 .series_read_at <- function(path, series, fn) {
+  # (once a call, R/call_once.R: each report's resolve read its series)
+  .once("series", list(path, series, fn), function() .series_read_at_now(path, series, fn))
+}
+.series_read_at_now <- function(path, series, fn) {
   file <- .series_spec_file(path)
   # (read with the `!study` tag, only to find one in values:; other tags are
   # not read here)

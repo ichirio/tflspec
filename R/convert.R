@@ -178,8 +178,11 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     if (!is.null(bridge)) {
       # (with the ARD definition: the orders the code lists give, which the
       # ARD already has, are not written into the report's file)
+      # (the table sheets checked once for the call, not once a report:
+      # every report's bridge checked the whole study's sheets, tflspec#1377)
+      checked <- .conv_checked_spec()
       content_fn <- function(sp, id) {
-        bridge(sp, id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
+        bridge(checked(sp), id, own = TRUE, ard_spec = if (length(ard$analyses)) ard)
       }
     }
   }
@@ -398,6 +401,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                   names(figs)))
   ids <- ids[!is.na(ids) & nzchar(ids)]
   toc <- list()
+  decoded <- NULL
   for (id in ids) {
     prow <- if (!is.null(plan)) plan[!is.na(plan$output_id) & plan$output_id == id, , drop = FALSE] else NULL
     rrow <- scope(sp$report, id)
@@ -426,7 +430,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # (the arguments the other cells cannot hold -- maps, lists of maps,
       # `~` -- are template_rows rows of YAML, named on template_maps, #1373)
       tm <- sheets$template_maps
-      out$template <- .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions, tm)[[id]]$template
+      # (the templates sheet decoded once for the call, at the first template
+      # report as before: each report decoded every report, tflspec#1377)
+      if (is.null(decoded)) {
+        decoded <- .with_conditions_kept(function() .tpl_sheets_decode(tr, sheets$template_rows, ard$conditions, tm))
+      } else {
+        .conditions_again(decoded$conditions)
+      }
+      out$template <- decoded$value[[id]]$template
       out$content <- list()
       out$data <- NULL
       # (in the report file's order, else the template's; a map that sheets
@@ -994,6 +1005,37 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # one report's file (`template`: a report on the templates sheet, whose data
 # the template makes: its set is the template's set argument, the templates
 # sheet's `population` column, A2-T)
+# The table sheets as the bridge checks them (tfl_table_spec()), kept for the
+# sheets last given: a function of the sheets.  Sheets that do not hold are
+# given as they are (the bridge stops on them, as before); the warnings and
+# messages of the check are given again each time.
+.conv_checked_spec <- function() {
+  last <- NULL
+  kept <- NULL
+  conditions <- list()
+  function(sp) {
+    if (!is.list(sp) || inherits(sp, "tfl_table_spec")) return(sp)
+    if (is.null(last) || !identical(last, sp)) {
+      conditions <<- list()
+      keep <- function(cnd) {
+        conditions[[length(conditions) + 1L]] <<- cnd
+        tryCatch(invokeRestart(if (inherits(cnd, "warning")) "muffleWarning" else "muffleMessage"),
+                 error = function(e) NULL)
+      }
+      kept <<- tryCatch(withCallingHandlers(.as_spec(sp, "table", ".plan_content_from_sheets"),
+                                            warning = keep, message = keep),
+                        error = function(e) NULL)
+      last <<- sp
+    }
+    # (sheets that do not hold: the bridge checks them itself, and says so)
+    if (is.null(kept)) return(sp)
+    .conditions_again(conditions)
+    out <- kept
+    attr(out, "study_codelists") <- attr(sp, "study_codelists")
+    out
+  }
+}
+
 .conv_output <- function(id, kind, entry, sp, ard, lf, fig, prow, scope, page_of, content_fn, note,
                          figures = "design", template = FALSE, series = .style_series_default) {
   rrow <- scope(sp$report, id)

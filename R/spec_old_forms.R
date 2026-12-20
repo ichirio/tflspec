@@ -373,6 +373,11 @@
 # gathers the problems, .spec_keys_collect(), goes on with).
 .study_yml_form_check <- function(study, dir = NULL, file = NULL) {
   if (!is.list(study)) return(invisible(study))
+  # (once a call, R/call_once.R: each resolve of a report checked it again)
+  invisible(.once("study_yml_check", list(study, dir, file, .call_once_options()),
+                  function() .study_yml_form_check_now(study, dir, file)))
+}
+.study_yml_form_check_now <- function(study, dir, file) {
   if (!is.null(file)) .check_spec_version(study[["spec_version"]], file)
   p <- .study_yml_key_problems(study, dir, file %||% "study.yml")
   .spec_keys_raise(p)
