@@ -48,7 +48,7 @@ object may keep the fixed name \code{plan}; two or more are named.  No
 layout places that the content does not make, one placed twice, or one
 that is not a table (a \code{table_plan}, a data frame, \code{rtftable} pages)
 stops (class \code{tfl_page_layout}); a table made, not placed and not used
-by another object is a note of \code{\link[=tfl_check_build]{tfl_check_build()}}.  Tables and
+by another object is a note of \code{tfl_check_spec(build = TRUE)}.  Tables and
 listings for now; figures in a layout come later (a figure placed
 stops, class \code{tfl_page_layout_phase2}).  The old \verb{contents:} key stops
 with the form to write instead.  \code{\link[=tfl_run_output]{tfl_run_output()}} makes the RTF;

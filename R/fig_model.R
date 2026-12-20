@@ -566,8 +566,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 #' * `layers`: what is drawn, in order -- each a list with `layer`
 #'   (`km_curve`, `km_ci`, `censor_mark`, `risk_table`, `n_table`,
 #'   `ref_label`; any layer of the geom catalog -- `line`, `point`,
-#'   `errorbar`, `col`, `text`, `hline`, `ribbon`, `boxplot` ... see
-#'   [tfl_fig_add_layer()]; `geom` (any function by name), `call` (any
+#'   `errorbar`, `col`, `text`, `hline`, `ribbon`, `boxplot` ...; `geom` (any function by name), `call` (any
 #'   function, by `fn`, `package`, `data`, `aes`, `pos`, `args` -- checked
 #'   against its own arguments; see [tfl_r()] for raw R in `aes`/`args`),
 #'   `layer_code`) and its fields.

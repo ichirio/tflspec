@@ -39,7 +39,6 @@ rbi_study <- function(env = parent.frame(), settings = NULL) {
   d
 }
 
-
 # a study with format sets and a code SPEC report T-1 that gives plan_digits() a set
 rbi_digits <- function(set, env = parent.frame()) {
   skip_if_not_installed("haven")
@@ -101,13 +100,11 @@ test_that("SR0370 the generated ARD program makes cl_<variable> from the study's
 
 # ---- 2-4 ARD methods and statistics
 
-test_that("SR0384 the ARD methods, statistics, functions, arguments and model arguments are listed by functions", {
+test_that("SR0384 the ARD methods, statistics, functions and arguments are listed by functions", {
   expect_s3_class(tfl_ard_methods(), "data.frame")
   expect_s3_class(tfl_ard_statistics(), "data.frame")
   expect_s3_class(tfl_ard_functions(), "data.frame")
   expect_s3_class(tfl_ard_args("cards::ard_summary"), "data.frame")
-  skip_if_not_installed("survival")
-  expect_s3_class(tfl_ard_model_args("survfit", "survival"), "data.frame")
 })
 
 test_that("SR0385 tfl_ard_methods() lists the methods an analysis row can name", {
@@ -135,14 +132,6 @@ test_that("SR0388 tfl_ard_args() gives how each argument of an ARD function is f
   expect_true(all(c("data", "variables", "by") %in% a$arg))
   expect_true(all(c("arg", "default", "required", "kind", "hint") %in% names(a)))
   expect_true(a$required[a$arg == "variables"])
-})
-
-test_that("SR0389 tfl_ard_model_args() gives the arguments of a cardx model's method.args", {
-  skip_if_not_installed("survival")
-  a <- tfl_ard_model_args("survfit", "survival")
-  expect_true(all(c("fn", "arg", "default", "kind", "hint") %in% names(a)))
-  expect_true("conf.type" %in% a$arg)
-  expect_false(any(c("formula", "data") %in% a$arg))
 })
 
 # ---- 2-5 setup code

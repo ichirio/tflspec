@@ -402,8 +402,8 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   [tfl_template_resolve()]) whose template names its content in `figure:`
 #'   (`km_curves`, `forest_hr`): `content <- km_curves(km_fit = km_fit,
 #'   ard = ard, params = list(...))` (the study's `fig_setup.R` defines it,
-#'   so the program runs without tflspec) -- the function [tfl_figure_fn()]
-#'   finds, with the report's resolved arguments, one a line (the model
+#'   so the program runs without tflspec) -- the template's function,
+#'   with the report's resolved arguments, one a line (the model
 #'   `km_fit` written before it); `"items"` writes its design.
 #' @param study The study ([tfl_read_study_spec()]) or its folder; for a listing
 #'   of records (`data: {source: dataset}`) the code starts with its data

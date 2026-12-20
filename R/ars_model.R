@@ -115,7 +115,7 @@
 }
 
 # The description of the BIGN tfl_ars() adds to an output that has none (its
-# percentages' denominator): tfl_ars_to_specs() leaves such an analysis out.
+# percentages' denominator).
 .ars_added_bign <- paste("Subjects per group, added by tflspec as the",
                          "denominator of the output's percentages.")
 
@@ -227,7 +227,7 @@
 #'   first, ids keep only letters, digits and `_`, and the list of outputs
 #'   is there.  An analysis siera has no template for (a test other than
 #'   chi-square, `missing`, `mean_ci`, `custom` ...) is left out and listed
-#'   by [tfl_ars_unmapped()].  [tfl_ars_ard()] runs it.
+#'   by [tfl_ars_unmapped()].
 #' @param study_id The reporting event's id; default the ARD spec's `study`
 #'   key `study_id`, else `"STUDY"`.
 #' @param purpose,reason For analyses whose `purpose` / `reason` is blank:

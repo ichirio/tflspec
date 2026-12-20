@@ -65,47 +65,6 @@ test_that("SR0477 tfl_ard_spec_hash() gives the same value for the same definiti
 
 # ---- 7-3 the ARD from an ARS
 
-test_that("SR0668 tfl_ars_ard() makes an ARD from an ARS with siera", {
-  skip_on_cran()
-  skip_if_not_installed("siera", "0.5.6")
-  skip_if_not_installed("cards")
-  skip_if_not_installed("cardx")
-  skip_if_not_installed("dplyr")
-  skip_if_not_installed("readr")
-  rows <- function(...) {
-    r <- list(...)
-    cols <- unique(unlist(lapply(r, names)))
-    as.data.frame(lapply(stats::setNames(cols, cols), function(cn)
-      vapply(r, function(z) as.character(z[[cn]] %||% NA), "")), stringsAsFactors = FALSE)
-  }
-  s <- list(
-    study = rows(list(key = "id", value = "USUBJID")),
-    datasets = rows(list(dataset = "ADSL", path = "adam/ADSL.rds")),
-    populations = rows(list(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\"")),
-    analyses = rows(list(output_id = "DM", analysis_id = "BIGN", method = "categorical",
-                         population_id = "SAF", variables = "TRT01A"),
-                    list(output_id = "DM", analysis_id = "AGE", method = "continuous",
-                         population_id = "SAF", by = "TRT01A", variables = "AGE",
-                         where = "AGE > 0"),
-                    list(output_id = "DM", analysis_id = "CAT", method = "categorical",
-                         population_id = "SAF", by = "TRT01A", variables = "AGEGR1 | SEX | RACE"),
-                    list(output_id = "DM", analysis_id = "PCHI", method = "chisq",
-                         population_id = "SAF", by = "TRT01A", variables = "SEX"),
-                    list(output_id = "DM", analysis_id = "PT", method = "ttest",
-                         population_id = "SAF", by = "TRT01A", variables = "AGE")))
-  s$analyses$purpose <- "SECONDARY OUTCOME MEASURE"
-  for (n in names(.ard_spec_sheets)) {
-    for (c in .ard_spec_sheets[[n]]) if (!c %in% names(s[[n]])) s[[n]][[c]] <- NA_character_
-    s[[n]] <- s[[n]][.ard_spec_sheets[[n]]]
-  }
-  ars <- tfl_ars(tfl_ard_spec(s), profile = "siera")
-  adsl <- as.data.frame(cards::ADSL)
-  ard <- suppressMessages(suppressWarnings(tfl_ars_ard(ars, list(ADSL = adsl))))
-  expect_s3_class(ard, "data.frame")
-  expect_identical(unique(ard$OutputId), "DM")
-  expect_gt(nrow(ard), 0L)
-})
-
 # ---- 8-1 making the report
 
 test_that("SR0489 tfl_run_output() makes the RTF of a report from the report's SPEC", {

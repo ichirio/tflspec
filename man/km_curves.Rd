@@ -53,5 +53,5 @@ km_curves(fit, bign, list(time_unit = "months"))
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=tfl_figure_fn]{tfl_figure_fn()}}, \code{\link[=forest_hr]{forest_hr()}}
+\code{\link[=forest_hr]{forest_hr()}}
 }

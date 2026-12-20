@@ -37,24 +37,6 @@ sfc_adtte <- function() {
     stringsAsFactors = FALSE)
 }
 
-test_that("every series figure template's figure: is in the content table, table and tfl_figure_fn() agree", {
-  tb <- .fig_content_table()
-  expect_identical(names(tb), names(.fig_content_fns()))
-  for (k in names(tb)) expect_identical(tfl_figure_fn(k), .fig_content_fns()[[k]])
-  dir <- dirname(.template_file("tflspec_v1/f_km_fn"))
-  figs <- character()
-  for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
-    t <- .series_read_yaml(f)
-    if (!is.null(t[["figure"]])) figs <- c(figs, t[["figure"]])
-  }
-  expect_setequal(figs, names(tb))
-  # the params a table lists are the function's own
-  for (k in names(tb)) {
-    fn <- tfl_figure_fn(k)
-    expect_true("params" %in% names(formals(fn)))
-  }
-})
-
 test_that("a km_simple report's program calls km_curves() with its resolved arguments", {
   o <- tfl_template_resolve(sfc_km(), study = sfc_study)
   expect_identical(o$figure, "km_curves")

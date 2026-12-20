@@ -185,41 +185,6 @@ test_that("a Rework comes after normalize_ard() and before the plan, as written,
   expect_error(tfl_content_code(bad), "are R")
 })
 
-test_that("a Rework does not normalize a second time: the defaults' normalization stays, the sheets' code", {
-  # the study defaults' normalize_ard() and plan_cells(default =) layered
-  # under a table with a Rework that relabels the normalized data
-  defaults <- list(
-    tfl_item("normalize_ard", list(), from = "defaults"),
-    tfl_item("plan_cells", list(default = "{n} ({p:.1f%})"), from = "defaults"))
-  own <- list(
-    tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable"))),
-    tfl_item("plan_cells", list(SEX = "{n}")),
-    tfl_item("plan_labels", list(variable = list(SEX = "Sex"))))
-  out <- spec_output("table", "T-1",
-    data = list(source = "ard", object = "ard", steps = list(tfl_r(
-      "data$.label[data$variable == \"SEX\"] <- \"Sex (n)\""))),
-    content = tflspec:::.merge_content(defaults, own))
-  code <- no_bign(tfl_content_code(out, pipe = "|>"))
-  expect_identical(code[1:2], c("data <- ard |> normalize_ard()",
-                                "data$.label[data$variable == \"SEX\"] <- \"Sex (n)\""))
-  expect_identical(sum(grepl("normalize_ard", code, fixed = TRUE)), 1L)
-  plan <- code[which(startsWith(code, "plan <-")):length(code)]
-  plan <- plan[!grepl("# (study default)", plan, fixed = TRUE)]
-  # the sheets path: the same content through the workbook's sheets
-  # (the defaults' cells row first, as the sheets list it); its Rework is
-  # the process_code, which the sheets keep as it is
-  sp <- tflspec:::.plan_sheets_from_content(
-    tflspec:::.content_drop_data_steps(out$content), "T-1")
-  expect_identical(plan, no_bign(tfl_table_code(sp, "T-1", data = "data", pipe = "|>",
-                                        normalize = FALSE)))
-  skip_if_not_installed("cards")
-  ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))
-  p <- suppressMessages(spec_content_run(out, ard))
-  # the Rework's labels are there, on the normalized data
-  expect_true("Sex (n)" %in% p$data$.label)
-  expect_identical(p$data$.label[p$data$variable == "SEX"][1L], "Sex (n)")
-})
-
 test_that("a Rework keeps the content's normalize_ard() arguments; with none, `data <- ard`", {
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))

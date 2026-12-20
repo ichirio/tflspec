@@ -52,16 +52,6 @@ test_that("wrap_plots() by a design's letters draws the same, and in a content",
   expect_match(paste(lines, collapse = "\n"), "wrap_plots(A = p_km, B = p_risk, design = ", fixed = TRUE)
 })
 
-test_that("a program's wrap_plots() by a design's letters is read into the content", {
-  skip_if_not_installed("patchwork")
-  plots <- list(p1 = TRUE, p2 = TRUE)
-  e <- str2lang('wrap_plots(A = p1, B = p2, design = "AB")')
-  expect_identical(.fig_prog_compose_plots(e, plots), c(A = "p1", B = "p2"))
-  items <- .fig_prog_compose_items(e, c(p1 = "one", p2 = "two"))
-  expect_identical(items[[1L]]$args$plots, list(A = "one", B = "two"))
-  expect_identical(items[[1L]]$args$design, "AB")
-})
-
 test_that("plot_layout()'s design of areas is a sequence of area() calls", {
   skip_if_not_installed("patchwork")
   it <- cl_item("plot_layout(design = c(area(1, 1), area(1, 3, 3), area(3, 1, 3, 2)))")

@@ -121,46 +121,6 @@ test_that("a template's page: and the report's page: merge in tfl_template_resol
   d <- tfl_template_resolve(pl_report(), study = st)
   expect_identical(d$page$rtf_page$orientation, "landscape")
   expect_identical(d$page$rtf_page$margin_left_in, 0.75)
-  expect_identical(attr(d, "page_template")$rtf_page, list(orientation = "landscape"))
-})
-
-test_that("tfl_page_origins() says which layer gave each resolved field", {
-  root <- withr::local_tempdir("pl")
-  st <- pl_study(root, c("page:", "  rtf_page: {orientation: landscape}",
-                         "  footnotes:", "    1: {left: Fictional note 1}",
-                         "    2: {left: Fictional note 2}"))
-  s <- tfl_read_study_spec(st)
-  rf <- file.path(root, "T-PL-1.yml")
-  writeLines(c("id: T-PL-1", "kind: table", "label: Fictional demographics",
-               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
-               "  continuous: [AGE]", "  categorical: [SEX]",
-               "page:", "  rtf_page: {margin_left_in: 0.5}",
-               "  footnotes:", "    2: {right: Fictional right}"), rf)
-  o <- tfl_read_output(rf)
-  po <- tfl_page_origins(o, s)
-  expect_named(po, c("key", "block", "line", "name", "value", "origin"))
-  get <- function(key, name, line = NA) {
-    r <- po[po$key == key & po$name == name & (is.na(line) | po$line %in% line), , drop = FALSE]
-    r$origin
-  }
-  expect_identical(get("rtf_page", "orientation"), "template")
-  expect_identical(get("rtf_page", "margin_left_in"), "report")
-  # the footnotes: the resolved numbering (the style's first lines before)
-  fn <- po[po$key == "footnotes" & po$block == "body", , drop = FALSE]
-  expect_identical(fn$value, c("Fictional note 1", "Fictional note 2", "Fictional right"))
-  expect_identical(fn$origin, c("template", "template", "report"))
-  # the same values as the resolved page
-  res <- tfl_resolve_output(o, s)
-  expect_identical(res$page$rtf_page$orientation, "landscape")
-  expect_identical(res$page$rtf_page$margin_left_in, 0.5)
-  lines <- res$page$footnotes
-  expect_identical(lines[[fn$line[3L]]]$right, "Fictional right")
-  expect_identical(lines[[fn$line[1L]]]$left, "Fictional note 1")
-  # every other field: the style's
-  rest <- po[!(po$key %in% c("rtf_page", "footnotes") & po$origin %in% c("template", "report")), ]
-  expect_true(all(rest$origin %in% c("style", "study")))
-  # a resolved report is not taken
-  expect_error(tfl_page_origins(res, s), "as read")
 })
 
 test_that("a shipped template (page: {titles: ~, footnotes: ~}) gives the report's page as it is", {
@@ -174,7 +134,6 @@ test_that("a shipped template (page: {titles: ~, footnotes: ~}) gives the report
   expect_identical(out$page[c("titles", "footnotes")], rp[c("titles", "footnotes")])
   expect_identical(out$page$rtf_page[c("paper_size", "orientation", "margin_left_in")],
                    list(paper_size = "letter", orientation = "landscape", margin_left_in = 0.75))
-  expect_null(attr(out, "page_template"))
 })
 
 test_that("SR0687 a report replaces or deletes the header's lines by line number", {

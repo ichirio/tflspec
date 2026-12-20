@@ -22,7 +22,7 @@
 #  name the content does not make, a name placed twice, an object whose
 #  kind cannot be told, `first_rows` on a figure or on a row that starts a
 #  fresh page.  A table, listing or figure made, not placed and not used
-#  by another object: a check message (tfl_check_build()), not a stop;
+#  by another object: a check message (`tfl_check_spec(build = TRUE)`), not a stop;
 #  helper objects (a data frame) get nothing.
 #
 #  One placement rule for the preview, the direct run and the program:

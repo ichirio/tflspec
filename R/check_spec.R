@@ -83,7 +83,7 @@
 #' @param study A study read with [tfl_read_study_spec()], or its folder.
 #' @param output_id The reports to check; `NULL` for every report.
 #' @param build `TRUE`: each report the checks above pass is also built
-#'   ([tfl_check_build()]) -- its data read, its ARD made, its table,
+#'   -- its data read, its ARD made, its table,
 #'   listing or figure object made and laid out as [tfl_run_output()]
 #'   does, into a temporary RTF that is removed -- so that a report with no
 #'   row can be made; one that cannot has an `error` row, `part`
@@ -582,47 +582,6 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   p <- normalizePath(path, winslash = "/", mustWork = FALSE)
   d <- paste0(normalizePath(dir, winslash = "/", mustWork = FALSE), "/")
   if (startsWith(p, d)) substring(p, nchar(d) + 1L) else p
-}
-
-#' Build each report, to know that it can be made
-#'
-#' The step after [tfl_check_spec()]'s reading: each report's data read,
-#' its ARD made, its table, listing or figure object made and laid out --
-#' the steps of [tfl_run_output()], in the study folder, its RTF written to
-#' a temporary file and removed (a table's plan items, `plan_digits()`,
-#' run only when it is laid out: a report whose RTF would stop on one is
-#' not OK).  Nothing is written to the study.  A report that
-#' cannot be made gives an `error` row, `part` `"build"`, with the message
-#' the build stopped on; one that can gives no row.  The person's bar for
-#' OK (2026-10-30): the report's object can be made -- a table's plan is
-#' made only when its items have run, as it is laid out.  A few seconds a
-#' report (more for a long listing or a figure); the AI's drafts apart (`options(tflspec.outputs_dir = )`) are
-#' read as [tfl_check_spec()] reads them.
-#'
-#' @inheritParams tfl_check_spec
-#' @return A data frame as [tfl_check_spec()]'s (`output_id`, `part`,
-#'   `item`, `level`, `message`): the reports that could not be built.
-#'   Attributes `ids` (the reports built or tried) and `kinds`.
-#' @seealso [tfl_check_spec()] (`build = TRUE` does both), [tfl_run_output()]
-#' @export
-tfl_check_build <- function(study, output_id = NULL) {
-  if (is.character(study) && length(study) == 1L) study <- tfl_read_study_spec(study)
-  if (!inherits(study, "tfl_study_spec") || is.null(study$dir)) {
-    .ard_stop("tfl_check_build(): `study` is a study read with tfl_read_study_spec(), or its folder.")
-  }
-  outs <- tryCatch(suppressWarnings(tfl_read_outputs(study$dir, skip_bad = TRUE)),
-                   error = function(e) list())
-  ids <- output_id %||% names(outs)
-  miss <- setdiff(ids, names(outs))
-  if (length(miss)) {
-    .ard_stop(sprintf("tfl_check_build(): no report %s in the study.",
-                      paste(sQuote(miss), collapse = ", ")))
-  }
-  out <- .check_build_rows(outs[ids], study)
-  rownames(out) <- NULL
-  attr(out, "ids") <- ids
-  attr(out, "kinds") <- vapply(outs[ids], function(o) o$kind %||% "table", "")
-  out
 }
 
 # One error row a report that cannot be made: its content or its RTF (in

@@ -17,9 +17,8 @@ siera code templates, else \code{"cdisc"}.
 Reads an ARS v1.0 JSON file -- written by \code{\link[=tfl_write_ars_json]{tfl_write_ars_json()}} or by
 any other tool -- as the model \code{\link[=tfl_ars]{tfl_ars()}} makes.  A reference that
 names nothing (a method, an analysis set, a grouping ...) stops it; a
-missing purpose or reason is warned about.  \code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}} turns
-it into specs.
+missing purpose or reason is warned about.
 }
 \seealso{
-\code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}}, \code{\link[=tfl_check_ars]{tfl_check_ars()}}
+\code{\link[=tfl_check_ars]{tfl_check_ars()}}
 }

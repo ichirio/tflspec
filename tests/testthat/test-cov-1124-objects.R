@@ -40,9 +40,6 @@ test_that("an analysis item that is not a map stops the objects list with a plai
     "its keys, e.g. {id: BIGN, method: categorical, data: adsl_saf, variables: [TRT01A]}."))
   expect_identical(e$output_id, "T-1")
   expect_identical(e$item, "analysis item 1")
-  # (every reader of the list: the uses, the rename)
-  expect_error(tfl_output_object_uses(o, "ard"), class = "tflspec_obj_not_map")
-  expect_error(tfl_output_rename(o, "x", "y"), class = "tflspec_obj_not_map")
   # the object checks: one error row for the report, not a silent drop
   r <- .check_object_rows(o, "T-1")
   expect_identical(nrow(r), 1L)

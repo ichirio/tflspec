@@ -112,18 +112,6 @@ test_that("a row that names gls() or lme() in method is told to write the model 
     args = "formula = AGE ~ TRT01A, method = \"lm\"")))
 })
 
-test_that("tfl_ard_model_args() lists gls()'s and lme()'s arguments, described", {
-  skip_if_not_installed("nlme")
-  g <- tfl_ard_model_args("gls", "nlme")
-  expect_identical(g$fn[1L], "nlme::gls")
-  expect_true(all(c("model", "correlation", "weights", "method") %in% g$arg))
-  expect_true(all(g$described[match(c("model", "correlation", "weights", "method"), g$arg)]))
-  expect_identical(g$kind[g$arg == "correlation"], "corstruct")
-  l <- tfl_ard_model_args("nlme::lme")
-  expect_true(all(c("fixed", "random", "keep.data") %in% l$arg))
-  expect_identical(l$kind[l$arg == "random"], "random")
-})
-
 test_that("a regression row's gls() gives gls()'s own estimates", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")

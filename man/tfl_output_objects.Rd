@@ -50,8 +50,7 @@ named plots (\verb{- km: [items]}), and the result of each stage (\code{ard},
 \code{plan} or \code{content}, \code{doc}).  A written name is the R object's name
 (card rule 7); a default name is made by the same code that writes the
 program.  For a screen that lists a report's objects, lets a person
-pick one where a field names one, rename one (\code{\link[=tfl_output_rename]{tfl_output_rename()}}) or
-delete one (\code{\link[=tfl_output_object_uses]{tfl_output_object_uses()}}).
+pick one where a field names one.
 }
 \examples{
 out <- tfl_output("F-1", "figure", template = NULL, content = list(
@@ -63,6 +62,5 @@ x[, c("name", "stage", "kind", "where", "used")]
 attr(x, "uses")
 }
 \seealso{
-\code{\link[=tfl_output_rename]{tfl_output_rename()}}, \code{\link[=tfl_output_object_uses]{tfl_output_object_uses()}},
-\code{\link[=tfl_default_name]{tfl_default_name()}}, \code{\link[=tfl_code_refs]{tfl_code_refs()}}
+\code{\link[=tfl_code_refs]{tfl_code_refs()}}
 }

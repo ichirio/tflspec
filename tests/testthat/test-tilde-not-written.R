@@ -54,16 +54,6 @@ test_that("a layer below: `~` keeps its value (as absent), !unset takes it out",
   expect_false("max_rows" %in% names(tn_args(u, "plan_paginate_rows")))
 })
 
-test_that("the merges: a NULL over keeps the base's value; !unset removes it", {
-  base <- list(n = 1L, w = list(a = 1, b = 2))
-  expect_identical(.merge_by_arg(base, list(n = NULL, w = list(a = NULL, b = 3))),
-                   list(n = 1L, w = list(a = 1, b = 3)))
-  expect_identical(.merge_by_arg(base, list(n = tfl_unset(), w = list(a = tfl_unset()))),
-                   list(w = list(b = 2)))
-  expect_identical(.merge_map(base, list(n = NULL, w = list(a = NULL))), base)
-  expect_identical(.merge_map(base, list(n = tfl_unset())), list(w = list(a = 1, b = 2)))
-})
-
 test_that("a verb only the report has: `~` is not in the call, as absent", {
   r <- tn_resolve(report = "  - plan_blanks: {first: ~, last: true}")
   expect_identical(tn_args(r, "plan_blanks"), list(last = TRUE))

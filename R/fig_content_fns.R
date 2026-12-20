@@ -4,8 +4,7 @@
 # figure content in `figure:` (km_simple -> km_curves, forest_hr ->
 # forest_hr).  The content is an R function of what the template's
 # analysis step makes -- a model object (`type: model`) and the ARD -- and
-# the appearance params; it returns a ggplot.  tfl_figure_fn() finds it by
-# that name (the registry below), as tfl_definition() finds a definition.
+# the appearance params; it returns a ggplot.
 #
 # The look reuses the figure style standard (tfl_fig_style()): the
 # treatment palette, the theme's terms (pp_theme_lines()), the km censor
@@ -141,36 +140,6 @@
   list(name = name, args = args)
 }
 
-# The registry's functions by name
-.fig_content_fns <- function() {
-  tb <- .fig_content_table()
-  stats::setNames(lapply(tb, function(e) get(e$fn, envir = asNamespace("tflspec"), mode = "function")),
-                  names(tb))
-}
-
-#' The figure content function a template names
-#'
-#' A YAML figure template names its content -- the ggplot
-#' drawn from what its analysis step makes -- in its `figure:` key:
-#' `km_simple` names `km_curves`, `forest_hr` names `forest_hr`.  This
-#' returns the R function of that name, as `tfl_definition()` returns a
-#' definition.
-#'
-#' @param name The name a template gives in `figure:`.
-#' @return The function: [km_curves()] or [forest_hr()].
-#' @seealso [km_curves()], [forest_hr()]
-#' @examples
-#' tfl_figure_fn("km_curves")
-#' @export
-tfl_figure_fn <- function(name) {
-  fns <- .fig_content_fns()
-  if (!is.character(name) || length(name) != 1L || is.na(name) || !name %in% names(fns)) {
-    stop(sprintf("Unknown figure '%s': one of %s.", paste(format(name), collapse = " "),
-                 paste(names(fns), collapse = ", ")), call. = FALSE)
-  }
-  fns[[name]]
-}
-
 # ---- helpers ------------------------------------------------------------------------
 
 # The params over their defaults; a name the function does not take stops
@@ -278,7 +247,7 @@ tfl_figure_fn <- function(name) {
 #'   groups are shown by their labels (tfl_code_labels()).  `NULL`: the
 #'   program's `cl_<variable>`, else the codes.
 #' @return A ggplot.
-#' @seealso [tfl_figure_fn()], [forest_hr()]
+#' @seealso [forest_hr()]
 #' @examplesIf requireNamespace("ggsurvfit", quietly = TRUE) && requireNamespace("cards", quietly = TRUE)
 #' adtte <- data.frame(AVAL = c(5, 8, 12, 20, 3, 9, 15, 30), CNSR = c(0, 1, 0, 0, 0, 0, 1, 1),
 #'                     ARM = rep(c("A", "B"), each = 4))
@@ -463,7 +432,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'   its list's order, and the `n_by_arm` columns by their arms' labels
 #'   (tfl_code_labels()).  `NULL`: the program's `cl_<variable>`, else the codes.
 #' @return A ggplot.
-#' @seealso [tfl_figure_fn()], [km_curves()]
+#' @seealso [km_curves()]
 #' @examplesIf requireNamespace("cardx", quietly = TRUE) && requireNamespace("survival", quietly = TRUE) && requireNamespace("broom.helpers", quietly = TRUE)
 #' set.seed(1)
 #' d <- data.frame(AVAL = rexp(60, 0.1), CNSR = rbinom(60, 1, 0.3),

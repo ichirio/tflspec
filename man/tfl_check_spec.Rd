@@ -19,7 +19,7 @@ tfl_check_spec(
 \item{output_id}{The reports to check; \code{NULL} for every report.}
 
 \item{build}{\code{TRUE}: each report the checks above pass is also built
-(\code{\link[=tfl_check_build]{tfl_check_build()}}) -- its data read, its ARD made, its table,
+-- its data read, its ARD made, its table,
 listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
 does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}

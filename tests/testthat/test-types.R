@@ -9,7 +9,6 @@ test_that("the catalogue classifies every type and marks the defaults", {
   expect_gte(length(unique(impl$type)), 10)
   # exactly one default style per type
   expect_true(all(tapply(cat$default, cat$type, sum) == 1))
-  expect_identical(tfl_fig_types()$type, impl$type)
 })
 
 test_that("every style of the template types generates runnable code", {

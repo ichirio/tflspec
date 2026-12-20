@@ -157,26 +157,3 @@ test_that("SR0900 tfl_write_listing_spec() writes the listing definition to a wo
   expect_true(all(c("listings", "listing_cols") %in% readxl::excel_sheets(f)))
 })
 
-test_that("SR0901 tfl_as_listing_spec() makes a listing definition from a listing written in code", {
-  skip_if_not_installed("cards")
-  d <- as.data.frame(cards::ADSL)[1:10, c("USUBJID", "AGE", "SEX")]
-  d$SEX <- as.character(d$SEX)
-  p <- table_plan(d) |>
-    plan_listing(listing_col("USUBJID", label = "Subject"), listing_col("AGE", label = "Age"))
-  sp <- tfl_as_listing_spec(p, "L-1", dataset = "ADSL")
-  expect_s3_class(sp, "tfl_listing_spec")
-  expect_identical(sp$listing_cols$vars, c("USUBJID", "AGE"))
-  expect_identical(sp$listings$dataset, "ADSL")
-})
-
-test_that("SR0902 tfl_listing() makes the listing's pages from the definition and the data", {
-  d <- data.frame(USUBJID = c("S-01", "S-02", "S-03"), AEDECOD = c("Rash", "Cough", "Fever"),
-                  stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(list(
-    listings = data.frame(output_id = "L-1", dataset = "ADAE", sort = "USUBJID"),
-    listing_cols = data.frame(output_id = "L-1", vars = c("USUBJID", "AEDECOD"),
-                              label = c("Subject", "Term"))))
-  pages <- suppressMessages(tfl_listing(d, sp, "L-1"))
-  expect_gt(length(pages), 0L)
-})
-

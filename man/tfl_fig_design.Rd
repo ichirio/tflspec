@@ -149,8 +149,7 @@ figure's settings and before any panels -- for \code{theme()}, \verb{scale_*},
 \item \code{layers}: what is drawn, in order -- each a list with \code{layer}
 (\code{km_curve}, \code{km_ci}, \code{censor_mark}, \code{risk_table}, \code{n_table},
 \code{ref_label}; any layer of the geom catalog -- \code{line}, \code{point},
-\code{errorbar}, \code{col}, \code{text}, \code{hline}, \code{ribbon}, \code{boxplot} ... see
-\code{\link[=tfl_fig_add_layer]{tfl_fig_add_layer()}}; \code{geom} (any function by name), \code{call} (any
+\code{errorbar}, \code{col}, \code{text}, \code{hline}, \code{ribbon}, \code{boxplot} ...; \code{geom} (any function by name), \code{call} (any
 function, by \code{fn}, \code{package}, \code{data}, \code{aes}, \code{pos}, \code{args} -- checked
 against its own arguments; see \code{\link[=tfl_r]{tfl_r()}} for raw R in \code{aes}/\code{args}),
 \code{layer_code}) and its fields.

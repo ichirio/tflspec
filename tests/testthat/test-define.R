@@ -243,96 +243,6 @@ test_that("tfl_read_define() reads a Define-XML 1.0 (ODM 1.2): def:Label, def:Do
   expect_identical(nrow(def$value_level), 0L)
 })
 
-test_that("tfl_define_codelists() gives a report's codelists rows", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(.define_21())
-  cl <- tfl_define_codelists(def, c("SEX", "agegr1", "AGE"),
-                             output_id = "T-14-1-1", datasets = "ADSL")
-  expect_identical(names(cl), c("output_id", "variable", "value", "label",
-                                "order", "note"))
-  expect_true(all(vapply(cl, is.character, NA)))
-  expect_identical(unique(cl$output_id), "T-14-1-1")
-  sex <- cl[cl$variable == "SEX", ]
-  expect_identical(sex$value, c("F", "M"))
-  expect_identical(sex$label, c("Female", "Male"))
-  expect_identical(sex$order, c("2", "1"))
-  expect_identical(unique(sex$note), "define: CL.SEX")
-  ag <- cl[cl$variable == "AGEGR1", ]
-  expect_identical(ag$value, c("<65", ">=65"))
-  expect_true(all(is.na(ag$label)))     # prints as the value
-  # the labels: rows of the variables sheet, not a code list of `variable`
-  expect_false("variable" %in% cl$variable)
-  lab <- attr(cl, "variables")
-  expect_identical(names(lab), c("output_id", "variable", "label", "note"))
-  expect_identical(lab$variable, c("SEX", "AGEGR1", "AGE"))
-  expect_identical(lab$label, c("Sex", "Pooled Age Group 1", "Age"))
-  expect_identical(unique(lab$output_id), "T-14-1-1")
-  expect_identical(lab$note[1], "define: ADSL.SEX")
-  # AGE has no code list: its label only, and listed to set by hand
-  sbh <- attr(cl, "set_by_hand")
-  expect_identical(sbh$variable, "AGE")
-  expect_match(sbh$reason, "no code list")
-
-  # no labels; several reports; an extended value is noted
-  two <- tfl_define_codelists(def, "AESEV", output_id = c("T-1", "T-2"),
-                              labels = FALSE)
-  expect_identical(two$output_id, rep(c("T-1", "T-2"), each = 4L))
-  expect_false("variable" %in% two$variable)
-  expect_null(attr(two, "variables"))
-  expect_identical(two$note[4], "define: CL.AESEV, extended")
-})
-
-test_that("rows the spec takes: tfl_table_spec() accepts them", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(.define_21())
-  cl <- tfl_define_codelists(def, c("SEX", "TRT01A"), output_id = "T-14-1-1")
-  sp <- tfl_table_spec(list(codelists = cl))
-  expect_identical(nrow(sp$codelists), nrow(cl))
-})
-
-test_that("output_id is required", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(.define_21())
-  expect_error(tfl_define_codelists(def, "SEX"), "output_id. is required")
-  expect_error(tfl_define_codelists(def, "SEX", output_id = ""),
-               "output_id. is required")
-  expect_error(tfl_define_codelists(def, "SEX", output_id = NA_character_),
-               "output_id. is required")
-})
-
-test_that("what the define cannot give is listed, not guessed", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(.define_21())
-  expect_warning(
-    cl <- tfl_define_codelists(def, c("SEX", "NOPE", "AEBODSYS"),
-                               output_id = "T-1"),
-    "not in the define: NOPE")
-  sbh <- attr(cl, "set_by_hand")
-  expect_identical(sbh$variable, c("NOPE", "AEBODSYS"))
-  expect_match(sbh$reason[2], "external dictionary \\(MedDRA 27.0\\)")
-  # SEX is in ADSL and ADAE with the same code list: no question
-  expect_identical(sum(cl$variable == "SEX"), 2L)
-
-  d20 <- tfl_read_define(.define_20())
-  expect_error(tfl_define_codelists(d20, "PARAMCD", output_id = "F-1"),
-               "ADVS: CL.VSPARAMCD, ADLB: CL.LBPARAMCD")
-  vs <- tfl_define_codelists(d20, "PARAMCD", output_id = "F-1",
-                             datasets = "advs")
-  expect_identical(vs$value[vs$variable == "PARAMCD"], c("SYSBP", "DIABP"))
-  expect_error(tfl_define_codelists(d20, "PARAMCD", output_id = "F-1",
-                                    datasets = "ADXX"),
-               "no dataset 'ADXX'")
-  expect_error(tfl_define_codelists(list(), output_id = "F-1"),
-               "`define` is what")
-})
-
-test_that("variables = NULL: every variable with a code list", {
-  skip_if_not_installed("xml2")
-  cl <- tfl_define_codelists(.define_21(), output_id = "T-1",
-                             datasets = "ADSL", labels = FALSE)
-  expect_identical(unique(cl$variable), c("AGEGR1", "SEX", "TRT01A", "SAFFL"))
-})
-
 test_that("tfl_read_define_spec() reads a Pinnacle 21 style workbook", {
   skip_if_not_installed("readxl")
   dir <- withr_tempdir()
@@ -358,17 +268,6 @@ test_that("tfl_read_define_spec() reads a Pinnacle 21 style workbook", {
   # the profile's columns this workbook lacks are listed
   un <- attr(def, "unread")
   expect_true(all(c("digits", "role") %in% un$field))
-
-  rows <- tfl_define_codelists(def, c("SEX", "AESEV"), output_id = "T-1")
-  expect_identical(rows$label[rows$variable == "SEX"], c("Male", "Female"))
-  expect_identical(rows$note[rows$value == "LIFE THREAT"],
-                   "define: AESEV, extended")
-  # from the path, too
-  expect_identical(tfl_define_codelists(file.path(dir, "define-spec.xlsx"),
-                                        "SEX", output_id = "T-1"),
-                   rows[rows$variable %in% "SEX" |
-                          rows$value %in% "SEX", ],
-                   ignore_attr = TRUE)
 })
 
 test_that("tfl_read_define_spec() reads the ValueLevel and WhereClauses sheets when there", {

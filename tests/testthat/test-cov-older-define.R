@@ -1,7 +1,7 @@
 # R/define.R: the branches no other test reaches -- a define.xml with no
 # MetaDataVersion or no def namespace, value-level entries that cannot be
-# placed, each RangeCheck comparator, a define spec's own profile, and what
-# tfl_define_codelists() sets by hand.  Defines made up, as the fixtures.
+# placed, each RangeCheck comparator and a define spec's own profile.
+# Defines made up, as the fixtures.
 
 cov_def_vl <- function() test_path("fixtures", "define", "define-vl.xml")
 cov_def_21 <- function() system.file("extdata", "define", "define.xml", package = "tflspec")
@@ -154,53 +154,4 @@ test_that("a profile list without a part takes that part from the built-in profi
   prof$external <- NULL
   prof$value_level <- NULL
   expect_identical(tfl_read_define_spec(f, profile = prof), tfl_read_define_spec(f))
-})
-
-test_that("a variable labelled differently in two datasets: the first label taken, set by hand", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(cov_def_21())
-  i <- which(def$variables$variable == "SEX")
-  skip_if(length(i) < 2L, "the example define has SEX in one dataset only")
-  def$variables$label[i[2L]] <- "Sex of the Subject"
-  out <- tfl_define_codelists(def, "SEX", output_id = "T-1")
-  hand <- attr(out, "set_by_hand")
-  expect_identical(hand$variable, "SEX")
-  expect_match(hand$reason, "its label differs between datasets", fixed = TRUE)
-  expect_identical(attr(out, "variables")$label, def$variables$label[i[1L]])
-})
-
-test_that("a variable with no label in the define is set by hand, its values still given", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(cov_def_21())
-  def$variables$label[def$variables$variable == "AGEGR1"] <- NA_character_
-  out <- tfl_define_codelists(def, "AGEGR1", output_id = "T-1")
-  expect_identical(attr(out, "set_by_hand")$reason, "no label in the define")
-  expect_gt(nrow(out), 0L)
-  expect_identical(nrow(attr(out, "variables")), 0L)
-})
-
-test_that("an external dictionary with no version is named without one", {
-  skip_if_not_installed("xml2")
-  f <- cov_def_edit(cov_def_21(), '<ExternalCodeList Dictionary="MedDRA" Version="27.0"/>',
-                    '<ExternalCodeList Dictionary="MedDRA"/>')
-  out <- tfl_define_codelists(tfl_read_define(f), "AEBODSYS", output_id = "T-1")
-  expect_identical(attr(out, "set_by_hand")$reason,
-                   "its code list CL.MEDDRA is an external dictionary (MedDRA)")
-})
-
-test_that("a code list the define names but does not list is set by hand", {
-  skip_if_not_installed("xml2")
-  def <- tfl_read_define(cov_def_21())
-  def$variables$codelist[def$variables$variable == "AGEGR1"] <- "CL.NOSUCH"
-  out <- tfl_define_codelists(def, "AGEGR1", output_id = "T-1", labels = FALSE)
-  expect_identical(attr(out, "set_by_hand")$reason,
-                   "its code list CL.NOSUCH has no values in the define")
-  expect_identical(nrow(out), 0L)
-})
-
-test_that("a define given as a path that is neither .xml nor .xlsx is refused", {
-  expect_error(tfl_define_codelists("define.csv", "SEX", output_id = "T-1"),
-               "a define is a .xml or an .xlsx; got 'define.csv'", fixed = TRUE)
-  expect_error(tfl_define_codelists("C:\\study\\define", "SEX", output_id = "T-1"),
-               "a define is a .xml or an .xlsx", fixed = TRUE)
 })

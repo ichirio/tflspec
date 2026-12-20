@@ -163,8 +163,7 @@ the plot.
 A design may hold several plots (`plots:`) and a patchwork layout
 (`compose: {layout: km | box}`). `ggplot2_version: "3.5"` or `"4.0"`
 writes the script for that version (`tfl_fig_compat()` lists the
-differences), and `tfl_fig_calls()` lists the extension functions a
-`call` layer may name.
+differences).
 
 ## The older figure spec
 

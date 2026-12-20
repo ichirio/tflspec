@@ -1,13 +1,11 @@
 # ============================================================================
-#  Function and object definitions: what a process card calls, what an
-#  object card holds
+#  Function definitions: what a process card calls
 # ----------------------------------------------------------------------------
 #  canon 1748456, 0a237f3, f3c4527 (object cards and process cards): a step
 #  (data, analysis, content) is a list of object cards (To, From), each a
 #  pipe of process cards.  The join of a process card (`|>` or ggplot2's
 #  `+`) and the argument the pipe fills come from the function's definition
-#  (tfl_fn_defs()); the default names of the objects a step holds from the
-#  object definitions (tfl_object_defs()).  The page step is out of both
+#  (tfl_fn_defs()).  The page step is out of both
 #  (7e56ab2): no rtf_* rows, no page rows.
 # ============================================================================
 
@@ -233,7 +231,7 @@
 #'     \item{returns}{what it gives, one of `data`, `ard`, `model`, `value`,
 #'       `object`, `plot`, `plan`, `content`, `doc`, `unknown`.}
 #'   }
-#' @seealso [tfl_object_defs()] (the objects a step holds), [tfl_arg_defs()]
+#' @seealso [tfl_arg_defs()]
 #'   (a card's arguments; its attribute `"fn"` is the function's row here).
 #' @examples
 #' d <- tfl_fn_defs()
@@ -265,69 +263,4 @@ tfl_fn_defs <- function(step = NULL) {
   if (!nrow(row)) return(NULL)
   rownames(row) <- NULL
   row
-}
-
-# ---- object definitions -------------------------------------------------------
-
-# An object's name: R's, not a reserved word (`make.names(x) == x`)
-.object_name_re <- "^[.A-Za-z][A-Za-z0-9._]*$"
-.object_name_ok <- function(x) {
-  x <- as.character(x)
-  !is.na(x) & grepl(.object_name_re, x) & make.names(x) == x
-}
-
-#' The definitions of the objects a step holds
-#'
-#' One row a kind of object an object card of a step holds: its default
-#' name, whether the name can be changed, the pattern a name must match, and
-#' whether it is the step's result (the object the next step reads).  The
-#' page step has no object cards (it keeps its own screen).
-#'
-#' The rows:
-#' \itemize{
-#'   \item data, a data row: `{dataset}_sub` (the dataset's name in lower
-#'     case; `_sub2`, `_sub3` ... when the name is taken).
-#'   \item analysis, an analysis item: `.ard_{id}`.
-#'   \item analysis, the result: `ard`.
-#'   \item content, a table's or a listing's result: `plan`.
-#'   \item content, a figure's result: `content`.
-#'   \item each step, a new object: `{kind}_{n}`, `{kind}` the kind of
-#'     object its last call gives (`plot_1`), `obj` when it is not known
-#'     (`obj_1`).
-#' }
-#' Every name can be changed, the results' too: a default is a default only.
-#' A name matches `pattern` and is not one of R's reserved words
-#' (`make.names(name) == name`).
-#'
-#' @param step `NULL` for every row, or one step: `"data"`, `"analysis"` or
-#'   `"content"`.  Another stops, naming the steps.
-#' @return A data frame, one row a kind of object.  The columns:
-#'   \describe{
-#'     \item{step}{`data`, `analysis` or `content`.}
-#'     \item{default_name}{the default name, a pattern whose `{...}` are
-#'       filled in (`{dataset}`, `{id}`, `{kind}`, `{n}`).}
-#'     \item{fixed}{`TRUE` when the name cannot be changed (none can).}
-#'     \item{pattern}{the regular expression a name matches.}
-#'     \item{final}{`TRUE` for the step's result.}
-#'   }
-#' @seealso [tfl_fn_defs()] (the functions a process card calls).
-#' @examples
-#' tfl_object_defs()
-#' tfl_object_defs("analysis")
-#' @keywords internal
-#' @export
-tfl_object_defs <- function(step = NULL) {
-  .fn_def_check_step(step, .fn_def_steps, "tfl_object_defs()")
-  out <- data.frame(
-    step = c("data", "analysis", "analysis", "content", "content", .fn_def_steps),
-    default_name = c("{dataset}_sub", ".ard_{id}", "ard", "plan", "content",
-                     rep("{kind}_{n}", 3L)),
-    fixed = FALSE,
-    pattern = .object_name_re,
-    final = c(FALSE, FALSE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE),
-    stringsAsFactors = FALSE)
-  out <- out[order(match(out$step, .fn_def_steps)), , drop = FALSE]
-  if (!is.null(step)) out <- out[out$step == step, , drop = FALSE]
-  rownames(out) <- NULL
-  out
 }

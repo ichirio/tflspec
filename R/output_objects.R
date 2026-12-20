@@ -1,7 +1,7 @@
 # ============================================================================
 #  A report's content object, built from the study's files: the data read,
 #  its ARD built, its content run -- what tfl_run_output() writes to RTF
-#  and tfl_check_build() makes.  A report of several objects (content
+#  and `tfl_check_spec(build = TRUE)` makes.  A report of several objects (content
 #  objects placed by `page: layout:`) is R/page_objects.R's.
 # ============================================================================
 
@@ -88,7 +88,7 @@
 # A report's content object -- the plan of a table or a listing, the
 # figure(s) -- from the study's files, in the study folder (the working
 # directory): the data read, its ARD built, its content run.  What
-# tfl_run_output() writes to RTF, and what tfl_check_build() makes to know
+# tfl_run_output() writes to RTF, and what `tfl_check_spec(build = TRUE)` makes to know
 # that the report can be made.
 .output_build_content <- function(output, st) {
   # (each stage named in what stops it: "the ARD: ...", "the table: ...")

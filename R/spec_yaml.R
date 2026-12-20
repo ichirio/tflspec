@@ -377,7 +377,7 @@ print.tfl_item <- function(x, ...) {
 #' layout places that the content does not make, one placed twice, or one
 #' that is not a table (a `table_plan`, a data frame, `rtftable` pages)
 #' stops (class `tfl_page_layout`); a table made, not placed and not used
-#' by another object is a note of [tfl_check_build()].  Tables and
+#' by another object is a note of `tfl_check_spec(build = TRUE)`.  Tables and
 #' listings for now; figures in a layout come later (a figure placed
 #' stops, class `tfl_page_layout_phase2`).  The old `contents:` key stops
 #' with the form to write instead.  [tfl_run_output()] makes the RTF;

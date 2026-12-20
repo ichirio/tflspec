@@ -151,22 +151,6 @@ test_that("add_risktable alone: ggsave keeps the table", {
 
 # ---- the call catalog -------------------------------------------------------
 
-test_that("catalog functions resolve to their package", {
-  cc <- tfl_fig_calls()
-  expect_named(cc, c("package", "fn", "where", "label", "help"))
-  expect_true(all(c("ggh4x", "ggtext", "ggforce", "ggnewscale") %in% cc$package))
-  expect_true(all(cc$where %in% c("layers", "plot.add", "nested")))
-  expect_false(any(c("cowplot", "ggpubr", "ggbreak") %in% cc$package))
-  d <- tfl_fig_template("box_by_group", group = "TRT01A")
-  d$plot$add <- list(list(fn = "theme", args = list(axis.title.y = list(fn = "element_markdown"))))
-  d$layers <- c(d$layers, list(list(layer = "call", fn = "new_scale_colour")))
-  code <- tfl_fig_design_code(d)
-  expect_true(any(grepl("axis.title.y = ggtext::element_markdown()", code, fixed = TRUE)))
-  expect_true(any(grepl("^  ggnewscale::new_scale_colour\\(\\)", code)))
-  expect_true(any(grepl("# also needs: .*ggnewscale", code)))
-  expect_true(any(grepl("ggtext", code[grepl("^# also needs", code)])))
-})
-
 test_that("the sina layer is in the geom catalog", {
   expect_true("sina" %in% tfl_fig_parts()$piece)
   d <- tfl_fig_template("box_by_group", group = "TRT01A")

@@ -28,12 +28,6 @@ pl_spec <- function(label = NA) {
   tfl_ard_spec(s)
 }
 
-pl_json <- function(ars) {
-  f <- withr::local_tempfile(fileext = ".json", .local_envir = parent.frame())
-  tfl_write_ars_json(ars, f)
-  tfl_read_ars_json(f)
-}
-
 test_that("a population's label is a column of the sheet, read and written", {
   expect_identical(.ard_spec_sheets$populations[5L], "label")
   sp <- pl_spec("Safety Analysis Set")
@@ -53,16 +47,4 @@ test_that("a population's label is a column of the sheet, read and written", {
   openxlsx::saveWorkbook(wb, g)
   expect_true(is.na(tfl_read_ard_spec(g)$populations$label))
   expect_true("label" %in% tfl_spec_columns("populations")$column)
-})
-
-test_that("the label is the analysis set's name in ARS, and comes back", {
-  ars <- suppressWarnings(tfl_ars(pl_spec("Safety Analysis Set")))
-  expect_identical(ars$analysisSets[[1L]]$id, "SAF")
-  expect_identical(ars$analysisSets[[1L]]$name, "Safety Analysis Set")
-  back <- tfl_ars_to_specs(pl_json(ars))
-  expect_identical(back$ard$populations$label, "Safety Analysis Set")
-  # no label: the name is the id, and the label stays blank on the way back
-  ars0 <- suppressWarnings(tfl_ars(pl_spec(NA)))
-  expect_identical(ars0$analysisSets[[1L]]$name, "SAF")
-  expect_true(is.na(tfl_ars_to_specs(pl_json(ars0))$ard$populations$label))
 })

@@ -795,32 +795,6 @@ test_that("SR0162 the setup writes tfl_km_summary() and tfl_check_groups() and w
   expect_s3_class(e$tfl_km_summary(ard, stats = c("n", "events")), "LayerInstance")
 })
 
-test_that("SR0162 a figure that gives `ard` to tfl_km_summary() reads the ARD: the program's attribute, the reads", {
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [n]"), study = kmc_study)
-  expect_true(isTRUE(attr(.content_fig_code_out(o), "ard")))
-  expect_true(.reads_items_use_ard(o$content))
-  o <- tfl_template_resolve(kmc_report(), study = kmc_study)
-  expect_false(isTRUE(attr(.content_fig_code_out(o), "ard")))
-  expect_false(.reads_items_use_ard(o$content))
-})
-
-test_that("SR0162 the program of f_km's F-9 reads the ARD it gives tfl_km_summary(): ard <- read_ard()", {
-  skip_on_cran()
-  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx")) skip_if_not_installed(p)
-  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, median_ci]"))
-  o <- tfl_read_outputs(b$dir)[["F-9"]]
-  expect_true(.reads_fig_uses_ard(o, b$study))
-  r <- list(id = "F-9", type = "figure", program = "F-9.R", file = "output/tfl/F-9.rtf", output = o,
-            process = NA_character_, ard_object = "ard",
-            ard_source = list(kind = "own", id = "F-9", step = "1"),
-            steps = list(data = NA_character_,
-                         content = paste(tfl_content_code(tfl_resolve_output(o, b$study)), collapse = "\n")),
-            datasets = character())
-  code <- tfl_report_program(r, study = b$study, todo = FALSE)
-  expect_true(any(grepl("ard <- read_ard(\"F-9\")", code, fixed = TRUE)))
-  expect_true(any(grepl("tfl_km_summary(", code, fixed = TRUE)))
-})
-
 test_that("SR0823 f_km without by is an error naming the template and the argument", {
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: F-9", "kind: figure", "label: Kaplan-Meier",

@@ -19,8 +19,7 @@ A \code{tfl_define}: a list of the data frames above, with
 \description{
 Reads a study's \code{define.xml} -- the CDISC standard description of its
 datasets -- by rule (\pkg{xml2}), and gives its datasets, variables and
-code lists as tidy data frames.  The result is what
-\code{\link[=tfl_define_codelists]{tfl_define_codelists()}} turns into a report's \code{codelists} rows.
+code lists as tidy data frames.
 }
 \details{
 \itemize{
@@ -66,6 +65,5 @@ if (requireNamespace("xml2", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link[=tfl_read_define_spec]{tfl_read_define_spec()}} for a define spec workbook;
-\code{\link[=tfl_define_codelists]{tfl_define_codelists()}}.
+\code{\link[=tfl_read_define_spec]{tfl_read_define_spec()}} for a define spec workbook.
 }
