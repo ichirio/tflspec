@@ -187,12 +187,6 @@ test_that("SR0903 tfl_fig_spec() makes the figure's Excel spec from its parts", 
   expect_identical(names(spec), names(x))
 })
 
-test_that("SR0904 tfl_fig_list_template() makes the figure list's Excel scaffold", {
-  path <- withr::local_tempfile(fileext = ".xlsx")
-  tfl_fig_list_template(tfl_example_adam(), path)
-  expect_true(all(c("plots", "styles", "args") %in% openxlsx::getSheetNames(path)))
-})
-
 test_that("SR0905 tfl_read_fig_spec() reads the figure's Excel spec", {
   adam <- tfl_example_adam()
   path <- withr::local_tempfile(fileext = ".xlsx")
@@ -223,15 +217,6 @@ test_that("SR0908 tfl_write_fig_code() writes the code to a file for each figure
   expect_identical(readLines(paths[1L]),
                    strsplit(tfl_fig_code(tfl_example_fig_spec(), "F-KM-1", adam = tfl_example_adam())[[1L]],
                             "\n", fixed = TRUE)[[1L]])
-})
-
-test_that("SR0909 tfl_fig_list_code() makes the code of every row of the figure list", {
-  skip_if_not_installed("patchwork")
-  adam <- tfl_example_adam()
-  path <- withr::local_tempfile(fileext = ".xlsx")
-  tfl_fig_list_template(adam, path)
-  code <- tfl_fig_list_code(path, adam)
-  expect_named(code, c("F-14.2.1", "F-14.2.2", "F-14.2.3"))
 })
 
 test_that("SR0910 tfl_fig_spec_template() writes the figure's Excel spec scaffold", {

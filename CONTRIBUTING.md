@@ -63,9 +63,8 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_tpl()`'s `ae_pt_freq` takes `min_pct`: a preferred term with less than
-  that percent of subjects in every arm is left out (`min_pct_in` says where
-  the percent must be met).
+- `tfl_combine_rtf()` takes `toc_title`: the heading of the table of
+  contents (default "Table of Contents").
 
 Breaking: no
 ```

@@ -174,7 +174,7 @@ tfl_template_routes <- function(output, study) {
 #' A study standard's value
 #'
 #' A study standard's value, as a template's reference to it reads it
-#' ([tfl_param()]`(study = )`): the one reader of the study standard.
+#' (a parameter's `study:`): the one reader of the study standard.
 #'
 #' @param study The study ([tfl_read_study_spec()]).
 #' @param key A study-standard key (`<verb>.<argument>[.<name>]`,

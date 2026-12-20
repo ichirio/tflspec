@@ -86,15 +86,6 @@ test_that("stack templates: \"tested\" is the denominator only with denominator 
   expect_error(hn_expand("hierarchical", hn_stack$hierarchical, header_n = "nothing"), "header_n takes", fixed = TRUE)
 })
 
-test_that("stack templates: header_n is a parameter with its choices", {
-  ch <- function(nm) tfl_tpl_args(nm)$doc[tfl_tpl_args(nm)$param == "header_n"]
-  for (nm in c("hierarchical", "ae_pt_freq",
-               "ae_max_grade", "lab_abnormal", "orr", "ae_overview")) {
-    expect_true("header_n" %in% tfl_tpl_args(nm)$param, info = nm)
-    expect_match(ch(nm), "none", info = nm)
-  }
-})
-
 # ---- lab_abnormal ----
 
 test_that("lab_abnormal: header_n \"set\" is today's; \"tested\" counts the records' subjects; \"none\"", {

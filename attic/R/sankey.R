@@ -1,10 +1,4 @@
-if (getRversion() >= "2.15.1") {
-  utils::globalVariables(c(
-    "x", "y", "poly_id", ".link_fill",
-    "xmin", "xmax", "ymin", "ymax", ".node_fill",
-    "label_x", "label_y", "label"
-  ))
-}
+# Moved out of R/sankey.R (attic; not built into the package).
 
 #' Plot Sankey Diagram with Rectangular Nodes and Bezier Polygon Links
 #'

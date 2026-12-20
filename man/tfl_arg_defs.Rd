@@ -58,7 +58,7 @@ a logical kind; any other formal default gives none.}
 \item{default_kind}{\code{value}, \code{study}, \code{series}, \code{unset} or \code{fixed};
 \code{NA} when there is no default.}
 \item{unset}{what "(none)" (\code{!unset}) does, from \verb{unset:} (the words
-of \code{\link[=tfl_param]{tfl_param()}}): \code{omit} (the argument is left out), \code{step_off}
+of a template parameter): \code{omit} (the argument is left out), \code{step_off}
 (its step is not made) or \code{stop} (it needs a value: "(none)" is not
 offered); by default \code{stop} for a required argument, else \code{omit}.}
 \item{choices}{(a list column) the sources of the choices, in order:

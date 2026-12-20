@@ -105,8 +105,6 @@
 \alias{.subject_data}
 \alias{.subject_key}
 \alias{.toc_fields}
-\alias{.tpl_alias_target}
-\alias{.tpl_aliases_of}
 \alias{.tpl_args_placed}
 \alias{.tpl_cl_rows}
 \alias{.tpl_get}
@@ -120,11 +118,9 @@
 \alias{.tpl_plot_routed}
 \alias{.tpl_plot_unused}
 \alias{.tpl_plot_unused_text}
-\alias{.tpl_ref_text}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
-\alias{.tpl_shift_params}
 \alias{.tpl_shown}
 \alias{.tpl_changed_args}
 \alias{.tpl_source_in}

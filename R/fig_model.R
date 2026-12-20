@@ -355,12 +355,6 @@ tfl_time_unit_days <- function() {
         .ff("pos", "raw", "Positional arguments (sequence)"),
         .ff("args", "raw", "Named arguments (map)"),
         .ff("base", "logical", "First layer (p <- fn(...))", "FALSE"))),
-    figure = list(section = "layers", label = "Whole figure (type)",
-      help = "A figure type not yet in parts: its script as tfl_fig_<type>() writes it; the other parts are then unused.",
-      fields = rbind(
-        .ff("type", "choice", "Type", required = TRUE),
-        .ff("style", "text", "Style"),
-        .ff("args", "named", "Arguments"))),
     # ---- plot.add (a call, without `layer`/`base`; see `call` above)
     plot_add = list(section = "plot", label = "Add a call (figure-wide)",
       help = "p <- p + fn(...), after the figure's settings (scales, axes, labs, theme, legend) and before any panels: theme(), scale_*, coord_*, facet_*, guides, labs ...",
@@ -541,9 +535,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   p <- .fig_pieces()
   rows <- lapply(names(p), function(k) {
     f <- p[[k]]$fields
-    if (k == "figure") {
-      f$choices[f$field == "type"] <- paste(tfl_fig_types_implemented(), collapse = " | ")
-    }
     cbind(section = p[[k]]$section, piece = k, piece_label = p[[k]]$label,
           piece_help = p[[k]]$help %||% "", f, stringsAsFactors = FALSE)
   })
@@ -553,11 +544,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   out <- do.call(rbind, c(rows, list(pl)))
   rownames(out) <- NULL
   out
-}
-
-tfl_fig_types_implemented <- function() {
-  cat <- tfl_fig_catalog()
-  unique(cat$type[cat$status == "implemented" & !is.na(cat$fun)])
 }
 
 # ---- the design -------------------------------------------------------------
@@ -584,7 +570,7 @@ tfl_fig_types_implemented <- function() {
 #'   [tfl_fig_add_layer()]; `geom` (any function by name), `call` (any
 #'   function, by `fn`, `package`, `data`, `aes`, `pos`, `args` -- checked
 #'   against its own arguments; see [tfl_r()] for raw R in `aes`/`args`),
-#'   `layer_code`, or `figure`: a figure type's whole script) and its fields.
+#'   `layer_code`) and its fields.
 #'
 #' [tfl_fig_template()] makes one for a kind of figure; it is kept as one
 #' YAML file per figure (`tfl_write_fig_design()` / `tfl_read_fig_design()`)
@@ -2003,20 +1989,6 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
                              width_in = width_in, height_in = height_in,
                              order = order))
   }
-  whole <- Filter(function(l) identical(l$layer, "figure"), design$layers)
-  if (length(whole)) {
-    w <- whole[[1L]]
-    # with the study's setup the script is the program's part, as a report's
-    # content is: the same rule for its head and its needs line
-    if (isTRUE(setup)) {
-      old <- .ctx_set(list(fig_in_program = TRUE))
-      on.exit(.ctx_set(old), add = TRUE)
-    }
-    fn <- getExportedValue("tflspec", .fig_fun(w$type))
-    args <- lapply(w$args %||% list(), function(v) if (is.list(v)) unlist(v) else v)
-    return(.drop_attached_ns(do.call(fn, c(list(style = w$style %||% NULL,
-                                                plot_id = plot_id), args))))
-  }
   b <- .fig_design_body(design, gg, setup = setup, name = name, levels = lv,
                         order = order)
   b$needs <- .fig_script_needs(c(b$step1, b$step2), b$needs, b$libs, setup)
@@ -2527,10 +2499,6 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
   t <- function(template, kind, label, parts = TRUE) data.frame(
     template = template, kind = kind, label = label, parts = parts, stringsAsFactors = FALSE)
   cat <- tfl_fig_catalog()
-  whole <- cat[cat$status == "implemented" & cat$type %in% c("forest", "ae_dot", "butterfly", "edish", "sankey", "sunburst") &
-                 !cat$style %in% c("estimates", "subgroups") &
-                 # the hazard-ratio forest is in parts, from the figure's own ARD
-                 !(cat$type == "forest" & cat$style == "hr"), ]
   tp <- rbind(
     t("km_risk_table", "km", "KM curves + number at risk"),
     t("km_simple", "km", "KM curves"),
@@ -2559,9 +2527,7 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
     t("pk_mean", "pk", "PK: mean +/- SD concentration by nominal time"),
     t("pk_mean_log", "pk", "PK: mean +/- SD concentration, log axis"),
     t("pk_individual", "pk", "PK: individual profiles, log axis, one panel per group"),
-    t("forest_hr", "forest", "Forest: hazard ratio by subgroup, from the figure's own ARD"),
-    if (nrow(whole)) t(paste(whole$type, whole$style, sep = "_"), whole$type,
-                       paste0(whole$description, " (whole script)"), parts = FALSE))
+    t("forest_hr", "forest", "Forest: hazard ratio by subgroup, from the figure's own ARD"))
   # each template's clinical category and the data it reads, from the
   # catalog row of its type and style (one axis for both)
   style <- substring(tp$template, nchar(tp$kind) + 2L)
@@ -2576,11 +2542,7 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
 #' A template fills a figure design's four parts at once -- its data steps,
 #' statistics, settings and layers -- for a kind of figure; each piece is
 #' then edited on its own ([tfl_fig_design()]).  Sizes, line widths and
-#' colours come from the figure style standard ([tfl_fig_style()]).  The
-#' templates of the types not yet in parts (forest, AE dot, butterfly,
-#' eDISH, sankey, sunburst) give a design of one `figure` layer: the
-#' type's whole script, with its arguments (`parts = FALSE` in
-#' `tfl_fig_templates()`; see [tfl_fig_schema()] for the arguments).
+#' colours come from the figure style standard ([tfl_fig_style()]).
 #'
 #' @param template One of `tfl_fig_templates()$template`.
 #' @param data,param,group The dataset, its PARAMCD and the group variable
@@ -2592,8 +2554,7 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
 #'   design keeps it.  A figure's subjects are its report's analysis set
 #'   (its data's `population:`): its program makes them and joins every dataset
 #'   the design reads to them.  `forest_hr` names its own analysis data's
-#'   set by it ([tfl_fig_forest_analyses()]); a whole-script template passes
-#'   it to its type's function.
+#'   set by it ([tfl_fig_forest_analyses()]).
 #' @param time,censor,time_unit KM: the time, the censor variable (0 = the
 #'   event), the unit the time is in for the analysis and the axis: AVAL is
 #'   converted from its AVALU by `tte_time()`.  PK: `time` is the nominal time.
@@ -2624,7 +2585,7 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
 #'   list of `template`, `args` (the arguments the template was given),
 #'   `data`, `content` (each item `from = "template:<name>"`) and, for a
 #'   template that makes its own ARD (`forest_hr`), `analyses`.
-#' @param ... For a whole-script template: the type's other arguments.
+#' @param ... Not used.
 #' @return `tfl_fig_templates()`: a data frame (`template`, `kind`,
 #'   `label`, `parts`, `category`, `data`): `category` is the clinical
 #'   category of [tfl_fig_catalog()] (Efficacy: time to event, Safety,
@@ -2697,14 +2658,6 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   # guess the arms -- one rule for every kind that draws by a group
   need_group <- function() .fig_tpl_required(group, template, "group",
                                              "the variable that splits the arms")
-  # the design of a whole-script template: the type's function and its arguments
-  if (!tp$parts[tp$template == template]) {
-    style <- sub(paste0("^", kind, "_"), "", template)
-    args <- c(list(data = data, param = param, pop = pop, group = group, title = title), list(...))
-    args <- args[!vapply(args, is.null, logical(1))]
-    return(tfl_fig_design(template = template, layers = list(c(
-      list(layer = "figure", type = kind, style = style), if (length(args)) list(args = args)))))
-  }
   read <- function(ds) list(step = "read", dataset = ds)
   keep_param <- function(p) list(step = "param", value = p)
   join_step <- function(vars, ds = .subject_data()) if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
@@ -3124,14 +3077,6 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
       "est <- est |>",
       "  mutate(label = level, n = as.character(n_obs), y = rev(row_number()))")),
     collapse = "\n")
-}
-
-# The code step of a forest plot's bold headings (`out: y_labels`, after
-# the rows' step): the axis's labels, a heading bold (plotmath; bquote()
-# keeps the text as it is), read by its scale_y_continuous()
-.forest_labels_code <- function() {
-  paste(c("y_labels <- as.expression(Map(function(l, h) if (h) bquote(bold(.(l))) else l,",
-          "                              est$label, est$head))"), collapse = "\n")
 }
 
 #' The analyses of a forest plot: the figure's own ARD
