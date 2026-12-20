@@ -81,9 +81,11 @@
 # analysis_id when a row gives its own (row_analysis_id) and data when a
 # row runs on a data row of its own (SR0944); NULL for none.
 # A key with a value that is not one of the item's params stops.
-.item_cond_rows <- function(cs, output_id, analysis_id, params) {
+.item_cond_rows <- function(cs, output_id, analysis_id, params, rows = NULL) {
   if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
-  d <- cs[cs$output_id %in% output_id & cs$analysis_id %in% analysis_id, , drop = FALSE]
+  # (`rows`: the rows of the item, looked up by the caller, .item_rows_of())
+  d <- if (!is.null(rows)) cs[rows, , drop = FALSE] else
+    cs[cs$output_id %in% output_id & cs$analysis_id %in% analysis_id, , drop = FALSE]
   if (!nrow(d)) return(NULL)
   d <- d[order(suppressWarnings(as.integer(d$row))), , drop = FALSE]
   given <- function(v) !is.na(v) & nzchar(trimws(as.character(v)))
@@ -110,9 +112,10 @@
 
 # An item's calls from the ards sheet: a list, a call a list of its cells
 # (by, variables, ...: text as on the sheet), in row order; NULL for none
-.item_ards_rows <- function(as, output_id, analysis_id) {
+.item_ards_rows <- function(as, output_id, analysis_id, rows = NULL) {
   if (!is.data.frame(as) || !nrow(as)) return(NULL)
-  d <- as[as$output_id %in% output_id & as$analysis_id %in% analysis_id, , drop = FALSE]
+  d <- if (!is.null(rows)) as[rows, , drop = FALSE] else
+    as[as$output_id %in% output_id & as$analysis_id %in% analysis_id, , drop = FALSE]
   if (!nrow(d)) return(NULL)
   d <- d[order(suppressWarnings(as.integer(d$row))), , drop = FALSE]
   keys <- setdiff(names(d), c(.ard_spec_sheets$ards, "note"))
@@ -120,6 +123,21 @@
     v <- vapply(keys, function(c) as.character(d[[c]][k]), "")
     as.list(v[!is.na(v) & nzchar(trimws(v))])
   })
+}
+
+# The rows of a sheet `d` of each item (`output_id`, `analysis_id`, as
+# vectors): a list, one integer vector a pair, the rows in the sheet's
+# order -- what `d$output_id %in% o & d$analysis_id %in% a` selects for
+# one pair (an NA id matches an NA), looked up once for every item
+# (tflspec#1392: one item's rows were found by a pass over the whole sheet,
+# for every item of the study)
+.item_rows_of <- function(d, output_id, analysis_id) {
+  if (is.null(d$output_id) || is.null(d$analysis_id) || is.null(output_id) || is.null(analysis_id)) {
+    return(NULL)
+  }
+  k <- function(o, a) paste(ifelse(is.na(o), "\r<NA>", o), ifelse(is.na(a), "\r<NA>", a), sep = "\n")
+  at <- split(seq_len(nrow(d)), factor(k(as.character(d$output_id), as.character(d$analysis_id))))
+  lapply(k(as.character(output_id), as.character(analysis_id)), function(x) at[[x]] %||% integer())
 }
 
 .split_bar <- function(x) {

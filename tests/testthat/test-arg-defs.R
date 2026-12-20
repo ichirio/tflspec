@@ -10,7 +10,8 @@ test_that("tfl_arg_defs() takes fn or template, one of them", {
 
 test_that("the data row's and the analysis item's keys are defined", {
   d <- tfl_arg_defs(fn = "data")
-  expect_identical(names(d), cols)
+  # (a data row's key also says the kind of row it is for: rows)
+  expect_identical(names(d), c(cols, "rows"))
   expect_true(all(c("id", "from", "population", "subjects_in", "add", "where", "derive",
                     "keep", "distinct", "arrange", "then", "code") %in% d$name))
 
@@ -628,4 +629,29 @@ test_that("role: population marks a template's analysis set: one at most a templ
                "role is one of population")
   two <- list(a = list(type = "string", role = "population"), b = list(type = "string", role = "population"))
   expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
+})
+
+test_that("the records row's own keys say the subject-level row in ja", {
+  d <- tfl_arg_defs(fn = "data")
+  ja <- setNames(d$label_ja, d$name)
+  expect_true(all(grepl("症例レベル", ja[c("subjects_in", "subjects_by", "add")])))
+})
+
+test_that("a records row's subjects_by default is what the resolver does with it blank", {
+  d <- tfl_arg_defs(fn = "data")
+  def <- function(n) d$default[[match(n, d$name)]]
+  ad <- data.frame(output_id = "T-1", data_id = c("subj", "rec_blank"), from = c("ADSL", "ADAE"),
+                   population_id = c("SAF", NA), subjects_in = c(NA, "subj"),
+                   subjects_by = NA_character_, stringsAsFactors = FALSE)
+  # subjects_by: the study's keys: id, else USUBJID
+  by <- def("subjects_by")
+  expect_identical(d$default_kind[d$name == "subjects_by"], "study")
+  s <- tflspec:::.adata_sheet(list(analysis_data = ad))
+  for (key in c(NA, "SUBJID")) {
+    st <- if (!is.na(key)) list(keys = list(id = key)) else list()
+    x <- if (!is.na(key)) list(study = data.frame(key = "id", value = key)) else NULL
+    v <- tflspec:::.series_study_value(st, by$value$key)
+    expect_identical(if (inherits(v, "tfl_absent")) by$value$fallback else v,
+                     tflspec:::.adata_subjects_by(s, "rec_blank", tflspec:::.subject_key(x)), info = key)
+  }
 })
