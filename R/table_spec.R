@@ -1021,21 +1021,7 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
     "that table's ARD); not %s."), sQuote(src[i])), i,
     rep("ard_source", length(i))), sp$report, "report")
   # every cell is what its column takes
-  for (sh in names(.ard_spec_types)) {
-    d <- sp[[sh]]
-    ty <- .ard_spec_types[[sh]]
-    out <- .pb_none()
-    for (i in seq_len(nrow(d))) {
-      for (cn in names(ty)) {
-        m <- tryCatch({
-          .ard_spec_value(d[[cn]][i], ty[[cn]], sprintf("`%s$%s`", sh, cn))
-          NULL
-        }, error = function(e) conditionMessage(e))
-        if (!is.null(m)) out <- rbind(out, .pb(m, i, cn))
-      }
-    }
-    keyed(out, d, sh)
-  }
+  for (sh in names(.ard_spec_types)) keyed(.ard_spec_cell_problems(sp[[sh]], sh), sp[[sh]], sh)
   put(.ard_spec_dupe_problems(sp))
   p <- do.call(rbind, c(list(.spec_problems_empty()), pr))
   rownames(p) <- NULL

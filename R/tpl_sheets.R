@@ -15,13 +15,16 @@
   fn <- "tfl_yaml_from_sheets()"
   val <- function(x) if (is.null(x) || is.na(x) || !nzchar(trimws(x))) NULL else trimws(x)
   out <- list()
+  # (each template's set parameter read once, not once a report)
+  set_params <- character()
   for (i in seq_len(nrow(t))) {
     id <- t$output_id[i]
     # (the `population` column is the template's set parameter, whatever
     # its name: the one that fills its subjects row, .tpl_set_param(); a
     # template that names none takes the column as `population`)
     tname <- val(t$template[i]) %||% ""
-    sp <- .tpl_set_param(tname)
+    if (!tname %in% names(set_params)) set_params <- c(set_params, stats::setNames(.tpl_set_param(tname), tname))
+    sp <- unname(set_params[match(tname, names(set_params))])
     if (is.na(sp)) sp <- "population"
     pop <- val(t$population[i])
     # (a series template's `where` is R, `type: r`: written `!r`)

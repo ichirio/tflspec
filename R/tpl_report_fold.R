@@ -673,8 +673,27 @@
   sdir <- .report_fold_dir(study, series)
   dir <- if (!is.null(sdir)) .series_templates_dir(file.path(.study_series_root(sdir), series)) else
     .series_templates_dir(tfl_series_dir(series))
+  # (kept while the folder's files are as they were: every report's
+  # program asked again, each definition read again, tflspec#1377)
+  fs <- list.files(dir, "[.]yml$", full.names = TRUE)
+  key <- paste(c(series, sdir %||% "", dir, fs, .file_md5(fs)), collapse = "\r")
+  hit <- .setup_band_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  said <- FALSE
+  out <- withCallingHandlers(.setup_band_styles_of(fs, series, sdir),
+                             warning = function(w) said <<- TRUE,
+                             message = function(m) said <<- TRUE)
+  if (!said && !anyNA(.file_md5(fs))) {
+    if (length(.setup_band_memo) > 100L) rm(list = ls(.setup_band_memo, all.names = TRUE), envir = .setup_band_memo)
+    .setup_band_memo[[key]] <- out
+  }
+  out
+}
+.setup_band_memo <- new.env(hash = TRUE, parent = emptyenv())
+
+.setup_band_styles_of <- function(fs, series, sdir) {
   out <- list(header = character(), footer = character())
-  for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
+  for (f in fs) {
     nm <- sub("[.]yml$", "", basename(f))
     y <- tryCatch(.tpl_def_read(f, .series_handlers()), error = function(e) NULL)
     pg <- if (is.list(y)) y[["page"]]
