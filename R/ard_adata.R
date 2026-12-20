@@ -50,7 +50,7 @@
 # a subject row, as adsl_all), of code (it makes its data itself), of a
 # data above (it has that data's subjects already), nor adsl_sub itself
 .adata_subjects_in_default <- function(out) {
-  sid <- .tpl_subj_id()
+  sid <- "adsl_sub"
   na <- function(cn) {
     v <- out[[cn]]
     if (is.null(v)) rep(TRUE, nrow(out)) else is.na(v) | !nzchar(trimws(as.character(v)))
