@@ -67,3 +67,6 @@ reworks and sorts it, and lays it out:
 \code{content <- as_rtftables(data, listing = lst)}.  The program's setup
 (\code{library(rtfreporter)}) and its report are the caller's.
 }
+\seealso{
+\code{\link[=tfl_listing]{tfl_listing()}} for the pages themselves.
+}

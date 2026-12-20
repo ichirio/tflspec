@@ -387,6 +387,128 @@
 # the cells of a band's line
 .page_cells <- c("left", "center", "right")
 
+# The page layers of a report as read: `style` (the page settings of its
+# set), `template` (the template's `page:`, its "{name}" filled; NULL for a
+# report on no template, or on a registry template, which writes no page)
+# and `report` (its own `page:`)
+.page_layers_of <- function(output, study) {
+  ts <- .tpl_spec_of(output)
+  tpl <- if (!is.null(ts) && grepl("/", ts$name, fixed = TRUE)) {
+    # (its code lists' references to the study's read first, as
+    # tfl_resolve_output() reads them before the template)
+    output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id,
+                                        "tfl_page_origins()")
+    attr(.tr_resolve_of(output, study), "page_template")
+  }
+  list(style = .report_fold_style(output, study)$set$page %||% list(), template = tpl,
+       report = output$page)
+}
+
+#' Where each field of a report's page comes from
+#'
+#' `tfl_page_origins()` resolves a report's page as [tfl_resolve_output()]
+#' does -- the study's page settings (the set `style:` chooses) < the
+#' template's `page:` < the report's `page:` -- and says, for each resolved
+#' field, which layer gave it: a call's argument (`rtf_page`
+#' `margin_left_in`), a token, or a cell of a band's line.  A band's lines
+#' are numbered as the resolved page numbers them: the page settings'
+#' `first` lines, the body (the template's and the report's lines), the
+#' page settings' `last` lines.
+#'
+#' @param output A `tfl_output` as read from its file (not resolved).
+#' @param study A `tfl_study_spec`.
+#' @return A data frame, one row a resolved field: `key` (a band, a
+#'   setting function or `tokens`), `block` (`"first"`, `"body"` or
+#'   `"last"` for a band's line, else `NA`), `line` (the line's number in
+#'   the resolved band, else `NA`), `name` (the cell, `left` / `center` /
+#'   `right`, or the argument or token name), `value` (as text) and
+#'   `origin` (`"style"`, `"template"`, `"report"`, or `"study"` for a token
+#'   of study.yml).
+#' @examples
+#' d <- system.file("extdata", "spec-yaml", package = "tflspec")
+#' s <- tfl_read_study_spec(d)
+#' tfl_page_origins(tfl_read_outputs(d)[["T-14-1-1"]], s)
+#' @export
+tfl_page_origins <- function(output, study) {
+  if (!inherits(output, "tfl_output")) stop("tfl_page_origins(): `output` is a tfl_output.", call. = FALSE)
+  if (!inherits(study, "tfl_study_spec")) stop("tfl_page_origins(): `study` is a tfl_study_spec.", call. = FALSE)
+  if (isTRUE(attr(output, "resolved"))) {
+    stop("tfl_page_origins(): give the report as read (tfl_read_output(), not resolved).", call. = FALSE)
+  }
+  lay <- .page_layers_of(output, study)
+  tokens <- .study_tokens(study)
+  run <- function(f) {
+    own <- .page_over(f(lay$template, "template"), f(lay$report, "report"))
+    if (length(output$tokens)) own$tokens <- f(output$tokens, "report", map = TRUE)
+    .page_resolve(f(lay$style, "style"), f(tokens, "study", map = TRUE), own)
+  }
+  val <- run(function(x, lab, map = FALSE) x)
+  org <- run(function(x, lab, map = FALSE) .page_tag(x, lab, map = map))
+  blk <- run(function(x, lab, map = FALSE) .page_tag(x, NA_character_, blocks = TRUE, map = map))
+  rows <- list()
+  walk <- function(v, o, b, path) {
+    if (.is_map(v)) {
+      for (k in names(v)) walk(v[[k]], o[[k]], b[[k]], c(path, k))
+      return(invisible())
+    }
+    band <- path[1L] %in% .page_bands
+    rows[[length(rows) + 1L]] <<- data.frame(
+      key = path[1L], block = if (band) as.character(b) else NA_character_,
+      line = if (band) as.integer(path[2L]) else NA_integer_,
+      name = if (band) path[3L] %||% NA_character_ else paste(path[-1L], collapse = "."),
+      value = .page_value_text(v), origin = as.character(o), stringsAsFactors = FALSE)
+  }
+  for (k in names(val)) walk(val[[k]], org[[k]], blk[[k]], k)
+  if (!length(rows)) {
+    return(data.frame(key = character(), block = character(), line = integer(), name = character(),
+                      value = character(), origin = character(), stringsAsFactors = FALSE))
+  }
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+  out
+}
+
+# A page layer with each value replaced by `lab` (its maps, blocks and lines
+# kept, its `~` and `!unset` as they are), so the same resolve that puts
+# the values in place puts the labels there.  `blocks = TRUE`: a band's
+# value is labelled by its block (`first`, `last`, the lines by number
+# `body`).  `map = TRUE`: the layer is one map (the tokens).
+.page_tag <- function(page, lab, blocks = FALSE, map = FALSE) {
+  leaf <- function(v, l = lab) if (is.null(v) || inherits(v, "tfl_unset")) v else l
+  tag_map <- function(x, l = lab) {
+    if (!.is_map(x)) return(leaf(x, l))
+    x[] <- lapply(x, tag_map, l = l)
+    x
+  }
+  tag_lines <- function(x, l) {
+    if (!is.list(x) || inherits(x, "tfl_unset")) return(leaf(x, l))
+    x[] <- lapply(x, tag_map, l = l)
+    x
+  }
+  tag_band <- function(x) {
+    if (!is.list(x) || inherits(x, "tfl_unset")) return(leaf(x))
+    nm <- names(x) %||% rep("", length(x))
+    x[] <- lapply(seq_along(x), function(i) {
+      is_blk <- nm[i] %in% .page_blocks
+      l <- if (blocks) if (is_blk) nm[i] else "body" else lab
+      if (is_blk) tag_lines(x[[i]], l) else tag_map(x[[i]], l)
+    })
+    x
+  }
+  if (is.null(page) || inherits(page, "tfl_unset") || !is.list(page)) return(page)
+  if (map) return(tag_map(page))
+  for (k in names(page)) {
+    page[k] <- list(if (k %in% .page_bands) tag_band(page[[k]]) else tag_map(page[[k]]))
+  }
+  page
+}
+
+# A page value as text (a number, a word, a call)
+.page_value_text <- function(v) {
+  if (is.atomic(v) && !is.object(v)) return(paste(as.character(v), collapse = ", "))
+  paste(deparse(v), collapse = " ")
+}
+
 # A style set's page as a resolved page: its blocks in order, with no
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)

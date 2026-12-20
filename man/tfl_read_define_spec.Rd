@@ -22,7 +22,7 @@ A \code{tfl_define} (see \code{\link[=tfl_read_define]{tfl_read_define()}}), wit
 \description{
 Reads the workbook a define is made from -- by default in the Pinnacle 21
 layout (\code{\link[=tfl_define_profile]{tfl_define_profile()}}) -- and gives the same \code{tfl_define} as
-\code{\link[=tfl_read_define]{tfl_read_define()}}.
+\code{\link[=tfl_read_define]{tfl_read_define()}}, so \code{\link[=tfl_define_codelists]{tfl_define_codelists()}} takes either.
 }
 \details{
 \itemize{

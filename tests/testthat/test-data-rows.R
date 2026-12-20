@@ -133,6 +133,15 @@ test_that("SR1199: keep: keeps the columns levels: reads", {
   expect_identical(levels(dr_data(d)$GRP), c("low", "mid", "high"))
 })
 
+test_that("a data row renamed: the join that reads it follows", {
+  skip_on_cran()
+  d <- dr_study(c(alt, sub("    join: {data: alt, vars: {ALT: AVAL}, by: [USUBJID]}")))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  o <- tfl_output_rename(tfl_read_outputs(d)[["F-1"]], "alt", "alt_rows")
+  cells <- unlist(lapply(tflspec:::.output_data_rows(o), function(r) r$join))
+  expect_match(cells, "join(alt_rows, ALT = AVAL", fixed = TRUE)
+})
+
 test_that("join: and levels: as maps in a report made in R reach the sheets", {
   r <- tflspec:::.output_data_rows(list(kind = "table", ard = list(analysis_data = list(
     list(id = "adsl_sub", from = "ADSL", levels = list(SEX = c("M", "F")),

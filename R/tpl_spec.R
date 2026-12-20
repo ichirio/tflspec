@@ -186,6 +186,40 @@
   t$name %in% tfl_fig_templates()$template
 }
 
+.tpl_study_read1 <- function(key, output = NULL, study = NULL, range = NULL) {
+  root <- sub("[.].*$", "", key)
+  path <- strsplit(sub("^[^.]*[.]", "", key), ".", fixed = TRUE)[[1L]]
+  down <- function(x, path) {
+    for (k in path) {
+      if (!is.list(x) || !k %in% names(x)) return(NULL)
+      x <- x[[k]]
+    }
+    x
+  }
+  switch(root,
+    output = {
+      # (the report's analysis set: the one reader's, .report_set() -- its
+      # data's `population`, its subjects rows', `common:` last, A2-T)
+      v <- if (identical(path, c("common", "population")) && is.list(output)) {
+        .report_set(output)
+      } else down(output, path)
+      # (none when the report names none: NA is tfl_output()'s "not given")
+      if (length(v) == 1L && !is.na(v)) v
+    },
+    settings = down(study$study$settings, path),
+    figure_style = .tpl_fig_style_read(path, study),
+    km = .tpl_km_style_value(path[1L]),
+    {
+      # (the range is merged already: an `!unset` in it took the value away;
+      # no range given: the study's series' style_table cards, P5 --
+      # never defaults.yml)
+      items <- range %||% if (!is.null(study)) .tpl_ref_range(NULL, study)$content
+      if (inherits(items, "tfl_r") || !length(items)) return(NULL)
+      hit <- Filter(function(it) identical(it$fn, root) && !is.null(down(it$args, path)), items)
+      if (length(hit)) down(hit[[length(hit)]]$args, path) else NULL
+    })
+}
+
 # The package's own series: the one a study with no folder reads
 # (.report_fold_series(); a study with a folder reads its one copied series,
 # Q-A) and the series .style_def_page() and .style_def_names() read when

@@ -215,6 +215,28 @@ test_that("purpose and reason are columns of the ARD spec workbook", {
   expect_true(all(c("purpose", "reason") %in% tfl_spec_columns("analyses")$column))
 })
 
+test_that("an added subject count never takes an id the output has", {
+  # an output whose BIGN is a categorical without a grouping and whose
+  # other analysis has no `by`: its percentage needs the count without a
+  # grouping, which tfl_ars() adds
+  sp <- ars_spec(ars_df(
+    list(output_id = "T-1", analysis_id = "BIGN", method = "categorical",
+         population_id = "SAF", variables = "TRT01A",
+         denominator = "population"),
+    list(output_id = "T-1", analysis_id = "KM", method = "custom",
+         population_id = "SAF", code = "km(data)")))
+  ars <- tfl_ars(sp)
+  ids <- vapply(ars$analyses, `[[`, "", "id")
+  expect_false(anyDuplicated(ids) > 0L)
+  expect_true("An_T-1_BIGN_2" %in% ids)
+  expect_identical(nrow(tfl_check_ars(ars, schema = FALSE)), 0L)
+  # and reading it back leaves the added count out
+  f <- withr::local_tempfile(fileext = ".json")
+  tfl_write_ars_json(ars, f)
+  back <- tfl_ars_to_specs(tfl_read_ars_json(f))$ard$analyses
+  expect_identical(back$analysis_id, c("BIGN", "KM"))
+})
+
 test_that("a blank purpose is named once, not again by the schema", {
   skip_if_not_installed("jsonvalidate")
   ck <- tfl_check_ars(tfl_ars(dm_ae(purpose = NULL)))
@@ -381,6 +403,41 @@ den_op <- function(ars, id) {
        den_an = a$referencedAnalysisOperations[[2L]]$analysisId)
 }
 
+test_that("the default denominator: the percentage divides by the subjects with a value, as the ARD does", {
+  # fictional SAF of 80 subjects, 3 without RACE: cards divides by 77
+  set.seed(1)
+  adsl <- data.frame(
+    USUBJID = sprintf("S%03d", 1:80), TRT01A = rep(c("A", "B"), each = 40),
+    RACE = c(rep("ASIAN", 25), rep("WHITE", 52), rep(NA, 3)),
+    stringsAsFactors = FALSE)
+  skip_if_not_installed("cards")
+  ard <- cards::ard_tabulate(adsl[adsl$TRT01A == "A", ], variables = "RACE")
+  expect_true(is.data.frame(as.data.frame(ard)))
+  nA <- sum(!is.na(adsl$RACE[adsl$TRT01A == "A"]))
+
+  ars <- tfl_ars(den_spec())
+  d <- den_op(ars, "An_DM_CAT")
+  # the denominator is the count of subjects with a value, not the BIGN
+  expect_identical(d$den_an, "An_DM_CAT_NONMISS")
+  expect_identical(d$den_op, "Mth_missing_1_N_nonmiss")
+  nm <- an_of(ars, "An_DM_CAT_NONMISS")
+  expect_identical(nm$variable, "RACE")
+  expect_identical(nm$methodId, "Mth_missing")
+  expect_identical(vapply(nm$orderedGroupings, `[[`, "", "groupingId"),
+                   "AG_ADSL_TRT01A")
+  expect_identical(nm$analysisSetId, "SAF")
+  expect_identical(nm$dataset, "ADSL")
+  expect_gt(nA, 0L)
+  expect_identical(nrow(tfl_check_ars(ars, schema = FALSE)), 0L)
+  # the round trip through the spec leaves the added count out
+  skip_if_not_installed("withr")
+  f <- withr::local_tempfile(fileext = ".json")
+  tfl_write_ars_json(ars, f)
+  back <- tfl_ars_to_specs(tfl_read_ars_json(f))$ard$analyses
+  expect_identical(back$analysis_id, c("BIGN", "CAT"))
+  expect_true(is.na(back$denominator[back$analysis_id == "CAT"]))
+})
+
 test_that("an explicit analysis set denominator is still the subject count", {
   ars <- tfl_ars(den_spec("population"))
   d <- den_op(ars, "An_DM_CAT")
@@ -393,6 +450,24 @@ test_that("an explicit analysis set denominator is still the subject count", {
   expect_identical(d$den_an, "An_DM_BIGN")
   expect_true(any(tfl_ars_unmapped(ars)$item == "denominator"))
 })
+
+# the ARS of a template's report: its ARD definition from a tiny fictional
+# study (the SAF of the package's ADSL)
+tpl_ars <- function(template, args = list()) {
+  skip_if_not_installed("haven")
+  d <- tempfile("arsden")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  a <- tflspec:::.ai_chr(tflspec::adsl)
+  haven::write_xpt(a[a$SAFFL == "Y", ], file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "ARSDEN-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_set_report_set(tfl_output("T-DD", "table", label = "tpl",
+    template = c(list(name = template), c(list(
+      by = "TRT01A", continuous = "AGE", categorical = c("SEX", "RACE")), args))), "SAF")
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-DD.yml"))
+  sp <- tflspec:::.ard_spec_of_study(tfl_read_study_spec(d), output_id = "T-DD")$spec
+  list(spec = sp, ars = tfl_ars(sp))
+}
 
 test_that("a denominator in args is not cards' own", {
   sp <- ars_spec(ars_df(

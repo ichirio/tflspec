@@ -57,7 +57,7 @@ d[d$fn \%in\% c("data_row", "ard_summary", "table_plan", "plan_cells", "ggplot",
 head(tfl_fn_defs("analysis"))
 }
 \seealso{
-\code{\link[=tfl_arg_defs]{tfl_arg_defs()}}
+\code{\link[=tfl_object_defs]{tfl_object_defs()}} (the objects a step holds), \code{\link[=tfl_arg_defs]{tfl_arg_defs()}}
 (a card's arguments; its attribute \code{"fn"} is the function's row here).
 }
 \keyword{internal}

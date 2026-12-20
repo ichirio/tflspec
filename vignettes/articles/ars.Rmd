@@ -111,12 +111,32 @@ does not have is listed by `tfl_ars_unmapped()`.
 ## Running it with siera
 
 `profile = "siera"` writes ARS that [siera](https://clymbclinical.github.io/siera/)
-can run -- still valid CDISC ARS, with an R code template per method:
+can run -- still valid CDISC ARS, with an R code template per method.
+`tfl_ars_ard()` runs it (siera writes and runs one programme per output)
+and gives its ARD, a round trip to compare with the ARD tflspec builds:
 
 ```{r, eval = FALSE}
 ars_s <- tfl_ars(ard_spec, profile = "siera")
+ard <- tfl_ars_ard(ars_s, adam)   # adam: a named list of datasets, or a folder
 ```
 
 An analysis siera has no template for (a test other than chi-square,
 `missing`, `mean_ci`, `custom` ...) is left out and listed by
 `tfl_ars_unmapped()`.
+
+## Reading anyone's ARS
+
+`tfl_read_ars_json()` reads an ARS JSON -- one written elsewhere, by
+another tool -- and `tfl_ars_to_specs()` turns it into specs: `$ard`,
+`$report` (and with `table = TRUE`, `$table`: the groupings' levels).
+ARS has no ADaM paths, so `datasets$path` is filled in before the ARD spec
+runs; what has no place in the specs is in `attr(, "unmapped")`.
+
+```{r}
+sp <- tfl_ars_to_specs(tfl_read_ars_json(json))
+sp$ard$analyses[, c("output_id", "analysis_id", "method", "by", "variables")]
+sp$report$titles[, c("output_id", "line", "center")]
+```
+
+There is no way back from an ARD alone (it has no data paths, populations
+or conditions); an existing study's analyses come in through ARS.

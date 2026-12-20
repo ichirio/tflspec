@@ -264,7 +264,8 @@ tfl_ard_functions <- function(installed = TRUE) {
 #'
 #' The arguments of a model cardx fits itself, written in `method.args =
 #' list(...)` (`list(conf.type = "log-log")` of a Kaplan-Meier estimate,
-#' `list(ties = "breslow")` of a Cox model), are the model function's.
+#' `list(ties = "breslow")` of a Cox model), are the model function's:
+#' [tfl_ard_model_args()] lists them.
 #'
 #' @param call The function, as an analysis names it: `"cards::ard_summary"`.
 #' @return A data frame, one row per argument (`...` left out, the

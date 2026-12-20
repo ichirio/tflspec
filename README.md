@@ -134,7 +134,11 @@ rows a page) and `listing_cols` (one row a printed column).
 ```r
 spec  <- tfl_read_listing_spec("spec/listing_figure_spec.xlsx")
 tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
+pages <- tfl_listing(adae, spec, "L-16-2-7")             # or the pages
 ```
+
+`tfl_as_listing_spec()` writes a listing coded with rtfreporter back as a
+spec.
 
 ## Figure design
 
@@ -156,11 +160,12 @@ cat(tfl_fig_design_code(d), sep = "\n")
 
 ## CDISC ARS
 
-The ARD spec as CDISC's Analysis Results Standard:
+The ARD spec as CDISC's Analysis Results Standard, and back:
 
 ```r
 ars <- tfl_ars(ard_spec, table_spec, report_spec)
 tfl_write_ars_json(ars, "ars.json"); tfl_check_ars(ars)
+tfl_ars_to_specs(tfl_read_ars_json("theirs.json"))   # anyone's ARS as specs
 ```
 
 ## Column names
