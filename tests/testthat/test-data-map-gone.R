@@ -26,16 +26,16 @@ test_that("the designer writes a report of data rows and analysis items, no map 
   o <- tfl_output("F-1", "figure", data = x$data, ard = list(analyses = x$analysis), content = x$content,
                   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_figure")))
   expect_null(names(o$data))
-  expect_identical(vapply(o$data, function(r) r$id, ""), c("adsl_sub", "df"))
+  expect_identical(vapply(o$data, function(r) r$id, ""), c("adsl_sub", "adtte_sub"))
   expect_identical(o$data[[2]]$subjects_in, "adsl_sub")
   expect_identical(as.character(o$data[[2]]$where), "PARAMCD == \"TTDE\"")
   fit <- o$ard$analyses[[1]]
-  expect_identical(c(fit$id, fit$type, fit$data), c("fit", "model", "df"))
+  expect_identical(c(fit$id, fit$type, fit$data), c("fit", "model", "adtte_sub"))
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(o, f)
   expect_false(any(grepl("source:|steps:", readLines(f))))
   back <- tfl_read_output(f)
-  expect_identical(vapply(back$data, function(r) r$id, ""), c("adsl_sub", "df"))
+  expect_identical(vapply(back$data, function(r) r$id, ""), c("adsl_sub", "adtte_sub"))
 })
 
 test_that("tfl_content_source() says whether the content reads the ARD or records (SR1338)", {

@@ -185,6 +185,23 @@
       derive = key_or_then(id, "derive", 3L, stats::setNames(list(v(s, "expr")), v(s, "variable")), frag),
       if (!is.null(frag)) add_then(id, frag))
   }
+  # (the designer's `df` -- a name that masks stats::df -- as a row's id:
+  # its dataset's `<from>_sub`, lower case, unique in the report, #1268)
+  if (!is.null(rows[["df"]]) && !is.null(rows[["df"]]$from) && !rows[["df"]]$from %in% names(rows)) {
+    new <- make.unique(c(names(rows), names(items), paste0(tolower(rows[["df"]]$from), "_sub")), sep = "_")
+    new <- new[length(new)]
+    re <- function(x) if (is.character(x)) gsub("\\bdf\\b", new, x) else x
+    rows <- lapply(rows, function(r) {
+      for (f in c("id", "from", "subjects_in")) if (identical(r[[f]], "df")) r[[f]] <- new
+      for (f in c("then", "code", "where")) r[[f]] <- re(r[[f]])
+      r
+    })
+    items <- lapply(items, function(it) {
+      if (identical(it$data, "df")) it$data <- new
+      it$code <- re(it$code)
+      it
+    })
+  }
   out_rows <- lapply(unname(rows), function(r) {
     for (f in c("then", "code")) if (!is.null(r[[f]])) r[[f]] <- tfl_r(r[[f]])
     if (!is.null(r$where)) r$where <- tfl_r(r$where)
