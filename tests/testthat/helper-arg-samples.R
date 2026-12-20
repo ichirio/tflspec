@@ -362,7 +362,7 @@ arg_samples <- function(def, fn = "?", default = def$default[[1L]]) {
 as_study <- function(root) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
-  for (x in c("adsl", "adae", "adlb", "adtte", "adrs")) {
+  for (x in c("adsl", "adae", "adlb", "adtte", "adrs", "advs")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }

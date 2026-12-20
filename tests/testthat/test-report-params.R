@@ -213,6 +213,37 @@ test_that("SR1284 default: and sample: of one argument stop; a child's default r
                "tflspec_v1/one.*max_rows.*default: or sample:, not both")
 })
 
+test_that("SR1282 every required argument of a series template has a default or a sample", {
+  skip_if(!nzchar(system.file("series", package = "tflspec")), "no series")
+  some <- function(v) !is.null(v) && !inherits(v, "tfl_unset") && length(v) > 0L
+  missing <- character()
+  for (f in list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")) {
+    nm <- sub("[.]yml$", "", f)
+    # (read through extends:, as a report of it reads it)
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", nm))
+    bare <- d$required & !vapply(d$default, some, NA) & !vapply(d$sample, some, NA)
+    missing <- c(missing, sprintf("%s: %s", nm, d$name[bare]))
+  }
+  expect_identical(missing, character())
+})
+
+test_that("SR1283 a report of each series template made from its samples alone resolves", {
+  st <- rp_study(character())
+  invisible(suppressMessages(copy_series_templates(st, paste0("tflspec_v1/", names(ep_reports)))))
+  stopped <- character()
+  for (nm in names(ep_reports)) {
+    kind <- sub("^kind: ", "", ep_reports[[nm]][[1L]])
+    o <- tfl_output("X-1", kind, study = st, template = list(name = paste0("tflspec_v1/", nm)))
+    full <- tfl_report_params(o, st, "full", sample = TRUE)
+    err <- tryCatch({
+      tfl_template_resolve(full, study = st)
+      NULL
+    }, error = function(e) conditionMessage(e))
+    stopped <- c(stopped, if (!is.null(err)) sprintf("%s: %s", nm, err))
+  }
+  expect_identical(stopped, character())
+})
+
 test_that("SR1292 a later change of the template's default does not reach a full report", {
   st <- rp_study(c("  max_rows:", "    default: 10"))
   o <- tfl_output("T-1", "table", study = st, template = list(name = "tflspec_v1/one", by = "TRT01A"))
