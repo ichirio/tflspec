@@ -772,8 +772,10 @@
 # subjects' data has them: its values replace the records' own), then the
 # join keeps the records of `pop`'s subjects and carries `take`;
 # `relationship` asserts `pop` has one row a subject.  With no column to take
-# the join is by the subject alone.
-.subjects_join <- function(pop, subj, take = character(), soft = character()) {
+# the join is by the subject alone.  `by`: the columns it joins by (a data
+# row's `subjects_by`, spec 1-10-3-2), the subject key when not given.
+.subjects_join <- function(pop, subj, take = character(), soft = character(), by = subj) {
+  subj <- by
   take <- setdiff(unique(take), subj)
   soft <- setdiff(unique(soft), c(subj, take))
   # (`soft`: a stratum that may be the records' own, not the subjects' -- the
@@ -786,7 +788,7 @@
   keep <- c(subj, take, if (length(soft)) sprintf("dplyr::any_of(%s)", .lay(.c_str(soft), width = Inf)))
   c(drop,
     sprintf("dplyr::inner_join(dplyr::select(%s, %s), by = %s, relationship = \"many-to-one\")",
-            pop, paste(keep, collapse = ", "), q(subj)))
+            pop, paste(keep, collapse = ", "), .lay(.c_str(subj), width = Inf)))
 }
 
 # The statistics an analysis asks for, as the `statistic` argument of its

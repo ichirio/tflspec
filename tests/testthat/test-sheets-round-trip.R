@@ -160,3 +160,32 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
   }
   rt_expect_same(d, drop = "ai", norm = norm)
 })
+
+test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the same", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  root <- withr::local_tempdir()
+  d <- as_study(root)
+  # (the study's table only: its data rows are on the analysis_data sheet)
+  outs <- list.files(file.path(d, "spec", "outputs"), "[.]yml$", full.names = TRUE)
+  unlink(outs[basename(outs) != "T-14-1-1.yml"])
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o$ard$analysis_data <- c(o$ard$analysis_data, list(
+    list(id = "adae_x", from = "ADAE", subjects_in = "adsl_sub", subjects_by = list("STUDYID", "USUBJID"))))
+  tfl_write_output(o, f)
+  expect_match(rt_files(d)[["T-14-1-1.yml"]], "subjects_by:", fixed = TRUE)
+  # (the content's items come back in the sheets' order, plan_levels()
+  # before plan_labels(), as for DMY-001 below: compared in one order)
+  norm <- function(y) {
+    if (is.list(y$content)) {
+      fn <- vapply(y$content, function(it) names(it)[1L] %||% "", "")
+      y$content <- y$content[order(fn)]
+    }
+    y
+  }
+  sh <- rt_expect_same(d, norm = norm)
+  ad <- sh$ard$analysis_data
+  expect_identical(match("subjects_by", names(ad)), match("subjects_in", names(ad)) + 1L)
+  expect_identical(ad$subjects_by[ad$data_id %in% "adae_x"], "STUDYID | USUBJID")
+})
