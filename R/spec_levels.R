@@ -25,7 +25,10 @@
   m <- a$method %||% ""
   # (a row with no method, a model the program makes: no ARD to put in order)
   if (length(m) != 1L || is.na(m)) return(TRUE)
-  if (is.null(keys)) keys <- .series_part("methods")
+  # (the series' methods looked up once a call, R/call_once.R: each
+  # analysis looked for the series' folder again, tflspec#1392)
+  if (is.null(keys)) keys <- .once("series_part", list("methods", .call_once_options()),
+                                   function() .series_part("methods"))
   k <- .method_key(m, keys)
   call <- if (is.na(k)) m else keys$call[k]
   startsWith(call, "cards::") || identical(.method_form(keys, k, call), "subjects")

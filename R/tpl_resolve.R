@@ -864,6 +864,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # `figure_style:`) and variable labels (its code list `variable`: its own,
 # else its series copies'); NULL where it has none
 .tr_study_defaults <- function(dir) {
+  # (kept while the study's spec files are as they were, tflspec#1392:
+  # each report's fold read them again)
+  stamp <- .spec_files_stamp(dir, outputs = FALSE)
+  if (is.null(stamp)) return(.tr_study_defaults_now(dir))
+  .keep_pure("tr_study_defaults", list(dir, stamp, .kept_state()), function() .tr_study_defaults_now(dir))
+}
+.tr_study_defaults_now <- function(dir) {
   spec <- .spec_dir(dir)
   f <- file.path(spec, "defaults.yml")
   d <- if (file.exists(f)) .series_read_yaml(f)
@@ -879,6 +886,49 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_study_of <- function(study) {
   structure(study$study %||% list(), study_dir = study$dir, figure_style = study$figure_style,
             variable_labels = study$codelists[["variable"]])
+}
+
+# A report (a tfl_output) on a series template folded by .tr_resolve(), its
+# study a study spec: the report fold's (.report_fold_series_tpl()), the
+# sheets' (.to_spec_series_tpl()) and the page's (.page_template_of()).  Kept
+# across calls (tflspec#1392: the cold path folded each report two or three
+# times, in as many calls) by what the fold reads -- the report, the
+# study, the package's options, the series functions in scope -- and the
+# stamp of every file of the study's spec folder (.spec_files_stamp(): its
+# copies of the series, its defaults, code lists and reports): a file
+# written again is read again.  A study with no spec folder
+# of its own, or one not read from a folder: folded each time.
+.tr_resolve_of <- function(output, study) {
+  fold <- function() .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
+  stamp <- .spec_files_stamp(study$dir)
+  if (is.null(stamp)) return(fold())
+  fns <- .ctx("series_fns")
+  .keep_pure("tr_resolve", list(output, .tr_study_of(study), .kept_state(),
+                                if (!is.null(fns)) rlang::hash(fns), stamp), fold)
+}
+
+# The files of a study's spec folder, each by its path, size and
+# modification time (`outputs = FALSE`: its reports' folder left out); NULL
+# when the study has no spec folder of its own (a flat study: its folder
+# holds its data and output too).  Once a call (R/call_once.R).
+.spec_files_stamp <- function(dir, outputs = TRUE) {
+  if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(NULL)
+  spec <- file.path(dir, tfl_study_layout()[["spec"]])
+  if (!dir.exists(spec)) return(NULL)
+  .once("spec_files_stamp", list(spec, outputs, .call_once_options()), function() {
+    top <- list.files(spec, all.files = TRUE, no.. = TRUE)
+    if (!outputs) top <- setdiff(top, .study_file("outputs"))
+    top <- file.path(spec, top)
+    sub <- dir.exists(top)
+    f <- c(top[!sub], list.files(top[sub], recursive = TRUE, full.names = TRUE, all.files = TRUE))
+    .files_stamp(f)
+  })
+}
+
+# Files by their path, size and modification time (a file gone: NA)
+.files_stamp <- function(f) {
+  info <- file.info(f, extra_cols = FALSE)
+  paste(f, info$size, format(as.numeric(info$mtime), digits = 17L), sep = ":")
 }
 
 # The series of a template file `tf`: the study's copy of series.yml (next

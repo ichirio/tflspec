@@ -247,6 +247,7 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 .read_outputs_files <- function(dir, skip_bad = FALSE) {
   out_dir <- .outputs_dir(dir)
   files <- list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
+  read <- .read_output_kept(out_dir, files)
   outs <- list()
   where <- character()
   for (f in files) {
@@ -254,12 +255,12 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
     # so that one report's broken file stops no other -- tfl_check_spec()
     # and the AI's check say which file it is)
     r <- if (isTRUE(skip_bad)) {
-      tryCatch(tfl_read_output(f), error = function(e) {
+      tryCatch(read(f), error = function(e) {
         warning(sprintf("tfl_read_outputs(): %s is left out, it cannot be read: %s",
                         basename(f), conditionMessage(e)), call. = FALSE)
         NULL
       })
-    } else tfl_read_output(f)
+    } else read(f)
     if (is.null(r)) next
     if (inherits(r, "tfl_output")) r <- list(r)
     for (o in r) {
@@ -272,6 +273,25 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
     }
   }
   outs
+}
+
+# tfl_read_output() for the report files `files` of the folder `out_dir`,
+# each file's read kept across calls (tflspec#1392: each report's program
+# read every report of the study again, N^2 reads on a cold path) under the
+# file's stamp (path, size, modification time), the stamp of the rest of
+# its study's spec folder (its copies of the series, which a report's read
+# looks in) and the package's options: a file written again is read
+# again.  A folder in no study with a spec folder of its own: read each
+# time.
+.read_output_kept <- function(out_dir, files) {
+  sd <- .study_dir_of_file(file.path(out_dir, "x.yml"))
+  rest <- if (!is.null(sd)) .spec_files_stamp(sd, outputs = FALSE)
+  if (is.null(rest) || !length(files)) return(tfl_read_output)
+  stamp <- stats::setNames(.files_stamp(files), files)
+  opts <- .kept_state()
+  function(f) {
+    .keep_pure("read_output", list(stamp[[f]], rest, opts), function() tfl_read_output(f))
+  }
 }
 
 # -- the report fold ---------------------------------------------------------

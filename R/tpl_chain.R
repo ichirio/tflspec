@@ -270,6 +270,9 @@
 # a figure on it differs in none (plan 21.11).
 .tpl_fig_style_diff <- function(fs) {
   if (!is.list(fs) || !length(fs)) return(NULL)
+  .keep_pure("fig_style_diff", fs, function() .tpl_fig_style_diff_now(fs))
+}
+.tpl_fig_style_diff_now <- function(fs) {
   b <- .fig_style_builtin()
   s <- .fig_style_study(fs)
   d <- s[vapply(names(s), function(k) !isTRUE(all.equal(s[[k]], b[[k]], check.attributes = FALSE)), NA)]
