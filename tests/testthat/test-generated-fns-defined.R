@@ -28,8 +28,12 @@ gf_reports <- list(
   `f_km#risktable_stats` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
                                                risktable_stats = list("n.risk", "cum.event"))),
   f_km_fn = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
-  sample_dm_fn = list("table", list(by = list("TRT01A"))),
-  sample_dm_rows = list("table", list(by = list("TRT01A"))),
+  sample_dm_fn = list("table", list(by = list("TRT01A"), dm_rows = list(
+    list(variable = "AGE", type = "continuous", statistics = list("N", "mean", "sd")),
+    list(variable = "SEX", type = "categorical")))),
+  sample_dm_rows = list("table", list(by = list("TRT01A"), dm_rows = list(
+    list(variable = "AGE", type = "continuous", statistics = list("N", "mean", "sd")),
+    list(variable = "SEX", type = "categorical")))),
   sample_km_fn = list("figure", list(by = list("TRT01A"), population = "ITT")),
   sample_km_hybrid = list("figure", list(by = list("TRT01A"), population = "ITT")),
   sample_shift_fn = list("table", list(by = list("TRT01A"), conditions = list(

@@ -277,11 +277,11 @@ as_special <- list(
     stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_rows.dm_rows` = function() list(data.frame(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
-    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    statistics = I(list(c("N", "mean"), c("n", "p"))), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/sample_dm_fn.dm_rows` = function() list(data.frame(
     analysis_id = c("A", "B"), variable = c("A", "B"), type = c("continuous", "categorical"),
-    statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
+    statistics = I(list(c("N", "mean"), c("n", "p"))), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/t_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/t_pk_conc.statistics` = function() list(c("p25", "p75"), tfl_unset()),
@@ -399,7 +399,9 @@ as_study <- function(root) {
 # own normalisation, nothing more)
 as_read <- function(v) {
   if (is.data.frame(v)) {
-    return(lapply(seq_len(nrow(v)), function(i) as_read(as.list(v[i, , drop = FALSE]))))
+    # (a column of lists: the row's cell is its vector)
+    cell <- function(x) if (is.list(x)) x[[1L]] else x
+    return(lapply(seq_len(nrow(v)), function(i) as_read(lapply(as.list(v[i, , drop = FALSE]), cell))))
   }
   if (inherits(v, c("tfl_r", "tfl_unset"))) return(v)
   if (is.atomic(v) && length(names(v))) return(as.list(v))
