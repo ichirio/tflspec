@@ -19,10 +19,10 @@ tfl_ars(
 )
 }
 \arguments{
-\item{ard_spec}{An ARD spec (\code{\link[=tfl_read_ard_spec]{tfl_read_ard_spec()}}).}
+\item{ard_spec}{An ARD spec (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}).}
 
 \item{table_spec, report_spec}{Optional table / report specs
-(\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}; one object may be
+(\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}}; one object may be
 given for both): the levels of a grouping, and each output's titles,
 footnotes, header, footer and file.}
 

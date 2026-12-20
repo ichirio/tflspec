@@ -280,90 +280,6 @@
   out
 }
 
-#' Write an ARD definition to a workbook
-#'
-#' Writes the seven sheets (`study`, `datasets`, `populations`, `records`, `objects`,
-#' `analysis_data`, `analyses`)
-#' and no more; what each column means is a comment on its header cell
-#' ([tfl_spec_columns()]).  [tfl_read_ard_spec()] takes one back.  With
-#' other specs in one workbook: [tfl_write_specs()].
-#'
-#' @param spec An ARD definition: an [tfl_ard_spec()], or a list of the sheets.
-#' @param path The workbook to write.
-#' @param statistics,methods The catalogs ([tfl_ard_statistics()],
-#'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
-#'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
-#'   [tfl_read_ard_methods()]), the whole catalog.
-#' @param catalogs `TRUE` also writes the catalogs the spec is checked
-#'   against, as the sheets `_methods` and `_statistics` (for reference: the
-#'   reader passes over sheets whose name starts with `_`).
-#' @return `path`, invisibly.
-#' @export
-tfl_write_ard_spec <- function(spec, path, statistics = NULL, methods = NULL,
-                               catalogs = FALSE) {
-  old <- .set_catalogs(statistics, methods)
-  on.exit(options(old), add = TRUE)
-  a <- .ard_spec_normalized(spec)
-  .write_spec_book(c(a, if (isTRUE(catalogs))
-    list(`_methods` = tfl_ard_methods(),
-         `_statistics` = tfl_ard_statistics())), path)
-}
-
-# the sheets of an ARD definition, in shape
-.ard_spec_normalized <- function(spec) {
-  stats::setNames(lapply(names(.ard_spec_sheets), function(s)
-    .normalize_ard_sheet(spec[[s]], s)), names(.ard_spec_sheets))
-}
-
-#' Read and check an ARD definition workbook
-#'
-#' @param path An `ard_spec.xlsx`.
-#' @param check `FALSE` reads a definition still being written without
-#'   refusing it.
-#' @inheritParams tfl_write_ard_spec
-#' @return An `tfl_ard_spec`: a list of the seven sheets (a workbook
-#'   without `analysis_data`, written before it was added, reads it empty).
-#' @export
-tfl_read_ard_spec <- function(path, check = TRUE, statistics = NULL,
-                          methods = NULL) {
-  if (!is.character(path) || length(path) != 1L || is.na(path)) {
-    .ard_stop(sprintf("tfl_read_ard_spec(): `path` must be the path of an ARD spec workbook; got %s.",
-                      .what(path)))
-  }
-  if (!file.exists(path)) .stop_no_file(path, "tfl_read_ard_spec")
-  sheets <- readxl::excel_sheets(path)
-  out <- lapply(names(.ard_spec_sheets), function(s) {
-    cols <- .ard_spec_sheets[[s]]
-    d <- if (s %in% sheets) .xlsx_text(path, s) else
-      data.frame(matrix(character(), 0, length(cols),
-                        dimnames = list(NULL, cols)))
-    if (s %in% .ard_open_sheets) cols <- c(cols, setdiff(names(d), c(cols, "note")))
-    bad <- setdiff(names(d), c(cols, "note"))
-    if (length(bad)) {
-      stop("Sheet `", s, "` has columns it does not read: ",
-           paste(bad, collapse = ", "), call. = FALSE)
-    }
-    for (c in cols) if (!c %in% names(d)) d[[c]] <- rep(NA_character_, nrow(d))
-    d <- d[cols]
-    d[] <- lapply(d, function(v) {
-      v <- trimws(as.character(v))
-      v[!is.na(v) & !nzchar(v)] <- NA
-      v
-    })
-    d[rowSums(!is.na(d)) > 0, , drop = FALSE]
-  })
-  names(out) <- names(.ard_spec_sheets)
-  if (check) tfl_ard_spec(out, statistics = statistics, methods = methods) else
-    structure(out, class = "tfl_ard_spec")
-}
-
-# a sheet as text, as it reads in Excel
-.xlsx_text <- function(path, sheet) {
-  d <- readxl::read_excel(path, sheet, col_types = "text",
-                          .name_repair = "minimal")
-  .xlsx_lf(as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE))
-}
-
 # A line break in a cell as "\n".  openxlsx on Windows writes "\n" as
 # "\r\n" (its XML goes out in text mode), so each write would add a "\r".
 .xlsx_lf <- function(d) {
@@ -374,8 +290,15 @@ tfl_read_ard_spec <- function(path, check = TRUE, statistics = NULL,
   d
 }
 
-#' @rdname tfl_read_ard_spec
+#' Make and check an ARD definition
+#'
+#' The study's ARD definition from its sheets (data frames), checked.
+#'
 #' @param x A list of the sheets (data frames).
+#' @param statistics,methods The catalogs ([tfl_ard_statistics()],
+#'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
+#'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
+#'   [tfl_read_ard_methods()]), the whole catalog.
 #' @section Problems: `tfl_ard_spec()` stops with every problem it finds,
 #'   one line each; the condition (class `tflspec_spec_error`) carries them
 #'   as rows too, `cnd$problems`: `output_id`, `sheet`, `row` (the row's key:
@@ -423,6 +346,7 @@ tfl_read_ard_spec <- function(path, check = TRUE, statistics = NULL,
 #' argument a column also gives (`by`, `variables`, `strata`,
 #' `denominator`, `statistics`, `overall`) may not be in both: write it
 #' in one place.
+#' @return An `tfl_ard_spec`: a list of the sheets.
 #' @export
 tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   .tfl_ard_spec(x, statistics, methods)
@@ -1291,7 +1215,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   (`plan_labels`), not in the ARD.  In the study's program, each report's
 #'   part reads its data again with its own.
 #'   `NULL` (default): the data as read.
-#' @inheritParams tfl_write_ard_spec
+#' @inheritParams tfl_ard_spec
 #' @return The code, one element per line.
 #' @export
 tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,

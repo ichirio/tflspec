@@ -7,8 +7,8 @@
 tfl_report(spec, output_id = NULL, content, study = NULL, tokens = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: its shared level), \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
@@ -52,7 +52,7 @@ writes there; a path given to it wins.  A YAML report's file needs its
 \code{study}.
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_table_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
 plan <- ard |> normalize_ard() |> tfl_table_plan(spec)
 generate_rtfreport(tfl_report(spec, content = plan))   # to tfl_report_path(spec)
 }\if{html}{\out{</div>}}
@@ -64,5 +64,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
 }

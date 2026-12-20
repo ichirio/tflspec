@@ -31,7 +31,7 @@ tfl_table_spec(
 vector such as \code{c(rounding = "sas")}.}
 
 \item{report, page, header, footer, titles, footnotes, tokens}{The report sheets, as
-data frames with the columns \code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}} describes.  \code{tables} may instead be a named list of the
+data frames with the columns \code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}} describes.  \code{tables} may instead be a named list of the
 sheets, or an \code{tfl_table_spec} (returned as it is).}
 }
 \value{
@@ -386,5 +386,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_write_table_spec]{tfl_write_table_spec()}}, \code{\link[=tfl_table_spec_template]{tfl_table_spec_template()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}
 }

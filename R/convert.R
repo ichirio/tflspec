@@ -7,7 +7,7 @@
 #'
 #' Reads the definition files of a study folder as tflplanner wrote them --
 #' `study.yml`, `spec/table_spec.xlsx`, `spec/report_spec.xlsx`,
-#' `spec/ard_definition.json` (or `spec/ard_spec.xlsx`),
+#' `spec/ard_definition.json`,
 #' `spec/listing_figure_spec.xlsx`, `spec/figures/<id>.yml` -- and writes
 #' the YAML spec to `to`: `study.yml`, `spec/data.yml`, `spec/defaults.yml`
 #' (the study's code lists), `spec/toc.yml` and one `spec/outputs/<id>.yml`
@@ -520,8 +520,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   sp <- if (dir.exists(file.path(from, tfl_study_layout()[["spec"]]))) file.path(from, tfl_study_layout()[["spec"]]) else from
   books <- file.path(sp, c("table_spec.xlsx", "report_spec.xlsx"))
   books <- books[file.exists(books)]
-  ard <- c(file.path(sp, "ard_definition.json"), file.path(sp, "ard_spec.xlsx"))
+  ard <- file.path(sp, "ard_definition.json")
   ard <- ard[file.exists(ard)]
+  # (the ARD definition workbook is an old form: spec 10-3 is gone)
+  if (!length(ard) && file.exists(file.path(sp, "ard_spec.xlsx"))) {
+    stop("spec/ard_spec.xlsx: the ARD definition workbook is an old form; ",
+         "the ARD definition is spec/ard_definition.json.", call. = FALSE)
+  }
   lf <- file.path(sp, "listing_figure_spec.xlsx")
   figs <- list.files(file.path(sp, "figures"), "\\.ya?ml$", full.names = TRUE)
   study <- .study_path("study", from)
@@ -531,26 +536,23 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
        study = if (file.exists(study)) study)
 }
 
-# the ARD definition: JSON (columns as arrays) or the workbook; the sheets
-# as data frames of text
+# the ARD definition, JSON (columns as arrays): the sheets as data frames
+# of text
 .conv_read_ard <- function(path) {
-  if (grepl("[.]json$", path, ignore.case = TRUE)) {
-    j <- .yaml_read(path)
-    out <- lapply(names(.ard_spec_sheets), function(s) {
-      d <- j[[s]]
-      cols <- .ard_spec_sheets[[s]]
-      if (is.null(d) || !length(d)) return(data.frame(matrix(character(), 0, length(cols), dimnames = list(NULL, cols)), stringsAsFactors = FALSE))
-      n <- max(vapply(d, length, 1L))
-      df <- as.data.frame(lapply(d, function(v) { v <- as.character(unlist(lapply(v, function(x) if (is.null(x)) NA_character_ else x))); length(v) <- n; v }),
-                          stringsAsFactors = FALSE, check.names = FALSE)
-      for (c in setdiff(cols, names(df))) df[[c]] <- rep(NA_character_, nrow(df))
-      if ("output_id" %in% names(df) && !"output_id" %in% cols) cols <- c("output_id", cols)
-      df[intersect(c(cols, setdiff(names(df), cols)), names(df))]
-    })
-    names(out) <- names(.ard_spec_sheets)
-    return(out)
-  }
-  tfl_read_ard_spec(path)
+  j <- .yaml_read(path)
+  out <- lapply(names(.ard_spec_sheets), function(s) {
+    d <- j[[s]]
+    cols <- .ard_spec_sheets[[s]]
+    if (is.null(d) || !length(d)) return(data.frame(matrix(character(), 0, length(cols), dimnames = list(NULL, cols)), stringsAsFactors = FALSE))
+    n <- max(vapply(d, length, 1L))
+    df <- as.data.frame(lapply(d, function(v) { v <- as.character(unlist(lapply(v, function(x) if (is.null(x)) NA_character_ else x))); length(v) <- n; v }),
+                        stringsAsFactors = FALSE, check.names = FALSE)
+    for (c in setdiff(cols, names(df))) df[[c]] <- rep(NA_character_, nrow(df))
+    if ("output_id" %in% names(df) && !"output_id" %in% cols) cols <- c("output_id", cols)
+    df[intersect(c(cols, setdiff(names(df), cols)), names(df))]
+  })
+  names(out) <- names(.ard_spec_sheets)
+  out
 }
 
 # tflplanner's own sheet of the report workbook (the report list, the setup

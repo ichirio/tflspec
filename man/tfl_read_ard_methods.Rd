@@ -53,8 +53,7 @@ part's, and each \code{fun} the text of one function: a \verb{function(...)} or 
 function's name (\code{stats::var}), read and never run.
 
 A file is given where a catalog is taken -- \verb{statistics =} and
-\verb{methods =} of \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, \code{\link[=tfl_read_ard_spec]{tfl_read_ard_spec()}},
-\code{\link[=tfl_write_ard_spec]{tfl_write_ard_spec()}}, \code{\link[=tfl_ard_code]{tfl_ard_code()}}, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, and
+\verb{methods =} of \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, \code{\link[=tfl_ard_code]{tfl_ard_code()}}, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, and
 \code{standards$ard_statistics} / \code{standards$ard_methods} of the program
 makers (\code{\link[=tfl_ard_program]{tfl_ard_program()}}, \code{\link[=tfl_setup_program]{tfl_setup_program()}}) -- as its path, in
 place of the data frame.  The file is the whole part: a one-row methods

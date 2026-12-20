@@ -16,7 +16,7 @@ tfl_listing_code(
 )
 }
 \arguments{
-\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}, or the path of its workbook.}
+\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}.}
 
 \item{output_id}{The listing; may be left out when the definition has one.}
 
@@ -66,7 +66,4 @@ Writes the part of a listing program that reads the data, subsets,
 reworks and sorts it, and lays it out:
 \code{content <- as_rtftables(data, listing = lst)}.  The program's setup
 (\code{library(rtfreporter)}) and its report are the caller's.
-}
-\seealso{
-\code{\link[=tfl_listing]{tfl_listing()}} for the pages themselves.
 }

@@ -16,7 +16,7 @@ conv_study <- function(dir) {
     codelists = data.frame(output_id = c("T-1", "T-1", "T-1"), variable = c("SEX", "ARM", "ARM"),
                            value = c("F", "A", "B"), label = c("Female", "Arm A", "Arm B"),
                            order = c("1", "1", "2"), stringsAsFactors = FALSE))
-  tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
+  book_write(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
                         file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/page_small+style_table", NA),

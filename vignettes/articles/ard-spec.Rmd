@@ -47,10 +47,8 @@ cols <- tfl_spec_columns("analysis_data")
 knitr::kable(cols[!is.na(cols$column), c("column", "description")])
 ```
 
-A new workbook starts from `tfl_ard_spec_template()`; it is read with
-`tfl_read_ard_spec()` and written with `tfl_write_ard_spec()`. The
-examples below build the sheets in R with `tfl_ard_spec()`, which checks
-them exactly as the reader does.
+A new definition starts from `tfl_ard_spec_template()`. The examples
+below build the sheets in R with `tfl_ard_spec()`, which checks them.
 
 ## Datasets and populations
 

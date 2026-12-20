@@ -15,8 +15,8 @@ tfl_report_code(
 )
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: its shared level), \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
@@ -71,7 +71,7 @@ rtfreporter.  The document says its file, \code{rtf_document(file = )} --
 \code{\link[=tfl_report_path]{tfl_report_path()}}'s path -- so \code{generate_rtfreport(doc)} writes it.
 }
 \examples{
-spec <- tfl_read_report_spec(
+spec <- tfl_read_table_spec(
   system.file("extdata", "ard-spec", c("report.xlsx", "study.xlsx"),
               package = "tflspec"), output_id = "DM")
 cat(tfl_report_code(spec, content = "plan"), sep = "\n")

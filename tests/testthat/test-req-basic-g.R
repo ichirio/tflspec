@@ -68,14 +68,6 @@ rbg_ard_data <- function() {
     .total_n = TRUE)))
 }
 
-rbg_table_spec <- function(d, digits = FALSE) {
-  p <- suppressMessages(table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(continuous = c("n" = "{N:d}", "Mean" = "{mean}"), categorical = "{n:d} ({p:.1f%})",
-               notes = FALSE))
-  if (digits) p <- plan_digits(p, 1, rounding = "sas")
-  suppressMessages(tfl_as_table_spec(p, output_id = "T1"))
-}
-
 # a small study (30 subjects of the sample ADSL) with one table report
 # T-1: sex by arm, from an ARD analysis
 rbg_study <- function(env = parent.frame()) {
@@ -97,15 +89,6 @@ rbg_study <- function(env = parent.frame()) {
 }
 
 # ---- 6-1 the study setup and the helper functions
-
-test_that("SR0443 tfl_report_setup_code() gives the setup lines a report's program needs", {
-  skip_if_not_installed("cards")
-  d <- rbg_ard_data()
-  code <- suppressMessages(tfl_report_setup_code(rbg_table_spec(d, digits = TRUE)))
-  expect_true(any(grepl("rtfreporter.rounding = \"sas\"", code, fixed = TRUE)))
-  # nothing set, nothing written
-  expect_identical(tfl_report_setup_code(tfl_table_spec()), character())
-})
 
 test_that("SR0444 the setup has one fmt_default table; a call writes only what differs from it", {
   x <- rbg_inputs()
@@ -256,21 +239,6 @@ test_that("SR0466 tfl_data_code() writes the code that makes what the content re
   expect_true(any(grepl("read_xpt(\"adam/adsl.xpt\")", unlist(got), fixed = TRUE)))
 })
 
-test_that("SR0467 tfl_table_code() writes the plan of the table", {
-  skip_if_not_installed("cards")
-  sp <- rbg_table_spec(rbg_ard_data())
-  code <- suppressMessages(tfl_table_code(sp, data = "data", pipe = "|>", normalize = FALSE))
-  expect_true(any(grepl("^plan <- table_plan\\(data, cols = \"TRT\"", code)))
-  expect_true(any(grepl("plan_cells(", code, fixed = TRUE)))
-  expect_silent(parse(text = code))
-})
-
-test_that("SR0468 tfl_normalize_code() writes the one line that normalizes the ARD", {
-  skip_if_not_installed("cards")
-  sp <- rbg_table_spec(rbg_ard_data())
-  expect_identical(suppressMessages(tfl_normalize_code(sp)), "data <- normalize_ard(ard)")
-})
-
 test_that("SR0469 tfl_content_code() writes the content of the report", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   out <- tfl_resolve_output(tfl_read_outputs(d)[[1L]], tfl_read_study_spec(d))
@@ -299,14 +267,6 @@ test_that("SR0471 tfl_report_code() writes the code of the report's document", {
   expect_match(code[1L], "^doc <- rtf_document\\(")
   expect_true(any(grepl("rtf_tables(pages)", code, fixed = TRUE)))
   expect_true(any(grepl("rtf_titles(", code, fixed = TRUE)))
-})
-
-test_that("SR0473 tfl_table_plan() gives the plan of the table on the ARD", {
-  skip_if_not_installed("cards")
-  d <- rbg_ard_data()
-  plan <- suppressMessages(tfl_table_plan(d, rbg_table_spec(d)))
-  expect_s3_class(plan, "table_plan")
-  expect_gt(length(suppressMessages(plan_apply(plan, "pages"))), 0L)
 })
 
 test_that("SR0474 tfl_content_run() runs the content on the data without writing code", {

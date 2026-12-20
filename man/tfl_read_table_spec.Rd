@@ -32,5 +32,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_table_spec]{tfl_table_spec()}}, \code{\link[=tfl_write_table_spec]{tfl_write_table_spec()}}
+\code{\link[=tfl_table_spec]{tfl_table_spec()}}
 }

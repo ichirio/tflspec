@@ -77,8 +77,6 @@ ard_spec <- tfl_ard_spec(list(
                 variables = c(NA, "TRT01A", "AGE | BSLD",
                               "AGEGR1 | SEX | RACE | ECOGBL"))))
 
-path <- tfl_write_ard_spec(ard_spec, file.path(study, "ard_spec.xlsx"))
-ard_spec <- tfl_read_ard_spec(path)
 ard_spec$analyses[, c("output_id", "analysis_id", "method", "by", "variables")]
 ```
 
@@ -120,12 +118,12 @@ table:
 
 ```{r}
 ex <- system.file("extdata", "ard-spec", package = "tflspec")
-spec <- tfl_read_report_spec(file.path(ex, c("report.xlsx", "DM.xlsx")),
+spec <- tfl_read_table_spec(file.path(ex, c("report.xlsx", "DM.xlsx")),
                              output_id = "DM")
 spec$cells[, c("variable", "row", "template", "digits")]
 ```
 
-`tfl_read_report_spec()` reads the table sheets and the report sheets
+`tfl_read_table_spec()` reads the table sheets and the report sheets
 together (one object serves both); `tfl_read_table_spec()` reads the table
 sheets alone.
 

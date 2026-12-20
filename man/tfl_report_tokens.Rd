@@ -7,9 +7,9 @@
 tfl_report_tokens(spec, output_id = NULL, study = NULL, tokens = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
-(\code{\link[=tfl_output]{tfl_output()}}), as read or resolved.}
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}), as read or
+resolved.}
 
 \item{output_id}{The report, when \code{spec} is a path or still defines
 several.}
