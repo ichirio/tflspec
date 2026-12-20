@@ -231,8 +231,8 @@ the columns:
 \item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
 \code{label_ja}: the key's GUI type, display attribute, the kind of data row
 it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list
-column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_by} the study's
-\code{keys: id}, else USUBJID) and label, from the data row's argument definitions
+column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_in} \code{"adsl_sub"},
+\code{subjects_by} the study's \code{keys: id}, else USUBJID) and label, from the data row's argument definitions
 (\code{tfl_arg_defs(fn = "data")}): \code{tier} \code{required} or \code{key} shown on the
 card, \code{usual} or \code{other} folded; \code{NA} for a key with no definition
 (such as \code{when}).
