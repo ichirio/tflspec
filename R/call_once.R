@@ -59,9 +59,16 @@
   hit <- .call_once$keep[[k]]
   if (!is.null(hit)) {
     .conditions_again(hit$conditions)
+    # (the key problems it raised, raised again: gathered by a reader that
+    # gathers them, R/spec_keys.R, else they stop as the first time)
+    for (p in hit$key_problems) .spec_keys_raise(p)
     return(hit$value)
   }
+  outer <- .spec_keys_state$log
+  .spec_keys_state$log <- list()
+  on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
   hit <- .with_conditions_kept(f)
+  hit$key_problems <- .spec_keys_state$log
   .call_once$keep[[k]] <- hit
   hit$value
 }
@@ -111,3 +118,43 @@
   out
 }
 .file_md5_now <- function(file) unname(tools::md5sum(file))
+
+# ---- pure work: its value kept by what it is made from ------------------------
+#
+# A function of its arguments alone (no file, no option, no clock) gives the
+# same value for the same arguments, in any call: a report's chain resolved
+# with its series' values (.series_resolve()), the study's figure style, a
+# card's `!r` check.  The cold path (tflspec#1392: a session's first status
+# or save, a report a call) did that work again for every report of a
+# template.  `f()` is kept here under `kind` and the hash of `key` (every
+# argument `f()` reads): across calls, in the session; a value made with a
+# warning or a message gives them again each time it is taken (as .once()); a
+# call that stops is not kept.  The memo is dropped whole past its size.
+.pure_memo <- new.env(hash = TRUE, parent = emptyenv())
+.pure_memo_max <- 5000L
+
+# What a value kept across calls may depend on besides its key: the
+# package's and rtfreporter's options (.call_once_options()) and the figure
+# designer's catalog (tfl_fig_add_layer() bumps its version; the schema
+# entries are read from it)
+.kept_state <- function() list(.call_once_options(), .fig_registry$version %||% 0L)
+
+.keep_pure <- function(kind, key, f) {
+  k <- paste(kind, rlang::hash(key))
+  hit <- .pure_memo[[k]]
+  if (!is.null(hit)) {
+    .conditions_again(hit$conditions)
+    # (the key problems it raised, raised again: gathered by a reader that
+    # gathers them, R/spec_keys.R, else they stop as the first time)
+    for (p in hit$key_problems) .spec_keys_raise(p)
+    return(hit$value)
+  }
+  outer <- .spec_keys_state$log
+  .spec_keys_state$log <- list()
+  on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
+  hit <- .with_conditions_kept(f)
+  hit$key_problems <- .spec_keys_state$log
+  if (length(.pure_memo) >= .pure_memo_max) rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
+  .pure_memo[[k]] <- hit
+  hit$value
+}

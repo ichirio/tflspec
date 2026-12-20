@@ -311,10 +311,7 @@ tfl_report_set <- function(output, study = NULL) {
 #'     a BIGN analysis says the report's set.  Rows of several sets and no
 #'     BIGN analysis to say the report's are all the report's (one set a
 #'     report; a second needs a BIGN analysis): each takes the set, which
-#'     replaces theirs, so the report has one set again.  A report with no
-#'     subject-level row (no row that makes its subjects) stops: a set needs a
-#'     subject-level row to apply to (error class `tflspec_no_subject_row`, with
-#'     `output_id` and `population`).
+#'     replaces theirs, so the report has one set again.
 #' }
 #' A template report's own data row over the template's subjects row
 #' gives no set of its own once the argument is written (written once); a
@@ -399,12 +396,6 @@ tfl_set_report_set <- function(output, population, study = NULL) {
     takes <- .set_row_taker(rr, rold, unique(c(.pop_from(pops, pop), .pop_from(pops, rold))), fn, o$id,
                             replace = TRUE)
     ids <- unlist(lapply(rr, function(a) if (takes(a)) .na_scalar(unlist(a[["id"]]))))
-    # (a series template whose data has no subject-level row: the set would apply
-    # to no data -- an error, as for a report of its own rows below.  The
-    # registered templates, on their way out (#1340), are left as they were)
-    if (!length(stats::na.omit(ids)) && !is.na(pop) && .tpl_is_file_name(ts$name)) {
-      .no_subject_row_stop(fn, o$id, pop)
-    }
     own <- if (is.list(o$data) && is.null(names(o$data))) o$data else list()
     for (i in stats::na.omit(ids)) {
       k <- match(i, vapply(own, function(a) .na_scalar(unlist(a[["id"]])), ""))
@@ -443,27 +434,9 @@ tfl_set_report_set <- function(output, population, study = NULL) {
     if (takes(a)) a[["population"]] <- val
     a
   })
-  hit <- any(vapply(rows, takes, NA))
   if (is.list(d) && length(d) && is.null(names(d))) o$data <- set_rows(d)
   if (is.list(o$ard$analysis_data)) o$ard$analysis_data <- set_rows(o$ard$analysis_data)
-  # (a set with no subject-level row to carry it is an error, not a guess:
-  # #1156, 12-15)
-  if (!hit && !is.na(pop)) .no_subject_row_stop(fn, o$id, pop)
   o
-}
-
-# A report with no subject-level row (a data row of ADSL or of the set's dataset
-# that makes its subjects) to carry the set `pop`: it stops, a condition a
-# GUI reads as data (class `tflspec_no_subject_row`; `cnd$output_id`, the
-# report; `cnd$population`, the set), never a set written on no data
-.no_subject_row_stop <- function(fn, id, pop) {
-  id <- .na_scalar(unlist(id))
-  stop(structure(class = c("tflspec_no_subject_row", "error", "condition"), list(
-    message = sprintf(paste0("%s: %s has no subject-level row (a data row of ADSL or of the set's dataset ",
-                             "that makes its subjects), so the set %s would apply to no data: add a ",
-                             "subject-level row with `population`, or choose a template whose data has one"),
-                      fn, if (is.na(id)) "the report" else id, pop),
-    call = NULL, output_id = id, population = pop)))
 }
 
 # Which of a report's data rows (`rows`) take its set, as a function of a
