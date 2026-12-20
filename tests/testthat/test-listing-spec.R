@@ -61,6 +61,53 @@ test_that("the check says what is wrong, and check = FALSE keeps a draft", {
   expect_error(tfl_listing_spec(y), "listing L-2: no columns")
 })
 
+test_that("the code: from the definition, one listing at a time", {
+  sp <- tfl_listing_spec(ls_rows())
+  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", derive = NA)
+  code <- tfl_listing_code(sp, "L-1", cat)
+  # its condition and its order, one statement (dplyr)
+  # (and its dates as they print, in the same pipe)
+  expect_true(any(startsWith(code, paste0(
+    "data <- adae |>\n  order_levels() |>\n  dplyr::filter(AESEV == 'SEVERE') |>\n",
+    "  dplyr::arrange(USUBJID, dplyr::desc(ASTDY)) |>\n  dplyr::mutate("))))
+  expect_false(any(grepl("lapply(", code, fixed = TRUE)))
+  # the listing's code lists, on its columns: each a factor, it sorts so
+  cl <- data.frame(output_id = "L-1", variable = "AESEV",
+                   value = c("MILD", "MODERATE", "SEVERE"),
+                   label = c("Mild", "Moderate", "Severe"), order = c("1", "2", "3"))
+  lc <- tfl_listing_code(sp, "L-1", cat, codelists = cl)
+  expect_true("cl_aesev <- c(MILD = \"Mild\", MODERATE = \"Moderate\", SEVERE = \"Severe\")" %in% lc)
+  expect_true(any(grepl("dplyr::filter(AESEV == 'SEVERE') |>\n  set_levels(AESEV = cl_aesev) |>",
+                        lc, fixed = TRUE)))
+  # a rework before the order
+  rw <- tfl_listing_code(sp, "L-1", cat, rework = "data$X <- 1")
+  expect_lt(match("data$X <- 1", rw),
+            which(startsWith(rw, "data <- data |>\n  dplyr::arrange(USUBJID, dplyr::desc(ASTDY))")))
+  expect_true(any(grepl("listing_col(\n      c(\"AEDECOD\", \"AESEV\"),\n      width = 30", code,
+                        fixed = TRUE)))
+  expect_true(any(grepl("collapse_repeats = TRUE", code, fixed = TRUE)))
+  expect_true("content <- as_rtftables(data, listing = lst, max_rows = 4)" %in% code)
+  expect_error(tfl_listing_code(sp, datasets = cat), "2 listings")
+  expect_error(tfl_listing_code(sp, "L-9", cat), "No listing L-9")
+  expect_error(tfl_listing_code(ls_rows()$listings, "L-1", cat), "`spec` must be a listing spec")
+  draft <- tfl_listing_spec(list(listings = data.frame(output_id = "L-3", sort = "X")),
+                            check = FALSE)
+  expect_null(tfl_listing_code(draft, "L-3", cat))
+  # in two parts, for a step of the report's own code: the data (up to its
+  # order), and the listing laid out from a `data` made before
+  dp <- tfl_listing_code(sp, "L-1", cat, part = "data")
+  expect_identical(dp, code[seq_along(dp)])
+  expect_false(any(grepl("listing_spec(", dp, fixed = TRUE)))
+  cp <- tfl_listing_code(sp, "L-1", cat, codelists = cl, part = "content")
+  expect_false(any(grepl("adae", cp, fixed = TRUE)))
+  expect_true(any(startsWith(cp, paste0(
+    "data <- data |>\n  set_levels(AESEV = cl_aesev) |>\n",
+    "  dplyr::arrange(USUBJID, dplyr::desc(ASTDY)) |>\n  dplyr::mutate("))))
+  expect_identical(utils::tail(cp, 1L), utils::tail(code, 1L))
+  expect_null(tfl_listing_code(draft, "L-3", cat, part = "content"))
+  skip_if_not_installed("writexl")
+})
+
 test_that("a dataset the catalog has not stops the program, saying so", {
   cat <- data.frame(dataset = "ADSL", path = "data/adsl.rds", derive = NA)
   code <- tfl_read_data_code(cat, "ADAE")

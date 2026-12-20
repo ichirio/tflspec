@@ -11,8 +11,8 @@
 #
 #  From it, tfl_listing_code() writes the program (read the data, subset,
 #  rework, sort, lay out with rtfreporter's listing_spec() / as_rtftables()).
-#  How a listing
-#  is laid out on the page stays rtfreporter's; this only calls it.
+#  How a listing is laid out on the page stays rtfreporter's; this only
+#  calls it.
 # ============================================================================
 
 #' The code that reads one dataset of a data catalog
@@ -309,8 +309,9 @@ print.tfl_listing_spec <- function(x, ...) {
   invisible(x)
 }
 
-# one listing of a definition (or of the workbook at `spec`)
-.listing_one <- function(spec, output_id, fn) {
+# one listing of a definition
+.listing_one <- function(spec, output_id) {
+  fn <- "tfl_listing_code"
   spec <- .as_spec(spec, "listing", fn)
   ids <- spec$listings$output_id
   if (is.null(output_id)) {
@@ -398,7 +399,7 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              codelists = NULL,
                              part = c("all", "data", "content"), ard = NULL) {
   part <- match.arg(part)
-  x <- .listing_one(spec, output_id, "tfl_listing_code")
+  x <- .listing_one(spec, output_id)
   l <- x$listing
   cols <- x$cols
   l_data <- l$data %||% NA_character_
