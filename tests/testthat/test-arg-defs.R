@@ -1,6 +1,6 @@
 cols <- c("name", "label_en", "label_ja", "help_en", "help_ja", "step", "group", "input", "type",
           "required", "default", "default_kind", "unset", "choices", "values", "value_labels",
-          "free", "ordered", "columns", "new_row", "fixed_rows", "tier", "passes_to", "member_of",
+          "free", "ordered", "columns", "new_row", "fixed_rows", "tier", "passes_to", "member_of", "role",
           "sample", "instead_of", "only_with", "description", "editor", "dots_style", "dots_key", "dots_map")
 
 test_that("tfl_arg_defs() takes fn or template, one of them", {
@@ -590,4 +590,42 @@ test_that("every shipped definition writes only the 14 words", {
   for (f in list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")) {
     expect_no_error(tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", f))))
   }
+})
+
+test_that("a data row's display attributes: id, from required; population .. add key; the rest folded", {
+  d <- tfl_arg_defs(fn = "data")
+  tier <- setNames(d$tier, d$name)
+  expect_identical(unname(tier[c("id", "from")]), c("required", "required"))
+  shown <- c("population", "subjects_in", "subjects_by", "where", "add")
+  expect_identical(unname(tier[shown]), rep("key", length(shown)))
+  folded <- setdiff(d$name, c("id", "from", shown))
+  expect_setequal(folded, c("derive", "join", "levels", "keep", "distinct", "arrange", "then", "code"))
+  expect_true(all(tier[folded] %in% c("usual", "other")))
+  expect_true(all(!is.na(d$input)))
+})
+
+test_that("every data row key and analysis item key has a label and a one-line help, en and ja", {
+  for (fn in c("data", "analysis")) {
+    d <- tfl_arg_defs(fn = fn)
+    for (k in c("label_en", "label_ja", "help_en", "help_ja")) {
+      expect_true(all(!is.na(d[[k]]) & nzchar(d[[k]])), info = paste(fn, k))
+    }
+    expect_false(any(grepl("\n", d$help_en)), info = fn)
+  }
+})
+
+test_that("role: population marks a template's analysis set: one at most a template", {
+  dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
+  for (t in sub("[.]yml$", "", list.files(dir, "[.]yml$"))) {
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
+    expect_lte(sum(d$role %in% "population"), 1L)
+    if ("population" %in% d$name) {
+      expect_identical(d$name[d$role %in% "population"], "population", info = t)
+    }
+  }
+  expect_true(all(is.na(tfl_arg_defs(fn = "data")$role)))
+  expect_error(tflspec:::.arg_table(list(a = list(type = "string", role = "set")), "data", "x"),
+               "role is one of population")
+  two <- list(a = list(type = "string", role = "population"), b = list(type = "string", role = "population"))
+  expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
 })
