@@ -21,10 +21,7 @@ YAML file): the report as a report SPEC that prints the same as the
 template report (A = B).  Its \verb{template:} names the style the template
 report folds on -- the style in its template's chain
 (\verb{<series>/page_standard+style_table}, \verb{<series>/page_small}
-...), or the style a registry template takes (its \code{style} argument,
-else its kind's page and look; a registry template's own fixed set, as
-stf_t02_demog's, folds on no style of the series: its kind's page and
-look).  The report then writes, as its own blocks in
+...).  The report then writes, as its own blocks in
 positive form, everything where the template report's fold differs from
 that style's fold: each card the style's fold has not, or has with other
 arguments (with its \verb{id:}; a creator card, the arguments that differ,
@@ -41,7 +38,8 @@ study's copy of the series (\code{tflplanner::tfl_copy_templates()}).
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
 o <- tfl_output("T-9", "table",
-                template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
+                template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                                by = "TRT01A", continuous = "AGE"))
 b <- tfl_template_to_spec(o, s)
 b$template$name
 vapply(b$content, function(it) it$fn, "")

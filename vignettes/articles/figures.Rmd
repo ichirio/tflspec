@@ -168,9 +168,7 @@ differences), and `tfl_fig_calls()` lists the extension functions a
 
 ## The older figure spec
 
-The sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`) and the
-quick figures (`tfl_fig_km()`, `tfl_fig_waterfall()`, ...,
-`tfl_fig_catalog()`) remain only for the types that the onco example and
-the figure designer's whole-script templates still use (the bar, mean,
-box, scatter and PK quick figures are gone: the figure design draws
-them); new work should use the design.
+The sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`), the
+quick figures, the Excel plot list and the designer's whole-script figure
+types are no longer in the package: the figure types they drew come back
+as series templates; new work uses the design.

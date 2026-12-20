@@ -87,19 +87,6 @@
   pg
 }
 
-# A set's content as a report of `kind` takes it (canon 11-28 CANON-1: a
-# set's content reaches every kind its verbs fit), by an allow-list: a
-# table all of it; a listing the verbs a listing's content calls (the
-# listing's own list, .ai_listing_functions: no table column's header,
-# width or cell style); a figure none for now; any other kind, and R code
-# (`!r`) for any kind but a table, none
-.content_for_kind <- function(items, kind) {
-  if (identical(kind, "table")) return(items)
-  if (inherits(items, "tfl_r") || !length(items) || !identical(kind, "listing")) return(list())
-  fn <- vapply(items, function(it) .schema_fn_name(as.character(it$fn %||% "")), "")
-  items[fn %in% .ai_listing_functions]
-}
-
 # The study's tokens, a map NAME -> text, lowest layer first: the company's,
 # spec/options.yml `tokens:`; the study's fields, STUDY_* (.study_field_tokens());
 # study.yml `tokens:` (a report's own top-level `tokens:` goes over all three,

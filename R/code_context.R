@@ -31,10 +31,8 @@
   # report by .with_series_fns(), read by tfl_schema()
   series_fns = "tflspec.series_fns",
   # (never a maker's input: tflspec's own in-memory runs set these, or a
-  # read of a template file for a moment; the quick figures' code reads the
-  # last two)
-  plain_ns = "tflspec.plain_ns", user_attached = "tflspec.user_attached",
-  data_expr = "tflspec.data_expr", fig_path = "tflspec.fig_path")
+  # read of a template file for a moment)
+  plain_ns = "tflspec.plain_ns", user_attached = "tflspec.user_attached")
 
 # the context's options that only shape the code's text, not what a read of
 # the sheets gives (the sheets' memo leaves them out of its key)

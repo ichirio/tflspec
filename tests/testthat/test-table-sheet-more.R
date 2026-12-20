@@ -278,24 +278,6 @@ test_that("normalize_ard(): the series' arguments are its copy's: no row, the co
   expect_identical(as.character(unlist(nz[[1L]]$args$drop_contexts)), "alpha")
 })
 
-test_that("a template's hierarchy (ae_max_grade) comes back whole", {
-  skip_if_not_installed("rtfreporter")
-  d <- t689_study(t689_head)
-  s <- tfl_read_study_spec(d)
-  o <- tfl_set_report_set(tfl_output("T-mg", "table",
-                  template = list(name = "ae_max_grade",
-                                  args = list(population = "SAF", hierarchy = c("AEBODSYS", "AEDECOD")))), "SAF")
-  b <- suppressMessages(tfl_template_to_spec(o, s))
-  hier <- function(x) {
-    nz <- Filter(function(it) identical(it$fn, "normalize_ard"), x$content)
-    as.character(unlist(nz[[1L]]$args$hierarchy))
-  }
-  expect_identical(hier(b), c("AEBODSYS", "AEDECOD", "AESEV"))
-  suppressMessages(tfl_write_output(b, file.path(d, "spec", "outputs", "T-mg.yml")))
-  r <- t689_trip(d)
-  expect_identical(hier(tfl_read_outputs(r$to)[["T-mg"]]), c("AEBODSYS", "AEDECOD", "AESEV"))
-})
-
 test_that("plan_paginate_cols(col_header = ): its col_header is the item's rest, the rest of the report stays", {
   content <- c(t689_head, list(tfl_item("plan_paginate_cols", list(at = 2L, col_header = "Continued"))))
   d <- t689_study(content)

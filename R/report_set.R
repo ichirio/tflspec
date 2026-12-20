@@ -48,17 +48,11 @@
 # The template parameter that fills a template's subjects row's set (its
 # name, NA when it has none): a template file's (`<series>/<name>`) is the
 # parameter its `data:` rows write as `population: "{<param>}"` on a row
-# of no other's subjects; a registered template's is the shown parameter
-# that picks among the study's sets (`tfl_param(choices = "populations")`,
-# the arg defs' choice source of the same word).  A value of the SPEC, never
-# a parameter's name.  `study_dir`: a study whose copy of the template is
+# of no other's subjects.  A value of the SPEC, never a parameter's name.  `study_dir`: a study whose copy of the template is
 # read first
 .tpl_set_param <- function(name, study_dir = NULL) {
   if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) return(NA_character_)
-  if (!grepl("/", name, fixed = TRUE)) {
-    t <- tryCatch(.tpl_get(name, "template"), error = function(e) NULL)
-    return(.tpl_set_param_of(t))
-  }
+  if (!grepl("/", name, fixed = TRUE)) return(NA_character_)
   y <- NULL
   if (!is.null(study_dir)) y <- tryCatch(.template_read(name, study_dir), error = function(e) NULL)
   if (is.null(y)) y <- tryCatch(.template_read(name), error = function(e) NULL)
@@ -71,16 +65,6 @@
   }))
   hit <- intersect(unique(hit), names(y$params))
   if (length(hit) == 1L) hit else NA_character_
-}
-# ... of a registered template (`t`, .tpl_get()'s): its shown parameter of
-# choices "populations".  A hidden one (a data stage the report's own
-# `data:` says) is no argument the report writes; `hidden =
-# TRUE` finds it too, for the set the report says beside (.tpl_set_fill())
-.tpl_set_param_of <- function(t, hidden = FALSE) {
-  ps <- Filter(function(p) is.list(p) && (hidden || !isTRUE(p$hidden)) &&
-                 identical(as.character(unlist(p$choices)), "populations"), t$params %||% list())
-  nm <- vapply(ps, function(p) as.character(p$name), "", USE.NAMES = FALSE)
-  if (length(nm) == 1L) nm else NA_character_
 }
 
 # A template report's set as its template's argument gives it (NA when it
@@ -112,9 +96,8 @@
 # A template report's arguments (`args`) with its set parameter (`sp`, NA
 # for none) filled in: a report that does not give it has the set it says
 # beside it (.tpl_set_beside()); one that gives it and says another there
-# stops (the set is written twice, Q6).  `who` heads the stop.  Both the
-# registered templates (.tpl_study_args()) and the template files
-# (tfl_template_resolve()) fill it here
+# stops (the set is written twice, Q6).  `who` heads the stop.  The
+# template files (tfl_template_resolve()) fill it here
 .tpl_set_fill <- function(args, sp, o, who) {
   if (is.na(sp)) return(args)
   own <- .tpl_set_beside(o)
@@ -130,28 +113,18 @@
   args
 }
 
-# The ids of the rows a template fills its set parameter into (`sp`;
-# `args` the report's): a template file's rows that write `population:
-# "{<sp>}"`; a registered template's rows that carry the set as it expands
-# them, the parameter given a mark.  None, with the reason as its attribute
-# `reason`, when the template cannot be read or expanded (a required
-# argument the report has not given).  `study_dir`: a study whose copy of
+# The ids of the rows a template fills its set parameter into (`sp`): a
+# template file's rows that write `population:
+# "{<sp>}"`.  None, with the reason as its attribute `reason`, when the
+# template cannot be read.  `study_dir`: a study whose copy of
 # the template is read first
-.tpl_set_row_ids <- function(name, sp, args, study_dir = NULL) {
+.tpl_set_row_ids <- function(name, sp, study_dir = NULL) {
   why <- NULL
-  if (grepl("/", name, fixed = TRUE)) {
-    y <- NULL
-    if (!is.null(study_dir)) y <- tryCatch(.template_read(name, study_dir), error = function(e) NULL)
-    if (is.null(y)) y <- tryCatch(.template_read(name), error = function(e) { why <<- conditionMessage(e); NULL })
-    rows <- if (is.list(y$data) && is.null(names(y$data))) y$data
-    want <- paste0("{", sp, "}")
-  } else {
-    want <- "TFLSPEC_SET_PARAM"
-    args <- if (is.list(args)) args else list()
-    args[[sp]] <- want
-    x <- tryCatch(tfl_template_expand(name, args), error = function(e) { why <<- conditionMessage(e); NULL })
-    rows <- c(if (is.list(x$data) && is.null(names(x$data))) x$data, x$ard$analysis_data)
-  }
+  y <- NULL
+  if (!is.null(study_dir)) y <- tryCatch(.template_read(name, study_dir), error = function(e) NULL)
+  if (is.null(y)) y <- tryCatch(.template_read(name), error = function(e) { why <<- conditionMessage(e); NULL })
+  rows <- if (is.list(y$data) && is.null(names(y$data))) y$data
+  want <- paste0("{", sp, "}")
   ids <- unlist(lapply(rows, function(r) {
     if (.set_row_carries(r) && identical(.na_scalar(unlist(r[["population"]])), want)) .na_scalar(unlist(r[["id"]]))
   }))
@@ -163,17 +136,11 @@
 }
 
 # A template's own default of its set parameter (`sp`; NA when it has
-# none, canon 11-15 (1): the template holds it, DM's SAF): a registered
-# template's parameter default, a template file's as its series gives it
-# (`!series population_safety`).  `study_dir`: the study's copy first
+# none, canon 11-15 (1): the template holds it, DM's SAF), as its series
+# gives it (`!series population_safety`).  `study_dir`: the study's copy first
 .tpl_set_default <- function(name, sp, study_dir = NULL) {
   if (is.na(sp)) return(NA_character_)
-  if (!grepl("/", name, fixed = TRUE)) {
-    t <- tryCatch(.tpl_get(name, ".tpl_set_default()"), error = function(e) NULL)
-    p <- Filter(function(q) is.list(q) && identical(q$name, sp), t$params %||% list())
-    d <- if (length(p)) p[[1L]]$default
-    return(if (is.character(d) && length(d) == 1L) .na_scalar(d) else NA_character_)
-  }
+  if (!grepl("/", name, fixed = TRUE)) return(NA_character_)
   tryCatch({
     tf <- .template_file(name, study_dir)
     series <- .tr_series(name, tf, study_dir, ".tpl_set_default()")
@@ -216,7 +183,7 @@
 # row (a row of that id over the template's, A2-T Q6; in a resolved report
 # the row as the template filled it): NA when none, or several
 .tpl_set_rows_set <- function(o, ts, sp, study_dir = NULL) {
-  ids <- .tpl_set_row_ids(ts$name, sp, ts$args, study_dir)
+  ids <- .tpl_set_row_ids(ts$name, sp, study_dir)
   rows <- Filter(function(a) .na_scalar(unlist(a[["id"]])) %in% ids, .data_rows(o))
   v <- .rows_sets(rows)
   if (length(v) == 1L) v else NA_character_
@@ -233,7 +200,7 @@
   if (!is.na(arg)) {
     ts <- .tpl_spec_of(o)
     sp <- .tpl_set_param(ts$name, study_dir)
-    subj <- .tpl_set_row_ids(ts$name, sp, ts$args, study_dir)
+    subj <- .tpl_set_row_ids(ts$name, sp, study_dir)
     if (!is.null(attr(subj, "reason")) && length(.data_rows(o))) {
       rows[[length(rows) + 1L]] <- .check_rows(
         output_id = id, part = "data", item = "data$population", level = "note",
@@ -363,7 +330,7 @@ tfl_set_report_set <- function(output, population, study = NULL) {
       o$template <- .tpl_arg_put(o$template, sp, val, study$dir)
       # (a report row over the template's subjects row names no set of its
       # own: the argument is the one place, A2-T Q6)
-      ids <- .tpl_set_row_ids(ts$name, sp, ts$args, study$dir)
+      ids <- .tpl_set_row_ids(ts$name, sp, study$dir)
       own_off <- function(rows) lapply(rows, function(a) {
         if (is.list(a) && .na_scalar(unlist(a[["id"]])) %in% ids) a[["population"]] <- NULL
         a
@@ -377,15 +344,8 @@ tfl_set_report_set <- function(output, population, study = NULL) {
       }
       return(o)
     }
-    # (a figure's data written as a map: its key, as any report's map; a
-    # template whose set is a hidden data stage reads it there)
-    hid <- if (!grepl("/", ts$name, fixed = TRUE)) {
-      .tpl_set_param_of(tryCatch(.tpl_get(ts$name, fn), error = function(e) NULL), hidden = TRUE)
-    } else {
-      NA_character_
-    }
-    if ((is.list(o$data) && !is.null(names(o$data))) || (is.null(o$data) && !is.na(hid))) {
-      if (is.null(o$data) && is.null(val)) return(o)
+    # (a figure's data written as a map: its key, as any report's map)
+    if (is.list(o$data) && !is.null(names(o$data))) {
       o$data[["population"]] <- val
       return(o)
     }
@@ -400,9 +360,8 @@ tfl_set_report_set <- function(output, population, study = NULL) {
                             replace = TRUE)
     ids <- unlist(lapply(rr, function(a) if (takes(a)) .na_scalar(unlist(a[["id"]]))))
     # (a series template whose data has no subject-level row: the set would apply
-    # to no data -- an error, as for a report of its own rows below.  The
-    # registered templates, on their way out (#1340), are left as they were)
-    if (!length(stats::na.omit(ids)) && !is.na(pop) && .tpl_is_file_name(ts$name)) {
+    # to no data -- an error, as for a report of its own rows below)
+    if (!length(stats::na.omit(ids)) && !is.na(pop)) {
       .no_subject_row_stop(fn, o$id, pop)
     }
     own <- if (is.list(o$data) && is.null(names(o$data))) o$data else list()

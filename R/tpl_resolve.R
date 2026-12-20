@@ -459,7 +459,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   attr(out, "template") <- template
   attr(out, "args") <- args_env
   # (a figure's chain's figure style, the tables that differ from tflspec's
-  # catalog: its program sets them for its content call, R/tpl_fig_code.R)
+  # catalog: its program sets them for its content call, R/fig_series_code.R)
   fs <- .tpl_fig_style_diff(tpl$figure_style)
   if (length(fs)) attr(out, "figure_style") <- fs
   # (its series: the one whose styles its `style:` names)

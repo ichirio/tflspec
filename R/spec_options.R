@@ -342,26 +342,6 @@ tfl_study_rounding <- function(study, value) {
 
 # ---- the old forms of the rounding -------------------------------------------
 
-# A study's content layer (spec/defaults.yml `content: defaults:`, a set
-# of `content: styles:`): a plan_digits(rounding = ) card there is an old form
-# and stops.  `from`: the layer ("defaults", "style:<name>").
-.layer_rounding_gone <- function(items, from) {
-  if (inherits(items, "tfl_r")) return(invisible())
-  for (it in items) {
-    if (inherits(it, "tfl_item") && identical(.schema_fn_name(it$fn %||% ""), "plan_digits") &&
-        !is.null(it$args$rounding)) {
-      r <- it$args$rounding
-      r <- if (is.character(r) && length(r) == 1L && r %in% c("sas", "r")) r else "sas"
-      where <- if (identical(from, "defaults")) "spec/defaults.yml `content: defaults:`" else
-        sprintf("spec/defaults.yml `content: styles: %s:`", sub("^style:", "", from))
-      .old_form_stop("content_rounding", where,
-                     instead = .rounding_instead(r, "and take `rounding` out of the card"),
-                     more = .rounding_yaml(r))
-    }
-  }
-  invisible()
-}
-
 # What to write instead of an old rounding: options.yml's `rounding:` (the
 # stop gives its YAML below the line)
 .rounding_instead <- function(rounding = "sas", more = NULL) {

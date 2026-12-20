@@ -156,8 +156,10 @@ test_that("the old places of the rounding stop, naming the file and `force:`", {
   }
   expect_match(tflspec:::.old_forms()$was[tflspec:::.old_forms()$id == "options_rounding"],
                "`rtfreporter.rounding`, `cards.round_type`", fixed = TRUE)
-  # both are in the old forms' list the spec_version stop gives
-  expect_true(all(c("settings_rounding", "content_rounding") %in% tflspec:::.old_forms()$id))
+  # it is in the old forms' list the spec_version stop gives (a rounding in
+  # a content card, the series copy's too, stops as plan_digits(rounding =):
+  # tflspec_rounding_arg)
+  expect_true("settings_rounding" %in% tflspec:::.old_forms()$id)
 })
 
 test_that("the study's rounding is the setup's option, not the report's code", {
@@ -212,11 +214,6 @@ test_that("SR0359 a rounding argument in a report's plan_digits() is an error, w
   expect_error(tfl_resolve_output(own("r", "listing"), a), want, fixed = TRUE)
   # no rounding in the card: no error
   expect_no_error(tfl_resolve_output(sr_output(), a))
-  # the same sentence is the template's: `rounding` is no parameter, set once in options.yml
-  e <- expect_error(tfl_template_expand("summary", list(population = "SAF", by = "TRT01A",
-                                                        continuous = "AGE", rounding = "r")),
-                    "no parameter 'rounding'", fixed = TRUE)
-  expect_match(conditionMessage(e), want, fixed = TRUE)
 })
 
 test_that("a content of objects: the study's rounding reaches each object's calls", {

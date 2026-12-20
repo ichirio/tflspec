@@ -16,7 +16,6 @@ test-listing-spec.R,listing spec
 test-fig-call.R,figure calls
 test-fig-program.R,figure programs
 test-fig-compose.R,figure composition
-test-quick.R,quick figure API
 test-ard-spec.R,ARD spec
 test-ard-functions.R,ARD functions
 test-check-spec.R,check_spec
@@ -27,14 +26,11 @@ test-ars-read.R,ARS reading
 test-ars-xlsx.R,ARS workbook writing
 test-template-resolve.R,template resolution
 test-template-spec.R,template spec
-test-template-company.R,company templates
 test-template-e2e.R,templates run through rtfreporter
-test-tpl-catalog.R,template catalog
 test-tpl-ae-max-grade.R,AE template
 test-tpl-lab-abnormal.R,lab template
 test-tpl-pk.R,PK template
 test-tpl-km-risk.R,KM template
-test-tpl-help.R,template help
 test-header-n-sources.R,header N
 test-bign-split.R,BIGN split
 test-data-read.R,data reading
@@ -47,7 +43,6 @@ test-page-layers.R,page layers
 test-page-patterns.R,page patterns
 test-review.R,review
 test-series.R,series
-test-sankey.R,sankey
 test-ai-check.R,AI check
 test-ai-kit.R,AI kit
 test-ai-parse.R,AI parse

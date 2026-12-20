@@ -1,5 +1,6 @@
 ^\.git$
 ^dev$
+^attic$
 ^data-raw$
 ^\.github$
 ^_pkgdown\.yml$
@@ -15,7 +16,6 @@
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
 ^\.vscode$
-^man/figures/(quick_km_ci|quick_km_single|quick_sankey|quick_sunburst|quick_sw_full|quick_sw_resp|quick_wf_resp|type_ae_dot_risk_diff|type_butterfly_soc|type_edish_alt|type_individual_spider)\.png$
 ^CLAUDE\.md$
 ^inst/dev$
 ^AGENTS\.md$

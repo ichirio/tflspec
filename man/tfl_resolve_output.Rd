@@ -12,7 +12,7 @@ tfl_resolve_output(output, study, provenance = FALSE, tokens = NULL)
 \item{study}{A \code{tfl_study_spec} (its folder: its copy of the series).}
 
 \item{provenance}{\code{TRUE} to say where each content item's arguments come
-from, for a report on a registry template: each item gets \code{arg_from} (a
+from: each item gets \code{arg_from} (a
 named character vector, one an argument: \code{"own"}, \code{"defaults"},
 \code{"style:<name>"} or \code{"template:<name>"}) and \code{below} (the same verb's
 item with the report's own left out, \code{NULL} when none has it).  \code{FALSE}
@@ -43,11 +43,8 @@ the page is the chain's pages folded (a style's under the layout's) under
 the report's \verb{page:}, a band printing its \code{first} lines, then the body lines
 (the report's, by number), then its \code{last} lines.  The study's page and
 content defaults are its copy of the series (\verb{spec/series/<series>/}).  A
-report on a template of the package's registry (\code{template: {name: demog}})
-folds on the style of the study's series its \code{style} names, else
-its kind's page and look, the registry template's items between that style and the
-report's own (each item's \code{from} says where it came from).  A report that
-names no template stops.  A \code{plan_digits(rounding = )} in a report's content
+report that names no template, or a template that is not a series template
+(\verb{<series>/<template>}), stops.  A \code{plan_digits(rounding = )} in a report's content
 (or an \code{!unset} of it) stops, whatever its value (class
 \code{tflspec_rounding_arg}): the rounding is set once, in \code{spec/options.yml}
 \verb{rounding:}.

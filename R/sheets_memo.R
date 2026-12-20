@@ -12,9 +12,7 @@
 #     the names and the md5 of each (a file changed to the same size and the
 #     same modification time is a miss);
 #   - the options that change what is read (`tflspec.*`, but not the ones
-#     only the generated code reads or a read sets for a moment);
-#   - the templates registered (a company's or the session's: their name,
-#     package, kind, layout and label).
+#     only the generated code reads or a read sets for a moment).
 # Not in the key: a file a template's R code reads by itself, and the
 # installed packages (the memo lives in one session).  An error is not kept.
 # A hit does not repeat the warnings the read gave.
@@ -41,12 +39,9 @@
   op <- options()
   op <- op[grepl("^tflspec[.]", names(op)) & !names(op) %in% .sheets_memo_skip]
   op <- op[order(names(op))]
-  variants <- lapply(as.list(.tpl_registry, sorted = TRUE), function(e) {
-    list(e$name, e$package, e$kind, e$layout, e$label)
-  })
   list(dir = dir, outs = outs, files = files,
        md5 = unname(tools::md5sum(files)),
-       options = rlang::hash(op), variants = rlang::hash(variants))
+       options = rlang::hash(op))
 }
 
 # The study's sheets (tfl_sheets_from_yaml(dir)), from the memo when the key

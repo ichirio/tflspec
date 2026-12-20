@@ -154,9 +154,9 @@
 #' Every look-and-feel value of a figure -- font sizes, line widths, tick
 #' lengths, reference lines, the censor mark, colour palettes, event
 #' markers, the output size -- in one catalog, so every figure of a study
-#' looks the same, whoever (or whatever) writes its code.  The [tfl_fig_km()] /
-#' [tfl_fig_waterfall()] / [tfl_fig_swimmer()] generators take their defaults from it,
-#' and [tfl_fig_setup_code()] writes it into a helper script for figure programs
+#' looks the same, whoever (or whatever) writes its code.  The figure
+#' designer's templates take their defaults from it, and
+#' [tfl_fig_setup_code()] writes it into a helper script for figure programs
 #' written by hand.
 #'
 #' The built-in catalog is taken from the sample programs the generators were
@@ -185,9 +185,7 @@
 #'   which an axis title wraps onto a new line, at the spaces between
 #'   words; the default of a figure template's `axis_title_width` and of
 #'   a designed figure's (its `plot` setting `axis_title_width`; `!unset`
-#'   there: no wrap), and of the scripts of [tfl_fig_km()] and the other
-#'   `tfl_fig_*()` (`axis_title_width` in the `...` of `tfl_fig_km()`,
-#'   `tfl_fig_waterfall()` and `tfl_fig_swimmer()`).  The program shows
+#'   there: no wrap).  The program shows
 #'   the wrapped title.
 #' * `markers` (`marker`, `shape`, `fill`, `colour`, `size`): event markers
 #'   by label (a swimmer event named `Death` takes the `Death` row) and the
@@ -424,4 +422,33 @@ tfl_read_fig_style <- function(path) {
   v <- .fs_get("axis_title_width")
   if (is.na(v)) v <- .fs_get("axis_title_width", NA, .fig_style_builtin())
   if (is.na(v)) .fig_title_width_default else as.numeric(v)
+}
+
+# ---- the figure presets the designer and the AI kit read ----
+
+pp_themes <- c("boxed", "L_axis", "minimal", "classic")
+
+#' Colour palette presets
+#'
+#' Named palettes (e.g. `response`) are matched to data values by name;
+#' unnamed palettes are assigned to values in order.
+#' @return A named list of character vectors.
+#' @export
+tfl_fig_palettes <- function() .fs_palettes()
+
+# Shape names accepted in the spec, mapped to ggplot2 point shapes.
+pp_shape_names <- c(
+  circle = 21, square = 22, diamond = 23, triangle = 24, triangle_down = 25,
+  x = 4, plus = 3, dot = 16, solid_square = 15, solid_triangle = 17,
+  star = 8, open_circle = 1
+)
+
+# A figure kind's option values: the figure style standard's (tfl_fig_style();
+# a type's rows over the blank-type rows), a blank one "".
+pp_default_options <- function(type = NA) {
+  base <- lapply(.fs_all(type), function(v) if (is.na(v)) "" else v)
+  # (a company's style with no axis_title_width row: the option is still
+  # one, blank -- the built-in width then applies)
+  if (is.null(base$axis_title_width)) base$axis_title_width <- ""
+  base
 }

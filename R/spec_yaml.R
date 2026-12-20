@@ -271,8 +271,7 @@ tfl_output <- function(id, kind = "table",
   maps <- Filter(function(k) is.list(t[[k]]) && !is.null(names(t[[k]])) && !inherits(t[[k]], "tfl_r"),
                  intersect(secs, names(t)))
   if (!length(maps)) return(invisible())
-  params <- if (.tpl_is_file_name(nm)) .tpl_file_params(nm) else
-    names(tryCatch(.tpl_get(nm, "template:"), error = function(e) NULL)$params)
+  params <- if (.tpl_is_file_name(nm)) .tpl_file_params(nm)
   bad <- setdiff(maps, params)
   if (length(bad)) {
     .old_form_stop("template_steps", who,

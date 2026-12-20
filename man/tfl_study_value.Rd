@@ -12,10 +12,8 @@ tfl_study_value(study, key, output = NULL)
 \item{key}{A study-standard key (\verb{<verb>.<argument>[.<name>]},
 \verb{settings.<name>}, \verb{figure_style.<...>}); several are read in order.}
 
-\item{output}{The report: the cards of its style's chain are read (a
-registry template's report: the style of the study's series it
-names, else its kind's page and look); \code{NULL}: \code{style_table}
-of the study's one series.}
+\item{output}{The report: the cards of its style's chain are read;
+\code{NULL}: \code{style_table} of the study's one series.}
 }
 \value{
 A list: \code{value} (\code{NULL} when the study has none), \code{key} (the
@@ -25,7 +23,7 @@ definition on the chain, \code{"settings"}, \code{"figure_style"}; \code{NA} non
 }
 \description{
 A study standard's value, as a template's reference to it reads it
-(\code{\link[=tfl_param]{tfl_param()}}\verb{(study = )}): the one reader of the study standard.
+(a parameter's \verb{study:}): the one reader of the study standard.
 }
 \examples{
 s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
