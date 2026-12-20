@@ -87,7 +87,7 @@
   none <- structure(list(), names = character(), undefined = character())
   if (is.null(pkg)) return(none)
   files <- .series_fns_files(.series_fns_dir(path))
-  key <- paste(c(path, pkg, files, unname(tools::md5sum(files))), collapse = "|")
+  key <- paste(c(path, pkg, files, .file_md5(files)), collapse = "|")
   hit <- .series_fns_cache[[key]]
   if (!is.null(hit)) return(hit)
   out <- if (length(files)) {

@@ -109,7 +109,7 @@
 .tpl_def_key <- function(template, study_dir, tags, leaf) {
   dir <- dirname(leaf)
   fs <- sort(list.files(dir, "[.]yml$", full.names = TRUE))
-  md5 <- unname(tools::md5sum(fs))
+  md5 <- .file_md5(fs)
   if (!length(fs) || anyNA(md5)) return(NULL)
   paste(c(template, study_dir %||% "", tags, leaf, basename(fs), md5), collapse = "\r")
 }

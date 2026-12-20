@@ -72,3 +72,38 @@
   if (nrow(p)) .ard_stop(p$message[1L])
   invisible(NULL)
 }
+
+# The cells of sheet `sh` (`d`, in shape) that are not what their column
+# takes, as a check's rows in the order of the cells, row by row.  A
+# column's values are checked once each: a check cell by cell was most of
+# the time of the sheets' bridge (tflspec#1377).
+.ard_spec_cell_problems <- function(d, sh) {
+  ty <- .ard_spec_types[[sh]]
+  msg <- lapply(names(ty), function(cn) {
+    .ard_spec_column_problems(d[[cn]] %||% rep(NA, nrow(d)), ty[[cn]], sprintf("`%s$%s`", sh, cn))
+  })
+  at <- which(do.call(cbind, c(list(matrix(FALSE, nrow(d), 0L)), lapply(msg, Negate(is.na)))),
+              arr.ind = TRUE)
+  if (!nrow(at)) return(.pb_none())
+  at <- at[order(at[, 1L], at[, 2L]), , drop = FALSE]
+  .pb(vapply(seq_len(nrow(at)), function(k) msg[[at[k, 2L]]][[at[k, 1L]]], ""),
+      unname(at[, 1L]), names(ty)[at[, 2L]])
+}
+
+# The problem of each cell of a column (`x`, of `type`; `where` the column as
+# a problem names it): NA for a cell that is what the column takes.  Each
+# value is checked once (.ard_spec_value()); a text is never wrong.
+.ard_spec_column_problems <- function(x, type, where) {
+  out <- rep(NA_character_, length(x))
+  if (identical(type, "text") || !length(x)) return(out)
+  u <- unique(x[!is.na(x)])
+  m <- vapply(u, function(v) {
+    tryCatch({
+      .ard_spec_value(v, type, where)
+      NA_character_
+    }, error = function(e) conditionMessage(e))
+  }, "", USE.NAMES = FALSE)
+  k <- match(x, u)
+  out[!is.na(k)] <- m[k[!is.na(k)]]
+  out
+}

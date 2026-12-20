@@ -686,6 +686,9 @@
 # The `groups:` of the series a template file belongs to (its folder's
 # series.yml, next to templates/); NULL when it writes none
 .arg_series_groups <- function(file) {
+  .once("series_groups", file, function() .arg_series_groups_now(file))
+}
+.arg_series_groups_now <- function(file) {
   f <- .series_spec_file(dirname(dirname(file)))
   if (!file.exists(f)) return(NULL)
   .yaml_read(f, handlers = .arg_yaml_handlers())[["groups"]]
@@ -848,18 +851,22 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   }
   if (!is.null(template)) {
     y <- .template_read(template, study_dir)
-    defs <- y$params %||% list()
-    if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
-      stop(sprintf("template %s: params: is a map of argument definitions.", template),
-           call. = FALSE)
-    }
     # the groups: the series' series.yml (one list for all its templates,
     # canon db1bae9); a template's own groups: replaces it
     groups <- y[["groups"]] %||% .arg_series_groups(attr(y, "file"))
-    out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)
-    y$params <- NULL
-    y[["groups"]] <- NULL
-    for (i in seq_len(nrow(out))) out$fixed_rows[i] <- list(.arg_fixed_rows(y, out$name[i]))
+    # (kept by what it is made from, the definition and its groups: every
+    # resolve of a report made the same table again, tflspec#1377)
+    key <- rlang::hash(list(template, y, groups))
+    hit <- .arg_defs_memo[[key]]
+    if (!is.null(hit)) return(hit)
+    said <- FALSE
+    out <- withCallingHandlers(.arg_defs_template(template, y, groups),
+                               warning = function(w) said <<- TRUE,
+                               message = function(m) said <<- TRUE)
+    if (!said) {
+      if (length(.arg_defs_memo) > 500L) rm(list = ls(.arg_defs_memo, all.names = TRUE), envir = .arg_defs_memo)
+      .arg_defs_memo[[key]] <- out
+    }
     return(out)
   }
   fn <- as.character(fn)[1L]
@@ -889,6 +896,22 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   attr(out, "fn") <- .fn_def_row(fn)
   out
 }
+
+# A template's argument table (tfl_arg_defs(template = )): `y` its definition
+# (.template_read()), `groups` its card's groups
+.arg_defs_template <- function(template, y, groups) {
+  defs <- y$params %||% list()
+  if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
+    stop(sprintf("template %s: params: is a map of argument definitions.", template),
+         call. = FALSE)
+  }
+  out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)
+  y$params <- NULL
+  y[["groups"]] <- NULL
+  for (i in seq_len(nrow(out))) out$fixed_rows[i] <- list(.arg_fixed_rows(y, out$name[i]))
+  out
+}
+.arg_defs_memo <- new.env(hash = TRUE, parent = emptyenv())
 
 # An argument whose definition writes no `default` takes the function's own
 # default when that is one non-NA logical (`formal_defaults`, from
