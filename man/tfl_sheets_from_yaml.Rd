@@ -16,9 +16,9 @@ tfl_sheets_from_spec(study, outputs, templates = c("sheet", "expand"))
 \code{"sheet"} (the default): one row of the \code{templates} sheet (and its
 \code{template_rows}, and its \code{conditions} as rows of the ARD's
 \code{conditions} sheet with \code{analysis_id} blank), by the template's name
-and arguments, as \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} reads them back; an argument
-that is a map (\code{formats}) is not on the sheets and stays in the
-report's YAML file; the report's page parts,
+and arguments, as \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} reads them back (an
+argument the cells cannot hold, and the report's own data rows,
+analysis and cards, as YAML: \code{template_maps}); the report's page parts,
 codelists and report row are the other sheets' as for any report. Nothing is expanded; a
 report is written out as its items only by \code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}},
 called on purpose.  \code{"expand"}: the report is expanded first
@@ -41,7 +41,9 @@ fields), \code{templates} and \code{template_rows} (the template reports; with
 \code{templates = "expand"} both are empty), \code{template_maps} (\code{output_id},
 \code{param}: a template report's arguments the other cells cannot hold --
 a map, a list of maps such as \code{col_header}, an explicit \code{~} -- each
-one \code{template_rows} row whose \code{value} is the argument as YAML),
+one \code{template_rows} row whose \code{value} is the argument as YAML; and the
+report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards, as the
+params \code{.data}, \code{.analysis} and \code{.content}, each its key's YAML),
 \code{study_codelists} (the study's code lists,
 \code{spec/defaults.yml} \verb{codelists:}: \code{name}, \code{value}, \code{label}, \code{order}, a
 code a row, \code{label} blank when the list has none), \code{study_options}

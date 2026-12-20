@@ -426,6 +426,7 @@
 "test-req-basic-d.R","SR0200 a report SPEC writes its template's arguments flat in `template:`","ST0925","SR0200",""
 "test-req-basic-d.R","SR0215 tfl_template_to_spec() turns a template report into one of function cards only when called","ST0926","SR0215",""
 "test-req-basic-d.R","SR0221 tfl_set_report_set() writes the report's analysis set","ST0927","SR0221",""
+"test-a2-table-set.R","tfl_set_report_set(): writes where the reader reads, once, never in common:","ST0164","SR0219 SR0221",""
 "","","","SR0886","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd"
 "","","","SR0003","R/spec_keys.R: .spec_keys_all(); R/spec_keys.R: .spec_keys_of(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0004","R/spec_keys.R: .spec_keys_find(); R/spec_keys.R: .spec_keys_stop(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"

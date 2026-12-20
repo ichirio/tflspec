@@ -73,6 +73,7 @@ ea_base <- list(
 # the case with it absent)
 ea_with <- list(
   data.add = list(population = "SAF"),
+  data.subjects_by = list(subjects_in = "adsl_sub"),
   analysis.conditions = list(params = "sexv", where = tfl_r("SEX == \"{sexv}\"")),
   analysis.code = list(method = "custom")
 )

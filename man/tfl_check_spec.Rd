@@ -58,7 +58,10 @@ one of them, and what to check (the subject variable, the group
 variables, the data row's where, duplicates in the data).  Not for the
 methods that count records or events or each subject once themselves,
 data with no subject variable, or a step that cannot be run here
-(\code{then}, \code{code}, condition rows).
+(\code{then}, \code{code}, condition rows).  And a data row's \code{subjects_by} (spec
+1-10-3-2): a column of it that is not in the row's data or in the data
+of its \code{subjects_in}, where the columns are known here, is an \code{error}
+row naming the data row.
 
 A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
 \code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part

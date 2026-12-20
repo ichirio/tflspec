@@ -94,8 +94,9 @@ the template writes with fixed values next to its \code{"{name}"} (the
 ALL row of forest_hr's conditions), a data frame whose attribute
 \code{"position"} gives each row's place, \code{"before"} or \code{"after"} the
 report's rows; \code{NULL} otherwise.}
-\item{tier}{\code{required} (must be given), \code{key} (shown even at its
-default), \code{usual} or \code{other} (both shown folded).  A schema
+\item{tier}{the display attribute: \code{required} (must be given),
+\code{key} (shown even at its default), \code{usual} or \code{other} (both shown
+folded).  A schema
 function's argument in its \verb{visible:} list or marked \code{main: true} is
 \code{key}.}
 \item{passes_to}{(a list column) where the value goes, as written in
@@ -104,6 +105,9 @@ function's argument in its \verb{visible:} list or marked \code{main: true} is
 one or several; empty for none.}
 \item{member_of}{the list argument it is a member of (written
 \verb{member_of:}, after its parent); \code{NA} otherwise.}
+\item{role}{a template param's role (\verb{role:}): \code{"population"} for
+the param that is the report's analysis set (one a template at
+most); \code{NA} otherwise.}
 \item{sample}{(a list column) a template argument's sample value
 (\verb{sample:}): a typical value to edit for each study, which
 \code{\link[=tfl_report_params]{tfl_report_params()}} writes in a new report; it is no default and

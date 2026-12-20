@@ -4,7 +4,12 @@
 # (the arguments that are lists: one row a value) and sheet `template_maps`
 # (the arguments the other cells cannot hold -- a map, a list of maps such
 # as `col_header`, an explicit `~`: named there, their value as YAML in the
-# `value` cell of their one template_rows row, #1373).
+# `value` cell of their one template_rows row, #1373).  A template
+# report's own items -- its `data:` rows, `analysis:` and `content:`
+# cards, which no other cell holds -- are template_rows rows of the same
+# kind: param `.data`, `.analysis`, `.content` (a name no template param
+# has), value the key's YAML as the report file writes it, named on
+# template_maps (#1379).
 
 # The sheets (as data frames of text) as the reports' template SPECs: the
 # templates sheet `t`, the template_rows `rows`, the conditions sheet
@@ -46,7 +51,9 @@
     r <- if (is.data.frame(rows)) rows[rows$output_id %in% id, , drop = FALSE]
     held <- if (is.data.frame(maps) && nrow(maps)) maps$param[maps$output_id %in% id] else character()
     yml <- list()
-    for (p in unique(r$param)) {
+    # (the report's own items, .tpl_own_params: not arguments, read by
+    # .tpl_own_in())
+    for (p in setdiff(unique(r$param), .tpl_own_params)) {
       k <- r[r$param == p, , drop = FALSE]
       # (an argument the other cells cannot hold: its one row's value is YAML)
       if (p %in% held) {
@@ -287,10 +294,56 @@
                     list(message = msg, call = NULL)))
 }
 
-# A template report's own items, which no sheet holds -- its cards
-# (`content:`), analysis rows and data -- from its file `f` being written
-# over, when that file names the same template; else the report as it is
-# (tfl_sheets_from_spec() says they stay in YAML)
+# A template report's own items -- its `data:` rows, `analysis:` and
+# `content:` cards -- as template_rows rows: the param a key's (`.data`,
+# `.analysis`, `.content`), the value the key's YAML as the report file
+# writes it (tfl_write_output()), #1379.  A data row is a row by its `id`
+# (spec 1-10-17-1: one of a template row's id overrides that row), and is
+# carried as written.  Returns the rows, and `lost`: the keys no YAML can
+# write (none, unless a value is no YAML's)
+.tpl_own_params <- c(data = ".data", analysis = ".analysis", content = ".content")
+.tpl_own_rows <- function(id, o) {
+  if (is.list(o$content) && !inherits(o$content, "tfl_r")) o$content <- .neutral_out_items(o$content)
+  y <- tryCatch(.output_to_list(o), error = function(e) list())
+  rows <- list()
+  lost <- character()
+  for (k in names(.tpl_own_params)) {
+    if (!length(y[[k]])) next
+    txt <- tryCatch(.tpl_yaml_cell_out(y[[k]]), error = function(e) NULL)
+    if (is.null(txt)) {
+      lost <- c(lost, k)
+      next
+    }
+    rows[[length(rows) + 1L]] <- list(output_id = id, param = .tpl_own_params[[k]], value = txt,
+                                      label = NA_character_)
+  }
+  list(rows = rows, lost = lost)
+}
+
+# ... and back: the report `out` (from the sheets, its own items none)
+# with those of its template_rows rows `rows` -- read as the report file
+# would be (.output_from_list(); `study_dir` the folder written) -- or
+# NULL when the sheets carry none (sheets made before #1379: .tpl_own_back())
+.tpl_own_in <- function(out, rows, maps, study_dir = NULL) {
+  id <- out$id
+  held <- if (is.data.frame(maps) && nrow(maps)) maps$param[maps$output_id %in% id] else character()
+  r <- if (is.data.frame(rows) && nrow(rows)) rows[rows$output_id %in% id & rows$param %in% held, , drop = FALSE]
+  if (is.null(r) || !any(r$param %in% .tpl_own_params)) return(NULL)
+  y <- .output_to_list(out)
+  y[names(.tpl_own_params)] <- NULL
+  for (k in names(.tpl_own_params)) {
+    v <- r$value[r$param == .tpl_own_params[[k]]]
+    if (length(v)) y[k] <- list(.tpl_yaml_cell_in(v[1L], id, .tpl_own_params[[k]]))
+  }
+  b <- .output_from_list(y, study_dir = study_dir)
+  for (k in c("content", "ard", "data")) if (length(b[[k]])) out[k] <- list(b[[k]])
+  out
+}
+
+# A template report's own items, which sheets made before #1379 do not
+# hold -- its cards (`content:`), analysis rows and data -- from its file
+# `f` being written over, when that file names the same template; else the
+# report as it is
 .tpl_own_back <- function(out, f) {
   old <- if (file.exists(f)) tryCatch(tfl_read_output(f), error = function(e) NULL)
   ot <- if (inherits(old, "tfl_output")) tryCatch(.tpl_spec_of(old), error = function(e) NULL)

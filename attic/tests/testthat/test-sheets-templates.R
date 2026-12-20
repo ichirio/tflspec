@@ -130,10 +130,13 @@ test_that("a list of maps is a template_rows row of YAML; one no YAML holds is n
   expect_identical(sh$templates$template, "demog")
 })
 
-test_that("a report's own content on a template report is said, not written", {
+test_that("10-2-6: a template report's own content is a template_rows row of YAML, named on template_maps", {
   s <- st_study()
   o <- st_demog()
   o$content <- list(tfl_item("plan_paginate_rows", list(max_rows = 24L)))
-  expect_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)), "stay in YAML")
-  expect_true(any(grepl("content", sh$not_converted$reason)))
+  expect_no_warning(sh <- tfl_sheets_from_spec(s, list(`T-9` = o)))
+  expect_identical(sh$template_maps$param, ".content")
+  expect_identical(sh$template_rows$value[sh$template_rows$param == ".content"],
+                   "- plan_paginate_rows:\n    max_rows: 24")
+  expect_false(any(grepl("content", sh$not_converted$reason)))
 })

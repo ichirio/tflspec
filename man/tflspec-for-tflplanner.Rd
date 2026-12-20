@@ -191,7 +191,8 @@ Whether a study's header prints the titles at all (the AI kit's
 The data card's map of a series template's data rows (spec 1-10-17,
 tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
 template's definition (its \verb{extends:} chain folded), the template's rows
-in their order, a row's fields in the order \code{id}, \code{from}, \code{population},
+in their order, a row's fields in the order of the data row's
+definitions, \code{id}, \code{from}, \code{population},
 \code{subjects_in}, \code{subjects_by}, \code{where}, \code{add}, \code{join}, \code{derive}, \code{keep},
 \code{levels}, \code{distinct}, \code{arrange}, \code{then}, \code{code} (a key not in the list,
 such as \code{when}, after them, as the row writes it).  A data.frame with
@@ -202,6 +203,11 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
+\item \code{input}, \code{tier}, \code{label_en}, \code{label_ja}: the key's GUI type, display
+attribute and label, from the data row's argument definitions
+(\code{tfl_arg_defs(fn = "data")}): \code{tier} \code{required} or \code{key} shown on the
+card, \code{usual} or \code{other} folded; \code{NA} for a key with no definition
+(such as \code{when}).
 \item \code{text}: the value as written (\code{!r} code as its text): a list's elements
 joined by \code{", "}, a map's entries written \code{name: value} and joined by
 \code{", "}, nothing \code{""}, \verb{!series key} and \code{!unset} as written.

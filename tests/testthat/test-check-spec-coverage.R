@@ -61,7 +61,7 @@ test_that("an ARD program that cannot be written: a program warning; the code in
 
 test_that("a figure content key with a name the table does not have: a figure error; km_curves: none", {
   d <- cv_study()
-  o <- tfl_set_report_set(tfl_output("F-1", "figure", template = list(name = "tflspec_v1/page_standard+style_figure")), "SAF")
+  o <- tfl_output("F-1", "figure", template = list(name = "tflspec_v1/page_standard+style_figure"))
   o$figure <- list(name = "waterfall", args = list())
   cv_put(d, o)
   e <- cv_rows(tfl_check_spec(d, adam = FALSE), "figure", "figure")

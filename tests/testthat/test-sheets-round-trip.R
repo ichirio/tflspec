@@ -3,9 +3,10 @@
 # same report files, written over the study's own folder and into a fresh
 # one (only the study's copy of its series there, as tflplanner's bridge
 # starts).  A rows-type argument (`col_header`, a list of maps), a map, an
-# explicit `~` and a whole number come back as written.
-# Spec 10-2-6 (SR0630: the round trip keeps the keys) and 10-2-3 (template
-# arguments round trip).
+# explicit `~` and a whole number come back as written; so do a template
+# report's own data rows, analysis and cards (#1379).
+# Spec 10-2-6 (SR0630: the round trip keeps the keys) and 10-2-3 (SR0622:
+# template reports round trip).
 
 # the reports' files of a study folder: their text by file name
 rt_files <- function(d) {
@@ -42,11 +43,7 @@ rt_back <- function(d, sh, fresh = FALSE) {
 # both sides (the text then not compared).  Gives the sheets.
 rt_expect_same <- function(d, drop = character(), norm = NULL) {
   before <- rt_files(d)
-  # (a template report's own items -- its data rows -- stay in YAML: said,
-  # not this warning)
-  own <- function(w) if (grepl("stay in YAML", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
-  expect_no_warning(sh <- withCallingHandlers(suppressMessages(tfl_sheets_from_yaml(d)), warning = own),
-                    class = "tflspec_sheets_not_kept")
+  expect_no_warning(sh <- suppressMessages(tfl_sheets_from_yaml(d)))
   for (fresh in c(FALSE, TRUE)) {
     after <- rt_back(d, sh, fresh)
     expect_identical(names(after), names(before))
@@ -100,9 +97,9 @@ test_that("10-2-3, 10-2-6: every bundled template's sample report: YAML -> sheet
   expect_true("denominator" %in% names(y) && is.null(y$denominator))
   expect_identical(y$max_rows, 26L)
   # (a template report's own data rows -- here the second data row a
-  # denominator may name -- are on no sheet: from the file written over,
-  # and said in the sheets' not_converted)
-  sh <- rt_expect_same(d, drop = "data")
+  # denominator may name -- are template_rows rows of YAML, #1379: kept
+  # into a fresh folder too)
+  sh <- rt_expect_same(d)
   # a list of maps, a map and a ~ are template_rows rows of YAML, named on
   # template_maps; a whole number is the args cell's 26
   m <- sh$template_maps[sh$template_maps$output_id == "X-t_summary", , drop = FALSE]
@@ -113,6 +110,114 @@ test_that("10-2-3, 10-2-6: every bundled template's sample report: YAML -> sheet
   expect_length(ch, 4L)
   expect_identical(ch[[4L]]$text, "(N={n})")
   expect_match(sh$templates$args[sh$templates$output_id == "X-t_summary"], "max_rows = 26(;|$)")
+})
+
+# the template study with a template report's own items beside its
+# template (#1379): t_summary's own analysis row and cards (one with
+# `when:`), f_km's own data row (a figure's: its `data:` list, a `!r`
+# where), l_records's own card
+rt_own_study <- function(root) {
+  d <- rt_template_study(root)
+  own <- list(
+    `X-t_summary` = c("analysis:",
+                      "  - {id: EXTRA, label: Race, method: categorical, data: adsl_all, variables: [RACE]}",
+                      "content:", "  - plan_style: {font_size_half_points: 16}",
+                      "  - plan_empty: {text: \"No subjects\"}", "    when: {categorical: [SEX]}"),
+    `X-f_km` = c("data:", "  - {id: adsl_extra, from: ADSL, where: !r SAFFL == \"Y\"}"),
+    `X-l_records` = c("content:", "  - plan_style: {font_size_half_points: 16}"))
+  for (id in names(own)) {
+    f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+    txt <- readLines(f, encoding = "UTF-8")
+    writeLines(c(txt[txt != "content: []"], own[[id]]), f)
+    tfl_write_output(tfl_read_output(f), f)
+  }
+  d
+}
+
+test_that("10-2-6, 10-2-3: a template report's own data rows, analysis and cards: YAML -> sheets -> YAML is the same, into a fresh folder too", {
+  skip_if_not_installed("haven")
+  root <- withr::local_tempdir()
+  d <- rt_own_study(root)
+  y <- rt_parse(rt_files(d)[["X-t_summary.yml"]])
+  expect_identical(y$analysis[[1L]]$id, "EXTRA")
+  expect_length(y$content, 2L)
+  # (the same report files, over the study's folder and into a fresh one)
+  sh <- rt_expect_same(d)
+  # each own key one template_rows row of the key's YAML, named on
+  # template_maps; nothing said as not kept
+  m <- sh$template_maps[startsWith(sh$template_maps$param, "."), , drop = FALSE]
+  expect_setequal(m$param[m$output_id == "X-t_summary"], c(".data", ".analysis", ".content"))
+  expect_identical(m$param[m$output_id == "X-f_km"], ".data")
+  expect_identical(m$param[m$output_id == "X-l_records"], ".content")
+  r <- sh$template_rows
+  fk <- yaml::yaml.load(r$value[r$output_id == "X-f_km" & r$param == ".data"], handlers = tflspec:::.yaml_handlers())
+  expect_identical(fk[[1L]]$id, "adsl_extra")
+  expect_s3_class(fk[[1L]]$where, "tfl_r")
+  expect_false(any(grepl("own|stay in YAML", sh$not_converted$reason)))
+  # (not template arguments: the reports' templates have none of them)
+  for (id in c("X-t_summary", "X-f_km", "X-l_records")) {
+    b <- tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml")))
+    expect_false(any(startsWith(names(b$template$args), ".")))
+  }
+})
+
+# A save through the sheets of a template report's own data rows (S1's
+# data card): the study of t_summary's report whose `data:` is `rows`,
+# written into an EMPTY folder (only the study's copy of its series):
+# the same YAML, and the same report resolved (its tokens by name: the
+# study's tokens, not the report's, come in another order from a folder
+# with no spec/options.yml)
+rt_data_card <- function(rows) {
+  root <- withr::local_tempdir(.local_envir = parent.frame())
+  d <- ep_study(root)
+  keep <- file.path(d, "spec", "outputs", "X-t_summary.yml")
+  unlink(setdiff(list.files(file.path(d, "spec", "outputs"), full.names = TRUE), keep))
+  txt <- readLines(keep, encoding = "UTF-8")
+  at <- grep("^data:$", txt)
+  writeLines(c(txt[-(at + 0:2)], "data:", rows), keep)
+  tfl_write_output(tfl_read_output(keep), keep)
+  res <- function(dir) {
+    o <- tfl_resolve_output(tfl_read_output(file.path(dir, "spec", "outputs", "X-t_summary.yml")),
+                            tfl_read_study_spec(dir))
+    o$tokens <- o$tokens[order(names(o$tokens))]
+    o
+  }
+  before <- res(d)
+  sh <- suppressMessages(tfl_sheets_from_yaml(d))
+  expect_true(".data" %in% sh$template_maps$param[sh$template_maps$output_id == "X-t_summary"])
+  to <- file.path(root, "fresh")
+  dir.create(file.path(to, "spec"), recursive = TRUE)
+  file.copy(file.path(d, "spec", "series"), file.path(to, "spec"), recursive = TRUE)
+  suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE))
+  f <- function(dir) paste(readLines(file.path(dir, "spec", "outputs", "X-t_summary.yml"), encoding = "UTF-8"),
+                           collapse = "\n")
+  expect_identical(rt_parse(f(to)), rt_parse(f(d)))
+  after <- res(to)
+  expect_identical(after, before)
+  after
+}
+
+test_that("10-2-6: a template report's appended data row (a new id) survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_extra, from: ADSL, where: !r SAFFL == \"Y\"}")
+  ids <- vapply(o$ard$analysis_data, function(r) r$id, "")
+  expect_identical(ids, c("adsl_sub", "adsl_extra"))
+})
+
+test_that("10-2-6: a template report's data row of a template row's id (one key) survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_sub, where: !r SAFFL == \"Y\"}")
+  r <- Filter(function(r) identical(r$id, "adsl_sub"), o$ard$analysis_data)
+  expect_length(r, 1L)
+  expect_identical(as.character(r[[1L]]$where), "SAFFL == \"Y\"")
+})
+
+test_that("10-2-6: a template report's !unset on a template row's key survives a save through the sheets", {
+  skip_if_not_installed("haven")
+  o <- rt_data_card("  - {id: adsl_sub, where: !unset}")
+  r <- Filter(function(r) identical(r$id, "adsl_sub"), o$ard$analysis_data)
+  expect_length(r, 1L)
+  expect_null(r[[1L]]$where)
 })
 
 test_that("a whole number written 26.0 comes back 26.0; one written 26 comes back 26", {
@@ -159,4 +264,33 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
     y
   }
   rt_expect_same(d, drop = "ai", norm = norm)
+})
+
+test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the same", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  root <- withr::local_tempdir()
+  d <- as_study(root)
+  # (the study's table only: its data rows are on the analysis_data sheet)
+  outs <- list.files(file.path(d, "spec", "outputs"), "[.]yml$", full.names = TRUE)
+  unlink(outs[basename(outs) != "T-14-1-1.yml"])
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o$ard$analysis_data <- c(o$ard$analysis_data, list(
+    list(id = "adae_x", from = "ADAE", subjects_in = "adsl_sub", subjects_by = list("STUDYID", "USUBJID"))))
+  tfl_write_output(o, f)
+  expect_match(rt_files(d)[["T-14-1-1.yml"]], "subjects_by:", fixed = TRUE)
+  # (the content's items come back in the sheets' order, plan_levels()
+  # before plan_labels(), as for DMY-001 below: compared in one order)
+  norm <- function(y) {
+    if (is.list(y$content)) {
+      fn <- vapply(y$content, function(it) names(it)[1L] %||% "", "")
+      y$content <- y$content[order(fn)]
+    }
+    y
+  }
+  sh <- rt_expect_same(d, norm = norm)
+  ad <- sh$ard$analysis_data
+  expect_identical(match("subjects_by", names(ad)), match("subjects_in", names(ad)) + 1L)
+  expect_identical(ad$subjects_by[ad$data_id %in% "adae_x"], "STUDYID | USUBJID")
 })

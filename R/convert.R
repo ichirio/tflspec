@@ -94,7 +94,10 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   `listing_cols`), `figures` (a figure's design list, by id), `study`
 #'   (study.yml's fields), `templates`, `template_rows` and `template_maps`
 #'   (the template reports: [tfl_sheets_from_yaml()]; an argument named on
-#'   `template_maps` is its `template_rows` row's YAML; one named there
+#'   `template_maps` is its `template_rows` row's YAML, and so are the
+#'   report's own `data:` rows, `analysis:` and `content:` cards (`.data`,
+#'   `.analysis`, `.content`; sheets without them: those of the report's
+#'   file already in `to`); one named there
 #'   without that row (sheets made before) is taken from the report's file
 #'   already in `to`, else named in a warning of class
 #'   `tflspec_sheets_not_kept` and a note), `study_codelists`
@@ -444,12 +447,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # made before #1373 do not hold: the report's file being written over
       # gives it back, else it is said)
       maps <- if (is.data.frame(tm) && nrow(tm)) tm$param[tm$output_id %in% id] else character()
+      maps <- setdiff(maps, .tpl_own_params)
       out$template <- .tpl_maps_back(out$template, file.path(.study_path("outputs", to), paste0(id, ".yml")),
                                      maps, id, note, study_dir = to)
-      # (its own cards, analysis rows and data, which the sheets do not hold
-      # either: the report's file being written over gives them back, as
-      # tfl_sheets_from_spec() says they stay in YAML)
-      out <- .tpl_own_back(out, file.path(.study_path("outputs", to), paste0(id, ".yml")))
+      # (its own cards, analysis rows and data rows: its template_rows rows
+      # of YAML, #1379; sheets made before that hold none: the report's file
+      # being written over gives them back)
+      own <- .tpl_own_in(out, sheets$template_rows, tm, study_dir = to)
+      out <- own %||% .tpl_own_back(out, file.path(.study_path("outputs", to), paste0(id, ".yml")))
       # (the planner's set and the template report's set -- its argument,
       # else the template's default: .report_set() -- one, A2-T)
       ta <- .report_set(out)
@@ -1274,7 +1279,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     ad <- ard$analysis_data
     if (!is.null(ad$output_id)) ad <- ad[!is.na(ad$output_id) & ad$output_id == id, , drop = FALSE]
     if (nrow(ad)) ard_part$analysis_data <- .conv_rows(ad, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
-                                                    list_cols = c("add", "arrange", "keep", "distinct"), rename = c(data_id = "id", population_id = "population"))
+                                                    list_cols = c("subjects_by", "add", "arrange", "keep", "distinct"), rename = c(data_id = "id", population_id = "population"))
     if (nrow(ad)) ard_part$analysis_data <- lapply(ard_part$analysis_data, .data_row_out)
     an <- ard$analyses[!is.na(ard$analyses$output_id) & ard$analyses$output_id == id, , drop = FALSE]
     if (nrow(an)) {
