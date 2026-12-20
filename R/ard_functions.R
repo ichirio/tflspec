@@ -234,7 +234,7 @@ tfl_ard_functions <- function(installed = TRUE) {
 #'
 #' A company adds its own rows with `options(tflspec.ard_args = <data
 #' frame>)`: `call` (or `*` for every function), `arg`, `kind`, `hint`,
-#' `choices`; a row for the same call and argument wins, and a row for the
+#' `choices`, `tier`; a row for the same call and argument wins, and a row for the
 #' function wins over a `*` row.
 #'
 #' The arguments a function passes on through `...` to the function that
@@ -271,7 +271,12 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' @return A data frame, one row per argument (`...` left out, the
 #'   arguments it passes on through `...` after its own): `arg`, `default`,
 #'   `required`, `kind`, `hint`, `choices`, `column`, `passed_to` (`""` for
-#'   the function's own argument).
+#'   the function's own argument), `input` (the GUI type, from `kind`:
+#'   `pick` for a column, a choice, levels or a flag, `text` for a number
+#'   or a text, `r` for code and a formula) and `tier` (the display
+#'   attribute: `required` for an argument with no default, else the
+#'   catalog's `tier` column -- `key` shown, `usual` or `other` folded;
+#'   `usual` when it gives none).
 #' @examples
 #' tfl_ard_args("cardx::ard_categorical_ci")
 #' @export
@@ -320,14 +325,24 @@ tfl_ard_args <- function(call) {
         all(vapply(as.list(d)[-1L], is.character, NA))) {
       ch <- paste(unlist(as.list(d)[-1L]), collapse = " | ")
     }
+    tier <- pick(a, "tier")
+    tier <- if (required) "required" else if (tier %in% c("key", "usual", "other")) tier else "usual"
     data.frame(arg = a, default = dtext, required = required, kind = kind,
                hint = pick(a, "hint"), choices = ch,
-               column = .ard_arg_column(a, kind, call), passed_to = "",
+               column = .ard_arg_column(a, kind, call), passed_to = "", tier = tier,
                stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, c(rows, list(.ard_passed_args(call, names(fm)))))
   rownames(out) <- NULL
-  out
+  out$input <- .ard_kind_input(out$kind)
+  out[, c(setdiff(names(out), c("input", "tier")), "input", "tier"), drop = FALSE]
+}
+
+# An ARD argument's GUI type (the arg defs' `input`) from its kind: a
+# column, a choice, a flag picked; a number or a text typed; code R
+.ard_kind_input <- function(kind) {
+  pick <- c("data", "column", "columns", "denominator", "statistics", "choice", "levels", "logical")
+  ifelse(kind %in% pick, "pick", ifelse(kind %in% c("number", "text"), "text", "r"))
 }
 
 # The arguments a function passes on through `...` to the function that
@@ -347,7 +362,7 @@ tfl_ard_args <- function(call) {
              default = ifelse(nzchar(d$default), d$default, NA_character_),
              required = FALSE, kind = ifelse(nzchar(d$kind), d$kind, "code"),
              hint = d$hint, choices = d$choices, column = "args",
-             passed_to = d$passed_to, stringsAsFactors = FALSE)
+             passed_to = d$passed_to, tier = "usual", stringsAsFactors = FALSE)
 }
 
 # what fills an argument the catalog does not describe, from its default
