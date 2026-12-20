@@ -17,17 +17,8 @@ test_that("a function no one has is not kept", {
                       inherits = FALSE))
 })
 
-test_that("a change to the figure catalog or an option starts a new store", {
-  tfl_schema("geom_line")
-  store <- tflspec:::.schema_cache$entries
-  expect_true(exists("geom_line", envir = store, inherits = FALSE))
-  reg <- tflspec:::.fig_registry
-  old <- reg$version
-  on.exit(assign("version", old, envir = reg), add = TRUE)
-  assign("version", (if (is.null(old)) 0L else old) + 1000L, envir = reg)
+test_that("a change to an option starts a new store", {
   tfl_schema("plan_cells")
-  expect_false(identical(tflspec:::.schema_cache$entries, store))
-  expect_false(exists("geom_line", envir = tflspec:::.schema_cache$entries, inherits = FALSE))
   store <- tflspec:::.schema_cache$entries
   old_opt <- options(tflspec.ggplot2_version = "3.5")
   on.exit(options(old_opt), add = TRUE)

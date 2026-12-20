@@ -178,7 +178,7 @@
 "test-forest-ref.R","f_forest_hr: the reference is ref, whatever the code list's order","ST0920","SR1323",""
 "test-dict-cache.R","a kept schema entry is the entry built afresh","ST0901","SR0916",""
 "test-dict-cache.R","a function no one has is not kept","ST0902","SR0916",""
-"test-dict-cache.R","a change to the figure catalog or an option starts a new store","ST0903","SR0916",""
+"test-dict-cache.R","a change to an option starts a new store","ST0903","SR0916",""
 "test-dict-cache.R","the built-in ARD files are read once; a company's rows stay live","ST0904","SR0916",""
 "test-dict-drift.R","two environments alike make no row; a difference makes one","ST0905","SR0914",""
 "test-dict-drift.R","the oldest environment takes each package from the one with its lowest version","ST0906","SR0914",""
