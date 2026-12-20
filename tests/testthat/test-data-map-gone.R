@@ -45,3 +45,20 @@ test_that("tfl_content_source() says whether the content reads the ARD or record
   t <- tfl_output("T-1", "table", template = NULL)
   expect_identical(tfl_content_source(t), list(kind = "ard", data = "ard"))
 })
+
+test_that("a figure's content reads its rows' and items' ids: the check knows them, ARS skips the items (#1268)", {
+  # (programs-family's sample: F-14-2-3's km layers read `fit`, a type: model
+  # item; F-14-2-4's read `est`, a type: value item -- neither has a method)
+  src <- test_path("fixtures", "programs-family", "study", "sample")
+  d <- file.path(withr::local_tempdir(), "s")
+  dir.create(d)
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  ck <- suppressWarnings(tfl_check_spec(d, adam = FALSE))
+  f <- ck[ck$output_id %in% c("F-14-2-3", "F-14-2-4"), , drop = FALSE]
+  expect_false(any(grepl("no fit named|no data or statistics named|no object named", f$message)))
+  b <- suppressWarnings(tfl_sheets_from_yaml(d))
+  expect_true(all(is.na(b$ard$analyses$method[b$ard$analyses$analysis_id %in% c("fit", "est")])))
+  ars <- tfl_ars(b$ard)
+  ids <- vapply(ars$analyses, function(a) a$id, "")
+  expect_false(any(grepl("(^|_)(fit|est)($|_)", ids)))
+})

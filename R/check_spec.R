@@ -485,7 +485,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       bad_design <- function(e) {
         data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
       }
-      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro, study$dir)), error = bad_design)
+      fd <- tryCatch(.fig_design_of_output(ro, study$dir), error = identity)
+      p <- if (inherits(fd, "error")) bad_design(fd) else tryCatch(tfl_check_fig_design(fd), error = bad_design)
       # the design tflplanner opens (the sheets' one: a template expanded,
       # its plot settings joined) is checked as it checks it, so a draft it
       # would refuse is an error here
@@ -493,7 +494,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
         error = function(e) NULL)
       if (is.list(pd) && length(Filter(length, pd))) {
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design")),
+        # (with the objects the report's data rows and items make, #1268)
+        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design",
+                                                                     objects = attr(fd, "objects", exact = TRUE))),
                                       error = bad_design)))
       }
       if (nrow(p)) {
