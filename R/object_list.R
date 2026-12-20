@@ -27,7 +27,6 @@
   page = list(name_key = NULL, refs = character(), result_key = NULL)
 )
 
-.obj_result_kinds <- c("ard", "plan", "content", "doc")
 # a name read from a step written as R, but for the step's result (`unknown`:
 # the kinds of tfl_fn_defs()' `returns`, and this one for what R makes)
 .obj_unknown_kind <- "unknown"

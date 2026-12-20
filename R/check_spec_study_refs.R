@@ -5,9 +5,7 @@
 # is an error row, not dropped in silence.  It takes the study and the
 # reports in memory: tfl_check_spec() reads the folder and calls it; a
 # writer (tfl_import_spec_xlsx(), the Planner's save of defaults.yml) calls
-# it before it writes, on the old and the new text, and stops on a new row
-# (.check_rows_new(): new by report, place, list and code, not by message,
-# which names the study's lists and changes with them).
+# it before it writes, on the old and the new text, and stops on a new row.
 # Exported (tfl_check_study_refs()): the Planner calls it.
 
 #' Check the references to the study's code lists, in memory
@@ -132,21 +130,4 @@ tfl_check_study_refs <- function(study, outputs) {
     output$template <- list(name = t$name, args = args)
     output
   }, error = function(e) output)
-}
-
-# The rows `new` has that `old` has not: what a writer's change would
-# break.  A row is its report, place, list and code (tfl_check_study_refs()'s
-# `list` and `code`; a row of two codes is each), not its message, which
-# names the study's lists and their codes: a list added for one broken
-# reference changes the words of another's row, not the row.
-.check_rows_new <- function(new, old) {
-  keys <- function(d, i) {
-    code <- if (is.null(d$code)) NA_character_ else d$code[i]
-    code <- if (is.na(code)) "" else strsplit(code, " | ", fixed = TRUE)[[1L]]
-    lst <- if (is.null(d$list)) NA_character_ else d$list[i]
-    paste(d$output_id[i], d$part[i], d$item[i], lst, code, sep = "\r")
-  }
-  had <- unlist(lapply(seq_len(nrow(old)), function(i) keys(old, i)))
-  is_new <- vapply(seq_len(nrow(new)), function(i) !all(keys(new, i) %in% had), NA)
-  new[is_new, , drop = FALSE]
 }

@@ -415,12 +415,6 @@ tfl_read_output <- function(path) {
   .output_from_list(y, path)
 }
 
-# A report file's plain list as its reports: a list of the one tfl_output
-# (one report a file: `outputs:` / `base:` are an old form, R/spec_keys.R)
-.outputs_of_yaml <- function(y, path = "") {
-  list(.output_from_list(y, path))
-}
-
 # A tag with no value in flow style -- `{b: !unset}`, `[x, !unset]` -- is
 # a Scanner error in the yaml package (it reads `!unset}` as the tag).
 # A space is put after a bare `!unset` that a `}`, `,` or `]` follows

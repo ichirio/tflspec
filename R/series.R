@@ -465,35 +465,3 @@ print.tfl_series <- function(x, ...) {
   }, "")
   paste0(paste(to, collapse = "; "), ".")
 }
-
-# ---- formats ----------------------------------------------------------------
-
-# {N: 0, mean: 2, ..., "AGE:mean": 1} -> list(base = list(N = 0L, ...),
-# vars = list(AGE = list(mean = 1L))); a whole number becomes an integer
-.series_fmt_list <- function(formats) {
-  if (is.null(formats) || !length(formats)) return(list(base = list(), vars = list()))
-  formats <- as.list(formats)
-  if (is.null(names(formats)) || !all(nzchar(names(formats)))) {
-    stop("formats: is a map ({stat: digits or pattern}).", call. = FALSE)
-  }
-  as_fmt <- function(v) {
-    if (is.numeric(v) && length(v) == 1L && !is.na(v) && v == round(v) &&
-        abs(v) <= .Machine$integer.max) return(as.integer(v))
-    v
-  }
-  base <- list()
-  vars <- list()
-  for (k in names(formats)) {
-    v <- as_fmt(formats[[k]])
-    if (grepl(":", k, fixed = TRUE)) {
-      var <- sub(":.*$", "", k)
-      stat <- sub("^[^:]*:", "", k)
-      if (!nzchar(var) || !nzchar(stat)) stop("formats: ", k, " is VAR:stat.", call. = FALSE)
-      if (is.null(vars[[var]])) vars[[var]] <- list()
-      vars[[var]][[stat]] <- v
-    } else {
-      base[[k]] <- v
-    }
-  }
-  list(base = base, vars = vars)
-}
