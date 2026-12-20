@@ -306,8 +306,13 @@ tfl_read_fig_style <- function(path) {
 # give is tflspec's built-in one, and so is the row of a key its settings
 # do not have (.fs_fill()).  NULL part: the built-in style itself.
 .fig_style_study <- function(figure_style = NULL) {
+  if (!length(figure_style)) return(.fig_style_builtin())
+  # (the same for the same standard: kept by it, tflspec#1392 -- each
+  # report of a study read it again)
+  .keep_pure("fig_style_study", figure_style, function() .fig_style_study_now(figure_style))
+}
+.fig_style_study_now <- function(figure_style) {
   b <- .fig_style_builtin()
-  if (!length(figure_style)) return(b)
   for (k in intersect(names(b), names(figure_style))) {
     rows <- figure_style[[k]]
     if (!is.list(rows) || !length(rows)) next

@@ -328,7 +328,7 @@
 # A report on a series template folded: tfl_template_resolve()'s fold as a
 # report SPEC, its template marks dropped
 .report_fold_series_tpl <- function(output, study) {
-  out <- .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
+  out <- .tr_resolve_of(output, study)
   # (a figure whose template names its content, `figure:`: its call takes
   # the resolved arguments, .fig_content_key())
   args <- if (!is.null(out$figure)) attr(out, "args")
