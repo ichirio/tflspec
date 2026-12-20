@@ -670,9 +670,10 @@
   if (!is.null(sj)) {
     read <- c(read, .rp_fig_subjects_lines(sj, adata))
   } else if (length(adata) || .rp_has_objects(ctx)) {
+    # (in the program's data section already: no second section line)
+    dc <- .rp_data_code(ctx, ctx$shared$ard, adata)
     read <- c(read, "# the report's analysis data (its ARD definition)",
-              .rp_data_code(ctx, ctx$shared$ard, adata),
-              "")
+              dc[dc != "# ---- data ----"], "")
   }
   # after the section's line and the code lists (when there are)
   at <- 1L
