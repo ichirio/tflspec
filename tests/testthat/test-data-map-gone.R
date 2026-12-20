@@ -80,3 +80,19 @@ test_that("a figure's code draws the records row its report names, never a fixed
   expect_true(any(grepl("recs_x$TRT01A", code, fixed = TRUE)))
   expect_false(any(grepl("\\bdf\\$", code)))
 })
+
+test_that("a figure's data rows and object items come back from the sheets as they were written (#1268)", {
+  src <- test_path("fixtures", "programs-family", "study", "sample")
+  d <- file.path(withr::local_tempdir(), "s")
+  dir.create(d)
+  file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  b <- suppressWarnings(tfl_sheets_from_yaml(d))
+  to <- file.path(withr::local_tempdir(), "b")
+  dir.create(file.path(to, "spec"), recursive = TRUE)
+  file.copy(file.path(d, "spec", "series"), file.path(to, "spec"), recursive = TRUE)
+  invisible(suppressWarnings(tfl_yaml_from_sheets(b, to)))
+  for (id in c("F-14-2-1", "F-14-2-3", "F-14-2-4")) {
+    expect_identical(unclass(tfl_read_outputs(to)[[id]])[c("data", "ard")],
+                     unclass(tfl_read_outputs(d)[[id]])[c("data", "ard")])
+  }
+})

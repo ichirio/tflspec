@@ -1304,6 +1304,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # a denominator of numbers: a number, or a map by the by's values
       ard_part$analyses <- lapply(ard_part$analyses, function(m) {
         if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
+        # (an object item's type after its id, as it is written, #1268)
+        if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
         if (inherits(m$by, "tfl_unset")) m$by <- list()
         # an item's levels a map; its condition rows and calls from their sheets
         if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
@@ -1322,12 +1324,19 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       })
     }
   }
-  # a figure's statistics steps: analysis items (objects) of its own; its
-  # rows beside the sheet's analysis data rows when it has some
+  # a figure's statistics steps: analysis items (objects) of its own
   if (length(fig_items)) ard_part$analyses <- c(ard_part$analyses, fig_items)
   if (identical(kind, "figure") && length(ard_part$analysis_data) && is.list(data) && is.null(names(data))) {
-    ard_part$analysis_data <- c(ard_part$analysis_data, data)
+    # (the sheet's rows are the report's: a design's own rows -- of its
+    # steps, or the subjects row of a design of none -- only when it has none)
     data <- NULL
+  }
+  # (a figure with no ARD analysis -- none, or only its objects' items --
+  # has its rows as its `data:`, as it was written, #1268)
+  if (identical(kind, "figure") && length(ard_part$analysis_data) && is.null(data) &&
+      all(vapply(ard_part$analyses %||% list(), function(m) isTRUE(m$type %in% c("model", "value")), NA))) {
+    data <- ard_part$analysis_data
+    ard_part$analysis_data <- NULL
   }
   # a listing's records: its data row, the last (spec 9-3, SR0021), of id
   # <dataset in lower case>_sub; a sheet that names one of the report's
