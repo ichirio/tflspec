@@ -159,7 +159,10 @@
     }
     if (is.na(ds_name) && !is.null(targs$data)) ds_name <- as.character(targs$data)[1L]
     if (is.na(pop) && !is.null(targs$population)) pop <- as.character(targs$population)[1L]
+    # (an analysis's `where` of its conditions' params, `{where}`, is one
+    # condition a row, filled when it runs: no condition of the data, not said)
     where <- unique(stats::na.omit(where))
+    where <- where[!grepl("\\{[A-Za-z.][A-Za-z0-9._]*\\}", where)]
     pop_where <- if (!is.na(pop)) first(pops$where[pops$population_id %in% pop])
     out <- paste0(
       sprintf("The report %s%s reads no records: its data %s is empty", oid,
