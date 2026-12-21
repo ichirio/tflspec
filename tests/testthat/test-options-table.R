@@ -40,7 +40,9 @@ test_that("the help page lists every option", {
 })
 
 test_that("one accessor reads a code option by name, one sets it and gives the old values", {
-  withr::local_options(tflspec.study_setup = NULL, tflspec.plain_ns = TRUE)
+  withr::local_options(tflspec.study_setup = NULL)
+  old0 <- .ctx_set(list(plain_ns = TRUE))
+  on.exit(.ctx_set(old0), add = TRUE)
   old <- .ctx_set(list(study_setup = TRUE, plain_ns = NULL))
   expect_true(.ctx("study_setup"))
   expect_null(.ctx("plain_ns"))
@@ -48,4 +50,20 @@ test_that("one accessor reads a code option by name, one sets it and gives the o
   expect_null(.ctx("study_setup"))
   expect_true(.ctx("plain_ns"))
   expect_error(.ctx_set(list(nope = 1)), "names only")
+})
+
+test_that("SR0935 tflspec's own hand-off values are not read from the session's options", {
+  withr::local_options(tflspec.plain_ns = TRUE, tflspec.user_attached = "dplyr")
+  expect_null(.ctx("plain_ns"))
+  expect_null(.ctx("user_attached"))
+  sp <- tfl_ard_spec(list(
+    study = data.frame(key = "id", value = "USUBJID"),
+    datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
+    populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
+    analyses = data.frame(output_id = "T1", analysis_id = "AGE", method = "continuous",
+                          population_id = "SAF", by = "TRT01A", variables = "AGE")))
+  code <- tfl_ard_code(sp)
+  withr::local_options(tflspec.plain_ns = NULL, tflspec.user_attached = NULL)
+  expect_identical(tfl_ard_code(sp), code)
+  expect_true(any(code == "library(dplyr)"))
 })

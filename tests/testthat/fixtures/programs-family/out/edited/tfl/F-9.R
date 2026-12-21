@@ -12,6 +12,9 @@ stopifnot("run it from the study folder" = file.exists("study.yml"))
 options(tflplanner.run = basename(tempfile("run")))
 # the study's setup: its packages, data, helpers and rounding, the reports' page
 source("programs/study_setup.R")
+# the ADaM it uses, as the study's setup reads them
+adsl <- study$adam$adsl
+adtte <- study$adam$adtte
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
 

@@ -1,8 +1,9 @@
 # A template's check: list (tflspec#851) and the derive operation given:
 
-chk_run <- function(check, env = list(), params = names(env), origins = character()) {
+chk_run <- function(check, env = list(), params = names(env), origins = character(),
+                    unset = character()) {
   env <- tflspec:::.tr_derive(NULL, env, params, "t/x", origins)
-  tflspec:::.tr_check(check, env, params, origins, "t/x", "who()")
+  tflspec:::.tr_check(check, env, params, origins, "t/x", "who()", unset = unset)
 }
 
 test_that("check: a fail that is something stops with the filled message", {
@@ -47,10 +48,10 @@ test_that("check: args names the params the rule asks for: the required-argument
   # (a param a template below unset: the rule asks for the others; none
   # left, the plain error)
   e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z", "a"))),
-                        list(a = TRUE)), error = identity)
+                        list(a = TRUE), unset = "z"), error = identity)
   expect_identical(e$args, "a")
   e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z"))),
-                        list(a = TRUE)), error = identity)
+                        list(a = TRUE), unset = "z"), error = identity)
   expect_false(inherits(e, "tflspec_template_args_missing"))
   expect_identical(conditionMessage(e), "who(): t/x: m")
   # t_summary: neither continuous nor categorical, the screen's note

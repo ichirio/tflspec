@@ -138,11 +138,13 @@
   from <- list(params = character(), defaults = character(), data = character(),
                analysis = character(), groups = character(), content = character())
   untyped <- character()
+  removed <- character()
   for (i in seq_along(defs)) {
     r <- .tpl_def_over(out, defs[[i]], chain[[i]], from)
     out <- r$def
     from <- r$from
     untyped <- c(setdiff(untyped, c(r$typed, r$removed)), r$untyped)
+    removed <- c(removed, r$removed)
   }
   pf <- character()
   for (i in seq_along(defs)) {
@@ -155,8 +157,13 @@
   kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
                                    .tpl_kinds_table()$kinds) else character()
   style <- .tpl_chain_style(defs, chain, is_style)
+  # (`removed`: the params a definition of the chain takes away with
+  # `!unset`, and no later one gives again; `content_layers`: each
+  # definition's own cards, root first)
   structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
-            kinds = kinds, kind_items = items, style = style)
+            kinds = kinds, kind_items = items, style = style,
+            removed = setdiff(unique(removed), names(out[["params"]])),
+            content_layers = lapply(defs, function(d) d[["content"]]))
 }
 
 # The names a definition's `extends:` gives (`p` as read: one name, or a

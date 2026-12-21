@@ -1171,6 +1171,8 @@
     .rp_study_guard,
     "# the study's setup: its packages, data, helpers and rounding, the reports' page",
     .setup_source_line(lay),
+    .rp_adam_lines(c(data_part, report_part),
+                   if (isTRUE(.ctx("study_setup"))) .rp_catalog_datasets(ctx)),
     if (!is.null(design)) .rp_fig_source_lines(lay),
     "",
     .rp_report_id_line(id),
@@ -1442,6 +1444,9 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
   if (!nrow(a)) stop("No analyses for ", output_id, call. = FALSE)
   labels <- ifelse(is.na(a$label), a$analysis_id,
                    paste0(a$analysis_id, " (", a$label, ")"))
+  # its rows into the study ARD with its definition's fingerprint
+  body <- .rp_ard_code(ctx, spec, output_id = output_id, part = "body", dir = dir,
+                       codelists = codelists)
   c(.program_banner(
       paste("Program    :", file.path(lay[["programs_ard"]], .ard_program_name(output_id))),
       paste0("Output     : ", output_id, " -> ", .report_ard_file(output_id)),
@@ -1451,9 +1456,35 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
     "",
     .rp_study_guard,
     .setup_source_line(lay),
+    .rp_adam_lines(body, spec$datasets),
     "",
-    # its rows into the study ARD with its definition's fingerprint
-    .rp_ard_code(ctx, spec, output_id = output_id, part = "body", dir = dir,
-                 codelists = codelists),
+    body,
     .rp_run_end)
+}
+
+# the study's data catalog (its ARD definition's datasets); NULL when none
+.rp_catalog_datasets <- function(ctx) {
+  a <- tryCatch(.rp_value(ctx$shared$ard), error = function(e) NULL)
+  if (is.list(a)) a$datasets
+}
+
+# The ADaM a program uses, by its short lower-case name, one line each
+# after the study's setup (`adsl <- study$adam$adsl`): the catalog's
+# datasets (`datasets`, its column `dataset`) whose object the program's
+# code (`code`) reads, in the catalog's order.  None when the study's setup
+# does not read the data (each program reads its own).
+.rp_adam_lines <- function(code, datasets) {
+  if (!isTRUE(.ctx("study_setup")) || !is.data.frame(datasets) || !nrow(datasets) ||
+      is.null(datasets$dataset)) {
+    return(NULL)
+  }
+  nm <- unique(.r_name(datasets$dataset))
+  code <- unlist(code, use.names = FALSE)
+  used <- tryCatch(all.names(parse(text = code, keep.source = FALSE)), error = function(e) {
+    # (code that does not parse: its words outside comments)
+    unlist(regmatches(sub("#.*$", "", code), gregexpr("[A-Za-z.][A-Za-z0-9._]*", sub("#.*$", "", code))))
+  })
+  nm <- nm[nm %in% used]
+  if (!length(nm)) return(NULL)
+  c("# the ADaM it uses, as the study's setup reads them", sprintf("%s <- study$adam$%s", nm, nm))
 }
