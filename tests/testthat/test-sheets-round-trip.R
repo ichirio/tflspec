@@ -251,10 +251,11 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
   d <- file.path(root, "DMY-001")
   unlink(file.path(d, c("runs", "output", "logs", "docs", "input")), recursive = TRUE)
   # (a report's `ai:` -- the AI's assumptions -- is on no sheet: kept from
-  # the file written over.  Two forms the sheets write of their own: one
-  # label a report, the TOC's (this dry run's files have stale ones), and
-  # the content's items in the sheets' order, plan_levels() before
-  # plan_labels())
+  # the file written over.  Into a fresh folder, two forms the sheets write
+  # of their own: one label a report, the TOC's (this dry run's files have
+  # stale ones), and the content's items in the sheets' order,
+  # plan_levels() before plan_labels(); over the folder the file's own come
+  # back, compared in the same form)
   norm <- function(y) {
     y$label <- NULL
     if (is.list(y$content)) {
@@ -293,4 +294,27 @@ test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the sam
   ad <- sh$ard$analysis_data
   expect_identical(match("subjects_by", names(ad)), match("subjects_in", names(ad)) + 1L)
   expect_identical(ad$subjects_by[ad$data_id %in% "adae_x"], "STUDYID | USUBJID")
+})
+
+test_that("10-2-6: over the study's folder, a report's own label and its items' order come back as its file had them", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  root <- withr::local_tempdir()
+  d <- as_study(root)
+  outs <- list.files(file.path(d, "spec", "outputs"), "[.]yml$", full.names = TRUE)
+  unlink(outs[basename(outs) != "T-14-1-1.yml"])
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o$label <- "Demographic characteristics, safety set"
+  tfl_write_output(o, f)
+  writeLines(c("outputs:", "  - id: T-14-1-1", "    kind: table", "    label: Demographics"),
+             file.path(d, "spec", "toc.yml"))
+  before <- rt_files(d)[["T-14-1-1.yml"]]
+  sh <- suppressMessages(tfl_sheets_from_yaml(d))
+  # (one label a report on the sheets: the TOC's)
+  expect_identical(sh$planner$description[sh$planner$output_id %in% "T-14-1-1"], "Demographics")
+  expect_identical(rt_back(d, sh)[["T-14-1-1.yml"]], before)
+  # a label changed on the sheets is the report's and the TOC's
+  sh$planner$description[sh$planner$output_id %in% "T-14-1-1"] <- "Demographics (changed)"
+  expect_identical(rt_parse(rt_back(d, sh)[["T-14-1-1.yml"]])$label, "Demographics (changed)")
 })
