@@ -623,3 +623,21 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   if (is.character(study) && length(study) == 1L && !is.na(study)) return(study)
   if (is.list(study) && is.character(study$dir) && length(study$dir) == 1L) study$dir
 }
+
+# The ARD's run in a session (.ard_build()): every series copy of the study
+# that has R/ defines its functions in `env`, as study_setup.R does (its
+# default, every copy); a definition that is not a study's adds nothing
+.ard_series_fns_eval <- function(spec, env) {
+  dir <- .series_study_dir(spec)
+  if (is.null(dir)) return(invisible(env))
+  root <- .study_series_root(dir)
+  if (!dir.exists(root)) return(invisible(env))
+  series <- sort(basename(dirname(list.files(root, "^series[.]yml$", recursive = TRUE, full.names = TRUE))))
+  files <- unlist(lapply(series, function(s) .series_fns_files(.series_fns_dir(file.path(root, s)))))
+  if (!length(files)) return(invisible(env))
+  # (the setup's helpers they call -- missing_level() ... -- all of them, as
+  # study_setup.R has them: the ARD's code carries only the ones it calls)
+  eval(parse(text = tfl_helpers_code(), encoding = "UTF-8"), envir = env)
+  for (f in files) sys.source(f, env, keep.source = FALSE)
+  invisible(env)
+}

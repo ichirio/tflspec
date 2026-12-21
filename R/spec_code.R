@@ -43,6 +43,11 @@
   if (exists(name, envir = asNamespace("tflspec"), inherits = FALSE)) {
     return(get(name, envir = asNamespace("tflspec"), mode = "function"))
   }
+  # (a series' own function, defined for a run in the session)
+  senv <- .ctx("series_env")
+  if (is.environment(senv) && exists(name, envir = senv, mode = "function", inherits = FALSE)) {
+    return(get(name, envir = senv, mode = "function", inherits = FALSE))
+  }
   get(name, envir = asNamespace("rtfreporter"), mode = "function")
 }
 

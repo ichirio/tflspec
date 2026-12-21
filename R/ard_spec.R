@@ -1619,6 +1619,9 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   owd <- setwd(dir)
   on.exit(setwd(owd), add = TRUE)
   e <- new.env(parent = globalenv())
+  # (the series' own functions an analysis calls, as study_setup.R's
+  # source() loop defines them for the program)
+  .ard_series_fns_eval(spec, e)
   # (a stop in an analysis's call names the analysis: the cards or model
   # message alone does not say which of the report's analyses to fix)
   tryCatch(.eval_study_code(code, e, spec, ".", output_id = output_id), error = function(err) {
