@@ -1411,6 +1411,8 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
          "tfl_setup_program(\"study_setup\", ard = )).", call. = FALSE)
   }
   layout <- .rp_check_common(fn, standards, layout, c("programs_ard", "programs_tfl"))
+  # (each series and template read once in the call, R/call_once.R)
+  if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   ctx <- list(standards = standards, layout = layout)
   .with_code_context(.rp_ard_one(ctx, spec, output_id, date, generator, dir, codelists),
                      .rp_context(attached, study_code, NULL, layout))
