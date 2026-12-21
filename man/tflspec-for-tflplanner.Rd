@@ -118,6 +118,28 @@
 \alias{.yaml_read_file}
 \alias{.yaml_write}
 \alias{pp_shape_names}
+\alias{.adata_chain}
+\alias{.adata_dataset}
+\alias{.adata_of}
+\alias{.adata_pop}
+\alias{.ard_read_problems}
+\alias{.ard_read_vars}
+\alias{.ard_spec_shaped}
+\alias{.ard_spec_split}
+\alias{.arrange_re}
+\alias{.bar_names}
+\alias{.derive_names}
+\alias{.join_names}
+\alias{.levels_reads}
+\alias{.method_kind}
+\alias{.review_ard_sheets}
+\alias{.review_finish}
+\alias{.review_flat}
+\alias{.review_rows}
+\alias{.review_source}
+\alias{.review_templates}
+\alias{.split_bar}
+\alias{.table_spec_problems}
 \alias{tfl_report_printed_titles}
 \alias{tfl_reports_printed_titles}
 \alias{tfl_template_data_fields}
@@ -149,8 +171,9 @@ every report of the study.}
 \code{spec/series/tflspec_v1}).}
 }
 \description{
-The AI kit, which moves to tflplanner, calls these tflspec functions (and
-reads these objects).  They are internal: their names and arguments may
+The AI kit, which moves to tflplanner, and tflplanner's study review (the
+rules against the study's data and its ARD run) call these tflspec
+functions (and read these objects).  They are internal: their names and arguments may
 change at any time, and no one else should use them.  tflspec#1153 cuts
 the list down.
 }

@@ -26,8 +26,6 @@
 "R/review.R","tfl_review_rules"
 "R/review.R","tfl_review_spec"
 "R/review.R","tfl_review_templates"
-"R/review_facts.R","tfl_ard_facts"
-"R/review_facts.R","tfl_data_facts"
 "R/schema.R",".schema_formals"
 "R/schema.R",".schema_split"
 "R/series.R","tfl_series_dir"

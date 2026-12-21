@@ -1,22 +1,7 @@
 # A small study the review finds nothing wrong with: two tables (a
-# demographics table and an adverse events table), a listing and its data.
+# demographics table and an adverse events table) and a listing.
 # Each case of fixtures/review-cases.R changes one thing of it.
 .rv_study <- function() {
-  adsl <- data.frame(
-    USUBJID = sprintf("S%02d", 1:8),
-    SAFFL = c("Y", "Y", "Y", "Y", "Y", "Y", "N", "N"),
-    TRT01A = rep(c("Drug", "Placebo"), 4),
-    AGE = c(61, 54, 70, 48, 66, 59, 40, 77),
-    SEX = c("F", "M", "F", "F", "M", "M", "F", "M"),
-    stringsAsFactors = FALSE)
-  adae <- data.frame(
-    USUBJID = c("S01", "S01", "S02", "S04", "S05", "S07"),
-    TRT01A = c("Drug", "Drug", "Placebo", "Placebo", "Drug", "Drug"),
-    AEBODSYS = c("GI", "GI", "SKIN", "GI", "SKIN", "GI"),
-    AEDECOD = c("NAUSEA", "VOMITING", "RASH", "NAUSEA", "RASH", "NAUSEA"),
-    AESEV = c("MILD", "SEVERE", "MILD", "MILD", "SEVERE", "MILD"),
-    TRTEMFL = c("Y", "Y", "Y", "N", "Y", "Y"),
-    stringsAsFactors = FALSE)
   df <- function(...) data.frame(..., stringsAsFactors = FALSE)
   ard <- list(
     study = df(key = "id", value = "USUBJID"),
@@ -60,17 +45,8 @@
                   sort = "USUBJID"),
     listing_cols = df(output_id = c("L-1", "L-1"), vars = c("USUBJID", "AEDECOD"),
                       label = c("Subject", "Preferred term")))
-  list(spec = spec, ard = ard, listings = listings,
-       data = list(ADSL = adsl, ADAE = adae))
+  list(spec = spec, ard = ard, listings = listings)
 }
 
-# the review of a study (with its data's facts when `data`)
-.rv_review <- function(s, data = TRUE, ard_facts = NULL, ...) {
-  facts <- if (data) tfl_data_facts(s$data, populations = s$ard,
-                                    listings = tfl_listing_spec(s$listings, check = FALSE))
-  if (!is.null(ard_facts)) {
-    if (is.null(facts)) facts <- list()
-    facts$ard <- ard_facts
-  }
-  tfl_review_spec(s$spec, s$ard, s$listings, facts = facts, ...)
-}
+# the review of a study
+.rv_review <- function(s, ...) tfl_review_spec(s$spec, s$ard, s$listings, ...)

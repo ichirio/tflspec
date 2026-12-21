@@ -1,7 +1,8 @@
 #' tflspec functions tflplanner uses
 #'
-#' The AI kit, which moves to tflplanner, calls these tflspec functions (and
-#' reads these objects).  They are internal: their names and arguments may
+#' The AI kit, which moves to tflplanner, and tflplanner's study review (the
+#' rules against the study's data and its ARD run) call these tflspec
+#' functions (and read these objects).  They are internal: their names and arguments may
 #' change at any time, and no one else should use them.  tflspec#1153 cuts
 #' the list down.
 #'
@@ -35,6 +36,11 @@
 #'   .tpl_set_param .tpl_shown .tpl_changed_args .tpl_source_in .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
+#'   .adata_chain .adata_dataset .adata_of .adata_pop .ard_read_problems
+#'   .ard_read_vars .ard_spec_shaped .ard_spec_split .arrange_re .bar_names
+#'   .derive_names .join_names .levels_reads .method_kind .review_ard_sheets
+#'   .review_finish .review_flat .review_rows .review_source .review_templates .split_bar
+#'   .table_spec_problems
 #' @keywords internal
 #' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.ai_asm_write)
@@ -152,6 +158,28 @@
 #' @rawNamespace export(.yaml_read_file)
 #' @rawNamespace export(.yaml_write)
 #' @rawNamespace export(pp_shape_names)
+#' @rawNamespace export(.adata_chain)
+#' @rawNamespace export(.adata_dataset)
+#' @rawNamespace export(.adata_of)
+#' @rawNamespace export(.adata_pop)
+#' @rawNamespace export(.ard_read_problems)
+#' @rawNamespace export(.ard_read_vars)
+#' @rawNamespace export(.ard_spec_shaped)
+#' @rawNamespace export(.ard_spec_split)
+#' @rawNamespace export(.arrange_re)
+#' @rawNamespace export(.bar_names)
+#' @rawNamespace export(.derive_names)
+#' @rawNamespace export(.join_names)
+#' @rawNamespace export(.levels_reads)
+#' @rawNamespace export(.method_kind)
+#' @rawNamespace export(.review_ard_sheets)
+#' @rawNamespace export(.review_finish)
+#' @rawNamespace export(.review_flat)
+#' @rawNamespace export(.review_rows)
+#' @rawNamespace export(.review_source)
+#' @rawNamespace export(.review_templates)
+#' @rawNamespace export(.split_bar)
+#' @rawNamespace export(.table_spec_problems)
 NULL
 
 # (its rule is .report_printed_titles(), R/combine_rtf.R: tflplanner#1208)

@@ -9,7 +9,6 @@ tfl_review_spec(
   ard = NULL,
   listings = NULL,
   output_id = NULL,
-  facts = NULL,
   rules = NULL
 )
 }
@@ -26,10 +25,6 @@ list of its two sheets.}
 \item{output_id}{Only these reports; \code{NULL} reviews every report the
 sheets name, and the study-wide rows (\code{output_id} \code{NA}: the defaults,
 the data).}
-
-\item{facts}{The facts of the data (\code{\link[=tfl_data_facts]{tfl_data_facts()}}), with the
-reports' ARD facts in \code{facts$ard}; \code{NULL} runs the rules that need the
-definition only.}
 
 \item{rules}{Only these rules: their ids (\code{"T03"}) or areas (\code{"table"}).}
 }
@@ -51,12 +46,10 @@ Lists, for the whole study, what is wrong with its definition (\code{error}:
 it cannot be used -- every problem the constructors \code{\link[=tfl_table_spec]{tfl_table_spec()}},
 \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} and \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} stop or report on), what is valid but probably wrong (\code{check}), and
 what is missing and has to be set by hand (\code{hand}).  Nothing stops: a
-definition that cannot be built is reviewed as the sheets it is.  With
-\code{facts}, the definition is also checked against what the data hold
-(\code{\link[=tfl_data_facts]{tfl_data_facts()}}: a column an analysis reads that its data do not
-have, a condition that keeps nothing, a code list against the values)
-and against what each report's ARD holds (\code{facts$ard[[output_id]]},
-\code{\link[=tfl_ard_facts]{tfl_ard_facts()}}).  The rules are \code{\link[=tfl_review_rules]{tfl_review_rules()}}.
+definition that cannot be built is reviewed as the sheets it is.  Each
+rule judges a report from its definition and the catalogs only; the
+checks against the study's data and its ARD run are tflplanner's study
+review.  The rules are \code{\link[=tfl_review_rules]{tfl_review_rules()}}.
 }
 \examples{
 ard <- list(
@@ -72,5 +65,5 @@ r[, c("output_id", "level", "rule", "message")]
 summary(r)
 }
 \seealso{
-\code{\link[=tfl_review_rules]{tfl_review_rules()}}, \code{\link[=tfl_data_facts]{tfl_data_facts()}}, \code{\link[=tfl_ard_facts]{tfl_ard_facts()}}
+\code{\link[=tfl_review_rules]{tfl_review_rules()}}
 }
