@@ -219,7 +219,8 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
 test_that("sample_km_fn renders in a session, its series' R/ not loaded beforehand", {
   skip_on_cran()
   for (p in c("haven", "survival", "ggsurvfit")) skip_if_not_installed(p)
-  d <- file.path(withr::local_tempdir(), "study")
+  d <- file.path(tempfile("kmfn-"), "study")
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in c("adsl", "adtte")) {
     haven::write_xpt(.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
