@@ -578,9 +578,11 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
 })
 
 test_that("a study without a report workbook converts: a sheet that is not there has no rows (not NULL)", {
-  # the shipped onco example's workbooks have no report sheet in the table
-  # workbooks the converter reads (the sheet is NULL there)
-  from <- system.file("examples", "onco", "spec", package = "tflspec")
+  # a study folder with its table workbook and no report workbook: the
+  # report sheets are not there (NULL) for the converter
+  from <- withr::local_tempdir()
+  conv_study(from)
+  unlink(file.path(from, "spec", "report_spec.xlsx"))
   to <- withr::local_tempdir()
   expect_no_error(suppressMessages(suppressWarnings(
     tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1"))))
