@@ -1,5 +1,5 @@
 # tfl_report_printed_titles(): one report's printed titles, for tflplanner
-# (tflplanner#1208): filled, as tfl_combine_rtf()'s TOC lines; bare, as the
+# (tflplanner#1208): filled, as tfl_combine_rows()' TOC lines; bare, as the
 # AI check K05 (tflplanner's .ai_printed_titles()) reads them.  A fictional
 # study, made-up titles only.
 
@@ -69,23 +69,14 @@ test_that("fill = FALSE: the bare token values, as K05 reads them today (tflplan
   expect_identical(tail(k05[["T-14-2-1"]], 1L), "All Randomized Subjects")
 })
 
-test_that("fill = TRUE: the lines tfl_combine_rtf() writes in its TOC (tflplanner#1208)", {
+test_that("fill = TRUE: the lines of tfl_combine_rows()' TOC lines (tflplanner#1208)", {
   s <- rpt_study()
-  rtf <- file.path(s$root, "output")
-  dir.create(rtf)
-  for (id in c("T-14-1-1", "T-14-2-1", "T-14-3-1")) {
-    doc <- rtfreporter::rtf_titles(
-      rtfreporter::rtf_tables(rtfreporter::rtf_document(),
-                              data.frame(Parameter = "Age", Value = "51.0")),
-      list(c(id, "Fictional")))
-    rtfreporter::generate_rtfreport(doc, file.path(rtf, paste0(id, ".rtf")), overwrite = TRUE)
-  }
-  res <- tfl_combine_rtf(s$dir, rtf, output_file = file.path(s$root, "all.rtf"))
+  rows <- tfl_combine_rows(s$dir)
   expect_identical(tfl_report_printed_titles(s$dir, "T-14-1-1"),
                    c("Table 14.1.1", "Demographic Characteristics", "(Safety Analysis Set)"))
-  for (i in seq_len(nrow(res$included))) {
-    lines <- tfl_report_printed_titles(s$dir, res$included$output_id[i])
-    expect_identical(paste(lines, collapse = " "), res$included$toc[i])
+  for (i in seq_len(nrow(rows))) {
+    lines <- tfl_report_printed_titles(s$dir, rows$output_id[i])
+    expect_identical(paste(lines, collapse = " "), rows$toc[i])
   }
 })
 
