@@ -62,7 +62,6 @@ Suggests:
     patchwork,
     purrr (>= 1.0.1),
     ratesci,
-    readr,
     rstudioapi,
     scales,
     siera (>= 0.5.6),

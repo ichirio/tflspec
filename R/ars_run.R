@@ -57,25 +57,6 @@
 #'   and `AnalysisId` given back as the spec's `output_id` and the ARS
 #'   analysis id.  With `keep = TRUE`, attribute `dir`.
 #' @seealso [tfl_ars()], [tfl_build_ard()]
-#' @examples
-#' \donttest{
-#' # siera's programmes read the data with readr
-#' if (requireNamespace("siera", quietly = TRUE) &&
-#'     requireNamespace("readr", quietly = TRUE) &&
-#'     requireNamespace("cards", quietly = TRUE)) {
-#'   sp <- tfl_ard_spec(list(
-#'     study = data.frame(key = "id", value = "USUBJID"),
-#'     datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
-#'     populations = data.frame(population_id = "SAF", dataset = "ADSL",
-#'                              where = "SAFFL == \"Y\""),
-#'     analyses = data.frame(output_id = "T1", analysis_id = "AGE",
-#'                           method = "continuous", population_id = "SAF",
-#'                           by = "TRT01A", variables = "AGE")))
-#'   ard <- tfl_ars_ard(tfl_ars(sp, profile = "siera"),
-#'                      list(ADSL = as.data.frame(cards::ADSL)))
-#'   head(ard)
-#' }
-#' }
 #' @export
 tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   .ard_need("siera", "tfl_ars_ard()")

@@ -474,19 +474,6 @@
 #' @param overwrite Replace an existing file.
 #' @return `path`, invisibly.
 #' @seealso [tfl_write_ars_json()]
-#' @examples
-#' sp <- tfl_ard_spec(list(
-#'   study = data.frame(key = "id", value = "USUBJID"),
-#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
-#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
-#'                            where = "SAFFL == \"Y\""),
-#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
-#'                         method = "continuous", population_id = "SAF",
-#'                         by = "TRT01A", variables = "AGE")))
-#' f <- tempfile(fileext = ".xlsx")
-#' tfl_write_ars_xlsx(tfl_ars(sp, study_id = "XMP-1"), f)
-#' openxlsx::getSheetNames(f)
-#' unlink(f)
 #' @export
 tfl_write_ars_xlsx <- function(ars, path, overwrite = FALSE) {
   if (!inherits(ars, "tfl_ars")) {

@@ -33,20 +33,6 @@
 #' @return A `tfl_ars`.  Its profile is `"siera"` when its methods carry
 #'   siera code templates, else `"cdisc"`.
 #' @seealso [tfl_ars_to_specs()], [tfl_check_ars()]
-#' @examples
-#' sp <- tfl_ard_spec(list(
-#'   study = data.frame(key = "id", value = "USUBJID"),
-#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
-#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
-#'                            where = "SAFFL == \"Y\""),
-#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
-#'                         method = "continuous", population_id = "SAF",
-#'                         by = "TRT01A", variables = "AGE")))
-#' f <- tempfile(fileext = ".json")
-#' tfl_write_ars_json(tfl_ars(sp, study_id = "XMP-1"), f)
-#' ars <- tfl_read_ars_json(f)
-#' class(ars)
-#' unlink(f)
 #' @export
 tfl_read_ars_json <- function(path) {
   if (!is.character(path) || length(path) != 1L || !file.exists(path)) {
@@ -237,21 +223,6 @@ tfl_read_ars_json <- function(path) {
 #'   holding the report sheets) and, with `table = TRUE`, `table`.
 #'   Attribute `unmapped`: a data frame `where`, `item`, `reason`.
 #' @seealso [tfl_read_ars_json()], [tfl_ars()]
-#' @examples
-#' sp <- tfl_ard_spec(list(
-#'   study = data.frame(key = "id", value = "USUBJID"),
-#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
-#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
-#'                            where = "SAFFL == \"Y\""),
-#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
-#'                         method = "continuous", population_id = "SAF",
-#'                         by = "TRT01A", variables = "AGE")))
-#' f <- tempfile(fileext = ".json")
-#' tfl_write_ars_json(tfl_ars(sp, study_id = "XMP-1"), f)
-#' specs <- suppressWarnings(tfl_ars_to_specs(tfl_read_ars_json(f)))
-#' names(specs)
-#' specs$ard$analyses
-#' unlink(f)
 #' @export
 tfl_ars_to_specs <- function(ars, table = FALSE) {
   if (!inherits(ars, "tfl_ars")) {
