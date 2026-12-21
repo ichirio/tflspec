@@ -310,7 +310,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                   .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
-  .tr_fig_check(tpl[["figure"]], env, template, who)
+  fig <- tryCatch(.fig_content_card(list(id = template, content = tpl[["content"]]))$name,
+                  error = function(e) NULL)
+  .tr_fig_check(fig, env, template, who)
 
   # (a standard's variable set for a variable the report does not use: not read)
   if (!is.null(env[["formats"]])) {
@@ -437,9 +439,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
-            # (a figure's content key: its template's, else the report's own
-            # `figure: {name, args}` on a style with none)
-            figure = tpl[["figure"]] %||% report[["figure"]], data = rows,
+            data = rows,
             analysis = if (length(items) || fig_rows) c(if (fig_rows) list(analysis_data = rows),
                                                         if (length(items)) list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
@@ -1205,8 +1205,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (p %in% names_ok) p else NA_character_
 }
 
-# A series figure template's content function (`figure:`, a name of
-# .fig_content_table()): its `check` on the arguments it takes, the
+# A series figure template's content function (its content card's, a name
+# of .fig_content_table()): its `check` on the arguments it takes, the
 # template's name in the message
 .tr_fig_check <- function(fig, env, template, who) {
   if (!is.character(fig) || length(fig) != 1L) return(invisible())

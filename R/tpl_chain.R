@@ -219,13 +219,13 @@
 }
 
 # The steps a definition as read (`y`) writes (canon 12-07): data,
-# analysis, content and page by its blocks (`figure:` the content), a
-# param in its own `step:`, `figure_style` one item of its own
+# analysis, content and page by its blocks, a param in its own `step:`,
+# `figure_style` one item of its own
 .tpl_def_steps <- function(y) {
   out <- character()
-  for (k in intersect(names(y), c(.arg_steps, "figure", "figure_style"))) {
+  for (k in intersect(names(y), c(.arg_steps, "figure_style"))) {
     if (is.null(y[[k]]) || .tpl_is_unset(y[[k]])) next
-    out <- c(out, if (k == "figure") "content" else k)
+    out <- c(out, k)
   }
   ps <- y[["params"]]
   if (is.list(ps) && !is.object(ps)) {

@@ -461,9 +461,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # (R/check_spec_layout.R)
     rows[[length(rows) + 1L]] <- .check_layout_rows(ro, id)
     if (inherits(ro$content, "tfl_r")) next
-    # a figure's content key (`figure: {name, args}`): its name is one of the
-    # table's (.fig_content_table()), its program is written
-    if (identical(ro$kind, "figure") && !is.null(ro$figure)) {
+    # a figure drawn by a content function's card (`- km_curves: {...}`,
+    # .fig_content_table()): its program is written
+    fig_card <- if (identical(ro$kind, "figure")) tryCatch(.fig_content_card(ro), error = function(e) e)
+    if (!is.null(fig_card)) {
       r <- tryCatch(suppressMessages(suppressWarnings(tfl_content_code(ro))), error = function(e) e)
       if (inherits(r, "error")) {
         add(output_id = id, part = "figure", item = "figure", level = "error", message = one(r))

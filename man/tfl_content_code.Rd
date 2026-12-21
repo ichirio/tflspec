@@ -36,7 +36,7 @@ Operator); \code{NULL} follows \code{getOption("rtfreporter.ard_pipe")}, else
 
 \item{template}{\code{"call"} (default) or \code{"items"}.  A figure
 of a series template (\verb{<series>/<template>}, resolved by
-\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}) whose template names its content in \verb{figure:}
+\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}) whose content is a content function's card
 (\code{km_curves}, \code{forest_hr}): \code{content <- km_curves(km_fit = km_fit, ard = ard, params = list(...))} (the study's \code{fig_setup.R} defines it,
 so the program runs without tflspec) -- the template's function,
 with the report's resolved arguments, one a line (the model

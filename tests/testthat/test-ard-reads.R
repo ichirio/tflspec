@@ -108,11 +108,9 @@ test_that("M1: an ard_stats step under data: stats:, or in a plot of a composed 
   reads_invariant(r)
 })
 
-test_that("M2: a report with figure: and no analyses reads an ARD; with analyses its own", {
-  f1 <- reads_fig("F1")
-  f1$figure <- list(name = "forest_hr")
-  f2 <- reads_fig("F2", ard = list(analyses = reads_an("HR")))
-  f2$figure <- list(name = "forest_hr")
+test_that("M2: a report drawn by a content function's card and no analyses reads an ARD; with analyses its own", {
+  f1 <- reads_fig("F1", content = list(tfl_item("forest_hr", list())))
+  f2 <- reads_fig("F2", ard = list(analyses = reads_an("HR")), content = list(tfl_item("forest_hr", list())))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2))
   expect_identical(r$report, c("F1", "F2"))
   expect_identical(r$reads, c(NA, "F2"))

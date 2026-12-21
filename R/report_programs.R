@@ -600,11 +600,11 @@
   if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
   # (a report whose template does not resolve: its program says why)
   ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
-  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_is_cards(ro, y$study$dir)
+  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else !.fig_has_content_card(ro) && .fig_is_cards(ro, y$study$dir)
   if (cards) list(figure = TRUE, cards = TRUE) else r$design
 }
 
-# A figure report with the content key `figure: {name, args}` (tflspec#835),
+# A figure report drawn by a content function's card (`- km_curves: {...}`),
 # or whose content is cards: the report's datasets, its analysis data and
 # objects (its ARD definition), its ARD (`ard`), then `content <- ...` (the
 # figure function, fig_setup.R defines it; or the cards), written with the
@@ -1107,7 +1107,7 @@
   # a step of the report's own code: its data and content parts are
   # .rp_code_report_lines()'s
   own <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
-  # a figure report with the content key `figure: {name, args}`
+  # a figure report with the designer's content key (its design's `figure`)
   # (tflspec#835): its program is tflspec's call
   fig_key <- !is.null(design$figure) && !own
 

@@ -1,16 +1,16 @@
-# ---- figure content functions: the ggplot a figure template names ----------------
+# ---- figure content functions: the ggplot a figure template draws ----------------
 #
-# A YAML template (tflspec_v1/templates/*.yml) names its
-# figure content in `figure:` (km_simple -> km_curves, forest_hr ->
-# forest_hr).  The content is an R function of what the template's
-# analysis step makes -- a model object (`type: model`) and the ARD -- and
+# A YAML template (tflspec_v1/templates/*.yml) draws its figure with a
+# content card of one of these functions (f_km_fn: `- km_curves: {...}`,
+# f_forest_hr: `- forest_hr: {...}`); the old key `figure:` stops.  The
+# content is an R function of what the template's analysis step makes -- a model object (`type: model`) and the ARD -- and
 # the appearance params; it returns a ggplot.
 #
 # The look reuses the figure style standard (tfl_fig_style()): the
 # treatment palette, the theme's terms (pp_theme_lines()), the km censor
 # mark, the common ADaM subgroup labels (.forest_sub_labels()).
 
-# The registry, one table: the name a template's `figure:` gives -> its
+# The registry, one table: a content card's function name -> its
 # function, and what a report's program calls it with (tfl_content_code()
 # writes that call).  A later figure adds its entry here.
 #   fn      the exported function's name
@@ -109,35 +109,60 @@
   unique(gsub("[{}]", "", m))
 }
 
-# A figure report's content key, `figure: {name, args}`: the content
-# function's name (a name of the table) and its arguments -- the model's
-# ({by}, {time}, {censor}) then the function's `params`.  A report that has
-# it as a list has it as written; a report resolved from a series template
-# (`figure:` a name, the template's arguments in its `args` attribute) gets
-# it from the arguments.  NULL for a report with neither.
+# A figure report's content function card (`- km_curves: {...}`,
+# `- forest_hr: {...}`, its function a name of the table): list(at, name,
+# args), `at` its place in the content; NULL for a report with none.  A
+# content of such a card and others stops: the card is the figure.
+.fig_content_card <- function(output) {
+  content <- output$content
+  if (!is.list(content) || is.object(content) || !is.null(names(content))) return(NULL)
+  # (a card as written, `- km_curves: {...}`, or as read, a tfl_item)
+  fn_of <- function(card) if (inherits(card, "tfl_item")) as.character(card$fn %||% NA)[1L] else .tpl_card_fn(card)
+  fns <- vapply(content, fn_of, "")
+  at <- which(fns %in% names(.fig_content_table()))
+  if (!length(at)) return(NULL)
+  if (length(content) > 1L) {
+    stop(sprintf("%s: a figure drawn by %s() is that card alone in `content:` (the figure content is the call).",
+                 output$id %||% "report", fns[at[1L]]), call. = FALSE)
+  }
+  card <- content[[at]]
+  args <- if (inherits(card, "tfl_item")) card$args else card[[fns[at]]]
+  if (is.null(args)) args <- list()
+  if (!is.list(args) || (length(args) && is.null(names(args)))) {
+    stop(sprintf("%s: the card %s takes its arguments as a map, `- %s: {<arg>: <value>}`.",
+                 output$id %||% "report", fns[at], fns[at]), call. = FALSE)
+  }
+  list(at = at, name = fns[at], args = args)
+}
+
+# Whether a report has a content function's card (one that is not alone too)
+.fig_has_content_card <- function(output) {
+  !is.null(tryCatch(.fig_content_card(output), error = function(e) TRUE))
+}
+
+# A figure report's content key, list(name, args): the content function's
+# name (a name of the table) and its arguments -- the model's ({by},
+# {time}, {censor}) then the function's `params` -- as its card writes them
+# (.fig_content_card()).  An argument the function reads as NULL (`null`)
+# that a series template's `!unset` left out of the card is NULL here, from
+# the report's resolved arguments (its `args` attribute).  NULL for a report
+# with no such card.
 .fig_content_key <- function(output) {
-  fig <- output$figure
-  if (is.null(fig)) return(NULL)
-  tb <- .fig_content_table()
-  if (is.list(fig)) {
-    name <- fig$name
-    args <- fig$args %||% list()
-  } else {
-    name <- fig
-    args <- NULL
+  card <- .fig_content_card(output)
+  if (is.null(card)) return(NULL)
+  e <- .fig_content_table()[[card$name]]
+  args <- card$args
+  bad <- setdiff(names(args), c(.fig_model_args(e), e$params))
+  if (length(bad)) {
+    stop(sprintf("%s: %s() takes no argument %s; it takes %s.", output$id %||% "report", card$name,
+                 paste(bad, collapse = ", "), paste(c(.fig_model_args(e), e$params), collapse = ", ")),
+         call. = FALSE)
   }
-  if (!is.character(name) || length(name) != 1L || is.na(name) || !name %in% names(tb)) {
-    stop(sprintf("%s: the figure `%s` is not a figure content; one of %s.", output$id %||% "report",
-                 paste(format(name), collapse = " "), paste(names(tb), collapse = ", ")), call. = FALSE)
+  given <- attr(output, "args")
+  for (k in setdiff(intersect(e$null, names(given)), names(args))) {
+    if (is.null(given[[k]])) args[k] <- list(NULL)
   }
-  if (is.null(args)) {
-    given <- attr(output, "args") %||% list()
-    keep <- c(.fig_model_args(tb[[name]]), tb[[name]]$params)
-    args <- given[intersect(keep, names(given))]
-    # (a NULL is left out, but where the function reads it: `null`)
-    args <- args[!vapply(args, is.null, NA) | names(args) %in% tb[[name]]$null]
-  }
-  list(name = name, args = args)
+  list(name = card$name, args = args)
 }
 
 # ---- helpers ------------------------------------------------------------------------
@@ -217,9 +242,9 @@
 
 # ---- km_curves ----------------------------------------------------------------------
 
-#' Kaplan-Meier curves: the figure content of km_simple
+#' Kaplan-Meier curves: the figure content of f_km_fn
 #'
-#' The ggplot of the template `km_simple` (its `figure: km_curves`): the
+#' The ggplot of the template `f_km_fn` (its content card `km_curves`): the
 #' Kaplan-Meier curves of the template's model item `km_fit`, with censor
 #' marks, each curve's legend entry with its N from the ARD's `BIGN`.
 #' The colours, the censor mark and the theme are the figure style
@@ -374,9 +399,9 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 
 # ---- forest_hr ----------------------------------------------------------------------
 
-#' Hazard ratio by subgroup: the figure content of forest_hr
+#' Hazard ratio by subgroup: the figure content of f_forest_hr
 #'
-#' The ggplot of the template `forest_hr` (its `figure: forest_hr`): a
+#' The ggplot of the template `f_forest_hr` (its content card `forest_hr`): a
 #' forest plot of the ARD's `HR` -- `cardx::ard_regression()` of a Cox
 #' model, exponentiated, one per condition row (the rows tagged
 #' `group1 = "subgroup"`, `group1_level = <subgroup>`, `group2 =

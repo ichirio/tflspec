@@ -71,13 +71,13 @@ test_that(".series_templates(): the kind its blocks and cards make (the kinds ta
   d <- file.path(src, "acme_v1", "templates")
   dir.create(d, recursive = TRUE)
   writeLines(c("name: acme_v1", "label: Acme", "values: {}"), file.path(src, "acme_v1", "series.yml"))
-  writeLines(c("name: a_fig", "label: \"A figure: by key\"", "figure: km_curves", "params: {}"),
+  writeLines(c("name: a_fig", "label: \"A figure: by key\"", "params: {}", "content: [{km_curves: {}}]"),
              file.path(d, "a_fig.yml"))
   writeLines(c("# kind: figure in a comment is not a kind", "name: b_lst", "params: {}",
                "content:", "  - plan_listing: {cols: [USUBJID]}"), file.path(d, "b_lst.yml"))
   writeLines(c("name: c_tab", "label: A table", "params: {}"), file.path(d, "c_tab.yml"))
   # (an old form: the chain does not read; the file alone, its blocks and cards)
-  writeLines(c("name: d_old", "kind: listing", "figure: km_curves", "params: {}"),
+  writeLines(c("name: d_old", "kind: listing", "params: {}", "content: [{km_curves: {}}]"),
              file.path(d, "d_old.yml"))
   # (a style definition: the look a template extends, no template)
   writeLines(c("name: e_sty", "label: A style", "page: {rtf_style: {font_size_half_points: 14}}"),
