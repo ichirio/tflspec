@@ -306,8 +306,15 @@
 # A part as the core series has it, with no study: read through the
 # series' folder (tfl_series_dir(): the folders it looks in, then the
 # package that has the series), never a path into tflspec; an error when
-# that folder has not the file
+# that folder has not the file.  In a pass (R/call_once.R) found and read
+# once: a study's read asks for the ARD methods catalog for each analysis
+# of each report (.analysis_item_keys()), each time looking up the series'
+# folder and its file again
 .series_part <- function(part, series = .core_series) {
+  .once("series_part", list(part, series, .call_once_options()),
+        function() .series_part_now(part, series))
+}
+.series_part_now <- function(part, series) {
   p <- .spec_part_files[[part]]
   dir <- tfl_series_dir(series)
   f <- file.path(dir, p$file)
