@@ -280,13 +280,6 @@ tfl_read_fig_style <- function(path) {
   out
 }
 
-# A marker row by label (case-insensitive), or NULL.
-.fs_marker <- function(label, style = tfl_fig_style()) {
-  m <- style$markers
-  i <- match(tolower(label), tolower(m$marker))
-  if (is.na(i)) NULL else as.list(m[i, ])
-}
-
 # ---- the study's copy (spec/defaults.yml's `figure_style:`) ----------------------
 
 # The figure style standard a study keeps: spec/defaults.yml's

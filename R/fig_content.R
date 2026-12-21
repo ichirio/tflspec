@@ -43,8 +43,6 @@
 }
 # the content's last item (one function: the schema's `figure: image`)
 .fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
-# tflspec's own items, written as the code they stand for
-.fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
 # An item that reads the report's ARD (the schema's `reads: ard`), or one that is given
 # R that reads `ard` -- f_km's tfl_km_summary(ard = ard, ...) (SR0162), its
 # scales' labels = tfl_legend_n(ard, ...) (SR1223)

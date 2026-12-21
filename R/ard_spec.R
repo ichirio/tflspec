@@ -69,8 +69,11 @@
   # where an item has no such param), and row_analysis_id, a row's own id
   conditions = c("output_id", "analysis_id", "row"),
   # an item's several calls (ards:): a row a call, its keys (by, variables,
-  # ...) as columns; each call is the item's analysis_id
-  ards = c("output_id", "analysis_id", "row"))
+  # ...) as columns; each call is the item's analysis_id.  `by` is there in
+  # a blank spec too (tfl_sheets_from_yaml() writes it); it is a key of the
+  # call like the others (.ard_ards_own: the sheet's own columns)
+  ards = c("output_id", "analysis_id", "row", "by"))
+.ard_ards_own <- c("output_id", "analysis_id", "row")
 
 # The sheets whose columns are not fixed: their keys first, then a column a
 # param (conditions) or a key of a call (ards)
@@ -118,7 +121,7 @@
     as[as$output_id %in% output_id & as$analysis_id %in% analysis_id, , drop = FALSE]
   if (!nrow(d)) return(NULL)
   d <- d[order(suppressWarnings(as.integer(d$row))), , drop = FALSE]
-  keys <- setdiff(names(d), c(.ard_spec_sheets$ards, "note"))
+  keys <- setdiff(names(d), c(.ard_ards_own, "note"))
   lapply(seq_len(nrow(d)), function(k) {
     v <- vapply(keys, function(c) as.character(d[[c]][k]), "")
     as.list(v[!is.na(v) & nzchar(trimws(v))])
@@ -340,7 +343,7 @@ tfl_read_ard_spec <- function(path, check = TRUE, statistics = NULL,
       stop("Sheet `", s, "` has columns it does not read: ",
            paste(bad, collapse = ", "), call. = FALSE)
     }
-    for (c in cols) if (!c %in% names(d)) d[[c]] <- NA_character_
+    for (c in cols) if (!c %in% names(d)) d[[c]] <- rep(NA_character_, nrow(d))
     d <- d[cols]
     d[] <- lapply(d, function(v) {
       v <- trimws(as.character(v))

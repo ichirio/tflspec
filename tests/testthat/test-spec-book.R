@@ -72,6 +72,24 @@ test_that("the column help is a comment on each header cell", {
                     unlist(strsplit(tfl_spec_columns()$sheet, " / "))))
 })
 
+test_that("a blank ARD spec's ards sheet has `by`; one without it still reads, `by` a key of a call", {
+  skip_if_not_installed("readxl")
+  skip_if_not_installed("writexl")
+  a <- tfl_ard_spec_template()
+  expect_identical(names(a$ards), c("output_id", "analysis_id", "row", "by"))
+  # (a workbook made before: its ards sheet has a header and no `by`)
+  f <- withr::local_tempfile(fileext = ".xlsx")
+  sh <- lapply(a, function(d) d[setdiff(names(d), "by")])
+  writexl::write_xlsx(sh, f)
+  r <- tfl_read_ard_spec(f, check = FALSE)
+  expect_identical(nrow(r$ards), 0L)
+  expect_true("by" %in% names(r$ards))
+  ards <- data.frame(output_id = "T-1", analysis_id = "A1", row = c("2", "1"),
+                     by = c("SEX", NA), variables = "AGE", stringsAsFactors = FALSE)
+  expect_identical(tflspec:::.item_ards_rows(ards, "T-1", "A1"),
+                   list(list(variables = "AGE"), list(by = "SEX", variables = "AGE")))
+})
+
 test_that("several specs share one workbook, and each reader takes its own", {
   skip_if_not_installed("readxl")
   sp <- tfl_read_report_spec(ex(c("report.xlsx", "study.xlsx")))

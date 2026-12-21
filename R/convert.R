@@ -543,7 +543,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       n <- max(vapply(d, length, 1L))
       df <- as.data.frame(lapply(d, function(v) { v <- as.character(unlist(lapply(v, function(x) if (is.null(x)) NA_character_ else x))); length(v) <- n; v }),
                           stringsAsFactors = FALSE, check.names = FALSE)
-      for (c in setdiff(cols, names(df))) df[[c]] <- NA_character_
+      for (c in setdiff(cols, names(df))) df[[c]] <- rep(NA_character_, nrow(df))
       if ("output_id" %in% names(df) && !"output_id" %in% cols) cols <- c("output_id", cols)
       df[intersect(c(cols, setdiff(names(df), cols)), names(df))]
     })
