@@ -124,3 +124,23 @@ test_that("the check rows of the fixture studies carry no internal reference", {
     expect(length(bad) == 0L, paste0("internal references in check rows:\n", paste0("  ", bad, collapse = "\n")))
   }
 })
+
+# A generated program is read by its users too: a comment line it writes
+# (a string literal that starts with "#") names no issue (#123) and carries
+# no other internal reference.
+test_that("no comment a generated program carries has an internal reference", {
+  dir <- test_path("..", "..", "R")
+  skip_if_not(dir.exists(dir), "the package's R files (a source tree)")
+  rows <- list()
+  for (f in list.files(dir, "[.][Rr]$", full.names = TRUE)) {
+    pd <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
+    s <- pd[pd$token == "STR_CONST" & grepl("^[\"']#( |-|[\"']|$)", pd$text), , drop = FALSE]
+    if (nrow(s)) rows[[length(rows) + 1L]] <- data.frame(field = paste0(basename(f), ":", s$line1), text = s$text)
+  }
+  tx <- do.call(rbind, rows)
+  expect_gt(nrow(tx), 50L)
+  bad <- tx[grepl(paste0(ui_ref_pattern, "|#[0-9]{3,}\\b"), tx$text, perl = TRUE), , drop = FALSE]
+  expect(nrow(bad) == 0L,
+         paste0("internal references in generated program comments:\n",
+                paste0("  ", bad$field, ": ", bad$text, collapse = "\n")))
+})
