@@ -624,11 +624,40 @@ test_that("role: population marks a template's analysis set: one at most a templ
       expect_identical(d$name[d$role %in% "population"], "population", info = t)
     }
   }
-  expect_true(all(is.na(tfl_arg_defs(fn = "data")$role)))
   expect_error(tflspec:::.arg_table(list(a = list(type = "string", role = "set")), "data", "x"),
-               "role is one of population")
+               "role is one of population, source, group, records")
   two <- list(a = list(type = "string", role = "population"), b = list(type = "string", role = "population"))
   expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
+})
+
+test_that("every role param's pick takes only the listed values (free: false)", {
+  dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
+  for (t in sub("[.]yml$", "", list.files(dir, "[.]yml$"))) {
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
+    r <- !is.na(d$role)
+    expect_true(all(d$free[r] %in% FALSE), info = t)
+  }
+})
+
+test_that("role: source marks a data row's source dataset key", {
+  d <- tfl_arg_defs(fn = "data")
+  expect_identical(d$name[!is.na(d$role)], "from")
+  expect_identical(d$role[d$name == "from"], "source")
+})
+
+test_that("role: group marks a template's groups' variable", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_summary")
+  expect_identical(d$name[d$role %in% "group"], "by")
+  # (a listing's by divides it, no groups)
+  expect_false("group" %in% tfl_arg_defs(template = "tflspec_v1/l_records")$role)
+})
+
+test_that("role: records marks the records' dataset of a template that picks two", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_event")
+  expect_identical(d$name[d$role %in% "records"], "from")
+  expect_true(is.na(d$role[d$name == "subject_from"]))
+  # (one dataset pick: no records role)
+  expect_false("records" %in% tfl_arg_defs(template = "tflspec_v1/t_summary")$role)
 })
 
 test_that("the records row's own keys say the subject-level row in ja", {

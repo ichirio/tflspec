@@ -39,9 +39,11 @@
 # required: must be given; key: shown even at its default; usual and other:
 # folded
 .arg_tiers <- c("required", "key", "usual", "other")
-# A template param's roles (`role:`): `population`, the param that is the
-# report's analysis set (one a template at most)
-.arg_roles <- "population"
+# A param's roles (`role:`, one argument a card at most): `population`, the
+# report's analysis set; `source`, a data row's source dataset key; `group`,
+# the groups' variable (the treatment); `records`, the records' dataset when
+# a template picks two (the other is the subjects')
+.arg_roles <- c("population", "source", "group", "records")
 # what "(none)" (`!unset`) does, tfl_param()'s words (canon 1.17-1.20):
 # omit (the argument is left out), step_off (its step is not made), stop
 # (the body needs a value: "(none)" is not offered)
@@ -412,7 +414,7 @@
   if (!(is.character(member_of) && length(member_of) == 1L)) {
     stop(sprintf("%s: member_of is the name of one argument (a list).", where_arg), call. = FALSE)
   }
-  # (a template param's role: `population`, the report's analysis set)
+  # (a param's role: .arg_roles)
   role <- d[["role"]] %||% NA_character_
   if (!(is.character(role) && length(role) == 1L && (is.na(role) || role %in% .arg_roles))) {
     stop(sprintf("%s: role is one of %s.", where_arg, paste(.arg_roles, collapse = ", ")), call. = FALSE)
@@ -537,7 +539,7 @@
     id = list(rows = "all", type = "string", input = "text", required = TRUE, tier = "required",
               description = "The row's name; the analysis items read it by this id."),
     from = list(rows = "all", type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
-                required = TRUE, tier = "required",
+                role = "source", required = TRUE, tier = "required",
                 description = "The dataset the row reads: a study dataset or a row above."),
     population = list(rows = "subject", type = "string", input = "pick", choices = "populations", free = FALSE,
                       tier = "key",
@@ -853,9 +855,13 @@
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
 #'       `member_of:`, after its parent); `NA` otherwise.}
-#'     \item{role}{a template param's role (`role:`): `"population"` for
-#'       the param that is the report's analysis set (one a template at
-#'       most); `NA` otherwise.}
+#'     \item{role}{the argument's role (`role:`, one argument a card at
+#'       most): `"population"`, a template's analysis set; `"source"`, a
+#'       data row's source dataset (`fn = "data"`: `from`); `"group"`, a
+#'       template's groups' variable (the treatment); `"records"`, a
+#'       template's records' dataset when it picks two datasets (the other
+#'       is the subjects'); `NA` otherwise.  A role param's pick takes only
+#'       the listed values (`free` is `FALSE`).}
 #'     \item{rows}{(`fn = "data"` only) the kind of data row the key is
 #'       for: `"subject"` (a row with `population`), `"records"` (a row
 #'       with `subjects_in`) or `"all"`.}
