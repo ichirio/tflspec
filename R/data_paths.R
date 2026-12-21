@@ -180,38 +180,3 @@
   msg <- .data_missing_message(list(list(dataset = dataset, path = path)), dir = dir)
   .ard_stop(msg)
 }
-
-# tflplanner::tfl_ai_prepare(): spec/data.yml's paths against the ADaM files given
-# (the folder `adam_dir`): per dataset of data.yml its `in_data_yml` path,
-# the `given` file (the one tflplanner::tfl_ai_adam_summary() reads: .sas7bdat, .xpt,
-# .rds, .parquet in that order; `NA` none), whether the data.yml's file
-# `exists` and `differs` -- the given file is another file or type than
-# data.yml's.  NULL when there is no data.yml.
-.ai_data_paths <- function(dir, adam_dir) {
-  f <- file.path(dir, "spec", "data.yml")
-  if (!file.exists(f)) return(NULL)
-  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
-  ds <- if (is.list(y)) y$datasets else NULL
-  if (!length(ds)) return(NULL)
-  chk <- .data_paths_check(ds, dir)
-  given <- if (dir.exists(adam_dir)) .ai_adam_files(adam_dir, full = TRUE) else character()
-  gname <- toupper(tools::file_path_sans_ext(basename(given)))
-  g <- given[match(toupper(chk$dataset), gname)]
-  norm <- function(p) {
-    ifelse(is.na(p), NA_character_, normalizePath(p, winslash = "/", mustWork = FALSE))
-  }
-  inyml <- ifelse(grepl("^([A-Za-z]:)?[/\\\\]", chk$path), chk$path, file.path(dir, chk$path))
-  differs <- !is.na(g) & (is.na(chk$path) | norm(g) != norm(inyml))
-  data.frame(dataset = chk$dataset, in_data_yml = chk$path, given = g,
-             exists = chk$exists, differs = differs, stringsAsFactors = FALSE)
-}
-
-# the warning text for the rows that are missing or differ
-.ai_data_paths_text <- function(x) {
-  if (is.null(x)) return(character())
-  bad <- x[!x$exists | x$differs, , drop = FALSE]
-  if (!nrow(bad)) return(character())
-  sprintf("%s: spec/data.yml has %s%s; the ADaM given is %s",
-          bad$dataset, bad$in_data_yml, ifelse(bad$exists, "", " (no such file)"),
-          ifelse(is.na(bad$given), "not there", bad$given))
-}

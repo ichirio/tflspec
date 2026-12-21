@@ -3,14 +3,14 @@
 # spec/options.yml) from the ADaM files of a folder, so the tests that need
 # a study to run on do not depend on the AI kit (tflplanner's).  The helpers
 # it needs are copied with a `.test_` prefix; the ones that stay in tflspec
-# (.ai_adam_files(), .ai_write_text(), .rounding_lines() ...) are called as
+# (.ai_write_text(), .rounding_lines() ...) are called as
 # they are.
 
 .test_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title = NULL,
                              overwrite = FALSE) {
   fn <- ".test_study_init()"
   adam_dir <- if (grepl("^(/|[A-Za-z]:)", adam)) adam else file.path(dir, adam)
-  files <- .ai_adam_files(adam_dir)
+  files <- .test_adam_files(adam_dir)
   if (!length(files)) {
     .ard_stop(sprintf(paste0("%s: no .xpt, .sas7bdat, .rds or .parquet file in %s; copy the ADaM files ",
                              "there, or give `adam` as their folder from %s."), fn,
@@ -129,4 +129,16 @@
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   file.copy(list.files(testthat::test_path("fixtures", "onco-reports"), full.names = TRUE), out)
   invisible(list.files(out, full.names = TRUE))
+}
+
+# The ADaM files of a folder, one a dataset (tflplanner's
+# .ai_adam_dataset_files()): the first of .sas7bdat, .xpt, .rds, .parquet
+.test_adam_files <- function(dir) {
+  exts <- c("sas7bdat", "xpt", "rds", "parquet")
+  files <- list.files(dir, pattern = sprintf("[.](%s)$", paste(exts, collapse = "|")), ignore.case = TRUE)
+  if (!length(files)) return(files)
+  nm <- toupper(tools::file_path_sans_ext(basename(files)))
+  o <- order(nm, match(tolower(tools::file_ext(files)), exts))
+  files <- files[o][!duplicated(nm[o])]
+  files[order(toupper(tools::file_path_sans_ext(basename(files))))]
 }
