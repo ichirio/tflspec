@@ -78,29 +78,6 @@ rts_fig <- function(id = "F-1", top = NULL, data_extra = NULL) {
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
 }
 
-test_that("a figure written as items comes back with its items and data, either figures =", {
-  d <- rts_study(list("outputs/F-1.yml" = rts_fig()))
-  a <- tfl_read_outputs(d)[["F-1"]]
-  for (fg in c("design", "items")) {
-    x <- rts_trip(d, figures = fg)
-    b <- tfl_read_outputs(x$to)[["F-1"]]
-    expect_length(b$content, 4L)
-    expect_identical(b$content, a$content, info = fg)
-    expect_identical(b$data$steps, a$data$steps, info = fg)
-    # (its analysis set, `population: SAF` on its data, stays there:
-    # canon 11-15, a figure's set is its data's, A2-1)
-    expect_identical(b$data[["population"]], "SAF", info = fg)
-    expect_null(b$common[["population"]], info = fg)
-    expect_false(any(x$sh$not_converted$output %in% "F-1"), info = fg)
-  }
-  # the design list as a file (spec/figures/<id>.yml) keeps the items too
-  f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_fig_design(x$sh$figures[["F-1"]], f)
-  expect_match(paste(readLines(f), collapse = "\n"), "limits: !r c(0, 10)", fixed = TRUE)
-  y <- .conv_read_fig(f)
-  expect_identical(lapply(y$content, .item_from_list), a$content)
-})
-
 test_that("what a figure of items has no place for is named in the notes, by report id", {
   d <- rts_study(list("outputs/F-1.yml" = rts_fig(top = "ggplot2_version: 4.0.0")))
   x <- rts_trip(d)

@@ -3,7 +3,7 @@
 # what the curated geom catalog (fig_geoms.R) does not cover, without going
 # all the way to free-form R code (layer_code / a data step's code).
 #
-# Used in two places, both written the same way (see tfl_fig_parts()):
+# Used in two places, both written the same way:
 #   layers:  {layer: call, fn, package, data, aes, pos, args, base}
 #   plot.add: the same, minus `layer` and `base`
 #
@@ -186,7 +186,7 @@
        guard = guard, features = features)
 }
 
-# ---- validation (tfl_check_fig_design(), design doc S2) --------------------
+# ---- validation (design doc S2) --------------------
 
 # a plot-wide function used in `layers` should be in `plot.add` instead
 .fig_plotwide_re <- "^(theme|theme_[A-Za-z0-9_.]+|scale_[A-Za-z0-9_.]+|coord_[A-Za-z0-9_.]+|facet_[A-Za-z0-9_.]+|labs|guides|xlab|ylab|ggtitle)$"

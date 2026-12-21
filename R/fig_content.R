@@ -1334,8 +1334,9 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 #' A figure design as a figure report's content
 #'
-#' Converts a figure design of the designer (its pieces and `plot:`
-#' settings; [tfl_fig_design()]) once into a figure report's `content:` of
+#' Used by the conversion of an old study only (`.conv_output()`).
+#' Converts a figure design of the old figure designer (its data steps,
+#' layers and `plot:` settings, as a list) once into a figure report's `content:` of
 #' function calls, one item a call: the plot's first item (`ggplot`,
 #' `ggsurvfit`), its layers by their functions (`geom_line`,
 #' `add_censor_mark`, `geom_hline` ...), its settings (`scale_*`, `coord_*`,
@@ -1347,16 +1348,13 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #' ([tfl_fig_setup_code()]): the palette is `scale_colour_tfl()` and the
 #' theme `theme_tfl()`, as the setup has them.
 #'
-#' @param design A [tfl_fig_design()] (or its list).
+#' @param design The design: a list of `data` (its steps), `layers`, `plot`
+#'   (the figure-wide settings) and, for a composed figure, `plots` and
+#'   `compose`.
 #' @return A list: `data` (the report's `data:`, its steps the design's,
 #'   with the x axis's breaks as a `code` step when the figure uses them),
 #'   `content` (the items: [tfl_item()] and [tfl_plot()]), `template`.
-#' @examples
-#' d <- tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
-#'                       pop = "SAFFL", group = "TRT01A")
-#' x <- tfl_fig_content_from_design(d)
-#' vapply(x$content, function(it) it$fn, "")
-#' @export
+#' @noRd
 tfl_fig_content_from_design <- function(design) {
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   if (length(design$plots)) {

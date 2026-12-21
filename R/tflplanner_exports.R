@@ -7,23 +7,23 @@
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
-#'   .ai_data_paths .ai_data_paths_text .ai_facts_series .ai_folder_assumptions
-#'   .ai_half_width .ai_has_widths .ai_id_key .ai_id_regex .ai_id_type .ai_is_ja
-#'   .ai_listing_functions .ai_listing_widths_set .ai_one_line .ai_paths_from_ai
-#'   .ai_read_adam .ai_spec_settings .ai_table_widths .ai_widths_again
-#'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print .ai_widths_read
-#'   .ai_widths_remember .ai_widths_unset .ai_write_text .ard_need .ard_stop
-#'   .calls_helper .check_rel_path .codelists_norm .content_to_check
-#'   .conv_is_tpl_spec .csv_read .csv_write .data_both .data_both_text
-#'   .data_file_must_exist .define_vl_empty .fig_design_from_list
-#'   .fig_design_list .fig_design_of_output .fig_output_subjects .fig_pkg_env
-#'   .fig_plot_fields .fig_preset_named .fig_strip_library .file_safe .is_map
-#'   .is_part .is_r .listing_data_of .method_variables .na_or .na_scalar
-#'   .old_form_text .output_from_list .outputs_dir .own_content_data
-#'   .page_config_flat .page_known .page_output_tokens_used .parts_objects
-#'   .pop_unknown_text .population_flags .report_fold_series .report_set
-#'   .review_empty .review_levels .rounding_lines .rv .schema_formals
-#'   .schema_split .series_functions_dir .series_layout .series_spec_file
+#'   .ai_data_paths .ai_data_paths_text .ai_facts_series
+#'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
+#'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
+#'   .ai_listing_widths_set .ai_one_line .ai_paths_from_ai .ai_read_adam
+#'   .ai_spec_settings .ai_table_widths .ai_widths_again
+#'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print
+#'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
+#'   .ard_need .ard_stop .calls_helper .check_rel_path .codelists_norm
+#'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
+#'   .data_both_text .data_file_must_exist .define_vl_empty .fig_pkg_env
+#'   .fig_strip_library .file_safe .is_map .is_part .is_r .listing_data_of
+#'   .method_variables .na_or .na_scalar .old_form_text .output_from_list
+#'   .outputs_dir .own_content_data .page_config_flat .page_known
+#'   .page_output_tokens_used .parts_objects .pop_unknown_text
+#'   .population_flags .report_fold_series .report_set .review_empty
+#'   .review_levels .rounding_lines .rv .schema_formals .schema_split
+#'   .series_functions_dir .series_layout .series_spec_file
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
 #'   .spec_kind_sheets .spec_version .step_keeps_population
@@ -78,13 +78,7 @@
 #' @rawNamespace export(.data_both_text)
 #' @rawNamespace export(.data_file_must_exist)
 #' @rawNamespace export(.define_vl_empty)
-#' @rawNamespace export(.fig_design_from_list)
-#' @rawNamespace export(.fig_design_list)
-#' @rawNamespace export(.fig_design_of_output)
-#' @rawNamespace export(.fig_output_subjects)
 #' @rawNamespace export(.fig_pkg_env)
-#' @rawNamespace export(.fig_plot_fields)
-#' @rawNamespace export(.fig_preset_named)
 #' @rawNamespace export(.fig_strip_library)
 #' @rawNamespace export(.file_safe)
 #' @rawNamespace export(.is_map)

@@ -82,26 +82,6 @@ test_that("a figure run with a study given as its folder reads the study", {
   expect_s3_class(p, "ggplot")
 })
 
-test_that("a figure style standard with no size or theme gives the defaults", {
-  local_mocked_bindings(pp_default_options = function(type = NA) list(dpi = "", base_size = NULL))
-  expect_identical(.fig_kind_size("km"), list(dpi = 300, base_size = 10, theme = "boxed"))
-})
-
-test_that("km with join_adsl joins the subject-level data before the parameter", {
-  d <- tfl_fig_template("km_simple", group = "TRT01A", join_adsl = TRUE)
-  expect_identical(vapply(d$data, function(s) s$step, "")[1:3], c("read", "join", "param"))
-})
-
-test_that("forest_hr with join_adsl joins the subject-level data before the parameter", {
-  d <- tfl_fig_template("forest_hr", group = "TRT01A", join_adsl = TRUE)
-  expect_identical(vapply(d$data, function(s) s$step, "")[1:3], c("read", "join", "param"))
-})
-
-test_that("a PK figure given a parameter keeps it before the join", {
-  d <- tfl_fig_template("pk_mean", group = "TRT01A", param = "DRUGX")
-  expect_identical(vapply(d$data, function(s) s$step, "")[1:3], c("read", "param", "join"))
-})
-
 # ---- a template report's analysis set (R/tpl_resolve.R) -------------------------
 
 test_that("a template with no set parameter takes no set on the data map", {

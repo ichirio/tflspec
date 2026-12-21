@@ -54,7 +54,7 @@
 #' @param figures How a figure is written: `"design"` (default) its
 #'   designer's pieces as the content's items, as the figure designer reads
 #'   them; `"items"` its content of function calls, plot by plot
-#'   ([tfl_fig_content_from_design()]: `ggplot`, `geom_line`, ...,
+#'   (`ggplot`, `geom_line`, ...,
 #'   `rtfplot`), the form the designer is moving to.
 #' @param series The series whose styles a report with a blank `template`
 #'   cell names (`<series>/standard_<kind>`); nothing is written into it.
@@ -1539,7 +1539,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 }
 
 # An old figure design (spec/figures/<id>.yml) read as the designer wrote and
-# read it (tfl_read_fig_design()): YAML 1.1, so its yes / no are TRUE / FALSE
+# read it: YAML 1.1, so its yes / no are TRUE / FALSE
 # (x_log: yes, na.rm: yes), unlike the new spec's reader
 .conv_read_fig <- function(path) .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
 

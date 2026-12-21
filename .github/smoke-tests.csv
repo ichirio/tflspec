@@ -34,8 +34,6 @@ test-tpl-km-risk.R,KM template
 test-header-n-sources.R,header N
 test-bign-split.R,BIGN split
 test-data-read.R,data reading
-test-runner-code.R,runner code
-test-run-index.R,run index
 test-e2e-programs.R,generated programs run
 test-program-writer.R,program writer
 test-toc.R,table of contents

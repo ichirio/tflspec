@@ -44,13 +44,7 @@
 \alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
-\alias{.fig_design_from_list}
-\alias{.fig_design_list}
-\alias{.fig_design_of_output}
-\alias{.fig_output_subjects}
 \alias{.fig_pkg_env}
-\alias{.fig_plot_fields}
-\alias{.fig_preset_named}
 \alias{.fig_strip_library}
 \alias{.file_safe}
 \alias{.is_map}

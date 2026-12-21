@@ -9,7 +9,7 @@
 Reads study specifications written in Excel and turns them into what a
 clinical TFL report is made of: ARD-based tables (\verb{ard_*()}, \code{table_plan()} /
 \verb{plan_*()}, \code{tfl_table_spec()} / \code{tfl_read_table_spec()}) and figure code
-(the figure design, \code{\link[=tfl_fig_design_code]{tfl_fig_design_code()}}).  Rendering to RTF is rtfreporter's job;
+(the figure reports' content).  Rendering to RTF is rtfreporter's job;
 this package decides \emph{what} goes on the page.
 }
 \seealso{

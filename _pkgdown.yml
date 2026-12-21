@@ -229,18 +229,11 @@ reference:
       - tfl_listing_code
   - title: Figures
     desc: >
-      A figure as a YAML design -- its data steps, statistics and layers --
-      and the ggplot2 script it stands for.
+      A figure report's content: function calls, and the ggplot2 script it
+      stands for.
     contents:
-      - tfl_fig_design
-      - tfl_fig_content_from_design
       - tfl_fig_content_from_r
-      - tfl_fig_forest_analyses
-      - tfl_fig_templates
-      - tfl_fig_parts
-      - tfl_fig_objects
       - tfl_fig_page_size
-      - tfl_fig_compat
       - tfl_r
   - subtitle: Figure content functions
     desc: >
@@ -316,7 +309,6 @@ reference:
       - tfl_check_ard_function
       - tfl_ard_conditions
       - tfl_check_ars
-      - tfl_fig_advice
   - title: Review of the whole definition
     desc: >
       Every report's problems at once, one row each: what cannot be used,
