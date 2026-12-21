@@ -151,8 +151,8 @@ every report of the study.}
 \description{
 The AI kit, which moves to tflplanner, calls these tflspec functions (and
 reads these objects).  They are internal: their names and arguments may
-change at any time, and no one else should use them.  tflspec#1153 cuts
-the list down.
+change at any time, and no one else should use them.  The list will get
+shorter.
 }
 \section{tfl_report_printed_titles()}{
 
@@ -180,8 +180,8 @@ Whether a study's header prints the titles at all (the AI kit's
 \section{tfl_reports_printed_titles()}{
 
 The printed titles of several reports, or of every report, in one call
-(tflplanner's K05 over a study): the study's reports are read once
-(tflspec#1389).  A named list, never simplified: its names the ids in
+(tflplanner's K05 over a study): the study's reports are read
+once.  A named list, never simplified: its names the ids in
 the order given (\code{output_ids = NULL}: every report, in
 \code{\link[=tfl_read_outputs]{tfl_read_outputs()}}'s order), each element what
 \code{tfl_report_printed_titles(spec, id, fill)} gives (\code{character()} when

@@ -1,8 +1,7 @@
 #' Check a study's SPEC against the packages installed: one call
 #'
 #' Everything tflspec can say about a study's reports before their programs
-#' run, in one table, each row at one of three levels -- the person's
-#' definition of 2026-10-29:
+#' run, in one table, each row at one of three levels:
 #'
 #' * `error`: the file cannot be read as a SPEC (its YAML, or a key or a
 #'   value the schema does not have, an analysis the ARD definition

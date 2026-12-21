@@ -100,8 +100,7 @@ study folder.
 }
 \description{
 Everything tflspec can say about a study's reports before their programs
-run, in one table, each row at one of three levels -- the person's
-definition of 2026-10-29:
+run, in one table, each row at one of three levels:
 }
 \details{
 \itemize{

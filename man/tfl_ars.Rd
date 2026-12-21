@@ -50,7 +50,7 @@ own ARD functions) are read from it -- not run -- for the statistics a
 function says it gives (\code{cards::as_cards_fn(stat_names = )}).}
 
 \item{references}{The outputs that print another output's analyses (a
-figure printing a table's median and hazard ratio, #293): a data frame
+figure printing a table's median and hazard ratio): a data frame
 with \code{output_id} (the figure), \code{source} (the table) and \code{analysis_id}
 (the table's analysis), a row each.  Such an output is an ARS
 \code{Output} (its displays and file, from the report spec) whose list of
