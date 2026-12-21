@@ -267,7 +267,7 @@
              "(km_simple, forest_hr ...); a figure the design draws names ",
              "`[<series>/page_standard, <series>/style_figure]`"),
       "G3, plan 23 P11"),
-    c("old_template_name", "an old name of a template of the bundled series (before canon 12-14)",
+    c("old_template_name", "an old name of a template of the bundled series",
       paste0("write its new name (", .tpl_renamed_series, "/t_summary, f_km, page_standard ...)"),
       "12-14 names, spec SR1191"),
     c("series_styles", "series.yml `styles:` (the series' page sets)",
@@ -281,7 +281,7 @@
 
 # Why the old key `ard:` went (the report's map, a template SPEC's part, a
 # step of `extends`)
-.ard_why <- "a report's second step is its analysis step, which makes its ARD (canon 11-15, `ard:` -> `analysis:`)"
+.ard_why <- "a report's second step is its analysis step, which makes its ARD (`ard:` -> `analysis:`)"
 
 # The old form `id` as one line, "<was> is no longer read: <instead>." (a
 # check's problem text, where nothing stops; an old key's line in a file's

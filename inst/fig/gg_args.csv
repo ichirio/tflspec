@@ -1,7 +1,7 @@
 kind,arg,type,en,ja,help,only
 layer,mapping,"map<string, column|r>",Mapping,マッピング,"Aesthetic = column: {x: AVISITN, y: AVAL, colour: TRTA}; !r for an expression."
 layer,data,"object|tilde|lambda|call<data.frame, subset>|r",Data,データ,"The layer's own data (by default the plot's), or a part of the plot's data as a formula of .x, ~ subset(.x, censored) (the censored times of a KM plot), or as a function of it written out, function(d) subset(d, AVAL > ANRHI); or a small table of constants, {fn: data.frame, args: {y: [-30, 20], what: [PR, PD]}} (reference lines with a legend); or rows of a data by name, {fn: subset, args: {x: km, subset: censored}}, written subset(km, censored)."
-layer,x,number|string|list<number|string|date>|r,X,x,"A fixed x (annotate(), a reference line); a mapped one goes in mapping.  On a date axis a date, 2025-01-31 (written as.Date(""2025-01-31""))."
+layer,x,number|string|list<number|string|date>|r,X,x,"A fixed x (annotate(), a reference line); a mapped one goes in mapping.  On a date axis a date, YYYY-MM-DD (written as.Date(""YYYY-MM-DD""))."
 layer,y,number|string|list<number|string|date>|r,Y,y,
 layer,xmin,number|string|list<number|string|date>|r,X from,x の始まり,
 layer,xmax,number|string|list<number|string|date>|r,X to,x の終わり,
@@ -46,8 +46,8 @@ layer,parse,logical,Text as plotmath,数式として読む,
 layer,check_overlap,logical,Leave out overlapping text,重なる文字を省く,
 layer,nudge_x,number|list<number>|r,Nudge along x,x方向にずらす,
 layer,nudge_y,number|list<number>|r,Nudge along y,y方向にずらす,
-layer,xintercept,number|list<number|date>|r,X of the line(s),線の x,"A number, or a date on a date axis, 2025-01-31 (written as.Date(""2025-01-31""))."
-layer,yintercept,number|list<number|date>|r,Y of the line(s),線の y,"A number, or a date on a date axis, 2025-01-31."
+layer,xintercept,number|list<number|date>|r,X of the line(s),線の x,"A number, or a date on a date axis, YYYY-MM-DD (written as.Date(""YYYY-MM-DD""))."
+layer,yintercept,number|list<number|date>|r,Y of the line(s),線の y,"A number, or a date on a date axis, YYYY-MM-DD."
 layer,intercept,number|list<number>|r,Intercept,切片,
 layer,slope,number|list<number>|r,Slope,傾き,
 layer,fun,function|tilde|lambda|r,Function,関数,"A function by its name, written bare: stat summary's y of each x (mean, median; with fun.min / fun.max), stat function's curve (dnorm); ~ sum(.x^2) as a formula; or written out, function(y) mean(y) + sd(y)."
@@ -206,7 +206,7 @@ scale,fallback.palette,r,Fallback palette,予備のパレット,ggplot2 4.0: the
 scale,rescaler,function|tilde|lambda|r,Rescaler,再尺度化,"How values map to 0-1: scales::rescale_mid (a function by its name), or ~ scales::rescale_mid(.x, mid = 0)."
 scale,space,enum[Lab],Colour space,色空間,
 scale,right,logical,Bins closed on the right,区間を右で閉じる,A binned scale: a value on a break goes to the bin below (TRUE).
-coord,xlim,list<number|date>|r,X range,x の範囲,"Zooms without dropping data (unlike a scale's limits); on a date axis two dates, 2024-01-01 (NA: the data's)."
+coord,xlim,list<number|date>|r,X range,x の範囲,"Zooms without dropping data (unlike a scale's limits); on a date axis two dates, YYYY-MM-DD (NA: the data's)."
 coord,ylim,list<number|date>|r,Y range,y の範囲,
 coord,expand,logical,Expand the ranges,範囲に余白,FALSE: the axes start exactly at the limits.
 coord,default,logical,Default coordinates,既定の座標,

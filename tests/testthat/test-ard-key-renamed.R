@@ -34,7 +34,6 @@ test_that("`analysis:` is read into the report's ARD part and written back as `a
 test_that("the old key `ard:` stops, saying to write `analysis:` (a report, a template part, an extends step)", {
   old <- sub("^analysis:$", "ard:", ak_table)
   expect_error(tfl_read_output(ak_write(old)), "`ard:` is no longer read: write `analysis:`", fixed = TRUE)
-  expect_error(tfl_read_output(ak_write(old)), "canon 11-15", fixed = TRUE)
   # an empty `ard:` too
   expect_error(tfl_read_output(ak_write(c("id: T-1", "kind: table", "ard:", "content: []"))),
                "write `analysis:`", fixed = TRUE)
