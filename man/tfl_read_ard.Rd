@@ -22,6 +22,14 @@ not kept; \code{stat_fmt} is).  An XPT or CSV is read as far as a flat table
 allows: the level columns become list columns again, with no factors.
 An rds is read as it is.
 }
+\examples{
+ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+                  stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+f <- tempfile(fileext = ".rds")
+tfl_write_ard(ard, f)
+tfl_read_ard(f)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_write_ard]{tfl_write_ard()}}
 }

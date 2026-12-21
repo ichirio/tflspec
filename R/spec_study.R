@@ -282,8 +282,7 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' A report folded on its template's chain
 #'
 #' `tfl_resolve_output()` folds a report on its template's chain
-#' (`template: {name: <series>/<template>}`; canon 12-01: a report uses one
-#' template): the template's definitions root to leaf, then the report's own
+#' (`template: {name: <series>/<template>}`: a report uses one template): the template's definitions root to leaf, then the report's own
 #' blocks as the last definition ([tfl_template_resolve()]).  Data and
 #' analysis rows merge by `id`; content cards merge by the chain's rules (a
 #' creator card by argument, a card with an `id:` replaces the card of that

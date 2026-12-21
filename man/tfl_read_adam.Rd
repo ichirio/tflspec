@@ -16,3 +16,8 @@ A named list of data frames; names are upper-case dataset names.
 \description{
 Read ADaM datasets
 }
+\examples{
+adam <- tfl_read_adam(list(adsl = data.frame(USUBJID = c("S-1", "S-2"),
+                                           AGE = c(34, 51))))
+names(adam)
+}

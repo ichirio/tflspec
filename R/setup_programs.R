@@ -88,7 +88,7 @@
 #' and [tfl_ard_methods()].
 #'
 #' `setup_code` and `code_templates` are part SPEC files of the series, not
-#' tflspec's (canon 12-12): `setup_code.yml` ([tfl_read_setup_code()]) and
+#' tflspec's: `setup_code.yml` ([tfl_read_setup_code()]) and
 #' `code_templates.yml` ([tfl_read_code_templates()]) of the core series
 #' `tflspec_v1`, read through its folder ([tfl_series_dir()]); beside them
 #' are its `ard_statistics.yml` and `ard_methods.yml`

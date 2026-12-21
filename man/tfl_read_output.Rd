@@ -31,7 +31,7 @@ writes one report back in the same form.
 \section{Several objects in one report}{
 
 One report (one RTF, one template) can hold several objects on its pages
-(canon 11-28).  Its content makes them, each named: object cards
+Its content makes them, each named: object cards
 (\verb{- \{name, from, calls\}}: \code{from} the object it starts from -- \code{ard}, the
 report's \code{data}, an object made above or a study dataset of
 \code{spec/data.yml} -- and \code{calls} its items), or its own code

@@ -8,6 +8,10 @@
 #' @param n Number of subjects.
 #' @param seed Random seed.
 #' @return A named list of data frames.
+#' @examples
+#' adam <- tfl_example_adam(n = 20)
+#' names(adam)
+#' head(adam$ADSL[, 1:6])
 #' @export
 tfl_example_adam <- function(n = 40, seed = 1) {
   set.seed(seed)

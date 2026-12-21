@@ -29,3 +29,13 @@ its YAML key: a line number, or \verb{first 4} / \verb{last 1} for an entry of t
 \code{!unset}); a line key of any other form stops.  The workbook is a
 view for Excel; an import back changes only these rows, by their keys.
 }
+\examples{
+d <- tempfile("study")
+dir.create(d)
+file.copy(system.file("extdata", "spec-yaml", package = "tflspec"), d,
+          recursive = TRUE)
+f <- tempfile(fileext = ".xlsx")
+tfl_write_spec_xlsx(file.path(d, "spec-yaml"), f)
+openxlsx::getSheetNames(f)
+unlink(c(d, f), recursive = TRUE)
+}

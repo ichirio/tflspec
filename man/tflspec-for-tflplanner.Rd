@@ -194,8 +194,8 @@ element is the condition, of class \code{tflspec_printed_titles_error}
 
 \section{tfl_template_data_fields()}{
 
-The data card's map of a series template's data rows (spec 1-10-17,
-tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
+The data card's map of a series template's data rows (the data card of
+tflplanner's screen): one row a field of each data row of the
 template's definition (its \verb{extends:} chain folded), the template's rows
 in their order, a row's fields in the order of the data row's
 definitions, \code{id}, \code{from}, \code{population},
