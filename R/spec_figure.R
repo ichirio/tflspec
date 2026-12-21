@@ -87,7 +87,11 @@
 .content_fig_code_out <- function(output, study_dir = NULL) {
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
-  if (.fig_new_content(output$content)) return(.fig_content_code(output))
+  # (cards, the template's series' own functions known: sample_km_fn's
+  # sample_km_plot makes the plot)
+  if (.fig_is_cards(output, study_dir)) {
+    return(.with_series_fns(output, .fig_content_code(output), study_dir))
+  }
   if (!length(output$content)) {
     .ard_stop("tfl_content_code(): report ", output$id %||% "", " is a figure with no content: ",
               "its content is cards, `- ggplot: {...}` (or `ggsurvfit`, `ggcuminc`) first, ",

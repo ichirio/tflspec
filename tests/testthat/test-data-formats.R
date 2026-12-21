@@ -69,6 +69,5 @@ test_that("a part file and study.yml share the spec_version rule", {
 
 test_that("a report's step keys are the keys marked step in .spec_keys", {
   expect_setequal(tflspec:::.cl_step_parts(),
-                  c("data", "ard", "content", "template",
-                    "plot", "plots", "figure", "compose"))
+                  c("data", "ard", "content", "template", "figure"))
 })
