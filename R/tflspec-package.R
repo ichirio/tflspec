@@ -8,3 +8,11 @@
 #'
 #' @keywords internal
 "_PACKAGE"
+
+if (getRversion() >= "2.15.1") {
+  utils::globalVariables(c(
+    "x", "y", "poly_id", ".link_fill",
+    "xmin", "xmax", "ymin", "ymax", ".node_fill",
+    "label_x", "label_y", "label"
+  ))
+}

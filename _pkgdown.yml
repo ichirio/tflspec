@@ -199,60 +199,12 @@ reference:
       - tfl_fill_widths
   - title: Template SPEC
     desc: >
-      A report kind from a few parameters: one definition gives the table
-      plan (`tpl_*()`, the A use) and the report's items
-      (`tfl_template_expand()`, the B use).  Layout templates (`summary`)
-      and display templates on them (`demog`).  A report's YAML file may be
-      a template SPEC, `template: {name, args}`: `tfl_resolve_output()`
-      resolves it, its program is the template's call, and
-      `tfl_template_to_spec()` writes it out as its items.  The items of
-      other collections -- FDA's Standard Safety Tables and Figures IG v2,
-      PhUSE CSS's white papers, CDISC ARS's examples -- are aliases of the
-      templates (`tfl_templates(source = )`, whose page cites the
-      publications); the templates are tflspec's, not endorsed by FDA,
-      PhUSE or CDISC.
+      A report's YAML file may be a template SPEC, `template: {name, args}`,
+      naming a template of a series: `tfl_resolve_output()` resolves it and
+      `tfl_template_to_spec()` writes it out as its items.
     contents:
-      - tfl_tpl
-      - tfl_templates
-      - tfl_template_expand
       - tfl_template_to_spec
       - tfl_template_resolve
-      - tfl_template_routes
-      - tpl_demog
-      - tpl_summary
-      - tpl_ae_pt_freq
-      - tpl_ae_max_grade
-      - tpl_hierarchical
-      - tpl_disposition
-      - tpl_shift
-      - tpl_listing
-      - tpl_km_table
-      - tpl_param_change
-      - tpl_lab_abnormal
-      - tpl_ae_eair
-      - tpl_ancova
-      - tpl_mean_se
-      - tpl_mean_ci
-      - tpl_waterfall
-      - tpl_forest_hr
-      - tpl_forest_layout
-      - tpl_orr
-      - tpl_stat_block
-      - tpl_ae_overview
-      - tpl_pk_conc
-  - title: Template SPEC, a company's templates
-    desc: >
-      A company's templates are an R package of its own: it registers them
-      when it is loaded (`tfl_template()`, usually a tflspec template with
-      the company's defaults), exports the function its reports' programs
-      call (`tfl_template_run()`) and tests that no parameter is the look
-      (`tfl_test_templates()`).
-    contents:
-      - tfl_template
-      - tfl_param
-      - tfl_template_params
-      - tfl_template_run
-      - tfl_test_templates
   - title: Template SPEC, series
     desc: >
       A series is a versioned folder of template SPECs (`tflspec_v1`, ...)
@@ -263,17 +215,6 @@ reference:
     contents:
       - tfl_series_dir
       - tfl_series_look_from_sheets
-  - title: Template SPEC, a template's help
-    desc: >
-      A template's parameters by tier (required, usual, other): the value
-      in effect and where it is from -- the study standard, the
-      layout (`tfl_tpl_args()`, `tfl_tpl_help()`) -- and each table and
-      listing template's page, `?tfl_tpl_<name>`, made from the
-      registry.
-    contents:
-      - tfl_tpl_args
-      - tfl_tpl_help
-      - has_concept("template pages")
   - title: Report spec, titles, footnotes, headers and tokens
     desc: >
       The page, the running header and footer, the titles and footnotes,
@@ -330,11 +271,11 @@ reference:
       - tfl_fig_setup_code
       - tfl_time_unit_days
       - tfl_fig_palettes
-  - subtitle: Figure spec (sheets) and quick figures
+  - subtitle: Figure spec (sheets)
     desc: >
-      The older sheet-based figure spec and its quick figures, kept while
-      the design is decided
-      ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63)).
+      The older sheet-based figure spec, kept while the design is decided
+      ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63)),
+      and the catalogue of figure types.
     contents:
       - tfl_fig_spec
       - tfl_fig_spec_template
@@ -344,23 +285,6 @@ reference:
       - tfl_write_fig_code
       - tfl_fig_types
       - tfl_fig_catalog
-      - tfl_fig_list_template
-      - tfl_fig_list_code
-      - tfl_fig_km
-      - tfl_fig_waterfall
-      - tfl_fig_swimmer
-      - tfl_fig_forest
-      - tfl_fig_individual
-      - tfl_fig_ae_dot
-      - tfl_fig_butterfly
-      - tfl_fig_edish
-      - tfl_fig_sankey
-      - tfl_fig_sunburst
-  - subtitle: Sankey diagrams and sunbursts
-    contents:
-      - tfl_plot_sankey
-      - tfl_sankey_data
-      - tfl_plot_sunburst
   - title: CDISC ARS export and import
     desc: >
       The specs as CDISC's Analysis Results Standard (JSON, and CDISC's

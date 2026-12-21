@@ -144,7 +144,7 @@ spec.
 
 A figure is a YAML design -- its data steps, statistics and layers -- that
 `tfl_fig_design_code()` writes as a ggplot2 script depending only on dplyr
-and ggplot2 (+ ggsurvfit / patchwork). Start from one of 38 templates:
+and ggplot2 (+ ggsurvfit / patchwork). Start from one of 28 templates:
 
 ```r
 d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
@@ -157,10 +157,8 @@ cat(tfl_fig_design_code(d), sep = "\n")
 | ![A Kaplan-Meier plot by arm with the number at risk under the x axis](man/figures/quick_km_risk.png) | ![A forest plot of hazard ratios by subgroup with their intervals](man/figures/type_forest_hr.png) | ![Mean and standard error by visit, one line per arm, with n under the axis](man/figures/type_mean_se_n.png) |
 
 `tfl_fig_style()` holds every look-and-feel value of a study's figures.
-The older sheet-based figure spec and its quick figures (`tfl_fig_km()`,
-`tfl_fig_waterfall()`, ... `tfl_fig_catalog()`) remain only for the types
-that the onco example and the figure designer's whole-script templates
-still use; new work should use the figure design.
+The older sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`)
+remains for now; new work should use the figure design.
 
 ## CDISC ARS
 

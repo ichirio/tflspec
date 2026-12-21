@@ -22,15 +22,14 @@ test_that("the code context's options are the table's context rows", {
 })
 
 test_that("a default the code needs is read from the table", {
-  expect_identical(.option_default("tflspec.data_expr"), "{ds}")
   expect_identical(.option_default("rtfreporter.ard_pipe"), "|>")
   expect_identical(.option_default("rtfreporter.font_size_half_points"), 18)
   expect_null(.option_default("tflspec.paths"))
   expect_error(.option_default("tflspec.nope"), "no such option")
-  withr::local_options(tflspec.data_expr = NULL)
-  expect_identical(.option_get("tflspec.data_expr"), "{ds}")
-  withr::local_options(tflspec.data_expr = "x_{ds}")
-  expect_identical(.option_get("tflspec.data_expr"), "x_{ds}")
+  withr::local_options(rtfreporter.ard_pipe = NULL)
+  expect_identical(.option_get("rtfreporter.ard_pipe"), "|>")
+  withr::local_options(rtfreporter.ard_pipe = "%>%")
+  expect_identical(.option_get("rtfreporter.ard_pipe"), "%>%")
 })
 
 test_that("the help page lists every option", {
