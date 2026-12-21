@@ -1185,8 +1185,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
              "the listing's rework kept as R text (a data row of code after its records row)",
              prow$process_code[1L] %||% NA)
       } else {
-        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows ",
-                            "(spec 1-10): one pipe on its records as its data row's `then:`, other R ",
+        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows: ",
+                            "one pipe on its records as its data row's `then:`, other R ",
                             "as a row of `code:` after it."), sQuote(id, FALSE)), call. = FALSE)
       }
     }

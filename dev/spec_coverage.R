@@ -33,7 +33,7 @@ page_fns <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables",
 # arguments tflspec fills itself (the pipe, the page's lines, the study)
 implicit <- list(
   rtf_document = c(page = "page.rtf_page",
-                   style = "page.rtf_style (an old SPEC's page.rtf_default_format read into it)",
+                   style = "page.rtf_style",
                    tokens = "page.tokens (+ OUTPUT_ID / OUTPUT_LABEL)",
                    file = "the study's RTF path (toc / settings)"),
   rtf_tables = c(doc = "the pipe", tables = "the content",

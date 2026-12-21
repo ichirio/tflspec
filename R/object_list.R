@@ -869,7 +869,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   key <- .obj_stage_keys[[r$stage]]$result_key
   if (is.null(key)) {
     .ard_stop(sprintf(paste0("%s: %s is the %s stage's result: its name can change, but the SPEC has ",
-                             "no key for it yet (OBJECTS.md B-4)."), who, old, r$stage))
+                             "no key for it yet."), who, old, r$stage))
   }
   if (!identical(make.names(new), new)) .ard_stop(sprintf("%s: %s is not an R name.", who, new))
   others <- x$objects[x$objects$code_name != old, , drop = FALSE]

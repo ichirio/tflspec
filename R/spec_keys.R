@@ -226,8 +226,8 @@
                              near = near, takes = takes))
     }
     .spec_keys_rows(file, paste0(pre, k), "unknown", paste0(
-      "not a key. Your own memo: write it ", memo, ". A new need: it is not a key ",
-      "(spec-keys-v2), ask for it in an Issue."), takes = takes)
+      "not a key. Your own memo: write it ", memo, ". A new need: it is not a key yet, ",
+      "ask for it in an Issue."), takes = takes)
   })
   do.call(rbind, rows)
 }
@@ -551,6 +551,11 @@
   if (.is_map(y[["page"]]) && "tokens" %in% names(y[["page"]])) {
     p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
+  }
+  # (an old `page: rtf_default_format:`, rtf_style's now)
+  if (.is_map(y[["page"]]) && "rtf_default_format" %in% names(y[["page"]])) {
+    p <- .spec_keys_bind(p, row("page: rtf_default_format", "old_form", .old_form_text("page_rtf_default_format"),
+                      form = "page_rtf_default_format"))
   }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
