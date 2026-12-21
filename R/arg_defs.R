@@ -406,6 +406,7 @@
   }
   instead_of <- .arg_names_key(d, "instead_of", where_arg)
   only_with <- .arg_names_key(d, "only_with", where_arg)
+  placeholders <- .arg_placeholders(d[["placeholders"]], where_arg)
   group <- d[["group"]] %||% NA_character_
   if (!(is.character(group) && length(group) == 1L)) {
     stop(sprintf("%s: group is one group's id.", where_arg), call. = FALSE)
@@ -453,6 +454,7 @@
   row$sample <- I(list(.arg_report_value(d[["sample"]])))
   row$instead_of <- I(list(instead_of))
   row$only_with <- I(list(only_with))
+  row$placeholders <- I(list(placeholders))
   row$description <- description
   row$editor <- editor
   # the `...` row only (from .arg_schema_dots()): how the dots' entries are
@@ -471,6 +473,20 @@
   v <- if (is.character(x) || is.list(x)) unlist(x, use.names = FALSE)
   if (!is.character(v) || !length(v) || anyNA(v) || !all(nzchar(v))) {
     stop(sprintf("%s: %s: is the name of another argument, or a list of names.", where, key), call. = FALSE)
+  }
+  v
+}
+
+# A text's placeholders (`placeholders:`): the names of the `{...}` it
+# takes in place of each column's own value (`col`: {col}, {col1} ...); a
+# text with none of them prints the same over every column.  character()
+# for none.
+.arg_placeholders <- function(x, where) {
+  if (is.null(x)) return(character())
+  v <- if (is.character(x) || is.list(x)) unlist(x, use.names = FALSE)
+  if (!is.character(v) || !length(v) || anyNA(v) || !all(grepl("^[A-Za-z_][A-Za-z0-9_]*$", v))) {
+    stop(sprintf("%s: placeholders: is a placeholder's name ({col}: col), or a list of names.", where),
+         call. = FALSE)
   }
   v
 }
@@ -876,6 +892,11 @@
 #'     \item{only_with}{(a list column) the arguments this one needs
 #'       (`only_with:`; `by_heading`: `by`): a report that gives this one
 #'       gives those too.  Empty for none.}
+#'     \item{placeholders}{(a list column) a text's placeholders
+#'       (`placeholders:`; t_shift's `post_header`: `col`): the names of the
+#'       placeholders it takes for each column's own value (`col`: `{col}`,
+#'       `{col1}` ...).  A text with none of them prints the same over every
+#'       column.  Empty for none.}
 #'     \item{description}{one line.}
 #'     \item{editor}{the tflplanner special editor the definition names, from
 #'       `editor:`: one of `roles`, `cells`, `header_lines`, `digits`,

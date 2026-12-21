@@ -131,6 +131,11 @@ a report gives this one or those.  Empty for none.}
 \item{only_with}{(a list column) the arguments this one needs
 (\verb{only_with:}; \code{by_heading}: \code{by}): a report that gives this one
 gives those too.  Empty for none.}
+\item{placeholders}{(a list column) a text's placeholders
+(\verb{placeholders:}; t_shift's \code{post_header}: \code{col}): the names of the
+placeholders it takes for each column's own value (\code{col}: \code{{col}},
+\code{{col1}} ...).  A text with none of them prints the same over every
+column.  Empty for none.}
 \item{description}{one line.}
 \item{editor}{the tflplanner special editor the definition names, from
 \verb{editor:}: one of \code{roles}, \code{cells}, \code{header_lines}, \code{digits},
