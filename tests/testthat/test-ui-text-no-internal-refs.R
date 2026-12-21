@@ -1,14 +1,16 @@
 # The texts the app shows carry no internal reference: no requirement or
-# story ID (SR0237, ST0012), no canon / 正本 note, no dated note
-# (2026-11-16).  Every text the app gets from tflspec is read here, field
-# by field: tfl_schema()'s help / description / label, tfl_arg_defs()'s
-# labels, help and description (every function, data, analysis and every
+# story ID (SR0237, ST0012), no canon note (any case), no dated master-copy
+# note (\u6b63\u672c then a date: 2026-11-16 or 11-16), no full date
+# (2026-11-16); the word \u6b63\u672c alone is ordinary Japanese.  Every
+# text the app gets from tflspec is read here, field by field:
+# tfl_schema()'s help / description / label, tfl_arg_defs()'s labels, help
+# and description (every function, data, analysis and every
 # series template), the series' descriptions, tfl_spec_columns()'s
 # description, arg_tiers.csv and the old forms' messages.  A field that
 # holds a value rather than a sentence (example, sample, default, values,
 # choices ...) is not read: a date there is a value.
 
-ui_ref_pattern <- "SR[0-9]{4}|ST[0-9]{4}|canon|正本|20[0-9]{2}-[0-9]{2}-[0-9]{2}"
+ui_ref_pattern <- "SR[0-9]{4}|ST[0-9]{4}|(?i:canon)|\u6b63\u672c\\s?(20[0-9]{2}-)?[0-9]{2}-[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2}"
 
 # the text fields of a tfl_arg_defs() table
 ui_defs_fields <- c("label_en", "label_ja", "help_en", "help_ja", "description")
