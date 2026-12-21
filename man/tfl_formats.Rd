@@ -13,7 +13,7 @@ analyses sheet's text.  \code{NULL}, an empty map or an empty cell (\code{NA},
 
 \item{route}{\code{"ard"} (default): the analysis's \code{formats} text, as the ARD
 definition's \code{analyses} sheet holds it (\code{N=0 | mean=1 | AGE:sd=2 | PARAMCD:AUCLST:mean=2}: a nested key \verb{PARAMCD:<value>:<statistic>}, a
-flat one \verb{<variable>:<statistic>}, the same form both ways, SR1188).
+flat one \verb{<variable>:<statistic>}, the same form both ways).
 \code{"plan_digits"}: the arguments of \code{plan_digits()}.}
 
 \item{by}{The analysis's \code{by} (names), for \code{route = "plan_digits"}:
@@ -28,10 +28,10 @@ under its name; an empty list for none.
 }
 \description{
 A SPEC says the digits of a table's numbers in one map, \code{formats},
-whichever way the template formats them (canon 2026-11-11): the ARD's
+whichever way the template formats them: the ARD's
 formats (cards' \code{fmt_fun}, the ARD's \code{stat_fmt}) or the table's
 \code{rtfreporter::plan_digits()}.  \code{tfl_formats()} checks the map once and
-writes it as that way takes it; the YAML stays the map (SR1185).
+writes it as that way takes it; the YAML stays the map.
 }
 \details{
 The map's keys:
@@ -40,8 +40,7 @@ The map's keys:
 \item \code{variable:statistic} (a flat key, \code{"AGE:sd": 2}): that analysis
 variable's own, always;
 \item a name whose value is a map of its own (a nested key, \code{AUCLST: {mean: 2}}): a parameter's own, that PARAMCD value's, when the analysis's \code{by}
-has PARAMCD; else the variable's own, the same as \code{"AUCLST:mean": 2}
-(SR1186, canon 2026-11-18).
+has PARAMCD; else the variable's own, the same as \code{"AUCLST:mean": 2}.
 }
 
 An exception wins over the statistic's format for that statistic only.

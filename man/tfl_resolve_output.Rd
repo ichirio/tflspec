@@ -33,8 +33,8 @@ definition that last set it, or \code{"report"} (\code{\link[=tfl_template_resol
 }
 \description{
 \code{tfl_resolve_output()} folds a report on its template's chain
-(\verb{template: \{name: <series>/<template>\}}; canon 12-01: a report uses one
-template): the template's definitions root to leaf, then the report's own
+(\verb{template: \{name: <series>/<template>\}}: a report uses one template):
+the template's definitions root to leaf, then the report's own
 blocks as the last definition (\code{\link[=tfl_template_resolve]{tfl_template_resolve()}}).  Data and
 analysis rows merge by \code{id}; content cards merge by the chain's rules (a
 creator card by argument, a card with an \verb{id:} replaces the card of that
