@@ -25,7 +25,7 @@ definition on the chain, \code{"settings"}, \code{"figure_style"}; \code{NA} non
 }
 \description{
 A study standard's value, as a template's reference to it reads it
-(\code{\link[=tfl_param]{tfl_param()}}\verb{(study = )}): the one reader of the study standard.
+(a parameter's \verb{study:}): the one reader of the study standard.
 }
 \examples{
 s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))

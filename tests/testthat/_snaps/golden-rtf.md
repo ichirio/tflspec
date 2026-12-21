@@ -3,76 +3,76 @@
     Code
       cat(line, sep = "\n")
     Output
-      demog                      shipped  996e91880b4da3eb78b44ff1d2684382
-      demog                      plain    01462e4342e5cc61a1cf40b39ad699dc
-      demog                      company  229350eb49679f07974a76317ed052a6
-      stf_t02_demog              shipped  c194f474c6f8a7349778b564ddf7e27a
-      stf_t02_demog              plain    c194f474c6f8a7349778b564ddf7e27a
-      stf_t02_demog              company  c194f474c6f8a7349778b564ddf7e27a
-      summary                    shipped  4b3a6f92da547d0929d9272857d687ee
-      summary                    plain    4b3a6f92da547d0929d9272857d687ee
-      summary                    company  bea99e46ce496c48a6590b65bd01303b
-      disposition                shipped  fcc87b733b1ab24fcd42a8b0aa106303
-      disposition                plain    fcc87b733b1ab24fcd42a8b0aa106303
-      disposition                company  3bcf15e1613a919f948ceab69d0d9c18
-      hierarchical               shipped  89971b68a929a2e5115ed40c7c8c7be8
+      demog                      shipped  d6e114914eb3bd3ac931d293ccb19854
+      demog                      plain    5b5e1f181ff3e999b8118674bdb518c5
+      demog                      company  daf47186d68aa4502559dcd7ef94135d
+      stf_t02_demog              shipped  e159570f82af5178202049fdef4a423c
+      stf_t02_demog              plain    e159570f82af5178202049fdef4a423c
+      stf_t02_demog              company  e159570f82af5178202049fdef4a423c
+      summary                    shipped  cd4d12e9ad2e935bf81592e8ade57568
+      summary                    plain    cd4d12e9ad2e935bf81592e8ade57568
+      summary                    company  ee1e96b1947ee09d6f3633ab0866e270
+      disposition                shipped  c24568c221b8f8cb84949da837d35c00
+      disposition                plain    c24568c221b8f8cb84949da837d35c00
+      disposition                company  4dcfc57d685c2d4c06bd808a86a75034
+      hierarchical               shipped  7f4261d46dd9d0cbfd143fbf12bbea0d
       hierarchical               plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
-      hierarchical               company  913ace08e6a44a9b3dfb99495743703d
-      ae_pt_freq                 shipped  10a72c67e5b1d1af48c272d1c5f6142d
+      hierarchical               company  bffe6676565fa7229433411f4906c273
+      ae_pt_freq                 shipped  b6dcb24f5e64971c5d8aeb74742aee06
       ae_pt_freq                 plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: label, Drug X, Control
-      ae_pt_freq                 company  b0edd54e239bfa85ee7435a57cc67d73
-      ae_max_grade               shipped  2b262529fff36825c88c1e4d44861ba9
+      ae_pt_freq                 company  c63034160014e9ea9106e33db01494db
+      ae_max_grade               shipped  59ee89af480c5be712a523a0d1d774de
       ae_max_grade               plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, group2, label, Drug X, Control
-      ae_max_grade               company  948bfbce7d3e815fc2a0986447d2f9dc
-      ae_overview                shipped  0a5a2a41a2704591f913547f130bdd0f
-      ae_overview                plain    bea38ebd7ec0ffef045e0c3678c462dd
-      ae_overview                company  1c50c8d3e52912a36c3b5183115d06c3
-      shift                      shipped  d25f6c2dba63dca659e4bd567844e462
-      shift                      plain    3a06044b3b062c25fe04050f209b08ba
-      shift                      company  51e252eaed460054e79eab855eca1d7d
-      lab_shift                  shipped  01772ef852ea938339a24e3b3ca43518
-      lab_shift                  plain    87a8d41c7eec49e52168dfc49863d205
-      lab_shift                  company  a02b258fa6cc0787eba7d01291027a3b
-      listing                    shipped  dd2046be97489963ca94866ad3de0045
-      listing                    plain    dd2046be97489963ca94866ad3de0045
-      listing                    company  dd2046be97489963ca94866ad3de0045
+      ae_max_grade               company  4b599bae575fec6acc34e487c781eda2
+      ae_overview                shipped  76fbdace8d2eedc538f1966323cc179c
+      ae_overview                plain    c0d548eed5f64d21a48abc94f2539db3
+      ae_overview                company  107ccb45521b1f654e07ee0bd209acbb
+      shift                      shipped  216fad6186aa14fbea9bac169dbfa687
+      shift                      plain    6b04452e2059deb5f276e37e6f5f6945
+      shift                      company  7107f98ff1f587d91daa4b521747bcb5
+      lab_shift                  shipped  dba1fd359532358f49ccd787dbcfe559
+      lab_shift                  plain    230363060750a1d79504109610ed93e0
+      lab_shift                  company  7a9a177bbb9a517402a6f526117d8856
+      listing                    shipped  ab4b6473be8072b7abfc4e352286536f
+      listing                    plain    ab4b6473be8072b7abfc4e352286536f
+      listing                    company  ab4b6473be8072b7abfc4e352286536f
       km_table                   shipped  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       km_table                   plain    -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       km_table                   company  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
-      forest_hr                  shipped  95c3880da9dca66833a1157d675085e7
-      forest_hr                  plain    95c3880da9dca66833a1157d675085e7
-      forest_hr                  company  95c3880da9dca66833a1157d675085e7
-      mean_se                    shipped  95c3880da9dca66833a1157d675085e7
-      mean_se                    plain    95c3880da9dca66833a1157d675085e7
-      mean_se                    company  95c3880da9dca66833a1157d675085e7
-      mean_ci                    shipped  95c3880da9dca66833a1157d675085e7
-      mean_ci                    plain    95c3880da9dca66833a1157d675085e7
-      mean_ci                    company  95c3880da9dca66833a1157d675085e7
-      waterfall                  shipped  95c3880da9dca66833a1157d675085e7
-      waterfall                  plain    95c3880da9dca66833a1157d675085e7
-      waterfall                  company  95c3880da9dca66833a1157d675085e7
-      orr                        shipped  2cdff2b6e53b9fde4d19585b241a2f45
+      forest_hr                  shipped  7aaafca21af1a2ae2ae4a5d3b68529cb
+      forest_hr                  plain    7aaafca21af1a2ae2ae4a5d3b68529cb
+      forest_hr                  company  7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_se                    shipped  7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_se                    plain    7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_se                    company  7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_ci                    shipped  7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_ci                    plain    7aaafca21af1a2ae2ae4a5d3b68529cb
+      mean_ci                    company  7aaafca21af1a2ae2ae4a5d3b68529cb
+      waterfall                  shipped  7aaafca21af1a2ae2ae4a5d3b68529cb
+      waterfall                  plain    7aaafca21af1a2ae2ae4a5d3b68529cb
+      waterfall                  company  7aaafca21af1a2ae2ae4a5d3b68529cb
+      orr                        shipped  13eda9b62990c7b715a66cf9c57a1e33
       orr                        plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group, label, Drug X, Control
-      orr                        company  560077c04e1afccdc33107898e54ceaf
+      orr                        company  da45b322bc9d215293a60cf70c5dcd32
       stat_block                 shipped  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       stat_block                 plain    -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
       stat_block                 company  -------------------------------- not built: the example has no ARD analyses of its own (analysis:) for the study to run
-      param_change               shipped  52bdf41e88c4297593e7fb4e642ea387
-      param_change               plain    64a4dbee1045ce927ebafc9778ff74e9
-      param_change               company  97a0e8ddf7bca94a43044bd5001c3372
-      ae_eair                    shipped  5169c24785d3dce49fa2e254ba8acf14
+      param_change               shipped  5afd3bbf0911d1f8d6b98ba8c3c95d57
+      param_change               plain    aa5d2d50fb5f9fbea83b4136a55049f0
+      param_change               company  645b75aef4904cccec93930b80d05c08
+      ae_eair                    shipped  3452e02757c4fe67d8ae771b25fae85d
       ae_eair                    plain    -------------------------------- not built: `col_header`: no column 'row_label' on the page. Columns: group1, label, Drug X, Control
-      ae_eair                    company  b2750f6ace3e02fcc4dbe942a6c16811
-      ancova                     shipped  6b1d50e9f8247bf780c6f6bd3db07229
-      ancova                     plain    b2afd32d3cf38c8e4e4c02f99e32ae4b
-      ancova                     company  78e5973838df88b9c7347fd510930e5b
-      lab_abnormal               shipped  aad62efe736c1a6b2fcc80f91a609aac
-      lab_abnormal               plain    013f7235ccbebf9ae3478bc19b210ae3
-      lab_abnormal               company  668c27f6a008e8e7535c21bf8e815181
-      pk_conc                    shipped  67fc4aae18ab7c30955e3cb473f61c3b
-      pk_conc                    plain    67fc4aae18ab7c30955e3cb473f61c3b
-      pk_conc                    company  67fc4aae18ab7c30955e3cb473f61c3b
-      km                         shipped  95c3880da9dca66833a1157d675085e7
-      km                         plain    95c3880da9dca66833a1157d675085e7
-      km                         company  95c3880da9dca66833a1157d675085e7
+      ae_eair                    company  78835ee594491c54f7e1e4a932da6b20
+      ancova                     shipped  aec9bac34cae1b01ac857d6ab8f36d24
+      ancova                     plain    376208f9ba075daf8fc2441586028f39
+      ancova                     company  d286d6adc6bec7bf790cf1e8ad25c637
+      lab_abnormal               shipped  ec4dbd702ead8df8841394e95a767955
+      lab_abnormal               plain    b69183d0844d59e8efaf5443a1ef14d3
+      lab_abnormal               company  66fe2e7643e4e589e057320736ce588a
+      pk_conc                    shipped  ae47c49922bc71f4c9d498c6aeabf8aa
+      pk_conc                    plain    ae47c49922bc71f4c9d498c6aeabf8aa
+      pk_conc                    company  ae47c49922bc71f4c9d498c6aeabf8aa
+      km                         shipped  7aaafca21af1a2ae2ae4a5d3b68529cb
+      km                         plain    7aaafca21af1a2ae2ae4a5d3b68529cb
+      km                         company  7aaafca21af1a2ae2ae4a5d3b68529cb
 

@@ -546,7 +546,7 @@
     subjects_in = list(rows = "records", type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
                        values = "none", default = "adsl_sub", tier = "key",
                        description = paste("The row whose subjects are kept (inner join); blank: the report's",
-                                           "subject-level row adsl_sub, when one is above (SR0237); none keeps all.")),
+                                           "subject-level row adsl_sub, when one is above; none keeps all.")),
     subjects_by = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                        ordered = TRUE, tier = "key", only_with = "subjects_in",
                        default = .arg_tagged("study")(list(key = "keys.id", fallback = "USUBJID")),
@@ -807,7 +807,7 @@
 #'     \item{default_kind}{`value`, `study`, `series`, `unset` or `fixed`;
 #'       `NA` when there is no default.}
 #'     \item{unset}{what "(none)" (`!unset`) does, from `unset:` (the words
-#'       of [tfl_param()]): `omit` (the argument is left out), `step_off`
+#'       of a template parameter): `omit` (the argument is left out), `step_off`
 #'       (its step is not made) or `stop` (it needs a value: "(none)" is not
 #'       offered); by default `stop` for a required argument, else `omit`.}
 #'     \item{choices}{(a list column) the sources of the choices, in order:

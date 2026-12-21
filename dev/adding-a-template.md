@@ -22,8 +22,8 @@ that it is a sample and which template to use.
 Commands run from the package root. Where a step names a function, find it
 by name: line numbers move.
 
-A template is a YAML file of a series. Do not add one to the old R registry
-(`tfl_tpl()`, `R/tpl_registry.R`). It is frozen and not described here.
+A template is a YAML file of a series. The old R registry templates are
+no longer in the package (they are kept in `attic/`, which is not built).
 
 ## 1. The files to add
 

@@ -82,8 +82,6 @@
 #' | `tflspec.ard_sources` |  | unset: no source files recorded | The setup files an ARD is built with (written by the study's setup, read by `save_ard()`). |
 #' | `tflspec.ggplot2_version` | yes | unset: the installed ggplot2's major.minor | The ggplot2 version the figure code targets. |
 #' | `tflspec.outputs_dir` | yes | unset: `spec/outputs` | The folder of the report files, relative to the study folder (the AI drafts). |
-#' | `tflspec.data_expr` | yes | `{ds}` | The dataset expression in quick figure code (`{ds}`, `{DS}`). |
-#' | `tflspec.fig_path` | yes | unset: the quick figures' default `fig_path` | Where quick figure code saves a plot (`{plot_id}`). |
 #' | `tflspec.plain_ns` | yes | unset (FALSE) | Internal: tflspec's own in-memory run, code with plain `pkg::` names. |
 #' | `tflspec.user_attached` | yes | unset | Internal: the packages a program's own code attaches, set while code is made. |
 #' | `tflspec.fig_in_program` |  | unset (FALSE) | Internal: a figure's code is made as part of a program. |

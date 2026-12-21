@@ -153,7 +153,7 @@ figure's settings and before any panels -- for \code{theme()}, \verb{scale_*},
 \code{\link[=tfl_fig_add_layer]{tfl_fig_add_layer()}}; \code{geom} (any function by name), \code{call} (any
 function, by \code{fn}, \code{package}, \code{data}, \code{aes}, \code{pos}, \code{args} -- checked
 against its own arguments; see \code{\link[=tfl_r]{tfl_r()}} for raw R in \code{aes}/\code{args}),
-\code{layer_code}, or \code{figure}: a figure type's whole script) and its fields.
+\code{layer_code}) and its fields.
 }
 
 \code{\link[=tfl_fig_template]{tfl_fig_template()}} makes one for a kind of figure; it is kept as one

@@ -41,7 +41,8 @@ study's copy of the series (\code{tflplanner::tfl_copy_templates()}).
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
 o <- tfl_output("T-9", "table",
-                template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
+                template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                                by = "TRT01A", continuous = "AGE"))
 b <- tfl_template_to_spec(o, s)
 b$template$name
 vapply(b$content, function(it) it$fn, "")
