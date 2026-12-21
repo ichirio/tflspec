@@ -215,3 +215,23 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
     expect_false(any(grepl("rows were not used", r[[paste0(t, "-yes")]]$messages, fixed = TRUE)), info = t)
   }
 })
+
+test_that("sample_km_fn renders in a session, its series' R/ not loaded beforehand", {
+  skip_on_cran()
+  for (p in c("haven", "survival", "ggsurvfit")) skip_if_not_installed(p)
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adtte")) {
+    haven::write_xpt(.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "DMY-001"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  writeLines(c("id: F-KMFN", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/sample_km_fn",
+               "  population: ITT", "  by: TRT01A"), file.path(d, "spec", "outputs", "F-KMFN.yml"))
+  expect_false(exists("sample_km_plot", envir = globalenv()))
+  f <- suppressWarnings(suppressMessages(tfl_run_output("F-KMFN", dir = d)))
+  expect_true(file.exists(f))
+  expect_match(paste(readLines(f, warn = FALSE), collapse = "\n"), "\\pngblip", fixed = TRUE)
+  expect_false(exists("sample_km_plot", envir = globalenv()))
+})

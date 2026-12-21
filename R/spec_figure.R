@@ -197,8 +197,26 @@
   # as its program has them -- a figure of items, a template's design, a
   # designer's design alike
   .study_setup_eval(env)
+  .fig_series_fns_eval(output, study, env)
   eval(parse(text = .fig_strip_library(code)), env)
   get("content", envir = env, inherits = FALSE)
+}
+
+# The report's template's series' own functions (R/ beside its series.yml)
+# defined in `env`, as study_setup.R's source() loop defines them for the
+# program: the study's copy when it has one, else the series found in the
+# search folders.  A series with no R/ (its package installed) adds nothing:
+# its calls are `pkg::fn` or the package's exports.
+.fig_series_fns_eval <- function(output, study, env) {
+  # (a resolved report keeps its series in attr "series", its template gone)
+  s <- attr(output, "series", exact = TRUE) %||% .output_tpl_series(output)
+  if (!is.character(s) || length(s) != 1L || is.na(s)) return(invisible(env))
+  dir <- .series_study_dir(study)
+  path <- if (!is.null(dir)) file.path(.study_series_root(dir), s)
+  if (is.null(path) || !file.exists(.series_spec_file(path))) path <- .series_find(s)$path
+  if (is.null(path)) return(invisible(env))
+  for (f in .series_fns_files(.series_fns_dir(path))) sys.source(f, env, keep.source = FALSE)
+  invisible(env)
 }
 
 # A figure's data rows (f_km's adsl_sub, adtte_sub: rows, not steps) made
