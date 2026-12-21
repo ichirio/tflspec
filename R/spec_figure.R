@@ -259,7 +259,8 @@
   ids <- vapply(outs, function(o) o$id %||% NA_character_, "")
   own <- outs[ids %in% id]
   if (!length(own)) return(.sheets_of_study(study$dir))
-  tfl_sheets_from_spec(study, unname(own[1L]), templates = "expand")
+  # (the list as tfl_read_outputs() names it: the sheets read the names)
+  tfl_sheets_from_spec(study, own[1L], templates = "expand")
 }
 
 # A sheet's rows `d` with those of the report `id` replaced by `rows`
