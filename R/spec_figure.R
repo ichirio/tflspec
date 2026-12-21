@@ -217,7 +217,12 @@
   a <- .rows_df(it$analyses, .ard_spec_sheets$analyses)
   has_objects <- length(.ard_object_items(a)) > 0L
   if (!(length(ids) || has_objects) || !is.list(study) || is.null(study$dir)) return(invisible(env))
-  b <- .sheets_of_study(study$dir)
+  # (the sheets of this report and the study's own rows: the ARD part below
+  # reads no other report's -- the whole study's took 5 s in a 100-report
+  # study, at each first preview and after each edit, tflplanner#1203)
+  b <- if (inherits(study, "tfl_study_spec") && inherits(output, "tfl_output")) {
+    tfl_sheets_from_spec(study, list(output), templates = "expand")
+  } else .sheets_of_study(study$dir)
   own <- .output_adata_rows(output, study)
   if (length(own)) {
     b$ard$analysis_data <- .rows_of_output(b$ard$analysis_data, output$id, own,
