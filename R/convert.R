@@ -51,11 +51,6 @@
 #'   the package's own bridge from the sheets to the layers
 #'   (`.plan_content_from_sheets()`) when it is there, else none.
 #' @param overwrite Write over files already in `to`?
-#' @param figures How a figure is written: `"design"` (default) its
-#'   designer's pieces as the content's items, as the figure designer reads
-#'   them; `"items"` its content of function calls, plot by plot
-#'   (`ggplot`, `geom_line`, ...,
-#'   `rtfplot`), the form the designer is moving to.
 #' @param series The series whose styles a report with a blank `template`
 #'   cell names (`<series>/standard_<kind>`); nothing is written into it.
 #'   `NULL` (the default): the one series `to` has copied.  It is looked
@@ -65,8 +60,7 @@
 #'   (a data frame: `output`, `sheet`, `row`, `column`, `reason`, `value`).
 #' @export
 tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = FALSE,
-                                       figures = c("design", "items"), series = NULL) {
-  figures <- match.arg(figures)
+                                       series = NULL) {
   if (!dir.exists(from)) stop("tfl_convert_sheets_to_yaml(): no folder ", from, call. = FALSE)
   src <- .conv_sources(from)
   if (!length(src$books) && is.null(src$ard) && is.null(src$lf) && !length(src$figs)) {
@@ -83,7 +77,7 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
       structure(.yaml_read(src$study), study_dir = normalizePath(dirname(src$study), "/"))
     } else list())
   tfl_yaml_from_sheets(sheets, to, content_fn = content_fn, overwrite = overwrite,
-                       figures = figures, series = series)
+                       series = series)
 }
 
 #' @rdname tfl_convert_sheets_to_yaml
@@ -111,8 +105,7 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   workbooks read as.
 #' @export
 tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALSE,
-                                 figures = c("design", "items"), series = NULL) {
-  figures <- match.arg(figures)
+                                 series = NULL) {
   # a cell's line breaks as the YAML's (Excel keeps a cell's as CRLF): every
   # sheet's text, before the bridge reads it (a header's "{col}\r\n(N={n})")
   sheets[c("table", "ard", "listing")] <- lapply(sheets[c("table", "ard", "listing")], .conv_lf_sheets)
@@ -426,7 +419,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     tr <- sheets$templates
     is_tpl <- is.data.frame(tr) && id %in% tr$output_id
     out <- .conv_output(id, kind, entry, sp, ard, lf, figs[[id]], prow, scope, page_of, content_fn, note,
-                        figures = figures, template = is_tpl, series = ser)
+                        template = is_tpl, series = ser)
     if (is_tpl) {
       # (the items the other sheets would make of an empty report are not its own)
       # (its condition rows: the conditions sheet's with a blank analysis_id)
@@ -1042,7 +1035,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 }
 
 .conv_output <- function(id, kind, entry, sp, ard, lf, fig, prow, scope, page_of, content_fn, note,
-                         figures = "design", template = FALSE, series = .style_series_default) {
+                         template = FALSE, series = .style_series_default) {
   rrow <- scope(sp$report, id)
   cell1 <- function(k) {
     v <- if (nrow(rrow) && !is.null(rrow[[k]])) rrow[[k]][1L]
@@ -1070,31 +1063,16 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   content <- list()
   codelists <- list()
   extra <- list()
-  items <- NULL
   y <- if (kind == "figure" && !is.null(fig)) {
     if (is.character(fig)) .conv_read_fig(fig) else fig
   }
   # a figure written as items already (its design list's `content`, as
-  # tfl_sheets_from_yaml() puts it, #689): read back as it was, whichever
-  # `figures` says -- there is nothing of the designer's to convert
-  by_items <- !is.null(y) && is.null(y$layers) && is.list(y$content) && length(y$content) > 0L
-  if (by_items) {
-    items <- list(data = if (!is.null(y$data)) list(steps = y$data),
-                  content = lapply(unname(y$content), .item_from_list), template = y$template)
-  } else if (kind == "figure" && !is.null(fig) && identical(figures, "items")) {
-    # the design's content of function calls (R/fig_content.R); a design
-    # it cannot convert stays the designer's, said
-    items <- tryCatch(tfl_fig_content_from_design(y), error = function(e) {
-      note(id, "figure", id, NA, paste("kept as the designer's pieces:", conditionMessage(e)))
-      NULL
-    })
-  }
-  if (!is.null(items)) {
-    data <- items$data
-    content <- items$content
-    if (.conv_is_tpl_spec(items$template)) extra$template <- items$template
-    if (!is.null(y$ggplot2_version)) extra$ggplot2_version <- y$ggplot2_version
-    if (by_items) for (k in c("plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
+  # tfl_sheets_from_yaml() puts it, #689): read back as it was
+  if (kind == "figure" && !is.null(y) && is.null(y$layers) && is.list(y$content) && length(y$content) > 0L) {
+    data <- if (!is.null(y$data)) list(steps = y$data)
+    content <- lapply(unname(y$content), .item_from_list)
+    if (.conv_is_tpl_spec(y$template)) extra$template <- y$template
+    for (k in c("ggplot2_version", "plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
   } else if (kind == "figure" && !is.null(fig)) {
     data <- list(source = "code")
     if (!is.null(y$data)) data$steps <- y$data

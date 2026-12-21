@@ -10,7 +10,6 @@ tfl_convert_sheets_to_yaml(
   to,
   content_fn = NULL,
   overwrite = FALSE,
-  figures = c("design", "items"),
   series = NULL
 )
 
@@ -19,7 +18,6 @@ tfl_yaml_from_sheets(
   to,
   content_fn = NULL,
   overwrite = FALSE,
-  figures = c("design", "items"),
   series = NULL
 )
 }
@@ -34,12 +32,6 @@ the package's own bridge from the sheets to the layers
 (\code{.plan_content_from_sheets()}) when it is there, else none.}
 
 \item{overwrite}{Write over files already in \code{to}?}
-
-\item{figures}{How a figure is written: \code{"design"} (default) its
-designer's pieces as the content's items, as the figure designer reads
-them; \code{"items"} its content of function calls, plot by plot
-(\code{ggplot}, \code{geom_line}, ...,
-\code{rtfplot}), the form the designer is moving to.}
 
 \item{series}{The series whose styles a report with a blank \code{template}
 cell names (\verb{<series>/standard_<kind>}); nothing is written into it.

@@ -89,10 +89,6 @@ test_that("a figure's own colours over the palette, and its legend title (#577)"
 ")
   expect_match(code, "pal <- replace(tfl_colours(\"treatment\", levels(factor(adsl_sub$TRT01A))), c(\"Drug B\", \"Drug A\"), c(\"grey40\", \"#D62728\"))",
                fixed = TRUE)
-  x <- tfl_fig_content_from_design(d)
-  fns <- vapply(x$content, function(it) it$fn, "")
-  expect_true("scale_colour_manual" %in% fns)
-  expect_false("scale_colour_tfl" %in% fns)
   # without: as before
   d$plot$colours <- NULL
   d$plot$legend_title <- NULL
