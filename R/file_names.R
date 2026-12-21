@@ -15,7 +15,7 @@
 
 # The fields of a report's number: its id read as a report number
 .file_name_fields <- function(id, entry = list()) {
-  key <- tryCatch(.ai_id_key(id), error = function(e) NA_character_)
+  key <- tryCatch(.output_id_key(id), error = function(e) NA_character_)
   f <- list(output_id = id, type = "", num = "", part = "", part_no = "",
             shell_code = as.character(entry[["shell_code"]] %||% ""))
   if (!is.na(key) && nzchar(key)) {
@@ -71,11 +71,11 @@
 .file_toc_entry <- function(study, id) {
   e <- .page_toc_entry(study, id)
   if (length(e)) return(e)
-  key <- tryCatch(.ai_id_key(id), error = function(e) NA_character_)
+  key <- tryCatch(.output_id_key(id), error = function(e) NA_character_)
   if (is.na(key) || !grepl("[0-9][A-Z]$", key)) return(list())
   base <- sub("[A-Z]$", "", key)
   for (e in study$toc$outputs %||% list()) {
-    k <- tryCatch(.ai_id_key(e$id %||% ""), error = function(err) NA_character_)
+    k <- tryCatch(.output_id_key(e$id %||% ""), error = function(err) NA_character_)
     if (identical(k, base)) return(e)
   }
   list()

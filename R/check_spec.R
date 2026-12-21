@@ -220,7 +220,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows <- list(.check_rows(), key_rows, std$rows)
   if (is.null(output_id)) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
-  one <- function(x) .ai_one_line(conditionMessage(x))
+  one <- function(x) .spec_one_line(conditionMessage(x))
 
   # the report files, each on its own: one that cannot be read is an error
   # of that report (its file's name), and stops no other
@@ -438,7 +438,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       }
     }
     # what the AI marked to confirm (`ai: confirm`): to look at
-    cf <- .ai_confirm_rows(ro)
+    cf <- .report_confirm_rows(ro)
     if (nrow(cf)) {
       add(output_id = id, part = "content", item = ifelse(is.na(cf$item), cf$where, paste0(cf$where, "$", cf$item)),
           level = "check", message = paste0("to confirm: ", cf$why))
@@ -612,7 +612,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     if (!is.null(e)) {
       rows[[length(rows) + 1L]] <- .check_rows(
         output_id = id, part = "build", item = "", level = "error",
-        message = paste("the report cannot be made:", .ai_one_line(conditionMessage(e))))
+        message = paste("the report cannot be made:", .spec_one_line(conditionMessage(e))))
       next
     }
     # a table, listing or figure made, not placed (`page: layout:`) and not

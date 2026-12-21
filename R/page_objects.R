@@ -234,7 +234,7 @@
   p <- ds[[i]]$path
   .data_file_must_exist(toupper(name), p, dir)
   if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
-  .ai_read_adam(p, toupper(name), study)
+  .read_adam(p, toupper(name), study)
 }
 
 # A report's content cards, run: each object made in order, as its program

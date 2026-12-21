@@ -74,7 +74,7 @@ tfl_check_study_refs <- function(study, outputs) {
   for (id in names(outputs)) {
     refs <- tryCatch(tfl_study_refs(.refs_own(outputs[[id]], study)), error = function(e) e)
     if (inherits(refs, "error")) {
-      add(id, "", .ai_one_line(conditionMessage(refs)))
+      add(id, "", .spec_one_line(conditionMessage(refs)))
       unresolved <- c(unresolved, id)
       next
     }

@@ -8,7 +8,7 @@
 #  number to change (listing_col(width = ); for the `listing` template, the
 #  `width` of its entry in `columns:` under `template:`).  Where it cannot (no
 #  data yet, a column the data lacks, an old rtfreporter, a page too narrow
-#  for the columns), the listing gets the first guess, .ai_listing_widths(),
+#  for the columns), the listing gets the first guess, .widths_listing_guess(),
 #  as before.  Reading the data never stops the writer.
 # ============================================================================
 
@@ -16,7 +16,7 @@
 # one plan_listing item (`at`), or the `listing` template's `columns`;
 # `miss` the positions of the columns with no width.  NULL for anything else
 # (several plan_listing items, a report's own code).
-.ai_listing_cols <- function(o) {
+.widths_listing_cols <- function(o) {
   if (!identical(o$kind, "listing") || inherits(o$content, "tfl_r")) return(NULL)
   at <- which(vapply(o$content %||% list(), function(it) .card_is_head(it$fn, "listing"), NA))
   if (length(at) == 1L) {
@@ -34,10 +34,10 @@
 }
 
 # Does the listing have a column whose width is to be set (a code listing's
-# by .ai_widths_unset(), or the `listing` template's)?
-.ai_listing_todo <- function(o) {
-  if (length(.ai_widths_unset(list(o = o)))) return(TRUE)
-  info <- .ai_listing_cols(o)
+# by .widths_unset(), or the `listing` template's)?
+.widths_listing_todo <- function(o) {
+  if (length(.widths_unset(list(o = o)))) return(TRUE)
+  info <- .widths_listing_cols(o)
   !is.null(info) && identical(info$how, "template") && length(info$miss) > 0L
 }
 
@@ -48,7 +48,7 @@
 # sample of that size (no random numbers: the same data, the same widths).
 .ai_fit_rows <- 5000L
 
-.ai_fit_sample <- function(recs, n = .ai_fit_rows) {
+.widths_fit_sample <- function(recs, n = .ai_fit_rows) {
   if (nrow(recs) <= n) return(recs)
   recs[unique(round(seq(1, nrow(recs), length.out = n))), , drop = FALSE]
 }
@@ -58,7 +58,7 @@
 # the subjects, the code lists: .listing_data_of()), at the report's page
 # and font.  The working directory is the study folder; `st` the study.  An
 # error says why it cannot (the caller falls back to the guess).
-.ai_listing_fit_widths <- function(o, st, sheets = NULL) {
+.widths_listing_fit <- function(o, st, sheets = NULL) {
   fit <- tryCatch(getExportedValue("rtfreporter", "fit_listing_widths"),
                   error = function(e) NULL)
   if (!is.function(fit)) stop("rtfreporter has no fit_listing_widths()", call. = FALSE)
@@ -91,7 +91,7 @@
   if (length(gone)) {
     stop(sprintf("%s not in the listing's data", paste(gone, collapse = ", ")), call. = FALSE)
   }
-  recs <- .ai_fit_sample(recs)
+  recs <- .widths_fit_sample(recs)
   pg <- .page_args(ro$page$rtf_page)
   sty <- .page_style(ro$page)
   font <- sty$table$font %||% sty$font
@@ -107,17 +107,17 @@
 }
 
 # The listings among `outs` given widths where their columns have none:
-# fitted to the data where it can be read (.ai_listing_fit_widths()), else
-# the guess (.ai_listing_widths(): a code listing's; the `listing` template
+# fitted to the data where it can be read (.widths_listing_fit()), else
+# the guess (.widths_listing_guess(): a code listing's; the `listing` template
 # has none to give, so it is left as it is).  A column with a width is
 # never touched: the fit only gives the others theirs.  Reading the data
 # never stops it.  `dir` the study folder; `vars` the ADaM's variables, for
 # the guess.  Returns the outputs, and the ids of the listings given
 # `written` widths, `fitted` ones among them.
-.ai_listing_widths_set <- function(outs, dir, vars = NULL, sheets = NULL) {
+.widths_listing_set <- function(outs, dir, vars = NULL, sheets = NULL) {
   written <- fitted <- character()
   todo <- names(outs)[vapply(outs, function(o) {
-    identical(o$kind, "listing") && .ai_listing_todo(o)
+    identical(o$kind, "listing") && .widths_listing_todo(o)
   }, NA)]
   if (!length(todo)) return(list(outs = outs, written = written, fitted = fitted))
   old <- tryCatch(setwd(dir), error = function(e) NULL)
@@ -128,9 +128,9 @@
   if (is.null(sh) && !is.null(st)) sh <- tryCatch(tfl_sheets_from_yaml(".", templates = "expand"), error = function(e) NULL)
   for (id in todo) {
     o <- outs[[id]]
-    info <- .ai_listing_cols(o)
+    info <- .widths_listing_cols(o)
     w <- if (!is.null(st) && !is.null(info)) {
-      tryCatch(.ai_listing_fit_widths(o, st, sheets = sh), error = function(e) NULL)
+      tryCatch(.widths_listing_fit(o, st, sheets = sh), error = function(e) NULL)
     }
     # (the template's own columns: a hidden `by` column the template adds
     # after them is not one of them)
@@ -150,7 +150,7 @@
       fitted <- c(fitted, id)
       written <- c(written, id)
     } else if (!identical(info$how, "template")) {
-      outs[[id]] <- .ai_listing_widths(o, vars)
+      outs[[id]] <- .widths_listing_guess(o, vars)
       written <- c(written, id)
     }
   }

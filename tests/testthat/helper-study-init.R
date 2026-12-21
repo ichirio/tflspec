@@ -3,7 +3,7 @@
 # spec/options.yml) from the ADaM files of a folder, so the tests that need
 # a study to run on do not depend on the AI kit (tflplanner's).  The helpers
 # it needs are copied with a `.test_` prefix; the ones that stay in tflspec
-# (.ai_write_text(), .rounding_lines() ...) are called as
+# (.write_text_utf8(), .rounding_lines() ...) are called as
 # they are.
 
 .test_study_init <- function(dir, adam = "adam", study_id = "STUDY-01", title = NULL,
@@ -48,10 +48,10 @@
       id = pops$id[i], dataset = "ADSL", where = tfl_r(sprintf("%s == \"Y\"", pops$flag[i])),
       label = pops$label[i])),
       list(list(id = "ALL", dataset = "ADSL", label = "All subjects (every subject of ADSL)"))))
-  .ai_write_text(.test_yaml_text(study), paths[1L])
-  .ai_write_text(.test_yaml_text(data), paths[2L])
-  .ai_write_text(.test_defaults_yml(), paths[3L])
-  .ai_write_text(c(.rounding_lines("sas"), .test_standard_token_lines()), paths[4L])
+  .write_text_utf8(.test_yaml_text(study), paths[1L])
+  .write_text_utf8(.test_yaml_text(data), paths[2L])
+  .write_text_utf8(.test_defaults_yml(), paths[3L])
+  .write_text_utf8(c(.rounding_lines("sas"), .test_standard_token_lines()), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 

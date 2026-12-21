@@ -222,12 +222,12 @@ test_that("a listing's own read and tflspec's own reads put the same levels on",
   expect_identical(levels(env$data$SEX), c("F", "M", "U"))
   # without adam_meta: as before
   expect_false(any(grepl("adam_codes", tfl_read_data_code(ard$datasets, "ADSL"))))
-  # the AI draws' read (.ai_read_adam()): the same levels; none under none
-  a <- .ai_read_adam(file.path(d, "adam", "adsl.xpt"), "ADSL", st)
+  # the AI draws' read (.read_adam()): the same levels; none under none
+  a <- .read_adam(file.path(d, "adam", "adsl.xpt"), "ADSL", st)
   expect_identical(levels(a$SEX), c("F", "M", "U"))
-  b <- .ai_read_adam(file.path(d, "adam", "adsl.xpt"), "ADSL", tfl_read_study_spec(amt_run_study("none")))
+  b <- .read_adam(file.path(d, "adam", "adsl.xpt"), "ADSL", tfl_read_study_spec(amt_run_study("none")))
   expect_true(is.character(b$SEX))
-  expect_true(is.character(.ai_read_adam(file.path(d, "adam", "adsl.xpt"))$SEX))
+  expect_true(is.character(.read_adam(file.path(d, "adam", "adsl.xpt"))$SEX))
 })
 
 # ---- a filter narrows adam_meta's levels, as a report's own list (Q3) -------
