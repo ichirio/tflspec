@@ -308,7 +308,7 @@ The keys of a param:
 | `!series <key>` | A default read from `values:` of `series.yml`. Use it for a default that is the same in every report of the series. |
 | `required` | `required: true`: the param has no default and a report must give it. |
 | `unset` | What `!unset` on a report does to it: `stop` (a message), `omit` or `step_off` (the step it belongs to is left out). |
-| `tier` | `required`, `key`, `usual` or `other`. A screen shows the first ones first. `key` is optional (a default, or none) but stays on top; the record filters `where` and `subject_where` are `key`. |
+| `tier` | How a screen shows the param, one of two: shown on top (`required` or `key`) or folded (`usual` or `other`, which are treated the same). `required` also means a report must give a value; `key` is optional (a default, or none) but stays on top. The record filters `where` and `subject_where` are `key`. |
 | `step` | `data`, `analysis`, `content` or `page`: which step uses the param. A report does not write it. |
 | `sample` | A typical value to edit for each study, for a param with no `default:`. |
 | `instead_of` | The params this one takes the place of. A report that gives both is an error. |
