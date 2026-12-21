@@ -546,7 +546,7 @@
     subjects_in = list(rows = "records", type = "string", input = "pick", choices = "objects(data), fixed", free = FALSE,
                        values = "none", default = "adsl_sub", tier = "key",
                        description = paste("The row whose subjects are kept (inner join); blank: the report's",
-                                           "subject-level row adsl_sub, when one is above (SR0237); none keeps all.")),
+                                           "subject-level row adsl_sub, when one is above; none keeps all.")),
     subjects_by = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                        ordered = TRUE, tier = "key", only_with = "subjects_in",
                        default = .arg_tagged("study")(list(key = "keys.id", fallback = "USUBJID")),
