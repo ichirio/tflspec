@@ -401,7 +401,7 @@ test_that("spec 9-3 (SR0021): a report whose only old part is a report-level com
   expect_match(conditionMessage(e2), "OUTPUT_POPULATION", fixed = TRUE)
 })
 
-test_that("figure: is an old form of a report and of a template: the function is a content card (spec 1-15-6)", {
+test_that("figure: is an old form of a report and of a template: the function is a content card", {
   e <- of_report(on_fig, "figure: km_curves")
   expect_true("figure_key" %in% of_forms(e))
   expect_match(conditionMessage(e), "write the function as the one card of `content:`", fixed = TRUE)

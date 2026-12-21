@@ -277,7 +277,7 @@
     c("figure_key", "a report's or a template's `figure:` (a figure content function, `figure: km_curves`, `figure: {name, args}`)",
       paste0("write the function as the one card of `content:`, its arguments in it ",
              "(`content: [{km_curves: {by: TRT01A, time_unit: months}}]`, `- forest_hr: {...}`)"),
-      "spec 1-15-6"))
+      "a figure content function is a card of `content:`"))
   m <- do.call(rbind, rows)
   data.frame(id = m[, 1L], was = m[, 2L], instead = m[, 3L], canon = m[, 4L],
              stringsAsFactors = FALSE)
