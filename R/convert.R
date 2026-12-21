@@ -492,8 +492,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # AI's assumptions and points to confirm) is no sheet's, so the report's
 # file being written over keeps it: .conv_keep_unheld()
 .conv_sheet_keys <- c("spec_version", "id", "kind", "label", "template", "codelists", "data",
-                      "analysis", "content", "tokens", "page", "plot", "figure", "plots",
-                      "compose", "ggplot2_version", "note")
+                      "analysis", "content", "tokens", "page", "figure", "ggplot2_version", "note")
 
 # A report `out` from the sheets with the report keys no sheet holds taken
 # from the report's file `f` it is written over, as that file has them (the
@@ -1066,21 +1065,25 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   y <- if (kind == "figure" && !is.null(fig)) {
     if (is.character(fig)) .conv_read_fig(fig) else fig
   }
+  # (a figure designer's settings: an old form)
+  if (kind == "figure" && length(intersect(names(Filter(length, y %||% list())), c("plot", "plots", "compose")))) {
+    .old_form_stop("fig_design_keys", paste0("tfl_yaml_from_sheets(): report ", id))
+  }
   # a figure written as items already (its design list's `content`, as
   # tfl_sheets_from_yaml() puts it, #689): read back as it was
   if (kind == "figure" && !is.null(y) && is.null(y$layers) && is.list(y$content) && length(y$content) > 0L) {
     data <- if (!is.null(y$data)) list(steps = y$data)
     content <- lapply(unname(y$content), .item_from_list)
     if (.conv_is_tpl_spec(y$template)) extra$template <- y$template
-    for (k in c("ggplot2_version", "plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
+    for (k in c("ggplot2_version", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
   } else if (kind == "figure" && !is.null(fig)) {
+    # (a figure designer's design, its layers: an old form)
+    if (length(y$layers)) .old_form_stop("fig_design", paste0("tfl_yaml_from_sheets(): report ", id))
     data <- list(source = "code")
     if (!is.null(y$data)) data$steps <- y$data
     if (!is.null(y$stats)) data$stats <- y$stats
-    content <- lapply(y$layers %||% list(), function(l) tfl_item(l$layer %||% "layer", l[setdiff(names(l), "layer")]))
     if (.conv_is_tpl_spec(y$template)) extra$template <- y$template
-    for (k in c("ggplot2_version", "plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
-    note(id, "figure", id, NA, "a figure's layers are content items `layer: {fields}` as before; plot/plots/compose kept beside them")
+    for (k in c("ggplot2_version", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
   } else if (kind == "listing" && !is.null(lf)) {
     lr <- lf$listings[!is.na(lf$listings$output_id) & lf$listings$output_id == id, , drop = FALSE]
     lc <- lf$listing_cols[!is.na(lf$listing_cols$output_id) & lf$listing_cols$output_id == id, , drop = FALSE]

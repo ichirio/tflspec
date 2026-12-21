@@ -94,13 +94,10 @@ reads_invariant <- function(r) {
 
 reads_stats <- list(list(step = "ard_stats"))
 
-test_that("M1: an ard_stats step under data: stats:, or in a plot of a composed figure, is seen", {
+test_that("M1: an ard_stats step under data: stats: or data: steps: is seen", {
   f1 <- reads_fig("F1", data = list(stats = reads_stats))
-  f2 <- reads_fig("F2")
-  f2$plots <- list(a = list(layers = list(list(layer = "point"))),
-                   b = list(stats = reads_stats))
+  f2 <- reads_fig("F2", data = list(steps = reads_stats))
   f3 <- reads_fig("F3")
-  f3$plots <- list(a = list(layers = list(list(layer = "point"))))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2, F3 = f3))
   expect_identical(r$report, c("F1", "F2"))
   expect_identical(r$reason, c("no source", "no source"))

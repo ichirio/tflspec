@@ -83,11 +83,6 @@ test_that("what a figure of items has no place for is named in the notes, by rep
   x <- rts_trip(d)
   expect_false(any(x$sh$not_converted$output %in% "F-1"))
   expect_identical(tfl_read_outputs(x$to)[["F-1"]]$ggplot2_version, "4.0.0")
-  # the designer's plot settings beside the items are the design list's too
-  d1 <- rts_study(list("outputs/F-1.yml" = rts_fig(top = c("plot:", "  title: T", "  theme: minimal"))))
-  x1 <- rts_trip(d1)
-  expect_false(any(x1$sh$not_converted$output %in% "F-1"))
-  expect_identical(tfl_read_outputs(x1$to)[["F-1"]]$plot, tfl_read_outputs(d1)[["F-1"]]$plot)
   d2 <- rts_study(list("outputs/F-1.yml" = sub("steps:", "object: ard\n  steps:", rts_fig(), fixed = TRUE)))
   x2 <- rts_trip(d2)
   nc <- x2$sh$not_converted

@@ -200,8 +200,12 @@ test_that("SR0458 the template's content is written as function calls, in the or
 })
 
 test_that("SR0459 a column the generated code makes that ADaM has not is named in snake case", {
-  x <- rbg_inputs()
-  made <- rbg_made_names(rbg_report(x, "F-14-2-4"))
+  # (the series' forest plot: the code of its subgroups' hazard ratios)
+  o <- tfl_template_resolve(list(id = "F-1", kind = "figure", template = list(
+    name = "tflspec_v1/f_forest_hr", param = "OS", by = "TRT01A", comparison = "Drug X", subgroup_vars = "SEX")),
+    study = list(settings = list()))
+  code <- unlist(lapply(o$ard$analyses, function(a) as.character(unlist(a))))
+  made <- unique(unlist(lapply(code, function(t) tryCatch(rbg_made_names(t), error = function(e) character()))))
   expect_true(length(made) > 0L)
   expect_true(all(grepl("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", made)))
 })

@@ -102,7 +102,6 @@
 \alias{.tpl_args_placed}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
-\alias{.tpl_plot_routed}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}

@@ -59,8 +59,7 @@ conv_study <- function(dir) {
                                                      collapse_repeats = c("TRUE", NA), stringsAsFactors = FALSE), keepNA = FALSE)
   openxlsx::addWorksheet(wb, "figures")
   openxlsx::saveWorkbook(wb, file.path(spec, "listing_figure_spec.xlsx"))
-  writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE", "plot:", "  x_label: Time", "  x_log: yes",
-               "layers:", "- layer: km_curve", "  linewidth: 0.3", "- layer: hline", "  yintercept: 0.5"),
+  writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE"),
              file.path(spec, "figures", "F-1.yml"))
   dir
 }
@@ -160,15 +159,12 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(cols[[1L]]$args$collapse_repeats, TRUE)
   expect_identical(l1$content[[1L]]$args$type, "multiline")
   expect_identical(l1$content[[2L]]$args$max_rows, 22L)
-  # the figure: its steps under data, its layers as items, plot beside
+  # the figure: its steps under data, no content yet
   f1 <- outs[["F-1"]]
   expect_identical(f1$kind, "figure")
   expect_identical(f1$data$source, "code")
   expect_identical(f1$data$steps[[1L]]$dataset, "ADTTE")
-  expect_identical(vapply(f1$content, `[[`, "", "fn"), c("km_curve", "hline"))
-  expect_identical(f1$plot$x_label, "Time")
-  # an old design is read as the designer read it (YAML 1.1: yes is TRUE)
-  expect_identical(f1$plot$x_log, TRUE)
+  expect_length(f1$content, 0L)
   # what was not converted is listed: the contents without a bridge, the R cells
   nc <- r$not_converted
   expect_true(any(nc$column == "args" & nc$output == "T-1"))
@@ -622,4 +618,19 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)))
   expect_null(tfl_read_output(out("T-9"))$ai)
   expect_identical(readLines(out("T-1")), before)
+})
+
+test_that("a figure designer's design in the sheets stops as an old form: its layers, plot:, plots:, compose:", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  f <- file.path(from, "spec", "figures", "F-1.yml")
+  for (old in list(c("layers:", "- layer: km_curve", "  linewidth: 0.3"),
+                   c("plot:", "  x_label: Time"),
+                   c("plots:", "  km: {}"),
+                   c("compose:", "  ncol: 1"))) {
+    writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE", old), f)
+    to <- withr::local_tempdir()
+    copy_series_templates(to, series = "tflspec_v1")
+    expect_error(tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE), "report F-1: a figure", class = "tflspec_old_form")
+  }
 })

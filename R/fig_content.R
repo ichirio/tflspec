@@ -22,8 +22,8 @@
 #  written as the code they stand for: tfl_ard_number (a number of the
 #  ARD as a text), and the three panels.
 #
-#  The old figure designer's design (pieces, `plot:`) is converted as its
-#  layers (`layer: {fields}` items, tfl_convert_sheets_to_yaml()).
+#  The old figure designer's design (its layers, `plot:`, `plots:`,
+#  `compose:`) is an old form: it stops (R/spec_old_forms.R).
 # ============================================================================
 
 # What makes a plot and what may follow it come from the functions'
@@ -1073,12 +1073,12 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 # ---- the code ---------------------------------------------------------------
 
-# The figure's code from its content: the data part (its steps, as the
-# designer writes them), then each plot (p_<name>, or `name` for one plot)
+# The figure's code from its content: the data part (its steps), then each
+# plot (p_<name>, or `name` for one plot)
 # its items `+`-ed in order, then the arrangement into `name`.  The study's
 # figure setup is around it (theme_tfl(), scale_colour_tfl(),
-# tfl_colours()).  Returns the lines, with the attributes of
-# tfl_fig_design_code()'s (reads, libs, needs, ard).
+# tfl_colours()).  Returns the lines, with the attributes reads, libs,
+# needs and ard (.fig_code_out()).
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
@@ -1119,7 +1119,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
-        if (identical(.fig_item_as_piece(it)$piece$layer, "layer_code")) {
+        if (identical(it$fn, "layer_code")) {
           layer_code <- c(layer_code, list(list(stmt = .fig_own_layer_code(it$args$code),
                                                 label = it$args$label)))
           next
@@ -1178,7 +1178,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   code <- .fig_rename_df(code, tfl_fig_data_name(design_like))
   code <- .fig_tidy_names(code)
   needs <- setdiff(unique(needs), c("ggplot2", "ggsurvfit", "patchwork"))
-  # no head (.fig_script_head() is a script of its own's): the content is
+  # no head: the content is
   # a part of the report's program, run after the study's setup, whose
   # programs/study_helpers.R and figure setup define the helpers it calls
   # (tte_time(), fmt_num(), order_levels() ...) and the days_per_* constants

@@ -387,10 +387,10 @@ as_study <- function(root) {
              file.path(d, "spec", "outputs", "L-1.yml"))
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
                "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               # (the designer's form: a layer reads the `df` a `read` step makes)
+               # (cards: the plot reads the `df` a `read` step makes)
                "data:", "  source: code", "  population: SAF",
                "  steps:", "    - {step: read, dataset: ADSL}",
-               "content:", "  - point: {x: AGE, y: TRTDURD}",
+               "content:", "  - ggplot: {data: df, mapping: {x: AGE, y: TRTDURD}}", "  - geom_point: {}",
                "page:", "  titles: {'1': {center: Figure 1}}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
   d

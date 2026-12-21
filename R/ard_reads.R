@@ -183,8 +183,8 @@ tfl_ard_reads <- function(study, outputs = NULL) {
 
 # whether a figure reads an ARD: a `figure:` content key (its program always
 # passes `ard`), an ard_number item (top level or inside a named plot), or
-# the design (an ard_stats step, an ard_number layer, a composed figure's
-# plots).  The report as it resolves (a template's layers too), and its
+# an ard_stats step of its data.  The report as it resolves (a template's
+# content too), and its
 # file: a report with no template that does not resolve is its file (m2: a
 # pattern's content is then not seen); a template report that does not
 # resolve stops: its layers are not known.  `resolved`: the report already
@@ -203,14 +203,13 @@ tfl_ard_reads <- function(study, outputs = NULL) {
     isTRUE(.reads_design_uses_ard(o, .series_study_dir(st)))
 }
 
-# one report's content and design: its content items (a tfl_r content is
-# the report's own code: not looked into, its data steps still are), then
-# the design as the program writer joins it (data and stats; the plots of a
-# composed figure are normalised there)
+# one report's content and data: its content items (a tfl_r content is the
+# report's own code: not looked into), then an ard_stats step of its data
+# (`data: steps:` or `data: stats:`)
 .reads_design_uses_ard <- function(x, study_dir = NULL) {
-  if (inherits(x$content, "tfl_r")) x$content <- list()
-  if (.reads_items_use_ard(x$content)) return(TRUE)
-  .fig_uses_ard(.fig_as_design(.fig_design_of_output(x, study_dir)))
+  if (!inherits(x$content, "tfl_r") && .reads_items_use_ard(x$content)) return(TRUE)
+  steps <- c(x$data$steps %||% list(), x$data$stats %||% list())
+  any(vapply(steps, function(s) is.list(s) && identical(s$step, "ard_stats"), NA))
 }
 
 # an item (or an item of a named plot) that reads the ARD (tfl_ard_number, tfl_km_summary(ard = ard))
