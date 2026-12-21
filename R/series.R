@@ -350,6 +350,13 @@ print.tfl_series <- function(x, ...) {
   if (!inherits(series, "tfl_series")) {
     stop(".series_resolve(): `series` is a tfl_series or a series's name.", call. = FALSE)
   }
+  # (a function of its arguments alone -- of the series its name, values
+  # and file -- kept by them, tflspec#1392: every report of a template
+  # resolves the same chain)
+  .keep_pure("series_resolve", list(x, series[c("name", "values", "file")], study, template, origin),
+             function() .series_resolve_now(x, series, study, template, origin))
+}
+.series_resolve_now <- function(x, series, study, template, origin) {
   sname <- series$name
   where <- if (is.null(template)) paste0("series ", sname) else paste0("template ", template)
   origins <- character()

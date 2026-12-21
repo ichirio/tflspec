@@ -48,9 +48,13 @@ test_that("1-10-3-2: subjects_by without subjects_in, or not a name, is an error
   skip_if_not_installed("haven")
   d <- sb_study()
   on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
-  expect_match(sb_code(d, list(id = "adae_x", from = "ADAE", subjects_by = "STUDYID")),
+  # (subjects_in none; a blank one is adsl_sub's, SR0237: its subjects kept by
+  # subjects_by)
+  expect_match(sb_code(d, list(id = "adae_x", from = "ADAE", subjects_in = "none", subjects_by = "STUDYID")),
                "analysis_data T-14-1-1 / adae_x: `subjects_by` (STUDYID) is the columns the subjects of `subjects_in` are kept by, and the row has no `subjects_in`",
                fixed = TRUE)
+  expect_match(sb_code(d, list(id = "adae_x", from = "ADAE", subjects_by = "STUDYID")),
+               "inner_join(\n    select(adsl_sub, STUDYID),\n    by = \"STUDYID\",", fixed = TRUE)
   expect_match(sb_code(d, c(sb_row, list(subjects_by = "not a name"))),
                "analysis_data T-14-1-1 / adae_x: `subjects_by` 'not a name' is not a variable name",
                fixed = TRUE)

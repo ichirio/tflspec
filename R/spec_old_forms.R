@@ -270,7 +270,7 @@
              "(km_simple, forest_hr ...); a figure the design draws names ",
              "`[<series>/page_standard, <series>/style_figure]`"),
       "G3, plan 23 P11"),
-    c("old_template_name", "an old name of a template of the bundled series (before canon 12-14)",
+    c("old_template_name", "an old name of a template of the bundled series",
       paste0("write its new name (", .tpl_renamed_series, "/t_summary, f_km, page_standard ...); ",
              "tfl_spec_rename_templates(\"<study folder>\") rewrites the study's old names"),
       "12-14 names, spec SR1191"),
@@ -285,7 +285,7 @@
 
 # Why the old key `ard:` went (the report's map, a template SPEC's part, a
 # step of `extends`)
-.ard_why <- "a report's second step is its analysis step, which makes its ARD (canon 11-15, `ard:` -> `analysis:`)"
+.ard_why <- "a report's second step is its analysis step, which makes its ARD (`ard:` -> `analysis:`)"
 
 # The old form `id` as one line, "<was> is no longer read: <instead>." (a
 # check's problem text, where nothing stops; an old key's line in a file's
@@ -373,7 +373,13 @@
 # gathers the problems, .spec_keys_collect(), goes on with).
 .study_yml_form_check <- function(study, dir = NULL, file = NULL) {
   if (!is.list(study)) return(invisible(study))
-  # (once a call, R/call_once.R: each resolve of a report checked it again)
+  # (once a call, R/call_once.R: each resolve of a report checked it again;
+  # across calls while the study's spec files are as they were, tflspec#1392)
+  stamp <- if (is.character(dir) && length(dir) == 1L) .spec_files_stamp(dir, outputs = FALSE)
+  if (!is.null(stamp)) {
+    return(invisible(.keep_pure("study_yml_check", list(study, dir, file, .kept_state(), stamp),
+                                function() .study_yml_form_check_now(study, dir, file))))
+  }
   invisible(.once("study_yml_check", list(study, dir, file, .call_once_options()),
                   function() .study_yml_form_check_now(study, dir, file)))
 }
