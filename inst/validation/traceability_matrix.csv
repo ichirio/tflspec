@@ -254,6 +254,7 @@
 "test-req-basic-e.R","SR0620 with no series given and none or two copied into the study, the conversion stops","ST0299","SR0620",""
 "test-req-basic-e.R","SR0621 the YAML SPEC is made into the sheets","ST0300","SR0621",""
 "test-req-basic-e.R","SR0622 a report that uses a template is a row of the templates sheet, and stays one","ST0301","SR0622",""
+"test-sheets-template-nested.R","10-2-6: a template report's own content is a template_rows row of YAML, named on template_maps","ST0934","SR0622",""
 "test-req-basic-e.R","SR0623 the column of a table sheet for the column header's values is col_header_values","ST0302","SR0623",""
 "test-req-basic-e.R","SR0631 a table argument the sheets cannot write is kept as YAML in content_more","ST0303","SR0631",""
 "test-req-basic-e.R","SR0632 an argument the sheets write in another form is marked !sheet in content_more","ST0304","SR0632",""
