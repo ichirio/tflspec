@@ -65,11 +65,11 @@ params:
   page_heading:
     type: string
     input: text
-    default: "{value}"
+    default: ~
     step: content
     tier: other
-    description: The heading of a page of page_by ({value} its
-      value).
+    description: The heading of a page of page_by ({value} its value), as
+      written; empty for the variable's label, a colon and the value.
   continuous:
     type: list<column>
     input: pick
@@ -301,10 +301,12 @@ derive:
   # (a subject with no value of page_by: a last page, missing_label, so that
   # no subject drops out of the pages)
   sum_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
+  sum_page_label: {label: "{page_by}"}
+  sum_page_title: {if: "{page_heading}", then: "{page_heading}", else: "{sum_page_label}: {value}"}
   sum_hide: {if: "{page_by}", then: {cols: [page]}}
   sum_paginate:
     if: "{page_by}"
-    then: {max_rows: "{max_rows}", split: group_safe, page_by: page, heading: "{page_heading}", heading_at: title, na_label: Missing}
+    then: {max_rows: "{max_rows}", split: group_safe, page_by: page, heading: "{sum_page_title}", heading_at: title, na_label: Missing}
     else: {max_rows: "{max_rows}", split: group_safe}
   # something to summarise: a continuous or a categorical variable
   any_vars: {if: "{continuous}", then: true, else: "{categorical}"}

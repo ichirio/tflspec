@@ -98,11 +98,11 @@ params:
   page_heading:
     type: string
     input: text
-    default: "{value}"
+    default: ~
     step: content
     tier: other
-    description: The heading of a page of page_by ({value} its
-      value).
+    description: The heading of a page of page_by ({value} its value), as
+      written; empty for the variable's label, a colon and the value.
   missing_label:
     type: string
     input: text
@@ -223,10 +223,12 @@ derive:
   evt_ards: {if: "{page_by}", then: [{by: ["{by}", "{page_by}"]}]}
   evt_rows: {if: "{page_by}", then: {page: "{page_by}", group: variable}, else: {group: variable}}
   evt_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
+  evt_page_label: {label: "{page_by}"}
+  evt_page_title: {if: "{page_heading}", then: "{page_heading}", else: "{evt_page_label}: {value}"}
   evt_hide: {if: "{page_by}", then: {cols: [page]}}
   evt_paginate:
     if: "{page_by}"
-    then: {max_rows: "{max_rows}", split: group_safe, page_by: page, heading: "{page_heading}", heading_at: title}
+    then: {max_rows: "{max_rows}", split: group_safe, page_by: page, heading: "{evt_page_title}", heading_at: title}
     else: {max_rows: "{max_rows}", split: group_safe}
   event_header:
     value:

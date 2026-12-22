@@ -121,11 +121,11 @@ params:
   page_heading:
     type: string
     input: text
-    default: "{value}"
+    default: ~
     step: content
     tier: other
-    description: The heading of a page of page_by ({value} its
-      value).
+    description: The heading of a page of page_by ({value} its value), as
+      written; empty for the variable's label, a colon and the value.
   missing_label:
     type: string
     input: text
@@ -419,11 +419,13 @@ derive:
   hierarchy_rows: {if: "{page_by}", then: "{hierarchy_page_rows}", else: "{hierarchy_rows_plain}"}
   hierarchy_ards: {if: "{page_by}", then: [{by: ["{by}", "{page_by}"]}]}
   hierarchy_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
+  hierarchy_page_label: {label: "{page_by}"}
+  hierarchy_page_title: {if: "{page_heading}", then: "{page_heading}", else: "{hierarchy_page_label}: {value}"}
   hierarchy_hide: {if: "{page_by}", then: {cols: [group1]}}
   hierarchy_page_levels: {if: "{page_by}", then: {group1: !r 'page_levels(ard, "{page_by}")'}}
   hierarchy_paginate:
     if: "{page_by}"
-    then: {max_rows: "{max_rows}", split: group_force, page_by: group1, heading: "{page_heading}", heading_at: title}
+    then: {max_rows: "{max_rows}", split: group_force, page_by: group1, heading: "{hierarchy_page_title}", heading_at: title}
     else: {max_rows: "{max_rows}", split: group_force}
   hierarchy_g1: {if: "{page_by}", then: group2, else: group1}
   hierarchy_page_sort: {if: "{page_by}", then: ["levels(group1)"]}

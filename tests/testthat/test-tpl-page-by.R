@@ -12,12 +12,16 @@ pb_skip <- function() {
 
 # A study of the sample data (ADSL, ADAE); `na` subjects of the first
 # arm's list get no SEX, `two` one subject a second value of SEX
-pb_study <- function(d, na = 0L, two = FALSE) {
+pb_study <- function(d, na = 0L, two = FALSE, no_ae = NULL) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   sl <- tflspec::adsl
   if (na > 0L) sl$SEX[seq_len(na)] <- NA
   for (x in c("adsl", "adae")) {
     v <- if (x == "adsl") sl else getExportedValue("tflspec", x)
+    # (no_ae: the subjects of that sex have no record at all)
+    if (x == "adae" && !is.null(no_ae)) {
+      v <- v[!v$USUBJID %in% tflspec::adsl$USUBJID[tflspec::adsl$SEX %in% no_ae], ]
+    }
     haven::write_xpt(tflspec:::.ai_chr(v), file.path(d, "adam", paste0(x, ".xpt")))
   }
   if (two) {
@@ -31,10 +35,10 @@ pb_study <- function(d, na = 0L, two = FALSE) {
 }
 
 # The report of a template; its ARD and RTF
-pb_run <- function(d, id, name, tpl, rtf = FALSE) {
+pb_run <- function(d, id, name, tpl, rtf = FALSE, codelists = NULL) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(c(paste0("id: ", id), "kind: table", "label: Page test",
-               "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
+               "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control", codelists,
                "template:", paste0("  name: tflspec_v1/", name), "  population: SAF", tpl), f)
   st <- tfl_read_study_spec(d)
   ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = FALSE)))
@@ -143,7 +147,7 @@ test_that("SR1312 page_by: the pages' N add up to the table's N, and match the d
   expect_equal(sum(as.integer(unlist(tot$stat))), as.integer(unlist(ptot$stat)))
 })
 
-test_that("SR1305 page_by: subjects with no value are a last page, Missing; a plain table is unchanged", {
+test_that("SR1381 page_by: subjects with no value are a last page, Missing; a plain table is unchanged", {
   pb_skip()
   d <- pb_study(file.path(tempdir(), "pb-na"), na = 4L)
   on.exit(unlink(d, recursive = TRUE))
@@ -174,4 +178,101 @@ test_that("page_by: a page variable that is not one row a subject stops, naming 
   d <- pb_study(file.path(tempdir(), "pb-two"), two = TRUE)
   on.exit(unlink(d, recursive = TRUE))
   expect_error(pb_run(d, "P-9", "t_summary", c(pb_cases$summary[[2L]], "  page_by: SEX")), "SEX")
+})
+
+# the row labels of an RTF in the order they print (first print of each term)
+pb_order <- function(rtf, terms) {
+  txt <- paste(readLines(rtf, warn = FALSE), collapse = "\n")
+  hit <- lapply(terms, function(t) as.integer(gregexpr(t, txt, fixed = TRUE)[[1L]]))
+  pos <- unlist(hit); nm <- rep(terms, lengths(hit))
+  keep <- pos > 0L
+  nm[keep][order(pos[keep])]
+}
+
+test_that("SR1383 page_by: the rows of a page are in the order of that page's own counts (most frequent first)", {
+  pb_skip()
+  # (rtfreporter's `-n@group2` carries the SOC's own count by the SOC's value alone, so a SOC
+  # shared by two pages takes the first page's count: until that is per path, this waits)
+  skip("rtfreporter's sort carry (`-n@key`) is not per page yet")
+  d <- pb_study(file.path(tempdir(), "pb-ord"))
+  on.exit(unlink(d, recursive = TRUE))
+  tpl <- pb_cases$hierarchy[[2L]]
+  terms <- unique(as.character(tflspec::adae$AEDECOD))
+  paged <- pb_run(d, "P-10", "t_hierarchy", c(tpl, "  page_by: SEX", "  page_heading: 'Sex= {value}'",
+                                               "  max_rows: 500"), rtf = TRUE)$rtf
+  txt <- paste(readLines(paged, warn = FALSE), collapse = "\n")
+  cut <- regexpr("Sex= M", txt, fixed = TRUE)[[1L]]
+  expect_gt(cut, 0L)
+  for (s in c("F", "M")) {
+    one <- pb_run(d, "P-11", "t_hierarchy", c(tpl, sprintf("  subject_where: !r SEX == \"%s\"", s),
+                                               "  max_rows: 500"), rtf = TRUE)$rtf
+    part <- tempfile(fileext = ".rtf")
+    writeLines(if (s == "F") substr(txt, 1L, cut) else substr(txt, cut, nchar(txt)), part)
+    o1 <- pb_order(part, terms)
+    expect_gt(length(o1), 5L)
+    expect_identical(o1, pb_order(one, terms), info = s)
+  }
+  # (and the two pages do not share one order: each is its own)
+  f <- pb_order({p <- tempfile(fileext = ".rtf"); writeLines(substr(txt, 1L, cut), p); p}, terms)
+  m <- pb_order({p <- tempfile(fileext = ".rtf"); writeLines(substr(txt, cut, nchar(txt)), p); p}, terms)
+  expect_false(identical(f, m))
+})
+
+test_that("SR1382 SR1384 page_by: a level one arm lacks is N and 0 there; a value with subjects but no record is the zero table", {
+  pb_skip()
+  d <- pb_study(file.path(tempdir(), "pb-zero"), no_ae = "M")
+  on.exit(unlink(d, recursive = TRUE))
+  # (the level OTHER: no F subject of Control has it, the other arm does)
+  s <- pb_run(d, "P-12", "t_summary", c(pb_cases$summary[[2L]], "  page_by: SEX"))$ard
+  r <- s[s$variable %in% "RACE" & pb_chr(s$variable_level) %in% "OTHER" & s$group1 %in% "TRT01A" &
+           s$group2 %in% "SEX", ]
+  at <- function(arm, sex, st) {
+    k <- pb_chr(r$group1_level) == arm & pb_chr(r$group2_level) == sex & r$stat_name == st
+    as.numeric(unlist(r$stat[k]))
+  }
+  expect_equal(at("Control", "F", "n"), 0)
+  expect_equal(at("Control", "F", "N"), 30)
+  expect_gt(at("Drug X", "F", "n"), 0)
+  # (M: nobody has a record; the page is there, with the arms' N)
+  for (nm in c("event", "hierarchy")) {
+    cs <- pb_cases[[nm]]
+    paged <- pb_run(d, "P-13", cs[[1L]], c(cs[[2L]], "  page_by: SEX"))$ard
+    expect_identical(pb_pages(paged), c("F", "M"), info = nm)
+    if (nm == "event") {
+      one <- pb_run(d, "P-14", cs[[1L]], c(cs[[2L]], sprintf("  %s: !r SEX == \"M\"", cs[[3L]])))$ard
+      expect_identical(pb_cells(paged, "M"), pb_cells(one), info = nm)
+    } else {
+      # (the terms of the other pages are rows here too, all 0: SR1384)
+      m <- paged[paged$analysis_id != "BIGN" & paged$stat_name == "n" &
+                   vapply(paged$group1_level, function(x) identical(as.character(x[[1L]]), "M"), NA), ]
+      expect_gt(nrow(m), 0L)
+      expect_true(all(as.numeric(unlist(m$stat)) == 0))
+    }
+    bg <- paged[paged$analysis_id == "BIGN" & paged$stat_name == "n" & pb_chr(paged$group1_level) == "M", ]
+    expect_equal(sort(as.numeric(unlist(bg$stat))), c(39, 48), info = nm)
+  }
+})
+
+test_that("SR1313 page_by: the page's name is the variable's label and the value, as written when page_heading is given", {
+  pb_skip()
+  d <- pb_study(file.path(tempdir(), "pb-title"), na = 3L)
+  on.exit(unlink(d, recursive = TRUE))
+  txt <- function(r) paste(readLines(r, warn = FALSE), collapse = "\n")
+  # (no label in the study: the variable's name)
+  r1 <- pb_run(d, "P-15", "t_summary", c(pb_cases$summary[[2L]], "  page_by: SEX"), rtf = TRUE)$rtf
+  expect_match(txt(r1), "SEX: F", fixed = TRUE)
+  expect_match(txt(r1), "SEX: Missing", fixed = TRUE)
+  # (the study's label)
+  df <- file.path(d, "spec", "defaults.yml")
+  lines <- readLines(df)
+  expect_false(any(grepl("^codelists:", lines)))
+  writeLines(c(lines, "codelists:", "  variable:", "    - value: SEX", "      label: Sex"), df)
+  r2 <- pb_run(d, "P-16", "t_summary", c(pb_cases$summary[[2L]], "  page_by: SEX"), rtf = TRUE)$rtf
+  expect_match(txt(r2), "Sex: F", fixed = TRUE)
+  expect_match(txt(r2), "Sex: Missing", fixed = TRUE)
+  # (given: as written)
+  r3 <- pb_run(d, "P-17", "t_summary", c(pb_cases$summary[[2L]], "  page_by: SEX", "  page_heading: 'Sex= {value}'"),
+               rtf = TRUE)$rtf
+  expect_match(txt(r3), "Sex= F", fixed = TRUE)
+  expect_false(grepl("SEX: F", txt(r3), fixed = TRUE))
 })
