@@ -603,20 +603,31 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data)
   })
   info <- info[vapply(info, function(i) length(i$lv) > 0L, NA)]
   if (!length(info)) return(fit())
-  bad <- names(info)[vapply(info, function(i) !i$lv[1L] %in% i$used || i$lv[1L] %in% i$none, NA)]
+  few <- vapply(info, function(i) length(unique(i$used)) < 2L, NA)
+  # (a term with a reference that has no usable record: its ratios are against
+  # another level; one with a single level in the rows has no ratio at all, as
+  # SEX in the subgroup SEX = M: cardx's NA, nothing to say)
+  bad0 <- names(info)[vapply(info, function(i) !i$lv[1L] %in% i$used || i$lv[1L] %in% i$none, NA)]
+  bad <- setdiff(bad0, names(info)[few])
   why <- function(t) {
     i <- info[[t]]
     paste("the reference", i$lv[1L], "of", t,
           if (i$lv[1L] %in% i$none && i$lv[1L] %in% i$used) "has no event" else "has no usable record")
   }
-  # (a term of fewer than 2 levels in the rows: no model of it, the n only)
-  for (t in bad) if (length(unique(info[[t]]$used)) < 2L) return(empty(t, info[[t]]$lv, info[[t]]$used, why(t)))
-  out <- withCallingHandlers(fit(), warning = function(w) {
-    if (grepl("coefficient may be infinite|converged before", conditionMessage(w))) invokeRestart("muffleWarning")
+  # (no term left that has ratios, and a reference missing: the n only)
+  if (all(few) && length(bad0)) return(empty(bad0[[1L]], info[[bad0[[1L]]]]$lv, info[[bad0[[1L]]]]$used, why(bad0[[1L]])))
+  # (a fit that stops for a term of one level, as glm() does: the model
+  # without that term, said)
+  out <- tryCatch(fit(), error = function(e) {
+    if (!any(few)) stop(e)
+    message("A condition", where, ": the model stops with ", paste(names(info)[few], collapse = ", "),
+            " (fewer than 2 levels in its rows); fitted without it.")
+    formula <<- stats::update(formula, stats::as.formula(paste(". ~ . -", paste(names(info)[few], collapse = " - "))))
+    fit()
   })
   est <- c("estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high")
   lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
-  for (t in names(info)) {
+  for (t in setdiff(names(info), names(info)[few])) {
     i <- info[[t]]
     blank <- if (t %in% bad) rep(TRUE, length(lev)) else lev %in% i$none
     if (!any(blank & out$variable %in% t)) next
