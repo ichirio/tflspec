@@ -316,7 +316,9 @@
     c(sprintf("%s: %s it does not take:", f,
               if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
       sprintf("  - `%s`: %s%s", q$key, q$text, more),
-      if (length(takes)) paste0("  ", takes))
+      if (length(takes)) paste0("  ", takes),
+      # (a file written by a newer tflspec: its keys may be this one's to come)
+      .yaml_newer_text(f))
   }))
   stop(structure(class = c("tflspec_spec_keys", "tflspec_spec_form", "error", "condition"),
                  list(message = paste(msg, collapse = "\n"), call = NULL, file = files,

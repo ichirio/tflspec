@@ -25,7 +25,9 @@
 # yaml::read_yaml(), the file read as UTF-8 (handlers and yaml.load()'s other
 # arguments as read_yaml() takes them)
 .yaml_read <- function(path, ...) {
-  yaml::yaml.load(paste(.read_utf8(path), collapse = "\n"), error.label = path, ...)
+  txt <- paste(.read_utf8(path), collapse = "\n")
+  .yaml_tags_check(txt, path)
+  yaml::yaml.load(txt, error.label = path, ...)
 }
 
 # yaml::write_yaml(), written as UTF-8 (yaml::as.yaml()'s arguments)
