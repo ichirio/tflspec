@@ -1,10 +1,54 @@
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
 
-# the ARD of T-14-2-2 (its own file, made by programs/ard/T-14-2-2.R)
-ard <- read_ard("T-14-2-2")
-# (the definition it was made from: the report records it)
-ard_built <- ard_fingerprint("T-14-2-2")
+# the report's analysis data (its ARD definition)
+# ---- input data ----
+adsl <- readRDS("data/adam/adsl.rds") |>
+  blank_as_na() |>
+  order_levels()
+adtte <- readRDS("data/adam/adtte.rds") |>
+  blank_as_na() |>
+  order_levels(from = adsl)
 
-# the figure's key does not hold:
-stop("tfl_write_output(): F-14-2-3: a key it does not take:\n  - `plot`: a figure report's `plot:`, `plots:` and `compose:` (a figure designer's settings) is no longer read: write the figure's settings as its content's cards after its first card (`- labs: {...}`, `- theme: {...}`, `- scale_colour_manual: {...}`).\n  a figure report takes `spec_version`, `id`, `kind`, `label`, `template`, `codelists`, `data`, `analysis`, `content`, `tokens`, `page`, `figure`, `ggplot2_version`, `note`, `ai`.")
+# ---- data ----
+# adsl_sub: the subjects. population SAF (Safety Analysis Set)
+adsl_sub <- filter(adsl, SAFFL == "Y")
+# adtte_sub: the records. ADTTE of the subjects of adsl_sub, TRT01A from ADSL
+adtte_sub <- adtte |>
+  select(-any_of("TRT01A")) |>
+  inner_join(
+    select(adsl_sub, USUBJID, TRT01A),
+    by = "USUBJID",
+    relationship = "many-to-one"
+  ) |>
+  filter(PARAMCD == "TTSKIN") |>
+  tte_time("days")
+
+# km_fit: a model, kept as km_fit (not in the ARD)
+km_fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub, conf.type = "log-log", conf.int = 0.95)
+
+# ---- data ------------------------------------------------------------------
+# ---- plot ------------------------------------------------------------------
+content <- ggsurvfit(
+    x = km_fit,
+    type = "survival",
+    linewidth = tfl_num("line_width", "km")
+  ) +
+  add_censor_mark(
+    shape = tfl_setting("censor_shape", "km"),
+    size = tfl_num("censor_size", "km"),
+    stroke = tfl_num("censor_stroke", "km")
+  ) +
+  scale_colour_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
+  scale_fill_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
+  scale_y_continuous(breaks = seq(0, 1, by = tfl_num("y_by", "km"))) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(x = "Time (Days)", y = "Probability of No Skin Disorder") +
+  theme_tfl() +
+  theme(legend.position = "bottom") +
+  add_risktable(
+    risktable_stats = "{ifelse(n.risk == 0 & n.event == 0 & n.censor == 0, '', n.risk)}",
+    stats_label = "Number of Patients at Risk",
+    size = tfl_num("risk_text_size", "km"),
+    theme = list(theme_risktable_default(), scale_y_discrete(labels = tfl_code_labels("TRT01A")))
+  )
