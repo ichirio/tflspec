@@ -374,11 +374,11 @@ tnz_cm <- function(sh, id = "T-1") {
   v <- tb$content_more[tb$output_id %in% id]
   if (length(v) && !is.na(v)) v else NA_character_
 }
-# the table sheets through a workbook (tfl_write_table_spec() / tfl_read_table_spec()) and back to YAML
+# the table sheets through a workbook (book_write() / tfl_read_table_spec()) and back to YAML
 tnz_book <- function(sh, from = NULL, env = parent.frame()) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
-  tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
+  book_write(tfl_table_spec(sh$table[keep]), f)
   wb <- unclass(tfl_read_table_spec(f))
   sh2 <- sh
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]

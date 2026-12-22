@@ -43,6 +43,11 @@
   if (exists(name, envir = asNamespace("tflspec"), inherits = FALSE)) {
     return(get(name, envir = asNamespace("tflspec"), mode = "function"))
   }
+  # (a series' own function, defined for a run in the session)
+  senv <- .ctx("series_env")
+  if (is.environment(senv) && exists(name, envir = senv, mode = "function", inherits = FALSE)) {
+    return(get(name, envir = senv, mode = "function", inherits = FALSE))
+  }
   get(name, envir = asNamespace("rtfreporter"), mode = "function")
 }
 
@@ -472,10 +477,9 @@
 #' values, that `tfl_table_plan(data, spec)` applies.  The program then no
 #' longer reads the workbook, and what the workbook cannot say (a cell style,
 #' a step after the pages are made) is written under it by hand.
-#' [tfl_as_table_spec()] goes the other way.
 #'
 #' @param spec A table definition ([tfl_read_table_spec()],
-#'   [tfl_table_spec()]), or the path(s) of its workbook(s).
+#'   [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several.
 #' @param data The name of the ARD in the program: the pipe starts from it
 #'   (`plan <- ard |> normalize_ard(...) |> table_plan(...)`).  With
@@ -484,7 +488,7 @@
 #' @param pipe `"|>"`, `"%>%"` or `"rstudio"` (RStudio's Insert Pipe
 #'   Operator); `NULL` follows `getOption("rtfreporter.ard_pipe")`, else
 #'   `"|>"` (see [rtfreporter::plan_template()]).
-#' @param ard_spec The ARD definition ([tfl_read_ard_spec()]), for
+#' @param ard_spec The ARD definition ([tfl_ard_spec()]), for
 #'   [rtfreporter::normalize_ard()]'s `hierarchy`; `NULL` for none.
 #' @param normalize `TRUE` to write [rtfreporter::normalize_ard()] at the
 #'   head of the pipe (its `hierarchy`, `overall` and `stack` from the
@@ -501,8 +505,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
                            plan = "plan", pipe = NULL, ard_spec = NULL,
                            normalize = TRUE) {
   study_cl <- attr(spec, "study_codelists")
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_code"), output_id)
   # (the study sheet's rounding is the setup's option, tfl_report_setup_code());
   # the items no column says (content_more), each in its place, too
   items <- .items_for_program(.plan_content_more(.plan_content_items(sp, ard_spec), sp$tables))

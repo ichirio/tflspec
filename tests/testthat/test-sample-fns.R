@@ -219,3 +219,48 @@ test_that("total: a Total column headed by total_label, as the built-in demograp
     expect_false(any(grepl("rows were not used", r[[paste0(t, "-yes")]]$messages, fixed = TRUE)), info = t)
   }
 })
+
+test_that("sample_km_fn renders in a session, its series' R/ not loaded beforehand", {
+  skip_on_cran()
+  for (p in c("haven", "survival", "ggsurvfit")) skip_if_not_installed(p)
+  d <- file.path(tempfile("kmfn-"), "study")
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adtte")) {
+    haven::write_xpt(.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "DMY-001"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  writeLines(c("id: F-KMFN", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/sample_km_fn",
+               "  population: ITT", "  by: TRT01A"), file.path(d, "spec", "outputs", "F-KMFN.yml"))
+  expect_false(exists("sample_km_plot", envir = globalenv()))
+  f <- suppressWarnings(suppressMessages(tfl_run_output("F-KMFN", dir = d)))
+  expect_true(file.exists(f))
+  expect_match(paste(readLines(f, warn = FALSE), collapse = "\n"), "\\pngblip", fixed = TRUE)
+  expect_false(exists("sample_km_plot", envir = globalenv()))
+})
+
+test_that("sample_dm_fn and sample_shift_fn build their ARD in a session, their series' R/ not loaded beforehand", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- file.path(tempfile("dmfn-"), "study")
+  on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adlb")) {
+    haven::write_xpt(.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "DMY-001"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  sf_report(d, "T-DMFN", "sample_dm_fn", lines = "by: [TRT01A]")
+  sf_report(d, "T-SHFN", "sample_shift_fn",
+            lines = c("by: [TRT01A]", "conditions:", "  - {analysis_id: SH_ALT, param: ALT}"))
+  fns <- c("sample_dm_ard_rows", "sample_dm_table", "sample_shift_ard")
+  expect_false(any(vapply(fns, exists, NA, envir = globalenv())))
+  for (id in c("T-DMFN", "T-SHFN")) {
+    f <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
+    expect_true(file.exists(f), info = id)
+  }
+  expect_false(any(vapply(fns, exists, NA, envir = globalenv())))
+})

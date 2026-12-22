@@ -253,6 +253,10 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
+  # (and defined, for a table's plan that calls one: .spec_fun())
+  senv <- .fig_series_fns_eval(output, study, new.env(parent = globalenv()))
+  old <- .ctx_set(list(series_env = if (length(ls(senv))) senv))
+  on.exit(.ctx_set(old), add = TRUE)
   .with_series_fns(output, .content_run(output, data, study),
                    study_dir = .series_study_dir(study))
 }
@@ -645,9 +649,8 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' `subgroup = ALL, SEX, AGEGR1`) as its `stack`.  A report with none:
 #' `data <- normalize_ard(ard)`.
 #'
-#' @param spec A table definition ([tfl_read_table_spec()]), or the path(s)
-#'   of its workbook(s).
-#' @param ard_spec The ARD definition ([tfl_read_ard_spec()]), for the
+#' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()]).
+#' @param ard_spec The ARD definition ([tfl_ard_spec()]), for the
 #'   hierarchy; `NULL` for none.
 #' @param output_id The table, when the definitions have several.
 #' @param ard,data The names of the ARD and of the normalized data.
@@ -666,8 +669,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' @export
 tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
                                ard = "ard", data = "data") {
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_normalize_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_normalize_code"), output_id)
   a <- .normalize_spec_args(sp, ard_spec, output_id %||% attr(sp, "output_id"),
                             "tfl_normalize_code")
   layers_code <- function(v) {
@@ -756,14 +758,13 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #'
 #' @param data The normalized ARD, as [rtfreporter::table_plan()] takes it.
 #' @param spec A table definition ([tfl_read_table_spec()],
-#'   [tfl_table_spec()]), or the path(s) of its workbook(s).
+#'   [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several.
 #' @param ... Roles for [rtfreporter::table_plan()] (`cols`, `rows`, `label`,
 #'   `stat`); one given here wins over the workbook's.  Everything else is
 #'   a layer: add its verb after this call.
 #' @return An [rtfreporter::table_plan()].
-#' @seealso [tfl_table_code()], the same steps as code; [tfl_as_table_spec()],
-#'   the other way round.
+#' @seealso [tfl_table_code()], the same steps as code.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE) &&
 #'     requireNamespace("rtfreporter", quietly = TRUE)) {
@@ -779,8 +780,7 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #' }
 #' @export
 tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_plan",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_plan"), output_id)
   roles <- .plan_spec_roles(sp)
   dots <- list(...)
   other <- setdiff(names(dots) %||% rep("", length(dots)), .plan_role_names)
