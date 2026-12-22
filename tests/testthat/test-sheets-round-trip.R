@@ -307,6 +307,33 @@ test_that("a data row's where list: YAML -> sheets -> YAML is the same, the cell
                    "TRTEMFL == \"Y\" & (AESER == \"Y\" | AESEV == \"SEVERE\")")
 })
 
+test_that("1-10-17-3: a template report's data row with new_id: YAML -> sheets -> YAML is the same", {
+  skip_if_not_installed("haven")
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "RT-N")
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  f <- file.path(d, "spec", "outputs", "T-N.yml")
+  writeLines(c(
+    "id: T-N", "kind: table", "label: Renamed",
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADAE", "  by: TRT01A",
+    "  hierarchy: [AEBODSYS, AEDECOD]",
+    "data:",
+    "  - {id: adsl_sub, new_id: my_adsl, where: !r AGE >= 65}",
+    "  - {id: rec_sub, subjects_in: my_adsl}"), f)
+  o <- tfl_read_output(f)
+  expect_identical(o$ard$analysis_data[[1L]]$new_id, "my_adsl")
+  tfl_write_output(o, f)
+  y <- rt_parse(paste(readLines(f), collapse = "\n"))
+  expect_identical(y$data[[1L]]$new_id, "my_adsl")
+  expect_identical(y$data[[1L]]$id, "adsl_sub")
+  # (the sheets hold the report as written: the same file comes back, new_id on its row)
+  rt_expect_same(d)
+  expect_identical(rt_parse(paste(readLines(f), collapse = "\n"))$data[[1L]]$new_id, "my_adsl")
+})
+
 test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the same", {
   skip_on_cran()
   skip_if_not_installed("haven")
