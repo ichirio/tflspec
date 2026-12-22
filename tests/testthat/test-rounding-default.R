@@ -57,13 +57,13 @@ test_that("SR0357: no rounding, no options.yml: the setup writes the default's o
   expect_true(line %in% said)
   expect_true(line %in% none)
   expect_true(line %in% nofile)
-  say <- grep("^# the study sets no rounding", none, value = TRUE)
-  expect_length(say, 1L)
-  expect_match(say, paste(def, "is used"), fixed = TRUE)
-  expect_match(say, "rounding: sas", fixed = TRUE)
+  say <- grep("^# (the study sets no rounding|`rounding: sas`)", none, value = TRUE)
+  expect_length(say, 2L)
+  expect_match(say[1L], paste(def, "is used"), fixed = TRUE)
+  expect_match(say[2L], "rounding: sas", fixed = TRUE)
   expect_length(grep("^# the study sets no rounding", said), 0L)
   # the options() line is the same as when the study says the default
-  expect_identical(none[none != say & !startsWith(none, "# the study's rounding")],
+  expect_identical(none[!none %in% say & !startsWith(none, "# the study's rounding")],
                    said[!startsWith(said, "# the study's rounding")])
   # the other one stays what it says
   other <- setdiff(c("sas", "r"), def)

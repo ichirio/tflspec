@@ -91,7 +91,8 @@ tfl_study_setup_code <- function(study) {
   ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
   # (a study that sets none uses sas, and the comment says so: SR0357)
   out <- c(if (is.null(.study_rounding(study, default = FALSE)))
-             sprintf("# the study sets no rounding, so %s is used; `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output", rnd)
+             c(sprintf("# the study sets no rounding, so %s is used;", rnd),
+               "# `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output")
            else "# the study's rounding (every ARD and report program)",
            .spec_call_code(do.call(.spec_call, ro), 0L))
   al <- .study_adam_levels(study)

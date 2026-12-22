@@ -195,7 +195,7 @@ tfl_report_setup_code <- function(spec) {
   # the study's rounding, once for every report
   # (and the same value for cards, in the same call, as the YAML route writes it)
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  rnd <- .study_rounding(sp)
+  rnd <- .study_rounding(sp, default = FALSE)
   if (!is.null(rnd) && !isTRUE(.ctx("study_setup"))) {
     ct <- .cards_round_type(rnd)
     ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))

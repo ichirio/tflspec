@@ -16,6 +16,16 @@ ssc_ard_spec <- function(rounding = NULL) {
   }
   sp
 }
+# what a study that sets no rounding gets first: the default's options() and
+# the two comment lines that say why
+ssc_none_lines <- function() {
+  def <- tflspec:::.rounding_default()
+  ct <- c(sas = "round-half-up", r = "round-to-even")[[def]]
+  c(sprintf("# the study sets no rounding, so %s is used;", def),
+    "# `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output",
+    sprintf("options(rtfreporter.rounding = \"%s\", cards.round_type = \"%s\")", def, ct))
+}
+
 ssc_flag <- function(value) {
   old <- options(tflspec.study_setup = value)
   old
@@ -30,7 +40,7 @@ test_that("tfl_study_setup_code() gives the rounding as one options() call", {
   r <- tfl_study_setup_code(ssc_study("r"))
   expect_true(grepl("rtfreporter.rounding = \"r\"", r[2L], fixed = TRUE))
   expect_true(grepl("cards.round_type = \"round-to-even\"", r[2L], fixed = TRUE))
-  expect_identical(tfl_study_setup_code(ssc_study()), character())
+  expect_identical(tfl_study_setup_code(ssc_study()), ssc_none_lines())
   # the sheets' spec
   wb <- function(v) tfl_table_spec(
     tables = data.frame(output_id = "T1", cols = "TRT01A", stringsAsFactors = FALSE),
@@ -133,7 +143,7 @@ ssc_has <- function(code, lines) {
 
 # the lines of a study with no code lists and no adam_meta, the adam_org lines given
 ssc_no_lists <- function(...) {
-  c("# ADaM levels: define_xml", "",
+  c("# ADaM levels: define_xml", "", ssc_none_lines(), "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",
     "# the study's code lists, by name (spec/defaults.yml codelists:, then its series')",
     "study$codelists <- list()", "",
@@ -167,19 +177,18 @@ test_that("tfl_study_setup_code() reads the study's datasets: the YAML study", {
   # the rounding first, as it was
   st <- tfl_study_rounding(st, "sas")
   both <- tfl_study_setup_code(st)
-  # (the setting's line first, then the rounding)
+  # (the setting's line first, then the rounding: the study's own, in place of the default's)
   expect_identical(both[1:2], code[1:2])
   expect_identical(both[3:4], tfl_study_setup_code(ssc_study("sas"))[1:2])
-  expect_identical(both[5L], "")
-  expect_identical(both[-(1:5)], code[-(1:2)])
+  expect_identical(both[-(1:4)], code[-(1:5)])
   # the folder variables of tflspec.paths
   old <- options(tflspec.paths = c(path_adam = "data/adam"))
   on.exit(options(old), add = TRUE)
   expect_true(ssc_has(tfl_study_setup_code(st), ssc_wrapped(
     "adsl", "haven::read_xpt(file.path(path_adam, \"adsl.xpt\"))", "study$adam_org")))
   options(old)
-  # no dataset, no rounding: nothing
-  expect_identical(tfl_study_setup_code(ssc_study()), character())
+  # no dataset, no rounding: the default's options() only
+  expect_identical(tfl_study_setup_code(ssc_study()), ssc_none_lines())
 })
 
 test_that("tfl_study_setup_code() reads the study's datasets: the sheets", {
@@ -193,11 +202,11 @@ test_that("tfl_study_setup_code() reads the study's datasets: the sheets", {
     "delayedAssign(\"adsl\", readRDS(\"adsl.rds\"), assign.env = study$adam_org)",
     ssc_wrapped("adae", "readRDS(\"adae.rds\") |> dplyr::mutate(AEDUR = AENDY - ASTDY + 1)",
                 "study$adam_org")))
-  expect_identical(tfl_study_setup_code(lv(ssc_sheets("r")))[-(3:5)], code)
+  expect_identical(tfl_study_setup_code(lv(ssc_sheets("r")))[-(1:4)], code[-(1:5)])
   sp <- tfl_table_spec(
     tables = data.frame(output_id = "T1", cols = "TRT01A", stringsAsFactors = FALSE),
     study = data.frame(key = "id", value = "USUBJID", stringsAsFactors = FALSE))
-  expect_identical(tfl_study_setup_code(sp), character())
+  expect_identical(tfl_study_setup_code(sp), ssc_none_lines())
 })
 
 test_that("tflspec.study_setup: ARD, listing and figure programs start from the objects", {
@@ -291,6 +300,8 @@ ssc_eval <- function(code, path_adam = NULL) {
 
 test_that("the setup writes study$codelists, study$adam_meta and both environments", {
   code <- tfl_study_setup_code(ssc_lists_study())
+  expect_identical(code[3:5], ssc_none_lines())
+  code <- code[-(3:6)]
   expect_identical(code[1:9], c(
     "# ADaM levels: define_xml", "",
     "study <- list(adam_org = new.env(), adam = new.env())", "",

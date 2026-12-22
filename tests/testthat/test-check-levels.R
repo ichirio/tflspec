@@ -75,8 +75,11 @@ test_that("the study's rounding (options.yml rounding:) holds for an in-process 
   expect_identical(getOption("rtfreporter.rounding"), "sas")
   options(op)
   expect_identical(getOption("rtfreporter.rounding"), "r")
-  # a study that says none leaves the option
+  # a study that says none: the default (SR0357), the session's put back
   st <- tfl_study_rounding(st, NULL)
-  expect_identical(tflspec:::.study_rounding_option(st), list())
-  expect_identical(getOption("rtfreporter.rounding"), "r")
+  options(rtfreporter.rounding = "sas")
+  op <- tflspec:::.study_rounding_option(st)
+  expect_identical(getOption("rtfreporter.rounding"), tflspec:::.rounding_default())
+  options(op)
+  expect_identical(getOption("rtfreporter.rounding"), "sas")
 })

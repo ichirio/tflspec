@@ -1315,8 +1315,8 @@ print.tfl_table_spec <- function(x, ...) {
 # keeps widen_ard()'s own default.
 .ard_spec_table_args <- function(sp) {
   out <- list()
-  # (the study's rounding, its force: an in-process build applies it here)
-  out$rounding <- .study_rounding(sp)
+  # (the study's rounding as the sheets say it: blank leaves it to the session's option; the setup programs and in-process runs give the default)
+  out$rounding <- .study_rounding(sp, default = FALSE)
   t <- sp$tables
   if (!nrow(t)) return(out)
   t <- t[1L, , drop = FALSE]
