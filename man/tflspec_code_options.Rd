@@ -76,6 +76,7 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own. \cr
    \code{tflspec.series_packages} \tab  \tab unset: no company package \tab Company packages whose \code{inst/series} is searched; a package adds itself in \code{.onLoad()}. \cr
    \code{tflspec.series_fns} \tab yes \tab unset: no series functions \tab The functions of a report's template series; set per report, read by \code{tfl_schema()}. \cr
+   \code{tflspec.series_env} \tab yes \tab unset: no series functions \tab The environment that holds those functions while a report's code runs in a session; set per report. \cr
    \code{tflspec.fig_style} \tab yes \tab unset: the built-in figure style \tab The company's figure style (\code{tfl_read_fig_style()}). \cr
    \code{tflspec.ard_methods} \tab yes \tab unset: the built-in ARD methods \tab The company's ARD methods, on top of the built-in ones. \cr
    \code{tflspec.ard_statistics} \tab yes \tab unset: the built-in ARD statistics \tab The company's ARD statistics, on top of the built-in ones. \cr

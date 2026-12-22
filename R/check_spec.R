@@ -1,8 +1,7 @@
 #' Check a study's SPEC against the packages installed: one call
 #'
 #' Everything tflspec can say about a study's reports before their programs
-#' run, in one table, each row at one of three levels -- the person's
-#' definition of 2026-10-29:
+#' run, in one table, each row at one of three levels:
 #'
 #' * `error`: the file cannot be read as a SPEC (its YAML, or a key or a
 #'   value the schema does not have, an analysis the ARD definition
@@ -123,8 +122,8 @@
 #'   variables, the data row's where, duplicates in the data).  Not for the
 #'   methods that count records or events or each subject once themselves,
 #'   data with no subject variable, or a step that cannot be run here
-#'   (`then`, `code`, condition rows).  And a data row's `subjects_by` (spec
-#'   1-10-3-2): a column of it that is not in the row's data or in the data
+#'   (`then`, `code`, condition rows).  And a data row's `subjects_by`: a
+#'   column of it that is not in the row's data or in the data
 #'   of its `subjects_in`, where the columns are known here, is an `error`
 #'   row naming the data row.
 #'
@@ -165,7 +164,8 @@
 #'   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
 #'   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
 #'   writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-#'              "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'              "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+#'              "  file: '{output_id}.rtf'",
 #'              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 #'   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
 #'              "populations:", "  - id: SAF", "    dataset: ADSL",
@@ -759,7 +759,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 # not as data rows: spec 1-10-1-1 (SR1336), its check's error 1-12-7-2
 # (SR1339)
 .data_map_check_text <- paste0(
-  "data must be a list of data rows (spec 1-10); the map form ({source: ..., object: ..., ",
+  "data must be a list of data rows; the map form ({source: ..., object: ..., ",
   "steps: ...}) is no longer read: write each dataset as a row `- {id: <name>, from: <DATASET>, ...}`")
 
 # Does the report file `f` write its `data:` as a map?

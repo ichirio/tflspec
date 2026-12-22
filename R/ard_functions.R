@@ -127,7 +127,7 @@
 #' The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4 (the
 #' oldest are tested, and every week what CRAN has now).
 #'
-#' @section Not offered, by design (decided 2026-10-04):
+#' @section Not offered, by design:
 #' Listed, but not for an analysis row:
 #' * the **old names** (`ard_continuous()`, `ard_categorical()`,
 #'   `ard_dichotomous()`, `ard_complex()`, `ard_categorical_max()`,

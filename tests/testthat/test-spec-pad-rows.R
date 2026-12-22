@@ -12,7 +12,7 @@ pr_page <- function(...) {
 
 test_that("the schema takes the top and bottom padding where it takes the left and right", {
   pad <- list(cell_padding_top_twips = 20L, cell_padding_bottom_twips = 40L)
-  for (fn in c("plan_style", "rtf_default_format", "rtf_header", "rtf_footer")) {
+  for (fn in c("plan_style", "rtf_style", "rtf_header", "rtf_footer")) {
     expect_identical(nrow(tfl_schema_check(tfl_item(fn, pad))), 0L, info = fn)
     expect_true(all(names(pad) %in% names(tfl_schema(fn)$args)), info = fn)
   }
@@ -80,10 +80,9 @@ test_that("the program runs in rtfreporter: the lines' heights in the RTF", {
                              row_height_twips = 400L)),
     titles = list(`1` = list(center = "Table 14.1.1", row_height_twips = 360L)),
     footnotes = list(`1` = list(left = "Note.", row_height_twips = 300L)),
-    rtf_default_format = list(title_format = "table", footnote_format = "table")))
+    rtf_style = list(title_format = "table", footnote_format = "table")))
   content <- rtfreporter::as_rtftables(data.frame(a = "1"))
   env <- list2env(list(content = content), parent = asNamespace("rtfreporter"))
-  # (rtf_default_format() is deprecated in rtfreporter next: rtf_style())
   doc <- suppressWarnings(eval(parse(text = tfl_report_code(o, content = "content")), env))
   f <- tempfile(fileext = ".rtf")
   suppressMessages(rtfreporter::generate_rtfreport(doc, f))

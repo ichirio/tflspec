@@ -83,11 +83,14 @@
 #' }
 #' @export
 tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
-  .ard_need("siera", "tfl_ars_ard()")
-  .ard_need("dplyr", "tfl_ars_ard()")
   if (!inherits(ars, "tfl_ars") || !identical(attr(ars, "profile"), "siera")) {
     .ard_stop("`ars` must be a tfl_ars(profile = \"siera\").")
   }
+  # an event the profile left no analysis in: siera has nothing to run (and
+  # stops on the empty list of contents with an error of its own)
+  if (!length(ars$analyses)) .ard_stop(.ars_siera_none("tfl_ars_ard()", attr(ars, "unmapped")))
+  .ard_need("siera", "tfl_ars_ard()")
+  .ard_need("dplyr", "tfl_ars_ard()")
   adam <- tfl_read_adam(adam)
   used <- .ars_used(ars)
   miss <- setdiff(used$datasets, names(adam))

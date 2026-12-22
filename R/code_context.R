@@ -30,6 +30,9 @@
   # the functions of a report's template's series (tflspec#1096): set per
   # report by .with_series_fns(), read by tfl_schema()
   series_fns = "tflspec.series_fns",
+  # the environment that holds them defined, for a run in the session: set
+  # by tfl_content_run(), read by .spec_fun()
+  series_env = "tflspec.series_env",
   # (never a maker's input: tflspec's own in-memory runs set these, or a
   # read of a template file for a moment)
   plain_ns = "tflspec.plain_ns", user_attached = "tflspec.user_attached")
