@@ -46,10 +46,20 @@ set_levels <- function(data, ...) {
       stop(sprintf("%s has values its code list does not: %s.  Add them to the list.",
                    v, paste0("\"", unknown, "\"", collapse = ", ")), call. = FALSE)
     }
-    data[[v]] <- factor(x, levels = values)
+    data[[v]] <- structure(factor(x, levels = values), codelist = TRUE)
   }
   data
 }
+
+# The levels of a column that set_levels() put a code list on: all of the
+# list's codes (the list narrowed to what the data's filter leaves, as
+# set_levels() was given it), those no record has too, in the list's order.
+# NULL for a column with no code list, so a plan says nothing about it and
+# keeps the values the data has.  What a records table's columns read
+# (plan_levels()): a column of a code list's value no record has is there
+# all the same, empty.
+#   plan_levels(PARAMCD = listed_levels(data$PARAMCD))
+listed_levels <- function(x) if (isTRUE(attr(x, "codelist"))) levels(x)
 
 # The codes of one code list of the study's ADaM metadata (study$adam_meta,
 # the define's shape: its `codelists` table, a value a row, `codelist` the
