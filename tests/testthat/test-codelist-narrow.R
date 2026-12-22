@@ -223,6 +223,17 @@ test_that("a variable's one unnamed heading text is kept, keyed by its name, bes
   expect_identical(out[[1L]]$args$SEX, c(SEX = "Sex", F = "Female", M = "Male"))
 })
 
+test_that("a plan_labels entry for one code keeps the code list's labels of the other codes (SR1370)", {
+  cl <- list(TRT01A = list(list(value = "Drug X", label = "Active"),
+                           list(value = "Control", label = "Comparator")))
+  content <- list(tfl_item("plan_labels", list(TRT01A = c("Drug X" = "Verum"))))
+  out <- tflspec:::.tpl_labels_items(content, cl)
+  expect_identical(out[[1L]]$args$TRT01A, c("Drug X" = "Verum", Control = "Comparator"))
+  # both codes named: the report's text for both
+  both <- list(tfl_item("plan_labels", list(TRT01A = c("Drug X" = "Verum", Control = "Plac"))))
+  expect_identical(tflspec:::.tpl_labels_items(both, cl)[[1L]]$args$TRT01A, c("Drug X" = "Verum", Control = "Plac"))
+})
+
 test_that("a spec file keeps no code-list label: the sheets' content has none, the program's plan_labels has them", {
   sp <- narrow_spec("PARAMCD %in% c(\"AST\", \"ALT\") & AVISIT == \"Week 2\"")
   ts <- tfl_table_spec(list(
