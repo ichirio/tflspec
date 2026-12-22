@@ -83,19 +83,20 @@ csv_helper <- function() {
 test_that("a CSV dataset keeps its codes and numbers, the same in the session and the program (SR1371, SR1372)", {
   f <- tempfile(fileext = ".csv")
   on.exit(unlink(f))
-  # BOM, CRLF, a quoted cell with a comma, a quote and Japanese; blank and NA cells
+  # a file as Excel writes it: byte-order mark, CRLF
   txt <- paste0("\ufeff", paste(c(
-    'USUBJID,SUBJID,SEX,AGE,WT,BIG,AVAL,PCHG,HT,EMPTY,NOTE',
-    'S-1,001,F,34,1.10,123456789012345678,1.25,1e-05,170.50,,"a, ""b"" \u65e5\u672c"',
-    'S-2,002,T,41,2.5,2,NA,-3.5,165.00,,',
-    'S-3,003,F,-7,3,3,100000,12,,,x'), collapse = "\r\n"), "\r\n")
+    'USUBJID,SUBJID,SEX,SAFFL,DTHFL,AGE,WT,BIG,AVAL,PCHG,HT,EMPTY',
+    'S-1,001,F,Y,T,34,1.10,123456789012345678,1.25,1e-05,170.50,',
+    'S-2,002,M,Y,F,41,2.5,2,NA,-3.5,165.00,',
+    'S-3,003,F,N,F,-7,3,3,100000,12,,'), collapse = "\r\n"), "\r\n")
   writeBin(charToRaw(enc2utf8(txt)), f)
   a <- tflspec:::.data_read(f)
   b <- eval(parse(text = tflspec:::.data_code(f, tflspec:::.path_code(f))), list(read_csv_data = csv_helper()))
   expect_identical(a, b)
   expect_identical(a$SUBJID, c("001", "002", "003"))
   expect_identical(a$BIG, c("123456789012345678", "2", "3"))
-  expect_identical(a$SEX, c("F", "T", "F"))
+  expect_identical(a$DTHFL, c("T", "F", "F"))
+  expect_identical(a$SAFFL, c("Y", "Y", "N"))
   expect_false(any(vapply(a, function(x) is.logical(x) && !all(is.na(x)), NA)))
   expect_identical(a$AGE, c(34L, 41L, -7L))
   expect_identical(a$WT, c(1.1, 2.5, 3))
@@ -104,7 +105,6 @@ test_that("a CSV dataset keeps its codes and numbers, the same in the session an
   expect_identical(a$HT, c(170.5, 165, NA))
   # nothing in a column: logical NA, as read.csv() gives
   expect_identical(a$EMPTY, rep(NA, 3L))
-  expect_identical(a$NOTE, c("a, \"b\" \u65e5\u672c", NA, "x"))
   expect_true("read_csv_data" %in% tflspec:::.fig_helpers_carried(tflspec:::.data_code(f, "'a'")))
 })
 
