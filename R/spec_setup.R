@@ -55,7 +55,7 @@
 #' adam_meta's levels: `define_xml` or `define_spec` (the file whose levels
 #' were applied to adam_meta) as above, or `none` (the default, also when
 #' the key is not there): `study$adam` is `study$adam_org` with blanks as
-#' `NA` only.  `codelists` (the value before 2026-11-22) is an error.  `study$codelists` and `study$adam_meta` are written either
+#' `NA` only.  `codelists` (an older value) is an error.  `study$codelists` and `study$adam_meta` are written either
 #' way, so a report's explicit reference to a study code list works under
 #' `none` too.  `study$adam` always has its blanks as `NA`, and
 #' `study$adam_org` is always the dataset as the file has it.  The setup's

@@ -33,6 +33,16 @@ sheets, and \code{about}.  Each reader (\code{\link[=tfl_read_ard_spec]{tfl_read
 each spec to its own workbook (the default of every writer) is easier
 to read; one workbook is for handing a study's specs over as one file.
 }
+\examples{
+sp <- tfl_table_spec(
+  tables = data.frame(output_id = "T1", cols = "TRT01A"),
+  cells = data.frame(output_id = "T1", variable = "AGE",
+                     template = "{mean} ({sd})"))
+f <- tempfile(fileext = ".xlsx")
+tfl_write_specs(f, table = sp)
+readxl::excel_sheets(f)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_write_table_spec]{tfl_write_table_spec()}}, \code{\link[=tfl_write_ard_spec]{tfl_write_ard_spec()}},
 \code{\link[=tfl_write_listing_spec]{tfl_write_listing_spec()}}
