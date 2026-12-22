@@ -555,7 +555,7 @@
 .data_row_arg_defs <- function() {
   .arg_with_texts(list(
     id = list(rows = "all", type = "string", input = "text", required = TRUE, tier = "required",
-              description = "The row's name; the analysis items read it by this id."),
+              description = "The name of the R object the row makes; analysis items and other rows read it by this name."),
     from = list(rows = "all", type = "string", input = "pick", choices = "objects(data), study_data", free = FALSE,
                 role = "source", required = TRUE, tier = "required",
                 description = "The dataset the row reads: a study dataset or a row above."),
@@ -591,8 +591,9 @@
     code = list(rows = "all", type = "r", input = "r", tier = "other",
                 description = "R for a row the keys cannot say."),
     new_id = list(rows = "all", type = "string", input = "text", tier = "other",
-                  description = paste("In a report: the new id of the template's row of the same id (renamed in",
-                                      "place); what still reads the old id is a check error."))
+                  description = paste("In a report: renames the template's row of this name, in place. The template's own",
+                                      "references follow the new name; a reference the report wrote with the old",
+                                      "name is a check error."))
   ), .data_row_texts)
 }
 
