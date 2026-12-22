@@ -63,13 +63,15 @@ test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, 
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
 })
 
-# the report's RTF as text, the ids of the compared reports taken out
+# the report's RTF as text, the ids of the compared reports and the time taken out
 tc_text <- function(d, id, lines, kind = "table") {
   writeLines(c(paste("id:", id), paste("kind:", kind), "label: x", "template:", lines),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
   f <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   x <- paste(readLines(f, warn = FALSE), collapse = "\n")
   x <- gsub("\\\\[A-Za-z0-9*-]+ ?|[{}]", "", x)
+  # (the minute it was made is not the table's)
+  x <- gsub("Generated on: [0-9A-Za-z]+ +[0-9:]+", "Generated on:", x)
   gsub("Table [0-9]+", "Table", gsub("T-[A-Z]+[0-9]", "T", x))
 }
 
@@ -176,4 +178,36 @@ test_that("SR1376: a parameter with no category after baseline at all comes out,
   n <- as.integer(unlist(ard$stat))
   expect_equal(sum(n[post %in% c("HIGH", "LOW", "NORMAL")]), 0L)
   expect_gt(sum(n[post %in% "Missing"]), 0L)
+})
+
+test_that("#1462 point 8: t_shift warns for a subject with two records in one group, whatever their categories", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_shift"))
+  writeLines(c("id: T-W", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_shift", "  by: [TRT01A]"),
+             file.path(d, "spec", "outputs", "T-W.yml"))
+  adam <- function(lb) list(ADSL = tflspec:::.ai_chr(haven::read_xpt(file.path(d, "adam", "adsl.xpt"))),
+                            ADLB = tflspec:::.ai_chr(lb))
+  lb <- haven::read_xpt(file.path(d, "adam", "adlb.xpt"))
+  rows <- function(lb) {
+    p <- tfl_check_spec(d, "T-W", adam = adam(lb))
+    p[grepl("n counts records", p$message, fixed = TRUE), , drop = FALSE]
+  }
+  expect_identical(nrow(rows(lb)), 0L)
+  # a second Week 4 record of one subject, in another cell (its category after baseline differs)
+  lb2 <- rbind(lb, transform(lb[3L, ], ANRIND = "LOW"))
+  w <- rows(lb2)
+  expect_identical(nrow(w), 1L)
+  expect_identical(w$level, "warning")
+  expect_match(w$message, "groups: TRT01A, PARAMCD)", fixed = TRUE)
+})
+
+test_that("#1462 point 8: a `then` with a filter after its mutate is no mutate-only step", {
+  only <- tflspec:::.only_mutate
+  expect_true(only("dplyr::mutate(A = f(B, \"|>\"))"))
+  expect_false(only("dplyr::mutate(A = 1) |> dplyr::filter(A > 0)"))
+  expect_false(only("drop_no_group(c(\"TRT01A\"))"))
+  expect_false(only("dplyr::mutate(A = "))
 })
