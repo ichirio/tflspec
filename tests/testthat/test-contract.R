@@ -163,19 +163,6 @@ test_that("tfl_ard_model_args() of survfit is as recorded", {
   expect_contract("model_args_survfit")
 })
 
-# ---- 7. tfl_fig_schema() ----------------------------------------------------------
-
-test_that("tfl_fig_schema() of a KM figure and of a waterfall is as recorded", {
-  # always: the formals of tflspec's own tfl_fig_<type>() and its catalog
-  expect_contract("figschema_km")
-  expect_contract("figschema_waterfall")
-})
-
-test_that("tfl_fig_schema() whole gives a KM figure's and a waterfall's rows as recorded", {
-  # always: the formals of tflspec's own tfl_fig_<type>() and its catalog
-  expect_contract("figschema_all")
-})
-
 # ---- 8. errors and edge cases ------------------------------------------------------
 
 test_that("tfl_arg_defs() with neither fn nor template says the same", {

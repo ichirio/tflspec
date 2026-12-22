@@ -212,11 +212,6 @@ test_that("SR0359 a rounding argument in a report's plan_digits() is an error, w
   expect_error(tfl_resolve_output(own("r", "listing"), a), want, fixed = TRUE)
   # no rounding in the card: no error
   expect_no_error(tfl_resolve_output(sr_output(), a))
-  # the same sentence is the template's: `rounding` is no parameter, set once in options.yml
-  e <- expect_error(tfl_template_expand("summary", list(population = "SAF", by = "TRT01A",
-                                                        continuous = "AGE", rounding = "r")),
-                    "no parameter 'rounding'", fixed = TRUE)
-  expect_match(conditionMessage(e), want, fixed = TRUE)
 })
 
 test_that("a content of objects: the study's rounding reaches each object's calls", {

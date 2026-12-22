@@ -23,9 +23,9 @@ tfl_read_fig_style(path)
 Every look-and-feel value of a figure -- font sizes, line widths, tick
 lengths, reference lines, the censor mark, colour palettes, event
 markers, the output size -- in one catalog, so every figure of a study
-looks the same, whoever (or whatever) writes its code.  The \code{\link[=tfl_fig_km]{tfl_fig_km()}} /
-\code{\link[=tfl_fig_waterfall]{tfl_fig_waterfall()}} / \code{\link[=tfl_fig_swimmer]{tfl_fig_swimmer()}} generators take their defaults from it,
-and \code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}} writes it into a helper script for figure programs
+looks the same, whoever (or whatever) writes its code.  The figure
+designer's templates take their defaults from it, and
+\code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}} writes it into a helper script for figure programs
 written by hand.
 }
 \details{
@@ -55,9 +55,7 @@ white; a designed figure that colours by the arms maps them too.
 which an axis title wraps onto a new line, at the spaces between
 words; the default of a figure template's \code{axis_title_width} and of
 a designed figure's (its \code{plot} setting \code{axis_title_width}; \code{!unset}
-there: no wrap), and of the scripts of \code{\link[=tfl_fig_km]{tfl_fig_km()}} and the other
-\verb{tfl_fig_*()} (\code{axis_title_width} in the \code{...} of \code{tfl_fig_km()},
-\code{tfl_fig_waterfall()} and \code{tfl_fig_swimmer()}).  The program shows
+there: no wrap).  The program shows
 the wrapped title.
 \item \code{markers} (\code{marker}, \code{shape}, \code{fill}, \code{colour}, \code{size}): event markers
 by label (a swimmer event named \code{Death} takes the \code{Death} row) and the

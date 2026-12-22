@@ -9,7 +9,7 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 | What | Where |
 |------|-------|
 | The code | `R/` (`R/tpl_*.R` read, resolve and run templates) |
-| The templates | `inst/series/tflspec_v1/templates/<name>.yml` (YAML only; the old R registry `R/tpl_registry.R` is frozen) |
+| The templates | `inst/series/tflspec_v1/templates/<name>.yml` (YAML only; the old R registry templates are in `attic/`, not built) |
 | Tests | `tests/testthat/` |
 | Help pages | `man/` (made by `devtools::document()`; commit them) |
 | Sample data | `data/` (`adsl`, `adae`, `adlb` ...: fictional) |

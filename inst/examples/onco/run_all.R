@@ -6,7 +6,6 @@
 #                       writes the same file: tfl_helpers_code())
 #        ard.R          the study ARD (cards / cardx)    spec/ard_spec.xlsx
 #        T-14-x-x.R     a table: ARD -> plan -> RTF      spec/tables.xlsx + report.xlsx
-#        F-14-x-x.R     a figure (ggplot2)               spec/plot_list.xlsx
 #   3. run them                                 output/
 #
 # The programs need cards, cardx, rtfreporter, dplyr, ggplot2 and ggsurvfit;
@@ -53,13 +52,6 @@ for (id in tables$tables$output_id) {
     sprintf('generate_rtfreport(doc, "%s", overwrite = TRUE)', tfl_report_path(spec))),
     file.path("programs", paste0(id, ".R")))
 }
-
-# 2c. one program per figure: they read the data as the other programs do,
-#     and save the figure in output/
-options(tflspec.data_expr = 'readRDS("data/adam/{ds}.rds")',
-        tflspec.fig_path  = 'file.path("output", "{plot_id}.png")')
-names(adam) <- toupper(names(adam))     # the groups' values and colours
-tfl_fig_list_code(file.path("spec", "plot_list.xlsx"), adam = adam, dir = "programs")
 
 # 3. run every program, the ARD first (the helpers are not a program: the
 #    tables source them)

@@ -154,9 +154,9 @@
 #' Every look-and-feel value of a figure -- font sizes, line widths, tick
 #' lengths, reference lines, the censor mark, colour palettes, event
 #' markers, the output size -- in one catalog, so every figure of a study
-#' looks the same, whoever (or whatever) writes its code.  The [tfl_fig_km()] /
-#' [tfl_fig_waterfall()] / [tfl_fig_swimmer()] generators take their defaults from it,
-#' and [tfl_fig_setup_code()] writes it into a helper script for figure programs
+#' looks the same, whoever (or whatever) writes its code.  The figure
+#' designer's templates take their defaults from it, and
+#' [tfl_fig_setup_code()] writes it into a helper script for figure programs
 #' written by hand.
 #'
 #' The built-in catalog is taken from the sample programs the generators were
@@ -185,9 +185,7 @@
 #'   which an axis title wraps onto a new line, at the spaces between
 #'   words; the default of a figure template's `axis_title_width` and of
 #'   a designed figure's (its `plot` setting `axis_title_width`; `!unset`
-#'   there: no wrap), and of the scripts of [tfl_fig_km()] and the other
-#'   `tfl_fig_*()` (`axis_title_width` in the `...` of `tfl_fig_km()`,
-#'   `tfl_fig_waterfall()` and `tfl_fig_swimmer()`).  The program shows
+#'   there: no wrap).  The program shows
 #'   the wrapped title.
 #' * `markers` (`marker`, `shape`, `fill`, `colour`, `size`): event markers
 #'   by label (a swimmer event named `Death` takes the `Death` row) and the

@@ -807,7 +807,7 @@
 #'     \item{default_kind}{`value`, `study`, `series`, `unset` or `fixed`;
 #'       `NA` when there is no default.}
 #'     \item{unset}{what "(none)" (`!unset`) does, from `unset:` (the words
-#'       of [tfl_param()]): `omit` (the argument is left out), `step_off`
+#'       of a template parameter): `omit` (the argument is left out), `step_off`
 #'       (its step is not made) or `stop` (it needs a value: "(none)" is not
 #'       offered); by default `stop` for a required argument, else `omit`.}
 #'     \item{choices}{(a list column) the sources of the choices, in order:

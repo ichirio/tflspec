@@ -193,23 +193,6 @@
   length(need) > 0L && !any(names(need) %in% given)
 }
 
-# The study standard's value of a parameter that says where it is
-# (tfl_param(study = <key>)): the one reader, for any key, with no table of
-# keys.  `settings.<name>` is study.yml's `settings:`; `figure_style.<key>`
-# (or `figure_style.<type>.<key>`) is defaults.yml's `figure_style:` over
-# tflspec's built-in one; `output.<field>` is the report's own field;
-# `km.<key>` is the company's figure style (until the Kaplan-Meier batch);
-# any other first part is a verb: `<verb>.<argument>[.<name>]` is that
-# argument of the verb's item in the reference's range (`range`: the report's
-# layers' content merged, the style set's and the content step's files';
-# none for a report whose content step lays nothing), else -- a template
-# not yet migrated -- of the last item of the verb in spec/defaults.yml's
-# `content:` (a part further down is a name in it).  The company's files are
-# not read.  NULL when the study has none.
-.tpl_study_read <- function(key, output = NULL, study = NULL, range = NULL) {
-  .tpl_study_find(key, output, study, range)$value
-}
-
 # A reference may name several keys: they are read in order, the first the
 # study has wins.  The key found (NA when none) and its value (NULL when none)
 .tpl_study_find <- function(keys, output = NULL, study = NULL, range = NULL) {
@@ -360,15 +343,6 @@
     .tpl_param_route(p, if (p$name %in% names(given)) given[p$name], keys[p$name])
   }, "")
   list(args = args, study = from_study, keys = keys, route = stats::setNames(route, names(t$params)))
-}
-
-# A template whose set holds its `extends` (tfl_template(extends = )): one
-# layer order, the study's layers under the template's items (canon 1.27,
-# .tpl_layers_below()).  A template not yet migrated (`extends` NULL) keeps
-# the old order until its batch.  A variant is not migrated.
-.tpl_layered <- function(name) {
-  t <- tryCatch(.tpl_get(name, ".tpl_layered()"), error = function(e) NULL)
-  !is.null(t$extends)
 }
 
 # The package's own series: the one a study with no folder reads
@@ -673,7 +647,8 @@
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)
 #' o <- tfl_output("T-9", "table",
-#'                 template = list(name = "demog", args = list(by = "TRT01A", continuous = "AGE")))
+#'                 template = list(name = "tflspec_v1/t_summary", population = "SAF",
+#'                                 by = "TRT01A", continuous = "AGE"))
 #' b <- tfl_template_to_spec(o, s)
 #' b$template$name
 #' vapply(b$content, function(it) it$fn, "")

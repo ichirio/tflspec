@@ -82,13 +82,6 @@ contract_items <- function() {
     ard_args_categorical = it(function() tfl_ard_args("cards::ard_categorical"), "cards"),
     model_args_lm = it(function() tfl_ard_model_args("lm", "stats")),
     model_args_survfit = it(function() tfl_ard_model_args("survfit", "survival"), "survival"),
-    # 7. the figure types' arguments
-    figschema_km = it(function() tfl_fig_schema("km")),
-    figschema_waterfall = it(function() tfl_fig_schema("waterfall")),
-    figschema_all = it(function() {
-      d <- tfl_fig_schema()
-      d[d$type %in% c("km", "waterfall"), , drop = FALSE]
-    }),
     # 8. errors and edge cases, as they are today
     err_argdefs_none = it(function() contract_outcome(tfl_arg_defs())),
     schema_no_such_fn = it(function() contract_outcome(tfl_schema("no_such_fn"))),

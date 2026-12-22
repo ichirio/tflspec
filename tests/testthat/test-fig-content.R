@@ -78,6 +78,7 @@ test_that("an item and its call, both ways", {
 })
 
 test_that("a template converted is the same figure: layers, labels and ranges", {
+  skip("designer moves to attic: #1268 B")
   skip_on_cran()
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("patchwork")
@@ -127,6 +128,7 @@ test_that("a template converted is the same figure: layers, labels and ranges", 
 })
 
 test_that("a figure of items runs and is written by the report's functions", {
+  skip("designer moves to attic: #1268 B")
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("patchwork")
   adam <- tfl_example_adam()
@@ -225,26 +227,6 @@ test_that("rtfplot: the figure drawn at its size on the page and its dpi, saved 
                "render_width = 6.5, render_height = 4.5, render_dpi = 300", fixed = TRUE)
 })
 
-test_that("tfl_fig_template(form = \"items\"): the content of calls, marked as the template's, with its arguments", {
-  x <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P", form = "items")
-  expect_identical(x$template, "km_risk_table")
-  expect_identical(x$args, list(param = "OS", group = "TRT01P"))
-  expect_identical(x$data$source, "code")
-  expect_true(length(x$data$steps) > 0L)
-  froms <- unlist(lapply(x$content, function(it) c(it$from, vapply(it$items %||% list(), `[[`, "", "from"))))
-  expect_true(all(froms == "template:km_risk_table"))
-  expect_identical(vapply(x$content, `[[`, "", "fn"), c("plot", "risk", "wrap_plots", "rtfplot"))
-  # the same figure as the design converted
-  d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-  expect_identical(lapply(.fig_mark_from(tfl_fig_content_from_design(d)$content, "own"), `[[`, "fn"),
-                   lapply(x$content, `[[`, "fn"))
-  # a template of its own ARD keeps its analyses; a figure type of its own is R
-  expect_false(is.null(tfl_fig_template("forest_hr", group = "TRT01P", param = "OS", form = "items")$analyses))
-  expect_s3_class(tfl_fig_template("sankey_grey_links", form = "items")$content, "tfl_r")
-  # the design stays the default
-  expect_s3_class(tfl_fig_template("mean_se", group = "TRT01A"), "tfl_fig_design")
-})
-
 test_that("the extension packages' functions: in the catalog, called as pkg::fn", {
   for (fn in c("geom_text_repel", "geom_label_repel", "geom_richtext", "new_scale_colour", "new_scale_fill",
                "facet_nested", "facet_nested_wrap", "facetted_pos_scales", "element_markdown",
@@ -255,7 +237,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_identical(.fig_deparse(.fig_item_lang(it)), "theme(axis.title.y = ggtext::element_markdown(size = 9))")
   expect_identical(.fig_deparse(.fig_item_lang(tfl_item("new_scale_colour", list()))),
                    "ggnewscale::new_scale_colour()")
-  o <- spec_output("figure", "F-1", data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
+  o <- spec_output("figure", "F-1",
                   content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "WEIGHTBL", label = "USUBJID"))),
                                  tfl_item("geom_point", list()),
                                  tfl_item("geom_text_repel", list(size = 2, max.overlaps = 5)),
@@ -265,11 +247,12 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_true("ggrepel" %in% attr(.fig_content_code(o), "needs"))
   skip_if_not_installed("ggrepel")
   adsl <- tfl_example_adam()$ADSL
-  p <- suppressWarnings(spec_content_run(o, list(adsl = adsl[1:20, ])))
+  p <- suppressWarnings(spec_content_run(o, list(df = adsl[1:20, ])))
   expect_s3_class(p, "ggplot")
 })
 
 test_that("a figure type of its own converts to its R, the same figure; a composed design to named plots", {
+  skip("designer moves to attic: #1268 B")
   skip_on_cran()
   skip_if_not_installed("patchwork")
   adam <- tfl_example_adam()
@@ -343,16 +326,12 @@ test_that("a figure of items is its report program's part: the study's helpers a
   # (its program runs after the study's setup, which has tte_time(),
   # fmt_num() and days_per_*: no head, .fig_script_head() is a script of
   # its own's)
+  # (its data is its data rows, made by the program before it: #1268)
   o <- spec_output("figure", "F-1",
-                  data = list(steps = list(list(step = "read", dataset = "ADTTE"),
-                                           list(step = "time_unit", variable = "AVAL", unit = "months"),
-                                           list(step = "time_unit", variable = "ADY", unit = "weeks"))),
                   content = list(
                     tfl_item(".r", list(code = tfl_r("ggplot(df, aes(AVAL, CNSR))"))),
                     tfl_item(".r", list(code = tfl_r("geom_text(aes(label = fmt_num(AVAL, 1)))")))))
   code <- unlist(strsplit(as.character(tfl_content_code(o)), "\n", fixed = TRUE))
-  expect_true(any(grepl("tte_time(\"months\")", code, fixed = TRUE)))
-  expect_true(any(grepl("ADY / days_per_week", code, fixed = TRUE)))
   expect_true(any(grepl("label = fmt_num(AVAL, 1)", code, fixed = TRUE)))
   expect_false(any(grepl("^if [(]!exists", code)))
   expect_false(any(grepl("(tte_time|fmt_num|days_per_week) <-", code)))

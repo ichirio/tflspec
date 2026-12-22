@@ -2,7 +2,7 @@
 % Please edit documentation in R/quick.R
 \name{print.tfl_code}
 \alias{print.tfl_code}
-\title{Code object returned by the quick API}
+\title{Code object of a figure script}
 \usage{
 \method{print}{tfl_code}(x, ...)
 }
@@ -15,5 +15,5 @@
 \code{x}, invisibly (the script is printed).
 }
 \description{
-Code object returned by the quick API
+Code object of a figure script
 }
