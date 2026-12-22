@@ -24,7 +24,7 @@ test_that("edited rows update their items by key; new rows add; the rest is unto
   ed("codelists", function(x) { x$label[x$value == "Control"] <- "Ctrl"; x })
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_true(any(r$changes$sheet == "tokens" & r$changes$to == "Edited population"))
   expect_true(any(r$changes$sheet == "titles" & r$changes$key == "T-14-1-1 / 2"))
   expect_true(any(r$changes$sheet == "analyses" & r$changes$column == "variables"))
@@ -44,7 +44,7 @@ test_that("edited rows update their items by key; new rows add; the rest is unto
   expect_s3_class(o$content[[6L]]$args$where, "tfl_r")
   expect_identical(o$ard$analyses[[2L]]$statistics[[2L]], "mean")
   # the same workbook again: nothing changes
-  r2 <- tfl_import_spec_xlsx(d, f)
+  r2 <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r2$changes), 0L)
   expect_length(r2$added, 0L)
 })
@@ -68,7 +68,7 @@ test_that("the sample study's workbook imports unchanged; a row with no report o
   before <- readLines(file.path(d, "spec", "defaults.yml"))
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_identical(readLines(file.path(d, "spec", "defaults.yml")), before)
   # (a header row with no output_id: the study's page is its copied series'
@@ -78,7 +78,7 @@ test_that("the sample study's workbook imports unchanged; a row with no report o
   openxlsx::writeData(wb, "header", data.frame(output_id = NA_character_, line = "1",
                                                left = "Edited Pharma"), keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE),
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE),
                "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/page_standard.yml and style_table.yml)",
                fixed = TRUE)
 })
@@ -93,7 +93,7 @@ test_that("a spec folder's series is not written by an import; a row with no rep
   before <- readLines(std)
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_identical(readLines(std), before)
   xi_edit(f, "titles", function(x) {
@@ -102,7 +102,7 @@ test_that("a spec folder's series is not written by an import; a row with no rep
     x$center[nrow(x)] <- "Edited"
     x
   })
-  e <- tryCatch(tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
+  e <- tryCatch(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), error = conditionMessage)
   expect_match(e, "tfl_series_look_from_sheets(sheets, \"spec/series/<series>\") (it writes spec/series/<series>/templates/page_standard.yml and style_table.yml)",
                fixed = TRUE)
   expect_identical(readLines(std), before)
@@ -144,12 +144,12 @@ test_that("a report's first: / last: entries and !unset go to the workbook as `f
   ft <- openxlsx::read.xlsx(f, "footer")
   expect_identical(ft$line[ft$output_id %in% "T-14-1-1"], "last")
   # (the same workbook back: nothing changes)
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_identical(nrow(r$changes), 0L)
   expect_length(r$added, 0L)
   # (into the spec without them: the blocks come back as the YAML had them)
   e <- xi_blocks(character())
-  r <- tfl_import_spec_xlsx(e, f)
+  r <- tflspec:::tfl_import_spec_xlsx(e, f)
   got <- tfl_read_outputs(e)[["T-14-1-1"]]$page
   expect_identical(got$header$first$`4`, list(center = "Table 14.1.1"))
   expect_s3_class(got$header$first$`5`, "tfl_unset")
@@ -178,10 +178,10 @@ test_that("a band line the flat workbook does not know stops, both ways: no holl
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
   xi_edit(f, "titles", function(x) xi_row(x, line = "top 1", center = "X"))
-  expect_error(tfl_import_spec_xlsx(d, f), "line `top 1` is not a line number")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f), "line `top 1` is not a line number")
   tfl_write_spec_xlsx(d, f)
   xi_edit(f, "titles", function(x) xi_row(x, line = "first", center = "X"))
-  expect_error(tfl_import_spec_xlsx(d, f), "alone is the block's \\(none\\)")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f), "alone is the block's \\(none\\)")
 })
 
 # ---- the import runs tfl_check_spec() on the converted result before it writes (SR0610) ----
@@ -206,7 +206,7 @@ test_that("a clean import is checked with tfl_check_spec() and saved", {
   f <- file.path(d, "view.xlsx")
   tfl_write_spec_xlsx(d, f)
   xi_edit(f, "titles", function(x) { x$center[x$line == "2"] <- "Demographics (checked)"; x })
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_true(length(r$files) > 0L)
   expect_identical(tfl_read_outputs(d)[["T-14-1-1"]]$page$titles[["2"]]$center, "Demographics (checked)")
 })
@@ -222,7 +222,7 @@ test_that("an import that adds an error the check reports writes nothing and say
     x
   })
   before <- xic_files(d)
-  e <- tryCatch(suppressMessages(tfl_import_spec_xlsx(d, f)), error = conditionMessage)
+  e <- tryCatch(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)), error = conditionMessage)
   expect_match(e, "nothing written: the workbook's changes add errors that tfl_check_spec() reports", fixed = TRUE)
   expect_match(e, "NOPE", fixed = TRUE)
   expect_identical(xic_files(d), before)
@@ -243,7 +243,7 @@ test_that("an error the files already had does not stop an import with no new er
   xi_edit(f, "titles", function(x) { x$center[x$line == "2"] <- "Demographics (old error)"; x })
   # (the messages are kept: the check ran, it was not skipped)
   msgs <- character()
-  r <- withCallingHandlers(tfl_import_spec_xlsx(d, f),
+  r <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, f),
                            message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_false(any(grepl("not checked", msgs, fixed = TRUE)))
   expect_true(length(r$files) > 0L)
@@ -269,7 +269,7 @@ test_that("an old error and a different new error at the same place: the new one
     x
   })
   before <- xic_files(d)
-  e <- tryCatch(suppressMessages(tfl_import_spec_xlsx(d, f)), error = conditionMessage)
+  e <- tryCatch(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)), error = conditionMessage)
   expect_match(e, "nothing written", fixed = TRUE)
   expect_match(e, "NOPE", fixed = TRUE)
   expect_identical(xic_files(d), before)

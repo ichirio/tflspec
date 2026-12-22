@@ -289,6 +289,6 @@ test_that("YAML -> sheets -> YAML keeps each report's template: a table, a listi
   skip_if_not_installed("readxl")
   f <- file.path(withr::local_tempdir(), "spec.xlsx")
   suppressWarnings(suppressMessages(tfl_write_spec_xlsx(d, f)))
-  suppressWarnings(suppressMessages(tfl_import_spec_xlsx(d, f)))
+  suppressWarnings(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)))
   expect_identical(tpl_of(d), before)
 })

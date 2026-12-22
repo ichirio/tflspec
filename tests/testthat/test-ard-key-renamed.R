@@ -74,7 +74,7 @@ test_that("the sheets and the workbook write `analysis:`", {
   openxlsx::removeWorksheet(wb, "analyses"); openxlsx::addWorksheet(wb, "analyses")
   openxlsx::writeData(wb, "analyses", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
-  tfl_import_spec_xlsx(d, f)
+  tflspec:::tfl_import_spec_xlsx(d, f)
   txt <- readLines(file.path(d, "outputs", "T-14-1-1.yml"))
   expect_true("analysis:" %in% txt)
   expect_false(any(grepl("^ard:", txt)))

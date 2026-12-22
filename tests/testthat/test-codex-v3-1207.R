@@ -35,7 +35,7 @@ test_that("the flat workbook's import stops on a report's `pattern` and `extends
     openxlsx::writeData(wb, "report", df)
     x2 <- file.path(dirname(x), paste0(cell[1L], ".xlsx"))
     openxlsx::saveWorkbook(wb, x2, overwrite = TRUE)
-    e <- tryCatch(suppressMessages(tfl_import_spec_xlsx(d, x2, write = TRUE)), error = function(e) e)
+    e <- tryCatch(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, x2, write = TRUE)), error = function(e) e)
     expect_s3_class(e, "tflspec_old_form")
     expect_identical(e$form, cell[3L])
   }
@@ -51,7 +51,7 @@ test_that("a report token given as '' stays '' through the flat workbook (tflpla
   tfl_write_output(o, f)
   x <- file.path(withr::local_tempdir(), "flat.xlsx")
   suppressMessages(tfl_write_spec_xlsx(d, x))
-  r <- suppressMessages(tfl_import_spec_xlsx(d, x, write = TRUE))
+  r <- suppressMessages(tflspec:::tfl_import_spec_xlsx(d, x, write = TRUE))
   expect_identical(nrow(r$changes[r$changes$sheet %in% "tokens", , drop = FALSE]), 0L)
   expect_identical(yaml::read_yaml(f)$tokens, list(STATUS = ""))
 })

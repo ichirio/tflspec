@@ -220,7 +220,7 @@ test_that("the flat-view workbook keeps a reference: written, read back unchange
   x <- openxlsx::read.xlsx(f, "codelists")
   expect_identical(x$list[x$variable == "SEX"], c("SEX", "SEX"))
   expect_identical(x$label[x$variable == "SEX"], c("Female", "Male"))
-  r <- tfl_import_spec_xlsx(d, f, write = FALSE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE)
   expect_false(any(r$changes$sheet %in% "codelists"))
   expect_false(any(grepl("^codelists", r$ignored)))
   x[] <- lapply(x, as.character)
@@ -235,7 +235,7 @@ test_that("the flat-view workbook keeps a reference: written, read back unchange
   y <- x
   y$label[y$variable == "SEX" & y$value == "F"] <- "Woman"
   put(y)
-  expect_message(r <- tfl_import_spec_xlsx(d, f, write = FALSE),
+  expect_message(r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE),
                  "codelists T-14-1-1 / SEX: the rows of a reference to the study's list SEX", fixed = TRUE)
   expect_true("codelists: T-14-1-1 / SEX" %in% r$ignored)
   expect_false(any(r$changes$sheet %in% "codelists"))
@@ -243,11 +243,11 @@ test_that("the flat-view workbook keeps a reference: written, read back unchange
   y <- x
   y$list[which(y$variable == "SEX")[2L]] <- "SEX: M"
   put(y)
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "its rows' `list` cells differ", fixed = TRUE)
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), "its rows' `list` cells differ", fixed = TRUE)
   # the cell changed in "Excel": the reference changes, the other stays
   x$list[x$variable == "SEX"] <- "SEX: M"
   put(x)
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_true(any(r$changes$column %in% "list" & r$changes$to %in% "SEX: M"))
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_identical(o$codelists$SEX, list(list = "SEX", codes = list("M")))
