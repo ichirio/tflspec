@@ -39,6 +39,20 @@
 #' @param pretty Indent the JSON.
 #' @return `path`, invisibly.
 #' @seealso [tfl_check_ars()]
+#' @examples
+#' sp <- tfl_ard_spec(list(
+#'   study = data.frame(key = "id", value = "USUBJID"),
+#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                            where = "SAFFL == \"Y\""),
+#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+#'                         method = "continuous", population_id = "SAF",
+#'                         by = "TRT01A", variables = "AGE")))
+#' f <- tempfile(fileext = ".json")
+#' ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+#' tfl_write_ars_json(ars, f)
+#' file.exists(f)
+#' unlink(f)
 #' @export
 tfl_write_ars_json <- function(ars, path, pretty = TRUE) {
   if (!inherits(ars, "tfl_ars")) {
