@@ -119,7 +119,7 @@ test_that("SR0719 SR0728 the shipped styles: a table with style_figure, and styl
   r <- chk("tflspec_v1/page_standard+style_table+style_figure", "table")
   expect_identical(r$level, "error")
   expect_match(r$message, "no one kind", fixed = TRUE)
-  expect_match(r$message, "style_table: content: normalize_ard (table)", fixed = TRUE)
+  expect_match(r$message, "style_table: content: plan_cells (table)", fixed = TRUE)
   expect_match(r$message, "style_figure: figure_style: (figure)", fixed = TRUE)
   # (a figure template, f_km, in a table report)
   r <- chk("tflspec_v1/f_km", "table")
