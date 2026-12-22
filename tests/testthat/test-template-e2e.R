@@ -439,6 +439,8 @@ test_that("Lab with no worst record in the ADaM: record_where TRUE and a then on
   expect_length(i, 1L)
   expect_match(th$code[i], "filter(TRUE)", fixed = TRUE)
   last <- str2lang(th$code[i])[[3L]]
+  # (the order step of the shown variables comes after the then, tflspec#1462)
+  if (deparse(last[[1L]]) == "order_levels") last <- last[[2L]]
   expect_true(deparse(last[[1L]]) %in% c("slice_max", "dplyr::slice_max"))
   expect_true(deparse(last[[2L]][[1L]]) %in% c("filter", "dplyr::filter"))
   expect_identical(e2e_worst_total(th$ard, "ALT_HIGH"), e2e_worst_subjects(data$adlb, saf, "ALT"))
