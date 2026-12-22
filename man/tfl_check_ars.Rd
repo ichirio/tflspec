@@ -37,5 +37,6 @@ also checked against CDISC's JSON Schema for ARS v1.0
 }
 \examples{
 f <- system.file("ars", "ars_ldm.json", package = "tflspec")
-file.exists(f)
+# the shipped example is not a full reporting event: its problems are listed
+tfl_check_ars(f, schema = FALSE)
 }

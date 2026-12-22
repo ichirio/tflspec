@@ -43,14 +43,9 @@ test_that("each committed study's copy of tflspec_v1 is the installed one but it
   }
   expect_copy_same(sv(test_path("fixtures", "setup-family", "study", "spec")),
                    c(pages, "style_table"), own = "wide")
-  # The shipped example is a study that edits only style_table.yml:
-  # its older look (`{n:.0f}` cells, its own `col_header` card, a
-  # `border_header` style) is what the study-standard tests
-  # (test-tpl-study-reference.R, test-tpl-help.R, test-tpl-demog.R, ...) pin
-  # as "the study's own copy overrides the installed series".  Making it
-  # equal to inst/series breaks those tests, so the difference is kept, for
-  # this file only.
-  expect_copy_same(sv(system.file("extdata", "spec-yaml", package = "tflspec")), "style_table")
+  # The shipped example study (the one the man-page examples use) holds the
+  # installed series as it is: no edit of its own.
+  expect_copy_same(sv(system.file("extdata", "spec-yaml", package = "tflspec")), character())
   expect_copy_same(sv(test_path("fixtures", "twin")), c(pages, "style_table"))
   expect_copy_same(sv(test_path("fixtures", "ai-init")), c(pages, "style_table"))
 })

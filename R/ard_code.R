@@ -298,7 +298,7 @@
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
+                       "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
                        "tfl_check_groups", "ard_or_none")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
@@ -3052,6 +3052,12 @@
       paste0("    ", steps, c(rep(" |>", length(steps) - 1L), "")))
   } else if (!own_data) sprintf("  data <- %s", data)
   inner <- unlist(strsplit(inner, "\n", fixed = TRUE))
+  # (a model of a subgroup: its reference arm must have a record in it,
+  # else no estimate; see ard_regression_checked() in the study helpers)
+  if (identical(r$method, "regression")) {
+    row <- paste(sprintf("%s = %s", setdiff(p, c("where", "data")), setdiff(p, c("where", "data"))), collapse = ", ")
+    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
+  }
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),
     paste0("  ", paste0("~", p, collapse = ", "), ","),

@@ -74,7 +74,7 @@ dir.create(file.path(d, "spec", "series"), showWarnings = FALSE)
 file.copy(system.file("series", "tflspec_v1", package = "tflspec"),
           file.path(d, "spec", "series"), recursive = TRUE)
 o <- tfl_output("T-1", "table", label = "Demographics",
-                template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
+                template = list(name = "tflspec_v1/page_standard"))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),
                                    variables = list("AGE"))))
@@ -84,7 +84,11 @@ o$content <- list(tfl_item("table_plan", list(cols = "TRT01A",
                   tfl_item("plan_cells", list(continuous = list(
                     n = "{N:.0f}", "Mean (SD)" = "{mean:.1f} ({sd:.2f})"))))
 tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
-tfl_fill_widths(d)
+ids <- tfl_fill_widths(d)
+ids
+# the widths it wrote, in the report
+x <- readLines(file.path(d, "spec", "outputs", "T-1.yml"))
+x[seq(grep("plan_columns", x), length.out = 6)]
 unlink(d, recursive = TRUE)
 }
 }

@@ -581,7 +581,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 # "data"), the one writer both paths share (R/spec_parts.R)
 .content_listing_data <- function(output, study) {
   if (is.character(study) && length(study) == 1L) study <- tfl_read_study_spec(study)
-  s <- .ard_spec_of_study(study, output_id = output$id)
+  s <- .ard_spec_of_output(output, study)
   .records_code(output, output$data, "data", s$spec, s$codelists)
 }
 
@@ -773,10 +773,10 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #'   ard <- cards::ard_stack(adsl[adsl$SAFFL == "Y", ], .by = TRT01A,
 #'                           cards::ard_continuous(variables = AGE),
 #'                           cards::ard_categorical(variables = c(AGEGR1, SEX)))
-#'   plan <- tfl_table_plan(rtfreporter::normalize_ard(ard), spec)
+#'   plan <- suppressMessages(tfl_table_plan(rtfreporter::normalize_ard(ard), spec))
 #'   # this report's own change, under what the spec says
 #'   plan <- rtfreporter::plan_paginate_rows(plan, max_rows = 40)
-#'   head(rtfreporter::plan_apply(plan, "table"))
+#'   head(suppressMessages(rtfreporter::plan_apply(plan, "table")))
 #' }
 #' @export
 tfl_table_plan <- function(data, spec, output_id = NULL, ...) {

@@ -15,14 +15,14 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults, cells and col_header on top", {
+test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "t_dm_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
   # processing, no page -- no title, no report number)
   expect_setequal(names(y), c("name", "label", "extends", "params"))
   expect_identical(y$extends, "t_summary")
-  expect_setequal(names(y$params), c("from", "population", "by", "value_labels", "missing_row", "cells", "col_header"))
+  expect_setequal(names(y$params), c("from", "population", "by", "value_labels", "missing_row"))
   # (the source dataset, written at the parent's default, SR1286)
   expect_identical(y$params$from, list(default = "ADSL"))
   for (p in names(y$params)) {
@@ -32,18 +32,13 @@ test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row an
   kid <- tfl_arg_defs(template = "tflspec_v1/t_dm_baseline")
   mum <- tfl_arg_defs(template = "tflspec_v1/t_summary")
   expect_identical(kid$name, mum$name)
-  own <- c("population", "by", "value_labels", "missing_row", "cells", "col_header")
+  own <- c("population", "by", "value_labels", "missing_row")
   # every other param is the parent's, whole
   same <- !kid$name %in% own
   expect_identical(kid[same, ], mum[same, ])
-  # (shown on top, their definitions else the parent's: canon 12-21)
-  for (p in c("cells", "col_header")) {
-    expect_identical(y$params[[p]], list(tier = "key"), info = p)
-    expect_identical(kid$tier[kid$name == p], "key", info = p)
-    k <- kid[kid$name == p, setdiff(names(kid), "tier")]
-    m <- mum[mum$name == p, setdiff(names(mum), "tier")]
-    expect_identical(k, m, info = p)
-  }
+  # (shown on top: by, its own; the rows' statistics and the column
+  # headers, the parent's -- canon 12-21)
+  for (p in c("by", "cells", "col_header")) expect_identical(kid$tier[kid$name == p], "key", info = p)
   # the defaults it sets
   dflt <- stats::setNames(kid$default, kid$name)
   expect_identical(unlist(dflt$by), "TRT01A")
@@ -61,9 +56,8 @@ test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row an
     expect_null(dflt[[p]], info = p)
     expect_identical(kid[kid$name == p, ], mum[mum$name == p, ], info = p)
   }
-  # the help of its own defaults, in English and Japanese (cells and
-  # col_header change only where they are shown)
-  for (p in setdiff(own, c("cells", "col_header"))) {
+  # the help of its own defaults, in English and Japanese
+  for (p in own) {
     expect_false(is.na(kid$help_en[kid$name == p]), info = p)
     expect_false(is.na(kid$help_ja[kid$name == p]), info = p)
   }
