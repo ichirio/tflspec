@@ -88,6 +88,17 @@ test_that("missing_row: each variable's missing values a level of their own (mis
   arms <- data.frame(arm = c("X", "X", "Y"), v = c("a", NA, "b"))
   expect_identical(levels(e$missing_level(arms$v)), c("a", "b", "Missing"))
   expect_identical(sum(e$missing_level(arms$v)[arms$arm == "Y"] == "Missing"), 0L)
+  # a factor that has the level itself: kept with 0 when nothing is missing,
+  # one level (not two) when values are missing too; also under the user's label
+  own <- factor(c("M", "F", "M"), levels = c("M", "F", "Missing"))
+  expect_identical(e$missing_level(own), own)
+  own_na <- factor(c("M", NA, "M"), levels = c("M", "F", "Missing"))
+  got <- e$missing_level(own_na)
+  expect_identical(levels(got), c("M", "F", "Missing"))
+  expect_identical(as.integer(table(got)), c(2L, 0L, 1L))
+  unk <- factor(c("M", NA, "M"), levels = c("M", "F", "Unknown"))
+  expect_identical(levels(e$missing_level(unk, "Unknown")), c("M", "F", "Unknown"))
+  expect_identical(levels(e$missing_level(c("M", "Missing", NA))), c("M", "Missing"))
 })
 
 test_that("an item's where reading its params is each condition row's (Lab: a test and a direction)", {
