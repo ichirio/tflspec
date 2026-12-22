@@ -123,6 +123,19 @@ test_that("a CSV column with an exponent without a sign, or one code, stays text
   expect_identical(a$C, c("2", "x", "4"))
 })
 
+test_that("a CSV number column with a sign, spaces or 1e-05 is numbers; an empty column is logical NA, as read.csv() gives (SR1371)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  writeLines(c("A,B,C,D", "-1.5, 2 ,1e-05,", "3,-4,2.5e+03,", " 7 ,5,-1e-05,"), f)
+  a <- csv_helper()(f)
+  expect_identical(a$A, c(-1.5, 3, 7))
+  expect_identical(a$B, c(2L, -4L, 5L))
+  expect_identical(a$C, c(1e-05, 2500, -1e-05))
+  # all empty: logical NA, the same type read.csv() gives today
+  expect_identical(a$D, rep(NA, 3L))
+  expect_identical(class(a$D), class(utils::read.csv(f)$D))
+})
+
 test_that("NA in quotes is the text NA, NA without quotes is missing (SR1372)", {
   f <- tempfile(fileext = ".csv")
   on.exit(unlink(f))
@@ -130,11 +143,13 @@ test_that("NA in quotes is the text NA, NA without quotes is missing (SR1372)", 
   a <- csv_helper()(f)
   expect_identical(a$CTRY, c("NA", "JP", NA, "a,\"NA\",b"))
   expect_identical(a$X, c(NA, "NA", "", "5"))
-  # a file that quotes nothing: NA beside two-letter values may be a code: a warning names the column
+  # a file that quotes nothing: NA beside other two- or three-letter codes may be a code: a warning names the column; a number column never warns
   writeLines(c("ID,CTRY,SEX", "1,NA,M", "2,JP,F", "3,US,M"), f)
   expect_warning(a <- csv_helper()(f), "column CTRY")
   expect_identical(a$CTRY, c(NA, "JP", "US"))
   expect_identical(a$SEX, c("M", "F", "M"))
+  writeLines(c("ID,N", "1,NA", "2,5"), f)
+  expect_no_warning(csv_helper()(f))
 })
 
 test_that("a CSV written by write.csv() reads back as read.csv() reads it, but for the codes it would damage (SR1371)", {

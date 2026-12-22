@@ -85,7 +85,8 @@ missing_level <- function(x, label = "Missing") {
 # read.csv() has it.  T, F, TRUE and FALSE stay text: nothing is read as a
 # logical.  Missing: an empty cell, and NA without quotes; "NA" in quotes is
 # the text NA.  A text column of a file that quotes nothing with NA beside
-# two-letter values may hold a code (Namibia): a warning names the column.
+# other two- or three-letter codes may hold a code (Namibia): a warning names
+# the column.  A column with nothing in it is logical NA, as read.csv() has it.
 #   adsl <- read_csv_data("data/adam/adsl.csv")
 read_csv_data <- function(file) {
   txt <- readLines(file, warn = FALSE, encoding = "UTF-8")
@@ -105,15 +106,20 @@ read_csv_data <- function(file) {
     s <- x[[v]]
     miss <- is.na(s) | !nzchar(s)
     full <- s[!miss]
-    if (length(full) && all(grepl(plain, full)) && !any(grepl(code, full))) {
+    if (!length(full)) {  # nothing in it: logical NA, as read.csv() gives
+      x[[v]] <- rep(NA, length(s))
+      next
+    }
+    num <- trimws(full)
+    if (all(grepl(plain, num)) && !any(grepl(code, num))) {
       n <- rep(NA_real_, length(s))
-      n[!miss] <- as.numeric(full)
-      if (all(grepl("^[+-]?[0-9]+$", full)) && all(abs(n[!miss]) < 2^31)) n <- as.integer(n)
+      n[!miss] <- as.numeric(num)
+      if (all(grepl("^[+-]?[0-9]+$", num)) && all(abs(n[!miss]) < 2^31)) n <- as.integer(n)
       x[[v]] <- n
       next
     }
-    if (!quoted && any(is.na(s)) && length(full) && all(grepl("^[A-Za-z]{2}$", full))) {
-      warning(sprintf("read_csv_data(): column %s has NA beside two-letter values: NA is read as missing; if it is a code, write it in quotes (\"NA\").", v),
+    if (!quoted && any(is.na(s)) && all(grepl("^[A-Za-z]{2,3}$", full))) {
+      warning(sprintf("read_csv_data(): column %s has NA beside other codes: NA is read as missing; if it is a code, write it in quotes (\"NA\").", v),
               call. = FALSE)
     }
     s[!is.na(s) & s == mark] <- "NA"
