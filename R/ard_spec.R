@@ -388,9 +388,21 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), if (blank_notes) .blank_text_notes(x))
+  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+         if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
   x
+}
+
+# A row whose `denominator` column says `population` and has no population_id:
+# the program has `denominator = NULL` and the count uses the column instead
+.den_population_warnings <- function(x) {
+  a <- x$analyses
+  i <- which(is.na(a$population_id) & is.na(a$parent %||% NA) &
+               (a$denominator %||% rep(NA_character_, nrow(a))) %in% "population")
+  sprintf(paste("%s / %s: `denominator: population` and no `population_id`: the row has no analysis set,",
+                "so the percentages are of the column; give a `population_id`"),
+          a$output_id[i], a$analysis_id[i])
 }
 
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
@@ -595,6 +607,19 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       "%s / %s: a denominator by value (%s) needs one by variable; the analysis has %s",
       a$output_id[i], a$analysis_id[i], den[i],
       if (is.na(a$by[i])) "none" else paste(.split_bar(a$by[i]), collapse = ", ")))
+  }
+  # `population` as the denominator of a row with no population_id: the
+  # program writes `denominator = NULL`.  A method whose default it is stops
+  # there (cards: the denominator is NULL); a column that says it names no
+  # analysis set and counts by the column instead -- the warning, below
+  km0 <- tfl_ard_methods()
+  for (i in which(is.na(a$population_id) & is.na(a$parent %||% NA))) {
+    k <- .method_key(a$method[i], km0)
+    if (is.na(k) || !grepl("\\bdenominator\\s*=\\s*population\\b", km0$defaults[k]) ||
+          !is.na(a$denominator[i] %||% NA) || "denominator" %in% .args_given(a$args[i])) next
+    add(i, "population_id", sprintf(
+      "%s / %s: %s counts against the population (its default denominator) and the row has no `population_id`: give one, or a `denominator`",
+      a$output_id[i], a$analysis_id[i], a$method[i]))
   }
   ds_a <- which(!is.na(a$dataset) & !a$dataset %in% x$datasets$dataset)
   pops <- x$populations
