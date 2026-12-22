@@ -631,7 +631,7 @@
 # SR0237); once that row is renamed (`renamed`: old ids by new ids), the
 # default is the row at its new id.  The same rows as the default takes
 .data_rows_subjects_follow <- function(rows, renamed) {
-  sid <- .tpl_subj_id()
+  sid <- "adsl_sub"   # (as .adata_subjects_in_default() reads it)
   new <- names(renamed)[renamed %in% sid]
   if (length(new) != 1L || !length(rows) || !is.null(names(rows))) return(rows)
   blank <- function(v) is.null(v) || inherits(v, "tfl_unset") || !length(v) ||
