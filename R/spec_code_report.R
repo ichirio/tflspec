@@ -257,9 +257,9 @@ tfl_report_setup_code <- function(spec) {
 #' fields (`spec_version`, `created`, `updated`) are not study facts and are
 #' not marked.  A `tokens:` name of study.yml that equals one of these stops.
 #'
-#' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
-#'   report, or the path(s) to read it from; or a report of the YAML spec
-#'   ([tfl_output()]), as read or resolved.
+#' @param spec A report definition ([tfl_read_table_spec()]) narrowed to one
+#'   report; or a report of the YAML spec ([tfl_output()]), as read or
+#'   resolved.
 #' @param study For a YAML report as read: the study
 #'   ([tfl_read_study_spec()]), its tokens and fields.
 #' @inheritParams tfl_report
@@ -273,8 +273,7 @@ tfl_report_setup_code <- function(spec) {
 tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NULL) {
   spec <- .tokens_for_spec(spec, tokens, "tfl_report_tokens()")
   if (inherits(spec, "tfl_output")) return(.output_tokens(spec, study))
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens"), output_id)
   tk <- .ard_spec_tokens(sp, .ard_spec_report_row(sp))
   if (is.null(tk)) return(stats::setNames(character(), character()))
   vapply(tk, as.character, "")
@@ -308,7 +307,7 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.
 #' @examples
-#' spec <- tfl_read_report_spec(
+#' spec <- tfl_read_table_spec(
 #'   system.file("extdata", "ard-spec", c("report.xlsx", "study.xlsx"),
 #'               package = "tflspec"), output_id = "DM")
 #' cat(tfl_report_code(spec, content = "plan"), sep = "\n")
@@ -321,8 +320,7 @@ tfl_report_code <- function(spec, output_id = NULL, content = "content",
       .page_report_steps(spec, study, content, isTRUE(setup)), doc),
       study_dir = .series_study_dir(study)))
   }
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code"), output_id)
   .report_steps_code(.report_spec_steps(sp, content, isTRUE(setup)), doc)
 }
 
