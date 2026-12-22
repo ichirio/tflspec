@@ -146,6 +146,20 @@ test_that("tfl_check_spec() warns when the template's where and the data row's w
   expect_identical(nrow(rows(FALSE, TRUE)), 0L)
 })
 
+test_that("page: a code list written under it says where it belongs", {
+  pg <- list(ECOGBL = list(list(value = "0", label = "0"), list(value = "1", label = "1")),
+             footnotes = list())
+  p <- tflspec:::.page_key_problems(pg, "T-1.yml")
+  expect_identical(p$key, "page: ECOGBL")
+  expect_match(p$text, "`ECOGBL` is a code list", fixed = TRUE)
+  expect_match(p$text, "put it under `codelists:`", fixed = TRUE)
+  # a key that is no code list keeps its own message
+  expect_match(tflspec:::.page_key_problems(list(ECOGBL = list(a = 1)), "T-1.yml")$text, "not a key", fixed = TRUE)
+  # tfl_schema() has none of the keys the page check reads
+  expect_false(any(c("supplied", "also") %in% names(tfl_schema("rtf_tables"))))
+  expect_false(any(vapply(tfl_schema(), function(e) any(c("supplied", "also") %in% names(e)), NA)))
+})
+
 test_that("a YAML tag tflspec does not read stops, naming the line; known tags, quotes and comments are fine (SR1362)", {
   unk <- function(...) tflspec:::.yaml_tags_unknown(paste(c(...), collapse = "\n"))
   u <- unk("a: 1", "total_label: !R toupper('all')", "b:", "  - !unsett", "c: [x, !bad y]")

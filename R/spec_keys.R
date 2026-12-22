@@ -749,12 +749,13 @@
 # rtfreporter's formals (tfl_schema()), but not the objects the report
 # supplies itself
 .page_call_args <- function(fn) {
+  own <- .schema_all(figure = FALSE)[[fn]]
   s <- tfl_schema(fn)
-  setdiff(unique(c(names(s$args), s$formals, unlist(s$also))), unlist(s$supplied))
+  setdiff(unique(c(names(s$args), s$formals, unlist(own$also))), unlist(own$supplied))
 }
 # the calls `page:` holds: the schema entries that say what a report supplies
 .page_call_fns <- function() {
-  s <- tfl_schema()
+  s <- .schema_all(figure = FALSE)
   names(s)[vapply(s, function(e) is.list(e) && !is.null(e$supplied), logical(1))]
 }
 
@@ -767,6 +768,17 @@
   top <- c(.page_config_keys, "layout", "generate_rtfreport", "report")
   p <- .spec_keys_find(.keys_without(pg, c("tokens", "rtf_default_format")), "page", file, path, ok = top,
                        label = "`page:`")
+  # (a code list written under `page:`: rows of value / label, as `codelists:` takes)
+  for (i in which(p$kind %in% c("unknown", "typo"))) {
+    k <- substring(p$key[i], nchar(paste0(paste(path, collapse = ": "), ": ")) + 1L)
+    v <- pg[[k]]
+    if (is.list(v) && length(v) && is.null(names(v)) &&
+        all(vapply(v, function(r) is.list(r) && "value" %in% names(r), NA))) {
+      p$kind[i] <- "unknown"
+      p$text[i] <- sprintf(paste0("`%s` is a code list (rows of value / label), not a key of `page:`: ",
+                                  "put it under `codelists:` (`codelists: {%s: [...]}`)."), k, k)
+    }
+  }
   for (fn in intersect(.page_call_fns(), names(pg))) {
     if (.is_map(pg[[fn]])) {
       p <- .spec_keys_bind(p, .spec_keys_find(pg[[fn]], "page", file, c(path, fn),

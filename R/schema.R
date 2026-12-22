@@ -201,7 +201,7 @@ tfl_schema <- function(fn = NULL) {
   if (is.null(fn)) {
     # with the report's series' functions in scope (tflspec#1096), theirs
     # too, by name (no series function has a name of the dictionary's)
-    all <- .schema_all()
+    all <- lapply(.schema_all(), .schema_public)
     fns <- .ctx("series_fns")
     for (k in names(fns)) {
       nm <- sub("^.*::", "", k)
@@ -285,8 +285,13 @@ tfl_schema <- function(fn = NULL) {
   if (is.null(ent)) return(NULL)
   # a figure's function: the arguments its kind shares, typed
   if (!is.null(ent$figure)) ent <- .schema_fig_common(ent, nm)
-  .schema_add_formals(ent, nm)
+  .schema_add_formals(.schema_public(ent), nm)
 }
+
+# The keys of an entry in the file for tflspec's own checks (`page:`'s calls:
+# R/spec_keys.R): not part of what tfl_schema() gives its callers
+.schema_own_keys <- c("supplied", "also")
+.schema_public <- function(ent) if (is.list(ent)) ent[setdiff(names(ent), .schema_own_keys)] else ent
 
 # The function's own formals, the data's arguments left out, and `required`:
 # those with no default value (`...` is never required).  `data_args`: which
