@@ -886,14 +886,11 @@
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
   # a program's nested counts: through the study helper that makes the ARD
-  # of no records too (cards stops on none); the call as ARS shows it: cards'
+  # of no records too (cards stops on none), and a model from a formula through
+  # the one that gives no estimate where a term has no reference (SR1374); the
+  # call as ARS shows it: cards'.  A model written in `x` is the author's own
   instead <- .ard_fn_col(fn, "program_call")
-  call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
-  # a model fitted from a formula: through the study helper that gives no
-  # estimate for a term whose reference has no usable record (SR1374)
-  if (isTRUE(program) && identical(fn, "cardx::ard_regression") && !has("x")) {
-    call_as <- "ard_regression_checked"
-  }
+  call_as <- if (isTRUE(program) && nzchar(instead) && !has("x")) instead else fn
   # (a nested count split by the worst level: the worst helper itself, so
   # a program without one does not carry it)
   if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
