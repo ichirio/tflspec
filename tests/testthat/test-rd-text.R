@@ -21,12 +21,12 @@ test_that("every Rd page passes checkRd()", {
   }
 })
 
-# No requirement or story ID (SR0237, ST0012), issue number (#293,
-# tflspec#1153), canon note, dated master-copy note or full date in a help
-# page's prose.  Code (\code{}, \verb{}, \preformatted{}, usage, examples)
+# No requirement or story ID (SR0237, ST0012), spec section (spec 9-3),
+# issue number (#293, tflspec#1153), canon note, dated master-copy note or
+# full date in a help page's prose.  Code (\code{}, \verb{}, \preformatted{}, usage, examples)
 # is not read: a date or a colour there is a value.
 rd_ref_pattern <- paste(
-  "SR[0-9]{4}", "ST[0-9]{4}", "(?i:\\bcanon\\b)",
+  "SR[0-9]{4}", "ST[0-9]{4}", "\\bspec [0-9]+(-[0-9]+)+", "(?i:\\bcanon\\b)",
   "\u6b63\u672c\\s?(20[0-9]{2}-)?[0-9]{2}-[0-9]{2}",
   "\\b(tflspec|tflplanner|rtfreporter)#[0-9]+",
   "(?<![&\\w])#[0-9]{2,5}(?![0-9A-Fa-f])",

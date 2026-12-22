@@ -64,7 +64,7 @@
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data (a records
 #'   table that still has the map: a list, `source = "dataset"` and
-#'   `dataset`).  A figure's data is its data rows only (spec 1-10): its old
+#'   `dataset`).  A figure's data is its data rows only: its old
 #'   map (`source = "code"` with `steps` ...) stops.  A listing's records are a definition
 #'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
 #'   arrange = ...)`): it prints the last one.  Its old map (`source =

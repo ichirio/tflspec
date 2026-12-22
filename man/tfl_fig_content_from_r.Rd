@@ -11,7 +11,7 @@ tfl_fig_content_from_r(code)
 file's path (\code{.R}).}
 }
 \value{
-A list: \code{data} (the report's data rows, spec 1-10: one row of
+A list: \code{data} (the report's data rows: one row of
 \verb{code:}, the program's data lines, named for the object they make last;
 none when every line is the plot's), \code{content} (the items, the image's last) and the
 attributes \code{objects} (the names read in place, a character vector)
