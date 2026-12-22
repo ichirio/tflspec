@@ -118,7 +118,6 @@ params:
     input: pick
     choices: fixed
     default: false
-    instead_of: [value_header]
     step: analysis
     tier: other
     description: Beside each group's number of subjects (n (%)), a column with the
@@ -128,7 +127,6 @@ params:
     type: string
     input: text
     default: Events
-    only_with: event_count
     step: content
     tier: other
     description: The heading of the column of the number of events (event_count).
@@ -412,6 +410,8 @@ derive:
   hierarchy_events_arg: {if: "{event_count}", then: ", events = \"{event_count_header}\"", else: ""}
   hierarchy_events_worst: {if: "{event_count}", then: "{worst_var}"}
   hierarchy_events_rd: {if: "{event_count}", then: "{risk_diff}"}
+  hierarchy_value_header_given: {given: [value_header]}
+  hierarchy_events_vh: {if: "{event_count}", then: "{hierarchy_value_header_given}"}
   # (no any row: a table of no row has no group to read the columns from,
   # so normalize_ard() is told them)
   hierarchy_keys: {if: "{any_row}", else: "{hierarchy_cols}"}
@@ -487,6 +487,9 @@ check:
   - fail: {value: "{hierarchy_events_worst}"}
     args: [event_count, worst_var]
     message: "event_count and worst_var are two layouts of the columns; give one of them."
+  - fail: {value: "{hierarchy_events_vh}"}
+    args: [event_count, value_header]
+    message: "event_count and value_header cannot be used together: with event_count a group has two columns, headed by the group and the column; give col_header for a header of your own."
   - fail: {value: "{hierarchy_events_rd}"}
     args: [event_count, risk_diff]
     message: "event_count and risk_diff are two layouts of the columns; give one of them."
