@@ -150,6 +150,16 @@ test_that("a workbook's study-wide rows give the program the old path gave", {
   expect_identical(code(new), code(old))
 })
 
+test_that("SR0309 a style the series has not got stops, and no built-in style takes its place", {
+  ser <- look_series(look_study())
+  f <- file.path(ser, "templates", "style_table.yml")
+  expect_true(file.exists(f))
+  unlink(f)
+  expect_error(tfl_series_look_from_sheets(look_sheets(), ser),
+               "the series tflspec_v1 has no style_table", fixed = TRUE)
+  expect_false(file.exists(f))
+})
+
 test_that("no series.yml stops; the report rows are ignored, said in one message", {
   d <- withr::local_tempdir()
   expect_error(tfl_series_look_from_sheets(look_sheets(), d), "has no series.yml")
