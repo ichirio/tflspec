@@ -238,6 +238,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         # (keys it does not take: a row a key, R/spec_keys.R)
         if (inherits(r, "tflspec_spec_keys")) {
           rows[[length(rows) + 1L]] <- .spec_keys_check_rows(r$problems, id)
+        } else if (inherits(r, "tflspec_old_form") && r$form %in% c("figure_data_map", "listing_data_map")) {
+          # (a figure's or a listing's old data map: one error on its `data`,
+          # spec 1-12-7-2 SR1339, #1268)
+          add(output_id = id, part = "data", item = "data", level = "error", message = .data_map_check_text)
         } else if (inherits(r, "tflspec_no_template")) {
           # (no template: the report's row, every report names one)
           add(output_id = id, part = "template", item = "template", level = "error", message = one(r))
@@ -248,6 +252,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         next
       }
       if (inherits(r, "tfl_output")) r <- list(r)
+      # (a table's `data:` written as a map: the check's error, spec
+      # 1-12-7-2 SR1339 -- its reader keeps it until #1394 moves it)
+      if (.file_data_is_map(f)) {
+        add(output_id = sub("\\.ya?ml$", "", basename(f)), part = "data", item = "data",
+            level = "error", message = .data_map_check_text)
+      }
       for (o in r) {
         outs[[o$id]] <- o
         # (a report file is `<id>.yml`, spec 5-1-4-1; every report has a
@@ -474,7 +484,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       bad_design <- function(e) {
         data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
       }
-      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro, study$dir)), error = bad_design)
+      fd <- tryCatch(.fig_design_of_output(ro, study$dir), error = identity)
+      p <- if (inherits(fd, "error")) bad_design(fd) else tryCatch(tfl_check_fig_design(fd), error = bad_design)
       # the design tflplanner opens (the sheets' one: a template expanded,
       # its plot settings joined) is checked as it checks it, so a draft it
       # would refuse is an error here
@@ -482,7 +493,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
         error = function(e) NULL)
       if (is.list(pd) && length(Filter(length, pd))) {
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design")),
+        # (with the objects the report's data rows and items make, #1268)
+        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design",
+                                                                     objects = attr(fd, "objects", exact = TRUE))),
                                       error = bad_design)))
       }
       if (nrow(p)) {
@@ -740,4 +753,19 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
+}
+
+# A report's `data:` written as a map (`source`, `object`, `steps` ...),
+# not as data rows: spec 1-10-1-1 (SR1336), its check's error 1-12-7-2
+# (SR1339)
+.data_map_check_text <- paste0(
+  "data must be a list of data rows (spec 1-10); the map form ({source: ..., object: ..., ",
+  "steps: ...}) is no longer read: write each dataset as a row `- {id: <name>, from: <DATASET>, ...}`")
+
+# Does the report file `f` write its `data:` as a map?
+.file_data_is_map <- function(f) {
+  y <- tryCatch(suppressWarnings(.yaml_read_file(f, handlers = list(r = function(x) x))),
+                error = function(e) NULL)
+  d <- if (is.list(y)) y[["data"]]
+  is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }
