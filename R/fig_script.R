@@ -11,4 +11,3 @@
   }
   intersect(fns, used)
 }
-

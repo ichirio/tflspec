@@ -83,4 +83,3 @@ test_that("a bad call does not parse and errors at generation time", {
 # ---- output order -------------------------------------------------------------
 
 # ---- design doc examples (non-patchwork) ---------------------------------------
-
