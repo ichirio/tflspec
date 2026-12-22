@@ -83,6 +83,3 @@
   if (is.na(i)) stop("no such option: ", option, call. = FALSE)
   .tflspec_options$default[[i]]
 }
-
-# The option's value, else its default
-.option_get <- function(option) getOption(option) %||% .option_default(option)

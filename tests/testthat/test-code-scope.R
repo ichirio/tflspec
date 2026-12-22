@@ -60,35 +60,6 @@ test_that("an analysis's code of several statements changes no data of the progr
   expect_false(exists("data", envir = env, inherits = FALSE))
 })
 
-test_that("a figure's code step keeps its out; a later line reading what it does not keep stops", {
-  steps <- list(list(step = "read", dataset = "ADTTE"),
-                list(step = "code", code = "n <- nrow(df)\nlab <- paste(\"N =\", n)", out = "lab"))
-  d <- tfl_fig_design(data = steps,
-                      layers = list(list(layer = "point", x = "AVAL", y = "CNSR"),
-                                    list(layer = "layer_code", code = "p <- p + ggplot2::labs(caption = lab)")))
-  txt <- paste(tfl_fig_design_code(d), collapse = "\n")
-  expect_match(txt, "lab <- local({\n  n <- nrow(adtte_sub)\n  lab <- paste(\"N =\", n)\n  lab\n})",
-               fixed = TRUE)
-  # (the layer's one expression on p: as it is)
-  expect_match(txt, "p <- p + ggplot2::labs(caption = lab)", fixed = TRUE)
-  # n is the step's own: a layer reading it stops, saying out:
-  d$layers[[2L]]$code <- "p <- p + ggplot2::labs(caption = n)"
-  expect_error(tfl_fig_design_code(d), "data[2] code: its code makes `n`", fixed = TRUE)
-  expect_error(tfl_fig_design_code(d), "say `out: n`", fixed = TRUE)
-  # one assignment and no out: as it is, its name kept
-  d$data[[2L]] <- list(step = "code", code = "n <- nrow(df)")
-  expect_match(paste(tfl_fig_design_code(d), collapse = "\n"), "\nn <- nrow(adtte_sub)\n", fixed = TRUE)
-  # out is read back and written back
-  f <- withr_tempdir()
-  d2 <- tfl_fig_design(data = steps, layers = list(list(layer = "point", x = "AVAL", y = "CNSR")))
-  tfl_write_fig_design(d2, file.path(f, "d.yml"))
-  expect_identical(tfl_read_fig_design(file.path(f, "d.yml"))$data[[2L]]$out, "lab")
-  # a layer's code of several statements: in local(), `p` its result
-  d2$layers <- c(d2$layers, list(list(layer = "layer_code", code = "cap <- \"x\"\np <- p + ggplot2::labs(caption = cap)")))
-  expect_match(paste(tfl_fig_design_code(d2), collapse = "\n"),
-               "p <- local({\n  cap <- \"x\"\n  p <- p + ggplot2::labs(caption = cap)\n  p\n})", fixed = TRUE)
-})
-
 test_that("a listing's rework of several statements runs in a scope that leaves data", {
   sp <- tfl_listing_spec(list(
     listings = data.frame(output_id = "L-1", dataset = "ADAE", stringsAsFactors = FALSE),

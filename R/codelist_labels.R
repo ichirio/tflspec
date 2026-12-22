@@ -2,22 +2,6 @@
 # (moved out of tpl_registry.R, tflspec#1340 A1: the series and the report's
 # program use them too)
 
-# A code list's codes in its order, as the ARD holds them: from a report's
-# code lists as the YAML holds them (rows of value / label), or from a list
-# of the values themselves (`list(TRT01A = c("Drug X", "Control"))`, what a
-# program passes to tpl_*()); a vector named by its codes (`c(F = "Female")`)
-# is its names.
-.tpl_levels <- function(vars, codelists) {
-  out <- list()
-  for (v in intersect(names(codelists), vars)) {
-    cl <- codelists[[v]]
-    out[[v]] <- if (is.character(cl)) {
-      if (is.null(names(cl))) unname(cl) else names(cl)
-    } else vapply(cl, function(r) as.character(r$value), "")
-  }
-  out
-}
-
 # A code list's labels by code, `c(F = "Female", M = "Male")` (a code with no
 # label is its own); NULL for a list that has none: the table's text of the
 # codes the ARD holds, which plan_labels() applies.

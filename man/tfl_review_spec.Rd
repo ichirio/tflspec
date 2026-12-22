@@ -8,7 +8,6 @@ tfl_review_spec(
   spec = NULL,
   ard = NULL,
   listings = NULL,
-  figures = NULL,
   output_id = NULL,
   facts = NULL,
   rules = NULL
@@ -23,9 +22,6 @@ sheets.}
 
 \item{listings}{The listing definition: a \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} or a
 list of its two sheets.}
-
-\item{figures}{The figures' designs: a list of \code{\link[=tfl_fig_design]{tfl_fig_design()}}s (or
-their lists) named by their reports.}
 
 \item{output_id}{Only these reports; \code{NULL} reviews every report the
 sheets name, and the study-wide rows (\code{output_id} \code{NA}: the defaults,
@@ -47,14 +43,13 @@ column), \code{message}, \code{template} (the sentence the values fill:
 the rule's message or one of \code{\link[=tfl_review_templates]{tfl_review_templates()}}), \code{hint},
 \code{rule}, \code{draft} (\code{FALSE}: set by an import for the rows it brings),
 \code{args} (the values that fill \code{template}, for a translation) and
-\code{fix} (a one-step fix, where there is one: \code{\link[=tfl_fig_apply_fix]{tfl_fig_apply_fix()}}).  Errors first, then checks, then what to
+\code{fix} (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 set by hand; within a level by report and sheet.
 }
 \description{
 Lists, for the whole study, what is wrong with its definition (\code{error}:
 it cannot be used -- every problem the constructors \code{\link[=tfl_table_spec]{tfl_table_spec()}},
-\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} and \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}
-stop or report on), what is valid but probably wrong (\code{check}), and
+\code{\link[=tfl_ard_spec]{tfl_ard_spec()}} and \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} stop or report on), what is valid but probably wrong (\code{check}), and
 what is missing and has to be set by hand (\code{hand}).  Nothing stops: a
 definition that cannot be built is reviewed as the sheets it is.  With
 \code{facts}, the definition is also checked against what the data hold

@@ -3,7 +3,7 @@
 # data frame or rtftable pages, or a list of them) and one way its code sees the report's data (the report's data
 # rows, the study's ADaM it names, `ard` when it has analyses; never
 # tflspec's sample data), the same in a session (the preview,
-# tfl_run_output(), tfl_check_build()) and in the report's program.  A
+# tfl_run_output(), check_build()) and in the report's program.  A
 # fictional study whose ADSL differs from the sample's (a third SEX, "U").
 
 oc_study <- function() {
@@ -73,11 +73,11 @@ test_that("a table of its own content code, no data or analysis: the study's ADS
   plan <- suppressMessages(tfl_content_run(x$ro, data))
   expect_s3_class(plan, "table_plan")
   expect_true(oc_has_u(plan))
-  # tfl_run_output() and tfl_check_build()
+  # tfl_run_output() and check_build()
   rtf <- tfl_run_output("T-1", d)
   expect_true(file.exists(rtf))
   expect_match(paste(readLines(rtf, warn = FALSE), collapse = " "), "\\bU\\b")
-  expect_identical(nrow(tfl_check_build(d, "T-1")), 0L)
+  expect_identical(nrow(check_build(d, "T-1")), 0L)
   # the program: no ARD read (the report has no analyses), the contract's
   # check, the same plan from the study's ADSL
   code <- oc_program(d, "T-1")
@@ -94,7 +94,7 @@ test_that("a table's own content code: a data frame and rtftable pages still wor
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   # a data frame and rtftable pages, as report_content() took them before:
-  # in the session, tfl_run_output(), tfl_check_build() and the program
+  # in the session, tfl_run_output(), check_build() and the program
   df_code <- "content <- adsl[adsl$SEX == \"U\", c(\"USUBJID\", \"SEX\")]"
   for (code in c(df_code, paste0(df_code, "\ncontent <- rtfreporter::as_rtftables(content)"))) {
     oc_write(d, spec_output("table", "T-2", content = tfl_r(code)))
@@ -104,12 +104,12 @@ test_that("a table's own content code: a data frame and rtftable pages still wor
     expect_true(is.data.frame(got) || inherits(got[[1L]], "rtftable"), info = code)
     rtf <- tfl_run_output("T-2", d)
     expect_match(paste(readLines(rtf, warn = FALSE), collapse = " "), "\\bU\\b", info = code)
-    expect_identical(nrow(tfl_check_build(d, "T-2")), 0L, info = code)
+    expect_identical(nrow(check_build(d, "T-2")), 0L, info = code)
     p2 <- suppressMessages(oc_run_parts(oc_program(d, "T-2"), list(adsl = data$adsl)))
     expect_true(is.data.frame(p2) || inherits(p2[[1L]], "rtftable"), info = code)
   }
   # a number: the same classed stop in the session, tfl_run_output(),
-  # tfl_check_build() and the program (which says the same words)
+  # check_build() and the program (which says the same words)
   oc_write(d, spec_output("table", "T-2", content = tfl_r("content <- 1")))
   x <- oc_resolved(d, "T-2")
   data <- tflspec:::.own_content_data(x$ro, x$st, d)
@@ -119,7 +119,7 @@ test_that("a table's own content code: a data frame and rtftable pages still wor
     "or rtftable pages (or a list of them)."))
   e2 <- expect_error(tfl_run_output("T-2", d), class = "tfl_content_contract")
   expect_match(conditionMessage(e2), conditionMessage(e1), fixed = TRUE)
-  cb <- tfl_check_build(d, "T-2")
+  cb <- check_build(d, "T-2")
   expect_identical(cb$level, "error")
   expect_match(cb$message, conditionMessage(e1), fixed = TRUE)
   e3 <- expect_error(oc_run_parts(oc_program(d, "T-2"), list(adsl = data$adsl)),
@@ -223,7 +223,7 @@ test_that("an analysis of method custom and content code reading the ARD: still 
   plan <- suppressMessages(tfl_content_run(x$ro, data))
   expect_s3_class(plan, "table_plan")
   expect_true(file.exists(tfl_run_output("T-5", d)))
-  expect_identical(nrow(tfl_check_build(d, "T-5")), 0L)
+  expect_identical(nrow(check_build(d, "T-5")), 0L)
   # the program reads its rows of the study ARD
   code <- oc_program(d, "T-5")
   expect_true(any(grepl("ard <- readRDS(file.path(path_ard", code, fixed = TRUE)))
@@ -271,7 +271,7 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
   expect_identical(on_path[length(on_path)], "package:rtfreporter")
   expect_identical(attr(tflspec:::.own_code_parent(FALSE), "name"), "package:rtfreporter")
   expect_true(file.exists(tfl_run_output("T-6", d)))
-  expect_identical(nrow(tfl_check_build(d, "T-6")), 0L)
+  expect_identical(nrow(check_build(d, "T-6")), 0L)
   # the program: after the study's setup (which makes study$adam_meta), its
   # data part reads it with adam_codes(), then the content -- in one
   # environment, as the program runs in its global one

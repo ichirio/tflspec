@@ -2,25 +2,6 @@
 # the values of `by`, or an analysis data's id (D2a).  Templates: hierarchical,
 # ae_pt_freq, ae_max_grade.
 
-dv_args <- list(
-  hierarchical = list(hierarchy = c("AEBODSYS", "AEDECOD")),
-  ae_pt_freq = list(), ae_max_grade = list())
-dv_codelists <- list(TRT01A = c("Drug X", "Control"))
-dv_pops <- list(list(id = "SAF", label = "Safety Analysis Set"),
-                list(id = "ITT", label = "Intent-To-Treat Analysis Set"))
-
-dv_expand <- function(name, args = list(), ...) {
-  tfl_template_expand(name, c(list(population = "SAF"), dv_args[[name]], args, list(...)),
-                      codelists = dv_codelists, population = dv_pops)
-}
-dv_dens <- function(x) lapply(x$ard$analyses, function(a) a$denominator)
-dv_ids <- function(x) vapply(x$ard$analysis_data, function(d) d$id, "")
-dv_msg <- function(tpl, text) sprintf("%s: %s", tpl, text)
-dv_all_msg <- function(tpl) {
-  sprintf(paste0("%s: denominator takes NULL (the analysis set), \"data\" (the records' subjects), ",
-                 "a number, numbers named by the values of TRT01A, or an analysis data's id."), tpl)
-}
-
 # ---- a report: the unknown data id ----
 
 dv_study <- function(root) {
@@ -67,36 +48,6 @@ dv_study <- function(root) {
   list(dir = d, adsl = sl, adae = a0)
 }
 
-# a report of a template: its ARD (as a data frame) and the header's text
-dv_report <- function(s, name, args, own = NULL) {
-  f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
-  tfl_write_output(tfl_set_report_set(tfl_output("T-DV", "table",
-                              template = c(list(name = name), c(list(population = "SAF"), args)),
-                              ard = own), "SAF"), f)
-  st <- tfl_read_study_spec(s$dir)
-  ard <- suppressMessages(tfl_build_ard(st, output_id = "T-DV", dir = s$dir, save = FALSE))
-  ro <- tfl_resolve_output(tfl_read_output(f), st)
-  p <- suppressMessages(tfl_content_run(ro, ard))
-  pg <- suppressMessages(rtfreporter::plan_apply(p, "pages"))
-  hdr <- vapply(unlist(pg[[1L]]$col_header, recursive = FALSE), function(z) {
-    paste(as.character(unlist(z)), collapse = "")
-  }, "")
-  list(ard = as.data.frame(ard), header = gsub("\n", " ", hdr, fixed = TRUE))
-}
-
-# the counts the ARD gives a preferred term: n, N and p of the arm
-dv_cells <- function(ard, var, level, arm, analysis = NULL, pt = NULL) {
-  chr1 <- function(z) vapply(z, function(v) paste(as.character(unlist(v)), collapse = "|"), "")
-  k <- ard$variable == var & chr1(ard$variable_level) == level & chr1(ard$group1_level) == arm
-  if (!is.null(analysis)) k <- k & ard$analysis_id == analysis
-  # (the term in an outer level of the row's keys)
-  if (!is.null(pt)) {
-    g <- setdiff(grep("^group[0-9]+_level$", names(ard), value = TRUE), "group1_level")
-    k <- k & Reduce(`|`, lapply(g, function(col) chr1(ard[[col]]) == pt))
-  }
-  a <- ard[k, ]
-  stats::setNames(as.numeric(unlist(a$stat[match(c("n", "N", "p"), a$stat_name)])), c("n", "N", "p"))
-}
 dv_skip <- function() {
   skip_on_cran()
   skip_if_not_installed("haven")

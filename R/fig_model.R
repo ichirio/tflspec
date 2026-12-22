@@ -27,10 +27,9 @@
 # one `+` chain into the figure; a panel is a chain of its own, put under
 # it on the last line).
 #
-# A template (tfl_fig_template()) fills the parts at once for a kind of
-# figure (KM with the number at risk, mean over time, waterfall ...), after
-# which each piece is edited on its own.  tfl_fig_parts() describes every
-# piece and its fields; tfl_fig_design_code() writes the script.
+# A figure report's content is read into these parts
+# (.fig_design_of_output()); tfl_fig_parts() describes every piece and its
+# fields; tfl_fig_design_code() writes the script.
 
 # ---- the pieces ------------------------------------------------------------
 
@@ -446,32 +445,6 @@ tfl_time_unit_days <- function() {
   })
 }
 
-#' The objects a figure's data steps read and make
-#'
-#' Each data step of a design, in order, with the object it reads (`in`)
-#' and the one it leaves (`out`): `df` after a read (`df2`, `df3` ... after
-#' the next ones), the object of a named step (a KM fit, summary statistics,
-#' any function's result), or what the step's own `in` and `out` say.  A
-#' GUI offers the objects made before a step as its `in`, and those of the
-#' whole design to the layers.
-#'
-#' @param design A `tfl_fig_design`.
-#' @return A data frame, one row a step: `step`, `in`, `out` (`NA`: none).
-#' @examples
-#' d <- tfl_fig_design(data = list(
-#'   list(step = "read", dataset = "ADTTE"),
-#'   list(step = "filter", expr = "AVAL > 0", out = "df_ev"),
-#'   list(step = "survfit", `in` = "df_ev")))
-#' tfl_fig_objects(d)
-#' @export
-tfl_fig_objects <- function(design) {
-  io <- .fig_step_io(design$data)
-  data.frame(step = vapply(design$data, function(s) s$step %||% "", ""),
-             `in` = vapply(io, `[[`, "", "in"),
-             out = vapply(io, `[[`, "", "out"),
-             check.names = FALSE, stringsAsFactors = FALSE)
-}
-
 # the figure-wide settings
 .fig_plot_fields <- function() .fig_cached("plot_fields", .fig_plot_fields_build)
 
@@ -515,10 +488,10 @@ tfl_fig_objects <- function(design) {
 
 #' The pieces of a figure design
 #'
-#' Every piece a figure design ([tfl_fig_design()]) is made of -- the data
+#' Every piece a figure design (`tfl_fig_design()`) is made of -- the data
 #' steps (those with a `name` make an object of their own: a fit, summary
 #' statistics ...), the figure-wide settings and the layers -- with its
-#' fields: what a GUI lists, adds and edits one by one.
+#' fields.
 #'
 #' @return A data frame: `section` (`data`, `plot`, `layers`),
 #'   `piece`, `piece_label`, `piece_help`, `field`, `kind` (`dataset`,
@@ -528,7 +501,7 @@ tfl_fig_objects <- function(design) {
 #'   `analysis`, `ard_variable`, `ard_stat`, `ard_stats` (one or several
 #'   statistics)), `label`, `default`,
 #'   `choices` (`|` between them), `help`, `required`, `of`.
-#' @export
+#' @noRd
 tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 
 .fig_parts_build <- function() {
@@ -550,7 +523,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 
 #' A figure design
 #'
-#' A figure as three parts (see [tfl_fig_parts()] for every piece):
+#' A figure as three parts (see `tfl_fig_parts()` for every piece):
 #'
 #' * `data`: one ordered list of steps, each a list with `step` and its
 #'   fields.  `read` starts `df`; `join`, `param`, `flag`, `filter`,
@@ -566,15 +539,12 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 #' * `layers`: what is drawn, in order -- each a list with `layer`
 #'   (`km_curve`, `km_ci`, `censor_mark`, `risk_table`, `n_table`,
 #'   `ref_label`; any layer of the geom catalog -- `line`, `point`,
-#'   `errorbar`, `col`, `text`, `hline`, `ribbon`, `boxplot` ... see
-#'   [tfl_fig_add_layer()]; `geom` (any function by name), `call` (any
+#'   `errorbar`, `col`, `text`, `hline`, `ribbon`, `boxplot` ...; `geom` (any function by name), `call` (any
 #'   function, by `fn`, `package`, `data`, `aes`, `pos`, `args` -- checked
 #'   against its own arguments; see [tfl_r()] for raw R in `aes`/`args`),
 #'   `layer_code`) and its fields.
 #'
-#' [tfl_fig_template()] makes one for a kind of figure; it is kept as one
-#' YAML file per figure (`tfl_write_fig_design()` / `tfl_read_fig_design()`)
-#' and `tfl_fig_design_code()` writes its script.
+#' `tfl_fig_design_code()` writes its script.
 #'
 #' ```yaml
 #' template: km_risk_table
@@ -627,17 +597,15 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 #'   number at risk, n) or with ggsurvfit's `add_risktable` is kept as one
 #'   figure (`wrap_elements()`).
 #' @param ggplot2_version The ggplot2 the script is written for, `"3.5"` or
-#'   `"4.0"` (see [tfl_fig_compat()]); `NULL`: the design's
+#'   `"4.0"`; `NULL`: the design's
 #'   `ggplot2_version`, else the option `tflspec.ggplot2_version`, else the
 #'   installed ggplot2's. Set (anywhere but the installed version), the
 #'   script's header says `# Written for ggplot2 X`.
 #' @param design A `tfl_fig_design`.
-#' @param path A `.yml` file.
 #' @param plot_id The figure's ID: the PNG's name.
-#' @return `tfl_fig_design()` and `tfl_read_fig_design()`: a
-#'   `tfl_fig_design`; `tfl_write_fig_design()`: `path`, invisibly;
+#' @return `tfl_fig_design()`: a `tfl_fig_design`;
 #'   `tfl_fig_design_code()`: the script (a `tfl_code`).
-#' @export
+#' @noRd
 tfl_fig_design <- function(data = list(), stats = list(), plot = list(),
                            layers = list(), template = NULL, ggplot2_version = NULL,
                            plots = NULL, compose = NULL) {
@@ -670,36 +638,6 @@ print.tfl_fig_design <- function(x, ...) {
                      "plots", "compose", "content"), names(x))]
   if (length(x$plots)) x$plots <- lapply(x$plots, .fig_design_list)
   x[!vapply(x, function(v) is.null(v) || !length(v), logical(1))]
-}
-
-#' @rdname tfl_fig_design
-#' @export
-tfl_write_fig_design <- function(design, path) {
-  x <- .fig_design_list(design)
-  # (a figure's items, and a plot's `!unset` -- axis_title_width: no wrap:
-  # their `!r` and `!unset` written as tags)
-  txt <- if (length(x$content) || .fig_has_unset(x)) {
-    yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
-  } else {
-    yaml::as.yaml(x)
-  }
-  writeLines(enc2utf8(txt), path, useBytes = TRUE)
-  invisible(path)
-}
-
-#' @rdname tfl_fig_design
-#' @export
-tfl_read_fig_design <- function(path) {
-  x <- .yaml_read(path, handlers = list(r = tfl_r, unset = function(x) tfl_unset()))
-  # (a design file is read in the study it is in, when it is in one)
-  .fig_design_from_list(x, .study_dir_of_file(path))
-}
-
-# Whether a design list holds an `!unset` anywhere (its plot's, a panel's)
-.fig_has_unset <- function(x) {
-  if (inherits(x, "tfl_unset")) return(TRUE)
-  is.list(x) && !inherits(x, c("tfl_r", "tfl_call", "tfl_item")) &&
-    any(vapply(x, .fig_has_unset, NA))
 }
 
 .fig_design_from_list <- function(x, study_dir = NULL) {
@@ -1945,7 +1883,6 @@ tfl_read_fig_design <- function(path) {
     ")")
 }
 
-#' @rdname tfl_fig_design
 #' @param setup `TRUE`: the code runs after the study's figure setup
 #'   ([tfl_fig_setup_code()]), so the palette is its `tfl_colours()`; the
 #'   setup attaches the packages, so the code has no header and no
@@ -1977,7 +1914,7 @@ tfl_read_fig_design <- function(path) {
 #' it reads an ARD as `ard`, through an `ard_stats` step or an
 #' `ard_number` layer, with the study helpers' `ard_value()` /
 #' `ard_stats()`; the program puts the ARD there).
-#' @export
+#' @noRd
 tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
                                 setup = FALSE, save = TRUE, name = "fig",
                                 codelists = NULL, width_in = 7.5, height_in = 4.5) {
@@ -2034,13 +1971,10 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
 #' data by its name) keeps `df`, and so does one whose code has the name
 #' already.
 #'
-#' @param design A [tfl_fig_design()].
+#' @param design A `tfl_fig_design()`.
 #' @return The name, or `NULL` when the program calls it `df`.
-#' @examples
-#' tfl_fig_data_name(tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
-#'                                    pop = "SAFFL", group = "TRT01A"))
 #' @keywords internal
-#' @export
+#' @noRd
 tfl_fig_data_name <- function(design) {
   # (a report's design: the row its figure reads, .fig_design_of_output())
   given <- attr(design, "data_name", exact = TRUE)
@@ -2108,14 +2042,12 @@ tfl_fig_data_name <- function(design) {
 #' A design reads the figure's ARD (`ard` in its program) when it has an
 #' `ard_stats` step or an `ard_number` layer -- a composed figure, when one
 #' of its figures does: what the script's `attr(, "ard")` says
-#' ([tfl_fig_design_code()]), without writing the script.
+#' (`tfl_fig_design_code()`), without writing the script.
 #'
 #' @param design A `tfl_fig_design`.
 #' @return `TRUE` or `FALSE`.
-#' @examples
-#' tfl_fig_uses_ard(tfl_fig_template("km_risk_table", group = "TRT01P"))
 #' @keywords internal
-#' @export
+#' @noRd
 tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
 
 # whether a design reads an ARD (`ard`): an ard_stats step, an ard_number
@@ -2206,20 +2138,19 @@ tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
   out
 }
 
-#' @rdname tfl_fig_design
 #' @param adam The data ([tfl_read_adam()]): the variables and PARAMCDs the
 #'   design names are looked for in it.
 #' @return `tfl_check_fig_design()`: a data frame of the problems
 #'   (`part`, `field`, `problem`; `part` is e.g. `data[2] join`); no rows
 #'   when there are none. With the target ggplot2 (`ggplot2_version`), a
 #'   function or argument of a `call` the target does not have, or drops,
-#'   is one; what it only deprecates is advice ([tfl_fig_advice()]).
+#'   is one.
 #' @param ard The ARD the figure reads (its own rows, or the table's it
 #'   names; a cards ARD with `analysis_id`): the `ard_stats` steps' and
 #'   `ard_number` layers' analyses, variables, levels, statistics and
 #'   groups are looked for in it, and an `ard_number` must name one row.
 #'   `NULL`: not checked.
-#' @export
+#' @noRd
 tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
                                  ard = NULL) {
   out <- data.frame(part = character(), field = character(), problem = character(),
@@ -2550,429 +2481,10 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
   tp
 }
 
-#' Figure templates
-#'
-#' A template fills a figure design's four parts at once -- its data steps,
-#' statistics, settings and layers -- for a kind of figure; each piece is
-#' then edited on its own ([tfl_fig_design()]).  Sizes, line widths and
-#' colours come from the figure style standard ([tfl_fig_style()]).
-#'
-#' @param template One of `tfl_fig_templates()$template`.
-#' @param data,param,group The dataset, its PARAMCD and the group variable
-#'   (joined from ADSL when `join_adsl`).  `group` has no default: a
-#'   template that splits the arms stops without it, naming itself and
-#'   the argument (`km_single_arm`, `individual_spider`, the waterfalls and
-#'   the swimmers draw no arms).
-#' @param pop The analysis set, by its id or its flag: no step of the
-#'   design keeps it.  A figure's subjects are its report's analysis set
-#'   (its data's `population:`): its program makes them and joins every dataset
-#'   the design reads to them.  `forest_hr` names its own analysis data's
-#'   set by it ([tfl_fig_forest_analyses()]).
-#' @param time,censor,time_unit KM: the time, the censor variable (0 = the
-#'   event), the unit the time is in for the analysis and the axis: AVAL is
-#'   converted from its AVALU by `tte_time()`.  PK: `time` is the nominal time.
-#' @param value,visit,visit_label The value and the visit (number and
-#'   label): mean, box, spaghetti, scatter.
-#' @param x,y Scatter: the two variables.
-#' @param at_visit Box by group, shift: the visit kept (its label; empty =
-#'   the last).
-#' @param response_data,response Best response: its dataset and PARAMCD.
-#' @param category,responders Bar: the category variable, and the values
-#'   counted as response.
-#' @param id,duration Swimmer: the subject and the bar's length (days).
-#' @param join_adsl Join `group` from ADSL (`TRUE` for the longitudinal
-#'   kinds; KM, waterfall and swimmer read it from their own dataset).
-#' @param title The figure's title.
-#' @param subgroups For `forest_hr`: the subgroup variables (of the
-#'   population's data), one string with `,` between them; each has its
-#'   analysis in the figure's own ARD and its rows on the plot under a
-#'   heading row.  `""`: all subjects only.
-#' @param comparison For `forest_hr`: the one arm to show, compared with the
-#'   reference; `NULL`: every other arm.  It is not the reference (a message
-#'   at run time says so).
-#' @param ref For `forest_hr`: the reference arm, put first in the figure's
-#'   own ARD (a relevel in the data step); `NULL`: the group's first level.
-#' @param form `"design"` (default): the figure designer's design
-#'   ([tfl_fig_design()]).  `"items"`: the figure report's `data:` and
-#'   `content:` of function calls ([tfl_fig_content_from_design()]): a
-#'   list of `template`, `args` (the arguments the template was given),
-#'   `data` (data rows), `analysis` (its statistics as analysis items,
-#'   when it has some), `content` (each item `from = "template:<name>"`)
-#'   and, for a template that makes its own ARD (`forest_hr`), `analyses`.
-#' @param ... Not used.
-#' @return `tfl_fig_templates()`: a data frame (`template`, `kind`,
-#'   `label`, `parts`, `category`, `data`): `category` is the clinical
-#'   category of [tfl_fig_catalog()] (Efficacy: time to event, Safety,
-#'   PK / PD ...), `data` the datasets the template reads, as the catalog
-#'   writes them (`"ADTR + ADRS"`: both; `"ADLB / ADVS + ADSL"`: ADLB or
-#'   ADVS, and ADSL) -- for a GUI's headings, and to say which templates a
-#'   study's data can draw; `tfl_fig_template()`: a `tfl_fig_design`.
-#' @export
+# The figure designer's templates (presets) by name: `template`, `kind`,
+# `label`, `parts`, `category`, `data`.  The designer is gone; a report
+# that names one is an old form (.fig_preset_named())
 tfl_fig_templates <- function() .fig_templates()
-
-# A kind's figure size and theme, from the figure style standard
-# (pp_default_options()): the dpi, the base font size, the theme
-.fig_kind_size <- function(kind) {
-  o <- pp_default_options(kind)
-  opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
-  list(dpi = as.numeric(opt("dpi", 300)), base_size = as.numeric(opt("base_size", 10)),
-       theme = opt("theme", "boxed"))
-}
-
-# A template's argument it cannot do without (a figure's `group`, PRINCIPLES
-# 1.14): none given stops, naming the template, the argument and what it is
-.fig_tpl_required <- function(x, template, arg, what) {
-  v <- as.character(unlist(x))
-  if (!length(v) || all(is.na(v) | !nzchar(trimws(v)))) {
-    .ard_stop(sprintf("%s: `%s` is required (%s).", template, arg, what))
-  }
-  x
-}
-
-#' @rdname tfl_fig_templates
-#' @export
-tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
-                             group = NULL, time = NULL, censor = "CNSR",
-                             time_unit = "months", value = NULL,
-                             visit = "AVISITN", visit_label = "AVISIT",
-                             x = NULL, y = NULL, at_visit = NULL,
-                             response_data = "ADRS", response = "BOR",
-                             category = "AVALC", responders = "CR, PR",
-                             id = "USUBJID", duration = "TRTDURD",
-                             join_adsl = NULL, title = NULL,
-                             subgroups = "SEX, AGEGR1", comparison = NULL, ref = NULL,
-                             form = c("design", "items"), ...) {
-  form <- match.arg(form)
-  if (identical(form, "items")) {
-    # the design, then its content of function calls, marked as the
-    # template's (the builder shows the mark, and puts it back)
-    cl <- match.call()
-    cl$form <- NULL
-    cl[[1L]] <- tfl_fig_template
-    d <- eval(cl, parent.frame())
-    x <- tfl_fig_content_from_design(d)
-    mark <- paste0("template:", template)
-    args <- lapply(as.list(cl)[-c(1L, 2L)], eval, envir = parent.frame())
-    out <- list(template = template, args = args, data = x$data,
-                content = .fig_mark_from(x$content, mark))
-    if (length(x$analysis)) out$analysis <- x$analysis
-    if (!is.null(attr(d, "analyses"))) out$analyses <- attr(d, "analyses")
-    return(out)
-  }
-  tp <- .fig_templates()
-  if (!template %in% tp$template) {
-    stop("Unknown template '", template, "': one of ",
-         paste(tp$template, collapse = ", "), call. = FALSE)
-  }
-  kind <- tp$kind[tp$template == template]
-  o <- pp_default_options(kind)
-  opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
-  # (its size is its report's: tfl_fig_page_size())
-  size <- .fig_kind_size(kind)
-  # a figure's group has no default (PRINCIPLES 1.14): the template does not
-  # guess the arms -- one rule for every kind that draws by a group
-  need_group <- function() .fig_tpl_required(group, template, "group",
-                                             "the variable that splits the arms")
-  read <- function(ds) list(step = "read", dataset = ds)
-  keep_param <- function(p) list(step = "param", value = p)
-  join_step <- function(vars, ds = .subject_data()) if (length(vars)) list(step = "join", dataset = ds, vars = paste(vars, collapse = ", "))
-  bor_join <- function() list(step = "join", dataset = response_data,
-                              where = sprintf("PARAMCD == %s", q(response)), vars = "BOR = AVALC")
-  bor_levels <- function() list(step = "levels", variable = "BOR", levels = "CR | PR | SD | PD | NE")
-  drop <- function(x) x[!vapply(x, is.null, logical(1))]
-  plot_of <- function(...) drop(c(list(title = title), list(...), size))
-  switch(kind,
-    km = {
-      single <- template == "km_single_arm"
-      data <- data %||% "ADTTE"; param <- param %||% "OS"
-      time <- time %||% "AVAL"
-      group <- if (single) NULL else need_group()
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), if (isTRUE(join_adsl)) join_step(group),
-                         keep_param(param),
-                         list(step = "time_unit", variable = time, unit = time_unit))),
-        stats = list(list(step = "survfit", name = "fit", time = time, censor = censor, by = group)),
-        plot = plot_of(x_label = sprintf("Time (%s)", tools::toTitleCase(time_unit)),
-                       y_label = "Survival Probability", colour_by = group, palette = "treatment",
-                       legend = if (single) "none" else "inside",
-                       x_min = 0, y_min = 0, y_max = 1, y_by = as.numeric(opt("y_by", 0.2))),
-        layers = drop(list(
-          list(layer = "km_curve", linewidth = as.numeric(opt("line_width", 0.3))),
-          if (template == "km_ci") list(layer = "km_ci"),
-          list(layer = "censor_mark", shape = opt("censor_shape", "x"),
-               size = as.numeric(opt("censor_size", 3)), stroke = as.numeric(opt("censor_stroke", 0.6))),
-          if (template != "km_simple") list(layer = "hline", yintercept = 0.5,
-               linetype = opt("median_linetype", "dashed"), colour = opt("median_colour", "grey50"),
-               linewidth = as.numeric(opt("median_line_width", 0.3))),
-          if (template != "km_simple") list(layer = "risk_table",
-               title = opt("risk_title", "Number of Patients at Risk"),
-               size = as.numeric(opt("text_size", 3)), height = as.numeric(opt("risk_height", 0.167))))))
-    },
-    forest = {
-      # the estimates are statistics: the figure's own ARD (cards / cardx),
-      # read with ard_stats(); the analyses it needs come with the design
-      data <- data %||% "ADTTE"; param <- param %||% "OS"; pop <- pop %||% "FASFL"
-      group <- need_group(); time <- time %||% "AVAL"
-      sub <- .split_vals(subgroups)
-      # the layers read `est` (the ARD), not df; the subgroups are joined
-      # in the ARD's own analysis data
-      join <- join_adsl %||% FALSE
-      if (!is.null(ref) && identical(ref, comparison)) {
-        .ard_stop("forest_hr: `comparison` is the reference arm (`ref`); the reference has no hazard ratio to show.")
-      }
-      an <- tfl_fig_forest_analyses(data = data, param = param, pop = pop, group = group,
-                                    subgroups = sub, time = time, censor = censor, ref = ref)
-      d <- tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), if (join) join_step(group),
-                         keep_param(param))),
-        stats = list(
-          list(step = "ard_stats", name = "est",
-               analysis_id = paste(an$analyses$analysis_id, collapse = ", "),
-               variable = group, stats = "n_obs, estimate, conf.low, conf.high",
-               by = if (length(sub)) paste(sub, collapse = ", ")),
-          list(step = "code",
-               label = "the rows to draw: the comparison arm, a heading row per subgroup", out = "est",
-               code = .forest_est_code(group, sub, comparison))),
-        plot = plot_of(x_label = "Hazard Ratio (95% CI)", legend = "none", x_log = TRUE,
-                       add = list(
-                         list(fn = "scale_y_continuous",
-                              args = list(breaks = tfl_r("est$y"), labels = tfl_r("est$label"),
-                                          expand = tfl_r("expansion(add = 0.6)"))),
-                         # no title on the subgroup axis (a NULL kept as R: it survives YAML)
-                         list(fn = "labs", args = list(y = tfl_r("NULL"))),
-                         # left-aligned, so a subgroup's levels show indented
-                         list(fn = "theme", args = list(axis.text.y = list(fn = "element_text", args = list(hjust = 0)))))),
-        layers = list(
-          list(layer = "vline", xintercept = 1, linetype = "dashed", colour = "grey50"),
-          list(layer = "errorbar_h", data = "est", y = "y", xmin = "conf.low", xmax = "conf.high",
-               width = 0.25),
-          list(layer = "point", data = "est", x = "estimate", y = "y", shape = "solid_square",
-               size = 2.5, na.rm = TRUE),
-          list(layer = "text_column", data = "est", y = "y",
-               columns = "N = n | Hazard ratio (95% CI) = txt", width = 0.4)))
-      attr(d, "analyses") <- an
-      d
-    },
-    waterfall = {
-      data <- data %||% "ADTR"; param <- param %||% "BPCHG"
-      value <- value %||% "AVAL"
-      resp <- template == "waterfall_response"
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param),
-                         if (resp) bor_join(),
-                         list(step = "filter", expr = sprintf("!is.na(%s)", value)),
-                         list(step = "rank", by = value, descending = TRUE, variable = "INDEX"),
-                         if (resp) bor_levels())),
-        plot = plot_of(x_label = "Patients", y_label = "Best % Change in Sum of Target Lesion Diameters",
-                       colour_by = if (resp) "BOR", palette = if (resp) "response" else "treatment",
-                       legend = if (resp) "inside" else "none", x_text = FALSE,
-                       y_min = -100, y_max = 100, y_by = 20),
-        layers = list(
-          list(layer = "col", data = "df", x = "INDEX", y = value, fill = if (resp) "BOR"),
-          list(layer = "hline", yintercept = 0, linetype = "solid", colour = "black", linewidth = 0.5),
-          list(layer = "hline", yintercept = "20, -30", linetype = "dashed", colour = "grey", linewidth = 0.5),
-          list(layer = "ref_label", y = "20, -30", label = "{y}%")))
-    },
-    swimmer = {
-      data <- data %||% .subject_data()
-      resp <- template != "swimmer_bar"
-      assess <- template %in% c("swimmer_assessment", "swimmer_full")
-      full <- template == "swimmer_full"
-      div <- .fig_units[[time_unit]]
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data),
-                         if (resp) bor_join(),
-                         list(step = "filter", expr = sprintf("!is.na(%s)", duration)),
-                         if (div != 1) list(step = "time_unit", variable = duration, unit = time_unit),
-                         list(step = "derive", variable = "X0", expr = "0"),
-                         list(step = "derive", variable = "Y_ID", expr = sprintf("reorder(%s, %s)", id, duration)),
-                         list(step = "derive", variable = "X_ARROW", expr = sprintf("%s + max(%s) * 0.03", duration, duration)),
-                         if (resp) bor_levels())),
-        stats = drop(list(
-          list(step = "subset", name = "ongoing", dataset = "df", where = 'EOSSTT == "ONGOING"'),
-          if (assess) list(step = "subset", name = "assess", dataset = response_data,
-                           where = sprintf("PARAMCD == %s & !is.na(ADY)", q("OVR")), from_df = "Y_ID"),
-          # (a step after `assess` changes assess: in its pipe)
-          if (assess && div != 1) list(step = "derive", variable = "ADY", expr = sprintf("ADY / %s", .fig_unit_ref(time_unit))))),
-        plot = plot_of(x_label = sprintf("Time (%s)", tools::toTitleCase(time_unit)), y_label = "Subject",
-                       colour_by = if (resp) "BOR", palette = if (resp) "response_light" else "treatment",
-                       legend = if (resp) "right" else "none", x_min = 0),
-        layers = drop(list(
-          list(layer = "segment", data = "df", x = "X0", y = "Y_ID", xend = duration, yend = "Y_ID",
-               colour = if (resp) "BOR", linewidth = as.numeric(opt("bar_width", 4))),
-          list(layer = "segment", data = "ongoing", x = duration, y = "Y_ID", xend = "X_ARROW", yend = "Y_ID",
-               linewidth = 0.6, arrow = "arrow(length = unit(2, 'mm'), type = 'closed')"),
-          if (assess) list(layer = "point", data = "assess", x = "ADY", y = "Y_ID", colour = "AVALC",
-                           shape = "solid_square", size = as.numeric(opt("marker_size", 2))),
-          if (full) list(layer = "point", data = "df", x = "DTHADY", y = "Y_ID", shape = "solid_triangle", size = 2.5, na.rm = TRUE))))
-    },
-    individual = {
-      spider <- template == "individual_spider"
-      data <- data %||% if (spider) "ADTR" else "ADLB"
-      param <- param %||% if (spider) "SDIAM" else "ALT"
-      value <- value %||% if (spider) "PCHG" else "AVAL"
-      x <- x %||% if (spider) "ADY" else visit_label
-      group <- if (spider) NULL else need_group()
-      join <- join_adsl %||% !spider
-      div <- if (spider) .fig_units[[time_unit]] else 1
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param), if (join) join_step(group),
-                         if (spider) bor_join(),
-                         list(step = "filter", expr = sprintf("!is.na(%s) & !is.na(%s)", value, x)),
-                         if (spider && div != 1) list(step = "time_unit", variable = x, unit = time_unit),
-                         if (!spider) list(step = "levels", variable = visit_label, order_by = visit),
-                         if (spider) bor_levels())),
-        stats = if (!spider) list(list(step = "summary", name = "sm", value = value,
-                                       by = paste(c(group, visit, visit_label), collapse = ", "))),
-        plot = plot_of(x_label = if (spider) sprintf("Time (%s)", tools::toTitleCase(time_unit)) else "Visit",
-                       y_label = if (spider) "Change from baseline in sum of diameters (%)" else value,
-                       colour_by = if (spider) "BOR" else group,
-                       palette = if (spider) "response" else "treatment", legend = "right"),
-        layers = drop(list(
-          if (spider) list(layer = "hline", yintercept = 0, linetype = "solid", colour = "grey40"),
-          if (spider) list(layer = "hline", yintercept = "20, -30", linetype = "dashed", colour = "grey60"),
-          list(layer = "line", data = "df", x = x, y = value, colour = if (spider) "BOR" else group,
-               group = id, alpha = if (spider) 0.8 else 0.35),
-          if (spider) list(layer = "point", data = "df", x = x, y = value, colour = "BOR", size = 1),
-          if (!spider) list(layer = "line", data = "sm", x = visit_label, y = "mean", colour = group, linewidth = 1.2))))
-    },
-    bar = {
-      data <- data %||% "ADRS"; param <- param %||% "BOR"; group <- need_group()
-      join <- join_adsl %||% TRUE
-      style <- sub("^bar_", "", template)
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param), if (join) join_step(group))),
-        stats = list(switch(style,
-          rate_ci = list(step = "rate", name = "rt", category = category, responders = responders, by = group),
-          list(step = "count", name = "ct", category = category, by = group,
-               levels = if (style == "stacked") "CR | PR | SD | PD | NE"))),
-        plot = plot_of(x_label = if (style == "dodged") param else "",
-                       y_label = switch(style, rate_ci = sprintf("Response rate (%%) with 95%% CI [%s]", gsub(", ", "+", responders)),
-                                        "Subjects (%)"),
-                       colour_by = if (style == "stacked") category else group,
-                       palette = if (style == "stacked") "response" else "treatment",
-                       legend = switch(style, rate_ci = "none", "right"),
-                       y_min = 0, y_max = if (style == "rate_ci") 110 else NULL),
-        layers = switch(style,
-          rate_ci = list(
-            list(layer = "col", data = "rt", x = group, y = "rate", fill = group, width = 0.6),
-            list(layer = "errorbar", data = "rt", x = group, ymin = "lcl", ymax = "ucl", width = 0.15),
-            list(layer = "text", data = "rt", x = group, y = "ucl", label = "label", vjust = -0.3, size = 3)),
-          stacked = list(
-            list(layer = "col", data = "ct", x = group, y = "pct", fill = category, width = 0.6, colour = "white"),
-            list(layer = "text", data = "ct", x = group, y = "pct", label = "label", size = 3,
-                 position = "position_stack(vjust = 0.5)")),
-          dodged = list(
-            list(layer = "col", data = "ct", x = category, y = "pct", fill = group, width = 0.7,
-                 position = "position_dodge(width = 0.75)"),
-            list(layer = "text", data = "ct", x = category, y = "pct", label = "label", size = 2.8,
-                 vjust = -0.3, position = "position_dodge(width = 0.75)"))))
-    },
-    mean = {
-      data <- data %||% "ADLB"; param <- param %||% "ALT"; group <- need_group()
-      value <- value %||% "AVAL"
-      join <- join_adsl %||% TRUE
-      iv <- switch(template, mean_sd = "sd", mean_ci = "ci", "se")
-      ylab <- paste0(switch(iv, se = "Mean (+/- SE)", sd = "Mean (+/- SD)", ci = "Mean (95% CI)"),
-                     " ", if (value == "AVAL") "" else paste0(value, " of "), param)
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param), if (join) join_step(group),
-                         list(step = "filter", expr = sprintf("!is.na(%s) & !is.na(%s)", value, visit)),
-                         list(step = "levels", variable = visit_label, order_by = visit))),
-        stats = list(list(step = "summary", name = "sm", value = value,
-                          by = paste(c(group, visit, visit_label), collapse = ", "), interval = iv)),
-        plot = plot_of(x_label = "Visit", y_label = ylab, colour_by = group, palette = "treatment",
-                       legend = "bottom", dodge = 0.3),
-        layers = drop(list(
-          if (value %in% c("CHG", "PCHG")) list(layer = "hline", yintercept = 0, linetype = "solid", colour = "grey60"),
-          list(layer = "line", data = "sm", x = visit_label, y = "mean", colour = group, dodge = TRUE),
-          list(layer = "point", data = "sm", x = visit_label, y = "mean", colour = group, dodge = TRUE),
-          list(layer = "errorbar", data = "sm", x = visit_label, colour = group, dodge = TRUE),
-          if (template == "mean_se_n") list(layer = "n_table", data = "sm", x = visit_label, group = group))))
-    },
-    box = {
-      data <- data %||% "ADLB"; param <- param %||% "ALT"; group <- need_group()
-      style <- sub("^box_", "", template)
-      value <- value %||% if (style == "change") "CHG" else "AVAL"
-      join <- join_adsl %||% TRUE
-      one <- style == "by_group"
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param), if (join) join_step(group),
-                         list(step = "filter", expr = sprintf("!is.na(%s)", value)),
-                         if (style == "change") list(step = "filter", expr = sprintf("%s > 0", visit)),
-                         if (one) list(step = "filter", expr = if (!is.null(at_visit)) sprintf("%s == %s", visit_label, q(at_visit))
-                                                            else sprintf("%s == max(%s)", visit, visit)),
-                         if (!one) list(step = "levels", variable = visit_label, order_by = visit))),
-        stats = list(list(step = "summary_by", name = "sg", value = value,
-                          by = paste(c(group, if (!one) c(visit, visit_label)), collapse = ", "))),
-        plot = plot_of(x_label = if (one) "" else "Visit",
-                       y_label = if (value == "AVAL") param else paste(value, "of", param),
-                       colour_by = group, palette = "treatment", legend = if (one) "none" else "bottom",
-                       dodge = 0.8),
-        layers = drop(list(
-          if (style == "change") list(layer = "hline", yintercept = 0, linetype = "solid", colour = "grey60"),
-          if (one) list(layer = "boxplot", data = "df", x = group, y = value, fill = group, width = 0.5,
-                        alpha = 0.6, outlier.shape = "open_circle")
-          else list(layer = "boxplot", data = "df", x = visit_label, y = value, fill = group, width = 0.7,
-                    dodge = TRUE),
-          if (one) list(layer = "jitter", data = "df", x = group, y = value, width = 0.12, alpha = 0.6),
-          list(layer = "point", data = "sg", x = if (one) group else visit_label, y = "mean",
-               group = if (!one) group, shape = "plus", size = if (one) 3 else 2, dodge = !one))))
-    },
-    scatter = {
-      data <- data %||% "ADLB"; param <- param %||% "ALT"; group <- need_group()
-      shift <- template == "scatter_shift"
-      x <- x %||% "BASE"; y <- y %||% if (shift) "AVAL" else "CHG"
-      join <- join_adsl %||% TRUE
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), keep_param(param), if (join) join_step(group),
-                         list(step = "filter", expr = sprintf("%s > 0 & !is.na(%s) & !is.na(%s)", visit, x, y)),
-                         list(step = "filter", expr = if (!is.null(at_visit)) sprintf("%s == %s", visit_label, q(at_visit))
-                                                      else sprintf("%s == max(%s)", visit, visit)))),
-        plot = plot_of(x_label = if (shift) paste("Baseline", param) else paste(x, "of", param),
-                       y_label = if (shift) paste("Post-baseline", param) else paste(y, "of", param),
-                       colour_by = group, palette = "treatment", legend = "inside_tl"),
-        layers = drop(list(
-          if (shift) list(layer = "abline", intercept = 0, slope = 1, linetype = "dashed", colour = "grey50"),
-          if (!shift && y %in% c("CHG", "PCHG")) list(layer = "hline", yintercept = 0, linetype = "solid", colour = "grey60"),
-          list(layer = "point", data = "df", x = x, y = y, colour = group, size = 1.8, alpha = 0.8),
-          if (!shift) list(layer = "smooth", data = "df", x = x, y = y, colour = group, method = "lm", se = FALSE))))
-    },
-    pk = {
-      data <- data %||% "ADPC"; group <- need_group()
-      value <- value %||% "AVAL"; time <- time %||% "NFRLT"
-      join <- join_adsl %||% TRUE
-      style <- sub("^pk_", "", template)
-      log_y <- style != "mean"
-      tfl_fig_design(
-        template = template,
-        data = drop(list(read(data), if (!is.null(param)) keep_param(param), if (join) join_step(group),
-                         list(step = "filter", expr = sprintf("!is.na(%s)", value)),
-                         if (log_y) list(step = "filter", expr = sprintf("%s > 0", value)))),
-        stats = if (style != "individual") list(list(step = "summary", name = "sm", value = value,
-                                                     by = paste(c(group, time), collapse = ", "),
-                                                     interval = "sd", positive = log_y)),
-        plot = plot_of(x_label = "Nominal time (h)", y_label = if (style == "individual") "Concentration" else "Mean (SD) concentration",
-                       colour_by = group, palette = "treatment", legend = if (style == "individual") "none" else "inside",
-                       y_log = log_y, facet_by = if (style == "individual") group),
-        layers = if (style == "individual") list(
-          list(layer = "line", data = "df", x = time, y = value, colour = group, group = id, alpha = 0.5),
-          list(layer = "point", data = "df", x = time, y = value, colour = group, size = 0.8, alpha = 0.5))
-        else list(
-          list(layer = "line", data = "sm", x = time, y = "mean", colour = group),
-          list(layer = "point", data = "sm", x = time, y = "mean", colour = group, size = 1.8),
-          list(layer = "errorbar", data = "sm", x = time, colour = group, width = 0.3)))
-    })
-}
 
 # A text_column's columns: "N = n_obs | Hazard ratio (95% CI) = txt" as a
 # character vector of variables named by their headings
@@ -3005,197 +2517,107 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
   lab[!is.na(lab) & lab != names(lab)]
 }
 
-# the reference arm first: a relevel of the arm (the first level is the reference)
-.forest_ref_derive <- function(group, ref) {
-  sprintf("%s = factor(%s, levels = c(%s, setdiff(levels(factor(%s)), %s)))",
-          group, group, q(ref), group, q(ref))
-}
-
-# a name as R writes it in c(): backticked when it is not a syntax name
-.forest_name <- function(x) ifelse(make.names(x) == x, x, paste0("`", x, "`"))
-
-# The code step of a forest plot: the rows to draw (the comparison arm, not
-# the reference), their label, text and y; a subgroup whose model did not
-# converge has no point (NE).  It keeps `est` only (a code step keeps its
-# `out`): the bold headings' labels are a step of their own,
-# .forest_labels_code()
-.forest_est_code <- function(group, subgroups, comparison = NULL, n_by_arm = NULL,
-                             subgroup_labels = NULL) {
-  # the headings' text: a subgroup's label (the given, else the common ADaM
-  # variables'), the variable's name when it has none
-  lab <- .forest_sub_labels(subgroups, subgroup_labels)
-  sub <- if (length(subgroups)) c(
-    "    subgroup = case_when(",
-    paste0(sprintf("      !is.na(%s) ~ %s", subgroups, q(subgroups)), ","),
-    "      TRUE ~ \"All subjects\"",
-    "    ),") else "    subgroup = \"All subjects\","
-  lvl <- if (length(subgroups)) sprintf("coalesce(%s, \"All subjects\")",
-                                        paste(subgroups, collapse = ", ")) else "\"All subjects\""
-  # no arm chosen: every other arm, and each row says which
-  if (is.null(comparison)) lvl <- sprintf("paste(%s, %s, sep = \": \")", lvl, group)
-  paste(c(
-    # the arm to show is an arm the model compared with the reference (the
-    # reference has an estimate but no interval)
-    if (!is.null(comparison)) c(
-      sprintf("if (!%s %%in%% est[[%s]][!is.na(est$conf.low)]) {", q(comparison), q(group)),
-      sprintf("  stop(\"forest_hr: `comparison` (%s) is the reference arm or not an arm of the data\",",
-              comparison),
-      "       call. = FALSE)",
-      "}"),
-    "est <- est |>",
-    if (length(n_by_arm)) c(
-      "  # each arm's events / subjects (its own row of the model), a column an arm",
-      if (length(subgroups)) sprintf("  group_by(%s) |>", paste(subgroups, collapse = ", ")),
-      "  mutate(",
-      paste0(sprintf("    n_arm%d = sprintf(\"%%s/%%s\", first(n_event[%s == %s]), first(n_obs[%s == %s]))",
-                     seq_along(n_by_arm), group, vapply(n_by_arm, q, ""), group,
-                     vapply(n_by_arm, q, "")),
-             c(rep(",", length(n_by_arm) - 1L), "")),
-      "  ) |>",
-      if (length(subgroups)) "  ungroup() |>"),
-    "  # the reference arm has no interval; a subgroup whose model did not",
-    "  # converge (no events in an arm) has no point: NE",
-    "  filter(!is.na(conf.low)) |>",
-    if (!is.null(comparison)) sprintf("  filter(%s == %s) |>", group, q(comparison)),
-    "  mutate(",
-    sub,
-    sprintf("    level = %s,", lvl),
-    "    ok = is.finite(estimate) & is.finite(conf.low) & is.finite(conf.high) &",
-    "      conf.high < 1000,",
-    "    txt = ifelse(ok, paste0(fmt_num(estimate, 2), \" (\", fmt_num(conf.low, 2),",
-    "                            \", \", fmt_num(conf.high, 2), \")\"), \"NE\"),",
-    "    across(c(estimate, conf.low, conf.high), ~ ifelse(ok, .x, NA))",
-    "  )",
-    if (length(subgroups)) c(
-      "# a heading row above each subgroup's levels, the levels indented",
-      if (length(lab)) c(
-        "# (the headings read the subgroups' labels, a variable's name when it has none)",
-        sprintf("sg_label <- c(%s)", paste(sprintf("%s = %s", vapply(names(lab), .forest_name, ""),
-                                                   q(lab)), collapse = ", "))),
-      "heads <- est |>",
-      "  filter(subgroup != \"All subjects\") |>",
-      "  distinct(subgroup) |>",
-      if (length(lab)) "  mutate(level = coalesce(unname(sg_label[subgroup]), subgroup), head = TRUE)"
-      else "  mutate(level = subgroup, head = TRUE)",
-      "est <- est |>",
-      "  mutate(head = FALSE) |>",
-      "  bind_rows(heads) |>",
-      "  arrange(factor(subgroup, levels = unique(est$subgroup)), desc(head)) |>",
-      "  mutate(",
-      "    label = ifelse(head | subgroup == \"All subjects\", level, paste0(\"    \", level)),",
-      "    n = ifelse(head, \"\", as.character(n_obs)),",
-      if (length(n_by_arm)) "    across(starts_with(\"n_arm\"), ~ ifelse(head, \"\", .x)),",
-      "    txt = ifelse(head, \"\", txt),",
-      "    y = rev(row_number())",
-      "  )")
-    else c(
-      "est <- est |>",
-      "  mutate(label = level, n = as.character(n_obs), y = rev(row_number()))")),
-    collapse = "\n")
-}
-
-#' The analyses of a forest plot: the figure's own ARD
-#'
-#' A forest plot prints numbers -- the hazard ratio, its interval, N -- so
-#' they are statistics of an ARD, computed by cards / cardx and traceable
-#' in ARS, not fitted inside the figure program.  This gives the rows of
-#' an ARD definition the plot needs: one analysis data (the parameter's
-#' records of the population, the subgroup variables added from the
-#' population's data) and one `custom` analysis per estimate -- a Cox
-#' model of all subjects (`cardx::ard_regression()`), and one within each
-#' subgroup variable (`cards::ard_strata()`).  `tfl_fig_template("forest_hr", group = )`
-#' returns them as the design's attribute `analyses`; a study manager
-#' writes them to the figure's ARD definition.
-#'
-#' @param data The time-to-event dataset (`ADTTE`).
-#' @param param Its parameter (`PARAMCD`).
-#' @param pop The population (analysis set), by its id or its flag
-#'   (`FASFL`).  The analysis data is named `<data>_<population>_<param>`
-#'   (`adtte_fas_os`), the population without its flag's `FL`: the rule
-#'   tflplanner names a data by.
-#' @param group The treatment variable; its first level is the reference.
-#' @param ref The reference arm, put first by a relevel in the analysis
-#'   data's `derive`; `NULL`: the first level (none derived).
-#' @param subgroups The subgroup variables (of the population's data), a
-#'   character vector or one string with `,` between them.
-#' @param time,censor The time and the censoring variable (CNSR: 0 = the event,
-#'   any other value a censoring).
-#' @param id The analysis id of the overall estimate; a subgroup's is
-#'   `<id>_<variable>`.
-#' @return A list of two data frames, `analysis_data` and `analyses`, with
-#'   the columns of those sheets they fill (no `output_id`).
-#' @examples
-#' tfl_fig_forest_analyses("ADTTE", "OS", "FASFL", "TRT01P", c("SEX", "AGEGR1"))$analyses
-#' @export
-tfl_fig_forest_analyses <- function(data = "ADTTE", param = "OS", pop = "FASFL",
-                                    group = "TRT01P", subgroups = c("SEX", "AGEGR1"),
-                                    time = "AVAL", censor = "CNSR", id = "HR",
-                                    ref = NULL) {
-  subgroups <- .split_vals(paste(subgroups, collapse = ", "))
-  data_id <- gsub("[^a-z0-9_.]", "_", tolower(paste(data, sub("FL$", "", pop), param, sep = "_")))
-  # the event as the KM figures write it: CNSR == 0
-  model <- sprintf("survival::coxph(%s ~ %s, data = %%s)", .tte_surv(time, censor), group)
-  # all subjects: the model under a name, then its ARD; within a subgroup,
-  # the same inside ard_strata()
-  # (the subjects the model leaves out without a word -- no arm, no time or
-  # censoring flag -- are said, with their count)
-  no_arm <- sprintf("is.na(data$%s)", group)
-  said <- function(cond, id, text) paste0(
-    "n_", id, " <- sum(", cond, ")\n",
-    "if (n_", id, " > 0) {\n",
-    "  warning(\"forest_hr: \", n_", id, ", \" subjects with ", text,
-    " were left out of the Cox model\", call. = FALSE)\n",
-    "}\n")
-  all <- paste0(
-    said(no_arm, "no_arm", sprintf("an empty or missing %s", group)),
-    said(sprintf("!%s & (is.na(data$%s) | is.na(data$%s))", no_arm, time, censor),
-         "no_time", sprintf("a missing %s or %s", time, censor)),
-    "cox <- ", sprintf(model, "data"), "\n",
-    "cardx::ard_regression(cox, exponentiate = TRUE)")
-  reg <- function(d, in_ = "") paste0(
-    "cardx::ard_regression(\n", in_, "  ", sprintf(model, d), ",\n", in_,
-    "  exponentiate = TRUE\n", in_, ")")
-  adata <- data.frame(
-    data_id = data_id,
-    from = toupper(data), population_id = pop, where = sprintf("PARAMCD == %s", q(param)),
-    add = if (length(subgroups)) paste(subgroups, collapse = " | ") else NA_character_,
-    stringsAsFactors = FALSE)
-  if (!is.null(ref)) adata$derive <- .forest_ref_derive(group, ref)
-  one <- function(aid, label, code) data.frame(
-    analysis_id = aid, label = label, method = "custom", data = data_id, code = code,
-    stringsAsFactors = FALSE)
-  an <- rbind(
-    one(id, "Hazard ratio, all subjects", all),
-    do.call(rbind, lapply(subgroups, function(s) one(
-      paste(id, s, sep = "_"), paste("Hazard ratio by", s),
-      # (a blank or missing subgroup value is no subgroup)
-      paste0("cards::ard_strata(\n  dplyr::filter(data, !is.na(", s, ")),\n  .strata = ", s,
-             ",\n  .f = ~ ", reg(".x", "  "), "\n)")))))
-  rownames(an) <- NULL
-  list(analysis_data = adata, analyses = an)
-}
-
-# a content's items (a named plot's too) marked as coming from `from`
-.fig_mark_from <- function(content, from) {
-  if (inherits(content, "tfl_r")) return(content)
-  lapply(content, function(it) {
-    it$from <- from
-    if (inherits(it, "tfl_plot")) it$items <- .fig_mark_from(it$items, from)
-    it
-  })
-}
-
 # The `plot:` keys of a figure design that its template reads itself, not
-# figure settings: by the template's layout; a design without the template
-# (the expanded one) by the layer the key went to (.tpl_plot_routed)
+# figure settings: by the layer the key went to (.tpl_plot_routed)
 .fig_plot_routed <- function(design) {
-  tn <- if (is.list(design$template)) design$template$name else design$template
-  layout <- if (is.character(tn) && length(tn) == 1L) {
-    tryCatch(.tpl_get(tn, "")$layout, error = function(e) NULL)
-  }
-  if (is.null(layout)) {
-    ls <- Filter(is.list, design$layers %||% list())
-    layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
-  }
+  ls <- Filter(is.list, design$layers %||% list())
+  layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
   as.character(unlist(.tpl_plot_routed[intersect(layout, names(.tpl_plot_routed))], use.names = FALSE))
 }
+
+# ---- a figure script's theme and legend terms, and its print method ----
+
+pp_q_legends <- c("none", "right", "bottom", "top", "inside", "inside_tl", "inside_br", "inside_bl")
+
+# Theme terms of a preset (shared with the engine).
+pp_theme_lines <- function(theme = "boxed", base_size = NULL, opt = NULL) {
+  # sizes and line widths come from the figure style standard (tfl_fig_style()),
+  # or from `opt(key)` -- a plot's own options -- when the caller has them
+  if (is.null(opt)) {
+    d <- pp_default_options()
+    opt <- function(k) d[[k]]
+  }
+  o <- opt
+  bs <- base_size %||% o("base_size")
+  text_sizes <- paste0(
+    "  axis.title        = element_text(size = ", o("axis_title_size"), "),
+",
+    "  axis.text         = element_text(size = ", o("axis_text_size"), "),
+",
+    "  legend.text       = element_text(size = ", o("legend_text_size"), "),
+",
+    "  legend.key.size   = unit(", o("legend_key_size"), ", \"lines\"),
+")
+  switch(theme,
+    boxed = c(
+      sprintf("theme_minimal(base_size = %s)", bs),
+      paste0("theme(
+", text_sizes,
+             "  panel.border      = element_rect(colour = \"black\", fill = NA, linewidth = ", o("panel_border_width"), "),
+",
+             "  panel.grid        = element_blank(),
+",
+             "  axis.ticks        = element_line(linewidth = ", o("tick_width"), "),
+",
+             "  axis.ticks.length = unit(", o("tick_length"), ", \"mm\")
+)")
+    ),
+    L_axis = c(
+      sprintf("theme_minimal(base_size = %s)", bs),
+      paste0("theme(
+", text_sizes,
+             "  panel.grid = element_blank(),
+",
+             "  axis.line  = element_line(colour = \"black\", linewidth = ", o("axis_line_width"), "),
+",
+             "  axis.ticks = element_line(linewidth = ", o("axis_line_width"), ")
+)")
+    ),
+    minimal = sprintf("theme_minimal(base_size = %s)", bs),
+    classic = sprintf("theme_classic(base_size = %s)", bs),
+    stop("Unknown theme: ", theme, call. = FALSE)
+  )
+}
+
+# The legend's justification at each inside position
+pp_inside_just <- list(
+  inside_tr = c(1, 1), inside_tl = c(0, 1), inside_br = c(1, 0), inside_bl = c(0, 0)
+)
+
+pp_q_legend <- function(legend, title_blank = TRUE) {
+  if (!legend %in% pp_q_legends) {
+    stop("`legend` must be one of: ", paste(pp_q_legends, collapse = ", "), call. = FALSE)
+  }
+  out <- if (legend == "none") {
+    'theme(legend.position = "none")'
+  } else if (grepl("^inside", legend)) {
+    pos <- if (legend == "inside") "inside_tr" else legend
+    j <- pp_inside_just[[pos]]
+    sprintf(paste0("theme(\n",
+                   "  legend.position        = \"inside\",\n",
+                   "  legend.position.inside = %s,\n",
+                   "  legend.justification   = %s,\n",
+                   "  legend.background      = element_rect(colour = \"black\", fill = \"white\", linewidth = 0.3)",
+                   # the legend's title in the same theme()
+                   if (title_blank) ",\n  legend.title           = element_blank()",
+                   "\n)"),
+            vec_code(abs(j - 0.02)), vec_code(j))
+  } else if (title_blank) {
+    sprintf('theme(legend.position = "%s", legend.title = element_blank())', legend)
+  } else {
+    sprintf('theme(legend.position = "%s")', legend)
+  }
+  out
+}
+
+#' Code object of a figure script
+#' @param x A `tfl_code` object.
+#' @param ... Unused.
+#' @return `x`, invisibly (the script is printed).
+#' @export
+print.tfl_code <- function(x, ...) {
+  cat(x, sep = "\n\n")
+  invisible(x)
+}
+
+pp_prep_adam <- function(adam) if (is.null(adam)) NULL else tfl_read_adam(adam)

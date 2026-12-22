@@ -1242,7 +1242,7 @@
 #'   `template_listing`: a listing made from a template;
 #' * `listing`: `NULL`, or `list(own = )` when the listing sheets define it
 #'   (`own`: it starts from its analysis data or analysis set);
-#' * a figure's: `design` ([tfl_fig_design()], or `NULL`), `ard_source`
+#' * a figure's: `design` (its content read as a figure design, or `NULL`), `ard_source`
 #'   (`list(kind = , id = , file = , step = )`: none, own, table or
 #'   import), `adata` (`list(ids = , reads = )`: its analysis data and the
 #'   datasets they read), `fig_codelists` and `size` (its size on the page:

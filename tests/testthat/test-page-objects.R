@@ -250,7 +250,7 @@ test_that("two tables in one RTF: titles and footnotes where the layout says, th
   expect_true(regexpr("\\\\sect[^a-z]", x) < regexpr("THIRD TITLE", x, fixed = TRUE))
   # each table its headings' N (three tables from one ARD)
   expect_identical(lengths(regmatches(x, gregexpr("[(]N=[0-9]+[)]", x))), 9L)
-  expect_identical(nrow(tfl_check_build(st, "M-1")), 0L)
+  expect_identical(nrow(check_build(st, "M-1")), 0L)
   # the program: its content part makes both objects, its report part places them
   r <- list(id = "M-1", type = "table", program = "M-1.R", file = "M-1.rtf", output = mm,
             spec_output = mm)
@@ -334,7 +334,7 @@ test_that("a listing beside a table: its records from a study dataset, a check n
   # of their own: the same RTF as next's contents: made, when this was written)
   expect_true(regexpr("Preferred term", x, fixed = TRUE) < regexpr("\\\\sect[^a-z]", x))
   # `spare` is made, not placed, read by no other object: a note
-  cb <- tfl_check_build(st, "M-9")
+  cb <- check_build(st, "M-9")
   expect_identical(cb$level, "note")
   expect_identical(cb$item, "page.layout")
   expect_match(cb$message, "makes spare (a table_plan)", fixed = TRUE)

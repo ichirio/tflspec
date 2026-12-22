@@ -220,23 +220,6 @@ tfl_read_study_spec <- function(dir) {
   if (dir.exists(sp)) sp else dir
 }
 
-# a set's parts as a layer (a registry template's own style set,
-# .tpl_own_style()): content items marked `from`, the
-# rest (data, page) as plain lists with calls resolved.  A layer has no code
-# lists (`codelists` is always empty): the study's are study$codelists, by
-# name, and a report's are its own.
-.layer_from_list <- function(y, from) {
-  if (is.null(y)) y <- list()
-  items <- if (inherits(y$content, "tfl_r")) y$content else {
-    its <- lapply(y$content %||% list(), .item_from_list)
-    lapply(its, function(it) { it$from <- from; it })
-  }
-  # (the study's rounding is options.yml's, not a layer's card: canon 11-10 :369)
-  .layer_rounding_gone(items, from)
-  list(data = .calls_in(y$data %||% list()), codelists = list(),
-       content = items, page = .calls_in(y$page %||% list()))
-}
-
 #' @rdname tfl_read_study_spec
 #' @export
 tfl_read_outputs <- function(dir, skip_bad = FALSE) {
@@ -309,11 +292,8 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' the report's `page:`, a band printing its `first` lines, then the body lines
 #' (the report's, by number), then its `last` lines.  The study's page and
 #' content defaults are its copy of the series (`spec/series/<series>/`).  A
-#' report on a template of the package's registry (`template: {name: demog}`)
-#' folds on the style of the study's series its `style` names, else
-#' its kind's page and look, the registry template's items between that style and the
-#' report's own (each item's `from` says where it came from).  A report that
-#' names no template stops.  A `plan_digits(rounding = )` in a report's content
+#' report that names no template, or a template that is not a series template
+#' (`<series>/<template>`), stops.  A `plan_digits(rounding = )` in a report's content
 #' (or an `!unset` of it) stops, whatever its value (class
 #' `tflspec_rounding_arg`): the rounding is set once, in `spec/options.yml`
 #' `rounding:`.
@@ -321,7 +301,7 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' @param output A `tfl_output` as read from its file.
 #' @param study A `tfl_study_spec` (its folder: its copy of the series).
 #' @param provenance `TRUE` to say where each content item's arguments come
-#'   from, for a report on a registry template: each item gets `arg_from` (a
+#'   from: each item gets `arg_from` (a
 #'   named character vector, one an argument: `"own"`, `"defaults"`,
 #'   `"style:<name>"` or `"template:<name>"`) and `below` (the same verb's
 #'   item with the report's own left out, `NULL` when none has it).  `FALSE`
@@ -377,46 +357,6 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   })
 }
 
-# A report's own plan_stub with no `name` keeps the name of the plan_stub it
-# replaces from the layers below (the study's, `row_label`): a plan_stub item
-# replaces that one as a whole, and the stub column would be called by its
-# columns' names, so `plan_columns(widths = )` could not name it.  A name the
-# report writes wins; with no plan_stub below, nothing changes.  Only `name`.
-.stub_keep_name <- function(own, below) {
-  if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
-  is_stub <- function(it) .card_has_role(it$fn, "stub")
-  b <- Filter(is_stub, below)
-  nm <- if (length(b)) b[[1L]]$args$name
-  if (is.null(nm)) return(own)
-  for (i in which(vapply(own, is_stub, NA))) {
-    if (is.null(own[[i]]$args$name)) own[[i]]$args$name <- nm
-  }
-  own
-}
-
-# A report's own plan_col_header over a template's (not a study layer's:
-# the item below must be the template's) with no cell for the template's
-# stub column (a cell whose `cols` is not .values) keeps the template's stub
-# cells, and an empty .values cell for a line only the stub then has.  Any
-# stub cell of the report, even an empty one, replaces the item as before.
-.hdr_keep_stub <- function(own, below) {
-  if (inherits(own, "tfl_r") || inherits(below, "tfl_r") || !length(own)) return(own)
-  cell_cols <- function(h) unlist(lapply(h, function(c) as.character(unlist(c$cols))))
-  tpl <- Filter(function(it) .card_has_editor(it$fn, "header_lines") &&
-                  startsWith(it$from %||% "", "template:"), below)
-  th <- if (length(tpl)) tpl[[1L]]$args$header
-  stub <- Filter(function(c) !all(as.character(unlist(c$cols)) == ".values"), th)
-  if (!length(stub)) return(own)
-  for (i in which(vapply(own, function(it) .card_has_editor(it$fn, "header_lines"), NA))) {
-    h <- own[[i]]$args$header
-    if (!length(h) || any(cell_cols(h) %in% cell_cols(stub))) next
-    lines <- setdiff(vapply(stub, function(c) as.character(c$line), ""),
-                     vapply(h, function(c) as.character(c$line), ""))
-    own[[i]]$args$header <- c(stub, h, lapply(lines, function(l) list(line = l, cols = ".values")))
-  }
-  own
-}
-
 # Each resolved item's provenance, argument by argument (`arg_from`: "own",
 # "defaults", "style:<name>" ..., in the order of its args), and `below`: the
 # same verb's item with the report's own layer left out (the k-th of that
@@ -454,17 +394,6 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
     items[[i]] <- it
   }
   items
-}
-
-# `over` on top of `base`, part by part
-.layer_over <- function(base, over) {
-  list(data = .merge_map(base$data, over$data),
-       codelists = .merge_map(base$codelists, over$codelists),
-       content = .merge_content(base$content, over$content),
-       # (an old page.rtf_default_format is its own layer's rtf_style shared
-       # level, before the layers meet: a near layer's old key beats a far
-       # layer's new one)
-       page = .merge_map(.page_style_norm(base$page), .page_style_norm(over$page)))
 }
 
 # a map over a map: by key; an !unset removes the key; a `~` (NULL) key is
@@ -1001,10 +930,4 @@ tfl_styles <- function(study, series = NULL) {
       paste(names(.style_def_page(n, series, study$dir)), collapse = ", ")
     }, "", USE.NAMES = FALSE),
     stringsAsFactors = FALSE)
-}
-
-# The code lists a resolved report keeps: its own, in its order (a layer
-# gives none: the study's lists are study$codelists, named where used)
-.codelists_read <- function(all, own, output) {
-  all[intersect(names(own), names(all))]
 }

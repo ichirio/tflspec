@@ -21,7 +21,10 @@ test_that("a figure's or a table's data map is one check error on `data` (SR1339
 })
 
 test_that("the designer writes a report of data rows and analysis items, no map (SR1336)", {
-  d <- tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE", group = "TRT01A")
+  d <- tfl_fig_design(
+    data = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "TTDE"),
+                list(step = "survfit", name = "fit", time = "AVAL", censor = "CNSR", by = "TRT01A")),
+    layers = list(list(layer = "km_curve")))
   x <- tfl_fig_content_from_design(d, population = "SAF")
   o <- tfl_output("F-1", "figure", data = x$data, ard = list(analyses = x$analysis), content = x$content,
                   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_figure")))

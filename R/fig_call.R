@@ -3,7 +3,7 @@
 # what the curated geom catalog (fig_geoms.R) does not cover, without going
 # all the way to free-form R code (layer_code / a data step's code).
 #
-# Used in two places, both written the same way (see tfl_fig_parts()):
+# Used in two places, both written the same way:
 #   layers:  {layer: call, fn, package, data, aes, pos, args, base}
 #   plot.add: the same, minus `layer` and `base`
 #
@@ -46,24 +46,6 @@
   }
   .fig_registry$calls
 }
-
-#' Extension functions a figure design knows
-#'
-#' Functions of ggplot2 extension packages worth offering by name for a
-#' `call` piece (see [tfl_fig_design()]): nested facets (ggh4x), markdown
-#' text (ggtext), a zoomed panel (ggforce), a second colour or fill scale
-#' (ggnewscale). A `call` of one of them needs no `package:`; the script
-#' calls it as `pkg::fn` and notes the package under "# also needs". Any
-#' other function (cowplot, ggpubr, ggbreak ...) is reached the same way
-#' with `package:` given. Geoms of extension packages (ggrepel's
-#' `geom_text_repel`, ggforce's `geom_sina`) are layers of the catalog
-#' instead ([tfl_fig_add_layer()]).
-#'
-#' @return A data frame: `package`, `fn`, `where` (`layers`, `plot.add`,
-#'   or `nested`: a value inside another call, e.g. in `theme()`),
-#'   `label`, `help`.
-#' @export
-tfl_fig_calls <- function() .fig_calls()
 
 # `fn` or `pkg::fn`, recording what a bare call needs added to `library()`
 # lines (ggsurvfit/patchwork) or to the "# also needs" line (other packages).
@@ -204,7 +186,7 @@ tfl_fig_calls <- function() .fig_calls()
        guard = guard, features = features)
 }
 
-# ---- validation (tfl_check_fig_design(), design doc S2) --------------------
+# ---- validation (design doc S2) --------------------
 
 # a plot-wide function used in `layers` should be in `plot.add` instead
 .fig_plotwide_re <- "^(theme|theme_[A-Za-z0-9_.]+|scale_[A-Za-z0-9_.]+|coord_[A-Za-z0-9_.]+|facet_[A-Za-z0-9_.]+|labs|guides|xlab|ylab|ggtitle)$"

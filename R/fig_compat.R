@@ -11,13 +11,13 @@
 #   level              error (does not work in the target) | warning | info
 #
 # What each change means for a target (ge = target >= from):
-#   *_added       !ge: error in tfl_check_fig_design()
+#   *_added       !ge: error in the design check
 #                  ge and from > .fig_gg_floor: the script gets a version guard
 #   *_renamed     written as the target's name (either way), with a comment
 #   arg_removed    ge: error (the argument is dropped, not translated)
-#   *_deprecated,  ge: advice (tfl_fig_advice()) with a one-click fix
-#   value_deprecated
-#   behaviour      ge: advice (info)
+#   *_deprecated,  ge: written as it is
+#   value_deprecated,
+#   behaviour
 
 .fig_gg_targets <- c("3.5", "4.0")
 
@@ -32,43 +32,6 @@
       stringsAsFactors = FALSE, na.strings = "", colClasses = "character")
   }
   .fig_registry$compat
-}
-
-#' ggplot2 3.5 / 4.0 differences for figure designs
-#'
-#' The table [tfl_fig_design_code()], [tfl_check_fig_design()] and
-#' [tfl_fig_advice()] use to write and check a design's `call` pieces for
-#' one of the two ggplot2 versions supported, 3.5 and 4.0: functions and
-#' arguments added, renamed, removed or deprecated. A renamed one is
-#' written under the target version's name; one the target does not have
-#' is an error of the check; a deprecated one is advice with a fix.
-#'
-#' The target version is, in this order: the `ggplot2_version` argument,
-#' the design's top-level `ggplot2_version:`, the option
-#' `tflspec.ggplot2_version`, the installed ggplot2's (its major.minor).
-#'
-#' @param ggplot2_version `"3.5"` or `"4.0"`: adds `status`, what each row
-#'   means for that version (`ok`, `absent`, `removed`, `renamed`,
-#'   `deprecated`, `changed`) -- e.g. for a GUI to grey out what the
-#'   version does not have.
-#' @return A data frame: `package`, `fn`, `arg`, `change`, `from`,
-#'   `replacement`, `level`, `note` (and `status`).
-#' @export
-#' @examples
-#' cp <- tfl_fig_compat("3.5")
-#' cp[cp$status == "absent", c("fn", "arg", "from")]
-tfl_fig_compat <- function(ggplot2_version = NULL) {
-  x <- .fig_compat()
-  if (is.null(ggplot2_version)) return(x)
-  v <- .fig_norm_version(ggplot2_version)
-  ge <- vapply(x$from, function(f) .fig_ver_ge(v, f), logical(1))
-  x$status <- ifelse(
-    grepl("_added$", x$change), ifelse(ge, "ok", "absent"),
-    ifelse(!ge, "ok", c(fn_renamed = "renamed", arg_renamed = "renamed",
-                        arg_removed = "removed", fn_deprecated = "deprecated",
-                        arg_deprecated = "deprecated", value_deprecated = "deprecated",
-                        behaviour = "changed")[x$change]))
-  x
 }
 
 # "4.0", 4, "4.0.3" -> "4.0"; an error for other than 3.5 / 4.0
@@ -129,48 +92,15 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
   grepl(rx, x)
 }
 
-# replacement "geom_errorbar(orientation = \"y\")" -> list(fn, args)
-.fig_parse_repl <- function(repl) {
-  e <- tryCatch(str2lang(repl), error = function(e) NULL)
-  if (is.call(e)) {
-    args <- lapply(as.list(e)[-1L], function(a) if (is.language(a)) tfl_r(deparse(a)) else a)
-    return(list(fn = as.character(e[[1L]]), args = args))
-  }
-  list(fn = repl, args = list())
-}
-
-# a deprecated value: legend.position = c(x, y); guide = FALSE
-.fig_value_deprecated <- function(arg, val) {
-  if (.is_r(val)) return(FALSE)
-  switch(arg,
-    legend.position = is.numeric(unlist(val)) && length(unlist(val)) == 2L,
-    guide = isFALSE(val),
-    FALSE)
-}
-
-.fig_value_fix <- function(args, arg, repl) {
-  if (identical(arg, "legend.position")) {
-    args[[repl]] <- unlist(args[[arg]])
-    args[[arg]] <- "inside"
-  } else if (identical(arg, "guide")) {
-    args[[arg]] <- repl
-  }
-  args
-}
-
 # One call spec (and its nested {fn:} calls) against the table for
-# `target`. fix = FALSE: renames only (what the script is written with);
-# fix = TRUE: every mechanical fix (renames, deprecated / removed arguments,
-# deprecated values) -- the advice's one-click fix. Returns the spec
-# rewritten, the renames (for the line's comment), the versions the
-# written code needs (guard), errors (part, field, problem) and warnings
-# (messages, for the advice).
-.fig_compat_walk <- function(spec, target, part, fix = FALSE) {
+# `target`: renames only (what the script is written with). Returns the
+# spec rewritten, the renames (for the line's comment), the versions the
+# written code needs (guard) and errors (part, field, problem).
+.fig_compat_walk <- function(spec, target, part) {
   res <- list(spec = spec, renames = character(), guard = character(),
               features = character(),
               errors = data.frame(part = character(), field = character(),
-                                  problem = character(), stringsAsFactors = FALSE),
-              warns = character())
+                                  problem = character(), stringsAsFactors = FALSE))
   err <- function(f, x) res$errors[nrow(res$errors) + 1L, ] <<- list(part, f, x)
   need <- function(from, what) if (numeric_version(from) > .fig_gg_floor) {
     res$guard <<- c(res$guard, from); res$features <<- c(res$features, what)
@@ -201,36 +131,22 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
         fn_renamed = {
           if (ge[r] && identical(fn, old)) {
             res$renames <- c(res$renames, paste(old, "->", new))
-            res$warns <- c(res$warns, sprintf("%s: %s() is deprecated; written as %s()", tv, old, new))
             fn <- new
             need(from, paste0(new, "()"))
           } else if (!ge[r] && identical(fn, new)) {
             res$renames <- c(res$renames, paste(new, "->", old))
-            res$warns <- c(res$warns, sprintf("%s has no %s(); written as %s()", tv, new, old))
             fn <- old
-          }
-        },
-        fn_deprecated = if (ge[r] && identical(fn, old)) {
-          res$warns <- c(res$warns, sprintf("%s: %s() is deprecated; use %s", tv, old, new))
-          if (fix) {
-            p <- .fig_parse_repl(new)
-            fn <- p$fn
-            res$spec$args <- c(res$spec$args %||% list(), p$args)
           }
         })
     }
     res$spec$fn <- paste0(pkg_prefix, fn)
     # its arguments
     ar <- which(!is.na(cp$arg) & !is.na(cp$fn) & .fig_glob(cp$fn, fn))
-    removed <- character()
     for (r in ar[cp$change[ar] == "arg_removed"]) {
       a <- cp$arg[r]
       if (ge[r] && a %in% names(res$spec$args)) {
-        removed <- c(removed, a)
         err(paste0("args$", a), sprintf("%s: %s() drops %s (not translated); use %s",
                                         tv, fn, a, cp$replacement[r]))
-        res$warns <- c(res$warns, sprintf("%s: %s() drops %s; use %s", tv, fn, a, cp$replacement[r]))
-        if (fix) names(res$spec$args)[names(res$spec$args) == a] <- cp$replacement[r]
       }
     }
     for (r in ar[cp$change[ar] != "arg_removed"]) {
@@ -246,23 +162,11 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
           if (ge[r] && a %in% nms) {
             names(res$spec$args)[nms == a] <- new
             res$renames <- c(res$renames, paste(a, "->", new))
-            res$warns <- c(res$warns, sprintf("%s: %s(%s =) is deprecated; written as %s", tv, fn, a, new))
             need(from, sprintf("%s(%s =)", fn, new))
           } else if (!ge[r] && new %in% nms) {
             names(res$spec$args)[nms == new] <- a
             res$renames <- c(res$renames, paste(new, "->", a))
-            res$warns <- c(res$warns, sprintf("%s: %s() has no %s; written as %s", tv, fn, new, a))
           }
-        },
-        arg_deprecated = if (ge[r] && a %in% nms && !a %in% removed) {
-          res$warns <- c(res$warns, sprintf("%s: %s(%s =) is deprecated%s", tv, fn, a,
-            if (!is.na(new)) paste0("; use ", new) else if (!is.na(cp$note[r])) paste0("; ", cp$note[r]) else ""))
-          if (fix && !is.na(new) && make.names(new) == new) names(res$spec$args)[nms == a] <- new
-        },
-        value_deprecated = if (ge[r] && a %in% nms && .fig_value_deprecated(a, res$spec$args[[a]])) {
-          res$warns <- c(res$warns, sprintf("%s: %s(%s =) %s is deprecated; %s", tv, fn, a,
-            .fig_arg_code(res$spec$args[[a]]), cp$note[r]))
-          if (fix) res$spec$args <- .fig_value_fix(res$spec$args, a, new)
         })
     }
   }
@@ -271,12 +175,11 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
     if (is.null(x) || .is_r(x) || !is.list(x)) return(x)
     nms <- names(x)
     if (!is.null(nms) && "fn" %in% nms) {
-      s <- .fig_compat_walk(x, target, paste0(part, " > ", x$fn %||% "?"), fix)
+      s <- .fig_compat_walk(x, target, paste0(part, " > ", x$fn %||% "?"))
       res$renames <<- c(res$renames, s$renames)
       res$guard <<- c(res$guard, s$guard)
       res$features <<- c(res$features, s$features)
       res$errors <<- rbind(res$errors, s$errors)
-      res$warns <<- c(res$warns, s$warns)
       return(s$spec)
     }
     for (i in seq_along(x)) {
@@ -291,24 +194,6 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
   res
 }
 
-# the call pieces of a design: list(sec, i, spec, part)
-.fig_call_pieces <- function(design) {
-  out <- list()
-  for (i in seq_along(design$layers)) {
-    l <- design$layers[[i]]
-    if (identical(l$layer, "call")) out[[length(out) + 1L]] <- list(
-      sec = "layers", i = i, spec = l, part = sprintf("layers[%d] call", i))
-  }
-  add <- design$plot$add %||% list()
-  for (i in seq_along(add)) out[[length(out) + 1L]] <- list(
-    sec = "add", i = i, spec = add[[i]], part = sprintf("plot.add[%d]", i))
-  comp <- design$compose$add %||% list()
-  for (i in seq_along(comp)) out[[length(out) + 1L]] <- list(
-    sec = "compose", i = i, spec = comp[[i]][setdiff(names(comp[[i]]), "op")],
-    part = sprintf("compose.add[%d]", i))
-  out
-}
-
 # names the table knows for a function (its args and their replacements,
 # and whether the function itself is in it): the installed-version checks
 # of fig_call.R leave these to the table, so a name of the other version is
@@ -321,18 +206,6 @@ tfl_fig_compat <- function(ggplot2_version = NULL) {
   list(args = unique(c(a$arg, a$replacement[!is.na(a$replacement)])),
        arg_globs = a$arg[grepl("*", a$arg, fixed = TRUE)],
        fn = nrow(f) > 0L)
-}
-
-# the one-click fix: a call piece rewritten for the target
-.fig_compat_fix_piece <- function(design, sec, i, target) {
-  if (sec == "layers") {
-    design$layers[[i]] <- .fig_compat_walk(design$layers[[i]], target, "", fix = TRUE)$spec
-  } else if (sec == "compose") {
-    design$compose$add[[i]] <- .fig_compat_walk(design$compose$add[[i]], target, "", fix = TRUE)$spec
-  } else {
-    design$plot$add[[i]] <- .fig_compat_walk(design$plot$add[[i]], target, "", fix = TRUE)$spec
-  }
-  design
 }
 
 # the guard line(s) for the script: only when a feature above the floor is written

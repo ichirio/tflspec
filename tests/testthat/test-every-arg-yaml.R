@@ -83,7 +83,7 @@ ea_with <- list(
 ea_allow <- c(
   rtf_tables.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
   rtf_figures.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
-  generate_rtfreport.overwrite = "the run writes the RTF (tfl_runner_code()), not the report's code",
+  generate_rtfreport.overwrite = "the run writes the RTF (tflplanner's runner), not the report's code",
   analysis.params = "params name the conditions' columns: with no conditions they change nothing",
   `analysis.overall=FALSE` = "FALSE is what an analysis with no overall does",
   `data.subjects_in="none"` = "none keeps all: what a row with no subjects_in does (#927)"

@@ -31,13 +31,6 @@
 #                                     write any of its lines
 #   "<band>.first.<n>", "<band>.last.<n>"   one fixed line
 #   "<band>.<n>"                      one body line
-#
-# A registry template's report (`template: {name: demog}`, no series) folds
-# on the style of the study's series its `style` names, else
-# its kind's page and look (Q-A; several series stop): that chain's cards are the
-# one layer under the registry template's items, which keep their own
-# machinery (the A use's call and the lines after it, the routes) until the
-# registry templates are series definitions.
 
 # The study's copied series when it has one (Q-A; a study may hold several, canon 12-04): its name.  A study read without its
 # folder reads the package's own (tflspec_v1, as tfl_template_resolve()
@@ -57,9 +50,9 @@
   }
   if (length(s) > 1L) {
     # (several series are on hold, canon 12-05: a report that names its series reads it; what
-    # names none -- a registry template's report, a blank template, the study's setup -- stops)
+    # names none -- a blank template, the study's setup -- stops)
     stop(sprintf(paste0("%sthe study copies several series (%s); %s: what names no series (a ",
-                        "registry template's report, a blank template, the study's setup) takes its ",
+                        "blank template, the study's setup) takes its ",
                         "style only from a study with one series."),
                  who, paste(s, collapse = ", "), name_with), call. = FALSE)
   }
@@ -69,8 +62,7 @@
 # Is `name` ("<series>/<definition>") a style of its series, read in the
 # study's copy when `study_dir` has one, else in the series folders?  A
 # report that names one is written as its own items (a report SPEC report:
-# the sheets, the AI kit's answers); one on a layout or a registry template
-# is a template report.
+# the sheets, the AI kit's answers); one on a layout is a template report.
 # (every report asks it when read: for a study's copy of a series, the
 # answer is kept with the time and size of the definition's files, its
 # `extends:` chain, and given again while they are as they were.  A name
@@ -120,7 +112,7 @@
 }
 
 # The series a report's template names (`<series>/<name>`): its name; NULL when
-# the report names none (a registry template, a blank template)
+# the report names none (a blank template)
 .report_named_series <- function(output) {
   ts <- tryCatch(.tpl_spec_of(output), error = function(e) NULL)
   if (!is.null(ts) && .tpl_is_file_name(ts$name)) sub("/.*$", "", ts$name)
@@ -136,8 +128,8 @@
 
 # A report resolved by the fold: the same shape tfl_resolve_output() gives
 # (attribute `resolved`), and `attr(, "from")$page` (P13).  `provenance`:
-# each content item's `arg_from` and `below`, for a registry template's
-# report (its layers say them); a series template's items say `from`.
+# each content item's `arg_from` and `below`; a series template's items say
+# `from`.
 .report_fold <- function(output, study, provenance = FALSE, tokens = NULL, who = ".report_fold()") {
   if (!inherits(output, "tfl_output")) stop(who, ": `output` is a tfl_output.", call. = FALSE)
   if (!inherits(study, "tfl_study_spec")) stop(who, ": `study` is a tfl_study_spec.", call. = FALSE)
@@ -149,19 +141,16 @@
   ts <- .tpl_spec_of(output)
   if (is.null(ts)) .report_no_template_stop(output, who)
   own_said <- output$content
-  registry <- !.tpl_is_file_name(ts$name)
+  if (!.tpl_is_file_name(ts$name)) .report_not_series_stop(output, ts$name, who)
   # (content objects: the chain's cards go into each placed object of the
-  # report's kind, as into a flat content; a registry template's report
-  # does it itself)
-  objects <- !registry && .content_cards(output$content, output$kind)
+  # report's kind, as into a flat content)
+  objects <- .content_cards(output$content, output$kind)
   inner <- output
   if (objects) inner$content <- list()
-  out <- if (registry) .report_fold_registry(inner, study, provenance) else
-    .report_fold_series_tpl(inner, study)
+  out <- .report_fold_series_tpl(inner, study)
   from <- attr(out, "from")
-  # (a series template's report: where each item comes from, and with
-  # `provenance` each argument, as a registry template's report says them)
-  if (!registry && !objects && (out$kind %||% "table") %in% .kind_tabular()) {
+  # (where each item comes from, and with `provenance` each argument)
+  if (!objects && (out$kind %||% "table") %in% .kind_tabular()) {
     out$content <- .series_provenance(out$content, output, study, ts$name, provenance)
   }
   if (objects) {
@@ -229,8 +218,7 @@
 # normalize_ard() takes one, first -- whatever layer writes the table, no
 # study needs to write it.  Its provenance is the defaults' (the same
 # whichever path makes the content).  The one rule for every path: the
-# fold, a registry template's items (.tpl_expand_for()), its A use
-# (.tpl_object()) and the sheets' program (tfl_table_code()).
+# fold and the sheets' program (tfl_table_code()).
 #   `args`   the card's arguments: its defaults, or those the caller knows
 #            (the sheets' guessed ones); read only when the card is added
 #   `below`  the items a merge lays under `items` (a study's layers): a
@@ -251,8 +239,7 @@
 # style definition, "template:<name>" for a definition of the template that
 # is no style (.series_style_below(), which reads the chain before its
 # params are filled) -- and, with `provenance`, each argument's
-# (`arg_from`) and the item below, as a registry template's report has
-# them (.content_provenance()).  A chain that cannot be read says none.
+# (`arg_from`) and the item below (.content_provenance()).  A chain that cannot be read says none.
 .series_provenance <- function(items, output, study, name, provenance = FALSE) {
   if (inherits(items, "tfl_r") || !length(items)) return(items)
   sb <- tryCatch(.series_style_below(study, name, output$kind %||% "table", output$id),
@@ -276,7 +263,7 @@
 # A kind's style in the series (canon 12-07, 12-08): the standard page style
 # and the kind's look, as one name (.tpl_name_in(): "page_standard+
 # style_table") -- what a report of the kind written as its own
-# items names, and the style a registry template's report folds on.
+# items names.
 # .kind_look(): the look alone, whose cards are the study's defaults; NA
 # for a listing (its look is its layout's)
 .kind_look <- function(kind) {
@@ -313,6 +300,13 @@
                  list(message = msg, call = NULL, output_id = output$id %||% NA_character_)))
 }
 
+# A report whose template is not a series template (`<series>/<template>`):
+# the package has no other templates
+.report_not_series_stop <- function(output, name, who) {
+  .ard_stop(sprintf("%s: report %s: template %s is not a series template; name one as `<series>/<template>`.",
+                    who, output$id %||% "?", sQuote(name, FALSE)))
+}
+
 # The cards of a table or a listing in the verbs' order, stably (P2): the
 # program writes one call per verb in the schema's rank order.  Canon 12-01
 # :530 (4): the inheritance order decides the merge (which card wins, root
@@ -336,62 +330,6 @@
   attr(out, "page_template") <- NULL
   if (!is.null(args)) attr(out, "args") <- args
   out
-}
-
-# The style a registry template's report folds on (Q-A): `name`, the
-# definition of the study's series -- the report's `style` argument
-# (a template with a `style` parameter: demog's), else its kind's
-# its kind's page and look (the parameter's "standard" is that one); `set`, the
-# registry template's own set of that name instead (stf_t02_demog's fixed
-# look), NULL for none; `route`, where the name came from
-# (.tpl_param_route()).
-.registry_style <- function(output, t) {
-  kind <- output$kind %||% "table"
-  std <- .kind_style(kind)
-  p <- t$params$style
-  if (is.null(p)) return(list(name = std, set = NULL, route = NA_character_))
-  args <- .tpl_spec_of(output)$args
-  given <- if ("style" %in% names(args)) args$style
-  if (isTRUE(p$fixed_value) && !is.null(given) && !identical(given, p$default)) {
-    .ard_stop(sprintf("%s: template %s fixes its style (%s); leave `style` out.",
-                      output$id, t$name, p$default))
-  }
-  route <- .tpl_param_route(p, if (!is.null(given)) list(given))
-  nm <- if (is.null(given) || inherits(given, "tfl_unset")) p$default else given
-  if (.is_old_style_name(nm)) .old_style_stop(nm, output$id, kind)
-  own <- .tpl_own_style(t$name, nm)
-  if (!is.null(own)) {
-    own$content <- .content_for_kind(own$content, kind)
-    return(list(name = nm, set = own, route = route))
-  }
-  if (is.null(nm) || identical(nm, "standard")) nm <- std
-  list(name = nm, set = NULL, route = route)
-}
-
-# What a registry template's report folds on (.registry_style()): the
-# chain of that style in the study's series, its cards one layer (a
-# card its kind's look sets is the study's default, `from`
-# "defaults"; another definition's "style:<name>", as the program's notes
-# say them) and its page, with where each page value came from
-.registry_below <- function(output, study) {
-  ts <- .tpl_spec_of(output)
-  t <- .tpl_get(ts$name, sprintf("%s: template:", output$id))
-  sty <- .registry_style(output, t)
-  kind <- output$kind %||% "table"
-  if (!is.null(sty$set)) {
-    content <- sty$set$content %||% list()
-    page <- sty$set$page %||% list()
-    from_page <- .page_from_over(character(), page, paste0("template:", ts$name))
-  } else {
-    sb <- .series_style_below(study, paste0(.report_fold_series(study, output$id), "/", sty$name),
-                              kind, output$id, ts$name)
-    content <- sb$content
-    page <- sb$page
-    from_page <- sb$from_page
-  }
-  layer <- list(data = list(), codelists = list(), content = content, page = list())
-  list(layers = list(layer), acc = layer, range = content, page = page, from_page = from_page,
-       style_name = sty$name, style_route = sty$route, own = !is.null(sty$set))
 }
 
 # The chain of a series definition (`<series>/<name>`) in the study's copy:
@@ -447,91 +385,6 @@
   id <- .tpl_card_id(card[["id"]], .spec_read_file())
   if (!is.na(id)) it$id <- id
   it
-}
-
-# A report on a registry template (`template: {name: demog}`) folded (Q-A):
-# the template's items over the style's cards (.registry_below(), one
-# layer), the report's own over them, by the registry template's rules
-# (its look under the layer for a template not yet migrated, what its stop
-# values take out of the layer, the A use's lines after the call); the
-# page the style's under the report's.
-.report_fold_registry <- function(output, study, provenance = FALSE) {
-  lb <- .registry_below(output, study)
-  layers <- lb$layers
-  acc <- lb$acc
-  tpl <- .tpl_expand_for(output, study, lb, .merge_map(acc$codelists, output$codelists))
-  acc <- list(data = list(), codelists = list(), content = list(), page = list())
-  if (isTRUE(tpl$layered)) {
-    # (a template whose set has its `extends`, canon 1.27: its items over the
-    # style's; what a parameter's stop value turns off taken out first)
-    layers <- .tpl_strip_lower(layers, tpl$strip, tpl$x$content)
-    tl <- list(data = tpl$x$data %||% list(), codelists = list(), content = tpl$x$content, page = list())
-    for (l in rev(c(list(tl), layers$layers))) acc <- .layer_over(acc, l)
-    tpl$removed <- layers$removed
-    layers <- c(list(tl), layers$layers)
-  } else {
-    # (a template not yet migrated: its look under the style's cards, which
-    # say the look and win, the rest over them)
-    look <- vapply(tpl$x$content, .tpl_is_look, NA)
-    tlook <- list(data = list(), codelists = list(), content = tpl$x$content[look], page = list())
-    tl <- list(data = tpl$x$data %||% list(), codelists = list(), content = tpl$x$content[!look], page = list())
-    for (l in rev(c(list(tl), layers, list(tlook)))) acc <- .layer_over(acc, l)
-    layers <- c(list(tl), layers, list(tlook))
-  }
-  output$ard <- .merge_ard(tpl$x$ard, output$ard)
-  # a figure's design: its settings (`plot:`) under the report's own
-  if (!is.null(tpl$x$plot)) output$plot <- .tpl_plot_over(tpl$x$plot, output$plot)
-  own <- list(data = output$data %||% list(), codelists = output$codelists,
-              content = output$content, page = output$page)
-  # a figure template and the report's own data steps: the report's steps,
-  # then the template's call steps
-  composed <- .tpl_composes(own$data, tpl$x)
-  if (composed) own$data <- .tpl_compose_data(own$data, tpl$x, output$id, tpl$name)
-  below <- acc$content
-  if (.content_cards(own$content, output$kind)) {
-    # content objects (canon 11-28): the items below go into each object the
-    # page places that is of the report's kind
-    placed <- .placed_objects(output)
-    own$content <- lapply(own$content, function(card) {
-      if (!.content_is_object(card) || !card$fn %in% placed ||
-          !identical(.card_kind(card, output$kind), output$kind %||% "table")) return(card)
-      card$items <- .merge_content(below, .stub_keep_name(card$items, below))
-      card
-    })
-    acc$content <- list()
-  } else {
-    own$content <- .hdr_keep_stub(.stub_keep_name(own$content, below), below)
-  }
-  acc <- .layer_over(acc, own)
-  if (!inherits(acc$content, "tfl_r")) {
-    prov <- .content_provenance(acc$content, output$content, layers, below)
-    # what the program writes after the template's call (the A use)
-    r <- .tpl_rest(prov, tpl$name, tpl$x$content, layered = isTRUE(tpl$layered))
-    # (the report's analysis set on its data, `data: {population: SAF}`, is no
-    # data of its own: the template's data says the same set, A2)
-    own_data <- if (is.list(own$data) && !is.null(names(own$data))) {
-      own$data[setdiff(names(own$data), "population")]
-    } else own$data
-    ok <- r$ok && (!length(own_data) || composed) &&
-      (!identical(output$kind, "figure") || !length(intersect(
-        vapply(r$items, `[[`, "", "fn"), vapply(tpl$x$content, `[[`, "", "fn"))))
-    attr(output, "template") <- list(name = tpl$name, args = tpl$args, study = tpl$study,
-                                     study_keys = tpl$study_keys,
-                                     items = tpl$x$content, rest = r$items, ok = ok,
-                                     layered = isTRUE(tpl$layered),
-                                     plot = tpl$x$plot, call_steps = tpl$x$call_steps,
-                                     style = lb$style_name, removed = tpl$removed,
-                                     routes = .tpl_routes(tpl, lb, output, prov))
-    if (isTRUE(provenance)) acc$content <- prov
-  }
-  output$data <- if (length(acc$data)) acc$data else output$data
-  # (the report's own code lists: no layer gives one)
-  output$codelists <- .codelists_read(acc$codelists, own$codelists, output)
-  if (!is.null(tpl$x$codelists)) output$codelists <- .tpl_add_codelists(acc$codelists, tpl$x$codelists)
-  output$content <- acc$content
-  output$page <- .page_over(lb$page, own$page)
-  attr(output, "from") <- list(page = .page_from_over(lb$from_page, own$page, "report"))
-  output
 }
 
 # `from` (P13: page key -> definition) after the page layer `over` of the
@@ -626,17 +479,11 @@
 .report_fold_style <- function(output, study) {
   ts <- .tpl_spec_of(output)
   if (is.null(ts)) .report_no_template_stop(output, ".report_fold_style()")
-  if (.tpl_is_file_name(ts$name)) {
-    def <- .tpl_def(ts$name, .report_fold_dir(study, sub("/.*$", "", ts$name)))
-    chain <- attr(def, "chain")
-    from <- attr(def, "from")$page
-    page <- def$page
-  } else {
-    lb <- .registry_below(output, study)
-    from <- lb$from_page %||% character()
-    chain <- unique(unname(from))
-    page <- lb$page
-  }
+  if (!.tpl_is_file_name(ts$name)) .report_not_series_stop(output, ts$name, ".report_fold_style()")
+  def <- .tpl_def(ts$name, .report_fold_dir(study, sub("/.*$", "", ts$name)))
+  chain <- attr(def, "chain")
+  from <- attr(def, "from")$page
+  page <- def$page
   pg <- .drop_unset(.page_style_norm(page %||% list()))
   cfg <- if (is.list(pg) && length(pg)) .report_fold_page_split(pg)$cfg else list()
   bands <- vapply(c(header = "header", footer = "footer"), function(b) {

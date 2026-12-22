@@ -198,17 +198,3 @@ test_that("study.yml series_settings: an old form naming each series and the nex
   expect_identical(NROW(tflspec:::.study_yml_key_problems(list(settings = list(treatment = "TRT01P")),
                                                           "C:/st", "study.yml")), 0L)
 })
-
-test_that(".series_fmt_list() splits base and VAR:stat formats", {
-  f <- list(N = 0L, mean = 2L, sd = 3, median = 1L, min = 0L, max = 0L, p = "xx.x%", "AGE:mean" = 1L)
-  expect_identical(tflspec:::.series_fmt_list(f),
-                   list(base = list(N = 0L, mean = 2L, sd = 3L, median = 1L, min = 0L, max = 0L,
-                                    p = "xx.x%"),
-                        vars = list(AGE = list(mean = 1L))))
-  y <- yaml::yaml.load('{N: 0, mean: 2.0, sd: 2.5, "AGE:mean": 1, "AGE:sd": 2, "BMI:mean": 1}',
-                       handlers = tflspec:::.series_handlers())
-  r <- tflspec:::.series_fmt_list(y)
-  expect_identical(r$base, list(N = 0L, mean = 2L, sd = 2.5))
-  expect_identical(r$vars, list(AGE = list(mean = 1L, sd = 2L), BMI = list(mean = 1L)))
-  expect_identical(tflspec:::.series_fmt_list(NULL), list(base = list(), vars = list()))
-})

@@ -95,9 +95,7 @@ tfl_review_rules <- function() {
 #' most rows the template is the rule's message ([tfl_review_rules()]);
 #' the rules whose message is the whole sentence (`%s`) take one of these
 #' when the check knows its words: a table against its ARD (T06, T07), a
-#' listing's columns (L01, L02), a figure against the data (F03).  A
-#' figure's advice (F02) carries [tfl_fig_advice()]'s own template.  An
-#' app translates a template once and puts the values in.
+#' listing's columns (L01, L02).  An app translates a template once and puts the values in.
 #'
 #' @return A data frame: `rule`, `name`, `template`.
 #' @seealso [tfl_review_spec()], [tfl_review_rules()]
@@ -118,14 +116,11 @@ tfl_review_templates <- function() {
   listing_vars = "listing %s, column %s: no `vars`",
   listing_dataset = "The listing %s reads the dataset %s, which is not in the catalog.",
   listing_sort = "The listing %s sorts by %s, which %s does not have.",
-  listing_col = "Column %s of the listing %s shows %s, which %s does not have.",
-  f03_dataset = "%s %s no dataset %s",
-  f03_variable = "%s %s no variable %s in %s")
+  listing_col = "Column %s of the listing %s shows %s, which %s does not have.")
 .review_template_rule <- c(
   ard_key = "T07", ard_cells_var = "T07", ard_stat = "T06",
   listing_cols = "L01", listing_vars = "L01", listing_dataset = "L02",
-  listing_sort = "L02", listing_col = "L02", f03_dataset = "F03",
-  f03_variable = "F03")
+  listing_sort = "L02", listing_col = "L02")
 
 # the catalog, read once a session
 .review_cat <- function() {
@@ -146,8 +141,7 @@ tfl_review_templates <- function() {
 #'
 #' Lists, for the whole study, what is wrong with its definition (`error`:
 #' it cannot be used -- every problem the constructors [tfl_table_spec()],
-#' [tfl_ard_spec()], [tfl_listing_spec()] and [tfl_check_fig_design()]
-#' stop or report on), what is valid but probably wrong (`check`), and
+#' [tfl_ard_spec()] and [tfl_listing_spec()] stop or report on), what is valid but probably wrong (`check`), and
 #' what is missing and has to be set by hand (`hand`).  Nothing stops: a
 #' definition that cannot be built is reviewed as the sheets it is.  With
 #' `facts`, the definition is also checked against what the data hold
@@ -162,8 +156,6 @@ tfl_review_templates <- function() {
 #'   sheets.
 #' @param listings The listing definition: a [tfl_listing_spec()] or a
 #'   list of its two sheets.
-#' @param figures The figures' designs: a list of [tfl_fig_design()]s (or
-#'   their lists) named by their reports.
 #' @param output_id Only these reports; `NULL` reviews every report the
 #'   sheets name, and the study-wide rows (`output_id` `NA`: the defaults,
 #'   the data).
@@ -180,7 +172,7 @@ tfl_review_templates <- function() {
 #'   the rule's message or one of [tfl_review_templates()]), `hint`,
 #'   `rule`, `draft` (`FALSE`: set by an import for the rows it brings),
 #'   `args` (the values that fill `template`, for a translation) and
-#'   `fix` (a one-step fix, where there is one: [tfl_fig_apply_fix()]).  Errors first, then checks, then what to
+#'   `fix` (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 #'   set by hand; within a level by report and sheet.
 #' @seealso [tfl_review_rules()], [tfl_data_facts()], [tfl_ard_facts()]
 #' @examples
@@ -197,8 +189,7 @@ tfl_review_templates <- function() {
 #' summary(r)
 #' @export
 tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
-                            figures = NULL, output_id = NULL, facts = NULL,
-                            rules = NULL) {
+                            output_id = NULL, facts = NULL, rules = NULL) {
   out <- list()
   put <- function(x) {
     if (is.data.frame(x)) x <- list(x)
@@ -263,11 +254,8 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
     run("A15", .rule_a15(x))
   }
   if (!is.null(sp)) {
-    run("T", .rules_table(sp, x, facts, figures = names(figures)))
+    run("T", .rules_table(sp, x, facts))
     if (!is.null(x)) run("C01", .rule_c01(sp, x))
-  }
-  if (length(figures)) {
-    run("F", .rules_figures(figures, facts, catalog = x$datasets$dataset))
   }
   if (!is.null(facts)) {
     if (!is.null(x)) {
@@ -539,7 +527,7 @@ summary.tfl_review <- function(object, ...) {
 }
 
 # The table rules, report by report
-.rules_table <- function(sp, x, facts, figures = character()) {
+.rules_table <- function(sp, x, facts) {
   a_all <- if (!is.null(x)) .review_flat(x$analyses) else NULL
   ids <- .ard_first_seen(c(sp$tables$output_id, sp$cells$output_id,
                            sp$variables$output_id, sp$digits$output_id,
@@ -554,9 +542,8 @@ summary.tfl_review <- function(object, ...) {
     a <- if (is.null(a_all)) NULL else a_all[a_all$output_id == o, , drop = FALSE]
     has_a <- !is.null(a) && nrow(a) > 0L
     tb <- .review_rows(sp$tables, o)
-    # a table report: its own tables row, or analyses -- not a figure
-    # with analyses of its own (a forest plot's, #293 P6)
-    is_table <- (has_a || any(sp$tables$output_id %in% o)) && !o %in% figures
+    # a table report: its own tables row, or analyses
+    is_table <- has_a || any(sp$tables$output_id %in% o)
     if (!is_table) next
     cells_own <- sp$cells[sp$cells$output_id %in% o, , drop = FALSE]
     cells_def <- sp$cells[is.na(sp$cells$output_id), , drop = FALSE]
@@ -1115,88 +1102,4 @@ summary.tfl_review <- function(object, ...) {
     }
   }
   out
-}
-
-# ---- figures ---------------------------------------------------------------
-
-# F01 / F02 / F03 and the design's own problems (S01)
-.rules_figures <- function(figures, facts, catalog = NULL) {
-  out <- list()
-  add <- function(r) out[[length(out) + 1L]] <<- r
-  adam <- if (!is.null(facts)) .facts_frames(facts)
-  for (o in names(figures)) {
-    d <- figures[[o]]
-    d <- tryCatch(if (inherits(d, "tfl_fig_design")) d else .fig_design_from_list(d),
-                  error = function(e) e)
-    if (inherits(d, "error")) {
-      add(.rv("S01", o, "design", "", "", area = "figure",
-              args = conditionMessage(d)))
-      next
-    }
-    p <- tfl_check_fig_design(d)
-    for (i in seq_len(nrow(p))) {
-      if (identical(p$problem[i], "is required")) {
-        add(.rv("F01", o, "design", p$part[i], p$field[i],
-                args = c(p$part[i], p$field[i])))
-      } else {
-        add(.rv("S01", o, "design", p$part[i], p$field[i], area = "figure",
-                args = paste(p$part[i], p$field[i], p$problem[i])))
-      }
-    }
-    adv <- tryCatch(tfl_fig_advice(d), error = function(e) NULL)
-    for (i in seq_len(NROW(adv))) {
-      # the advice's own template and values (tfl_fig_advice())
-      a <- as.character(unlist(adv$args[[i]]))
-      add(.rv("F02", o, "design", adv$part[i], "", args = a,
-              template = adv$template[i], message = adv$message[i],
-              fix = adv$fix[[i]]))
-    }
-    if (!is.null(adam)) {
-      q <- tryCatch(tfl_check_fig_design(d, adam), error = function(e) NULL)
-      if (NROW(q)) {
-        new <- !paste(q$part, q$field, q$problem) %in% paste(p$part, p$field, p$problem)
-        # a dataset the catalog has whose facts were not made (not read
-        # yet) is not missing: nothing of it is known
-        unread <- setdiff(toupper(catalog), names(facts$datasets))
-        gone <- toupper(sub("^no dataset ", "", q$problem))
-        new <- new & !(grepl("^no dataset ", q$problem) & gone %in% unread)
-        for (i in which(new)) add(.rv_f03(o, q$part[i], q$field[i], q$problem[i]))
-      }
-    }
-  }
-  out
-}
-
-# F03: the design check's problem against the data; the ones it says
-# most with their template (the part and field first), others as they are
-.rv_f03 <- function(o, part, field, problem) {
-  pats <- c(f03_dataset = "^no dataset (.+)$",
-            f03_variable = "^no variable (.+) in (.+)$")
-  for (nm in names(pats)) {
-    at <- regmatches(problem, regexec(pats[[nm]], problem))[[1L]]
-    if (length(at)) {
-      return(.rv("F03", o, "design", part, field, args = c(part, field, at[-1L]),
-                 template = .review_templates[[nm]]))
-    }
-  }
-  .rv("F03", o, "design", part, field, args = paste(part, field, problem))
-}
-
-# Frames that hold what the facts know (each column's class and values),
-# for the checks that take data: one row per value, the values recycled
-.facts_frames <- function(facts) {
-  lapply(facts$datasets, function(f) {
-    cols <- f$columns
-    n <- max(1L, lengths(cols$values))
-    out <- lapply(seq_len(nrow(cols)), function(j) {
-      v <- cols$values[[j]]
-      switch(cols$class[j],
-        numeric = rep(0, n),
-        logical = rep(NA, n),
-        Date = rep(as.Date(NA), n),
-        if (length(v)) rep_len(v, n) else rep(NA_character_, n))
-    })
-    as.data.frame(stats::setNames(out, cols$name), stringsAsFactors = FALSE,
-                  check.names = FALSE)
-  })
 }

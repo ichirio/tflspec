@@ -22,24 +22,6 @@ qc_strings <- function(e) {
   character()
 }
 
-# The code of the template parses, and the value is one of its strings
-qc_expect <- function(name, args, value) {
-  x <- tfl_template_expand(name, args)
-  code <- qc_code(x)
-  lits <- character()
-  for (s in code) {
-    # (an argument list, `a = 1, b = 2`, is code inside a call)
-    e <- tryCatch(parse(text = s), error = function(err) {
-      tryCatch(parse(text = paste0("f(", s, ")")), error = function(err2) {
-        fail(sprintf("%s: code does not parse for %s: %s", name, encodeString(value), s))
-        NULL
-      })
-    })
-    lits <- c(lits, qc_strings(e))
-  }
-  expect_true(value %in% lits, info = paste(name, encodeString(value)))
-}
-
 qc_values <- c("A\"B", "A\\B", "A\"\\\\B\\")
 
 test_that("the quoting helper escapes a quote and a backslash", {

@@ -19,7 +19,7 @@ tfl_check_spec(
 \item{output_id}{The reports to check; \code{NULL} for every report.}
 
 \item{build}{\code{TRUE}: each report the checks above pass is also built
-(\code{\link[=tfl_check_build]{tfl_check_build()}}) -- its data read, its ARD made, its table,
+-- its data read, its ARD made, its table,
 listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
 does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}
@@ -31,8 +31,7 @@ above only.}
 (from the study folder), read as the study's program reads them and
 only when needed: a study with no \code{!=} condition and no n of subjects
 reads no data, and a dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
-data as \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}'s \code{adam} takes it (\code{\link[=tfl_read_adam]{tfl_read_adam()}}: a
-folder or a named list of data frames).  The check: a condition of the
+data (\code{\link[=tfl_read_adam]{tfl_read_adam()}}: a folder or a named list of data frames).  The check: a condition of the
 ARD definition (a \code{where} of the populations, records, analysis data or
 analyses) that holds \code{var != value} is looked at in the dataset it
 applies to: where \code{var} has NA there, the condition drops those rows (a
@@ -136,8 +135,7 @@ cardx (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, written as its program, \cod
 content items against the schema and the installed rtfreporter
 (\code{\link[=tfl_schema_check]{tfl_schema_check()}}, the items of an appended part too; its code
 written, \code{\link[=tfl_content_code]{tfl_content_code()}}), and a figure's design against the
-installed ggplot2 and the version it is written for
-(\code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}), and the names its fields give
+installed ggplot2 and the version it is written for, and the names its fields give
 (\code{\link[=tfl_output_objects]{tfl_output_objects()}}): a field that names an object made below it,
 a figure's field that names an object nothing above its content makes
 (\code{wrap_plots}'s \code{plots}, \code{ggsurvfit}'s \code{x}, a \code{data} or a \code{fit}), and a
@@ -213,5 +211,5 @@ if (requireNamespace("haven", quietly = TRUE)) {
 }
 \seealso{
 \code{\link[=tfl_check_reports]{tfl_check_reports()}}, \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}}, \code{\link[=tfl_ard_spec]{tfl_ard_spec()}},
-\code{\link[=tfl_schema_check]{tfl_schema_check()}}, \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}, \code{\link[=tfl_study_refs]{tfl_study_refs()}}
+\code{\link[=tfl_schema_check]{tfl_schema_check()}}, \code{\link[=tfl_study_refs]{tfl_study_refs()}}
 }

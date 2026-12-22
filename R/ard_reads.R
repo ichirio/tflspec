@@ -208,7 +208,7 @@ tfl_ard_reads <- function(study, outputs = NULL) {
 
 # one report's content and design: its content items (a tfl_r content is
 # the report's own code: not looked into, its data steps still are), then
-# the design as tfl_fig_design() joins it (data and stats; the plots of a
+# the design as the program writer joins it (data and stats; the plots of a
 # composed figure are normalised there)
 .reads_design_uses_ard <- function(x, study_dir = NULL) {
   if (inherits(x$content, "tfl_r")) x$content <- list()

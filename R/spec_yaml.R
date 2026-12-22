@@ -275,8 +275,7 @@ tfl_output <- function(id, kind = "table",
   maps <- Filter(function(k) is.list(t[[k]]) && !is.null(names(t[[k]])) && !inherits(t[[k]], "tfl_r"),
                  intersect(secs, names(t)))
   if (!length(maps)) return(invisible())
-  params <- if (.tpl_is_file_name(nm)) .tpl_file_params(nm) else
-    names(tryCatch(.tpl_get(nm, "template:"), error = function(e) NULL)$params)
+  params <- if (.tpl_is_file_name(nm)) .tpl_file_params(nm)
   bad <- setdiff(maps, params)
   if (length(bad)) {
     .old_form_stop("template_steps", who,
@@ -382,7 +381,7 @@ print.tfl_item <- function(x, ...) {
 #' layout places that the content does not make, one placed twice, or one
 #' that is not a table (a `table_plan`, a data frame, `rtftable` pages)
 #' stops (class `tfl_page_layout`); a table made, not placed and not used
-#' by another object is a note of [tfl_check_build()].  Tables and
+#' by another object is a note of `tfl_check_spec(build = TRUE)`.  Tables and
 #' listings for now; figures in a layout come later (a figure placed
 #' stops, class `tfl_page_layout_phase2`).  The old `contents:` key stops
 #' with the form to write instead.  [tfl_run_output()] makes the RTF;
@@ -418,12 +417,6 @@ tfl_read_output <- function(path) {
   y <- .yaml_read_file(path, handlers = .yaml_handlers())
   if (!is.list(y)) stop("tfl_read_output(): ", path, " is not a map.", call. = FALSE)
   .output_from_list(y, path)
-}
-
-# A report file's plain list as its reports: a list of the one tfl_output
-# (one report a file: `outputs:` / `base:` are an old form, R/spec_keys.R)
-.outputs_of_yaml <- function(y, path = "") {
-  list(.output_from_list(y, path))
 }
 
 # A tag with no value in flow style -- `{b: !unset}`, `[x, !unset]` -- is

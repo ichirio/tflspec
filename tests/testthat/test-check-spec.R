@@ -70,7 +70,7 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
   run <- tryCatch(suppressWarnings(tfl_run_output("T-AGE", dir = d)), error = function(e) e)
   expect_s3_class(run, "error")
   expect_match(conditionMessage(run), "plan_digits() names 'PARAM'", fixed = TRUE)
-  b <- suppressWarnings(tfl_check_build(d, output_id = "T-AGE"))
+  b <- suppressWarnings(check_build(d, output_id = "T-AGE"))
   expect_identical(b$output_id, "T-AGE")
   expect_identical(b$level, "error")
   expect_match(b$message, "the report cannot be made: the RTF: plan_digits() names 'PARAM'", fixed = TRUE)
@@ -83,7 +83,7 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
   # the same report without the item: OK, as its RTF is made
   o$content <- NULL
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
-  expect_identical(nrow(suppressWarnings(tfl_check_build(d, output_id = "T-AGE"))), 0L)
+  expect_identical(nrow(suppressWarnings(check_build(d, output_id = "T-AGE"))), 0L)
   expect_true(file.exists(suppressWarnings(tfl_run_output("T-AGE", dir = d))))
 })
 

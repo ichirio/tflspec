@@ -9,7 +9,7 @@
 # with `!=` where the data have NA in the variable.  `adam`: TRUE, the
 # study's own datasets (spec/data.yml's paths from the study folder, read as
 # the program reads them, and only those a `!=` condition applies to, each
-# once); FALSE / NULL, none; or the ADaM data as tfl_check_fig_design(adam = )
+# once); FALSE / NULL, none; or the ADaM data (a folder or a named list)
 # takes it.  No data, a dataset that is not found and a variable not in it
 # give no row.
 .check_ne_na_rows <- function(study, adam, ids, study_rows = TRUE, get_df = NULL) {

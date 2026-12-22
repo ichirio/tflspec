@@ -14,7 +14,7 @@
 #
 #  Where: the table's plan, run (.content_table_run()): its data is the
 #  ARD the table reads, its `cells` layers the templates, so the two are
-#  known together, in a session (tfl_run_output(), tfl_check_build()).
+#  known together, in a session (tfl_run_output(), `tfl_check_spec(build = TRUE)`).
 #  Not a token: `{.label}` (a leading dot is rtfreporter's own, the row's
 #  label).  A template that is one of several alternatives (an unnamed
 #  vector or guards, the first the record can fill wins; one row of

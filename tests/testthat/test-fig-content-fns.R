@@ -1,5 +1,5 @@
 # The figure content functions a template names in `figure:` (km_curves,
-# forest_hr) and their lookup tfl_figure_fn().  Fictional data only.
+# forest_hr).  Fictional data only.
 
 .fcf_adtte <- function() {
   set.seed(20261116)
@@ -38,14 +38,6 @@
   hr$analysis_id <- "HR"
   hr
 }
-
-test_that("tfl_figure_fn() finds the content by the template's figure: name", {
-  expect_identical(tfl_figure_fn("km_curves"), km_curves)
-  expect_identical(tfl_figure_fn("forest_hr"), forest_hr)
-  expect_error(tfl_figure_fn("waterfall"), "km_curves, forest_hr")
-  expect_error(tfl_figure_fn(NA_character_), "one of")
-  expect_error(tfl_figure_fn(c("km_curves", "forest_hr")), "one of")
-})
 
 test_that("km_curves() draws the KM curves with N in the legend", {
   skip_if_not_installed("ggplot2", "3.5.2")

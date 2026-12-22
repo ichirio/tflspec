@@ -1,6 +1,6 @@
 # A report's own R content (`content: !r`, canon 11-28: "content: a plot
 # or a table_plan made and handed on").  Two rules, the same in a session
-# (tfl_content_run(): the preview, tfl_run_output(), tfl_check_build()) and
+# (tfl_content_run(): the preview, tfl_run_output(), the check's build) and
 # in the report's program (tfl_report_program()):
 #
 #   * one way its code sees the report's data: the report's own data rows

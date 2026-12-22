@@ -6,8 +6,7 @@
 #
 #  - a `{token}` naming a statistic the report cannot have (`{pct}`, `{Mean}`,
 #    `{n}` in a continuous row): the statistics are the ARD's -- the catalog
-#    tfl_ard_statistics() by kind, what the report's analyses and the
-#    template's own defaults add;
+#    tfl_ard_statistics() by kind and what the report's analyses add;
 #  - a format after `:` that rtfreporter cannot format (`{mean:.1}`);
 #  - a percentage written with no `%` in its format (`{p:.1f}` prints the
 #    proportion, 0.3, not 30.0).
@@ -106,31 +105,13 @@
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
   known <- .cell_known(o)
-  # the template's own defaults name statistics too (a PK cell's `{value}`)
-  tpl <- o$template
-  tn <- as.character((if (is.list(tpl)) tpl$name else tpl) %||% "")
-  own <- character()
-  t <- if (length(tn) == 1L && nzchar(tn)) tryCatch(.tpl_get(tn, "tfl_check_spec()"), error = function(e) NULL)
-  for (p in t$params) {
-    for (x in .cell_templates(p$default)) own <- c(own, vapply(.cell_tokens(x), `[[`, "", "name"))
-  }
-  # ... and so do the cells the template makes (an override copies them)
-  if (!is.null(t)) {
-    ex <- tryCatch(suppressMessages(suppressWarnings(tfl_template_expand(tn, tpl$args %||% list()))),
-                   error = function(e) NULL)
-    for (it in ex$content) {
-      if (identical(it$fn, "plan_cells")) {
-        for (x in .cell_templates(it$args)) own <- c(own, vapply(.cell_tokens(x), `[[`, "", "name"))
-      }
-    }
-  }
   # one cell: its tokens against the statistics the key allows
   one <- function(txt, at, allowed, key = "") {
     toks <- .cell_tokens(txt)
     has_pct <- grepl("%", txt, fixed = TRUE)
     for (k in toks) {
       if (startsWith(k$name, ".")) next
-      if (!is.null(allowed) && !(k$name %in% c(allowed, own))) {
+      if (!is.null(allowed) && !(k$name %in% allowed)) {
         near <- allowed[tolower(allowed) == tolower(k$name)]
         if (!length(near)) {
           alias <- c(pct = "p", percent = "p", perc = "p", count = "n", total = "N", std = "sd",
@@ -140,7 +121,7 @@
         }
         shown <- if (identical(key, "categorical")) c("n", "N", "p")
         else if (identical(key, "continuous")) c("N", "mean", "sd", "median", "p25", "p75", "min", "max")
-        else utils::head(setdiff(allowed, own), 12L)
+        else utils::head(allowed, 12L)
         add(part = "content", item = at, level = "warning", message = sprintf(paste0(
           "the cell template \"%s\" names \"%s\", which is no statistic of this cell (the statistics here are %s%s): ",
           "write one of them"), txt, k$name, paste(shown, collapse = ", "),
@@ -174,6 +155,8 @@
       for (txt in .cell_templates(it$args[[i]])) one(txt, paste0(it$fn, "(", nm[i], ")"), al, nm[i])
     }
   }
+  # the cell templates the report gives its template as arguments
+  tpl <- o$template
   args <- if (is.list(tpl)) tpl$args %||% list() else list()
   for (a in intersect(names(args), .cell_params)) {
     al <- if (is.null(known)) NULL else if (identical(a, "count_cell")) known$categorical else known$all

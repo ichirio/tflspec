@@ -12,7 +12,7 @@
     if (is.null(facts)) facts <- list()
     facts$ard <- cs$ard
   }
-  tfl_review_spec(s$spec, s$ard, s$listings, s$figures, facts = facts)
+  tfl_review_spec(s$spec, s$ard, s$listings, facts = facts)
 }
 
 test_that("the clean study has nothing to review, with and without its data", {
@@ -84,7 +84,7 @@ test_that("each row's message is its template filled with its values", {
   expect_true(all(tp$rule %in% cat$rule))
   expect_false(anyDuplicated(tp$template) > 0L)
   # the rules whose message is the whole sentence, with words of their own
-  own <- c("T06", "T07", "L01", "L02", "F02", "F03")
+  own <- c("T06", "T07", "L01", "L02")
   for (cs in .rv_cases()) {
     r <- .rv_case_review(cs)
     for (i in seq_len(nrow(r))) {
@@ -92,17 +92,15 @@ test_that("each row's message is its template filled with its values", {
                        info = paste(r$rule[i], r$message[i]))
       if (r$rule[i] %in% own) {
         expect_false(identical(r$template[i], "%s"), info = paste(r$rule[i], r$message[i]))
-        if (r$rule[i] != "F02") {
-          expect_true(r$template[i] %in% tp$template[tp$rule == r$rule[i]],
-                      info = paste(r$rule[i], r$message[i]))
-        }
+        expect_true(r$template[i] %in% tp$template[tp$rule == r$rule[i]],
+                    info = paste(r$rule[i], r$message[i]))
       } else if (r$rule[i] %in% cat$rule) {
         expect_identical(r$template[i], cat$message[cat$rule == r$rule[i]], info = r$rule[i])
       }
     }
   }
   # the ones the cases do not make: a column without vars, cells for a
-  # variable the ARD does not analyse, a variable the design's data lack
+  # variable the ARD does not analyse
   s <- .rv_study()
   s$listings$listing_cols$vars[2] <- NA
   r <- tfl_review_spec(s$spec, s$ard, s$listings)
@@ -122,13 +120,6 @@ test_that("each row's message is its template filled with its values", {
   # tfl_check_ard() says the same sentences
   expect_identical(r$message[r$rule == "T07"][1L],
                    sprintf(t7$template[1L], t7$args[[1L]]))
-  s$figures <- list(`F-1` = tfl_fig_design(data = list(list(step = "read", dataset = "ADSL"),
-                                                       list(step = "flag", variable = "NOPE"))))
-  facts <- tfl_data_facts(s$data, populations = s$ard)
-  r <- tfl_review_spec(s$spec, s$ard, figures = s$figures, facts = facts)
-  f3 <- r[r$rule == "F03", ]
-  expect_identical(f3$template, "%s %s no variable %s in %s")
-  expect_identical(f3$args[[1L]], c("data[2] flag", "variable", "NOPE", "df"))
 })
 
 test_that("the shape: columns, sort, summary, print, narrowing", {
@@ -201,21 +192,6 @@ test_that("the constructors' conditions carry the problems as rows", {
   expect_identical(e$problems$row, c("1", "2"))
 })
 
-test_that("a figure's dataset the catalog has but the facts do not is not missing", {
-  s <- .rv_study()
-  s$figures <- list(`F-1` = tfl_fig_design(data = list(list(step = "read", dataset = "ADVS"))))
-  facts <- tfl_data_facts(s$data, populations = s$ard)
-  # ADVS is in no catalog: missing
-  r <- tfl_review_spec(s$spec, s$ard, figures = s$figures, facts = facts)
-  expect_true(any(r$rule == "F03"))
-  # in the catalog, its facts not made yet: not said missing
-  s$ard$datasets <- rbind(s$ard$datasets,
-                          data.frame(dataset = "ADVS", level = "ADaM",
-                                     path = "advs.rds", derive = NA))
-  r <- tfl_review_spec(s$spec, s$ard, figures = s$figures, facts = facts)
-  expect_false(any(r$rule == "F03"))
-})
-
 test_that("the memos give what the work gives", {
   expect_identical(.split_bar("AGE | SEX "), c("AGE", "SEX"))
   expect_identical(.split_bar("AGE | SEX "), c("AGE", "SEX"))
@@ -272,13 +248,3 @@ test_that("A01: the columns of an analysis data's arrange are checked (#851)", {
   expect_true(a01(s, "+AGE"))
 })
 
-test_that("a figure with analyses of its own is not reviewed as a table (#293 P6)", {
-  s <- .rv_study()
-  # T-2's analyses as a figure's own ARD: no table rules for it
-  s$spec$tables <- s$spec$tables[s$spec$tables$output_id != "T-2", , drop = FALSE]
-  r <- .rv_review(s)
-  expect_true(any(r$rule == "T09" & r$output_id == "T-2"))
-  s$figures <- list(`T-2` = tfl_fig_template("km_simple", group = "TRT01P"))
-  r <- .rv_review(s)
-  expect_false(any(grepl("^T", r$rule) & r$output_id %in% "T-2"))
-})

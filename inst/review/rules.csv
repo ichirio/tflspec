@@ -37,9 +37,6 @@ T09,hand,table,spec,tflspec,%s has no column key (tables$cols).,Set what the col
 T10,hand,table,spec,tflspec,%s has analyses but no cells row.,Add the cells rows (templates) of the table.
 L01,hand,listing,spec,tflspec,%s,Set the listing's columns.
 L02,error,listing,data,tflspec,%s,Correct the dataset or the column names.
-F01,hand,figure,spec,tflspec,%s: %s is required.,Set the field.
-F02,check,figure,spec,tflspec,%s,Apply the suggested fix or leave it as it is.
-F03,error,figure,data,tflspec,%s,Correct the dataset or variable the design names.
 D01,error,data,catalog,tflplanner,The dataset %s has no file.,Put the file in place or correct its path.
 P01,check,program,spec,tflplanner,%s,As the programs read the definition.
 P02,error,program,spec,tflplanner,"%s calls %s, which tflspec no longer has.","Write it again (open the study and save), or source programs/study_helpers.R."
@@ -48,10 +45,6 @@ D02,check,data,data,tflplanner,%s: the checks against the data have not run yet.
 D03,error,data,data,tflplanner,"The dataset %s has a column %s, the name of a constant of the programs (the days in a week, a month, a year).","Rename the column in the data: a program would read it instead of the constant."
 review,check,spec,spec,tflspec,"The rule %s could not be run: %s.",This is a fault of the review; please report it.
 F04,error,figure,spec,tflplanner,%s,"Choose a table of the study as the figure's ARD source (its step 2), or take the ARD in."
-F05,hand,figure,spec,tflplanner,%s,"The design reads an ARD: choose where it comes from (the figure's step 2)."
-F06,error,figure,spec,tflplanner,%s,"Give the piece an analysis the table still has, or add the analysis again."
-F07,check,figure,ard,tflplanner,%s,"Make the ARD (its table's step 2, or take it in): the figure prints from it."
-F08,error,figure,ard,tflplanner,%s,"Correct the piece to a row the ARD has (its analysis, variable, group or statistic)."
 U01,error,program,spec,tflplanner,"The %s code of %s does not read as R (line %s): %s.",Correct the code where R says.
 U02,error,program,spec,tflplanner,"The %s code of %s reads %s, which the report does not register.",Add the dataset to the report's data (its step 1) or correct the name: the program reads only the datasets the report registers.
 U03,error,program,spec,tflplanner,"The %s code of %s leaves no %s.","Assign what the next step reads: the data step data (a figure: df), the content step content."
