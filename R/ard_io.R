@@ -228,6 +228,9 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
 #' unlink(f)
 #' @export
 tfl_read_ard <- function(path, format = NULL) {
+  if (is.character(path) && length(path) == 1L && !file.exists(path)) {
+    .ard_stop(sprintf("tfl_read_ard(): no file %s.", path))
+  }
   if (is.null(format) && tolower(tools::file_ext(path)) == "csv") format <- "csv"
   format <- if (identical(format, "csv")) "csv" else .ard_io_format(path, format)
   if (format == "rds") return(readRDS(path))
