@@ -1493,8 +1493,9 @@ ard_fingerprint <- function(report_id) {
 }
 
 # One report's ARD, from its own file (what save_ard() wrote), or the
-# program stops and says which ARD program to run first: no file, or no
-# rows.  What a program reading a report's ARD calls, its own or another
+# program stops: no file says which ARD program to run first; a file with no
+# rows says that no record meets the report's analysis set and `where`.
+# What a program reading a report's ARD calls, its own or another
 # report's.
 #   ard <- read_ard("T-14-2-1")
 read_ard <- function(report_id) {
@@ -1510,7 +1511,7 @@ read_ard <- function(report_id) {
   }
   ard <- readRDS(f)
   if (!nrow(ard)) {
-    stop(sprintf("The ARD of %s has no rows: run %s first.", report_id, prog),
+    stop(sprintf("The ARD of %s has no rows: no record meets its analysis set and `where`.", report_id),
          call. = FALSE)
   }
   ard
