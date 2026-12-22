@@ -213,6 +213,8 @@ test_that("a renamed row in t_dm_baseline, f_box, sample_km_fn, sample_km_hybrid
   writeLines(c("id: X-f", "label: R", ep_reports$sample_km_fn, "data:", "  - {id: adtte_sub, new_id: my_rows}"),
              file.path(d, "spec", "outputs", "X-f.yml"))
   r <- drn_resolve(d, "X-f")
+  expect_identical(attr(r, "renamed"), c(adtte_sub = "my_rows"))
+  attr(r, "renamed") <- NULL
   txt <- paste(utils::capture.output(dput(unclass(r))), collapse = "\n")
   expect_match(txt, "data = my_rows", fixed = TRUE)
   expect_false(grepl("adtte_sub", txt, fixed = TRUE))
@@ -221,20 +223,22 @@ test_that("a renamed row in t_dm_baseline, f_box, sample_km_fn, sample_km_hybrid
 test_that("a template with several data rows that read each other: every reader follows", {
   skip_if_not_installed("haven")
   d <- drn_study()
-  writeLines(c("id: X-pk", "label: R", ep_reports$t_pk_conc, "data:", "  - {id: pc_sub, new_id: my_pc}"),
-             file.path(d, "spec", "outputs", "X-pk.yml"))
-  r <- drn_resolve(d, "X-pk")
+  km <- c("kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: ITT", "  by: [TRT01A]",
+          "  param: OS", "  summary_stats: [pvalue]")
+  writeLines(c("id: X-km", "label: R", km, "data:", "  - {id: adtte_sub, new_id: my_tte}"),
+             file.path(d, "spec", "outputs", "X-km.yml"))
+  r <- drn_resolve(d, "X-km")
   rows <- stats::setNames(r$ard$analysis_data, drn_ids(r))
-  expect_identical(names(rows), c("adsl_sub", "my_pc", "pc_list"))
-  expect_identical(rows$pc_list$from, "my_pc")
-  expect_identical(rows$my_pc$subjects_in, "adsl_sub")
-  expect_true(all(vapply(r$ard$analyses, function(a) !identical(a$data, "pc_sub"), NA)))
+  expect_identical(names(rows), c("adsl_sub", "my_tte", "adtte_cmp"))
+  expect_identical(rows$adtte_cmp$from, "my_tte")
+  expect_identical(rows$my_tte$subjects_in, "adsl_sub")
+  expect_false(any(vapply(r$ard$analyses, function(a) identical(a$data, "adtte_sub"), NA)))
   # (a reader of the renamed row that the report writes with the old id: the error)
-  writeLines(c("id: X-pk2", "label: R", ep_reports$t_pk_conc, "data:", "  - {id: pc_sub, new_id: my_pc}",
-               "  - {id: pc_list, from: pc_sub}"), file.path(d, "spec", "outputs", "X-pk2.yml"))
+  writeLines(c("id: X-km2", "label: R", km, "data:", "  - {id: adtte_sub, new_id: my_tte}",
+               "  - {id: adtte_cmp, from: adtte_sub}"), file.path(d, "spec", "outputs", "X-km2.yml"))
   p <- tfl_check_spec(d, adam = FALSE)
-  e <- p[p$level == "error" & p$output_id == "X-pk2" & grepl("renamed", p$message), , drop = FALSE]
-  expect_match(e$message, "`from: pc_sub` names no data row.*renamed to `my_pc`")
+  e <- p[p$level == "error" & p$output_id == "X-km2" & grepl("renamed", p$message), , drop = FALSE]
+  expect_match(e$message, "`from: adtte_sub` names no data row.*renamed to `my_tte`")
 })
 
 test_that("the R code of the template: only the object's name is replaced, in its place", {
