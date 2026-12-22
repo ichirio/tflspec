@@ -807,7 +807,7 @@
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
   if (!is.null(res)) {
     src_ids <- .tpl_fig_source_ids(o, study, id, outs)
-    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids)
+    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids, .obj_study_datasets(study))
     # (a source table that is not in the study: one row, not one a card)
     if (!is.null(attr(src_ids, "missing"))) {
       rows[[length(rows) + 1L]] <- .check_rows(
@@ -886,13 +886,15 @@
             source = src$id)
 }
 
-# A resolved template report's (`out`) ids that name nothing: an analysis
+# A resolved template report's (`out`) ids that name nothing: a data row's
+# `subjects_in`, `join` data or `from` that is no data row's id
+# (.tpl_row_refs_dangling(); `datasets`: the study's), an analysis
 # row's `data:` that is no data row's id, a card's `analysis_id` that is no
 # analysis row's id (not when an analysis row makes its ids, `analyses:
 # {per: }`).  An error row each.  `more_ids`: the ids of the ARD the report
 # reads besides its own (a figure's source table's, .tpl_fig_source_ids());
 # NA: not known, no card is checked.
-.tpl_dangling_rows <- function(out, id, template, more_ids = character()) {
+.tpl_dangling_rows <- function(out, id, template, more_ids = character(), datasets = character()) {
   row_ids <- function(rows) {
     if (!is.list(rows) || !is.null(names(rows))) return(character())
     as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r[["id"]]))[1L])))
@@ -902,6 +904,15 @@
   an_ids <- row_ids(an)
   item <- character()
   msg <- character()
+  # a data row's `subjects_in`, `join`'s data and `from` (when it names a
+  # row: an R name of a data row, not a dataset) that no row has -- a
+  # template row's id a report renamed (tflplanner 3-6-6-2, #1383 E)
+  rows <- .tpl_data_rows_of(out)
+  ref <- .tpl_row_refs_dangling(rows, datasets)
+  if (length(ref$item)) {
+    item <- c(item, ref$item)
+    msg <- c(msg, ref$msg)
+  }
   if (length(data_ids) && is.list(an) && is.null(names(an))) {
     for (a in an) {
       d <- if (is.list(a)) a[["data"]]
@@ -940,4 +951,55 @@
   if (!length(item)) return(.check_rows())
   .check_rows(output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
               message = msg)
+}
+
+# A resolved report's data rows: its ARD's, else a figure's flat `data:` list
+.tpl_data_rows_of <- function(out) {
+  keep <- function(rows) {
+    if (!is.list(rows) || !is.null(names(rows))) return(list())
+    Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), rows)
+  }
+  rows <- keep(out$ard$analysis_data)
+  if (!length(rows) && identical(as.character(out$kind %||% "")[1L], "figure")) rows <- keep(out$data)
+  rows
+}
+
+# The data rows' references to a row no row has: `subjects_in`, `join`'s
+# `data`, and `from` when it is an R name of a data row (a lower-case
+# letter first) and not a dataset of the study (`datasets`).  A text with
+# a "{name}" left (not filled) is not looked at.  list(item, msg)
+.tpl_row_refs_dangling <- function(rows, datasets = character()) {
+  one <- function(v) {
+    v <- as.character(unlist(v))
+    if (length(v) != 1L || is.na(v) || !nzchar(v) || grepl("{", v, fixed = TRUE)) NA_character_ else trimws(v)
+  }
+  ids <- vapply(rows, function(r) one(r[["id"]]), "")
+  ids <- ids[!is.na(ids)]
+  have <- if (length(ids)) paste(ids, collapse = ", ") else "none"
+  item <- character()
+  msg <- character()
+  bad <- function(rid, key, ref) {
+    item <<- c(item, sprintf("data: %s: %s", rid, key))
+    msg <<- c(msg, sprintf("data row `%s`: `%s: %s` names no data row (the data rows: %s).",
+                           rid, key, ref, have))
+  }
+  for (r in rows) {
+    rid <- one(r[["id"]])
+    if (is.na(rid)) next
+    s <- one(r[["subjects_in"]])
+    if (!is.na(s) && !identical(s, "none") && !s %in% ids) bad(rid, "subjects_in", s)
+    f <- one(r[["from"]])
+    if (!is.na(f) && .adata_name_ok(f) && !f %in% ids && !toupper(f) %in% toupper(datasets)) {
+      bad(rid, "from", f)
+    }
+    jn <- r[["join"]]
+    jd <- if (is.list(jn) && !inherits(jn, "tfl_unset")) {
+      if (!is.null(names(jn))) jn <- list(jn)
+      vapply(jn, function(m) if (is.list(m)) one(m[["data"]]) else NA_character_, "")
+    } else if (!is.na(one(jn))) {
+      vapply(.join_parts(one(jn)), function(j) if (is.null(j)) NA_character_ else j$data, "")
+    }
+    for (d in unique(stats::na.omit(jd))) if (!d %in% ids) bad(rid, "join", d)
+  }
+  list(item = item, msg = msg)
 }

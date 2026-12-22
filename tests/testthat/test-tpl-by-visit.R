@@ -30,7 +30,7 @@ test_that("t_by_visit resolves: its rows, its items, its cards", {
   o2 <- bv_resolve(c(bv_tpl, "  where: !r ANL01FL == \"Y\""))
   r2 <- stats::setNames(o2$ard$analysis_data, vapply(o2$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r2$rec_sub$where),
-                   "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & (ANL01FL == \"Y\")")
+                   "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & ANL01FL == \"Y\"")
 })
 
 test_that("t_by_visit's value_labels: the study's code list PARAMCD by default (SR0976)", {
