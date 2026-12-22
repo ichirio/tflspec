@@ -81,17 +81,22 @@
   do.call(f, a, envir = call_env %||% .spec_run_env())
 }
 
-# A plan_empty()'s `when` that is R (`records_none(ard)`) reads the table's
-# ARD and a study helper, as the program has them: the ARD as `ard`, the
-# helpers (tfl_helpers_code()) in reach.  Made only for such a step; NULL
-# for the others.  Why t_summary needs it: the other tables' plan_empty()
-# has no `when` and takes rtfreporter's "auto" (no body row, or the ARD's
-# overall row 0), which rtfreporter judges itself.  t_summary has no overall
-# row, so "auto" cannot see that no subject has a record (3-1-13-2), and
-# rtfreporter does not know ANY_RECORD; the way it offers is `when =` TRUE or
-# FALSE, the caller's judgment (SR1301: `!r records_none(ard)`).
+# A step's argument that is R and reads the table's ARD (`when =
+# records_none(ard)` of plan_empty()) is run as the program runs it: the ARD
+# as `ard`, the study helpers (tfl_helpers_code()) in reach.  Made only for a
+# step with such an argument; NULL for the others.  Why t_summary needs it:
+# the other tables' plan_empty() has no `when` and takes rtfreporter's "auto"
+# (no body row, or the ARD's overall row 0), which rtfreporter judges itself.
+# t_summary has no overall row, so "auto" cannot see that no subject has a
+# record (3-1-13-2), and rtfreporter does not know ANY_RECORD; the way it
+# offers is `when =` TRUE or FALSE, the caller's judgment (SR1301:
+# `!r records_none(ard)`).
 .spec_ard_env <- function(cl, data) {
-  if (!identical(cl$fun, "plan_empty") || !inherits(cl$args[["when"]], "tfl_spec_expr")) return(NULL)
+  reads_ard <- function(a) {
+    inherits(a, "tfl_spec_expr") &&
+      "ard" %in% tryCatch(all.vars(parse(text = a$text)), error = function(e) character())
+  }
+  if (!any(vapply(cl$args, reads_ard, NA))) return(NULL)
   e <- new.env(parent = .spec_run_env())
   eval(parse(text = tfl_helpers_code()), e)
   assign("ard", data, envir = e)
