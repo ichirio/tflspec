@@ -146,7 +146,11 @@ order_levels <- function(data, vars = NULL, from = NULL, ...) {
   if (length(lists)) data <- set_levels(data, ...)
   arms <- grep("^(TRT|ARM|ACTARM)", names(data), value = TRUE)
   arms <- arms[!grepl("N$", arms)]
-  for (v in unique(c(arms, vars))) {
+  # every other text column the data has a numeric partner of (AVISIT by
+  # AVISITN, PARAM by PARAMN), in tables and figures alike
+  auto <- setdiff(names(data)[vapply(names(data), function(v)
+    is.character(data[[v]]) && is.numeric(data[[paste0(v, "N")]]), NA)], c(arms, vars))
+  for (v in unique(c(arms, vars, auto))) {
     if (!v %in% names(data) || v %in% names(lists) || is.factor(data[[v]])) next
     n <- paste0(v, "N")
     src <- data
@@ -177,6 +181,16 @@ order_levels <- function(data, vars = NULL, from = NULL, ...) {
     x <- as.character(data[[v]])
     x[!is.na(x) & !nzchar(trimws(x))] <- NA
     lv <- unique(x[!is.na(x)])
+    # a partner found on its own is used when it is one to one with the text:
+    # a missing number, or a text with two numbers or a number with two
+    # texts, leaves today's order (the check says which)
+    if (v %in% auto) {
+      pr <- unique(data.frame(x = x[!is.na(x)], n = data[[pair]][!is.na(x)]))
+      if (anyNA(pr$n) || anyDuplicated(pr$x) || anyDuplicated(pr$n)) {
+        message(sprintf("order_levels(): %s is not put in the order of %s: not one number for each value.", v, pair))
+        next
+      }
+    }
     if (identical(src, data)) key <- x
     first <- vapply(lv, function(l) suppressWarnings(min(src[[pair]][key %in% l], na.rm = TRUE)), 0)
     data[[v]] <- factor(x, levels = lv[order(first, match(lv, lv))])
@@ -724,6 +738,33 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
 # (A nested count split by a graded column's worst level is the program's
 # own call of ard_hierarchical_worst(), below.)
+# The any row (over_variables = TRUE) counts a subject whose record has no
+# term (a missing SOC or PT): cards leaves such a record out of the whole
+# stack, so the any row is made again from the data with "(no term)" for a
+# missing term, and replaces the first's.  The SOC and PT rows stay as cards
+# gave them.
+.any_row_with_no_term <- function(ard, data, cl, env, ...) {
+  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
+  vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
+                   error = function(e) character())
+  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
+  for (v in vars) {
+    x <- data[[v]]
+    if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
+    x[is.na(x)] <- "(no term)"
+    data[[v]] <- x
+  }
+  all <- cards::ard_stack_hierarchical(data, ...)
+  ov <- ard$variable %in% "..ard_hierarchical_overall.."
+  ov2 <- all$variable %in% "..ard_hierarchical_overall.."
+  same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
+                                                          as.character(unlist(all[[col]][ov2])))
+  if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
+      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
+  ard$stat[ov] <- all$stat[ov2]
+  ard
+}
+
 ard_hierarchical_or_none <- function(data, ...) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
@@ -744,7 +785,10 @@ ard_hierarchical_or_none <- function(data, ...) {
         }
       }
     }
-    return(cards::ard_stack_hierarchical(data, ...))
+    ard <- cards::ard_stack_hierarchical(data, ...)
+    cl0 <- match.call()
+    env0 <- parent.frame()
+    return(.any_row_with_no_term(ard, data, cl0, env0, ...))
   }
   cl <- match.call()
   env <- parent.frame()

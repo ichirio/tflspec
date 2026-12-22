@@ -125,11 +125,11 @@ test_that("a table of records: the study's ADaM metadata orders it, the report's
   # the report's own list over the study's
   ll_report(d, "T-LR", ll_list(rev(v)))
   expect_identical(levels(ll_records(d, "T-LR")$recs$AVISIT), rev(v))
-  # a study without either: the records' visits as read
+  # a study without either: the visits in their AVISITN order (the partner)
   d2 <- ll_study()
   on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
   ll_report(d2, "T-LN")
   recs <- ll_records(d2, "T-LN")$recs
-  expect_true(is.character(recs$AVISIT))
+  expect_identical(levels(recs$AVISIT), unique(tflspec::adlb$AVISIT[order(tflspec::adlb$AVISITN)]))
   expect_false(any(grepl("set_levels(", tfl_data_code("T-LN", d2, ard = FALSE)$data, fixed = TRUE)))
 })

@@ -30,8 +30,9 @@ test_that("order_levels(): a code list, else the numeric pair, else the values s
   expect_type(r$AGEGR1, "character")
   expect_identical(r$AGE, d$AGE)
   expect_identical(r$TRT01AN, d$TRT01AN)
-  # a variable the data does not have is skipped
-  expect_identical(e$order_levels(d, "NOPE")$SEX, d$SEX)
+  # a variable the data does not have is skipped (SEX has its pair: ordered whether named or not)
+  expect_identical(e$order_levels(d, "NOPE")$SEX, e$order_levels(d)$SEX)
+  expect_identical(levels(e$order_levels(d, "NOPE")$SEX), c("M", "F"))
   # a code list wins, with set_levels()'s stop on a value it does not have
   cl_arm <- c(`Drug A` = "Drug A", `Drug B` = "Drug B", Placebo = "Placebo")
   r2 <- e$order_levels(d[1:4, ], c("SEX", "RACE"), SEX = c(F = "Female", M = "Male"), TRT01A = cl_arm)
