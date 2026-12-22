@@ -326,7 +326,7 @@ old form's stop (`ERROR: ...`).  `in/*.rds` did not change.
   `F-14-2-4.yml` (`f_km` and `f_forest_hr` template reports): `output` and
   `spec_output` are what `tfl_read_outputs()` reads; `design` is `NULL`
   (F-14-2-4: `list(figure = TRUE)`, its template has `figure:`); `ard_source`
-  is `own`; `adata` lists `adsl_sub` and `adtte_sub`; `description`,
+  is `none` for F-14-2-3 (its model makes no ARD) and `own` for F-14-2-4; `adata` lists `adsl_sub` and `adtte_sub`; `description`,
   `file`, `fig_codelists` and `size` are as frozen.  In the ARD definition
   (`ard$spec`, `shared$ard`, `shared$ard_spec`) only the rows of these two
   outputs (`analysis_data`, `analyses`, `conditions`) were replaced by the
