@@ -97,3 +97,57 @@ test_that("#1462 point 4: sample_shift_fn has t_shift's Total column, column ord
                             "  conditions:", "    - {analysis_id: ALT, param: ALT}"))
   expect_identical(b, a)
 })
+
+# the cells of the shift ARD as (group, baseline, post, n)
+tc_shift_cells <- function(d, id, lines) {
+  writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", lines),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = id, save = FALSE)))
+  ard <- ard[ard$stat_name %in% "n" & ard$analysis_id %in% "ALT", ]
+  gl <- grep("^group[0-9]+_level$", names(ard), value = TRUE)
+  chr <- function(col) vapply(col, function(z) if (length(z)) as.character(z)[1L] else NA_character_, "")
+  data.frame(grp = chr(ard[[gl[1L]]]), post = chr(ard[[gl[length(gl)]]]), base = chr(ard$variable_level),
+             n = as.integer(unlist(ard$stat)), stringsAsFactors = FALSE)
+}
+
+test_that("SR1376: t_shift has a Missing column when a record lacks the category after baseline, in every group", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  for (tot in c("true", "false")) {
+    x <- tc_shift_cells(d, "T-M1", c("  name: tflspec_v1/t_shift", "  by: [TRT01A]", paste0("  total: ", tot)))
+    cells <- x[x$post %in% c("HIGH", "LOW", "NORMAL", "Missing"), ]
+    # the one record with no category after baseline: Placebo, baseline HIGH
+    expect_equal(cells$n[cells$grp %in% "Placebo" & cells$post %in% "Missing" & cells$base %in% "HIGH"], 1L)
+    # the column is there in the other group too (a count of 0), under every baseline
+    expect_true(all(c("Placebo", "Drug 10") %in% cells$grp[cells$post %in% "Missing"]))
+    expect_equal(sum(cells$n[cells$grp %in% "Drug 10" & cells$post %in% "Missing"]), 0L)
+    # a group's cells add up to its records: 6 and 5 subjects
+    expect_equal(sum(cells$n[cells$grp %in% "Placebo"]), 6L)
+    expect_equal(sum(cells$n[cells$grp %in% "Drug 10"]), 5L)
+  }
+})
+
+test_that("SR1376: t_shift without such a record has no Missing column, and the code list order stays", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  lb <- haven::read_xpt(file.path(d, "adam", "adlb.xpt"))
+  lb$ANRIND[is.na(lb$ANRIND) | lb$ANRIND == ""] <- "NORMAL"
+  haven::write_xpt(lb, file.path(d, "adam", "adlb.xpt"))
+  x <- tc_shift_cells(d, "T-M2", c("  name: tflspec_v1/t_shift", "  by: [TRT01A]", "  total: true"))
+  expect_false("Missing" %in% x$post)
+})
+
+test_that("SR1376: the Missing column is after the categories and before Total", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  x <- tc_text(d, "T-M3", c("  name: tflspec_v1/t_shift", "  by: [TRT01A]", "  total: false", "  post_total: true"))
+  at <- function(w) regexpr(w, x, fixed = TRUE)[[1L]]
+  expect_true(at("HIGH") > 0 && at("HIGH") < at("NORMAL") && at("NORMAL") < at("Missing"))
+  expect_lt(at("Missing"), at("Total"))
+})

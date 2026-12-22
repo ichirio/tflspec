@@ -297,6 +297,15 @@ drop_no_group <- function(data, by) {
   data[!gone, , drop = FALSE]
 }
 
+# The missing value of a category as a level of its own, but only where there
+# is a missing value: a column of a table that counts the records with no
+# category (a shift table's category after baseline); `x` as it is when none
+# lacks it.
+#   post_missing_level(ANRIND, "Missing")
+post_missing_level <- function(x, label = "Missing") {
+  if (anyNA(x)) missing_level(x, label) else x
+}
+
 # The ids in front: the report, the analysis and its analysis set.  A cards
 # ARD stays one (class card), so the study ARD is one too and cards' own
 # tools (as_nested_list(), compare_ard()) take it.  Analyses run together
