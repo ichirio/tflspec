@@ -121,3 +121,26 @@ test_that("a resolved report: total: yes is TRUE for the template, a bad value s
   expect_error(res("maybe"), "t_summary's total is yes or no")
 })
 
+test_that("tfl_check_spec() warns when the template's where and the data row's where are both written (SR1368, K28)", {
+  d <- withr::local_tempdir("where2")
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  f <- file.path(d, "outputs", "T-14-1-1.yml")
+  rows <- function(param, row) {
+    writeLines(c("id: T-14-1-1", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_summary",
+                 "  by: TRT01A", "  continuous: [AGE]", if (param) "  where: SAFFL == \"Y\"",
+                 "data:", "  - id: adsl_sub", if (row) "    where: AGE > 65"), f)
+    p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+    p[p$output_id %in% "T-14-1-1" & p$item == "data: adsl_sub: where", , drop = FALSE]
+  }
+  both <- rows(TRUE, TRUE)
+  expect_identical(nrow(both), 1L)
+  expect_identical(both$level, "warning")
+  expect_match(both$message, "SAFFL == \"Y\"", fixed = TRUE)
+  expect_match(both$message, "AGE > 65", fixed = TRUE)
+  expect_match(both$message, "the data row's `where`", fixed = TRUE)
+  expect_identical(nrow(rows(TRUE, FALSE)), 0L)
+  expect_identical(nrow(rows(FALSE, TRUE)), 0L)
+})
+
