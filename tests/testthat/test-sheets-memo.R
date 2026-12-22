@@ -23,10 +23,15 @@
 }
 
 .memo_runs <- function() tflspec:::.sheets_memo$runs
+# (the memo emptied: each test starts with no study in it)
+.memo_clear <- function() {
+  memo <- tflspec:::.sheets_memo
+  memo$entries <- list()
+}
 
 test_that("the bridge runs once for two tfl_data_code() calls on an unchanged study", {
   d <- .memo_study()
-  tflspec:::.sheets_memo_clear()
+  .memo_clear()
   st <- tfl_read_study_spec(d)
   n0 <- .memo_runs()
   a <- tfl_data_code(.memo_listing("L-1"), st)
@@ -42,7 +47,7 @@ test_that("the bridge runs once for two tfl_data_code() calls on an unchanged st
 
 test_that("the memo gives what the bridge gives", {
   d <- .memo_study()
-  tflspec:::.sheets_memo_clear()
+  .memo_clear()
   st <- tfl_read_study_spec(d)
   s1 <- tflspec:::.sheets_of_study(d)
   s2 <- tflspec:::.sheets_of_study(d)
@@ -52,7 +57,7 @@ test_that("the memo gives what the bridge gives", {
 
 test_that("the bridge runs again after a file changes, the size and the time kept too", {
   d <- .memo_study()
-  tflspec:::.sheets_memo_clear()
+  .memo_clear()
   st <- tfl_read_study_spec(d)
   o <- .memo_listing()
   tfl_data_code(o, st)
@@ -88,7 +93,7 @@ test_that("the bridge runs again after a file changes, the size and the time kep
 
 test_that("the bridge runs again when tflspec.outputs_dir changes", {
   d <- .memo_study()
-  tflspec:::.sheets_memo_clear()
+  .memo_clear()
   st <- tfl_read_study_spec(d)
   o <- .memo_listing()
   tfl_data_code(o, st)
@@ -109,7 +114,7 @@ test_that("the bridge runs again when tflspec.outputs_dir changes", {
 test_that("the memo keeps the last few studies, and a failing read is not kept", {
   d1 <- .memo_study()
   d2 <- .memo_study()
-  tflspec:::.sheets_memo_clear()
+  .memo_clear()
   tflspec:::.sheets_of_study(d1)
   tflspec:::.sheets_of_study(d2)
   n <- .memo_runs()

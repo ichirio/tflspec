@@ -228,7 +228,7 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' the format of one statistic (`add_calculated_row(fmt_fun =)`,
 #' `update_ard_fmt_fun(fmt_fun =)`: a whole number of decimals, `"xx.x"` /
 #' `"xx.x%"`, or a function), the value `replace_null_statistic(value =)`
-#' gives (one value) and, since 2026-11-14, tidy_plus_plus()'s
+#' gives (one value) and tidy_plus_plus()'s
 #' `tidy_post_fun` (a function), `group_by` (columns of the tidied table,
 #' `auto_group_by()` or NULL) and `group_labels` (labels by name).
 #'
@@ -244,7 +244,7 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' with `contrasts_adjust = "none"`, each pair of arms compared by emmeans,
 #' `no_reference_row`, `add_estimate_to_reference_rows`, `emmeans_args`,
 #' `term_labels`, `categorical_terms_pattern = "{level} vs
-#' {reference_level}"` and, since 2026-11-14, `quiet`, `strict`,
+#' {reference_level}"`, `quiet`, `strict`,
 #' `relabel_poly`, `disambiguate_terms` / `disambiguate_sep`, `group_by` /
 #' `group_labels`, `tidy_post_fun`, `model_matrix_attr` and
 #' `instrumental_suffix`), `ard_car_anova(type = "III")` (to
