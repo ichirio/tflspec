@@ -84,7 +84,12 @@
 # A plan_empty()'s `when` that is R (`records_none(ard)`) reads the table's
 # ARD and a study helper, as the program has them: the ARD as `ard`, the
 # helpers (tfl_helpers_code()) in reach.  Made only for such a step; NULL
-# for the others.
+# for the others.  Why t_summary needs it: the other tables' plan_empty()
+# has no `when` and takes rtfreporter's "auto" (no body row, or the ARD's
+# overall row 0), which rtfreporter judges itself.  t_summary has no overall
+# row, so "auto" cannot see that no subject has a record (3-1-13-2), and
+# rtfreporter does not know ANY_RECORD; the way it offers is `when =` TRUE or
+# FALSE, the caller's judgment (SR1301: `!r records_none(ard)`).
 .spec_ard_env <- function(cl, data) {
   if (!identical(cl$fun, "plan_empty") || !inherits(cl$args[["when"]], "tfl_spec_expr")) return(NULL)
   e <- new.env(parent = .spec_run_env())
