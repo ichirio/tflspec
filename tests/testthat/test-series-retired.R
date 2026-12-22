@@ -26,7 +26,7 @@ test_that("the retired templates are not shipped; their replacements are", {
   expect_identical(.series_retired_note("acme_v1/demog"), "")
   expect_identical(.series_retired_note(NA_character_), "")
   expect_identical(.series_retired_note("tflspec_v1/demog"),
-                   "tflspec_v1/demog was retired from the series (2026-11-24); use tflspec_v1/t_summary instead")
+                   "tflspec_v1/demog was retired from the series; use tflspec_v1/t_summary instead")
   expect_match(.series_retired_note("tflspec_v1/orr_subgroup"),
                "no replacement yet; use tflspec_v1/t_summary", fixed = TRUE)
 })

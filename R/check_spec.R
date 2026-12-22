@@ -759,7 +759,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 # not as data rows: spec 1-10-1-1 (SR1336), its check's error 1-12-7-2
 # (SR1339)
 .data_map_check_text <- paste0(
-  "data must be a list of data rows (spec 1-10); the map form ({source: ..., object: ..., ",
+  "data must be a list of data rows; the map form ({source: ..., object: ..., ",
   "steps: ...}) is no longer read: write each dataset as a row `- {id: <name>, from: <DATASET>, ...}`")
 
 # Does the report file `f` write its `data:` as a map?

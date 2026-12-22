@@ -2359,7 +2359,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
 #'   report, or the path(s) to read it from; or a report of the YAML spec
 #'   ([tfl_output()], resolved: [tfl_resolve_output()]), its `page:` the
-#'   calls -- `rtf_page`, `rtf_style` (an old `rtf_default_format`: its shared level), `rtf_document`,
+#'   calls -- `rtf_page`, `rtf_style`, `rtf_document`,
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
 #'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
 #'   (the report's `tokens` are its top-level `tokens:`, not part of `page:`).

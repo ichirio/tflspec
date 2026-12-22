@@ -149,7 +149,7 @@
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
 #' the page of its copy of the series (`page_standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
-#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
+#' `rtf_style: font_size_half_points`, `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
 #' `tfl_report_code(output, setup = TRUE, study = )` refers to.
 #'
