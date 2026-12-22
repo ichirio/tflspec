@@ -530,10 +530,10 @@
     steps <- c(steps0, jn$steps, .derive_steps(r$derive),
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), the ones asked for, and
-               # those `levels` and `arrange` read
+               # those `levels`, `distinct` and `arrange` read
                if (length(keep)) sprintf("dplyr::select(%s)",
                                          paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
-                                                        .arrange_reads(arr))),
+                                                        dis, .arrange_reads(arr))),
                                                collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
