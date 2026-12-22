@@ -491,7 +491,7 @@ tfl_read_output <- function(path) {
 }
 
 # -- numbers written without quotes -------------------------------------------
-# YAML reads 14.10 as 1.1, 0123 as the octal 83 and 1.0 as 1.  A number
+# YAML reads 14.10 as 14.1, 0123 as the octal 83 and 1.0 as 1.  A number
 # stays a number (010 is 10, 1.10 is 1.1) where a number is meant, and is
 # the text as written where text is meant: tokens, ids, labels, titles,
 # footnotes, code list values and labels, study fields (`.yaml_text_slot()`)
