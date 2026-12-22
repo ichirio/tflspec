@@ -62,10 +62,10 @@
 #'   other name stops "no argument".
 #' @param data What the report reads, its step 1: a list of definitions
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
-#'   the report's flat `data:` list) in the report's built data; or, for a
-#'   figure (and a records table that still has the map), a
-#'   list (`source` -- `"ard"`, `"code"` or `"dataset"` -- and `object`,
-#'   `steps`, `code`, `dataset` ...).  A listing's records are a definition
+#'   the report's flat `data:` list) in the report's built data (a records
+#'   table that still has the map: a list, `source = "dataset"` and
+#'   `dataset`).  A figure's data is its data rows only (spec 1-10): its old
+#'   map (`source = "code"` with `steps` ...) stops.  A listing's records are a definition
 #'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
 #'   arrange = ...)`): it prints the last one.  Its old map (`source =
 #'   "dataset"` with `dataset`, `population`, `where`, `sort` or `steps`)
@@ -200,6 +200,10 @@ tfl_output <- function(id, kind = "table",
   if (length(common)) .old_form_stop("report_common", paste0("tfl_output(): ", id))
   if (identical(kind, "listing") && .listing_map_old(data)) {
     .old_form_stop("listing_data_map", paste0("tfl_output(): ", id))
+  }
+  # (a figure's `data:` is its data rows, spec 1-10: its old map stops, #1268)
+  if (identical(kind, "figure") && .figure_map_old(data)) {
+    .old_form_stop("figure_data_map", paste0("tfl_output(): ", id))
   }
   if (!inherits(content, "tfl_r") &&
       (!is.list(content) || !all(vapply(content, inherits, NA, "tfl_item")))) {
@@ -778,6 +782,9 @@ tfl_read_output <- function(path) {
   # analysis data it is)
   if (!identical(.na_scalar(unlist(r[["id"]])), paste0(tolower(from), "_sub"))) return(NULL)
   thn <- .na_scalar(unlist(r[["then"]]))
+  # (the sheets' rework runs before their order; a row arranges before its
+  # `then` (tflspec#1383 F): a row of both is the analysis data it is)
+  if (!is.na(thn) && length(unlist(r[["arrange"]]))) return(NULL)
   Filter(Negate(is.null), list(
     source = "dataset", dataset = from, population = r[["population"]], where = r[["where"]],
     sort = r[["arrange"]],
@@ -967,6 +974,12 @@ tfl_read_output <- function(path) {
 # itself -- `dataset`, `population`, `where`, `sort` or `steps` -- where the
 # records are now a `data:` row.  The model's own map, `{source: dataset,
 # data: <id>}` (the row it prints), is no old form
+# A figure's old data map (spec 1-10, SR0111/SR0112; #1268): `data:` written
+# as a map (`{source: code, steps: [...]}`, `{source: ard}`), not as rows
+.figure_map_old <- function(m) {
+  is.list(m) && !inherits(m, c("tfl_r", "tfl_unset")) && length(names(m)) > 0L &&
+    any(nzchar(names(m)))
+}
 .listing_map_keys_old <- c("dataset", "population", "where", "sort", "steps")
 .listing_map_old <- function(m) {
   is.list(m) && !inherits(m, c("tfl_r", "tfl_unset")) && length(names(m)) > 0L &&

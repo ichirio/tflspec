@@ -93,7 +93,7 @@ test_that("km_simple: the arguments where (adtte_sub) and subject_where (adsl_su
   rep$template$where <- tfl_r("AVAL > 0")
   rep$template$subject_where <- tfl_r("SEX == \"F\"")
   r <- fp_rows(tfl_template_resolve(rep, study = fp_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AVAL > 0)")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AVAL > 0")
   expect_s3_class(r$adtte_sub$where, "tfl_r")
   expect_identical(as.character(r$adsl_sub$where), "SEX == \"F\"")
   # a report's data row of the same id still gives the parameter
@@ -113,7 +113,7 @@ test_that("forest_hr: the arguments where (adtte_sub) and subject_where (adsl_su
   rep$template$subject_where <- tfl_r("AGE >= 65")
   o2 <- tfl_template_resolve(rep, study = fp_study)
   r <- fp_rows(o2)
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AVAL > 0)")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AVAL > 0")
   expect_identical(as.character(r$adsl_sub$where), "AGE >= 65")
   # (the HR item's own `where`, its condition rows' param, is not the argument)
   hr <- function(o) Filter(function(a) identical(a$id, "HR"), o$ard$analyses %||% o$analysis$analyses)[[1L]]

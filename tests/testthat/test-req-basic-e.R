@@ -210,7 +210,7 @@ test_that("SR0617 a figure comes back as the designer's definition (design) or a
   d <- rbe_study()
   writeLines(c("id: F-1", "kind: figure", "label: Fig one",
                "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               "data:", "  population: SAF", "  steps:", "    - {step: read, dataset: ADSL}",
+               "data: [{id: data, from: ADSL, population: SAF}]",
                "content:", "  - ggplot: {data: data, mapping: {x: AGE, y: AGE}}",
                "  - geom_point: {size: 2}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
