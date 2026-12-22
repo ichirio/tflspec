@@ -1583,6 +1583,23 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
 .ard_build <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                        statistics = NULL, methods = NULL, codelists = NULL,
                        sheets = NULL) {
+  # a build of all the reports: those whose template cannot be filled in are
+  # left out, the others are made, and the left out are named at the end
+  if (inherits(spec, "tfl_study_spec") && is.null(output_id)) {
+    r <- tryCatch(.ard_build(spec, dir, output_id = NA_character_, save = save, statistics = statistics,
+                             methods = methods, codelists = codelists, sheets = sheets),
+                  tflspec_not_expanded = identity)
+    if (inherits(r, "tflspec_not_expanded")) {
+      good <- setdiff(names(tfl_read_outputs(spec$dir, skip_bad = TRUE)), names(r$bad))
+      if (length(good)) {
+        .ard_build(spec, dir, output_id = good, save = save, statistics = statistics,
+                   methods = methods, codelists = codelists, sheets = sheets)
+      }
+      stop(r)
+    }
+    return(r)
+  }
+  if (identical(output_id, NA_character_)) output_id <- NULL
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
