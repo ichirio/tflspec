@@ -40,7 +40,12 @@ test_that("study.yml's spec_version: 3 is read; none, an older or a newer one st
     expect_identical(e$form, "spec_version")
     m <- conditionMessage(e)
     expect_match(m, "write `spec_version: 3` in study.yml", fixed = TRUE)
-    for (l in tflspec:::.old_form_lines()) expect_true(grepl(l, m, fixed = TRUE), info = l)
+    # (an older version: the list of what changed; none: the one line)
+    if (length(x) > 1L) {
+      for (l in tflspec:::.old_form_lines()) expect_true(grepl(l, m, fixed = TRUE), info = l)
+    } else {
+      expect_lt(length(strsplit(m, "\n")[[1L]]), 3L)
+    }
   }
   expect_match(conditionMessage(tryCatch(tfl_read_study_spec(d), error = function(e) e)),
                "a study.yml with no `spec_version`", fixed = TRUE)

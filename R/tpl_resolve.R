@@ -225,6 +225,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the definition: its `extends:` chain in its series folder, folded
   # root -> leaf, R/tpl_chain.R)
   def <- .tpl_def(template, study_dir)
+  # (reading is lenient; a report of a kind its template does not make stops
+  # here, with the words of the check's row)
+  rk <- as.character(report$kind %||% NA_character_)[1L]
+  if (!is.na(rk)) {
+    kr <- .tpl_kind_check_rows(def, rk, report$id %||% NA_character_, template)
+    if (nrow(kr)) {
+      stop(structure(class = c("tflspec_kind_mismatch", "error", "condition"),
+                     list(message = sprintf("%s%s: %s", who, if (is.null(report$id)) "" else paste0(" ", report$id),
+                                            kr$message[1L]), call = NULL)))
+    }
+  }
   chain_def <- def
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
@@ -1271,8 +1282,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   if (length(bad)) {
-    stop(who, ": ", template, " has no argument ", paste(bad, collapse = ", "),
-         " (its arguments: ", paste(names_ok, collapse = ", "), ").", call. = FALSE)
+    near <- vapply(bad, function(b) .near_name(b, names_ok), "")
+    say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
+    stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),
+         "; its arguments: ", paste(names_ok, collapse = ", "), ".", call. = FALSE)
   }
   # (an argument written `~`, YAML null, is not given: the template's default,
   # as when it is left out.  None -- not passed -- is `!unset`; NULL itself

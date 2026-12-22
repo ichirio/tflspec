@@ -184,7 +184,12 @@ tfl_output <- function(id, kind = "table",
 .output_new <- function(id, kind = "table", label = NA_character_, common = NULL,
                         data = NULL, codelists = list(), content = list(), page = list(),
                         ard = NULL, template = NULL, population = NULL, tokens = list(), ...) {
-  kind <- match.arg(kind, .kinds())
+  if (!is.character(kind) || length(kind) != 1L || !kind %in% .kinds()) {
+    near <- if (is.character(kind) && length(kind) == 1L) .near_name(kind, .kinds()) else NA_character_
+    stop(sprintf("%s: `kind` is not one of %s%s.", if (is.character(id) && length(id) == 1L) id else "report",
+                 paste(.kinds(), collapse = ", "),
+                 if (!is.na(near)) sprintf(" (did you mean `%s`?)", near) else ""), call. = FALSE)
+  }
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
   extra <- names(list(...))
@@ -220,6 +225,18 @@ tfl_output <- function(id, kind = "table",
   tokens <- .tokens_in(tokens, paste0("tfl_output(): ", id))
   if (length(tokens)) out$tokens <- tokens
   out
+}
+
+# A report's `kind:` as one of the kinds; any other value stops, naming the
+# key, the value and (`who`) the report or its file
+.kind_in <- function(kind, who) {
+  ok <- .kinds()
+  if (is.character(kind) && length(kind) == 1L && !is.na(kind) && kind %in% ok) return(kind)
+  shown <- if (is.atomic(kind) && length(kind) == 1L && !is.na(kind)) {
+    encodeString(as.character(kind), quote = "\"")
+  } else "that value"
+  stop(who, ": `kind:` is one of ", paste(ok, collapse = ", "), " (lower case); it is ", shown, ".",
+       call. = FALSE)
 }
 
 # A report's `template:` as a tfl_output holds it: `list(name, args)`, the
@@ -475,7 +492,122 @@ tfl_read_output <- function(path) {
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
   txt <- paste(.read_utf8(path), collapse = "\n")
-  yaml::yaml.load(.yaml_flow_tags(txt), handlers = handlers)
+  .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
+             template_text = function(p, top) .yaml_template_text(p, top, path))
+}
+
+# -- numbers written without quotes -------------------------------------------
+# YAML reads 14.10 as 14.1, 0123 as the octal 83 and 1.0 as 1.  A number
+# stays a number (010 is 10, 1.10 is 1.1) where a number is meant, and is
+# the text as written where text is meant: tokens, ids, labels, titles,
+# footnotes, code list values and labels, study fields (`.yaml_text_slot()`)
+# and a template argument of a text type (`.yaml_template_text()`).  The
+# file is read once; only when it has a number whose text is not what R prints
+# for it (a "lossy" one) it is read a second time, every number as its text,
+# and the text takes the place of the number in those slots.  No mark stays
+# on a value: what comes back is a number or a text.
+
+# the number handlers: the number the text says, and a note when R would
+# print it differently (so the file is read again)
+.yaml_num_handlers <- function(text = FALSE, note = function() NULL) {
+  one <- function(x) {
+    x <- as.character(x)
+    if (isTRUE(text)) return(x)
+    v <- suppressWarnings(as.numeric(gsub("[_+]", "", x)))
+    if (is.na(v)) return(x)
+    if (v == round(v) && abs(v) <= .Machine$integer.max && !grepl("[.eE]", x)) v <- as.integer(v)
+    if (!identical(as.character(v), sub("^[+]", "", x))) note()
+    v
+  }
+  list(int = one, `int#oct` = one, `float#fix` = one, `float#exp` = one)
+}
+
+.yaml_load <- function(txt, handlers, label, template_text = NULL) {
+  # (a quick look at the text first: a number R would print differently has a
+  # leading zero or a zero after the point; a file with none is read as before)
+  if (!grepl("(?<![[:alnum:]_.])(0[0-9]+|[0-9]+[.][0-9]*0|[0-9][0-9_]*_[0-9_]+)(?![[:alnum:]_.])",
+             txt, perl = TRUE)) {
+    return(yaml::yaml.load(txt, handlers = if (length(handlers)) handlers, error.label = label))
+  }
+  have <- names(handlers)
+  lossy <- FALSE
+  add <- .yaml_num_handlers(note = function() lossy <<- TRUE)
+  handlers <- c(handlers, add[setdiff(names(add), have)])
+  num <- yaml::yaml.load(txt, handlers = handlers, error.label = label)
+  if (!lossy || !is.list(num)) return(num)
+  handlers[names(add)] <- .yaml_num_handlers(text = TRUE)
+  as_text <- tryCatch(yaml::yaml.load(txt, handlers = handlers, error.label = label),
+                      error = function(e) NULL)
+  if (!is.list(as_text)) return(num)
+  .yaml_num_merge(num, as_text, character(), num, template_text)
+}
+
+# `num` with the text of `as_text` (the same file, numbers as text) in the
+# slots that take text (a number that prints as written stays a number: the
+# slot's own words, `x_angle: 0`), `path` the keys down to the value ("" for an item)
+.yaml_num_merge <- function(num, as_text, path, top, template_text) {
+  if (is.list(num)) {
+    if (is.atomic(as_text) && length(as_text) == length(num)) as_text <- as.list(as_text)
+    if (!is.list(as_text) || length(as_text) != length(num)) return(num)
+    for (i in seq_along(num)) {
+      k <- names(num)[i]
+      v <- .yaml_num_merge(num[[i]], as_text[[i]], c(path, if (is.null(k)) "" else k), top, template_text)
+      num[i] <- list(v)
+    }
+    return(num)
+  }
+  if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) &&
+      !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) ||
+                        (is.function(template_text) && isTRUE(template_text(path, top))))) {
+    return(as_text)
+  }
+  num
+}
+
+# Is the value at `path` text, as written?  A report's `id` and `label`, the
+# study's own fields, the `id`, `label`, `analysis_id` and `dataset` of a row
+# of the SPEC's lists (toc.yml's reports, data.yml's, a report's data rows,
+# analyses and content items), the tokens, a page's
+# titles, footnotes, header and footer lines, a code list's value and label
+.yaml_text_slot <- function(path) {
+  keys <- path[nzchar(path)]
+  if (!length(keys)) return(FALSE)
+  last <- keys[[length(keys)]]
+  if (length(path) == 1L && last %in% c("id", "label", "name", "study_id", "title", "short_title",
+                                       "compound", "phase", "description")) return(TRUE)
+  # (the keys of a row of the SPEC's own lists; never an argument of a content
+  # card or a page call: `plan_columns: {widths: {label: 3.0}}` names a column)
+  if (length(path) == 3L && !nzchar(path[[2L]]) &&
+      path[[1L]] %in% c("data", "analysis", "analyses", "populations", "datasets", "records",
+                        "objects", "groups", "outputs", "content") &&
+      last %in% c("id", "label", "any_label", "analysis_id", "dataset")) return(TRUE)
+  # (a level of a group of data.yml: its name)
+  if (length(path) == 5L && identical(path[c(1L, 3L, 5L)], c("groups", "levels", "level"))) return(TRUE)
+  if ("tokens" %in% keys) return(TRUE)
+  if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
+      !last %in% "row_height_twips") return(TRUE)
+  "codelists" %in% keys && last %in% c("value", "label")
+}
+
+# Is the value at `path` a report's template argument of a text type (string,
+# level, column, enum and lists of them, by the template's definition)?  An
+# argument of another type, or of a template not found, keeps the number.
+.yaml_template_text <- function(path, top, file) {
+  if (length(path) < 2L || path[[1L]] != "template" || !nzchar(path[[2L]]) ||
+      is.null(file) || !is.list(top$template)) return(FALSE)
+  nm <- unlist(top$template$name)
+  nm <- unique(unlist(strsplit(as.character(nm), "+", fixed = TRUE)))
+  nm <- nm[grepl("/", nm, fixed = TRUE)]
+  dir <- tryCatch(.study_dir_of_file(file), error = function(e) NULL)
+  for (n in nm) {
+    d <- tryCatch(tfl_arg_defs(template = n, study_dir = dir), error = function(e) NULL)
+    if (is.data.frame(d) && path[[2L]] %in% d$name) {
+      type <- d$type[match(path[[2L]], d$name)]
+      return(is.character(type) && !is.na(type) &&
+               grepl("^(string|level|column|enum\\[|list<(string|level|column)>)", type))
+    }
+  }
+  FALSE
 }
 
 # The tags: !r, !unset; and YAML 1.1's implicit booleans (n, N, y, Y, yes,
@@ -580,7 +712,12 @@ tfl_read_output <- function(path) {
     stop("tfl_read_output(): ", path, " lacks ", paste(miss, collapse = ", "), ".",
          call. = FALSE)
   }
+  if (!is.character(y$id) || length(y$id) != 1L || is.na(y$id)) {
+    stop("tfl_read_output(): ", if (nzchar(path)) basename(path) else "a report", ": `id:` is a text; write it in quotes (id: \"",
+         paste(format(unlist(y$id)), collapse = ""), "\").", call. = FALSE)
+  }
   who <- paste0("tfl_read_output(): ", y$id)
+  .kind_in(y$kind, paste0("tfl_read_output(): ", if (nzchar(path)) basename(path) else y$id))
   # (every report file names its template; a resolved report, the fold's
   # result, names none: `template = FALSE`)
   if (template && is.null(y[["template"]])) .report_no_template_stop(list(id = y$id, kind = y$kind), "tfl_read_output()")

@@ -63,14 +63,21 @@
   out[!duplicated(out), , drop = FALSE]
 }
 
-# An analysis's group variables: its ARD's `by` when the ards sheet has it,
-# else its by, strata and per
+# An analysis's group variables: the groups of its ards (their `by`) and its
+# own by, strata and per.  A variable some call counts the cells of
+# (`variables`: a shift table's category after baseline) is not a group a
+# subject's records are told apart by, unless the analysis itself groups by it:
+# two records of a subject in one block of the table are two records in a group,
+# whichever cell each of them is in.
 .nsub_groups <- function(r, ards) {
+  own <- unlist(lapply(c(r$by, r$strata %||% NA, r$analysis_per %||% NA), .split_bar))
   k <- if (nrow(ards) && all(c("output_id", "analysis_id", "by") %in% names(ards))) {
     which(ards$output_id %in% r$output_id & ards$analysis_id %in% r$analysis_id)
   }
-  g <- if (length(k)) unlist(lapply(ards$by[k], .split_bar)) else
-    unlist(lapply(c(r$by, r$strata %||% NA, r$analysis_per %||% NA), .split_bar))
+  g <- if (length(k)) {
+    cells <- if ("variables" %in% names(ards)) unlist(lapply(ards$variables[k], .split_bar))
+    c(setdiff(trimws(unlist(lapply(ards$by[k], .split_bar))), trimws(cells)), own)
+  } else own
   g <- trimws(g)
   unique(g[!is.na(g) & nzchar(g)])
 }
@@ -108,7 +115,13 @@
   for (id in ch) {
     if (is.null(df)) return(NULL)
     row <- ad[match(id, ad$data_id), , drop = FALSE]
-    if (length(c(cell(row, "code"), cell(row, "then")))) return(NULL)
+    # (a `then` that is only dplyr::mutate() changes columns, not who has how
+    # many records: not run here, not a reason to say nothing)
+    th <- cell(row, "then")
+    th <- th[!vapply(th, .only_mutate, NA)]
+    if (length(c(cell(row, "code"), th))) return(NULL)
+    df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
+    if (is.null(df)) return(NULL)
     df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
     if (is.null(df)) return(NULL)
     # (`distinct` before `arrange`, tflspec#1383 F: the first row of the
@@ -121,6 +134,20 @@
   }
   if (is.null(df)) return(NULL)
   .nsub_derive(.n_keep(df, cell(r, "where")), cell(r, "derive"))
+}
+
+# `df` with the columns a row's `add` takes from the subjects (the data its
+# subjects are kept by, else its analysis set's: .n_add_dataset()), by the
+# subject key; NULL when they are not there to take
+.nsub_add <- function(df, x, ad, id, cols, subj, get_df) {
+  cols <- setdiff(cols[!is.na(cols) & nzchar(cols)], names(df))
+  if (!length(cols)) return(df)
+  ds <- .n_add_dataset(x, ad, id)
+  sd <- if (!is.na(ds)) get_df(ds)
+  if (is.null(sd) || !all(c(subj, cols) %in% names(sd))) return(NULL)
+  at <- match(df[[subj]], sd[[subj]])
+  for (v in cols) df[[v]] <- sd[[v]][at]
+  df
 }
 
 # `df` with the columns a derive makes (`NAME = expression | ...`, each in
@@ -177,4 +204,11 @@
     "Check the subject variable, the group variables, the data row's where, and duplicates ",
     "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
     if (length(g)) paste(g, collapse = ", ") else "none")
+}
+
+# Is a step of a row's own R one call of dplyr::mutate() and nothing more
+# (`mutate(...) |> filter(...)` is a call of filter())?
+.only_mutate <- function(code) {
+  e <- tryCatch(str2lang(code), error = function(err) NULL)
+  is.call(e) && paste(deparse(e[[1L]]), collapse = "") %in% c("dplyr::mutate", "mutate")
 }
