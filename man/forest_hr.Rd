@@ -29,6 +29,8 @@ level of \code{conf_level}).
 \item \code{x_min}, \code{x_max}: where the x axis starts and ends.  \code{NULL} for both: from the data, even about 1; for one: the other
 end's mirror about 1.  Only what is shown: an interval that goes
 beyond an end has an arrow there, and its text does not change.
+\item \code{ref_x}: the hazard ratios where more vertical reference lines are drawn,
+besides the one at 1, as that one (\code{NULL}: none).
 \item \code{size_by_n}: \code{TRUE}: a point's size by its N (\code{FALSE}).
 \item \code{bold_headings}: \code{TRUE}: the headings bold (\code{FALSE}).
 \item \code{n_text}: \code{FALSE}: no N column (\code{TRUE}).
