@@ -16,7 +16,7 @@ conv_study <- function(dir) {
     codelists = data.frame(output_id = c("T-1", "T-1", "T-1"), variable = c("SEX", "ARM", "ARM"),
                            value = c("F", "A", "B"), label = c("Female", "Arm A", "Arm B"),
                            order = c("1", "1", "2"), stringsAsFactors = FALSE))
-  tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
+  book_write(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
                         file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/page_small+style_table", NA),
@@ -576,9 +576,11 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
 })
 
 test_that("a study without a report workbook converts: a sheet that is not there has no rows (not NULL)", {
-  # the shipped onco example's workbooks have no report sheet in the table
-  # workbooks the converter reads (the sheet is NULL there)
-  from <- system.file("examples", "onco", "spec", package = "tflspec")
+  # a study folder with its table workbook and no report workbook: the
+  # report sheets are not there (NULL) for the converter
+  from <- withr::local_tempdir()
+  conv_study(from)
+  unlink(file.path(from, "spec", "report_spec.xlsx"))
   to <- withr::local_tempdir()
   expect_no_error(suppressMessages(suppressWarnings(
     tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1"))))

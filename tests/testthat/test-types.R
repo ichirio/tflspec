@@ -32,25 +32,3 @@ test_that("every style of the template types generates runnable code", {
   }
 })
 
-test_that("the onco example study is shipped, and runs: specs -> programs -> outputs", {
-  d <- system.file("examples", "onco", package = "tflspec")
-  expect_true(all(file.exists(file.path(d, c("README.md", "prepare_data.R", "make_specs.R", "run_all.R",
-                                             file.path("spec", c("ard_spec.xlsx", "tables.xlsx",
-                                                                 "report.xlsx")))))))
-  skip_on_cran()
-  for (p in c("cards", "cardx", "rtfreporter", "dplyr", "ggplot2", "ggsurvfit", "patchwork", "survival")) {
-    skip_if_not_installed(p)
-  }
-  w <- withr::local_tempdir()
-  file.copy(d, w, recursive = TRUE)
-  withr::local_dir(file.path(w, "onco"))
-  suppressMessages(suppressWarnings(utils::capture.output(source("run_all.R", local = new.env()))))
-  out <- paste0("T-14-", c("1-1", "2-1", "3-1", "3-2"), ".rtf")
-  expect_true(all(file.exists(file.path("output", out))), label = paste(out, collapse = ", "))
-  rtf <- paste(readLines(file.path("output", "T-14-2-1.rtf"), warn = FALSE), collapse = "\n")
-  expect_match(rtf, "Objective response rate (CR + PR)", fixed = TRUE)
-  expect_match(rtf, "Drug X", fixed = TRUE)
-  rtf <- paste(readLines(file.path("output", "T-14-3-2.rtf"), warn = FALSE), collapse = "
-")
-  expect_match(rtf, "Any TEAE leading to death", fixed = TRUE)
-})

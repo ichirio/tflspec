@@ -243,9 +243,9 @@ test_that(".as_spec(): an empty path or an NA path is refused naming what was gi
                "got text (NA)", fixed = TRUE)
 })
 
-test_that(".as_spec(): a path is read as an ARD spec workbook", {
+test_that(".as_spec(): a path is not a spec (a spec is an object)", {
   expect_error(.as_spec(file.path(tempdir(), "no-such-spec.xlsx"), "ard", "tfl_build_ard"),
-               "no-such-spec.xlsx")
+               "tfl_build_ard(): `spec` must be an ARD spec", fixed = TRUE)
 })
 
 test_that(".as_spec(): a list that is not a table spec, and anything but a listing spec, are refused", {

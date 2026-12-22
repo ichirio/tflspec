@@ -8,7 +8,7 @@ knitr::opts_template$set(code = list(comment = "", class.output = "r"))
 options(knitr.kable.NA = "")
 ```
 
-The ARD spec is the study's analyses as a workbook. `tfl_ard_code()`
+The ARD spec is the study's analyses as sheets. `tfl_ard_code()`
 writes the R program it stands for -- cards / cardx calls, one per
 analysis row -- and `tfl_build_ard()` runs that program and saves one
 **study ARD** (analysis results data) that every table then reads.
@@ -39,18 +39,15 @@ df <- function(...) data.frame(..., stringsAsFactors = FALSE)
 | `analysis_data` | named data of a report | `output_id`, `data_id`, `from`, `population_id`, `subjects_in`, `where`, `add`, `join`, `derive`, `arrange`, `keep`, `distinct`, `levels`, `then`, `code` |
 | `analyses` | analysis | `output_id`, `analysis_id`, `method`, `data` or `dataset` + `population_id`, `where`, `by`, `strata`, `variables`, `statistics`, `denominator`, `formats`, `args`, `code`, `parent`, `post`, ... |
 
-Every column is described on its header cell's comment in the workbook,
-and by `tfl_spec_columns()`:
+Every column is described by `tfl_spec_columns()`:
 
 ```{r}
 cols <- tfl_spec_columns("analysis_data")
 knitr::kable(cols[!is.na(cols$column), c("column", "description")])
 ```
 
-A new workbook starts from `tfl_ard_spec_template()`; it is read with
-`tfl_read_ard_spec()` and written with `tfl_write_ard_spec()`. The
-examples below build the sheets in R with `tfl_ard_spec()`, which checks
-them exactly as the reader does.
+A new definition starts from `tfl_ard_spec_template()`. The examples
+below build the sheets in R with `tfl_ard_spec()`, which checks them.
 
 ## Datasets and populations
 
