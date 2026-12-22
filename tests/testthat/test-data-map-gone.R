@@ -15,7 +15,7 @@ test_that("a figure's or a table's data map is one check error on `data` (SR1339
   expect_identical(nrow(r), 1L)
   expect_identical(r$item, "data")
   expect_identical(r$level, "error")
-  expect_match(r$message, "data must be a list of data rows (spec 1-10)", fixed = TRUE)
+  expect_match(r$message, "data must be a list of data rows; the map form", fixed = TRUE)
   # the reader stops on it, as on a listing's (the old-form line)
   expect_error(tfl_read_output(file.path(out, "F-9.yml")), class = "tflspec_old_form")
 })
