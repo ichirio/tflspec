@@ -77,7 +77,7 @@ plan <- ard |>
   # (template t_summary)
   plan_empty(
     text = "No observations meet the reporting criteria.",
-    when = "all_zero",
+    when = records_none(ard),
     position = "replace"
   ) |>
   # (template t_summary)
