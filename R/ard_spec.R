@@ -399,7 +399,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # the program has `denominator = NULL` and the count uses the column instead
 .den_population_warnings <- function(x) {
   a <- x$analyses
-  i <- which(is.na(a$population_id) & is.na(a$parent %||% NA) &
+  i <- which(is.na(a$population_id) & is.na(a$parent %||% NA) & is.na(a$data %||% NA) &
                (a$denominator %||% rep(NA_character_, nrow(a))) %in% "population")
   sprintf(paste("%s / %s: `denominator: population` and no `population_id`: the row has no analysis set,",
                 "so the percentages are of the column; give a `population_id`"),
@@ -622,11 +622,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       if (is.na(a$by[i])) "none" else paste(.split_bar(a$by[i]), collapse = ", ")))
   }
   # `population` as the denominator of a row with no population_id: the
-  # program writes `denominator = NULL`.  A method whose default it is stops
+  # program writes `denominator = NULL` (a row that reads an analysis data has
+  # the subjects of its data rows instead).  A method whose default it is stops
   # there (cards: the denominator is NULL); a column that says it names no
   # analysis set and counts by the column instead -- the warning, below
   km0 <- tfl_ard_methods()
-  for (i in which(is.na(a$population_id) & is.na(a$parent %||% NA))) {
+  for (i in which(is.na(a$population_id) & is.na(a$parent %||% NA) & is.na(a$data %||% NA))) {
     k <- .method_key(a$method[i], km0)
     if (is.na(k) || !grepl("\\bdenominator\\s*=\\s*population\\b", km0$defaults[k]) ||
           !is.na(a$denominator[i] %||% NA) || "denominator" %in% .args_given(a$args[i])) next

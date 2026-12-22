@@ -83,6 +83,12 @@ test_that("denominator population with no population: an error where the program
     dataset = "ADAE", by = "TRT01A", variables = "AESEV", denominator = "population",
     stringsAsFactors = FALSE)
   expect_warning(pc_spec(an2), "no `population_id`")
+  # a row that reads a data row has its subjects (the data row's population)
+  ad <- data.frame(output_id = "T1", data_id = c("adsl_sub", "ae"), from = c("ADSL", "ADAE"),
+                   population_id = c("SAF", NA), subjects_in = c(NA, "adsl_sub"),
+                   stringsAsFactors = FALSE)
+  an4 <- transform(an, dataset = NA_character_, data = "ae")
+  expect_no_error(pc_spec(an4, ad))
   # a population (or another denominator) says nothing
   an$population_id <- "SAF"
   expect_no_warning(pc_spec(an))
