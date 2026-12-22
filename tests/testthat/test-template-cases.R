@@ -211,3 +211,83 @@ test_that("#1462 point 8: a `then` with a filter after its mutate is no mutate-o
   expect_false(only("drop_no_group(c(\"TRT01A\"))"))
   expect_false(only("dplyr::mutate(A = "))
 })
+
+# Two by variables (SR1319): the study has Placebo F (subjects 1, 3, 5), Placebo M
+# (7, 9, 11), Drug 10 F (2, 4, 6) and Drug 10 M (8, 10) in the safety set
+# (subject 12 has no group and is not in it): the N of the arms are 6 and 5,
+# the Total's 11.  AGEGR1 "<50": subjects 1, 2, 6, 7, 11; ADLB's ANRIND "HIGH": 2, 3, 9.
+tc_by2_cells <- function(d, id, lines, variable, level = NULL, stat = "n") {
+  writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", lines),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = id, save = FALSE)))
+  ard <- ard[ard$stat_name %in% stat & ard$variable %in% variable, , drop = FALSE]
+  chr <- function(col) vapply(col, function(z) if (length(z)) as.character(z)[1L] else NA_character_, "")
+  lv <- chr(ard$variable_level)
+  if (!is.null(level)) ard <- ard[lv %in% level, , drop = FALSE]
+  g1 <- if ("group1_level" %in% names(ard)) chr(ard$group1_level) else rep(NA_character_, nrow(ard))
+  g2 <- if ("group2_level" %in% names(ard)) chr(ard$group2_level) else rep(NA_character_, nrow(ard))
+  data.frame(arm = g1, sex = g2, n = as.numeric(unlist(ard$stat)), stringsAsFactors = FALSE)
+}
+tc_n <- function(x, arm = NA_character_, sex = NA_character_) {
+  x$n[(is.na(arm) & is.na(x$arm) | x$arm %in% arm) & (is.na(sex) & is.na(x$sex) | x$sex %in% sex)]
+}
+
+test_that("SR1319: t_summary by two variables: a header line each, the arms' N once, one Total over both", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_summary")))
+  for (tot in c("true", "false")) {
+    tpl <- c("  name: tflspec_v1/t_summary", "  population: SAF", "  by: [TRT01A, SEX]",
+             "  categorical: [AGEGR1]", paste0("  total: ", tot))
+    x <- tc_text(d, "T-B1", tpl)
+    # the first line: each arm with its N; the second: the sexes
+    x <- gsub("[^A-Za-z0-9()=.]", "", x)
+    expect_match(x, "Placebo(N=6)", fixed = TRUE)
+    expect_match(x, "Drug10(N=5)", fixed = TRUE)
+    expect_false(grepl("N=NA", x, fixed = TRUE))
+    expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+    c1 <- tc_by2_cells(d, "T-B1", tpl, "AGEGR1", "<50")
+    # <50 by hand: Placebo F 1, Placebo M 7 and 11, Drug 10 F 2 and 6, Drug 10 M 0
+    expect_equal(tc_n(c1, "Placebo", "F"), 1)
+    expect_equal(tc_n(c1, "Placebo", "M"), 2)
+    expect_equal(tc_n(c1, "Drug 10", "F"), 2)
+  }
+})
+
+test_that("SR1319: t_event by two variables: the cells, the percentages' N and the Total", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_event")))
+  for (tot in c("true", "false")) {
+    tpl <- c("  name: tflspec_v1/t_event", "  population: SAF", "  from: ADLB", "  by: [TRT01A, SEX]",
+             "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}", paste0("  total: ", tot))
+    x <- tc_text(d, "T-B2", tpl)
+    x <- gsub("[^A-Za-z0-9()=.]", "", x)
+    expect_match(x, "Placebo(N=6)", fixed = TRUE)
+    expect_match(x, "Drug10(N=5)", fixed = TRUE)
+    expect_false(grepl("N=NA", x, fixed = TRUE))
+    expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+    n <- tc_by2_cells(d, "T-B2", tpl, "HI")
+    # HIGH: subject 3 (Placebo F), 9 (Placebo M), 2 (Drug 10 F); Drug 10 M none
+    expect_equal(tc_n(n, "Placebo", "F"), 1)
+    expect_equal(tc_n(n, "Placebo", "M"), 1)
+    expect_equal(tc_n(n, "Drug 10", "F"), 1)
+    expect_equal(tc_n(n, "Drug 10", "M"), 0)
+    if (tot == "true") expect_equal(tc_n(n), 3)
+  }
+})
+
+test_that("SR1319: one by variable keeps its header (a list of one too)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_summary")))
+  one <- function(by) tc_text(d, "T-B3", c("  name: tflspec_v1/t_summary", "  population: SAF", paste0("  by: ", by),
+                                           "  categorical: [AGEGR1]", "  total: true"))
+  expect_identical(one("[TRT01A]"), one("TRT01A"))
+  x <- gsub("[^A-Za-z0-9()=.]", "", one("[TRT01A]"))
+  expect_match(x, "Placebo", fixed = TRUE)
+  expect_match(x, "Drug10PlaceboTotalCharacteristic(N=5)(N=6)(N=11)", fixed = TRUE)
+})
