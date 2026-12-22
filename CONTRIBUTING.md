@@ -63,8 +63,8 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_combine_rtf()` takes `toc_title`: the heading of the table of
-  contents (default "Table of Contents").
+- `tfl_combine_rows()` takes `set`: the reports of one report set are
+  marked `in_set`.
 
 Breaking: no
 ```

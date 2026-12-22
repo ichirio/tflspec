@@ -158,10 +158,10 @@ NULL
 #' @section tfl_report_printed_titles():
 #' One report's printed titles, for tflplanner: its AI check of the printed
 #' titles (K05) and the combined RTF's table of contents
-#' ([tfl_combine_rtf()]) read the same lines.  A character vector, one
+#' ([tfl_combine_rows()]) read the same lines.  A character vector, one
 #' element a line.
 #'
-#' * `fill = TRUE`: the lines as printed, as [tfl_combine_rtf()]'s TOC line
+#' * `fill = TRUE`: the lines as printed, as [tfl_combine_rows()]'s TOC line
 #'   reads them: the lines of the page's header or titles that print the
 #'   report's own tokens (`{OUTPUT_LABEL}`, `{OUTPUT_TITLE}`,
 #'   `{OUTPUT_POPULATION}`), their tokens filled (`"(Safety Population)"`),
@@ -275,7 +275,7 @@ tfl_reports_printed_titles <- function(spec, output_ids = NULL, fill = TRUE) {
 # and tfl_reports_printed_titles()'s rule
 .printed_titles_of <- function(o, spec, fill) {
   if (fill) {
-    # (as tfl_combine_rtf()'s TOC line: the report as read when it cannot
+    # (as tfl_combine_rows()'s TOC line: the report as read when it cannot
     # be resolved)
     ro <- .report_for_titles(o, spec)
     return(.report_printed_titles(ro %||% o, spec, resolved = !is.null(ro))$titles)

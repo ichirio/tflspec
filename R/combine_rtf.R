@@ -1,109 +1,50 @@
-# A run's reports combined into one RTF with a table of contents
-# (tflspec#1360, tflplanner spec 5-7-5).  The SPEC's part only: which
-# reports, in what order, with what TOC line, and which RTF is each one's.
-# Runs and their records are tflplanner's (PRINCIPLES 1.43): no home is read
-# and no run is picked here; the caller gives the folder (or files) of RTFs.
+# The SPEC's part of combining a run's reports into one RTF (tflplanner spec
+# 5-7): which reports, in what order, with what TOC line, and the RTF file
+# each one's program writes.  Reading the RTFs and writing the combined
+# file is tflplanner's (combine_batch()), as are the runs.
 
-#' Combine a study's report RTFs into one RTF with a table of contents
+#' A study's reports as a combined RTF lists them
 #'
-#' `tfl_combine_rtf()` puts the RTF files of a study's reports into one RTF
-#' file, a cover and a table of contents first when asked, with
-#' [rtfreporter::assemble_rtf()].  It is the SPEC's part of combining a run's
-#' reports: the caller (tflplanner) picks the run and gives its folder of
-#' RTFs and the output file.  With no `output_file` it writes nothing and
-#' lists the reports (what a screen shows to choose from).
+#' `tfl_combine_rows()` gives the SPEC's part of combining a study's report
+#' RTFs into one file: every report, in the order of the combined file and
+#' its table of contents, with its TOC line and the name of the RTF its
+#' program writes.  It reads no RTF and writes nothing: tflplanner
+#' (`combine_batch()`) picks the run, matches the files and writes the
+#' combined RTF with [rtfreporter::assemble_rtf()].
 #'
-#' * **The reports and their order:** the study's reports in the order of
-#'   their numbers (`"Table 14.1.1"`, below), the numbers' digits read as
-#'   numbers: `"Table 14.1.2"` before `"Table 14.1.10"`, otherwise in plain
-#'   string order (`"Figure"` before `"Listing"` before `"Table"`); a report
-#'   with no number by its id.  With
-#'   `set`, only the reports whose TOC entry names that report set
-#'   (`sets:`).  With `output_ids`, only those reports, in that order; with
-#'   `set` too, those of `output_ids` that are in the set, in `output_ids`'
-#'   order.  An id that is not a report of the study is an error that names
-#'   it.
-#' * **Each report's RTF:** the file whose name is the one the report's
-#'   program writes ([tfl_report_path()]'s file name), in `rtf_dir`.
-#' * **The TOC lines:** the report's number (`"Table 14.1.1"`, its
-#'   `{OUTPUT_LABEL}`), a space and its title as printed: the lines of the
-#'   page's header or titles that print the report's own tokens
-#'   (`{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`; the series' header prints
-#'   them), their tokens filled, then the page's own `titles` lines; the
-#'   lines joined with a space.  The lines are those the check of the
-#'   printed titles reads (tflplanner's K05); a line that is the number
-#'   itself, or whose token the report leaves empty, is left out.  With
-#'   `toc = FALSE` no table of contents is written.  The table of contents
-#'   lists the reports in the file's order.
-#' * **A report with no RTF:** without `output_ids`, it is left out of the
-#'   file; it is in the result's `missing`, and one message lists them all.
-#'   A report named in `output_ids` with no RTF is an error that names it.
-#'   When no report has an RTF, it stops.
-#' * **One RTF:** [rtfreporter::assemble_rtf()] combines two files or more.
-#'   When only one report is combined, its file is copied to `output_file`
-#'   as it is, with a message: no cover, table of contents or book page
-#'   number is added to it.
+#' * **The order:** by the reports' numbers (`"Table 14.1.1"`), the
+#'   numbers' digits read as numbers: `"Table 14.1.2"` before
+#'   `"Table 14.1.10"`, otherwise in plain string order (`"Figure"` before
+#'   `"Listing"` before `"Table"`); a report with no number by its id.
+#' * **The TOC line:** the report's number (its `{OUTPUT_LABEL}`), a space
+#'   and its title as printed: the lines of the page's header or titles that
+#'   print the report's own tokens (`{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`),
+#'   their tokens filled, then the page's own `titles` lines, joined with a
+#'   space.  A line that is the number itself, or whose token the report
+#'   leaves empty, is left out.
+#' * **The file:** the RTF's file name the report's program writes
+#'   ([tfl_report_path()]'s file name).
 #'
 #' The study's reports are read once, and their titles read from each
 #' report's page and tokens without resolving its content (a report whose
-#' page depends on its template's arguments is resolved, once): the work
-#' grows with the number of reports, never its square.
+#' page depends on its template's arguments is resolved, once).
 #'
 #' @param spec The study: its folder (the one with study.yml), or the study
 #'   read with [tfl_read_study_spec()].
-#' @param rtf_dir A folder of RTF files (a run's output folder), or a
-#'   character vector of RTF files.
-#' @param set `NULL` (default): every report.  A report set's name: only the
-#'   reports whose TOC entry lists it in `sets:`.
-#' @param output_file The combined RTF file to write: a single path, in a
-#'   folder that exists.  `NULL` (default): nothing is written; the result
-#'   lists the reports (`rows`).
-#' @param overwrite `TRUE` or `FALSE`: whether an existing `output_file` may
-#'   be written over.
-#' @param output_ids `NULL` (default): the reports in the order of their
-#'   numbers.  A
-#'   character vector of report ids: only those reports, in this order.
-#' @param cover `NULL` (default): no cover page.  A cover page:
-#'   `list(title = , subtitle = , date = , version = )` (and `meta`, more
-#'   lines), as [rtfreporter::assemble_rtf()]'s `cover`; a field left out or
-#'   `""` is not printed.
-#' @param toc `TRUE` (default) or `FALSE`: whether a table of contents is
-#'   written.
-#' @param toc_title The table of contents' title, a single string, as
-#'   [rtfreporter::assemble_rtf()]'s `toc_title`.
-#' @param book_page The combined file's page number, put into every
-#'   `{BOOK_PAGE}` slot the reports' pages reserved, as
-#'   [rtfreporter::assemble_rtf()]'s `book_page`: a single string.  Default
-#'   `"Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"` (rtfreporter's form for it:
-#'   the page counted from the combined file's first page, of all its
-#'   pages, a cover and the table of contents included).  `NULL` turns it
-#'   off: the slots stay empty.  A report whose pages reserve no
-#'   `{BOOK_PAGE}` slot is the same either way: there is nowhere to put the
-#'   number (when no file has a slot, `book_page` is not passed on).
-#' @return Invisibly, a list:
-#'   * `file`: the path of the file written (`output_file`); `NULL` when
-#'     nothing is written.
-#'   * `rows`: a data frame of every report of the study, in the order of
-#'     their numbers (not cut by `set` or `output_ids`): `output_id`, `number`, `title`
-#'     (as printed), `toc` (the TOC line), `rtf` (its file in `rtf_dir`,
-#'     `NA` when there is none) and `in_set` (`TRUE` when `set` is `NULL` or
-#'     the report is in it).
-#'   * `included`: a data frame of the reports in the file, in order
-#'     (`output_id`, `number`, `title`, `toc`, `rtf`); `NULL` when nothing is
-#'     written.
-#'   * `missing`: a data frame of the reports left out for want of an RTF
-#'     (`output_id`, `number`, `title`), no rows when none is; `NULL` when
-#'     nothing is written.
+#' @param set `NULL` (default): every report is in the set.  A report set's
+#'   name: `in_set` is `TRUE` for the reports whose TOC entry lists it in
+#'   `sets:`; a set no report is in is an error.
+#' @return A data frame, one row a report of the study, in the combined
+#'   file's order: `output_id`, `number`, `title` (as printed), `toc` (the
+#'   TOC line), `file` (the RTF's file name) and `in_set`.
 #' @examples
-#' # a fictional study of three reports; the RTFs of two of them
 #' d <- file.path(tempfile(), "study")
 #' dir.create(file.path(d, "spec", "outputs"), recursive = TRUE)
 #' writeLines(c("spec_version: 3", "study_id: STUDY-X",
 #'              "settings: {file: '{output_id}.rtf'}"), file.path(d, "study.yml"))
 #' writeLines(c("outputs:",
-#'              "  - {id: T-14-1-1, kind: table, sets: [Topline]}",
-#'              "  - {id: T-14-2-1, kind: table}",
-#'              "  - {id: T-14-3-1, kind: table, sets: [Topline]}"),
+#'              "  - {id: T-14-2-1, kind: table, sets: [Topline]}",
+#'              "  - {id: T-14-1-1, kind: table}"),
 #'            file.path(d, "spec", "toc.yml"))
 #' # its copy of the series' page (the header prints each report's label)
 #' ser <- file.path(d, "spec", "series", "tflspec_v1")
@@ -111,186 +52,29 @@
 #' invisible(file.copy(file.path(tfl_series_dir("tflspec_v1"), "series.yml"), ser))
 #' invisible(file.copy(file.path(tfl_series_dir("tflspec_v1"), "templates", "page_standard.yml"),
 #'                     file.path(ser, "templates")))
-#' titles <- c("T-14-1-1" = "Demographics", "T-14-2-1" = "Disposition",
-#'             "T-14-3-1" = "Adverse Events")
+#' titles <- c("T-14-1-1" = "Demographics", "T-14-2-1" = "Disposition")
 #' for (id in names(titles)) {
 #'   writeLines(c(paste0("id: ", id), "kind: table", paste0("label: ", titles[[id]]),
 #'                "template: {name: tflspec_v1/page_standard}",
 #'                "tokens: {OUTPUT_POPULATION: Safety Population}"),
 #'              file.path(d, "spec", "outputs", paste0(id, ".yml")))
 #' }
-#' rtf <- file.path(tempdir(), "run-output")
-#' dir.create(rtf, showWarnings = FALSE)
-#' for (id in c("T-14-1-1", "T-14-3-1")) {
-#'   doc <- rtfreporter::rtf_document() |>
-#'     rtfreporter::rtf_tables(data.frame(Parameter = "Age", Value = "51.0")) |>
-#'     rtfreporter::rtf_titles(list(c(id, titles[[id]])))
-#'   rtfreporter::generate_rtfreport(doc, file.path(rtf, paste0(id, ".rtf")),
-#'                                   overwrite = TRUE)
-#' }
-#' # the reports to choose from (nothing written)
-#' tfl_combine_rtf(d, rtf)$rows[c("output_id", "toc", "rtf")]
-#' out <- tempfile(fileext = ".rtf")
-#' res <- tfl_combine_rtf(d, rtf, output_file = out)
-#' res$included[c("output_id", "toc")]
-#' res$missing
-#' # one report set only
-#' res <- tfl_combine_rtf(d, rtf, set = "Topline", output_file = out, overwrite = TRUE)
-#' res$included$output_id
-#' # the reports chosen, in the order chosen, with a cover and no TOC
-#' res <- tfl_combine_rtf(d, rtf, output_file = out, overwrite = TRUE,
-#'                        output_ids = c("T-14-3-1", "T-14-1-1"),
-#'                        cover = list(title = "Study STUDY-X", subtitle = "Topline Results",
-#'                                     date = "2027-01-08", version = "Draft 1"),
-#'                        toc = FALSE)
-#' res$included$output_id
-#' unlink(c(dirname(d), rtf, out), recursive = TRUE)
+#' tfl_combine_rows(d, set = "Topline")
+#' unlink(dirname(d), recursive = TRUE)
 #' @seealso [tfl_report_path()], [rtfreporter::assemble_rtf()]
 #' @export
-tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overwrite = FALSE,
-                            output_ids = NULL, cover = NULL, toc = TRUE,
-                            toc_title = "Table of Contents",
-                            book_page = "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}") {
-  fn <- "tfl_combine_rtf()"
-  one_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
-  if (!is.null(output_file) && (!one_string(output_file) || !nzchar(output_file))) {
-    .ard_stop(fn, ": `output_file` is the combined RTF's path, a single string ",
-              "(NULL: nothing written, the reports listed).")
-  }
-  if (!is.logical(overwrite) || length(overwrite) != 1L || is.na(overwrite)) {
-    .ard_stop(fn, ": `overwrite` is TRUE or FALSE.")
-  }
-  if (!is.null(set) && (!one_string(set) || !nzchar(set))) {
+tfl_combine_rows <- function(spec, set = NULL) {
+  fn <- "tfl_combine_rows()"
+  if (!is.null(set) && (!is.character(set) || length(set) != 1L || is.na(set) || !nzchar(set))) {
     .ard_stop(fn, ": `set` is a report set's name, a single string (NULL: every report).")
   }
-  if (!is.null(output_ids) && (!is.character(output_ids) || !length(output_ids) ||
-                               anyNA(output_ids) || !all(nzchar(output_ids)))) {
-    .ard_stop(fn, ": `output_ids` is the ids of the reports to combine, a character ",
-              "vector (NULL: every report, in the order of their numbers).")
-  }
-  if (anyDuplicated(output_ids)) {
-    .ard_stop(fn, ": `output_ids` gives ", paste(unique(output_ids[duplicated(output_ids)]),
-                                                 collapse = ", "), " more than once.")
-  }
-  .combine_rtf_check_opts(cover, toc, toc_title, book_page, fn)
   # (the study's reports read once for the whole call: R/outputs_once.R)
   if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
   if (is.character(spec) && length(spec) == 1L) spec <- tfl_read_study_spec(spec)
   if (!inherits(spec, "tfl_study_spec")) {
     .ard_stop(fn, ": `spec` is a study read with tfl_read_study_spec(), or its folder.")
   }
-  rtf <- .combine_rtf_files(rtf_dir, fn)
-  rows <- .combine_rtf_rows(spec, set, fn)
-  # each report's RTF: the file its program writes, by name (case aside,
-  # as Windows names it)
-  rows$rtf <- unname(rtf[match(tolower(rows$file), tolower(basename(rtf)))])
-  unknown <- setdiff(output_ids, rows$output_id)
-  if (length(unknown)) {
-    .ard_stop(fn, ": `output_ids` names ", length(unknown), " id(s) that are not reports of ",
-              "the study: ", paste(unknown, collapse = ", "), ".")
-  }
-  listed <- rows[c("output_id", "number", "title", "toc", "rtf", "in_set")]
-  rownames(listed) <- NULL
-  if (is.null(output_file)) {
-    return(invisible(list(file = NULL, rows = listed, included = NULL, missing = NULL)))
-  }
-
-  # the reports to combine: the set's (or all), in output_ids' order and
-  # only those when it is given
-  sel <- rows[rows$in_set, , drop = FALSE]
-  if (!is.null(output_ids)) {
-    sel <- sel[match(intersect(output_ids, sel$output_id), sel$output_id), , drop = FALSE]
-    if (!nrow(sel)) {
-      .ard_stop(fn, ": none of `output_ids` (", paste(output_ids, collapse = ", "),
-                ") is in set ", set, ".")
-    }
-  }
-  have <- !is.na(sel$rtf)
-  cols <- c("output_id", "number", "title")
-  missing <- sel[!have, cols, drop = FALSE]
-  included <- sel[have, c(cols, "toc", "rtf"), drop = FALSE]
-  rownames(missing) <- NULL
-  rownames(included) <- NULL
-  if (!is.null(output_ids) && nrow(missing)) {
-    .ard_stop(fn, ": ", nrow(missing), " report(s) of `output_ids` with no RTF in `rtf_dir`: ",
-              paste(sprintf("%s (%s)", missing$output_id, sel$file[!have]), collapse = ", "),
-              ".")
-  }
-  if (!nrow(included)) {
-    .ard_stop(fn, ": none of the ", nrow(sel), " report(s)",
-              if (!is.null(set)) paste0(" of set ", set), " has an RTF in `rtf_dir` (",
-              paste(sel$file, collapse = ", "), ").")
-  }
-  if (nrow(missing)) {
-    message(sprintf("%s: %d report(s) with no RTF left out: %s.", fn, nrow(missing),
-                    paste(missing$output_id, collapse = ", ")))
-  }
-  if (nrow(included) == 1L) {
-    # (rtfreporter::assemble_rtf() combines two files or more: one is the
-    # file itself)
-    if (file.exists(output_file) && !isTRUE(overwrite)) {
-      .ard_stop(fn, ": `output_file` already exists. Set overwrite = TRUE.")
-    }
-    if (!file.copy(included$rtf, output_file, overwrite = TRUE)) {
-      .ard_stop(fn, ": the RTF could not be copied to ", output_file, ".")
-    }
-    message(sprintf(paste0("%s: one report has an RTF (%s): copied as it is, with no cover, ",
-                           "table of contents or book page number."),
-                    fn, included$output_id))
-  } else {
-    # (the book page only when a file has a slot for it: filling none costs
-    # the whole file's lines, for nothing)
-    if (!is.null(book_page) && !any(vapply(included$rtf, .rtf_has_book_page_slot, NA))) {
-      book_page <- NULL
-    }
-    rtfreporter::assemble_rtf(included$rtf, output_file, overwrite = overwrite,
-                              cover = cover, toc = if (isTRUE(toc)) included$toc,
-                              toc_title = toc_title, book_page = book_page)
-  }
-  invisible(list(file = output_file, rows = listed, included = included, missing = missing))
-}
-
-# Does an RTF file reserve a {BOOK_PAGE} slot?  rtfreporter writes the slot
-# as the ignorable destination `{\*\rtfreporterbookpage}` (its
-# rtf_commands.R, fields$book_page_slot) and assemble_rtf() fills that text
-# where it is found; the same text is looked for here.
-.rtf_has_book_page_slot <- function(file) {
-  n <- file.size(file)
-  if (is.na(n) || !n) return(FALSE)
-  txt <- readChar(file, n, useBytes = TRUE)
-  grepl("{\\*\\rtfreporterbookpage}", txt, fixed = TRUE, useBytes = TRUE)
-}
-
-# The options passed on to rtfreporter::assemble_rtf(), checked here too so
-# that the one-RTF copy (which does not call it) refuses the same values
-.combine_rtf_check_opts <- function(cover, toc, toc_title, book_page, fn) {
-  one_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
-  if (!is.logical(toc) || length(toc) != 1L || is.na(toc)) {
-    .ard_stop(fn, ": `toc` is TRUE or FALSE.")
-  }
-  if (!one_string(toc_title)) .ard_stop(fn, ": `toc_title` is a single string.")
-  if (!is.null(book_page) && !one_string(book_page)) {
-    .ard_stop(fn, ": `book_page` is NULL or a single string.")
-  }
-  fields <- c("title", "subtitle", "date", "version", "meta")
-  if (!is.null(cover) && (!is.list(cover) || is.data.frame(cover) ||
-                          (length(cover) && (is.null(names(cover)) ||
-                                             !all(names(cover) %in% fields))))) {
-    .ard_stop(fn, ": `cover` is NULL or a list of title, subtitle, date and version ",
-              "(and meta).")
-  }
-  invisible(NULL)
-}
-
-# The RTF files: a folder's (its .rtf files) or the files given
-.combine_rtf_files <- function(rtf_dir, fn) {
-  if (!is.character(rtf_dir) || !length(rtf_dir) || anyNA(rtf_dir)) {
-    .ard_stop(fn, ": `rtf_dir` is a folder of RTF files, or the RTF files.")
-  }
-  if (length(rtf_dir) == 1L && dir.exists(rtf_dir)) {
-    return(list.files(rtf_dir, "[.]rtf$", ignore.case = TRUE, full.names = TRUE))
-  }
-  rtf_dir[file.exists(rtf_dir) & !dir.exists(rtf_dir)]
+  .combine_rtf_rows(spec, set, fn)
 }
 
 # Every report of the study, in the order of their numbers
