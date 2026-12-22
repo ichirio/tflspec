@@ -247,6 +247,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   raw_t <- report$template
   report <- .series_resolve(report, series, study, template, origin = "report")
   defs <- tfl_arg_defs(template = template, study_dir = study_dir)
+  # (a data row the report renames, `new_id:`: what the template wrote about
+  # it reads the new id, 1-10-17-3; R/tpl_chain.R)
+  follow <- .data_rows_renames(report[["data"]])
+  if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
   given <- .tr_given(report$template, defs$name, template, who)
   # the set parameter (the one its subjects row's `population: "{...}"`
@@ -296,8 +300,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       o <- "report"
     } else {
       o <- .tr_origin(torig, paste0("params.", p, ".default"))
-      val <- .tr_typed_value(def, defs$type[[i]], p, if (identical(o, "report")) "the report" else o,
-                             template, who)
+      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
+                             if (identical(o, "report")) "the report" else o, template, who)
     }
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
