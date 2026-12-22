@@ -197,8 +197,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # read without it -- R/spec_keys.R)
   key_rows <- .check_rows()
   if (is.character(study) && length(study) == 1L) {
+    # (a folder with no study.yml reads as an empty study: said first, so
+    # that the rows after it are not taken for the study's own)
+    if (dir.exists(study) && !file.exists(.study_path("study", study))) {
+      key_rows <- .check_rows(NA_character_, "study", "study.yml", "error", sprintf(
+        "%s has no study.yml: is this the study folder? A study folder has study.yml and spec/.",
+        study))
+    }
     study <- tryCatch(tfl_read_study_spec(study), tflspec_spec_keys = function(e) {
-      key_rows <<- .spec_keys_check_rows(e$problems)
+      key_rows <<- rbind(key_rows, .spec_keys_check_rows(e$problems))
       e$spec
     })
   }
@@ -415,6 +422,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # (a rounding argument is an error of the report, SR0359)
     ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
     if (inherits(ro, "error")) {
+      # (a kind its template does not make: the chain's row said it, once)
+      if (inherits(ro, "tflspec_kind_mismatch")) next
       add(output_id = id, part = "content", item = if (inherits(ro, "tflspec_rounding_arg")) ro$item else "",
           level = "error", message = one(ro))
       next
@@ -551,6 +560,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a column whose numeric partner is not one to one with it, which
+  # order_levels() then leaves in today's order, R/check_spec_partner.R)
+  rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and the datasets and columns an analysis names, R/check_spec_columns.R)
+  rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
+                                                   said = do.call(rbind, rows)$message)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {

@@ -298,8 +298,9 @@
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
-                       "tfl_check_groups", "ard_or_none")
+                       "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
+                       "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
+                       "drop_no_group", "post_missing_level")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -885,10 +886,18 @@
                                      !identical(data, "NULL")) {
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
+  # (a denominator of numbers per group has no group for a subject with no
+  # `by` value: that subject is out of the count, as of the Total's)
+  if (!is.null(first) && !is.null(by) && !is.null(names(.den_numbers(r$denominator))) &&
+        !identical(first, "NULL") && !identical(first, ".x")) {
+    first <- .cl("dplyr::filter", c(list(first), .by_shown_step(r$by)$args))
+  }
   # a program's nested counts: through the study helper that makes the ARD
-  # of no records too (cards stops on none); the call as ARS shows it: cards'
+  # of no records too (cards stops on none), and a model from a formula through
+  # the one that gives no estimate where a term has no reference (SR1374); the
+  # call as ARS shows it: cards'.  A model written in `x` is the author's own
   instead <- .ard_fn_col(fn, "program_call")
-  call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
+  call_as <- if (isTRUE(program) && nzchar(instead) && !has("x")) instead else fn
   # (a nested count split by the worst level: the worst helper itself, so
   # a program without one does not carry it)
   if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
@@ -1179,9 +1188,19 @@
 # analyses' denominators count by; `dens`, the denominators.  One reader for
 # the ARD program and for the data part of a report with objects of its own
 # (SR1203: the same data in both)
-.adata_uses <- function(ids, rd, keys) {
+.adata_uses <- function(ids, rd, keys, levels = NULL) {
   dcol <- .data_col(rd)
+  # (the categories the program orders when it reads the data, and the ones
+  # with a code list, are not ordered again)
+  done <- c(.ard_category_vars(rd, levels), names(levels))
   list(
+    order = lapply(stats::setNames(ids, ids), function(d) {
+      on <- !is.na(dcol) & dcol == d
+      den <- !is.na(rd$denominator) & rd$denominator == d
+      v <- unique(c(unlist(lapply(which(on), function(i) .row_order_vars(rd[i, ]))),
+                    unlist(lapply(rd$by[den], .split_bar))))
+      setdiff(v, done)
+    }),
     reads = lapply(stats::setNames(ids, ids), function(d) {
       on <- !is.na(dcol) & dcol == d
       den <- !is.na(rd$denominator) & rd$denominator == d
@@ -1200,6 +1219,19 @@
       unique(unlist(lapply(on, function(i) .den_needs(rd[i, ], keys))))
     }),
     dens = rd$denominator)
+}
+
+# The columns an analysis shows as columns or pages: its by and strata, and
+# those of the calls of a template item (the order of a category's values is
+# set on these, tflspec#1462; the categories of a categorical analysis are put in
+# their order when the data are read, .ard_category_vars())
+.row_order_vars <- function(r) {
+  own <- unlist(lapply(c(r$by, r$strata), .split_bar))
+  ar <- tryCatch(.item_ards(r), error = function(e) NULL)
+  calls <- unlist(lapply(ar, function(e)
+    unlist(lapply(e[intersect(c("by", "strata"), names(e))], .split_bar))))
+  v <- unique(as.character(c(own, calls)))
+  v[!is.na(v) & nzchar(v) & !grepl("^(TRT|ARM|ACTARM)", v)]
 }
 
 # the steps of a derive and of the code lists: dplyr::mutate(...),
@@ -1236,9 +1268,11 @@
 }
 
 # order_levels() as a step of a read: the categories named when there are
-.order_levels_step <- function(cats, from = NULL) {
+.order_levels_step <- function(cats, from = NULL, one_to_one = FALSE, back_to_text = FALSE) {
   args <- c(if (length(cats)) .lay(.c_str(cats), width = Inf),
-            if (length(from)) paste("from =", from))
+            if (length(from)) paste("from =", from),
+            if (one_to_one) "one_to_one = TRUE",
+            if (back_to_text) "back_to_text = TRUE")
   sprintf("order_levels(%s)", paste(args, collapse = ", "))
 }
 
@@ -1335,8 +1369,9 @@
   xo$analysis_data <- ad_o
   # (a report with objects of its own: its data with the columns its analyses
   # read, as its ARD program makes them, SR1203)
-  use <- if (length(ob$report)) .adata_uses(ids, ob$report$items, tfl_ard_methods())
+  use <- if (length(ob$report)) .adata_uses(ids, ob$report$items, tfl_ard_methods(), levels)
   made <- .adata_lines(xo, ids, subj, levels, reads = use$reads %||% list(),
+                       order = use$order %||% list(),
                        needs = use$needs %||% list(), dens = use$dens %||% character())
   # the named values (the study's, the report's) its objects read by name
   vals <- .data_part_values(x, o, c(dl$pops, made, ob$lines), length(ob$lines) > 0L)
@@ -1693,8 +1728,8 @@
                ob_all$object_id)
     data_of <- character()
     rd <- a[rows, , drop = FALSE]
-    use <- .adata_uses(named[[o]], rd, keys)
-    made <- .adata_lines(xo, named[[o]], subj, lv, reads = use$reads,
+    use <- .adata_uses(named[[o]], rd, keys, lv)
+    made <- .adata_lines(xo, named[[o]], subj, lv, reads = use$reads, order = use$order,
                          needs = use$needs, dens = use$dens)
     # the analyses reading the same records (dataset, analysis set, where)
     # share one data: it takes the union of the ADSL columns they need
@@ -2035,9 +2070,19 @@
   .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
 }
 
+# (the `denominator` argument as a named one, or as the unnamed text
+# `denominator = x` of the method's defaults and of the row's `args`)
 .den_by_shown <- function(node, by) {
   i <- match("denominator", names(node$args))
   if (!is.na(i)) node$args[[i]] <- .den_shown(node$args[[i]], by)
+  rx <- "^denominator\\s*=\\s*"
+  for (j in which(vapply(node$args, function(a) is.character(a) && length(a) == 1L &&
+                           grepl(rx, a), NA))) {
+    node$args[[j]] <- .den_shown(sub(rx, "", node$args[[j]]), by)
+    nm <- names(node$args) %||% rep("", length(node$args))
+    nm[j] <- "denominator"
+    names(node$args) <- nm
+  }
   node
 }
 
@@ -3125,7 +3170,7 @@
   # else no estimate; see ard_regression_checked() in the study helpers)
   if (identical(r$method, "regression")) {
     row <- paste(sprintf("%s = %s", setdiff(p, c("where", "data")), setdiff(p, c("where", "data"))), collapse = ", ")
-    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
+    inner <- sub("ard_regression_checked(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
   }
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),

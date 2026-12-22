@@ -45,13 +45,32 @@
 
 # ---- the study's ARD definition from its spec files ------------------------
 
+# A report whose template did not fill in (tfl_sheets_from_spec(): `bad`, its
+# messages named by report) stops what makes a result for it: all of them
+# when `output_id` is NULL, else those asked for.  The sheets of the app's
+# view only warn, so that one bad report does not close a study.
+.stop_not_expanded <- function(bad, output_id = NULL) {
+  if (length(output_id)) bad <- bad[names(bad) %in% output_id]
+  if (!length(bad)) return(invisible())
+  stop(structure(class = c("tflspec_not_expanded", "error", "condition"),
+                 list(message = paste(c(sprintf("%s: its template cannot be filled in, so its ARD is not made.",
+                                                paste(names(bad), collapse = ", ")),
+                                        sprintf("  %s: %s", names(bad), bad)), collapse = "\n"),
+                      call = NULL, bad = bad)))
+}
+
 # A YAML study's ARD definition (its data catalog and each report's
 # `ard.analysis_data` / `ard.analyses`) as the definition the ARD program
 # is written from, and the reports' code lists.  The reports in the order
 # of the TOC (toc.yml): the program's sections follow it.  `output_id`:
 # those reports' rows alone (and the study's own), so that one report's
 # mistake stops that report, not every other.
-.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE, outputs = NULL) {
+# `asked`: TRUE when a user asks for the reports by their ids (tfl_ard_code(),
+# tfl_build_ard()): an id that is no report of the study, and a report whose
+# template cannot be filled in, stop.  Else (a preview, a check, a draft not in
+# the study's files yet) neither does.
+.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE, outputs = NULL,
+                               asked = FALSE) {
   if (is.null(study$dir)) {
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
@@ -67,6 +86,9 @@
     k[is.na(k)] <- length(ids) + 1L
     d[order(k, seq_len(nrow(d))), , drop = FALSE]
   }
+  # (a report whose template cannot be filled in has no analyses on the
+  # sheets: its ARD is not made, whatever the sheets give for it)
+  if (isTRUE(asked)) .stop_not_expanded(attr(b, "not_expanded"), output_id)
   ard <- b$ard
   # each table report's "subjects with a record" (SR1275), from its reports'
   # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
@@ -74,6 +96,12 @@
   # only repeat)
   # (`outputs`: the reports the caller has, .ard_spec_of_output())
   outs <- outputs %||% tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (an id that is no report: said, not an empty result)
+  if (isTRUE(asked) && length(missing <- setdiff(output_id, c(names(outs), ids)))) {
+    .ard_stop(sprintf("the study has no report %s. Its reports: %s.",
+                      paste0("'", missing, "'", collapse = ", "),
+                      if (length(outs)) paste(names(outs), collapse = ", ") else "(none)"))
+  }
   if (isTRUE(any_record)) {
     # (`output_id`: those reports alone -- the rows of the others are
     # dropped below anyway; each report resolved for every one made a check

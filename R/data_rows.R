@@ -46,12 +46,26 @@
   out
 }
 
+# R code without its `#` comments (one inside a string stays), the lines kept;
+# code that does not parse is returned as it is
+.r_no_comments <- function(code) {
+  if (!grepl("#", code, fixed = TRUE)) return(code)
+  pd <- tryCatch(utils::getParseData(parse(text = code, keep.source = TRUE)), error = function(e) NULL)
+  pd <- pd[pd$token == "COMMENT", , drop = FALSE]
+  if (is.null(pd) || !nrow(pd)) return(code)
+  lines <- strsplit(code, "\n", fixed = TRUE)[[1L]]
+  for (i in seq_len(nrow(pd))) lines[pd$line1[i]] <- substr(lines[pd$line1[i]], 1L, pd$col1[i] - 1L)
+  paste(trimws(lines, "right"), collapse = "\n")
+}
+
 # Conditions together (`&`), each in brackets when it is an "or"; NULL
 # when none
 .tpl_and <- function(...) {
   x <- vapply(Filter(function(v) length(v) && !is.na(v[1L]) && nzchar(v[1L]), list(...)),
               function(v) as.character(v)[1L], "")
   if (length(x) < 2L) return(if (length(x)) x)
+  # (an item's `# comment` would run on over the `&` and the items after it)
+  x <- vapply(x, .r_no_comments, "")
   x <- vapply(x, function(v) {
     e <- tryCatch(str2lang(v), error = function(err) NULL)
     if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v

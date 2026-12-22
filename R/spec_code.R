@@ -73,11 +73,34 @@
 # an R value among them (`!r rtf_border(top = "single")`, a language object
 # here) runs as the program runs it.  The one way every argument of every
 # verb is run: tfl_table_plan() (the app's preview), tfl_content_run(), a
-# call inside a value.
-.spec_apply <- function(f, args, first = NULL, env = emptyenv()) {
+# call inside a value.  `call_env`: where the arguments' R is evaluated, when
+# it is not .spec_run_env() (.spec_ard_env()).
+.spec_apply <- function(f, args, first = NULL, env = emptyenv(), call_env = NULL) {
   a <- lapply(args, .spec_eval, env = env)
   if (!is.null(first)) a <- c(list(first), a)
-  do.call(f, a, envir = .spec_run_env())
+  do.call(f, a, envir = call_env %||% .spec_run_env())
+}
+
+# A step's argument that is R and reads the table's ARD (`when =
+# records_none(ard)` of plan_empty()) is run as the program runs it: the ARD
+# as `ard`, the study helpers (tfl_helpers_code()) in reach.  Made only for a
+# step with such an argument; NULL for the others.  Why t_summary needs it:
+# the other tables' plan_empty() has no `when` and takes rtfreporter's "auto"
+# (no body row, or the ARD's overall row 0), which rtfreporter judges itself.
+# t_summary has no overall row, so "auto" cannot see that no subject has a
+# record (3-1-13-2), and rtfreporter does not know ANY_RECORD; the way it
+# offers is `when =` TRUE or FALSE, the caller's judgment (SR1301:
+# `!r records_none(ard)`).
+.spec_ard_env <- function(cl, data) {
+  reads_ard <- function(a) {
+    inherits(a, "tfl_spec_expr") &&
+      "ard" %in% tryCatch(all.vars(parse(text = a$text)), error = function(e) character())
+  }
+  if (!any(vapply(cl$args, reads_ard, NA))) return(NULL)
+  e <- new.env(parent = .spec_run_env())
+  eval(parse(text = tfl_helpers_code()), e)
+  assign("ard", data, envir = e)
+  e
 }
 
 # Where a step's R is evaluated: with rtfreporter's and tflspec's exports in

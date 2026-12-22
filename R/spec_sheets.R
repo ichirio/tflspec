@@ -195,6 +195,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # `templates = "expand"` writes its items out first, and an expanded
   # report is its items on the sheets (the template it still names, the
   # one its items fold on, is no templates row)
+  not_expanded <- character()
   if (identical(templates, "expand")) {
     outs <- lapply(outs, function(o) {
       if (is.null(.tpl_spec_of(o)) || !is.null(style_of(o))) return(o)
@@ -203,8 +204,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
         attr(x, "expanded") <- TRUE
         x
       }, error = function(e) {
+        # (said here, and kept in the result's "not_expanded": the ARD and
+        # the programs stop on it, .stop_not_expanded())
         warning(sprintf("%s: kept as it is (its template not expanded): %s", o$id,
                         conditionMessage(e)), call. = FALSE)
+        not_expanded[o$id] <<- conditionMessage(e)
         o
       })
     })
@@ -776,7 +780,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     tb$content_more[i] <- .sheet_more_out(more_rows[[key]], items = TRUE)
     table$tables <- tb
   }
-  list(table = table, planner = .rows_df(planner, c("output_id", "description", "setup_code", "process_code",
+  out <- list(table = table, planner = .rows_df(planner, c("output_id", "description", "setup_code", "process_code",
                                                      "section", "population", "datasets", "batches")),
        ard = ard,
        listing = list(listings = .rows_df(listings, .listing_sheets$listings),
@@ -791,6 +795,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
        study_options = list(tokens = s$options$tokens %||% list()),
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
+  attr(out, "not_expanded") <- not_expanded
+  out
 }
 
 # a sheet's columns as the readers know them (the schema's, else the
