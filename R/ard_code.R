@@ -885,6 +885,12 @@
                                      !identical(data, "NULL")) {
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
+  # (a denominator of numbers per group has no group for a subject with no
+  # `by` value: that subject is out of the count, as of the Total's)
+  if (!is.null(first) && !is.null(by) && !is.null(names(.den_numbers(r$denominator))) &&
+        !identical(first, "NULL") && !identical(first, ".x")) {
+    first <- .cl("dplyr::filter", c(list(first), .by_shown_step(r$by)$args))
+  }
   # a program's nested counts: through the study helper that makes the ARD
   # of no records too (cards stops on none); the call as ARS shows it: cards'
   instead <- .ard_fn_col(fn, "program_call")
