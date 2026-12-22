@@ -14,15 +14,17 @@ the rounding; \code{NULL} (or \code{NA}, \code{""}) to say none.  Missing: the
 study's rounding is returned.}
 }
 \value{
-With \code{value} missing: \code{"sas"}, \code{"r"}, or \code{NULL} when the study
-says none.  Else the study, its \code{options$rounding} set (write it with
+With \code{value} missing: \code{"sas"} or \code{"r"} (\code{"r"} when the study
+says none: it is what the programs use then).  Else the study, its \code{options$rounding} set (write it with
 \code{\link[=tfl_write_study_part]{tfl_write_study_part()}}).
 }
 \description{
 The one public reader and writer of the study's rounding: \code{spec/options.yml}
 \verb{rounding:}, which every report and ARD program of the study uses
 (\code{options(rtfreporter.rounding = , cards.round_type = )} in their setup),
-whatever a layer, a template or the report itself says.
+whatever a layer, a template or the report itself says.  A study with no
+\verb{rounding:} uses \code{r}; \verb{rounding: sas} is the choice for numbers that are
+compared with SAS output.
 \code{\link[=tfl_write_study_part]{tfl_write_study_part()}} writes it (\code{part = "options"}), in its one form:
 }
 \details{
