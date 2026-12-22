@@ -25,7 +25,7 @@ test_that("a card figure's program, run, draws the figure tfl_content_run() draw
     sh <- tfl_sheets_from_yaml(d, templates = "expand")
     # (the app reads the report as cards, not as a design's layers)
     expect_gt(length(sh$figures[["F-1"]]$content), 0L)
-    design <- do.call(tfl_fig_design, sh$figures[["F-1"]][intersect(names(sh$figures[["F-1"]]), c("data", "plot"))])
+    design <- sh$figures[["F-1"]][intersect(names(sh$figures[["F-1"]]), c("data", "plot"))]
     r <- list(id = "F-1", type = "figure", program = "F-1.R", file = "F-1.rtf",
               adata = list(ids = c("adsl_sub", "adtte_sub"), reads = character()), ard_source = list(kind = "none"),
               output = o, spec_output = o, design = design, size = list(width_in = 7, height_in = 4))

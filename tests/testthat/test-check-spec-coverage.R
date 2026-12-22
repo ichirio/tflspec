@@ -202,18 +202,17 @@ test_that("cells: a format with no digits, a template's `cell`, an analysis writ
                                 content = cell))), 0L)
 })
 
-test_that("a KM figure: the time axis from `plot:`; the risk table off with its layer", {
+test_that("a KM figure: the time axis from its x_label; the risk table off with its layer", {
   sr <- function(o) tflspec:::.check_static_rows(o, "F1")
-  km <- list(name = "km", args = km_survival_args())
-  p <- sr(list(kind = "figure", template = km, plot = list(x_label = "Days")))
+  km_x <- function(x) list(name = "km", args = c(km_survival_args(), list(x_label = x)))
+  p <- sr(list(kind = "figure", template = km_x("Days")))
   expect_identical(p$item, "x_label")
   expect_identical(p$level, "warning")
   expect_match(p$message, "\"Days (Months)\"", fixed = TRUE)
-  expect_identical(nrow(sr(list(kind = "figure", template = km, plot = list(x_label = "Days (Days)")))), 0L)
+  expect_identical(nrow(sr(list(kind = "figure", template = km_x("Days (Days)")))), 0L)
   # the same label of a figure that is no KM, or of a table: nothing
-  expect_identical(nrow(sr(list(kind = "figure", template = list(name = "forest_hr", args = list()),
-                                plot = list(x_label = "Days")))), 0L)
-  expect_identical(nrow(sr(list(kind = "table", template = km, plot = list(x_label = "Days")))), 0L)
+  expect_identical(nrow(sr(list(kind = "figure", template = list(name = "forest_hr", args = list(x_label = "Days"))))), 0L)
+  expect_identical(nrow(sr(list(kind = "table", template = km_x("Days")))), 0L)
   # risk_table: false and a risk_table layer
   o <- list(kind = "figure", template = list(name = "km", args = km_survival_args(risk_table = FALSE)),
             content = list(list(fn = "risk_table", args = list())))

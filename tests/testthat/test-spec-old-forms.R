@@ -136,6 +136,10 @@ old_form_triggers <- list(
   ai_footnotes_at = function() of_study(c("ai:", "  footnotes_at: x")),
   ai_titles_in_header = function() of_study(c("ai:", "  titles_in_header: true")),
   report_layers = function() of_report("kind: figure", "layers: []"),
+  fig_design_keys = function() of_report(on_fig, "plot: {theme: bw}"),
+  fig_design = function() caught(tfl_content_code(tfl_output(
+    "F-1", "figure", template = list(name = "tflspec_v1/page_standard+style_figure"),
+    content = list(tfl_item("km_curve", list()))))),
   report_outputs = function() of_report("kind: table", "base: {}"),
   ard_study_rounding = function() of_study(c("keys:", "  rounding: sas")),
   ard_study_output = function() of_study(c("keys:", "  output: x")),
@@ -276,17 +280,17 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
     expect_true(form %in% e$problems$form, info = form)
   }
   # a figure's own parts are a figure's only; `layers:` is an old form
-  expect_error(rd("kind: table", "plots: {a: {}}"), "`plots`: a key of a figure report, not of a table one",
-               fixed = TRUE)
-  expect_error(rd("kind: table", "layers: []"), "a figure's layers are its content's items", fixed = TRUE)
+  expect_error(rd("kind: table", "ggplot2_version: '4.0'"),
+               "`ggplot2_version`: a key of a figure report, not of a table one", fixed = TRUE)
+  expect_error(rd("kind: table", "layers: []"), "a figure's content is cards", fixed = TRUE)
   # the kept keys beside canon :380's list read as they are
   o <- rd(on_tpl, "note: why")
   expect_identical(o$note, "why")
   writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "note: n",
-               "ggplot2_version: '4.0'", "content: [{point: {}}]"), f)
+               "ggplot2_version: '4.0'", "content: [{ggplot: {}}]"), f)
   o <- tfl_read_output(f)
   expect_identical(o$ggplot2_version, "4.0")
-  expect_identical(o$content[[1]]$fn, "point")
+  expect_identical(o$content[[1]]$fn, "ggplot")
   # the writer writes the closed list only
   o <- tfl_output("T-2", "table", content = list(tfl_item("plan_cells", list(categorical = "{n}"))),
                   template = list(name = "tflspec_v1/page_standard+style_table"))
@@ -298,12 +302,13 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   expect_error(tfl_write_output(o, g), "tfl_write_output(): T-2: a key it does not take:\n  - `mystery`",
                fixed = TRUE)
   o$mystery <- NULL
-  o$plots <- list(a = list())
-  expect_error(tfl_write_output(o, g), "`plots`: a key of a figure report, not of a table one", fixed = TRUE)
+  o$ggplot2_version <- "4.0"
+  expect_error(tfl_write_output(o, g), "`ggplot2_version`: a key of a figure report, not of a table one",
+               fixed = TRUE)
   # the kept keys, beside canon :380's
-  expect_true(all(c("note", "ai", "figure", "plots", "compose", "ggplot2_version", "template") %in%
-                    tflspec:::.output_keys$key))
-  expect_false(any(c("layers", "extends", "style", "last_step", "common") %in% tflspec:::.output_keys$key))
+  expect_true(all(c("note", "ai", "figure", "ggplot2_version", "template") %in% tflspec:::.output_keys$key))
+  expect_false(any(c("layers", "plot", "plots", "compose", "extends", "style", "last_step", "common") %in%
+                     tflspec:::.output_keys$key))
   expect_setequal(tflspec:::.output_fields,
                   c("id", "kind", "label", "ard", "data", "codelists", "content", "tokens", "page"))
 })

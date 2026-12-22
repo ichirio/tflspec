@@ -2734,10 +2734,7 @@
   vapply(lv, function(l) {
     v <- trimws(sub("=.*$", "", l))
     rhs <- trimws(sub("^[^=]*=", "", l))
-    for (p in params) {
-      rhs <- gsub(paste0("\"{", p, "}\""), paste0(".env$", p), rhs, fixed = TRUE)
-      rhs <- gsub(paste0("{", p, "}"), paste0(".env$", p), rhs, fixed = TRUE)
-    }
+    rhs <- .item_param_sub(rhs, params, paste0(".env$", params), unquote = TRUE)
     sprintf("%s = factor(%s, levels = %s)", v, v, rhs)
   }, "", USE.NAMES = FALSE)
 }
@@ -3004,13 +3001,85 @@
     sprintf("%s <- %s(%s)", name, r$method, args))
 }
 
-# `"{p}"` and `{p}` of an item's param p: the one-row function's argument p
-.item_param_refs <- function(x, params) {
-  for (p in params) {
-    x <- gsub(paste0("\"{", p, "}\""), p, x, fixed = TRUE)
-    x <- gsub(paste0("{", p, "}"), p, x, fixed = TRUE)
+# Each `{p}` (and `"{p}"` with `unquote`) of the item's params in `x`
+# put as `to[p]`: the one place that fills an item's params.  The ARD
+# program puts the param's name (the one-row function's argument), the
+# review the row's value (.items_by_row()).
+.item_param_sub <- function(x, params, to = params, unquote = FALSE) {
+  for (k in seq_along(params)) {
+    if (unquote) x <- gsub(paste0("\"{", params[k], "}\""), to[k], x, fixed = TRUE)
+    x <- gsub(paste0("{", params[k], "}"), to[k], x, fixed = TRUE)
   }
   x
+}
+
+# `"{p}"` and `{p}` of an item's param p: the one-row function's argument p
+.item_param_refs <- function(x, params) .item_param_sub(x, params, unquote = TRUE)
+
+# The item once in each of its condition rows, every {param} of its text
+# filled with the row's value (a blank `where` is TRUE): what the ARD
+# program runs, as the review reads it.  `a`: the analyses of `x` (a
+# spec's sheets).  An item without params stays one row.  The columns
+# `cond_row` (the row, said as the user finds it: NA for no row) and
+# `filled` (the columns whose text the row changed, `|` between) tell
+# which row a finding is about.
+.items_by_row <- function(x, a = x$analyses) {
+  a <- .item_attach(x, a)
+  n <- nrow(a)
+  a$cond_row <- rep(NA_character_, n)
+  a$filled <- rep(NA_character_, n)
+  if (is.null(a$conditions) || !n) return(a)
+  cds <- lapply(seq_len(n), function(i) if (length(.item_params(a[i, ]))) .item_conditions(a[i, ]))
+  reps <- vapply(cds, function(cd) if (is.null(cd)) 1L else nrow(cd), 1L)
+  src <- rep(seq_len(n), reps)
+  out <- a[src, , drop = FALSE]
+  skip <- c("output_id", "analysis_id", "parent", "cond_row", "filled", "params")
+  at <- 0L
+  for (i in seq_len(n)) {
+    for (k in seq_len(reps[i])) {
+      at <- at + 1L
+      if (is.null(cds[[i]])) next
+      p <- .item_params(a[i, ])
+      val <- vapply(p, function(q) {
+        v <- if (q %in% names(cds[[i]])) trimws(as.character(cds[[i]][[q]][k])) else NA_character_
+        if (!is.na(v) && nzchar(v)) return(v)
+        if (q == "where") "TRUE" else ""
+      }, "")
+      changed <- character()
+      for (cn in setdiff(names(out), skip)) {
+        v <- out[[cn]][at]
+        if (!is.character(v) || is.na(v)) next
+        f <- .item_param_sub(v, p, val)
+        if (!identical(f, v)) changed <- c(changed, cn)
+        out[[cn]][at] <- f
+      }
+      # (the `where` param is the row's condition on the item's data, with
+      # or without a `where` of the item naming it: the item's own where,
+      # if it is more than `{where}`, comes after it, as the program filters)
+      if ("where" %in% p && "where" %in% names(out)) {
+        own <- out$where[at]
+        if (!is.na(a$where[i]) && trimws(a$where[i]) == "{where}") own <- NA_character_
+        row_where <- if (val[["where"]] == "TRUE") NA_character_ else val[["where"]]
+        w <- c(row_where, own)
+        w <- w[!is.na(w)]
+        out$where[at] <- if (!length(w)) NA_character_ else if (length(w) == 1L) w else
+          paste0("(", w, ")", collapse = " & ")
+        changed <- c(changed, "where")
+      }
+      # (a row that runs on a data of its own, SR0944)
+      if ("data" %in% names(cds[[i]]) && !is.na(cds[[i]]$data[k]) && nzchar(trimws(cds[[i]]$data[k]))) {
+        out$data[at] <- trimws(cds[[i]]$data[k])
+        changed <- c(changed, "data")
+      }
+      shown <- val[setdiff(names(val), "where")]
+      shown <- shown[nzchar(shown)]
+      out$cond_row[at] <- sprintf("conditions row %d%s", k, if (length(shown))
+        paste0(": ", paste(names(shown), shown, collapse = ", ")) else "")
+      out$filled[at] <- paste(unique(changed), collapse = "|")
+    }
+  }
+  rownames(out) <- NULL
+  out
 }
 
 # The steps an item's own columns make: dplyr::mutate() of its derive,

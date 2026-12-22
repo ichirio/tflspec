@@ -75,7 +75,7 @@ Nothing is read from a file, an option or a home, and nothing is
 written.  A program sources the study's setup, \code{study_setup.R}
 (\code{\link[=tfl_setup_program]{tfl_setup_program()}}),
 makes its data (the study's ARD rows, its records, its listing's data,
-its figure's design or the report's own code), then lays the report out
+its figure's cards or the report's own code), then lays the report out
 as its definition says (\code{\link[=tfl_content_code]{tfl_content_code()}}, \code{\link[=tfl_table_code]{tfl_table_code()}},
 \code{\link[=tfl_report_code]{tfl_report_code()}}) and writes the RTF.
 }
@@ -96,7 +96,9 @@ sheets); \code{spec_output}: the report in the study's spec as it is;
 \code{template_listing}: a listing made from a template;
 \item \code{listing}: \code{NULL}, or \code{list(own = )} when the listing sheets define it
 (\code{own}: it starts from its analysis data or analysis set);
-\item a figure's: \code{design} (its content read as a figure design, or \code{NULL}), \code{ard_source}
+\item a figure's: \code{design} (\code{NULL}, or \code{list(figure = TRUE)} for a figure
+with the content key \verb{figure:}; a figure designer's design is an old
+form and stops), \code{ard_source}
 (\code{list(kind = , id = , file = , step = )}: none, own, table or
 import), \code{adata} (\code{list(ids = , reads = )}: its analysis data and the
 datasets they read), \code{fig_codelists} and \code{size} (its size on the page:
