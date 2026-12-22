@@ -116,8 +116,8 @@
     codelists <- codelists %||% s$codelists
   }
   rw <- .records_rework(d)
-  code <- tfl_listing_code(sp, o$id, ard = ard, part = "data", rework = rw,
-                           codelists = codelists)
+  code <- .listing_code(sp, o$id, NULL, rw, "multiline", codelists, "data", ard,
+                        narrow = identical(o$kind, "table"))
   if (is.null(code)) .ard_stop(sprintf("%s: the listing names no dataset.", o$id))
   env <- new.env(parent = globalenv())
   eval(parse(text = tfl_helpers_code()), env)

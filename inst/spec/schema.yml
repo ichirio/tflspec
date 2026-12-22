@@ -165,7 +165,7 @@ plan_levels:
   label: {en: "Level order", ja: "値の順"}
   tier: usual
   description: The order (and the subset) of a variable's values.
-  dots: {editor: levels, style: named, map: true, type: "vec<string, string>|list<string>", description: "A variable's values in their order; a map (value: text) names their text too."}
+  dots: {editor: levels, style: named, map: true, type: "vec<string, string>|list<string>|r", description: "A variable's values in their order; a map (value: text) names their text too."}
   args:
     .drop_empty: {label: {en: "Hide empty values", ja: "データに無い値を隠す"}, type: "list<column>", description: Variables whose levels with no data are left out., choices: columns}
 
