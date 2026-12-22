@@ -389,7 +389,9 @@ test_that("a row's keys run in one order: where, add, join, derive, keep, levels
     then = c(NA, NA, "dplyr::slice_head(n = 1, by = USUBJID)"))
   an <- ad_df(output_id = "T1", analysis_id = "AE", method = "cards::ard_tabulate",
               data = "adae_x", variables = "SERF")
-  code <- tfl_ard_code(ad_spec(ad, an), output_id = "T1", save = FALSE, part = "body")
+  # (the row has both distinct and arrange: the check says what the order does)
+  expect_warning(sp <- ad_spec(ad, an), "`distinct` runs before `arrange`", fixed = TRUE)
+  code <- tfl_ard_code(sp, output_id = "T1", save = FALSE, part = "body")
   i <- grep("^adae_x <-", code)
   expect_length(i, 1L)
   steps <- c(add = "TRT01A", where = "filter(TRTEMFL", join = "left_join(", derive = "mutate(SERF",
