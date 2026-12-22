@@ -226,6 +226,9 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
+\item \code{item}: for a \code{where} list (its conditions joined by \code{&}), 1 .. k, a
+map row each condition, in the list's order; \code{NA} for any other field
+(a \code{where} of one condition included).
 \item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
 \code{label_ja}: the key's GUI type, display attribute, the kind of data row
 it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list
