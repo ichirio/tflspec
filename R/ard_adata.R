@@ -302,9 +302,11 @@
     if (is.na(from)) {
       add_d(i, "from", sprintf("%s: `from` is blank (a dataset, or an analysis data above)", tag(i)))
     } else if (!from %in% c(dss, above)) {
+      near <- .near_name(from, c(dss, above))
       add_d(i, "from", sprintf(
-        "%s: `from` %s is neither a dataset nor an analysis data above it in the report",
-        tag(i), from))
+        "%s: `from` %s is neither a dataset of the study nor an analysis data above it in the report (datasets: %s).%s",
+        tag(i), from, paste(dss, collapse = ", "),
+        if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else ""))
     }
     p <- ad$population_id[i]
     if (!is.na(p) && !p %in% pops) {
@@ -543,10 +545,10 @@
                if (length(pre)) .order_levels_step(pre, one_to_one = TRUE),
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), the ones asked for, and
-               # those `levels` and `arrange` read
+               # those `levels`, `distinct` and `arrange` read
                if (length(keep)) sprintf("dplyr::select(%s)",
                                          paste(c(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
-                                                          .arrange_reads(arr))),
+                                                          dis, .arrange_reads(arr))),
                                                  # (the partners the order after `then` reads)
                                                  if (length(thn) && length(ord))
                                                    sprintf("dplyr::any_of(%s)", .lay(.c_str(.partner_name(ord)), width = Inf))),

@@ -314,7 +314,11 @@
       if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% o$id, , drop = FALSE]
       plan <- suppressMessages(suppressWarnings(tfl_content_run(ro, ard)))
       .ai_table_widths(o, ro, plan)
-    }, error = function(e) NULL)
+    }, error = function(e) {
+      # (the cause, for the caller that says why no widths were written)
+      .widths_why[[o$id]] <- conditionMessage(e)
+      NULL
+    })
     if (is.null(w)) next
     tfl_write_output(w, paths[i])
     pc <- Filter(function(it) .card_has_role(it$fn, "columns"), w$content)
@@ -323,6 +327,9 @@
   }
   invisible(set)
 }
+
+# why a table's widths could not be made, by report: read by tfl_fill_widths()
+.widths_why <- new.env(parent = emptyenv())
 
 # The reports of an answer whose widths R sets (a table with none, a
 # listing with a column with none): their ids
