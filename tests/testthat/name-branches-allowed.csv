@@ -37,7 +37,6 @@
 "spec_sheets.R","a ""plan_/fig_/tfl_"" literal",2,"the listings sheet columns blank_row / max_rows: one table read from the schema, with the sheets bridge ((c) 11-26; #1180 step 2 left it)"
 "spec_xlsx.R","a ""plan_/fig_/tfl_"" literal",1,"schema item or arg def (F1-F3, (c) 11-26)"
 "spec_yaml.R","fn %in% c(""",1,"schema item or arg def (F1-F3, (c) 11-26)"
-"codelist_labels.R","a ""plan_/fig_/tfl_"" literal",1,"schema item or arg def (F1-F3, (c) 11-26)"
 "tpl_sheets.R","identical(nm, """,1,"schema item or arg def (F1-F3, (c) 11-26)"
 "schema.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "series_look.R","a card name in identical() on a call",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
