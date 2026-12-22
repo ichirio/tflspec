@@ -1038,6 +1038,10 @@
                 list(who = sprintf("analysis: %s", as.character(unlist(a[["id"]]))[1L] %||% "?"),
                      x = if (is.list(a)) a[setdiff(names(a), skip_item)])
               }),
+              # (a table's source, `rework: {source: dataset, data: rec_sub}`)
+              if (is.list(out$data) && !is.null(names(out$data))) {
+                list(list(who = "content: rework", x = out$data))
+              },
               lapply(if (is.list(cards) && !inherits(cards, "tfl_r") && is.null(names(cards))) cards else list(),
                      function(it) {
                        list(who = sprintf("content: %s", if (is.list(it)) it$fn %||% "a card" else "a card"),

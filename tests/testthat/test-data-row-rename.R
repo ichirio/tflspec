@@ -2,10 +2,11 @@
 # tflspec#1383 item E): in place, the other keys of the entry apply, what still
 # reads the old id is a check error naming the new one
 
-drn_study <- function() {
+drn_study <- function(adae = NULL) {
   d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  if (!is.null(adae)) haven::write_xpt(tflspec:::.ai_chr(adae), file.path(d, "adam", "adae.xpt"))
   .test_study_init(d, adam = "adam", study_id = "DRN-1")
   file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
@@ -106,7 +107,8 @@ test_that("a records row with no subjects_in follows the renamed subjects row; c
 # The data rows of a report's ARD program, run: the rows a report's `rec_sub`
 # and subjects row have.  The study's ADAE has 20 records of 5 subjects the
 # analysis set (SAF) leaves out; the template's rec_sub writes no subjects_in
-# (the blank default: the subjects of the analysis set)
+# (the blank default: the subjects of the analysis set); no `add`, which the
+# program would refuse without the subjects row
 drn_counts <- function(d, id, data) {
   writeLines(c(paste("id:", id), "kind: table", "label: Counts", "template:", "  name: tflspec_v1/t_hierarchy",
                "  population: SAF", "  from: ADAE", "  by: TRT01A", "  hierarchy: [AEBODSYS, AEDECOD]",
@@ -125,15 +127,14 @@ drn_counts <- function(d, id, data) {
 
 test_that("a blank subjects_in keeps the same subjects after the rename: the same counts, and not without the follow step", {
   skip_if_not_installed("haven")
-  d <- drn_study()
   adsl <- tflspec::adsl
   ae <- tflspec::adae
   out <- adsl$USUBJID[adsl$SAFFL != "Y"][1:5]
   ae$USUBJID[1:20] <- rep(out, 4)
-  haven::write_xpt(tflspec:::.ai_chr(ae), file.path(d, "adam", "adae.xpt"))
+  d <- drn_study(ae)
   tf <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_hierarchy.yml")
   x <- readLines(tf)
-  writeLines(x[!grepl("^    subjects_in: adsl_sub$", x)], tf)
+  writeLines(x[!grepl("^    (subjects_in: adsl_sub|add: \\[\"[{]by[}]\"\\])$", x)], tf)
   saf <- sum(ae$USUBJID %in% adsl$USUBJID[adsl$SAFFL == "Y"])
   expect_lt(saf, nrow(ae))
   # (no rename: the default keeps the analysis set's records)
