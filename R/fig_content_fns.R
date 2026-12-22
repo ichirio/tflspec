@@ -585,6 +585,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     # the model's subjects: its arms' n_obs together
     n_obs = vapply(conds, function(cnd) {
       v <- val[cond == cnd & !is.na(arm) & sn == "n_obs"]
+      # (a condition with no record: one n_obs of no arm, 0)
+      if (!length(v)) v <- val[cond == cnd & sn == "n_obs"]
       if (length(v)) sum(v) else NA_real_
     }, 0, USE.NAMES = FALSE),
     stringsAsFactors = FALSE)
