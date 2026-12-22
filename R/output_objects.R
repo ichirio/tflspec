@@ -33,7 +33,7 @@
 # empty one in their order, its dataset and analysis set through the rows
 # it is made from, and every `where` on the way.  NULL when none is empty.
 .fig_empty_message <- function(data, study, output_id) {
-  o <- tfl_read_outputs(study$dir, skip_bad = TRUE)[[output_id]]
+  o <- .read_one_output(output_id, study$dir)
   if (is.null(o)) return(NULL)
   rows <- .output_data_rows(tfl_resolve_output(o, study))
   rows <- Filter(function(r) is.list(r) && !is.null(r$id), rows)
@@ -207,7 +207,7 @@
 tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
   asked <- if (is.character(output) && length(output) == 1L) output
   if (!is.null(asked)) {
-    output <- if (file.exists(output)) tfl_read_output(output) else tfl_read_outputs(dir)[[output]]
+    output <- if (file.exists(output)) tfl_read_output(output) else .read_one_output(output, dir)
   }
   if (!inherits(output, "tfl_output")) {
     have <- tryCatch(names(tfl_read_outputs(dir)), error = function(e) character())

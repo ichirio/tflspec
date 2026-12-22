@@ -95,7 +95,10 @@
   # report's own analyses only (the data checks, which ANY_RECORD would
   # only repeat)
   # (`outputs`: the reports the caller has, .ard_spec_of_output())
-  outs <- outputs %||% tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (the reports asked for are read alone, from their own files; the study's
+  # reports all when one is not found that way, to say which there are)
+  outs <- outputs %||% (if (!is.null(output_id)) .read_outputs_some(study$dir, output_id)) %||%
+    tfl_read_outputs(study$dir, skip_bad = TRUE)
   # (an id that is no report: said, not an empty result)
   if (isTRUE(asked) && length(missing <- setdiff(output_id, c(names(outs), ids)))) {
     .ard_stop(sprintf("the study has no report %s. Its reports: %s.",
