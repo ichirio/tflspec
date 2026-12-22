@@ -4,6 +4,7 @@ ne_df <- function() {
   data.frame(USUBJID = paste0("S", 1:5),
              SEX = c("F", "M", NA, NA, "M"),
              SAFFL = c("Y", "Y", "Y", "N", "N"),
+             TRT01A = c("Drug X", "Placebo", "Drug X", "Placebo", "Drug X"),
              AGE = c(30, 0, NA, 50, 60),
              stringsAsFactors = FALSE)
 }
@@ -119,8 +120,10 @@ test_that("tfl_check_spec(adam = ): no data, no NA, another dataset or no such v
   expect_identical(tfl_check_spec(d, "T-NE", adam = list(ADSL = ok)), base)
   # the dataset the condition applies to is not in the data
   expect_identical(tfl_check_spec(d, "T-NE", adam = list(ADAE = ne_df())), base)
-  # the variable is not in the dataset
-  expect_identical(tfl_check_spec(d, "T-NE", adam = list(ADSL = ne_df()[, c("USUBJID", "SAFFL")])), base)
+  # the variable is not in the dataset: no row about its NA (the columns the
+  # analyses name are said by another check)
+  p <- tfl_check_spec(d, "T-NE", adam = list(ADSL = ne_df()[, c("USUBJID", "SAFFL", "TRT01A")]))
+  expect_false(any(grepl("drops", p$message, fixed = TRUE)))
   # the form that keeps the NA rows
   o <- tfl_read_output(file.path(d, "spec", "outputs", "T-NE.yml"))
   o$ard$analysis_data[[1L]]$where <- '!SEX %in% "F"'

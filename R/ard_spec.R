@@ -388,9 +388,34 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), if (blank_notes) .blank_text_notes(x))
+  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+         .arrange_distinct_warnings(x),
+         if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
   x
+}
+
+# A row whose `denominator` column says `population` and has no population_id:
+# the program has `denominator = NULL` and the count uses the column instead
+.den_population_warnings <- function(x) {
+  a <- x$analyses
+  i <- which(is.na(a$population_id) & is.na(a$parent %||% NA) & is.na(a$data %||% NA) &
+               (a$denominator %||% rep(NA_character_, nrow(a))) %in% "population")
+  sprintf(paste("%s / %s: `denominator: population` and no `population_id`: the row has no analysis set,",
+                "so the percentages are of the column; give a `population_id`"),
+          a$output_id[i], a$analysis_id[i])
+}
+
+# A data row with `distinct` and `arrange`: distinct runs first (spec 1-10-13),
+# so the sort does not choose the record that is kept
+.arrange_distinct_warnings <- function(x) {
+  d <- x$analysis_data
+  i <- which(!is.na(d$distinct %||% NA) & !is.na(d$arrange %||% NA))
+  sprintf(paste(
+    "%s: `distinct` runs before `arrange`, so the sort does not choose the record that is kept (the first one is).",
+    "To keep the first record of the sort, give `arrange` and put the step in `then`:",
+    "`then: dplyr::distinct(%s, .keep_all = TRUE)`"),
+    d$data_id[i], gsub("\\s*\\|\\s*", ", ", d$distinct[i]))
 }
 
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
@@ -595,6 +620,20 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       "%s / %s: a denominator by value (%s) needs one by variable; the analysis has %s",
       a$output_id[i], a$analysis_id[i], den[i],
       if (is.na(a$by[i])) "none" else paste(.split_bar(a$by[i]), collapse = ", ")))
+  }
+  # `population` as the denominator of a row with no population_id: the
+  # program writes `denominator = NULL` (a row that reads an analysis data has
+  # the subjects of its data rows instead).  A method whose default it is stops
+  # there (cards: the denominator is NULL); a column that says it names no
+  # analysis set and counts by the column instead -- the warning, below
+  km0 <- tfl_ard_methods()
+  for (i in which(is.na(a$population_id) & is.na(a$parent %||% NA) & is.na(a$data %||% NA))) {
+    k <- .method_key(a$method[i], km0)
+    if (is.na(k) || !grepl("\\bdenominator\\s*=\\s*population\\b", km0$defaults[k]) ||
+          !is.na(a$denominator[i] %||% NA) || "denominator" %in% .args_given(a$args[i])) next
+    add(i, "population_id", sprintf(
+      "%s / %s: %s counts against the population (its default denominator) and the row has no `population_id`: give one, or a `denominator`",
+      a$output_id[i], a$analysis_id[i], a$method[i]))
   }
   ds_a <- which(!is.na(a$dataset) & !a$dataset %in% x$datasets$dataset)
   pops <- x$populations
@@ -1233,7 +1272,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           codelists = NULL, data = NULL) {
   .ard_code(spec, output_id = output_id, save = save, part = match.arg(part),
             statistics = statistics, methods = methods, dir = dir,
-            codelists = codelists, data = data)
+            codelists = codelists, data = data, asked = TRUE)
 }
 
 # tfl_ard_code() with `objects`: for `part = "data"`, the names of the
@@ -1242,7 +1281,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 # exported: a session that has some of them already asks for the rest.
 .ard_code <- function(spec, output_id = NULL, save = TRUE, part = "all",
                       statistics = NULL, methods = NULL, dir = ".",
-                      codelists = NULL, data = NULL, objects = NULL) {
+                      codelists = NULL, data = NULL, objects = NULL, asked = FALSE) {
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them too)
   if (inherits(spec, "tfl_study_spec")) {
@@ -1262,7 +1301,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
     fns_by <- .series_fns_by_output(spec)
-    st <- .ard_spec_of_study(spec, output_id = output_id)
+    st <- .ard_spec_of_study(spec, output_id = output_id, asked = asked)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
     if (is.data.frame(codelists)) {
@@ -1507,6 +1546,23 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
 .ard_build <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                        statistics = NULL, methods = NULL, codelists = NULL,
                        sheets = NULL) {
+  # a build of all the reports: those whose template cannot be filled in are
+  # left out, the others are made, and the left out are named at the end
+  if (inherits(spec, "tfl_study_spec") && is.null(output_id)) {
+    r <- tryCatch(.ard_build(spec, dir, output_id = NA_character_, save = save, statistics = statistics,
+                             methods = methods, codelists = codelists, sheets = sheets),
+                  tflspec_not_expanded = identity)
+    if (inherits(r, "tflspec_not_expanded")) {
+      good <- setdiff(names(tfl_read_outputs(spec$dir, skip_bad = TRUE)), names(r$bad))
+      if (length(good)) {
+        .ard_build(spec, dir, output_id = good, save = save, statistics = statistics,
+                   methods = methods, codelists = codelists, sheets = sheets)
+      }
+      stop(r)
+    }
+    return(r)
+  }
+  if (identical(output_id, NA_character_)) output_id <- NULL
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
@@ -1529,7 +1585,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # files, once (tfl_ard_code() would read them again, and so would the note)
   ard <- spec
   if (inherits(spec, "tfl_study_spec")) {
-    st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets)
+    st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets, asked = TRUE)
     ard <- st$spec
     # (rows given with a `list` cell: the study's lists', as tfl_ard_code())
     if (is.data.frame(codelists)) {
