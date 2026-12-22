@@ -179,7 +179,9 @@ test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' samp
   f <- file.path(d, "outputs", "T-14-1-1.yml")
   base <- readLines(f, warn = FALSE)
   sample_rows <- function(tokens = character()) {
-    writeLines(c(base, if (length(tokens)) c("tokens:", paste0("  ", tokens))), f)
+    # (the sample report has a one-line `tokens: {...}` already: the report's own tokens go into it)
+    txt <- sub("^(tokens: \\{.*)\\}$", paste0("\\1, ", paste(tokens, collapse = ", "), "}"), base)
+    writeLines(if (length(tokens)) txt else base, f)
     p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
     p[p$output_id %in% "T-14-1-1" & p$item %in% c("{COMPANY}", "{STATUS}"), , drop = FALSE]
   }
@@ -193,6 +195,7 @@ test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' samp
   # the series' own words are what is compared with, not DRAFT / Sample Pharma
   writeLines("tokens: {COMPANY: Demo Inc, STATUS: FINAL}",
              file.path(tflspec:::.study_series_root(d), "tflspec_v1", "options.yml"))
-  expect_setequal(sample_rows(c("COMPANY: Demo Inc"))$item, c("{COMPANY}", "{STATUS}"))
+  # (COMPANY is this series' sample now; STATUS DRAFT, the study's own, is not)
+  expect_identical(sample_rows(c("COMPANY: Demo Inc"))$item, "{COMPANY}")
   expect_identical(nrow(sample_rows(c("COMPANY: Acme Corp", "STATUS: DRAFT"))), 0L)
 })
