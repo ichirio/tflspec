@@ -397,6 +397,70 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
   function(x) unname(.km_legend_labels(as.character(x), ard, by, id, text = lab(x)))
 }
 
+# ---- scatter points -----------------------------------------------------------------
+
+#' The points of a scatter plot, a subject each
+#'
+#' The data of the template `f_scatter_ref`: the records (one a subject, or
+#' one a subject in each panel when `facet` is given) checked and made ready
+#' to draw.  It stops, naming the first subject, when a subject has more than
+#' one record.  A record with no `x` or no `y` value is left out, and on a log
+#' axis a record whose value is 0 or less; each is counted in a message that
+#' gives the number of subjects.  The group variable `by` is made a factor in
+#' the order of the report's code list (`cl_<by>`), else the order it has in
+#' the data.
+#'
+#' @param data The records, a data frame with the subject variable.
+#' @param x,y The names of the variables on the x and the y axis.
+#' @param by The name of the group variable; `NULL` for none.
+#' @param facet The name of the panels' variable; `NULL` for none.
+#' @param log_x,log_y Whether the axis is a log axis.
+#' @param id The name of the subject variable.
+#' @param env Where the program's code lists are: the caller's.
+#' @return A data frame: the records that are drawn, with `by` a factor.
+#' @examples
+#' d <- data.frame(USUBJID = c("S1", "S2", "S3"), ARM = c("A", "B", "A"),
+#'                 BASE = c(1, 2, NA), AVAL = c(2, 3, 4))
+#' tfl_scatter_points(d, "BASE", "AVAL", by = "ARM")
+#' @export
+tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALSE, log_y = FALSE,
+                               id = "USUBJID", env = parent.frame()) {
+  keys <- c(id, facet)
+  key <- do.call(paste, c(unname(as.list(data[keys])), sep = "\r"))
+  dup <- duplicated(key)
+  if (any(dup)) {
+    bad <- unique(data[[id]][key %in% key[dup]])
+    stop("Each subject must have one record", if (length(facet)) paste0(" in each ", facet),
+         " to draw: ", length(bad), " subject", if (length(bad) > 1L) "s have" else " has",
+         " more than one; the first is ", bad[1L], ". Write a `where` that leaves one record a ",
+         "subject, or make one record a subject in the report's data step.", call. = FALSE)
+  }
+  num <- function(v) suppressWarnings(as.numeric(v))
+  left_out <- function(n, why) {
+    if (n > 0L) message(n, " subject", if (n > 1L) "s", " left out of the figure: ", why, ".")
+  }
+  xv <- num(data[[x]])
+  yv <- num(data[[y]])
+  na <- is.na(xv) | is.na(yv)
+  left_out(length(unique(data[[id]][na])), paste0("no value of ", x, " or ", y))
+  bad <- !na & ((log_x & xv <= 0) | (log_y & yv <= 0))
+  left_out(length(unique(data[[id]][bad])),
+           paste0("a value of 0 or less on a log axis (", paste(c(if (log_x) x, if (log_y) y), collapse = ", "), ")"))
+  out <- data[!na & !bad, , drop = FALSE]
+  out[[x]] <- xv[!na & !bad]
+  out[[y]] <- yv[!na & !bad]
+  if (length(by)) {
+    g <- out[[by]]
+    if (!is.factor(g)) {
+      cl <- .fig_codelist(by, NULL, env)
+      lv <- unique(as.character(g))
+      g <- factor(as.character(g), levels = c(intersect(names(cl), lv), setdiff(lv, names(cl))))
+    }
+    out[[by]] <- g
+  }
+  out
+}
+
 # ---- forest_hr ----------------------------------------------------------------------
 
 #' Hazard ratio by subgroup: the figure content of f_forest_hr
