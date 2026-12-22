@@ -142,4 +142,12 @@ test_that("SR1374: where a reference can be named the check acts, elsewhere the 
   expect_message(no <- helpers$ard_regression_checked(sub, survival::Surv(AVAL, CNSR == 0) ~ AGE + ARMF, method = "coxph",
     package = "survival", exponentiate = TRUE, .all = d), "reference Placebo of ARMF")
   expect_false("estimate" %in% no$stat_name)
+  # a covariate before the arm, three arms and none of the reference: the
+  # model is cardx's, and a message says what the arm's ratios are against
+  d$ARM3 <- factor(rep(c("Placebo", "Drug", "High", "Drug"), 20), c("Placebo", "Drug", "High"))
+  d$SEXF <- factor(rep(c("F", "M"), 40)[order(rep(1:8, 10))])
+  f <- survival::Surv(AVAL, CNSR == 0) ~ SEXF + ARM3
+  expect_no_message(helpers$ard_regression_checked(d, f, method = "coxph", package = "survival", .all = d))
+  expect_message(helpers$ard_regression_checked(d[d$ARM3 != "Placebo", ], f, method = "coxph", package = "survival", .all = d),
+                 "the estimates of ARM3 are against another level, not against Placebo")
 })

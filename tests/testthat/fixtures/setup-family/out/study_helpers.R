@@ -610,6 +610,16 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data)
       paste("the reference", lv[1L], "of", arm, "has no event") else
       paste("the reference", lv[1L], "of", arm, "has no usable record")))
   }
+  # (another factor term whose reference is not in the part: the model stands,
+  # and its ratios are against another level -- said, not silent)
+  for (v in cand[-1L]) {
+    a <- if (v %in% names(.all)) .all[[v]] else data[[v]]
+    l <- if (is.factor(a)) levels(a) else sort(unique(as.character(a[!is.na(a)])))
+    if (length(l) && !l[1L] %in% as.character(mf[[v]])) {
+      message("A condition", where, ": the reference ", l[1L], " of ", v, " has no usable record; the estimates of ", v,
+              " are against another level, not against ", l[1L], ".")
+    }
+  }
   # (an arm with no event: its ratio runs to 0, no estimate for it)
   out <- withCallingHandlers(fit(), warning = function(w) {
     if (length(none) && grepl("coefficient may be infinite|converged before", conditionMessage(w))) {
