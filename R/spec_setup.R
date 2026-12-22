@@ -74,7 +74,7 @@
 #'   table / report spec of the sheets (its `study` sheet's `rounding`, its
 #'   `datasets` sheet).
 #' @return A character vector, one element per line: the rounding's
-#'   `options()` first (`sas` when the study says none).  With a dataset, the first
+#'   `options()` first (`r` when the study says none).  With a dataset, the first
 #'   line says the study's `adam_levels`.
 #' @seealso [tflspec_code_options]
 #' @examples
@@ -91,7 +91,7 @@ tfl_study_setup_code <- function(study) {
   ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
   # (a study that sets none uses sas, and the comment says so: SR0357)
   out <- c(if (is.null(.study_rounding(study, default = FALSE)))
-             sprintf("# the study sets no rounding (options.yml `rounding:`): %s is used", rnd)
+             sprintf("# the study sets no rounding, so %s is used; `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output", rnd)
            else "# the study's rounding (every ARD and report program)",
            .spec_call_code(do.call(.spec_call, ro), 0L))
   al <- .study_adam_levels(study)

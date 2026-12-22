@@ -13,7 +13,7 @@ table / report spec of the sheets (its \code{study} sheet's \code{rounding}, its
 }
 \value{
 A character vector, one element per line: the rounding's
-\code{options()} first (\code{sas} when the study says none).  With a dataset, the first
+\code{options()} first (\code{r} when the study says none).  With a dataset, the first
 line says the study's \code{adam_levels}.
 }
 \description{

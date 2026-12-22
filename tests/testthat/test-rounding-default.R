@@ -1,4 +1,4 @@
-# SR0357: a study with no `rounding:` uses sas, in the ARD and in the display
+# SR0357: a study with no `rounding:` uses the default (r), in the ARD and in the display
 
 # 32 fictional subjects: Drug X 1 F of 16 (6.25 %), mean AGE 2.25
 rd_study <- function(rounding = NULL, options_file = TRUE) {
@@ -47,25 +47,28 @@ rd_shown <- function(d) {
 # (rtf: 1 the sas value shown, 2 the r value shown)
 rd_which <- c(sas = 1, r = 2)
 
-test_that("SR0357: no rounding, no options.yml: the setup writes the sas options() and says why", {
-  sas <- tfl_study_setup_code(tfl_read_study_spec(rd_study("sas")))
+test_that("SR0357: no rounding, no options.yml: the setup writes the default's options() and says why", {
+  def <- tflspec:::.rounding_default()
+  cards <- c(sas = "round-half-up", r = "round-to-even")
+  said <- tfl_study_setup_code(tfl_read_study_spec(rd_study(def)))
   none <- tfl_study_setup_code(tfl_read_study_spec(rd_study()))
   nofile <- tfl_study_setup_code(tfl_read_study_spec(rd_study(options_file = FALSE)))
-  line <- "options(rtfreporter.rounding = \"sas\", cards.round_type = \"round-half-up\")"
-  expect_true(line %in% sas)
+  line <- sprintf("options(rtfreporter.rounding = \"%s\", cards.round_type = \"%s\")", def, cards[[def]])
+  expect_true(line %in% said)
   expect_true(line %in% none)
   expect_true(line %in% nofile)
   say <- grep("^# the study sets no rounding", none, value = TRUE)
   expect_length(say, 1L)
-  expect_match(say, paste(tflspec:::.rounding_default(), "is used"), fixed = TRUE)
-  expect_length(grep("^# the study sets no rounding", sas), 0L)
-  # the options() line is the same as for sas
+  expect_match(say, paste(def, "is used"), fixed = TRUE)
+  expect_match(say, "rounding: sas", fixed = TRUE)
+  expect_length(grep("^# the study sets no rounding", said), 0L)
+  # the options() line is the same as when the study says the default
   expect_identical(none[none != say & !startsWith(none, "# the study's rounding")],
-                   sas[!startsWith(sas, "# the study's rounding")])
-  expect_identical(tfl_study_rounding(tfl_read_study_spec(rd_study())), "sas")
-  # r stays r
-  r <- tfl_study_setup_code(tfl_read_study_spec(rd_study("r")))
-  expect_true("options(rtfreporter.rounding = \"r\", cards.round_type = \"round-to-even\")" %in% r)
+                   said[!startsWith(said, "# the study's rounding")])
+  # the other one stays what it says
+  other <- setdiff(c("sas", "r"), def)
+  o <- tfl_study_setup_code(tfl_read_study_spec(rd_study(other)))
+  expect_true(sprintf("options(rtfreporter.rounding = \"%s\", cards.round_type = \"%s\")", other, cards[[other]]) %in% o)
 })
 
 test_that("SR0357: an unknown rounding stops, naming sas and r", {
