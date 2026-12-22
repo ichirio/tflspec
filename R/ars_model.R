@@ -243,7 +243,7 @@
 #'   column its dataset does not have (one the spec derives: ARS has no
 #'   derivation) is one siera cannot run.  `NULL`: not checked.
 #' @param references The outputs that print another output's analyses (a
-#'   figure printing a table's median and hazard ratio, #293): a data frame
+#'   figure printing a table's median and hazard ratio): a data frame
 #'   with `output_id` (the figure), `source` (the table) and `analysis_id`
 #'   (the table's analysis), a row each.  Such an output is an ARS
 #'   `Output` (its displays and file, from the report spec) whose list of

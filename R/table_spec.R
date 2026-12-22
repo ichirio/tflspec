@@ -2375,7 +2375,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   `settings: program_dir`).  A report's titles and footnotes print where
 #'   they are written: `page: titles` above the table, `page: footnotes`
 #'   below it, `page: header` / `page: footer` in the running header and
-#'   footer (canon 11-12: no setting moves them).
+#'   footer (no setting moves them).
 #'
 #' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
 #'   tokens of a YAML report's own layer, the same layer as its top-level

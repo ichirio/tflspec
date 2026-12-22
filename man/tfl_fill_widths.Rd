@@ -60,7 +60,8 @@ dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
 writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-           "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+           "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+           "  file: '{output_id}.rtf'",
            "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
            "populations:", "  - id: SAF", "    dataset: ADSL",
