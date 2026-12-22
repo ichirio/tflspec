@@ -76,54 +76,27 @@ missing_level <- function(x, label = "Missing") {
 }
 
 # A CSV file as a data frame that keeps the codes it holds (SR1371, SR1372).
-# The file is read as UTF-8 (a byte-order mark dropped), every cell as text.
-# A column is a number when every cell that is not missing is a plain number
-# (12.0, 170.50, 1e-05, 0.3333333333333333 are), and none looks like a code:
-# a leading zero before a digit (001, -01), a whole number of more than 15
-# digits, an exponent without a sign (1E5).  One code keeps the whole column
-# text, as written.  A column of whole numbers that fit is integer, as
-# read.csv() has it.  T, F, TRUE and FALSE stay text: nothing is read as a
-# logical.  Missing: an empty cell, and NA without quotes; "NA" in quotes is
-# the text NA.  A text column of a file that quotes nothing with NA beside
-# other two- or three-letter codes may hold a code (Namibia): a warning names
-# the column.  A column with nothing in it is logical NA, as read.csv() has it.
+# Every cell is read as text (UTF-8, a byte-order mark dropped; an empty cell
+# and NA are missing).  A column is a number when all its cells are plain
+# numbers (12.0, -3, 1e-05) and none looks like a code: a leading zero before
+# a digit (001) or a whole number of more than 15 digits.  One code keeps the
+# column text.  T / F / TRUE / FALSE stay text.  Whole numbers that fit are
+# integer, as read.csv() has them; a column with nothing in it is logical NA.
 #   adsl <- read_csv_data("data/adam/adsl.csv")
 read_csv_data <- function(file) {
-  txt <- readLines(file, warn = FALSE, encoding = "UTF-8")
-  if (!length(txt)) stop("no lines available in input", call. = FALSE)
-  txt[1L] <- sub("^\ufeff", "", txt[1L])
-  quoted <- any(grepl("\"", txt, fixed = TRUE))
-  # (a cell that is "NA" in quotes: marked, as read.csv() would make it missing)
-  mark <- "\001NA"
-  if (quoted && length(txt) > 1L) {
-    txt[-1L] <- gsub("(^|,)\"NA\"(?=,|$)", paste0("\\1\"", mark, "\""), txt[-1L], perl = TRUE)
-  }
-  x <- utils::read.csv(text = txt, colClasses = "character", na.strings = "NA",
-                       encoding = "UTF-8", stringsAsFactors = FALSE)
-  plain <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-][0-9]+)?$|^[+-]?(Inf|NaN)$"
+  x <- utils::read.csv(file, colClasses = "character", na.strings = c("", "NA"),
+                       fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+  plain <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"
   code <- "^[+-]?0[0-9]|^[+-]?[0-9]{16,}$"
   for (v in names(x)) {
     s <- x[[v]]
-    miss <- is.na(s) | !nzchar(s)
-    full <- s[!miss]
-    if (!length(full)) {  # nothing in it: logical NA, as read.csv() gives
+    full <- trimws(s[!is.na(s)])
+    if (!length(full)) {
       x[[v]] <- rep(NA, length(s))
-      next
+    } else if (all(grepl(plain, full)) && !any(grepl(code, full))) {
+      n <- as.numeric(trimws(s))
+      x[[v]] <- if (all(grepl("^[+-]?[0-9]+$", full)) && all(abs(n[!is.na(n)]) < 2^31)) as.integer(n) else n
     }
-    num <- trimws(full)
-    if (all(grepl(plain, num)) && !any(grepl(code, num))) {
-      n <- rep(NA_real_, length(s))
-      n[!miss] <- as.numeric(num)
-      if (all(grepl("^[+-]?[0-9]+$", num)) && all(abs(n[!miss]) < 2^31)) n <- as.integer(n)
-      x[[v]] <- n
-      next
-    }
-    if (!quoted && any(is.na(s)) && all(grepl("^[A-Za-z]{2,3}$", full))) {
-      warning(sprintf("read_csv_data(): column %s has NA beside other codes: NA is read as missing; if it is a code, write it in quotes (\"NA\").", v),
-              call. = FALSE)
-    }
-    s[!is.na(s) & s == mark] <- "NA"
-    x[[v]] <- s
   }
   x
 }
