@@ -682,6 +682,23 @@ drop_empty_groups <- function(ard) {
   ard[!key %in% empty, , drop = FALSE]
 }
 
+# The kinds of rows an ARD has that ard_risk_diff() and keep_min_pct() read
+# (SR1019, SR1021): the nested counts of a hierarchy (context "hierarchical"
+# or "hierarchical_worst") and the counts of method `subjects` (context
+# "tabulate": a condition's n, N, p; the by variable's own counts are the
+# groups' N, not a row of it).  `has_total`: a subjects row with no group
+# (the Total column).
+.row_kinds <- function(ard) {
+  ctx <- as.character(ard$context)
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  by_vars <- unique(as.character(unlist(ard[gk])))
+  subj <- ctx %in% "tabulate" & !as.character(ard$variable) %in% by_vars &
+    !startsWith(as.character(ard$variable), "..")
+  nogroup <- if (length(gk)) Reduce(`&`, lapply(gk, function(k) is.na(ard[[k]]))) else rep(TRUE, nrow(ard))
+  list(hierarchical = ctx %in% c("hierarchical", "hierarchical_worst"), subjects = subj,
+       has_total = any(subj & nogroup), contexts = unique(ctx))
+}
+
 # The terms of a nested count (cards::ard_stack_hierarchical()) that `pct`
 # % of subjects or more have, the other terms' rows dropped: in `met_in`
 # "any" column (each arm, and the Total column when the ARD has one),
@@ -696,6 +713,12 @@ drop_empty_groups <- function(ard) {
 #   ard |> keep_min_pct(10, "all")
 keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   met_in <- match.arg(met_in)
+  kinds <- .row_kinds(ard)
+  if (met_in == "total" && any(kinds$subjects) && !any(kinds$hierarchical) && !kinds$has_total) {
+    stop("keep_min_pct(): met_in = \"total\" needs the Total column, and the ARD's `subjects` rows have none: ",
+         "put the Total into the ARD (the template's total: true), or use met_in = \"any\".",
+         call. = FALSE)
+  }
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
   split_by <- ard$context %in% "hierarchical_worst"
@@ -1089,6 +1112,13 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
   }
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  kinds <- .row_kinds(ard)
+  if (nrow(ard) && !any(kinds$hierarchical) && !any(kinds$subjects) && !any(kinds$contexts %in% "tabulate")) {
+    stop("ard_risk_diff(): the ARD has no rows it can read. It reads the nested counts of a hierarchy ",
+         "(context \"hierarchical\") and the counts of method `subjects` (context \"tabulate\": ",
+         "n, N); this ARD has rows of ", paste0("\"", kinds$contexts, "\"", collapse = ", "), ".",
+         call. = FALSE)
+  }
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
   on <- ard$context %in% "hierarchical" & ard$stat_name %in% c("n", "N", "p")
   has <- vapply(gk, function(k) all(arms %in% one(ard[[paste0(k, "_level")]][on])), NA)
