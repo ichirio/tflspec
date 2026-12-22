@@ -348,7 +348,7 @@ tfl_study_setup_code <- function(study) {
 # The study's rounding (.study_rounding(), its force) set as rtfreporter's
 # option for an in-process build
 # (tfl_run_output(), tflplanner::tfl_ai_run()), as the programs' setup sets it; the
-# options as they were, to put back.  A study that says none: sas.
+# options as they were, to put back.  A study that says none: the default.
 .study_rounding_option <- function(study) {
   rnd <- .study_rounding(study)
   options(rtfreporter.rounding = rnd, cards.round_type = .cards_round_type(rnd))

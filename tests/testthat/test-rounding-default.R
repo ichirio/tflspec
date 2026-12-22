@@ -103,3 +103,17 @@ test_that("SR0357: the ARD program of a study with no rounding sets cards' optio
   want <- if (identical(tflspec:::.rounding_default(), "sas")) "round-half-up" else "round-to-even"
   expect_true(any(grepl(want, code, fixed = TRUE)))
 })
+
+test_that("SR0357: an ARD with significant digits leaves no study's rounding in the session", {
+  skip_if_not_installed("haven")
+  withr::local_options(rtfreporter.rounding = NULL, cards.round_type = NULL)
+  d <- rd_study("sas")
+  cat("  formats: {mean: 3s}\n", file = file.path(d, "spec", "outputs", "T-1.yml"), append = TRUE)
+  st <- tfl_read_study_spec(d)
+  # (the program sets it: its formats round by rtfreporter's option)
+  code <- suppressWarnings(tfl_ard_code(st, output_id = "T-1", save = FALSE, part = "setup"))
+  expect_true(any(grepl("rtfreporter.rounding = \"sas\"", code, fixed = TRUE)))
+  suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = "T-1", save = FALSE)))
+  expect_null(getOption("rtfreporter.rounding"))
+  expect_null(getOption("cards.round_type"))
+})
