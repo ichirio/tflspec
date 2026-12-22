@@ -60,3 +60,17 @@ test_that("a number that prints as written stays a number in a file that also ha
   expect_identical(o$label, "1.10")
   expect_identical(o$template$args$x_angle, 0L)
 })
+
+test_that("a key named label inside a content card's arguments is a column, not a text slot (plan_columns widths)", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "X-t_dm_baseline.yml")
+  y <- readLines(f)
+  writeLines(c(sub("^label: .*", "label: 1.10", y), "content:",
+               "  - plan_columns: {widths: {label: 3.0, .values: 1.5}}"), f)
+  o <- tfl_read_output(f)
+  expect_identical(o$label, "1.10")
+  w <- o$content[[1L]]$args$widths
+  expect_identical(w$label, 3)
+  expect_identical(w$.values, 1.5)
+})

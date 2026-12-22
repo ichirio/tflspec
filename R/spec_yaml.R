@@ -487,7 +487,8 @@ tfl_read_output <- function(path) {
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
   txt <- paste(.read_utf8(path), collapse = "\n")
-  .yaml_load(.yaml_flow_tags(txt), handlers, label = path, file = path)
+  .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
+             template_text = function(p, top) .yaml_template_text(p, top, path))
 }
 
 # -- numbers written without quotes -------------------------------------------
@@ -500,24 +501,23 @@ tfl_read_output <- function(path) {
 # for it (a "lossy" one) it is read a second time, every number as its text,
 # and the text takes the place of the number in those slots.  No mark stays
 # on a value: what comes back is a number or a text.
-.yaml_num_state <- new.env(parent = emptyenv())
 
 # the number handlers: the number the text says, and a note when R would
 # print it differently (so the file is read again)
-.yaml_num_handlers <- function(text = FALSE) {
+.yaml_num_handlers <- function(text = FALSE, note = function() NULL) {
   one <- function(x) {
     x <- as.character(x)
     if (isTRUE(text)) return(x)
     v <- suppressWarnings(as.numeric(gsub("[_+]", "", x)))
     if (is.na(v)) return(x)
     if (v == round(v) && abs(v) <= .Machine$integer.max && !grepl("[.eE]", x)) v <- as.integer(v)
-    if (!identical(as.character(v), sub("^[+]", "", x))) .yaml_num_state$lossy <- TRUE
+    if (!identical(as.character(v), sub("^[+]", "", x))) note()
     v
   }
   list(int = one, `int#oct` = one, `float#fix` = one, `float#exp` = one)
 }
 
-.yaml_load <- function(txt, handlers, label, file = NULL) {
+.yaml_load <- function(txt, handlers, label, template_text = NULL) {
   # (a quick look at the text first: a number R would print differently has a
   # leading zero or a zero after the point; a file with none is read as before)
   if (!grepl("(?<![[:alnum:]_.])(0[0-9]+|[0-9]+[.][0-9]*0|[0-9][0-9_]*_[0-9_]+)(?![[:alnum:]_.])",
@@ -525,50 +525,55 @@ tfl_read_output <- function(path) {
     return(yaml::yaml.load(txt, handlers = if (length(handlers)) handlers, error.label = label))
   }
   have <- names(handlers)
-  add <- .yaml_num_handlers()
+  lossy <- FALSE
+  add <- .yaml_num_handlers(note = function() lossy <<- TRUE)
   handlers <- c(handlers, add[setdiff(names(add), have)])
-  .yaml_num_state$lossy <- FALSE
   num <- yaml::yaml.load(txt, handlers = handlers, error.label = label)
-  if (!isTRUE(.yaml_num_state$lossy) || !is.list(num)) return(num)
-  .yaml_num_state$lossy <- FALSE
+  if (!lossy || !is.list(num)) return(num)
   handlers[names(add)] <- .yaml_num_handlers(text = TRUE)
   as_text <- tryCatch(yaml::yaml.load(txt, handlers = handlers, error.label = label),
                       error = function(e) NULL)
   if (!is.list(as_text)) return(num)
-  .yaml_num_merge(num, as_text, character(), num, file)
+  .yaml_num_merge(num, as_text, character(), num, template_text)
 }
 
 # `num` with the text of `as_text` (the same file, numbers as text) in the
 # slots that take text (a number that prints as written stays a number: the
 # slot's own words, `x_angle: 0`), `path` the keys down to the value ("" for an item)
-.yaml_num_merge <- function(num, as_text, path, top, file) {
+.yaml_num_merge <- function(num, as_text, path, top, template_text) {
   if (is.list(num)) {
     if (is.atomic(as_text) && length(as_text) == length(num)) as_text <- as.list(as_text)
     if (!is.list(as_text) || length(as_text) != length(num)) return(num)
     for (i in seq_along(num)) {
       k <- names(num)[i]
-      v <- .yaml_num_merge(num[[i]], as_text[[i]], c(path, if (is.null(k)) "" else k), top, file)
+      v <- .yaml_num_merge(num[[i]], as_text[[i]], c(path, if (is.null(k)) "" else k), top, template_text)
       num[i] <- list(v)
     }
     return(num)
   }
   if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) &&
-      !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) || .yaml_template_text(path, top, file))) {
+      !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) ||
+                        (is.function(template_text) && isTRUE(template_text(path, top))))) {
     return(as_text)
   }
   num
 }
 
 # Is the value at `path` text, as written?  A report's `id` and `label`, the
-# study's own fields, any `id` or `label`, the tokens, a page's titles,
-# footnotes, header and footer lines, a code list's value and label
+# study's own fields, the `id`, `label`, `analysis_id` and `dataset` of a row
+# of the data, analysis, population and dataset lists, the tokens, a page's
+# titles, footnotes, header and footer lines, a code list's value and label
 .yaml_text_slot <- function(path) {
   keys <- path[nzchar(path)]
   if (!length(keys)) return(FALSE)
   last <- keys[[length(keys)]]
-  if (length(path) == 1L && last %in% c("name", "study_id", "title", "short_title", "compound",
-                                       "phase", "description")) return(TRUE)
-  if (last %in% c("id", "label", "analysis_id", "dataset")) return(TRUE)
+  if (length(path) == 1L && last %in% c("id", "label", "name", "study_id", "title", "short_title",
+                                       "compound", "phase", "description")) return(TRUE)
+  # (the keys of a row of the SPEC's own lists; never an argument of a content
+  # card or a page call: `plan_columns: {widths: {label: 3.0}}` names a column)
+  if (length(path) == 3L && !nzchar(path[[2L]]) &&
+      path[[1L]] %in% c("data", "analysis", "analyses", "populations", "datasets", "toc") &&
+      last %in% c("id", "label", "analysis_id", "dataset")) return(TRUE)
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)

@@ -22,12 +22,10 @@
   x
 }
 
-# yaml::read_yaml(), the file read as UTF-8 (`handlers` as yaml.load() takes
-# them; the numbers as .yaml_load() reads them)
+# yaml::read_yaml(), the file read as UTF-8 (handlers and yaml.load()'s other
+# arguments as read_yaml() takes them)
 .yaml_read <- function(path, ...) {
-  args <- list(...)
-  .yaml_load(paste(.read_utf8(path), collapse = "\n"), args$handlers %||% list(), label = path,
-             file = path)
+  yaml::yaml.load(paste(.read_utf8(path), collapse = "\n"), error.label = path, ...)
 }
 
 # yaml::write_yaml(), written as UTF-8 (yaml::as.yaml()'s arguments)

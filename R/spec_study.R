@@ -152,7 +152,7 @@ tfl_read_study_spec <- function(dir) {
   spec <- .spec_dir(dir)
   rd <- function(f) {
     if (!file.exists(f)) return(NULL)
-    y <- .yaml_read(f, handlers = .yaml_handlers())
+    y <- .yaml_read_file(f, handlers = .yaml_handlers())
     if (is.null(y)) list() else y
   }
   study <- rd(.study_path("study", dir))

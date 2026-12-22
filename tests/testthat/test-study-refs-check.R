@@ -251,10 +251,11 @@ test_that("a code that is a number in defaults.yml is a warning row asking to qu
   d <- srf_study(srf_trt)
   cat("  VISX: [{value: 01, label: Week 1}, {value: \"2\", label: Week 2}]\n",
       file = file.path(d, "spec", "defaults.yml"), append = TRUE)
+  # (a code written 01 is read as written now: nothing to quote; one that is
+  # a number as it stands, `value: 1`, still asks for it)
   ck <- tfl_check_spec(d, adam = FALSE)
-  row <- ck[ck$part == "study" & ck$item == "codelists: VISX", , drop = FALSE]
-  expect_identical(row$level, "warning")
-  expect_match(row$message, "the code 1 is a number", fixed = TRUE)
+  expect_identical(nrow(ck[ck$part == "study" & ck$item == "codelists: VISX", , drop = FALSE]), 0L)
+  expect_identical(tfl_read_study_spec(d)$codelists$VISX, c("01" = "Week 1", "2" = "Week 2"))
 })
 
 test_that("a code list written as a map of codes to labels stops, naming the right forms (S4)", {
