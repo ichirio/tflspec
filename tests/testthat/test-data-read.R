@@ -112,7 +112,7 @@ test_that("a listing with a data: list prints its last definition; written back 
   # written there, reading it back stops, naming the data: rows
   o$data$where <- "AESER == 'Y'"
   tfl_write_output(o, out)
-  expect_error(tfl_read_output(out), "a `data:` row (spec 1-10)", fixed = TRUE, class = "tflspec_old_form")
+  expect_error(tfl_read_output(out), "write the listing's records as a `data:` row", fixed = TRUE, class = "tflspec_old_form")
 })
 
 test_that("a listing's old data map stops where it is read, at data: or under analysis: data:", {

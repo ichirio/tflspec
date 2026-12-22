@@ -167,37 +167,13 @@ a2f_pop <- function(r, pop) {
 
 a2f_head <- "# the report's subjects: its analysis set (its data's population)"
 
-test_that("a designed figure's program: the subjects in its data part, its reads joined to them", {
+test_that("a figure designer's design stops as an old form; a figure's subjects with no ARD definition", {
   x <- a2f_fx()
-  r <- x$reports[["F-14-2-3"]]
-  # without a set (the fixture's figure may carry one: the sample's sets are on
-  # the data now)
-  before <- a2f_prog(x, a2f_pop(r, NULL))
-  expect_false(any(startsWith(before, a2f_head)))
-  expect_false(grepl(a2f_join("adsl_sub"), a2f_flat(before), fixed = TRUE))
-  p <- a2f_prog(x, a2f_pop(r, "SAF"))
-  expect_true(any(startsWith(p, a2f_head)))
-  i_sub <- which(startsWith(p, "adsl_sub <- "))
-  i_rec <- which(startsWith(p, "adtte_sub <- adtte |>"))
-  expect_length(i_sub, 1L)
-  expect_lt(i_sub, i_rec[1L])
-  expect_match(a2f_flat(p), a2f_join("adsl_sub"), fixed = TRUE)
-  # one data section: the subjects part brings no heading of its own
-  expect_identical(sum(startsWith(p, "# ---- data ")), 1L)
-  expect_identical(sum(startsWith(before, "# ---- data ")), 1L)
-  # the set in `common:` (an old form, read by none): no subjects, no join
-  r$spec_output <- list(id = r$id, kind = "figure", common = list(population = "SAF"))
-  expect_identical(a2f_prog(x, r), before)
-  # a set the study does not define: no subjects, no join -- the program
-  # stops there, naming the set and the study's sets (must-fix 1)
-  p0 <- a2f_prog(x, a2f_pop(r, "NOPE"))
-  at <- which(startsWith(p0, a2f_head))
-  expect_length(at, 1L)
-  expect_true(startsWith(p0[at + 1L],
-                         "stop(\"F-14-2-3: the report's analysis set: 'NOPE' is not an analysis set"))
-  expect_match(p0[at + 1L], "spec/data.yml (SAF", fixed = TRUE)
-  expect_false(grepl("inner_join(select(", a2f_flat(p0), fixed = TRUE))
-  expect_lt(at, which(startsWith(p0, "# ---- plot"))[1L])
+  # (the fixture's F-14-2-3: the designer's layers and plot settings)
+  e <- tryCatch(a2f_prog(x, a2f_pop(x$reports[["F-14-2-3"]], "SAF")), error = identity)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_match(conditionMessage(e), "tfl_report_program(): report F-14-2-3: a figure designer's design",
+               fixed = TRUE)
   # no ARD definition to make the subjects from: the same, said so
   sj <- .rp_fig_subjects(list(report = list(id = "F-1", spec_output = list(
     data = list(source = "code", population = "SAF"))), shared = list()))
@@ -265,9 +241,10 @@ test_that("a figure made in a session applies its report's set: tfl_content_code
   copy_series_templates(d, series = "tflspec_v1")
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
-  # a designed figure of ADTTE's OS records, its analysis set on its data
+  # a figure of cards of ADTTE's OS records, its analysis set on its data
   f <- spec_output("figure", "F-1",
-                  content = list(tfl_item("point", list(data = "df", x = "AVAL", y = "AVAL"))))
+                  content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AVAL", y = "AVAL"))),
+                                 tfl_item("geom_point", list())))
   f$data <- list(source = "code", population = "SAF",
                  steps = list(list(step = "read", dataset = "ADTTE"),
                               list(step = "param", value = "OS")))

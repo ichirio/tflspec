@@ -447,7 +447,7 @@
 .report_fold_page <- function(page) {
   # (`page: !unset`, the whole page taken away: no page of its own left)
   if (inherits(page, "tfl_unset")) return(list())
-  pg <- .drop_unset(.page_unset_lines_drop(.page_style_norm(page %||% list())))
+  pg <- .drop_unset(.page_unset_lines_drop(.page_old_format_check(page %||% list())))
   if (!is.list(pg) || !length(pg)) return(list())
   sp <- .report_fold_page_split(pg)
   .page_resolve(sp$cfg, NULL, sp$own)
@@ -484,7 +484,7 @@
   chain <- attr(def, "chain")
   from <- attr(def, "from")$page
   page <- def$page
-  pg <- .drop_unset(.page_style_norm(page %||% list()))
+  pg <- .drop_unset(.page_old_format_check(page %||% list()))
   cfg <- if (is.list(pg) && length(pg)) .report_fold_page_split(pg)$cfg else list()
   bands <- vapply(c(header = "header", footer = "footer"), function(b) {
     hit <- from[grepl(.band_object_re(b), names(from))]
@@ -595,8 +595,8 @@
   page_study <- c(
     if (length(font_of(study_pg)) && same(font_of) && !said("rtf_document", "font_table")) "font",
     if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
-    if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points") &&
-        !said("rtf_default_format", "font_size_half_points")) "font_size_half_points")
+    if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points"))
+      "font_size_half_points")
   tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
   made <- .setup_band_styles(study, series)

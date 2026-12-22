@@ -408,15 +408,6 @@ tfl_read_fig_style <- function(path) {
   paste(out, collapse = "\n")
 }
 
-# The width a figure's axis titles wrap at from the figure style standard
-# (options(tflspec.fig_style =), a company's): its `axis_title_width`, else
-# tflspec's built-in one (a style written before the key); a number
-.fs_title_width <- function() {
-  v <- .fs_get("axis_title_width")
-  if (is.na(v)) v <- .fs_get("axis_title_width", NA, .fig_style_builtin())
-  if (is.na(v)) .fig_title_width_default else as.numeric(v)
-}
-
 # ---- the figure presets the designer and the AI kit read ----
 
 pp_themes <- c("boxed", "L_axis", "minimal", "classic")

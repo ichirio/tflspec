@@ -90,10 +90,6 @@ test_that("a figure's size in words: fit to the body, or its own size on one sid
   expect_identical(.rp_fig_size_words(mixed), "9 x 5 in")
 })
 
-test_that("a figure with no design reads no ARD", {
-  expect_false(.rp_fig_reads_ard(NULL))
-})
-
 test_that("a listing's normalization is not a table's built-in one", {
   ctx <- list(report = list(type = "listing", steps = list(data = NA, content = NA)))
   expect_false(.rp_table_norm_builtin(ctx))
@@ -293,55 +289,6 @@ test_that("a figure's key with no ARD source writes no ARD lines", {
   code <- rpc_program(x, r)
   expect_false(any(grepl("ard_fingerprint(", code, fixed = TRUE)))
   expect_true(any(grepl("record_report(report_id)", code, fixed = TRUE)))
-})
-
-test_that("a design given as a plain list is the design it was made from", {
-  x <- rpc_inputs("sample")
-  r <- x$reports[["F-14-2-4"]]
-  want <- rpc_program(x, r)
-  r$design <- unclass(r$design)
-  expect_identical(rpc_program(x, r), want)
-})
-
-test_that("a design with its own content code: the design's data part, then the code", {
-  x <- rpc_inputs("sample")
-  r <- x$reports[["F-14-2-4"]]
-  r$steps$content <- "content <- plot"
-  code <- rpc_program(x, r)
-  expect_true(any(startsWith(code, "# ---- data: the figure's data")))
-  expect_true(any(startsWith(code, "# ---- content: your code")))
-  expect_false(any(startsWith(code, "# ---- plot")))
-})
-
-test_that("a design with its own data code: the code, then the design's plot part", {
-  x <- rpc_inputs("sample")
-  r <- x$reports[["F-14-2-4"]]
-  r$steps$data <- "df <- adsl"
-  code <- rpc_program(x, r)
-  expect_true(any(startsWith(code, "# ---- data: your code")))
-  expect_true(any(startsWith(code, "# ---- content: the figure")))
-  expect_true(any(startsWith(code, "# ---- plot")))
-})
-
-test_that("a design that reads only analysis data: the data made by its ARD definition", {
-  x <- rpc_inputs("sample")
-  r <- x$reports[["F-14-2-4"]]
-  r$design <- tfl_fig_design(data = list(list(step = "read", data = "adsl_saf")),
-                             layers = list(list(layer = "point", x = "AGE", y = "AGE")))
-  code <- rpc_program(x, r)
-  expect_true(any(code == "# the report's analysis data (its ARD definition)"))
-  expect_false(any(startsWith(code, "# the report's subjects")))
-})
-
-test_that("a design that reads a dataset and analysis data: the subjects with the data", {
-  x <- rpc_inputs("sample")
-  r <- x$reports[["F-14-2-4"]]
-  r$design <- tfl_fig_design(data = list(list(step = "read", dataset = "ADSL"),
-                                         list(step = "read", data = "adsl_saf")),
-                             layers = list(list(layer = "point", x = "AGE", y = "AGE")))
-  code <- rpc_program(x, r)
-  expect_true(any(code == paste0("# the report's subjects: its analysis set (its data's population), ",
-                                 "and its analysis data (its ARD definition)")))
 })
 
 # ---- the program, its arguments ---------------------------------------------------

@@ -78,19 +78,17 @@ rts_fig <- function(id = "F-1", top = NULL) {
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
 }
 
-test_that("a figure written as items comes back with its items and data, either figures =", {
+test_that("a figure written as items comes back with its items and data", {
   d <- rts_study(list("outputs/F-1.yml" = rts_fig()))
   a <- tfl_read_outputs(d)[["F-1"]]
-  for (fg in c("design", "items")) {
-    x <- rts_trip(d, figures = fg)
-    b <- tfl_read_outputs(x$to)[["F-1"]]
-    expect_length(b$content, 4L)
-    expect_identical(b$content, a$content, info = fg)
-    # (its data rows, its analysis set on its row, as written: #1268)
-    expect_identical(b$data, a$data, info = fg)
-    expect_null(b$common[["population"]], info = fg)
-    expect_false(any(x$sh$not_converted$output %in% "F-1"), info = fg)
-  }
+  x <- rts_trip(d)
+  b <- tfl_read_outputs(x$to)[["F-1"]]
+  expect_length(b$content, 4L)
+  expect_identical(b$content, a$content)
+  # (its data rows, its analysis set on its row, as written: #1268)
+  expect_identical(b$data, a$data)
+  expect_null(b$common[["population"]])
+  expect_false(any(x$sh$not_converted$output %in% "F-1"))
 })
 
 test_that("what a figure of items has no place for is named in the notes, by report id", {
@@ -98,11 +96,6 @@ test_that("what a figure of items has no place for is named in the notes, by rep
   x <- rts_trip(d)
   expect_false(any(x$sh$not_converted$output %in% "F-1"))
   expect_identical(tfl_read_outputs(x$to)[["F-1"]]$ggplot2_version, "4.0.0")
-  # the designer's plot settings beside the items are the design list's too
-  d1 <- rts_study(list("outputs/F-1.yml" = rts_fig(top = c("plot:", "  title: T", "  theme: minimal"))))
-  x1 <- rts_trip(d1)
-  expect_false(any(x1$sh$not_converted$output %in% "F-1"))
-  expect_identical(tfl_read_outputs(x1$to)[["F-1"]]$plot, tfl_read_outputs(d1)[["F-1"]]$plot)
 })
 
 # -- item 3: options: has no place on the sheets; a report's style is its template cell --

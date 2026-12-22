@@ -21,7 +21,7 @@
     return("")
   }
   by <- .series_retired[[template]]
-  sprintf("%s was retired from the series (2026-11-24); %s", template,
+  sprintf("%s was retired from the series; %s", template,
           if (is.na(by)) "it has no replacement yet; use tflspec_v1/t_summary" else
             paste("use", by, "instead"))
 }

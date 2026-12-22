@@ -41,7 +41,7 @@ test_that("reports read with the memos give what they give read with none", {
   p <- cold[[basename(f[1L])]]$problems
   expect_setequal(p$key, c("lable", "memo_x", "ai: foo"))
   expect_identical(p$kind[p$key == "lable"], "typo")
-  expect_true("shape" %in% cold[[basename(f[2L])]]$problems$kind)
+  expect_true("old_form" %in% cold[[basename(f[2L])]]$problems$kind)
   expect_type(cold[[basename(f[3L])]]$value, "character")
   expect_s3_class(cold[["T-14-1-1.yml"]]$value, "tfl_output")
   expect_identical(nrow(cold[["T-14-1-1.yml"]]$problems), 0L)
