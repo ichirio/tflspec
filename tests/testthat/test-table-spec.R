@@ -562,7 +562,7 @@ test_that("the shipped AE example runs on an ARD normalized as its definitions s
     datasets = data.frame(dataset = "ADAE", path = "adae.rds"),
     analyses = data.frame(output_id = "AE", analysis_id = "AE", method = "hierarchical",
                           dataset = "ADAE", by = "TRT01A | SEX",
-                          variables = "AEBODSYS | AEDECOD")))
+                          variables = "AEBODSYS | AEDECOD", args = "denominator = adsl")))
   line <- tfl_normalize_code(sp, a, "AE")
   expect_identical(line, "data <- normalize_ard(ard, hierarchy = c(\"AEBODSYS\", \"AEDECOD\"))")
   data <- eval(parse(text = sub("^data <- ", "", line)), list(ard = ard, normalize_ard = rtfreporter::normalize_ard))

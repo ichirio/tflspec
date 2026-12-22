@@ -590,9 +590,10 @@ keep_stats <- function(ard, stats) {
 # n_obs of each level (and n_event for a Surv()), and a message naming the part
 # `.row`.  The reference is the first level of the term in `.all`, the data
 # before the part was cut (else in `data`); a text term's is its first value
-# in sorted order.  The arm is the first plain factor or text term (not one in
-# strata() or cluster()); a numeric term is no arm; another factor term keeps the
-# model (its rows name the reference the fit used).  An arm with no event has no
+# in sorted order.  Each plain factor or text term (not one in strata() or
+# cluster()) is checked on its own: a term whose reference has no usable record
+# (or no event) has no estimate in its rows, a message names it, the other terms
+# keep theirs; a numeric term has no reference.  An arm with no event has no
 # estimate either (a ratio of 0 or infinity).  A model of no usable record
 # stops in coxph(): its answer is n = 0.  Any other model is cardx's as it is.
 #   data |> ard_regression_checked(.row = c(subgroup = "SEX"), .all = adtte, formula = ..., ...)
@@ -608,8 +609,7 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data)
   surv <- inherits(resp, "Surv")
   ev <- if (surv) as.integer(resp[, ncol(resp)])
   empty <- function(arm, lv, used, why) {
-    message("A condition", where, ": ", why, "; no estimate (the n of each level only).",
-            if (length(cand) > 1L) paste0(" (", arm, ", the first factor or text term, is taken as the arm.)") else "")
+    message("A condition", where, ": ", why, "; no estimate (the n of each level only).")
     n <- if (length(lv)) vapply(lv, function(l) sum(used == l), 0L) else 0L
     ard <- dplyr::tibble(variable = arm, variable_level = as.list(if (length(lv)) lv else NA_character_),
                          context = "regression", stat_name = "n_obs", stat_label = "n_obs", stat = as.list(n))
@@ -625,39 +625,50 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data)
     if (nrow(mf) > 0L) return(fit())
     return(empty(all.vars(formula[[3L]])[1L], character(), character(), "no usable record"))
   }
-  arm <- cand[[1L]]
-  all_arm <- if (arm %in% names(.all)) .all[[arm]] else data[[arm]]
-  lv <- if (is.factor(all_arm)) levels(all_arm) else sort(unique(as.character(all_arm[!is.na(all_arm)])))
-  used <- as.character(mf[[arm]])
-  none <- if (surv) lv[vapply(lv, function(l) !any(ev[used == l] == 1L), NA) & lv %in% used] else character()
-  if (!length(lv)) return(fit())
-  if (!lv[1L] %in% used || lv[1L] %in% none) {
-    return(empty(arm, lv, used, if (lv[1L] %in% none && lv[1L] %in% used)
-      paste("the reference", lv[1L], "of", arm, "has no event") else
-      paste("the reference", lv[1L], "of", arm, "has no usable record")))
-  }
-  # (another factor term whose reference is not in the part: the model stands,
-  # and its ratios are against another level -- said, not silent)
-  for (v in cand[-1L]) {
-    a <- if (v %in% names(.all)) .all[[v]] else data[[v]]
-    l <- if (is.factor(a)) levels(a) else sort(unique(as.character(a[!is.na(a)])))
-    if (length(l) && !l[1L] %in% as.character(mf[[v]])) {
-      message("A condition", where, ": the reference ", l[1L], " of ", v, " has no usable record; the estimates of ", v,
-              " are against another level, not against ", l[1L], ".")
-    }
-  }
-  # (an arm with no event: its ratio runs to 0, no estimate for it)
-  out <- withCallingHandlers(fit(), warning = function(w) {
-    if (length(none) && grepl("coefficient may be infinite|converged before", conditionMessage(w))) {
-      invokeRestart("muffleWarning")
-    }
+  # each factor or text term: its levels (the data before the part's), the
+  # levels the model's rows have, and those with no event (a Surv())
+  info <- lapply(stats::setNames(cand, cand), function(t) {
+    all_t <- if (t %in% names(.all)) .all[[t]] else data[[t]]
+    lv <- if (is.factor(all_t)) levels(all_t) else sort(unique(as.character(all_t[!is.na(all_t)])))
+    used <- if (t %in% names(mf)) as.character(mf[[t]]) else character()
+    list(lv = lv, used = used,
+         none = if (surv) lv[vapply(lv, function(l) !any(ev[used == l] == 1L), NA) & lv %in% used] else character())
   })
-  if (!length(none)) return(out)
-  message("A condition", where, ": no event in the arm(s) ", paste(none, collapse = ", "),
-          "; their hazard ratios have no estimate.")
+  info <- info[vapply(info, function(i) length(i$lv) > 0L, NA)]
+  if (!length(info)) return(fit())
+  few <- vapply(info, function(i) length(unique(i$used)) < 2L, NA)
+  # (a term with a reference that has no usable record: its ratios are against
+  # another level; one with a single level in the rows has no ratio at all, as
+  # SEX in the subgroup SEX = M: cardx's NA, nothing to say)
+  bad0 <- names(info)[vapply(info, function(i) !i$lv[1L] %in% i$used || i$lv[1L] %in% i$none, NA)]
+  bad <- setdiff(bad0, names(info)[few])
+  why <- function(t) {
+    i <- info[[t]]
+    paste("the reference", i$lv[1L], "of", t,
+          if (i$lv[1L] %in% i$none && i$lv[1L] %in% i$used) "has no event" else "has no usable record")
+  }
+  # (no term left that has ratios, and a reference missing: the n only)
+  if (all(few) && length(bad0)) return(empty(bad0[[1L]], info[[bad0[[1L]]]]$lv, info[[bad0[[1L]]]]$used, why(bad0[[1L]])))
+  # (a fit that stops for a term of one level, as glm() does: the model
+  # without that term, said)
+  out <- tryCatch(fit(), error = function(e) {
+    if (!any(few)) stop(e)
+    message("A condition", where, ": the model stops with ", paste(names(info)[few], collapse = ", "),
+            " (fewer than 2 levels in its rows); fitted without it.")
+    formula <<- stats::update(formula, stats::as.formula(paste(". ~ . -", paste(names(info)[few], collapse = " - "))))
+    fit()
+  })
   est <- c("estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high")
   lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
-  out$stat[out$variable %in% arm & out$stat_name %in% est & lev %in% none] <- list(NA_real_)
+  for (t in setdiff(names(info), names(info)[few])) {
+    i <- info[[t]]
+    blank <- if (t %in% bad) rep(TRUE, length(lev)) else lev %in% i$none
+    if (!any(blank & out$variable %in% t)) next
+    message("A condition", where, ": ", if (t %in% bad) why(t) else
+            paste("no event in", t, paste(i$none, collapse = ", ")), "; no estimate for ",
+            if (t %in% bad) t else "that level", ".")
+    out$stat[out$variable %in% t & out$stat_name %in% est & blank] <- list(NA_real_)
+  }
   out
 }
 
@@ -1289,6 +1300,23 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
+  # one group with two different N: an error (the header would take the first).
+  # The same N twice is fine.  Other rows are other groups: another report's or analysis,
+  # another variable's (TRT01A "Y" and SAFFL "Y"), a page, a parameter, a
+  # stratum (the group columns)
+  gc <- intersect(c("output_id", "analysis_id", "variable", grep("^group[0-9]+(_level)?$", names(b), value = TRUE)), names(b))
+  part <- if (length(gc)) do.call(paste, c(lapply(gc, function(col) vapply(
+    b[[col]], function(x) paste(as.character(x), collapse = ","), "")), sep = "|")) else rep("", nrow(b))
+  id <- paste(nm, part, sep = "|")
+  for (one in unique(id[nzchar(nm)])) {
+    v <- unique(n[id == one])
+    if (length(v) > 1L) {
+      who <- if ("output_id" %in% names(b)) unique(as.character(b$output_id[id == one])) else character()
+      stop(sprintf("the header N disagrees%s: group %s has the N %s (BIGN counts each group once)",
+                   if (length(who)) paste0(" in report ", paste(who, collapse = ", ")) else "",
+                   nm[id == one][1L], paste(v, collapse = " and ")), call. = FALSE)
+    }
+  }
   if (all(!nzchar(nm))) return(list(n = unname(n[1L])))
   n <- n[nzchar(nm)]
   labels <- unlist(labels)

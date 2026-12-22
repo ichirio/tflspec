@@ -34,8 +34,8 @@
 
 .ard_need <- function(pkg, what) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
-    .ard_stop(sprintf("%s needs the '%s' package (install it, or see ?%s).",
-                      what, pkg, "tflspec-spec"))
+    .ard_stop(sprintf("%s needs the package '%s'. Install it: install.packages(\"%s\").",
+                      what, pkg, pkg))
   }
   invisible(TRUE)
 }
