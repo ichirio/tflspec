@@ -44,8 +44,9 @@ test_that("a study with no copy of a retired template: the stop names it retired
                "use tflspec_v1/t_hierarchy instead", fixed = TRUE)
   expect_error(tfl_arg_defs(template = "tflspec_v1/listing"), "use tflspec_v1/l_records instead",
                fixed = TRUE)
-  # (any other missing template: as before, no sentence)
+  # (a name the series has not: no retired sentence, no copy call that cannot work)
   err <- tryCatch(tfl_template_resolve(sr_report("tflspec_v1/no_such"), study = st), error = conditionMessage)
-  expect_match(err, "tfl_copy_templates(", fixed = TRUE)
+  expect_match(err, "series tflspec_v1 has no template no_such", fixed = TRUE)
+  expect_false(grepl("tfl_copy_templates(", err, fixed = TRUE))
   expect_false(grepl("retired", err, fixed = TRUE))
 })

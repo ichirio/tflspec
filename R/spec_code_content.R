@@ -283,7 +283,7 @@ tfl_content_run <- function(output, data, study = NULL) {
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
-    output$content <- .tpl_labels_items(output$content, output$codelists, covered = TRUE)
+    output$content <- .tpl_labels_items(output$content, output$codelists)
   }
   # plan_levels() the ARD already says: left out, as the program does
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
@@ -348,7 +348,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   x <- data
   run <- function(cl, first) {
-    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv)
+    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv,
+                call_env = .spec_ard_env(cl, data))
   }
   for (cl in pl$pre) x <- run(cl, x)
   p <- run(pl$head, x)
@@ -508,7 +509,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   }
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
-    output$content <- .tpl_labels_items(output$content, output$codelists, covered = TRUE)
+    output$content <- .tpl_labels_items(output$content, output$codelists)
   }
   # plan_levels() the ARD already says (a code list applied when the ARD is
   # made, the variables in its order): not written (R/spec_levels.R)
@@ -812,7 +813,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
   for (r in names(dots)) if (!is.null(dots[[r]])) roles[[r]] <- dots[[r]]
   p <- do.call(rtfreporter::table_plan, c(list(data), roles), envir = .spec_run_env())
   for (st in .content_calls(items)) {
-    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p)
+    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p, call_env = .spec_ard_env(st, data))
   }
   p
 }

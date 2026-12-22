@@ -18,24 +18,12 @@
 
 # A template's items with the code lists' labels in one plan_labels(): an
 # entry a variable, `SEX = c(F = "Female")`, joined to the template's own
-# entry of the variable (its text wins), the plan_labels() item the template
-# has taking them, else an item of its own.  `covered`: a variable whose
-# entry says one of its codes already is left as it is (items made from the
-# sheets have it, narrowed).
-.tpl_labels_items <- function(content, codelists, covered = FALSE) {
+# entry of the variable (its text wins, the codes it does not name keep the
+# list's labels), the plan_labels() item the template has taking them, else
+# an item of its own.
+.tpl_labels_items <- function(content, codelists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   dict <- Filter(Negate(is.null), lapply(codelists, .tpl_cl_dict))
-  if (covered && length(dict)) {
-    have <- function(v) {
-      for (it in content) {
-        if (!identical(it$fn, "plan_labels")) next
-        own <- unlist(it$args[[v]])
-        if (any(names(own) %in% names(dict[[v]]))) return(TRUE)
-      }
-      FALSE
-    }
-    dict <- dict[!vapply(names(dict), have, NA)]
-  }
   if (!length(dict)) return(content)
   fn <- vapply(content, function(it) it$fn, "")
   at <- match("plan_labels", fn)
