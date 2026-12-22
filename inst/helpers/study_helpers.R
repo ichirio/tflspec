@@ -132,6 +132,12 @@ reorder_by <- function(x, by) {
   stats::reorder(factor(x), by)
 }
 
+# The column that holds the numeric order of a variable: its name and N
+# (AVISIT by AVISITN, TRT01A by TRT01AN), PARAMCD by PARAMN (ADaM's partner
+# of the parameter code).  The one place that says it: order_levels(), the
+# program's order step and the data check use it.
+.partner_name <- function(v) ifelse(v == "PARAMCD", "PARAMN", paste0(v, "N"))
+
 # The order of the arms and of the categories, as factor levels set in the
 # data step, before the ARD: the display order, and a comparison's
 # reference, come from them.  The variables are the arm variables (TRT...,
@@ -160,14 +166,26 @@ reorder_by <- function(x, by) {
 # records data without TRT01AN) is ordered by the matching arm of `from`,
 # its values kept; a value `from` does not have goes last.
 #   adae |> order_levels(from = adsl)
-order_levels <- function(data, vars = NULL, from = NULL, ...) {
+# `one_to_one = TRUE` (a report's own step, after its derive): a category is
+# put in its partner's order only when the partner is one to one with it.
+#   adlb |> order_levels(c("AVISIT", "PARAM"), one_to_one = TRUE)
+# `back_to_text = TRUE`: the variables `one_to_one` made factors are text again
+# (the row's own R, `then:`, is written after it and sees text).
+order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE,
+                         back_to_text = FALSE) {
+  if (isTRUE(back_to_text)) {
+    for (v in intersect(vars, names(data))) {
+      if (isTRUE(attr(data[[v]], "by_partner"))) data[[v]] <- as.character(data[[v]])
+    }
+    return(data)
+  }
   lists <- list(...)
   if (length(lists)) data <- set_levels(data, ...)
   arms <- grep("^(TRT|ARM|ACTARM)", names(data), value = TRUE)
   arms <- arms[!grepl("N$", arms)]
   for (v in unique(c(arms, vars))) {
     if (!v %in% names(data) || v %in% names(lists) || is.factor(data[[v]])) next
-    n <- paste0(v, "N")
+    n <- .partner_name(v)
     src <- data
     pair <- n
     if (!n %in% names(data) || !is.numeric(data[[n]])) {
@@ -196,9 +214,22 @@ order_levels <- function(data, vars = NULL, from = NULL, ...) {
     x <- as.character(data[[v]])
     x[!is.na(x) & !nzchar(trimws(x))] <- NA
     lv <- unique(x[!is.na(x)])
+    # `one_to_one`: a category is put in its partner's order only when the
+    # partner has one number for each value (the step after a report's
+    # derive, which may have changed the text); a missing number, a text
+    # with two numbers or a number with two texts leaves the order as it
+    # is, and says so
+    if (isTRUE(one_to_one) && !v %in% arms) {
+      pr <- unique(data.frame(x = x[!is.na(x)], n = data[[pair]][!is.na(x)]))
+      if (anyNA(pr$n) || anyDuplicated(pr$x) || anyDuplicated(pr$n)) {
+        message(sprintf("order_levels(): %s is not put in the order of %s: not one number for each value.", v, pair))
+        next
+      }
+    }
     if (identical(src, data)) key <- x
     first <- vapply(lv, function(l) suppressWarnings(min(src[[pair]][key %in% l], na.rm = TRUE)), 0)
     data[[v]] <- factor(x, levels = lv[order(first, match(lv, lv))])
+    if (isTRUE(one_to_one) && !v %in% arms) attr(data[[v]], "by_partner") <- TRUE
   }
   data
 }
