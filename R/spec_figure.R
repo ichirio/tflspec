@@ -195,7 +195,7 @@
   a <- .rows_df(it$analyses, .ard_spec_sheets$analyses)
   has_objects <- length(.ard_object_items(a)) > 0L
   if (!(length(ids) || has_objects) || !is.list(study) || is.null(study$dir)) return(invisible(env))
-  b <- .sheets_of_study(study$dir)
+  b <- .sheets_of_report(study, output$id)
   own <- .output_adata_rows(output, study)
   if (length(own)) {
     b$ard$analysis_data <- .rows_of_output(b$ard$analysis_data, output$id, own,
@@ -225,6 +225,21 @@
   on.exit(setwd(wd), add = TRUE)
   .eval_study_code(code, env, study, ".", output_id = output$id)
   invisible(env)
+}
+
+# The study's sheets as the ARD part of the report `id` reads them: its own
+# file's rows and the study's -- no other report's (the whole study's took
+# 5 s in a 100-report study, at each first preview and after each edit,
+# tflplanner#1203).  A report with no file yet: the whole study's.
+.sheets_of_report <- function(study, id) {
+  if (!inherits(study, "tfl_study_spec")) return(.sheets_of_study(study$dir))
+  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  ids <- vapply(outs, function(o) o$id %||% NA_character_, "")
+  own <- outs[ids %in% id]
+  if (!length(own)) return(.sheets_of_study(study$dir))
+  # (the study's rows from its files, as the whole study's sheets read them;
+  # the list as tfl_read_outputs() names it: the sheets read the names)
+  tfl_sheets_from_spec(tfl_read_study_spec(study$dir), own[1L], templates = "expand")
 }
 
 # A sheet's rows `d` with those of the report `id` replaced by `rows`

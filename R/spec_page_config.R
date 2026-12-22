@@ -411,7 +411,7 @@
     # tfl_resolve_output() reads them before the template)
     output$codelists <- .codelists_refs(output$codelists, study$codelists, output$id,
                                         "tfl_page_origins()")
-    attr(tfl_template_resolve(.output_to_list(output), study = .tr_study_of(study)), "page_template")
+    attr(.tr_resolve_of(output, study), "page_template")
   }
   list(style = .report_fold_style(output, study)$set$page %||% list(), template = tpl,
        report = output$page)

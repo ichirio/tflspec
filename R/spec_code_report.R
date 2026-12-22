@@ -167,7 +167,14 @@
 #' cat(tfl_report_setup_code(sp), sep = "\n")
 #' @export
 tfl_report_setup_code <- function(spec) {
-  if (inherits(spec, "tfl_study_spec")) return(.study_setup_code(spec))
+  if (inherits(spec, "tfl_study_spec")) {
+    # (the same for every report of a study: kept while its spec files are
+    # as they were, tflspec#1392 -- tflplanner asks it for each report)
+    stamp <- .spec_files_stamp(spec$dir)
+    if (is.null(stamp)) return(.study_setup_code(spec))
+    return(.keep_pure("study_setup_code", list(spec, .kept_state(), stamp),
+                      function() .study_setup_code(spec)))
+  }
   sp <- .as_spec(spec, "table", "tfl_report_setup_code")
   study <- function(d) if (!is.null(d)) d[is.na(d$output_id), , drop = FALSE]
   out <- character()

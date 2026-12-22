@@ -262,6 +262,9 @@
 .spec_keys_state <- new.env(parent = emptyenv())
 .spec_keys_raise <- function(p) {
   if (!NROW(p)) return(invisible())
+  # (a value kept across calls keeps its problems too, to raise them again
+  # on a later call: .keep_pure())
+  if (!is.null(.spec_keys_state$log)) .spec_keys_state$log <- c(.spec_keys_state$log, list(p))
   if (!is.null(.spec_keys_state$rows)) {
     .spec_keys_state$rows <- rbind(.spec_keys_state$rows, p)
     return(invisible())
@@ -473,8 +476,26 @@
 # (NA: the method names none, a keyword such as `custom`); `any` TRUE when
 # the function takes any other key -- its `...` (the schema's `dots` of
 # style named, or a `...` formal) -- or when it cannot be found (its own
-# check says so: the ARD sheets' validator, the program)
+# check says so: the ARD sheets' validator, the program).
+# In a pass (R/call_once.R: a study's read) a method's keys are found once:
+# each report asked for them again, each time finding the series' methods
+# catalog and the schema.  Kept only while the catalog's and the series'
+# options and the libraries are the same objects, and only the keys the
+# catalog or the schema give -- a study's own function (`own`) is looked up
+# each time
 .analysis_item_keys <- function(method) {
+  if (!isTRUE(.call_once$on)) return(.analysis_item_keys_now(method))
+  m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
+  k <- paste0("analysis_item_keys\r", m)
+  ctx <- list(getOption("tflspec.ard_methods"), .ctx("series_dir"),
+              getOption("tflspec.series_packages"), .libPaths())
+  hit <- .call_once$keep[[k]]
+  if (!is.null(hit) && identical(hit$ctx, ctx)) return(hit$value)
+  v <- .analysis_item_keys_now(method)
+  if (is.null(v$own)) .call_once$keep[[k]] <- list(ctx = ctx, value = v)
+  v
+}
+.analysis_item_keys_now <- function(method) {
   own <- .yaml_known_keys$analysis
   none <- list(keys = own, any = FALSE, fn = NA_character_)
   m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
