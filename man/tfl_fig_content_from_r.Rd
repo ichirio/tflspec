@@ -11,8 +11,9 @@ tfl_fig_content_from_r(code)
 file's path (\code{.R}).}
 }
 \value{
-A list: \code{data} (\code{source: code} and its \code{steps}, none when every
-line is the plot's), \code{content} (the items, the image's last) and the
+A list: \code{data} (the report's data rows, spec 1-10: one row of
+\verb{code:}, the program's data lines, named for the object they make last;
+none when every line is the plot's), \code{content} (the items, the image's last) and the
 attributes \code{objects} (the names read in place, a character vector)
 and \code{problems} (\code{\link[=tfl_schema_check]{tfl_schema_check()}}'s of every item, with the column
 \code{item}, its position in the content).
@@ -67,7 +68,7 @@ function's definition with it.  \code{p \%+\% ast} is \code{p} with that data, a
 \item \strong{\code{ggsave()}}'s width, height (in its \code{units}), dpi and file are the
 \code{rtfplot} item's (\code{render_width}, \code{render_height}, \code{render_dpi}, \code{format}, \code{file}).
 \item \strong{Every other line} (reading and deriving the data, an object of the
-data's) is the data part: one code step, in the program's order.
+data's) is the data part: one data row of \verb{code:}, in the program's order.
 \code{library()} / \code{require()} and \code{print()} are left out.
 }
 
