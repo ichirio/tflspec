@@ -36,6 +36,29 @@ test_that("tfl_bign_values(): BIGN's n by group, one number with no group, NULL 
   expect_identical(unique(tfl_bign_drop(bs_ard())$analysis_id), "S1")
 })
 
+test_that("SR0134: a group with two different header Ns is an error; the same N twice, more groups, or no BIGN are not", {
+  a <- bs_ard()
+  a$output_id <- "T-1"
+  again <- function(n) {
+    d <- a[1L, ]
+    d$stat <- I(list(n))
+    rbind(a, d)
+  }
+  e <- tryCatch(tfl_bign_values(again(11)), error = conditionMessage)
+  expect_match(e, "T-1", fixed = TRUE)
+  expect_match(e, "Drug A", fixed = TRUE)
+  expect_match(e, "12 and 11", fixed = TRUE)
+  # the same number twice: no error
+  expect_no_error(tfl_bign_values(again(12)))
+  # the same group on other pages (a group column): not one group
+  b <- again(11)
+  b$group1 <- "PARAMCD"
+  b$group1_level <- I(as.list(c(rep("ALT", nrow(a)), "HGB")))
+  expect_no_error(tfl_bign_values(b))
+  # no BIGN: nothing to compare
+  expect_null(tfl_bign_values(a[4:5, ]))
+})
+
 test_that("the n is named as the columns are: the labels of the table's column variable", {
   lab <- c(`Drug A` = "Drug A 10 mg")
   expect_identical(tfl_bign_values(bs_ard(), labels = lab), list(n = c(`Drug A 10 mg` = 12, `Drug B` = 18)))

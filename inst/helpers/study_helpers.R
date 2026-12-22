@@ -1137,6 +1137,22 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
+  # one group with two different N: an error (the header would take the first).
+  # The same N twice is fine, and so are other groups of the BIGN (a page, a
+  # parameter, a stratum: its group columns tell them apart)
+  gc <- grep("^group[0-9]+(_level)?$", names(b), value = TRUE)
+  part <- if (length(gc)) do.call(paste, c(lapply(gc, function(k) vapply(
+    b[[k]], function(x) paste(as.character(x), collapse = ","), "")), sep = "|")) else rep("", nrow(b))
+  id <- paste(nm, part, sep = "|")
+  for (k in unique(id[nzchar(nm)])) {
+    v <- unique(n[id == k])
+    if (length(v) > 1L) {
+      who <- if ("output_id" %in% names(b)) unique(as.character(b$output_id[id == k])) else character()
+      stop(sprintf("the header N disagrees%s: group %s has the N %s (BIGN counts each group once)",
+                   if (length(who)) paste0(" in report ", paste(who, collapse = ", ")) else "",
+                   nm[id == k][1L], paste(v, collapse = " and ")), call. = FALSE)
+    }
+  }
   if (all(!nzchar(nm))) return(list(n = unname(n[1L])))
   n <- n[nzchar(nm)]
   labels <- unlist(labels)
