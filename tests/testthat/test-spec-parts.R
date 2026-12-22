@@ -202,8 +202,7 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
 
 test_that("tfl_data_code() writes the report it is given, not its file: a new listing and an edited one", {
   skip_if_not_installed("haven")
-  d <- file.path(withr::local_tempdir(), "study")
-  ep_study(d)
+  d <- ep_study(withr::local_tempdir())
   st <- tfl_read_study_spec(d)
   saved <- tfl_read_outputs(d)[["X-l_records"]]
   code <- function(o) paste(unlist(tfl_data_code(o, st)), collapse = "\n")
