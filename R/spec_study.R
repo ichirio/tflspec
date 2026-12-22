@@ -717,11 +717,18 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   if (chk$state == "bad") stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
   if (chk$state == "old") {
     f <- .old_forms()
+    # (no version at all: the one line to write; the old forms are said, by
+    # what the study has, once the version is there.  An older version: the
+    # whole list of what changed)
     .old_form_stop("spec_version", file,
                    was = if (is.null(v)) "a study.yml with no `spec_version`" else
                      sprintf("a study.yml of spec_version %d", n),
-                   instead = paste0(f$instead[f$id == "spec_version"], ":\n",
-                                    paste(.old_form_lines(), collapse = "\n")))
+                   instead = if (is.null(v)) {
+                     sprintf("write `spec_version: %d` in study.yml; an old form the study has is said then", .spec_version)
+                   } else {
+                     paste0(f$instead[f$id == "spec_version"], ":\n",
+                            paste(.old_form_lines(), collapse = "\n"))
+                   })
   }
   if (chk$state == "new") {
     stop("tfl_read_study_spec(): ", file, " is of spec_version ", n, "; this tflspec reads up to ",

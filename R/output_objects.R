@@ -205,10 +205,16 @@
 #' @seealso [tfl_report()], [tfl_content_run()]
 #' @export
 tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
-  if (is.character(output) && length(output) == 1L) {
+  asked <- if (is.character(output) && length(output) == 1L) output
+  if (!is.null(asked)) {
     output <- if (file.exists(output)) tfl_read_output(output) else tfl_read_outputs(dir)[[output]]
   }
-  if (!inherits(output, "tfl_output")) .ard_stop("tfl_run_output(): no such report.")
+  if (!inherits(output, "tfl_output")) {
+    have <- tryCatch(names(tfl_read_outputs(dir)), error = function(e) character())
+    .ard_stop(sprintf("tfl_run_output(): no report %s in %s. Its reports: %s.",
+                      if (!is.null(asked)) encodeString(asked, quote = "'") else "(not a report)",
+                      dir, if (length(have)) paste(have, collapse = ", ") else "(none)"))
+  }
   old <- setwd(dir)
   on.exit(setwd(old), add = TRUE)
   st <- tfl_read_study_spec(".")
