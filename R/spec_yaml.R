@@ -539,7 +539,8 @@ tfl_read_output <- function(path) {
 }
 
 # `num` with the text of `as_text` (the same file, numbers as text) in the
-# slots that take text, `path` the keys down to the value ("" for an item)
+# slots that take text (a number that prints as written stays a number: the
+# slot's own words, `x_angle: 0`), `path` the keys down to the value ("" for an item)
 .yaml_num_merge <- function(num, as_text, path, top, file) {
   if (is.list(num)) {
     if (is.atomic(as_text) && length(as_text) == length(num)) as_text <- as.list(as_text)
@@ -552,7 +553,7 @@ tfl_read_output <- function(path) {
     return(num)
   }
   if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) &&
-      !is.object(num) && (.yaml_text_slot(path) || .yaml_template_text(path, top, file))) {
+      !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) || .yaml_template_text(path, top, file))) {
     return(as_text)
   }
   num

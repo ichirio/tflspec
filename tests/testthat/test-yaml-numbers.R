@@ -48,3 +48,15 @@ test_that("a text read from an unquoted number is written back quoted, and read 
   expect_identical(tfl_read_output(g)$tokens, o$tokens)
   expect_identical(tfl_read_output(g)$id, "14.10")
 })
+
+test_that("a number that prints as written stays a number in a file that also has a text number (a template's x_angle: 0)", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "X-f_box.yml")
+  y <- readLines(f)
+  y <- sub("^label: .*", "label: 1.10", y)
+  writeLines(c(y[!grepl("^  x_angle:", y)][1:3], "template:", "  name: tflspec_v1/f_box", "  x_angle: 0"), f)
+  o <- tfl_read_output(f)
+  expect_identical(o$label, "1.10")
+  expect_identical(o$template$args$x_angle, 0L)
+})
