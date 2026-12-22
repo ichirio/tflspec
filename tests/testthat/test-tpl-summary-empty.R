@@ -152,6 +152,17 @@ test_that("SR1267 case 5: one death in one arm is the ordinary table, its 0 rows
   expect_true(any(grepl("^Y 1", r$rows)))
 })
 
+test_that("SR1279: a continuous and a categorical variable, nobody has the category: the table with both, not the sentence", {
+  sme_skip()
+  d <- sme_study(file.path(tempdir(), "sme-5b"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- sme_run(d, "S-5b", c("  continuous: [AGE]", "  categorical: [DTHFL]", "  missing_row: false"))
+  expect_false(sme_has(r))
+  expect_true(sme_hdr(r))
+  expect_true(any(grepl("Mean", r$rows, fixed = TRUE)))
+  expect_true(any(grepl("^Y 0 0", r$rows)))
+})
+
 test_that("SR1267 case 6: a variable with no code list and no value stops, saying a code list is needed", {
   sme_skip()
   d <- sme_study(file.path(tempdir(), "sme-6"))

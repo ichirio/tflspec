@@ -73,11 +73,24 @@
 # an R value among them (`!r rtf_border(top = "single")`, a language object
 # here) runs as the program runs it.  The one way every argument of every
 # verb is run: tfl_table_plan() (the app's preview), tfl_content_run(), a
-# call inside a value.
-.spec_apply <- function(f, args, first = NULL, env = emptyenv()) {
+# call inside a value.  `call_env`: where the arguments' R is evaluated, when
+# it is not .spec_run_env() (.spec_ard_env()).
+.spec_apply <- function(f, args, first = NULL, env = emptyenv(), call_env = NULL) {
   a <- lapply(args, .spec_eval, env = env)
   if (!is.null(first)) a <- c(list(first), a)
-  do.call(f, a, envir = .spec_run_env())
+  do.call(f, a, envir = call_env %||% .spec_run_env())
+}
+
+# A plan_empty()'s `when` that is R (`records_none(ard)`) reads the table's
+# ARD and a study helper, as the program has them: the ARD as `ard`, the
+# helpers (tfl_helpers_code()) in reach.  Made only for such a step; NULL
+# for the others.
+.spec_ard_env <- function(cl, data) {
+  if (!identical(cl$fun, "plan_empty") || !inherits(cl$args[["when"]], "tfl_spec_expr")) return(NULL)
+  e <- new.env(parent = .spec_run_env())
+  eval(parse(text = tfl_helpers_code()), e)
+  assign("ard", data, envir = e)
+  e
 }
 
 # Where a step's R is evaluated: with rtfreporter's and tflspec's exports in
