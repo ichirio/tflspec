@@ -2,7 +2,7 @@
 #
 # tfl_sheets_from_yaml() (the bridge from the layers to the sheets) is the slow
 # part of .ard_spec_of_study(), and a caller that goes report by report
-# (tfl_data_code() for each report of a study: the program check of a save)
+# (each report's definition in turn: the checks of a whole study)
 # used to run it again for each one.  The sheets are kept here for the last
 # few studies, under a key of everything the read depends on:
 #   - the study folder, its normalised path;

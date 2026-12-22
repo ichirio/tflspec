@@ -1,6 +1,6 @@
 # The study's sheets are read once while its files stay as they are
-# (R/sheets_memo.R): tfl_data_code() of each report of a study used to run the
-# bridge again for each one.
+# (R/sheets_memo.R): the ARD definition of each report of a study
+# (.ard_spec_of_study()) used to run the bridge again for each one.
 
 .memo_study <- function(env = parent.frame()) {
   skip_if_not_installed("haven")
@@ -22,6 +22,12 @@
     content = list(tfl_item("plan_listing", list(cols = c("USUBJID", "AVISIT", "AVAL")))), template = list(name = "tflspec_v1/page_standard"))
 }
 
+# a report's ARD definition, from the study's files
+.memo_read <- function(o, study) {
+  if (is.character(study)) study <- tfl_read_study_spec(study)
+  tflspec:::.ard_spec_of_study(study, output_id = o$id)
+}
+
 .memo_runs <- function() tflspec:::.sheets_memo$runs
 # (the memo emptied: each test starts with no study in it)
 .memo_clear <- function() {
@@ -29,19 +35,18 @@
   memo$entries <- list()
 }
 
-test_that("the bridge runs once for two tfl_data_code() calls on an unchanged study", {
+test_that("the bridge runs once for two reports of an unchanged study", {
   d <- .memo_study()
   .memo_clear()
   st <- tfl_read_study_spec(d)
   n0 <- .memo_runs()
-  a <- tfl_data_code(.memo_listing("L-1"), st)
+  a <- .memo_read(.memo_listing("L-1"), st)
   expect_identical(.memo_runs(), n0 + 1L)
-  b <- tfl_data_code(.memo_listing("L-2"), st)
+  b <- .memo_read(.memo_listing("L-2"), st)
   # (the study as its folder too: read again, the same files)
-  a2 <- tfl_data_code(.memo_listing("L-1"), d)
+  a2 <- .memo_read(.memo_listing("L-1"), d)
   expect_identical(.memo_runs(), n0 + 1L)
   expect_identical(a2, a)
-  expect_true(any(grepl("^data <- ", a$data)))
   expect_named(b, names(a))
 })
 
@@ -60,17 +65,17 @@ test_that("the bridge runs again after a file changes, the size and the time kep
   .memo_clear()
   st <- tfl_read_study_spec(d)
   o <- .memo_listing()
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   n1 <- .memo_runs()
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1)
   # a file changed: a longer one
   f <- file.path(d, "spec", "defaults.yml")
   txt <- readLines(f, warn = FALSE)
   writeLines(c(txt, "# a note"), f)
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 1L)
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 1L)
   # a file changed to the same size, its modification time put back
   f <- file.path(d, "study.yml")
@@ -83,11 +88,11 @@ test_that("the bridge runs again after a file changes, the size and the time kep
   Sys.setFileTime(f, before$mtime)
   expect_identical(file.info(f)$size, before$size)
   expect_lt(abs(as.numeric(file.info(f)$mtime) - as.numeric(before$mtime)), 0.01)
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 2L)
   # a report file added
   tfl_write_output(.memo_listing("L-NEW"), file.path(d, "spec", "outputs", "L-NEW.yml"))
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 3L)
 })
 
@@ -96,18 +101,18 @@ test_that("the bridge runs again when tflspec.outputs_dir changes", {
   .memo_clear()
   st <- tfl_read_study_spec(d)
   o <- .memo_listing()
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   n1 <- .memo_runs()
   # (another folder of reports, with one report in it)
   dir.create(file.path(d, "drafts"))
   tfl_write_output(.memo_listing("L-DRAFT"), file.path(d, "drafts", "L-DRAFT.yml"))
   withr::local_options(tflspec.outputs_dir = "drafts")
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 1L)
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 1L)
   withr::local_options(tflspec.outputs_dir = NULL)
-  tfl_data_code(o, st)
+  .memo_read(o, st)
   expect_identical(.memo_runs(), n1 + 2L)
 })
 
