@@ -19,12 +19,12 @@ report_id <- "T-14-2-3"
 # ---- data: this report's normalized ARD ------------------------------------
 # Example Pharma: this report's rows of output/ard/report/T-14-2-3.rds for T-14-2-3 (programs/tfl/T-14-2-3.R)
 # this report's rows of the study ARD (made by programs/ard/T-14-2-3.R)
+if (!file.exists(file.path(path_ard, "report/T-14-2-3.rds"))) {
+  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-3.R first.")
+}
 ard <- readRDS(file.path(path_ard, "report/T-14-2-3.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
-if (!nrow(ard)) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-3.R first.")
-}
 
 data <- normalize_ard(ard)
 # Example Pharma: the company's normalization

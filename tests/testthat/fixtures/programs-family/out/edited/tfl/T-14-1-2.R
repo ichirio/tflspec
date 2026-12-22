@@ -16,12 +16,12 @@ report_id <- "T-14-1-2"
 
 # ---- data: this report's ARD -----------------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-14-1-2.R)
+if (!file.exists(file.path(path_ard, "report/T-14-1-2.rds"))) {
+  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-1-2.R first.")
+}
 ard <- readRDS(file.path(path_ard, "report/T-14-1-2.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
-if (!nrow(ard)) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-1-2.R first.")
-}
 
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-14-1-2.yml defines it
