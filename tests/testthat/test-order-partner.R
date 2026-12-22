@@ -1,7 +1,7 @@
-# tflspec#1462 points 6 and 7: a column is put in the order of its numeric
-# partner (AVISIT by AVISITN) whether or not the program names it, when the
-# pair is one to one; and the any row of a hierarchy counts a subject whose
-# record has no term.
+# tflspec#1462 point 6: a variable a report shows as rows, columns or pages
+# (its by, strata, variables) is put in the order of its numeric partner
+# (AVISIT by AVISITN) when it has no code list: a step of the analysis data,
+# after the report's own derive, so the data the user's code sees stay text.
 
 op_env <- function() {
   e <- new.env()
@@ -9,72 +9,77 @@ op_env <- function() {
   e
 }
 
-test_that("order_levels(): a column with a numeric partner is in its order, named or not", {
+op_bv <- function(extra = character()) {
+  c("id: T-1", "kind: table", "label: Vital signs by visit",
+    "template:", "  name: tflspec_v1/t_by_visit", "  population: SAF", "  from: ADVS",
+    "  param: [SYSBP]", "  by: [TRT01A]", extra)
+}
+
+test_that("order_levels(one_to_one = TRUE): the named variables in their partner's order; others as they are", {
   e <- op_env()
   d <- data.frame(AVISIT = c("Week 4", "Baseline", "Week 12", "Week 8", "Week 4"),
                   AVISITN = c(4, 0, 12, 8, 4),
                   PARAM = c("ALT", "AST", "ALT", "AST", "ALT"), PARAMN = c(2, 1, 2, 1, 2),
-                  EOSSTT = c("B", "A", "B", "A", "B"), stringsAsFactors = FALSE)
-  r <- e$order_levels(d)
+                  stringsAsFactors = FALSE)
+  r <- e$order_levels(d, "AVISIT", one_to_one = TRUE)
   expect_identical(levels(r$AVISIT), c("Baseline", "Week 4", "Week 8", "Week 12"))
-  expect_identical(levels(r$PARAM), c("AST", "ALT"))
-  # no partner: as it was
-  expect_identical(r$EOSSTT, d$EOSSTT)
-  # a code list wins
-  r2 <- e$order_levels(d, AVISIT = c("Week 4", "Week 8", "Week 12", "Baseline"))
-  expect_identical(levels(r2$AVISIT), c("Week 4", "Week 8", "Week 12", "Baseline"))
+  # not named: as it is (the order belongs where the variable is used)
+  expect_identical(r$PARAM, d$PARAM)
+  # a text made by a derive has no partner: as it is
+  d$SEV2 <- d$PARAM
+  expect_identical(e$order_levels(d, "SEV2", one_to_one = TRUE)$SEV2, d$SEV2)
 })
 
-test_that("a partner that is not one to one, or has a missing number, leaves the order and says so", {
+test_that("a partner that is not one to one leaves the order and says so", {
   e <- op_env()
   d <- data.frame(AVISIT = c("Week 4", "Baseline", "Week 12", "Week 8"),
                   AVISITN = c(4, 0, 4, 8), stringsAsFactors = FALSE)
-  expect_message(r <- e$order_levels(d), "AVISIT is not put in the order of AVISITN")
+  expect_message(r <- e$order_levels(d, "AVISIT", one_to_one = TRUE),
+                 "AVISIT is not put in the order of AVISITN")
   expect_identical(r$AVISIT, d$AVISIT)
   d$AVISITN <- c(4, 0, 12, NA)
-  expect_message(r <- e$order_levels(d), "not one number")
+  expect_message(r <- e$order_levels(d, "AVISIT", one_to_one = TRUE), "not one number")
   expect_identical(r$AVISIT, d$AVISIT)
-  # a number with two texts
   d$AVISITN <- c(4, 0, 12, 12)
-  expect_message(e$order_levels(d), "not one number")
+  expect_message(e$order_levels(d, "AVISIT", one_to_one = TRUE), "not one number")
 })
 
-test_that("the any row counts a subject whose only record has no term", {
-  skip_if_not_installed("cards")
-  e <- op_env()
-  ae <- data.frame(USUBJID = c("S1", "S2", "S3", "S4"), TRT = c("A", "A", "B", "B"),
-                   SOC = c("X", NA, "X", "Y"), PT = c("x1", NA, "x1", "y1"),
-                   stringsAsFactors = FALSE)
-  den <- data.frame(USUBJID = paste0("S", 1:5), TRT = c("A", "A", "B", "B", "B"), stringsAsFactors = FALSE)
-  ard <- e$ard_hierarchical_or_none(ae, by = "TRT", variables = c("SOC", "PT"), id = "USUBJID",
-                                    denominator = den, over_variables = TRUE)
-  ov <- ard[ard$variable %in% "..ard_hierarchical_overall.." & ard$stat_name == "n", ]
-  n <- vapply(ov$stat, function(z) z[[1L]], 0)
-  names(n) <- vapply(ov$group1_level, function(z) as.character(z[[1L]]), "")
-  # arm A: S1 and S2 (S2's term is missing); arm B: S3, S4
-  expect_identical(n[["A"]], 2)
-  expect_identical(n[["B"]], 2)
-  # the SOC rows are as cards gives them: S2 is in none
-  soc <- ard[ard$variable %in% "SOC" & ard$stat_name == "n", ]
-  expect_identical(sum(vapply(soc$stat, function(z) z[[1L]], 0)), 3)
-})
-
-test_that("the data check names a partner that is not one to one", {
+test_that("the program orders the visits after the derive, only where the report shows them", {
   skip_if_not_installed("haven")
   d <- withr::local_tempdir()
-  dir.create(file.path(d, "adam"))
-  haven::write_xpt(data.frame(USUBJID = c("A", "B"), TRT01A = c("X", "Y"), TRT01AN = 1:2,
-                              AVISIT = c("W4", "W8"), AVISITN = c(4, 4), stringsAsFactors = FALSE),
-                   file.path(d, "adam", "adsl.xpt"))
-  .test_study_init(d, adam = "adam", study_id = "OP-1")
-  o <- tfl_output("T-1", "table", label = "t", template = list(name = "tflspec_v1/t_summary",
-        args = list(population = "ALL", by = list("TRT01A"), continuous = list("AVISITN"))))
-  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
-  copy_series_templates(d, series = "tflspec_v1")
-  tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
+  bds_study(d)
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(op_bv(c("data:", "  - id: rec_sub", "    derive: !r 'AVISIT = sub(\"CYCLE \", \"C\", AVISIT)'")), f)
+  st <- tfl_read_study_spec(d)
+  tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+  code <- suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "T-1", save = FALSE, part = "all"))
+  txt <- paste(code, collapse = "\n")
+  step <- regmatches(txt, regexpr("[|]>\n  order_levels\\(c\\([^)]*\\), one_to_one = TRUE\\)", txt))
+  expect_length(step, 1L)
+  expect_match(step, "AVISIT", fixed = TRUE)
+  # the values it analyses (AVAL) are not categories: not named
+  expect_false(grepl("AVAL", step, fixed = TRUE))
+  # the report's derive comes first
+  derive_at <- regexpr("mutate(AVISIT = ", txt, fixed = TRUE)
+  expect_gt(derive_at, 0L)
+  expect_gt(regexpr(step, txt, fixed = TRUE), derive_at)
+})
+
+test_that("the data check names a partner that is not one to one, for a variable the report shows", {
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir()
+  bds_study(d)
+  vs <- tflspec:::.ai_chr(bds_advs())
+  vs$AVISITN[vs$AVISIT == "CYCLE 3 DAY 1"] <- vs$AVISITN[vs$AVISIT == "CYCLE 2 DAY 1"][1L]
+  vs$PARAMN <- 1
+  haven::write_xpt(vs, file.path(d, "adam", "advs.xpt"))
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(op_bv(), f)
   ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
-  row <- ck[ck$item == "data ADSL AVISIT", , drop = FALSE]
+  row <- ck[ck$item == "data ADVS AVISIT", , drop = FALSE]
   expect_identical(nrow(row), 1L)
   expect_identical(row$level, "warning")
   expect_match(row$message, "not one to one", fixed = TRUE)
+  # PARAM is in the data with its partner not one to one, but the report does not show it
+  expect_identical(sum(ck$item == "data ADVS PARAM"), 0L)
 })

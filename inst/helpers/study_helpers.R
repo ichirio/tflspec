@@ -134,16 +134,15 @@ reorder_by <- function(x, by) {
 # records data without TRT01AN) is ordered by the matching arm of `from`,
 # its values kept; a value `from` does not have goes last.
 #   adae |> order_levels(from = adsl)
-order_levels <- function(data, vars = NULL, from = NULL, ...) {
+# `one_to_one = TRUE` (a report's own step, after its derive): a category is
+# put in its partner's order only when the partner is one to one with it.
+#   adlb |> order_levels(c("AVISIT", "PARAM"), one_to_one = TRUE)
+order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE) {
   lists <- list(...)
   if (length(lists)) data <- set_levels(data, ...)
   arms <- grep("^(TRT|ARM|ACTARM)", names(data), value = TRUE)
   arms <- arms[!grepl("N$", arms)]
-  # every other text column the data has a numeric partner of (AVISIT by
-  # AVISITN, PARAM by PARAMN), in tables and figures alike
-  auto <- setdiff(names(data)[vapply(names(data), function(v)
-    is.character(data[[v]]) && is.numeric(data[[paste0(v, "N")]]), NA)], c(arms, vars))
-  for (v in unique(c(arms, vars, auto))) {
+  for (v in unique(c(arms, vars))) {
     if (!v %in% names(data) || v %in% names(lists) || is.factor(data[[v]])) next
     n <- paste0(v, "N")
     src <- data
@@ -174,10 +173,12 @@ order_levels <- function(data, vars = NULL, from = NULL, ...) {
     x <- as.character(data[[v]])
     x[!is.na(x) & !nzchar(trimws(x))] <- NA
     lv <- unique(x[!is.na(x)])
-    # a partner found on its own is used when it is one to one with the text:
-    # a missing number, or a text with two numbers or a number with two
-    # texts, leaves today's order (the check says which)
-    if (v %in% auto) {
+    # `one_to_one`: a category is put in its partner's order only when the
+    # partner has one number for each value (the step after a report's
+    # derive, which may have changed the text); a missing number, a text
+    # with two numbers or a number with two texts leaves the order as it
+    # is, and says so
+    if (isTRUE(one_to_one) && !v %in% arms) {
       pr <- unique(data.frame(x = x[!is.na(x)], n = data[[pair]][!is.na(x)]))
       if (anyNA(pr$n) || anyDuplicated(pr$x) || anyDuplicated(pr$n)) {
         message(sprintf("order_levels(): %s is not put in the order of %s: not one number for each value.", v, pair))
@@ -731,33 +732,6 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
 # (A nested count split by a graded column's worst level is the program's
 # own call of ard_hierarchical_worst(), below.)
-# The any row (over_variables = TRUE) counts a subject whose record has no
-# term (a missing SOC or PT): cards leaves such a record out of the whole
-# stack, so the any row is made again from the data with "(no term)" for a
-# missing term, and replaces the first's.  The SOC and PT rows stay as cards
-# gave them.
-.any_row_with_no_term <- function(ard, data, cl, env, ...) {
-  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
-  vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
-                   error = function(e) character())
-  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
-  for (v in vars) {
-    x <- data[[v]]
-    if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
-    x[is.na(x)] <- "(no term)"
-    data[[v]] <- x
-  }
-  all <- cards::ard_stack_hierarchical(data, ...)
-  ov <- ard$variable %in% "..ard_hierarchical_overall.."
-  ov2 <- all$variable %in% "..ard_hierarchical_overall.."
-  same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
-                                                          as.character(unlist(all[[col]][ov2])))
-  if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
-      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
-  ard$stat[ov] <- all$stat[ov2]
-  ard
-}
-
 ard_hierarchical_or_none <- function(data, ...) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
@@ -778,10 +752,7 @@ ard_hierarchical_or_none <- function(data, ...) {
         }
       }
     }
-    ard <- cards::ard_stack_hierarchical(data, ...)
-    cl0 <- match.call()
-    env0 <- parent.frame()
-    return(.any_row_with_no_term(ard, data, cl0, env0, ...))
+    return(cards::ard_stack_hierarchical(data, ...))
   }
   cl <- match.call()
   env <- parent.frame()

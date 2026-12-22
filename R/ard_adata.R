@@ -427,7 +427,8 @@
 # each data's columns the analyses read (kept whatever `keep` says); `dens`:
 # the data an analysis divides by (the denominators)
 .adata_lines <- function(x, ids, subj, levels = NULL,
-                         reads = list(), needs = list(), dens = character()) {
+                         reads = list(), needs = list(), dens = character(),
+                         order = list()) {
   ad <- .adata_sheet(x)
   out <- character()
   lv <- if (length(levels)) .levels_step
@@ -525,7 +526,15 @@
     # (one join) and `where` above, then `join`, `derive`, `keep`,
     # `levels` (the code lists, then the row's own), `distinct`, `arrange`,
     # and the row's own R (`then`)
+    # the order of the values of the variables the analyses show, by their
+    # numeric partner (AVISIT by AVISITN), after the derive, and only where
+    # no code list or levels of the row's own give one (SR1462)
+    # (and the keys the rows are arranged by: a listing's pages and rows)
+    ord <- setdiff(c(order[[id]], .arrange_reads(arr)),
+                   c(names(levels), .levels_vars(r$levels %||% NA), subj))
+    ord <- ord[!grepl("^(TRT|ARM|ACTARM)", ord)]
     steps <- c(steps0, jn$steps, .derive_steps(r$derive),
+               if (length(ord)) .order_levels_step(ord, one_to_one = TRUE),
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), the ones asked for, and
                # those `levels` and `arrange` read
