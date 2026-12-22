@@ -9,7 +9,16 @@
 #  row says the report, the analysis and the name, and the nearest name there
 #  is; never a value of the data.
 
-.check_columns_rows <- function(study, adam, ids, get_df = NULL) {
+# (is a message, or its part after a "<report> / <item>: ", in the rows the
+# check has already?)
+.said_already <- function(m, said) {
+  at <- c(1L, gregexpr(": ", m, fixed = TRUE)[[1L]] + 2L)
+  tails <- substring(m, at[at > 0L])
+  any(vapply(tails[nchar(tails) >= 25L], function(z) any(grepl(z, said, fixed = TRUE)), NA))
+}
+
+# `said`: the messages of the check's rows so far, none said twice
+.check_columns_rows <- function(study, adam, ids, get_df = NULL, said = character()) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   # (a definition that cannot be made -- a `from` that is no dataset, a
   # population that is none: its message, the report named in it)
@@ -20,6 +29,8 @@
     if (inherits(err, "tflspec_ard_spec_error")) {
       m <- strsplit(conditionMessage(err), "\n", fixed = TRUE)[[1L]]
       m <- trimws(m[nzchar(trimws(m)) & !grepl("^The ARD definition is not valid", m)])
+      m <- m[!vapply(m, .said_already, NA, said = said)]
+      if (!length(m)) return(.check_rows())
       return(.check_rows(NA_character_, "ard", "analysis_data", "error", m))
     }
     return(.check_rows())
