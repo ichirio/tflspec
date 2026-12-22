@@ -116,7 +116,7 @@ test_that("the report and ARD programs are tflplanner's, byte for byte (golden f
     expect_identical(prog_fx_diff(study), character(), label = study)
   }
   # (every report a program, a few hundred files in all)
-  expect_gt(n, 50L)
+  expect_gt(n, 100L)
 })
 
 test_that("an ARD program's fingerprint is tfl_ard_spec_hash() of its report", {
@@ -289,7 +289,7 @@ test_that("the ARD and report programs source the one study setup, study_setup.R
       }
     }
   }
-  expect_gt(n, 50L)
+  expect_gt(n, 100L)
 })
 
 test_that("the study's rounding is set once: in study_setup.R, by no program", {
