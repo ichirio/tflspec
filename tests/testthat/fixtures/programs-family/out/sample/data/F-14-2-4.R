@@ -39,4 +39,4 @@ ard <- read_ard("F-14-2-4")
 ard_built <- ard_fingerprint("F-14-2-4")
 
 # the figure's key does not hold:
-stop("tfl_write_output(): F-14-2-4: a key it does not take:\n  - `plot`: a figure report's `plot:`, `plots:` and `compose:` (a figure designer's settings) is no longer read: write the figure's settings as its content's cards after its first card (`- labs: {...}`, `- theme: {...}`, `- scale_colour_manual: {...}`).\n  a figure report takes `spec_version`, `id`, `kind`, `label`, `template`, `codelists`, `data`, `analysis`, `content`, `tokens`, `page`, `figure`, `ggplot2_version`, `note`, `ai`.")
+stop("tfl_write_output(): F-14-2-4: a key it does not take:\n  - `plot`: a figure report's `plot:`, `plots:` and `compose:` (a figure designer's settings) is no longer read: write the figure's settings as its content's cards after its first card (`- labs: {...}`, `- theme: {...}`, `- scale_colour_manual: {...}`).\n  a figure report takes `spec_version`, `id`, `kind`, `label`, `template`, `codelists`, `data`, `analysis`, `content`, `tokens`, `page`, `ggplot2_version`, `note`, `ai`.")
