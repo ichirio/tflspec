@@ -149,8 +149,10 @@
 #'   (`"file"`, `"study"`, `"ard"`, `"content"`, `"program"`, `"figure"`,
 #'   `"codelists"`, `"build"`), `item` (the file, the
 #'   analysis, the function and argument, the figure's part and
-#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`) and
-#'   `message`.  Its attributes: `versions`, a data frame of the key
+#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`),
+#'   `message` and `settled_by`: `"user"` for a row only the user can settle (the company's
+#'   own `COMPANY` and `STATUS` still the series' sample words, say), `""` for every row a
+#'   rewritten report can settle.  Its attributes: `versions`, a data frame of the key
 #'   packages (`package`, `installed`, `NA` when not installed); `ids`, the
 #'   reports checked (the OK ones too); `kinds`, each report's kind, named
 #'   by id; `outputs_dir`, the folder the report files are in, from the
@@ -439,6 +441,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
           level = "error", message = .page_missing_text(miss))
     }
+    # (COMPANY or STATUS still the series' sample value, printed: SR1369, K29)
+    sm <- .page_sample_token_rows(ro, study, id)
+    if (nrow(sm)) rows[[length(rows) + 1L]] <- sm
     # (a header that shows BIGN's N: the N check looks at that N only)
     if (.bign_shown(ro)) n_shown <- c(n_shown, id)
     # its own titles under a study header that prints the label, the title
@@ -594,6 +599,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     if (length(clean)) out <- rbind(out, .check_build_rows(outs[clean], study))
   }
   rownames(out) <- NULL
+  # (the rows only the user can settle are marked, R/check_spec_rules.R)
+  out <- .check_settled_by(out)
   attr(out, "versions") <- .check_versions()
   attr(out, "ids") <- ids
   attr(out, "kinds") <- kinds[intersect(ids, names(kinds))]
@@ -669,8 +676,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
 #' @param problems [tfl_check_spec()]'s result.
 #' @return A data frame, one row a report: `output_id`, `level`
 #'   (`"ERROR"`, `"WARNING"`, `"OK"`), `errors`, `warnings`, `notes`
-#'   (the counts), `confirms` (how many marked to confirm) and `confirm`
-#'   (their texts, `; ` between them; `NA` for none).
+#'   (the counts), `confirms` (how many marked to confirm), `confirm`
+#'   (their texts, `; ` between them; `NA` for none) and `user` (how many
+#'   of the error and warning rows only the user can settle, the
+#'   `settled_by` column of `problems`; 0 when it has none).
 #' @seealso [tfl_check_spec()], [tfl_check_fix_text()]
 #' @keywords internal
 #' @export
@@ -679,7 +688,7 @@ tfl_check_reports <- function(problems) {
   if (!length(ids)) {
     return(data.frame(output_id = character(), level = character(), errors = integer(),
                       warnings = integer(), notes = integer(), confirms = integer(),
-                      confirm = character(), stringsAsFactors = FALSE))
+                      confirm = character(), user = integer(), stringsAsFactors = FALSE))
   }
   n <- function(id, lv) sum(problems$level == lv & (is.na(problems$output_id) | problems$output_id == id))
   errors <- vapply(ids, n, 1L, lv = "error")
@@ -693,6 +702,12 @@ tfl_check_reports <- function(problems) {
              level = ifelse(errors > 0L, "ERROR", ifelse(warnings > 0L, "WARNING", "OK")),
              errors = unname(errors), warnings = unname(warnings), notes = unname(notes),
              confirms = vapply(ids, n, 1L, lv = "check"), confirm = unname(confirm),
+             user = vapply(ids, function(id) {
+               s <- problems$settled_by
+               if (is.null(s)) return(0L)
+               sum(s %in% "user" & problems$level %in% c("error", "warning") &
+                     (is.na(problems$output_id) | problems$output_id == id))
+             }, 1L),
              stringsAsFactors = FALSE, row.names = NULL)
 }
 
@@ -700,7 +715,8 @@ tfl_check_reports <- function(problems) {
 #'
 #' For each report [tfl_check_spec()] put at `ERROR` or `WARNING`, the
 #' text to paste into the agent's chat: which file, which report, what is
-#' wrong where (each `error` and `warning` row), and what not to change --
+#' wrong where (each `error` and `warning` row, but the rows only the user
+#' can settle, `settled_by` `"user"`), and what not to change --
 #' the common rules are in `ai/AGENTS.md` and the instructions, which the
 #' text names rather than repeats.  In English, or in Japanese
 #' (`language = "ja"`); tflspec's own messages stay as they are.
@@ -731,6 +747,9 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     ins <- if (identical(kind, "figure")) "ai/instructions-figure.md" else "ai/instructions-table.md"
     p <- problems[problems$level %in% c("error", "warning") &
                     (is.na(problems$output_id) | problems$output_id == id), , drop = FALSE]
+    # (a row only the user can settle is not a fix for the agent, R/check_spec_rules.R)
+    if ("settled_by" %in% names(p)) p <- p[!p$settled_by %in% "user", , drop = FALSE]
+    if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
     txt <- if (ja) c(

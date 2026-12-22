@@ -66,6 +66,14 @@
 # `follows:` (a figure's function) says what it may follow where `figure:`
 # does not settle it (see the figures' section below).
 #
+# `supplied:` (a function a report's `page:` calls, `rtf_page: {...}`) lists
+# the arguments the report fills in itself, which `page:` does not take
+# (SR0004, SR0005).  `page:` takes the function's `args:` and its formals
+# less these; the entries that have it are the calls `page:` may hold.
+# `also:` (the same entries) lists the keys a file may still have there that
+# are not arguments, which tflspec reads on purpose (rtf_tables'
+# font_size_half_points, an earlier converter's: it becomes the plan's).
+#
 # `print: unnamed` writes an argument without its name in the code
 # (plan_col_header()'s header, as a person writes it); its value is the
 # same by position.
@@ -757,6 +765,7 @@ ard_stats_oneway_test:
 
 rtf_page:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: The page -- paper, orientation, margins (inches).
   args:
     paper_size: {type: "enum[letter|legal|A4|A3|A5]"}
@@ -772,6 +781,7 @@ rtf_page:
 
 rtf_style:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: "The document's style (rtf_document(style = )): the shared keys reach every module that has them; a section (table, titles, footnotes, header, footer) is a map of that module's own arguments and wins over the shared key; a module's own argument wins over both."
   args:
     font: {input: table, type: "string|vec<enum[latin|east_asian|complex|hansi], string>", columns: {key: {label: {en: "Part", ja: "部分"}, type: "enum[latin|east_asian|complex|hansi]", input: pick}, value: {label: {en: "Font", ja: "フォント"}, type: string, input: text}}}
@@ -795,6 +805,7 @@ rtf_style:
 
 rtf_document:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "...", page, style, tokens, file]
   description: The document -- its font, watermark and program.
   args:
     font_table: {type: "list<map<string, string|vec<enum[latin|east_asian|complex|hansi], string>>>", description: "The fonts, the first the document's: [{name: Arial}]; a name a family per script slot: [{name: {latin: Times New Roman, east_asian: MS Mincho}}]."}
@@ -818,6 +829,8 @@ rtf_watermark:
 
 rtf_tables:
   package: rtfreporter
+  also: [font_size_half_points]
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: A table's or a listing's pages in the document.
   args:
     auto_section: {type: logical}
@@ -831,6 +844,7 @@ rtf_tables:
 
 rtf_figures:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: A figure in the document, its size in twips (an inch is 1440), or fit (the page's body).
   args:
     width_twips: {type: "integer|enum[fit]"}
@@ -845,6 +859,7 @@ rtf_figures:
 
 rtf_titles:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "...", titles]
   description: The titles above the content.
   args:
     font_size_half_points: {type: integer}
@@ -856,6 +871,7 @@ rtf_titles:
 
 rtf_footnotes:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "...", footnotes]
   description: The footnotes below the content.
   args:
     font_size_half_points: {type: integer}
@@ -867,6 +883,7 @@ rtf_footnotes:
 
 generate_rtfreport:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   returns: doc
   description: Writing the report's RTF file.
   args:
@@ -874,6 +891,7 @@ generate_rtfreport:
 
 rtf_header:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: The running header's look (its lines are page.header).
   args:
     border: {type: "call<rtf_border>", description: "The band's border: {fn: rtf_border, args: {top: true}}."}
@@ -892,6 +910,7 @@ rtf_header:
 
 rtf_footer:
   package: rtfreporter
+  supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: The running footer's look (its lines are page.footer).
   args:
     border: {type: "call<rtf_border>", description: "The band's border: {fn: rtf_border, args: {top: true}}."}

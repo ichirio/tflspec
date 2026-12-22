@@ -145,7 +145,7 @@ test_that("a report whose code stops: a program warning of its content", {
 test_that("tfl_check_reports(): no report; the ids from the rows; a study row counts for each", {
   r <- tfl_check_reports(tflspec:::.check_rows())
   expect_identical(nrow(r), 0L)
-  expect_named(r, c("output_id", "level", "errors", "warnings", "notes", "confirms", "confirm"))
+  expect_named(r, c("output_id", "level", "errors", "warnings", "notes", "confirms", "confirm", "user"))
   p <- tflspec:::.check_rows(output_id = c("A", "B", NA), part = "ard", item = "",
                              level = c("warning", "note", "error"), message = "m")
   r <- tfl_check_reports(p)
