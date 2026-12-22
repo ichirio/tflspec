@@ -21,7 +21,7 @@
     df <- tryCatch(get_df(d), error = function(e) NULL)
     if (!is.data.frame(df)) next
     for (v in intersect(names(df), used)) {
-      p <- paste0(v, "N")
+      p <- .partner_name(v)
       if (!is.character(df[[v]]) || !is.numeric(df[[p]]) || grepl("^(TRT|ARM|ACTARM)", v)) next
       t <- df[[v]]
       t[!is.na(t) & !nzchar(trimws(t))] <- NA
@@ -40,3 +40,16 @@
   }
   do.call(rbind, rows)
 }
+
+# The column that holds a variable's numeric order: the study helpers say it
+# (inst/helpers/study_helpers.R, .partner_name()), the one place
+.partner_name <- function(v) {
+  e <- .partner_env$e
+  if (is.null(e)) {
+    e <- new.env()
+    sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+    .partner_env$e <- e
+  }
+  e$.partner_name(v)
+}
+.partner_env <- new.env()

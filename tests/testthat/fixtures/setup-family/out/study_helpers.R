@@ -139,6 +139,12 @@ reorder_by <- function(x, by) {
   stats::reorder(factor(x), by)
 }
 
+# The column that holds the numeric order of a variable: its name and N
+# (AVISIT by AVISITN, TRT01A by TRT01AN), PARAMCD by PARAMN (ADaM's partner
+# of the parameter code).  The one place that says it: order_levels(), the
+# program's order step and the data check use it.
+.partner_name <- function(v) ifelse(v == "PARAMCD", "PARAMN", paste0(v, "N"))
+
 # The order of the arms and of the categories, as factor levels set in the
 # data step, before the ARD: the display order, and a comparison's
 # reference, come from them.  The variables are the arm variables (TRT...,
@@ -186,7 +192,7 @@ order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE
   arms <- arms[!grepl("N$", arms)]
   for (v in unique(c(arms, vars))) {
     if (!v %in% names(data) || v %in% names(lists) || is.factor(data[[v]])) next
-    n <- paste0(v, "N")
+    n <- .partner_name(v)
     src <- data
     pair <- n
     if (!n %in% names(data) || !is.numeric(data[[n]])) {

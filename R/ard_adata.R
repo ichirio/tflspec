@@ -549,7 +549,7 @@
                                                           .arrange_reads(arr))),
                                                  # (the partners the order after `then` reads)
                                                  if (length(thn) && length(ord))
-                                                   sprintf("dplyr::any_of(%s)", .lay(.c_str(paste0(ord, "N")), width = Inf))),
+                                                   sprintf("dplyr::any_of(%s)", .lay(.c_str(.partner_name(ord)), width = Inf))),
                                                collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
