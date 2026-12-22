@@ -7,7 +7,7 @@
 tfl_ard_data_names(spec, output_id = NULL, codelists = NULL)
 }
 \arguments{
-\item{spec}{An \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} (or the path of one), or a study of the
+\item{spec}{An \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, or a study of the
 YAML spec (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}): its data catalog and its reports'
 \code{ard.analysis_data} / \code{ard.analyses}, the reports in the TOC's order,
 its code lists the reports' own (when \code{codelists} is \code{NULL}).}

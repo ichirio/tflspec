@@ -7,16 +7,15 @@
 tfl_report(spec, output_id = NULL, content, study = NULL, tokens = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style}, \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
 (the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{content}{The report's content: an \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} or \code{rtftable}
 pages for a table or listing, figures for a \code{type = figure} report.  A
@@ -52,7 +51,7 @@ writes there; a path given to it wins.  A YAML report's file needs its
 \code{study}.
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_table_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
 plan <- ard |> normalize_ard() |> tfl_table_plan(spec)
 generate_rtfreport(tfl_report(spec, content = plan))   # to tfl_report_path(spec)
 }\if{html}{\out{</div>}}
@@ -64,5 +63,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
 }
