@@ -1257,16 +1257,16 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   # another variable's (TRT01A "Y" and SAFFL "Y"), a page, a parameter, a
   # stratum (the group columns)
   gc <- intersect(c("output_id", "analysis_id", "variable", grep("^group[0-9]+(_level)?$", names(b), value = TRUE)), names(b))
-  part <- if (length(gc)) do.call(paste, c(lapply(gc, function(k) vapply(
-    b[[k]], function(x) paste(as.character(x), collapse = ","), "")), sep = "|")) else rep("", nrow(b))
+  part <- if (length(gc)) do.call(paste, c(lapply(gc, function(col) vapply(
+    b[[col]], function(x) paste(as.character(x), collapse = ","), "")), sep = "|")) else rep("", nrow(b))
   id <- paste(nm, part, sep = "|")
-  for (k in unique(id[nzchar(nm)])) {
-    v <- unique(n[id == k])
+  for (one in unique(id[nzchar(nm)])) {
+    v <- unique(n[id == one])
     if (length(v) > 1L) {
-      who <- if ("output_id" %in% names(b)) unique(as.character(b$output_id[id == k])) else character()
+      who <- if ("output_id" %in% names(b)) unique(as.character(b$output_id[id == one])) else character()
       stop(sprintf("the header N disagrees%s: group %s has the N %s (BIGN counts each group once)",
                    if (length(who)) paste0(" in report ", paste(who, collapse = ", ")) else "",
-                   nm[id == k][1L], paste(v, collapse = " and ")), call. = FALSE)
+                   nm[id == one][1L], paste(v, collapse = " and ")), call. = FALSE)
     }
   }
   if (all(!nzchar(nm))) return(list(n = unname(n[1L])))
