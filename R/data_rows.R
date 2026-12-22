@@ -46,6 +46,19 @@
   out
 }
 
+# Conditions together (`&`), each in brackets when it is an "or"; NULL
+# when none
+.tpl_and <- function(...) {
+  x <- vapply(Filter(function(v) length(v) && !is.na(v[1L]) && nzchar(v[1L]), list(...)),
+              function(v) as.character(v)[1L], "")
+  if (length(x) < 2L) return(if (length(x)) x)
+  x <- vapply(x, function(v) {
+    e <- tryCatch(str2lang(v), error = function(err) NULL)
+    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
+  }, "")
+  paste(x, collapse = " & ")
+}
+
 # ... and as the file writes it: a joined list as its items (each `!r`)
 .where_split <- function(w) {
   items <- attr(w, "tfl_where_items")
