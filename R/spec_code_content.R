@@ -354,7 +354,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   x <- data
   run <- function(cl, first) {
-    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv)
+    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv,
+                call_env = .spec_ard_env(cl, data))
   }
   for (cl in pl$pre) x <- run(cl, x)
   p <- run(pl$head, x)
@@ -818,7 +819,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
   for (r in names(dots)) if (!is.null(dots[[r]])) roles[[r]] <- dots[[r]]
   p <- do.call(rtfreporter::table_plan, c(list(data), roles), envir = .spec_run_env())
   for (st in .content_calls(items)) {
-    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p)
+    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p, call_env = .spec_ard_env(st, data))
   }
   p
 }

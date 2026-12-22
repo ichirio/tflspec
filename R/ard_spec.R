@@ -1272,7 +1272,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           codelists = NULL, data = NULL) {
   .ard_code(spec, output_id = output_id, save = save, part = match.arg(part),
             statistics = statistics, methods = methods, dir = dir,
-            codelists = codelists, data = data)
+            codelists = codelists, data = data, asked = TRUE)
 }
 
 # tfl_ard_code() with `objects`: for `part = "data"`, the names of the
@@ -1281,7 +1281,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 # exported: a session that has some of them already asks for the rest.
 .ard_code <- function(spec, output_id = NULL, save = TRUE, part = "all",
                       statistics = NULL, methods = NULL, dir = ".",
-                      codelists = NULL, data = NULL, objects = NULL) {
+                      codelists = NULL, data = NULL, objects = NULL, asked = FALSE) {
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them too)
   if (inherits(spec, "tfl_study_spec")) {
@@ -1301,7 +1301,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
     fns_by <- .series_fns_by_output(spec)
-    st <- .ard_spec_of_study(spec, output_id = output_id)
+    st <- .ard_spec_of_study(spec, output_id = output_id, asked = asked)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
     if (is.data.frame(codelists)) {
@@ -1546,6 +1546,23 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
 .ard_build <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                        statistics = NULL, methods = NULL, codelists = NULL,
                        sheets = NULL) {
+  # a build of all the reports: those whose template cannot be filled in are
+  # left out, the others are made, and the left out are named at the end
+  if (inherits(spec, "tfl_study_spec") && is.null(output_id)) {
+    r <- tryCatch(.ard_build(spec, dir, output_id = NA_character_, save = save, statistics = statistics,
+                             methods = methods, codelists = codelists, sheets = sheets),
+                  tflspec_not_expanded = identity)
+    if (inherits(r, "tflspec_not_expanded")) {
+      good <- setdiff(names(tfl_read_outputs(spec$dir, skip_bad = TRUE)), names(r$bad))
+      if (length(good)) {
+        .ard_build(spec, dir, output_id = good, save = save, statistics = statistics,
+                   methods = methods, codelists = codelists, sheets = sheets)
+      }
+      stop(r)
+    }
+    return(r)
+  }
+  if (identical(output_id, NA_character_)) output_id <- NULL
   # run where nothing is attached and no folder variable is defined
   # (and where the program reads its data itself: the study's setup file is
   # not run)
@@ -1569,7 +1586,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # files, once (tfl_ard_code() would read them again, and so would the note)
   ard <- spec
   if (inherits(spec, "tfl_study_spec")) {
-    st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets)
+    st <- .ard_spec_of_study(spec, output_id = output_id, sheets = sheets, asked = TRUE)
     ard <- st$spec
     # (rows given with a `list` cell: the study's lists', as tfl_ard_code())
     if (is.data.frame(codelists)) {

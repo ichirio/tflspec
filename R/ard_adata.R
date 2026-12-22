@@ -302,9 +302,11 @@
     if (is.na(from)) {
       add_d(i, "from", sprintf("%s: `from` is blank (a dataset, or an analysis data above)", tag(i)))
     } else if (!from %in% c(dss, above)) {
+      near <- .near_name(from, c(dss, above))
       add_d(i, "from", sprintf(
-        "%s: `from` %s is neither a dataset nor an analysis data above it in the report",
-        tag(i), from))
+        "%s: `from` %s is neither a dataset of the study nor an analysis data above it in the report (datasets: %s).%s",
+        tag(i), from, paste(dss, collapse = ", "),
+        if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else ""))
     }
     p <- ad$population_id[i]
     if (!is.na(p) && !p %in% pops) {

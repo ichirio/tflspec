@@ -121,12 +121,14 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   }
   lst <- lw$written
   # the tables: built, their widths from the printed table
+  rm(list = ls(.widths_why), envir = .widths_why)
   tab <- .ai_widths_on_read(outs, paths, study_dir, remember = FALSE, sheets = sheets)
   set <- c(lst, tab)
   missed <- setdiff(intersect(unset, names(outs)), set)
   if (length(missed)) {
-    message(sprintf("tfl_fill_widths(): %s could not be built; no widths written.",
-                    paste(missed, collapse = ", ")))
+    why <- vapply(missed, function(id) .widths_why[[id]] %||% "its ARD or table could not be built (see tfl_check_spec(build = TRUE))", "")
+    message(paste0(sprintf("tfl_fill_widths(): %s could not be built; no widths written: %s",
+                           missed, why), collapse = "\n"))
   }
   if (isTRUE(assumption) && length(set)) {
     old <- .ai_folder_assumptions(study_dir, all = TRUE)

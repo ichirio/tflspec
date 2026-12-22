@@ -114,7 +114,7 @@ test_that("the sheet and the analyses' data are checked", {
   d <- ad_rows(); d$data_id[3L] <- "adae_teae"
   bad(d, msg = "`data_id` repeated")
   d <- ad_rows(); d$from[2L] <- "adae_ser"
-  bad(d, msg = "neither a dataset nor an analysis data above it")
+  bad(d, msg = "neither a dataset of the study nor an analysis data above it")
   d <- ad_rows(); d$population_id[2L] <- "ITT"
   bad(d, msg = "population ITT is not in `populations`")
   # (no adsl_sub's subjects either: none, SR0237)
