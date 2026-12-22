@@ -83,3 +83,41 @@ test_that("data.yml: an id twice, a dataset twice and a population with no datas
                                                    "  - {id: FAS, dataset: ADSL}"))))
 })
 
+test_that("a logical argument reads yes / no / on / off as TRUE / FALSE (SR1364)", {
+  tv <- function(v, type = "logical") tflspec:::.tr_typed_value(v, type, "total", "the report", "t/x", "w")
+  expect_true(tv("yes")); expect_true(tv("On")); expect_false(tv("no")); expect_false(tv(" OFF "))
+  expect_true(tv(TRUE)); expect_false(tv(FALSE)); expect_null(tv(NULL))
+  # (R code, a spot and none are left as they are; an argument that also takes a word keeps it)
+  expect_s3_class(tv(tfl_r("x > 1")), "tfl_r")
+  expect_identical(tv("{other}"), "{other}")
+  expect_identical(tv("maybe", "logical|string"), "maybe")
+  e <- expect_error(tv("maybe"), "t/x's total is yes or no", fixed = FALSE)
+  expect_match(conditionMessage(e), "gives \"maybe\"", fixed = TRUE)
+  expect_error(tv(5), "total is yes or no")
+})
+
+test_that("a number-only argument with a non-number value stops, naming it (SR1365)", {
+  tv <- function(v, type = "number") tflspec:::.tr_typed_value(v, type, "conf_level", "the report", "t/x", "w")
+  expect_identical(tv(0.9), 0.9); expect_identical(tv("0.9"), "0.9"); expect_identical(tv("{c}"), "{c}")
+  expect_identical(tv("abc", "string|number"), "abc")
+  expect_error(tv("abc"), "conf_level is a number; the report gives \"abc\"")
+  expect_error(tv(TRUE, "integer"), "conf_level is a number")
+})
+
+test_that("a resolved report: total: yes is TRUE for the template, a bad value stops", {
+  tr_study <- function() list(settings = list(output_path = "output/tfl"))
+  tr_report <- function(text) {
+    f <- withr::local_tempfile(fileext = ".yml")
+    writeLines(text, f)
+    tflspec:::.series_read_yaml(f)
+  }
+  rep <- function(total) tr_report(c("id: T-1", "kind: table", "template:", "  name: tflspec_v1/t_summary",
+                                     "  by: TRT01A", "  population: SAF", "  continuous: [AGE]", paste0("  total: ", total)))
+  res <- function(total) tfl_template_resolve(rep(total), study = tr_study())
+  yes <- res("yes"); tru <- res("true")
+  expect_identical(yes$content, tru$content)
+  expect_identical(res("no")$content, res("false")$content)
+  expect_false(identical(yes$content, res("no")$content))
+  expect_error(res("maybe"), "t_summary's total is yes or no")
+})
+
