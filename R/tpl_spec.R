@@ -472,7 +472,7 @@ tfl_template_to_spec <- function(output, study) {
 # report's page may take away a style's line)
 .to_spec_page <- function(page, below) {
   norm <- function(p) {
-    p <- .drop_unset(.page_style_norm(p %||% list()))
+    p <- .drop_unset(.page_old_format_check(p %||% list()))
     if (!is.list(p) || !length(p)) return(list())
     for (b in intersect(names(p), .page_bands)) {
       v <- p[[b]]

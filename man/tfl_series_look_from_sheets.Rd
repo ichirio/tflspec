@@ -51,7 +51,7 @@ lines print between the two);
 complete: the cards, each with its \verb{id:} (\code{cells}, \code{stub} ...; a
 report's card of the same id replaces it).  A table's making card
 \code{normalize_ard()} is not written for it: every table's content starts
-with one (canon 12-01); a \code{normalize_ard()} the rows give arguments to
+with one; a \code{normalize_ard()} the rows give arguments to
 is written, first.
 }
 

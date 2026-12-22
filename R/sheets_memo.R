@@ -59,8 +59,3 @@
                                       .sheets_memo_keep)
   sheets
 }
-
-.sheets_memo_clear <- function() {
-  .sheets_memo$entries <- list()
-  invisible()
-}

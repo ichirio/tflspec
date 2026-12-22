@@ -49,8 +49,8 @@
 #' the data frame.  The file is the whole part: a template it does not give
 #' is none, as for a data frame without it.
 #'
-#' The core series `tflspec_v1` has both beside its `series.yml` (canon
-#' 12-12: the standards are the series', none is tflspec's):
+#' The core series `tflspec_v1` has both beside its `series.yml` (the
+#' standards are the series', none is tflspec's):
 #' `file.path(tfl_series_dir("tflspec_v1"), "code_templates.yml")`.
 #'
 #' @param file The part file (`code_templates.yml`, `setup_code.yml`).

@@ -38,3 +38,11 @@ says nothing is tried all the same, with a note.
 An analysis row calls the function as \verb{fun(<the analysis data>, by = , variables = , <args>)} (see \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}), so try it the same way:
 \code{tfl_check_ard_function(ard_riskdiff_mn, adsl, by = TRT01A, variables = AEFL)}.
 }
+\examples{
+if (requireNamespace("cards", quietly = TRUE)) {
+  my_summary <- function(data, by, variables, ...) {
+    cards::ard_summary(data, by = {{ by }}, variables = {{ variables }})
+  }
+  tfl_check_ard_function(my_summary, cards::ADSL, by = ARM, variables = AGE)
+}
+}

@@ -71,7 +71,7 @@
 .page_config_check <- function(pg, who) {
   if (is.null(pg)) return(list())
   if (!is.list(pg)) stop(who, ": page: is a map of the page's keys.", call. = FALSE)
-  pg <- .page_style_norm(pg)
+  pg <- .page_old_format_check(pg, who)
   if ("tokens" %in% names(pg)) {
     .old_form_stop("report_page_tokens", who)
   }
@@ -261,8 +261,8 @@
 .page_resolve <- function(cfg, tokens, own) {
   cfg <- cfg %||% list()
   own <- own %||% list()
-  settings <- .merge_map(.page_style_norm(cfg[setdiff(names(cfg), .page_bands)]),
-                         .page_style_norm(own[setdiff(names(own), c(.page_bands, "tokens"))]))
+  settings <- .merge_map(.page_old_format_check(cfg[setdiff(names(cfg), .page_bands)]),
+                         .page_old_format_check(own[setdiff(names(own), c(.page_bands, "tokens"))]))
   out <- if (is.list(settings)) settings else list()
   tk <- .merge_map(as.list(tokens %||% list()), own$tokens)
   if (length(tk)) out$tokens <- tk
@@ -301,8 +301,8 @@
   if (inherits(over, "tfl_unset")) return(over)
   if (is.null(over) || !is.list(over) || !length(over)) return(base)
   if (is.null(base) || inherits(base, "tfl_unset") || !is.list(base) || !length(base)) return(over)
-  base <- .page_style_norm(base)
-  over <- .page_style_norm(over)
+  base <- .page_old_format_check(base)
+  over <- .page_old_format_check(over)
   for (k in names(over)) {
     v <- over[[k]]
     if (is.null(v)) next
