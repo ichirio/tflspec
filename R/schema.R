@@ -525,7 +525,7 @@ tfl_schema_check <- function(item) {
   known <- setdiff(names(f) %||% character(),
                    c("...", "plan", ".plan", "data", if (is.null(ent$figure)) "x"))
   known <- unique(c(known, names(ent$args)))
-  if (!is.null(dots) && identical(dots$style, "positional")) known <- c(known, dots$key)
+  if (!is.null(dots) && identical(dots$style, "positional")) known <- unique(c(known, dots$key))
   # what its `...` is, when a person confirmed it (inst/dict/dots.csv): a
   # name of none of its arguments is then a value (variadic) or an error
   # (ignored); `reads` names are the schema's, as the formals' are

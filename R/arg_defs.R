@@ -703,6 +703,47 @@
   df
 }
 
+# What to say when a study's copy has no file for "<series>/<template>": a
+# template the series has but the study has not copied (the copy call), a
+# name that is a typo (the nearest name and the names the copy has), or a
+# series that is not there (the series there are).  `parts`: series, template.
+.template_missing_text <- function(study_dir, template, parts) {
+  root <- file.path(.study_series_root(study_dir), parts[1L])
+  names_in <- function(dir) {
+    td <- .series_templates_dir(dir)
+    sub("[.]yml$", "", list.files(td, "[.]yml$"))
+  }
+  src <- NULL
+  for (d in .series_search_dirs()) {
+    if (nzchar(d) && file.exists(.series_spec_file(file.path(d, parts[1L])))) {
+      src <- file.path(d, parts[1L])
+      break
+    }
+  }
+  in_src <- if (is.null(src)) character() else names_in(src)
+  if (parts[2L] %in% in_src) {
+    return(sprintf("template %s is not copied into the study: copy it with %s.", template,
+                   .study_copy_hint(study_dir, template)))
+  }
+  have <- if (dir.exists(root)) names_in(root) else character()
+  if (length(have) || !is.null(src)) {
+    pool <- unique(c(have, in_src))
+    near <- .near_name(parts[2L], pool)
+    return(sprintf("series %s has no template %s%s. Its templates: %s.", parts[1L], parts[2L],
+                   if (!is.na(near)) sprintf(" (did you mean %s/%s?)", parts[1L], near) else "",
+                   paste(pool, collapse = ", ")))
+  }
+  all <- unique(unlist(lapply(.series_search_dirs(), function(d) {
+    if (!nzchar(d) || !dir.exists(d)) return(character())
+    x <- list.dirs(d, full.names = FALSE, recursive = FALSE)
+    x[file.exists(.series_spec_file(file.path(d, x)))]
+  })))
+  near <- .near_name(parts[1L], all)
+  sprintf("no series %s%s. The series there are: %s.", parts[1L],
+          if (!is.na(near)) sprintf(" (did you mean %s?)", near) else "",
+          if (length(all)) paste(all, collapse = ", ") else "(none found)")
+}
+
 # The template file of "<series>/<template>": with `study_dir`, the study's
 # copy (spec/series/<series>/templates/<template>.yml) and nothing else; else
 # the first series folder that has it (the option tflspec.series_dir, the
@@ -733,8 +774,11 @@
     if (file.exists(f)) return(f)
     # (a retired template: its replacement, not a copy that cannot be made)
     note <- .series_retired_note(template)
-    stop(sprintf("template %s is not copied into the study (no %s): %s.", template, f,
-                 if (nzchar(note)) note else .study_copy_hint(study_dir, template)), call. = FALSE)
+    if (nzchar(note)) {
+      stop(sprintf("template %s is not copied into the study (no %s): %s.", template, f, note),
+           call. = FALSE)
+    }
+    stop(.template_missing_text(study_dir, template, parts), call. = FALSE)
   }
   dirs <- .series_search_dirs()
   dirs <- dirs[nzchar(dirs)]

@@ -184,7 +184,12 @@ tfl_output <- function(id, kind = "table",
 .output_new <- function(id, kind = "table", label = NA_character_, common = NULL,
                         data = NULL, codelists = list(), content = list(), page = list(),
                         ard = NULL, template = NULL, population = NULL, tokens = list(), ...) {
-  kind <- match.arg(kind, .kinds())
+  if (!is.character(kind) || length(kind) != 1L || !kind %in% .kinds()) {
+    near <- if (is.character(kind) && length(kind) == 1L) .near_name(kind, .kinds()) else NA_character_
+    stop(sprintf("%s: `kind` is not one of %s%s.", if (is.character(id) && length(id) == 1L) id else "report",
+                 paste(.kinds(), collapse = ", "),
+                 if (!is.na(near)) sprintf(" (did you mean `%s`?)", near) else ""), call. = FALSE)
+  }
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
   extra <- names(list(...))
