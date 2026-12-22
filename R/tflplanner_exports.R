@@ -6,7 +6,7 @@
 #' shorter.
 #'
 #' @name tflspec-for-tflplanner
-#' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
+#' @aliases .adam_meta_used .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
 #'   .ai_data_paths .ai_data_paths_text .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
@@ -36,6 +36,7 @@
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
 #' @keywords internal
+#' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.ai_asm_write)
 #' @rawNamespace export(.ai_assumption_value)
