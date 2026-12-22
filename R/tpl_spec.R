@@ -302,8 +302,14 @@ tfl_template_to_spec <- function(output, study) {
 # a chain with no style: its kind's standard_<kind>)
 .to_spec_series_tpl <- function(output, study) {
   out <- .tr_resolve_of(output, study)
-  # a figure template's content: the report's `figure: {name, args}`
-  if (!is.null(out$figure)) out$figure <- .fig_content_key(out)
+  # a figure template's content function card (`- km_curves: {...}`): its
+  # arguments as the call takes them (an `!unset` one the function reads as
+  # NULL written NULL, .fig_content_key())
+  key <- .fig_content_key(out)
+  if (!is.null(key)) {
+    if (inherits(out$content[[1L]], "tfl_item")) out$content[[1L]]$args <- key$args else
+      out$content[[1L]][[key$name]] <- key$args
+  }
   series <- sub("/.*$", "", output$template$name)
   style <- attr(.tpl_def(output$template$name, .report_fold_dir(study, series)), "style")
   if (is.na(style)) style <- .kind_style(out$kind)

@@ -91,8 +91,10 @@ study's ARD definition as a whole and the study's own rows), \code{part}
 (\code{"file"}, \code{"study"}, \code{"ard"}, \code{"content"}, \code{"program"}, \code{"figure"},
 \code{"codelists"}, \code{"build"}), \code{item} (the file, the
 analysis, the function and argument, the figure's part and
-field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}) and
-\code{message}.  Its attributes: \code{versions}, a data frame of the key
+field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}),
+\code{message} and \code{settled_by}: \code{"user"} for a row only the user can settle (the company's
+own \code{COMPANY} still the series' sample word, say), \code{""} for every row a
+rewritten report can settle.  Its attributes: \code{versions}, a data frame of the key
 packages (\code{package}, \code{installed}, \code{NA} when not installed); \code{ids}, the
 reports checked (the OK ones too); \code{kinds}, each report's kind, named
 by id; \code{outputs_dir}, the folder the report files are in, from the

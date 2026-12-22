@@ -107,7 +107,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       # (a file the report reader refuses -- an id written another way, a
       # key it does not take -- is still read, as its YAML reads)
       if (inherits(r, "error")) {
-        y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) e)
+        y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
         if (is.list(y) && !inherits(y, "error")) {
           if (is.null(y$id)) y$id <- sub("\\.ya?ml$", "", basename(f))
           outs <- c(outs, list(y))

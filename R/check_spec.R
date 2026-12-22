@@ -149,8 +149,10 @@
 #'   (`"file"`, `"study"`, `"ard"`, `"content"`, `"program"`, `"figure"`,
 #'   `"codelists"`, `"build"`), `item` (the file, the
 #'   analysis, the function and argument, the figure's part and
-#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`) and
-#'   `message`.  Its attributes: `versions`, a data frame of the key
+#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`),
+#'   `message` and `settled_by`: `"user"` for a row only the user can settle (the company's
+#'   own `COMPANY` still the series' sample word, say), `""` for every row a
+#'   rewritten report can settle.  Its attributes: `versions`, a data frame of the key
 #'   packages (`package`, `installed`, `NA` when not installed); `ids`, the
 #'   reports checked (the OK ones too); `kinds`, each report's kind, named
 #'   by id; `outputs_dir`, the folder the report files are in, from the
@@ -419,13 +421,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
-    # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding argument is an error of it, SR0359)
-    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
-      tfl_plot_key_unused = function(w) {
-        add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
-      }), error = function(e) e)
+    # (a rounding argument is an error of the report, SR0359)
+    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next
@@ -439,6 +436,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
           level = "error", message = .page_missing_text(miss))
     }
+    # (COMPANY still the series' sample value, printed: SR1369, K29)
+    sm <- .page_sample_token_rows(ro, study, id)
+    if (nrow(sm)) rows[[length(rows) + 1L]] <- sm
     # (a header that shows BIGN's N: the N check looks at that N only)
     if (.bign_shown(ro)) n_shown <- c(n_shown, id)
     # its own titles under a study header that prints the label, the title
@@ -480,36 +480,21 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # (R/check_spec_layout.R)
     rows[[length(rows) + 1L]] <- .check_layout_rows(ro, id)
     if (inherits(ro$content, "tfl_r")) next
-    # a figure's content key (`figure: {name, args}`): its name is one of the
-    # table's (.fig_content_table()), its program is written
-    if (identical(ro$kind, "figure") && !is.null(ro$figure)) {
+    # a figure drawn by a content function's card (`- km_curves: {...}`,
+    # .fig_content_table()): its program is written
+    fig_card <- if (identical(ro$kind, "figure")) tryCatch(.fig_content_card(ro), error = function(e) e)
+    if (!is.null(fig_card)) {
       r <- tryCatch(suppressMessages(suppressWarnings(tfl_content_code(ro))), error = function(e) e)
       if (inherits(r, "error")) {
         add(output_id = id, part = "figure", item = "figure", level = "error", message = one(r))
       }
       next
     }
+    # a figure designer's design (its layers as the content): an old form
     if (identical(ro$kind, "figure") && !.fig_new_content(ro$content)) {
-      bad_design <- function(e) {
-        data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
-      }
-      fd <- tryCatch(.fig_design_of_output(ro, study$dir), error = identity)
-      p <- if (inherits(fd, "error")) bad_design(fd) else tryCatch(tfl_check_fig_design(fd), error = bad_design)
-      # the design tflplanner opens (the sheets' one: a template expanded,
-      # its plot settings joined) is checked as it checks it, so a draft it
-      # would refuse is an error here
-      pd <- tryCatch(suppressWarnings(
-        tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
-        error = function(e) NULL)
-      if (is.list(pd) && length(Filter(length, pd))) {
-        # (with the objects the report's data rows and items make, #1268)
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design",
-                                                                     objects = attr(fd, "objects", exact = TRUE))),
-                                      error = bad_design)))
-      }
-      if (nrow(p)) {
-        add(output_id = id, part = "figure", item = paste0(p$part, "$", p$field),
-            level = "error", message = p$problem)
+      if (length(ro$content)) {
+        add(output_id = id, part = "figure", item = "content", level = "error",
+            message = .old_form_text("fig_design"))
       }
       next
     }
@@ -594,6 +579,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     if (length(clean)) out <- rbind(out, .check_build_rows(outs[clean], study))
   }
   rownames(out) <- NULL
+  # (the rows only the user can settle are marked, R/check_spec_rules.R)
+  out <- .check_settled_by(out)
   attr(out, "versions") <- .check_versions()
   attr(out, "ids") <- ids
   attr(out, "kinds") <- kinds[intersect(ids, names(kinds))]
@@ -669,8 +656,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
 #' @param problems [tfl_check_spec()]'s result.
 #' @return A data frame, one row a report: `output_id`, `level`
 #'   (`"ERROR"`, `"WARNING"`, `"OK"`), `errors`, `warnings`, `notes`
-#'   (the counts), `confirms` (how many marked to confirm) and `confirm`
-#'   (their texts, `; ` between them; `NA` for none).
+#'   (the counts), `confirms` (how many marked to confirm), `confirm`
+#'   (their texts, `; ` between them; `NA` for none) and `user` (how many
+#'   of the error and warning rows only the user can settle, the
+#'   `settled_by` column of `problems`; 0 when it has none).
 #' @seealso [tfl_check_spec()], [tfl_check_fix_text()]
 #' @keywords internal
 #' @export
@@ -679,7 +668,7 @@ tfl_check_reports <- function(problems) {
   if (!length(ids)) {
     return(data.frame(output_id = character(), level = character(), errors = integer(),
                       warnings = integer(), notes = integer(), confirms = integer(),
-                      confirm = character(), stringsAsFactors = FALSE))
+                      confirm = character(), user = integer(), stringsAsFactors = FALSE))
   }
   n <- function(id, lv) sum(problems$level == lv & (is.na(problems$output_id) | problems$output_id == id))
   errors <- vapply(ids, n, 1L, lv = "error")
@@ -693,6 +682,12 @@ tfl_check_reports <- function(problems) {
              level = ifelse(errors > 0L, "ERROR", ifelse(warnings > 0L, "WARNING", "OK")),
              errors = unname(errors), warnings = unname(warnings), notes = unname(notes),
              confirms = vapply(ids, n, 1L, lv = "check"), confirm = unname(confirm),
+             user = vapply(ids, function(id) {
+               s <- problems$settled_by
+               if (is.null(s)) return(0L)
+               sum(s %in% "user" & problems$level %in% c("error", "warning") &
+                     (is.na(problems$output_id) | problems$output_id == id))
+             }, 1L),
              stringsAsFactors = FALSE, row.names = NULL)
 }
 
@@ -700,7 +695,8 @@ tfl_check_reports <- function(problems) {
 #'
 #' For each report [tfl_check_spec()] put at `ERROR` or `WARNING`, the
 #' text to paste into the agent's chat: which file, which report, what is
-#' wrong where (each `error` and `warning` row), and what not to change --
+#' wrong where (each `error` and `warning` row, but the rows only the user
+#' can settle, `settled_by` `"user"`), and what not to change --
 #' the common rules are in `ai/AGENTS.md` and the instructions, which the
 #' text names rather than repeats.  In English, or in Japanese
 #' (`language = "ja"`); tflspec's own messages stay as they are.
@@ -731,6 +727,9 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     ins <- if (identical(kind, "figure")) "ai/instructions-figure.md" else "ai/instructions-table.md"
     p <- problems[problems$level %in% c("error", "warning") &
                     (is.na(problems$output_id) | problems$output_id == id), , drop = FALSE]
+    # (a row only the user can settle is not a fix for the agent, R/check_spec_rules.R)
+    if ("settled_by" %in% names(p)) p <- p[!p$settled_by %in% "user", , drop = FALSE]
+    if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
     txt <- if (ja) c(

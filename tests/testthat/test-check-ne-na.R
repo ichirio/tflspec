@@ -158,7 +158,7 @@ test_that("the default reads the study's data; FALSE turns it off; a folder or a
   # the report's level in tfl_check_reports(): the warning counts
   expect_identical(tfl_check_reports(p)$level, "WARNING")
   expect_identical(tfl_check_reports(off)$warnings + 2L, tfl_check_reports(p)$warnings)
-  # a folder of the data, as tfl_check_fig_design() takes it: the file as it is
+  # a folder of the data: the file as it is
   # (a blank text is not NA there: the SEX condition finds none, AGE does)
   fo <- tfl_check_spec(d, "T-NE", adam = file.path(d, dirname(tfl_read_study_spec(d)$data$datasets[[1L]]$path)))
   expect_identical(nrow(fo), nrow(off) + 1L)
@@ -215,4 +215,26 @@ test_that("the data are read for the data checks only, each dataset once", {
   n$k <- 0L
   tfl_check_spec(d, "T-NE", adam = FALSE)
   expect_identical(n$k, 0L)
+})
+
+test_that("one report's check looks at the population its data rows name, as a row of that report (SR0417)", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- ne_study(where = 'SEX %in% c("F", "M")', where2 = "AGE > 0")
+  ne_write_data(d)
+  f <- file.path(d, "spec", "data.yml")
+  y <- yaml::read_yaml(f)
+  y$populations <- list(list(id = "SAF", dataset = "ADSL", where = 'SEX != "F"'))
+  yaml::write_yaml(y, f)
+  hit <- function(p) p[grepl("population SAF", p$item, fixed = TRUE), , drop = FALSE]
+  one <- hit(tfl_check_spec(d, "T-NE"))
+  expect_identical(nrow(one), 1L)
+  expect_identical(one$output_id, "T-NE")
+  expect_identical(one$level, "warning")
+  expect_match(one$message, "`SEX != \"F\"` drops 2 rows of ADSL where SEX is NA", fixed = TRUE)
+  # the whole study's check says it once, as the study's (no report)
+  all <- hit(tfl_check_spec(d))
+  expect_identical(nrow(all), 1L)
+  expect_true(is.na(all$output_id) || !nzchar(all$output_id))
+  expect_identical(nrow(hit(tfl_check_spec(d, "T-NE", adam = FALSE))), 0L)
 })

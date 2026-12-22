@@ -6,7 +6,7 @@
 #' shorter.
 #'
 #' @name tflspec-for-tflplanner
-#' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
+#' @aliases .adam_meta_used .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
 #'   .ai_data_paths .ai_data_paths_text .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
@@ -31,11 +31,12 @@
 #'   .study_path .study_rounding_option .study_series_root .study_set_ids
 #'   .study_spec_or_null .style_def_page .style_series_default .subject_data
 #'   .subject_key .toc_fields .tpl_args_placed .tpl_is_file_name
-#'   .tpl_is_style_name .tpl_plot_routed .tpl_set_arg .tpl_set_fill
+#'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill
 #'   .tpl_set_param .tpl_shown .tpl_changed_args .tpl_source_in .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
 #' @keywords internal
+#' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.ai_asm_write)
 #' @rawNamespace export(.ai_assumption_value)
@@ -136,7 +137,6 @@
 #' @rawNamespace export(.tpl_args_placed)
 #' @rawNamespace export(.tpl_is_file_name)
 #' @rawNamespace export(.tpl_is_style_name)
-#' @rawNamespace export(.tpl_plot_routed)
 #' @rawNamespace export(.tpl_set_arg)
 #' @rawNamespace export(.tpl_set_fill)
 #' @rawNamespace export(.tpl_set_param)
