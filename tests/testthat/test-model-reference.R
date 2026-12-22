@@ -104,7 +104,42 @@ test_that("SR1374: a logistic model of a subgroup (ard_regression_checked) has n
   expect_equal(est(ok)[[1L]], g, tolerance = 1e-6)
   sub <- d[d$arm != "P", ]
   expect_message(no <- helpers$ard_regression_checked(sub, formula = y ~ arm, method = "glm",
-    method.args = list(family = binomial), exponentiate = TRUE, .row = c(g = "x")), "reference arm P")
+    method.args = list(family = binomial), exponentiate = TRUE, .row = c(g = "x")), "reference P of arm")
   expect_false("estimate" %in% no$stat_name)
   expect_equal(unname(unlist(no$stat[no$stat_name == "n_obs"])), c(0, 30, 30))
+})
+
+test_that("SR1374: where a reference can be named the check acts, elsewhere the model is cardx's to the last digit", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("survival")
+  helpers <- new.env(parent = globalenv())
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = helpers)
+  set.seed(4)
+  d <- data.frame(ARMC = rep(c("Drug", "Placebo"), 40), AGE = round(rnorm(80, 60, 9)),
+                  AVAL = rexp(80, .1), CNSR = rbinom(80, 1, .2), SEX = rep(c("F", "M"), each = 40))
+  d$ARMF <- factor(d$ARMC, c("Placebo", "Drug"))
+  S <- survival::Surv(d$AVAL, d$CNSR == 0)
+  same <- function(f, dat = d, all = d) {
+    a <- suppressMessages(helpers$ard_regression_checked(dat, f, method = "coxph", package = "survival",
+                                                         exponentiate = TRUE, .all = all))
+    b <- cardx::ard_regression(dat, formula = f, method = "coxph", package = "survival", exponentiate = TRUE)
+    expect_identical(a$stat, b$stat)
+    expect_true("estimate" %in% a$stat_name)
+  }
+  same(survival::Surv(AVAL, CNSR == 0) ~ ARMF)
+  same(survival::Surv(AVAL, CNSR == 0) ~ ARMC)
+  same(survival::Surv(AVAL, CNSR == 0) ~ AGE + ARMF)
+  same(survival::Surv(AVAL, CNSR == 0) ~ AGE)
+  same(survival::Surv(AVAL, CNSR == 0) ~ ARMF + survival::strata(SEX))
+  same(survival::Surv(AVAL, CNSR == 0) ~ survival::strata(SEX) + ARMF)
+  # the arm as text: its reference is the first value of the whole data
+  sub <- d[d$ARMC == "Placebo", ]
+  expect_message(no <- helpers$ard_regression_checked(sub, survival::Surv(AVAL, CNSR == 0) ~ ARMC, method = "coxph",
+    package = "survival", exponentiate = TRUE, .all = d, .row = c(g = "x")), "reference Drug of ARMC has no usable record")
+  expect_false("estimate" %in% no$stat_name)
+  # a factor arm after a number: the arm is found, not the first term
+  sub <- d[d$ARMC == "Drug", ]
+  expect_message(no <- helpers$ard_regression_checked(sub, survival::Surv(AVAL, CNSR == 0) ~ AGE + ARMF, method = "coxph",
+    package = "survival", exponentiate = TRUE, .all = d), "reference Placebo of ARMF")
+  expect_false("estimate" %in% no$stat_name)
 })

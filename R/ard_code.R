@@ -3056,7 +3056,7 @@
   # else no estimate; see ard_regression_checked() in the study helpers)
   if (identical(r$method, "regression")) {
     row <- paste(sprintf("%s = %s", setdiff(p, c("where", "data")), setdiff(p, c("where", "data"))), collapse = ", ")
-    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), ", row), inner, fixed = TRUE)
+    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
   }
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),
