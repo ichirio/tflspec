@@ -76,7 +76,7 @@
     part("data_groups", c("id", "label", "levels")),
     part("data_levels", c("level", "where")),
     part("series_yml", c("spec_version", "name", "package", "label", "released", "needs", "fixes",
-                         "values", "descriptions", "codelists", "styles")),
+                         "values", "descriptions", "codelists", "groups", "styles")),
     # a `page:` line's cells (R/spec_report.R .page_band())
     part("page_line", c("left", "center", "right", "row_height_twips")))
 })
@@ -748,7 +748,7 @@
 # supplies itself
 .page_call_args <- function(fn) {
   s <- tfl_schema(fn)
-  setdiff(unique(c(names(s$args), s$formals)), unlist(s$supplied))
+  setdiff(unique(c(names(s$args), s$formals, unlist(s$also))), unlist(s$supplied))
 }
 # the calls `page:` holds: the schema entries that say what a report supplies
 .page_call_fns <- function() {

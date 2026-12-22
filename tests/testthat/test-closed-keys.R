@@ -40,6 +40,8 @@ test_that("series.yml: an unknown key stops; spec_version and the shipped keys a
   ok <- tflspec:::.series_yml_key_problems(
     yaml::read_yaml(system.file("series/tflspec_v1/series.yml", package = "tflspec")), "series.yml")
   expect_identical(NROW(ok), 0L)
+  # the table's `groups:` (SR0281)
+  expect_identical(NROW(tflspec:::.series_yml_key_problems(list(name = "a", groups = list()), "series.yml")), 0L)
 })
 
 test_that("page: the keys, the arguments of its rtf_* calls and its lines' cells are closed", {
@@ -55,7 +57,7 @@ test_that("page: the keys, the arguments of its rtf_* calls and its lines' cells
   expect_match(p$text[p$key == "page: rtf_page: orientaton"], "orientation", fixed = TRUE)
   expect_match(p$text[p$key == "page: footer: 1: lefft"], "left", fixed = TRUE)
   good <- list(rtf_page = list(orientation = "portrait"), rtf_style = list(font_size_half_points = 18),
-               rtf_tables = list(auto_section = TRUE), layout = list(), report = list(ard_source = "x"),
+               rtf_tables = list(auto_section = TRUE, font_size_half_points = 16L), layout = list(), report = list(ard_source = "x"),
                generate_rtfreport = list(overwrite = FALSE),
                header = list(`1` = list(left = "a", right = "b", row_height_twips = 200)))
   expect_identical(NROW(tflspec:::.page_key_problems(good, "T-1.yml")), 0L)

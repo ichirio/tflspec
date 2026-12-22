@@ -70,6 +70,9 @@
 # the arguments the report fills in itself, which `page:` does not take
 # (SR0004, SR0005).  `page:` takes the function's `args:` and its formals
 # less these; the entries that have it are the calls `page:` may hold.
+# `also:` (the same entries) lists the keys a file may still have there that
+# are not arguments, which tflspec reads on purpose (rtf_tables'
+# font_size_half_points, an earlier converter's: it becomes the plan's).
 #
 # `print: unnamed` writes an argument without its name in the code
 # (plan_col_header()'s header, as a person writes it); its value is the
@@ -826,6 +829,7 @@ rtf_watermark:
 
 rtf_tables:
   package: rtfreporter
+  also: [font_size_half_points]
   supplied: [doc, rows, tables, figures, file_path, report, "..."]
   description: A table's or a listing's pages in the document.
   args:
