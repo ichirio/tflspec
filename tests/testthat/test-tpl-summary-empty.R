@@ -232,3 +232,49 @@ test_that("SR1267 case 7: t_dm_baseline has the sentence; a study's older copy w
   r <- sme_run(d, "S-7B", c("  categorical: [DTHFL]", "  missing_row: false"), name = "t_dm_baseline")
   expect_false(sme_has(r))
 })
+
+# SR1378: the Missing row only where a value is missing (over the table);
+# a code list or factor that has the level itself keeps it, with 0, and one
+# row when values are missing too.  The ARD (the preview) and the RTF (the
+# program's table) say the same.
+sme_levels <- function(r, id = "DTHFL") {
+  a <- r$ard[r$ard$analysis_id == id & r$ard$stat_name == "n", ]
+  lv <- vapply(a$variable_level, function(v) as.character(unlist(v))[1L], "")
+  stats::setNames(vapply(a$stat, function(s) as.numeric(unlist(s))[1L], 0), paste(lv, a$group1_level %||% ""))
+}
+
+test_that("SR1378: no Missing row when no value is missing; the code list's own Missing level stays, once, in the ARD and in the table", {
+  sme_skip()
+  all_dead <- paste0("S", 1:6)
+  d <- sme_study(file.path(tempdir(), "sme-m1"), death = all_dead)
+  on.exit(unlink(d, recursive = TRUE))
+  # nothing missing, the code list has no Missing: no Missing row
+  r <- sme_run(d, "M-1", c("  categorical: [DTHFL]", "  missing_row: true"),
+               codelists = c("  DTHFL:", "    - value: \"Y\"", "    - value: \"N\""))
+  expect_false(any(grepl("Missing", names(sme_levels(r)))))
+  expect_false(any(grepl("^Missing", r$rows)))
+  # nothing missing, the code list has Missing itself: the level stays, 0
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Missing")
+  r <- sme_run(d, "M-2", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = cl)
+  m <- sme_levels(r)
+  expect_identical(unname(m[grepl("^Missing", names(m))]), c(0, 0))
+  expect_true(any(grepl("^Missing 0 0", r$rows)))
+  # the same under the label the user gives
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Unknown")
+  r <- sme_run(d, "M-3", c("  categorical: [DTHFL]", "  missing_row: true", "  missing_label: Unknown"),
+               codelists = cl)
+  expect_true(any(grepl("^Unknown 0 0", r$rows)))
+  expect_false(any(grepl("^Missing", r$rows)))
+  # values missing too (a blank is missing): one such row, with the counts
+  d2 <- sme_study(file.path(tempdir(), "sme-m2"), death = c("S1", "S2"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Missing")
+  r <- sme_run(d2, "M-4", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = cl)
+  m <- sme_levels(r)
+  expect_identical(sum(grepl("^Missing", names(m))), 2L)
+  expect_identical(sum(grepl("^Missing", r$rows)), 1L)
+  expect_identical(sort(unname(m[grepl("^Missing", names(m))])), c(1, 3))
+  # nothing missing and no code list: no row, as with missing_row: false
+  r <- sme_run(d, "M-5", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = character())
+  expect_false(any(grepl("^Missing", r$rows)))
+})
