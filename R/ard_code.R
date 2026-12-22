@@ -299,7 +299,7 @@
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
-                       "tfl_check_groups", "ard_or_none")
+                       "tfl_check_groups", "ard_or_none", "drop_no_group")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.

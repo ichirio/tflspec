@@ -324,6 +324,8 @@ derive:
   pk_title: {if: "{page_heading}", then: "{page_heading}", else: "{pk_tokens_text}"}
   pk_columns: {if: "{decimal_align}", then: {decimal: .values}}
   pk_split: {if: "{split_at}", then: {at: "{split_at}", order: down}}
+  # (a subject of the set with no group is left out of the rows, as the other tables do, with a message)
+  no_group_by: {join: "{by}", sep: '", "'}
 data:
   - id: adsl_sub
     from: "{subject_from}"
@@ -334,6 +336,7 @@ data:
     subjects_in: adsl_sub
     add: ["{by}", "{subject_vars}"]
     where: "{where}"
+    then: !r 'drop_no_group(c("{no_group_by}"))'
   - id: pc_list
     from: pc_sub
     derive: "{pk_blq_derive}"

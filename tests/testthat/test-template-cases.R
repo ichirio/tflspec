@@ -10,7 +10,10 @@ tc_study <- function(root, series = "tflspec_v1/t_pk_conc") {
   adsl <- data.frame(STUDYID = "DMY-001", USUBJID = sprintf("DMY-%03d", seq_len(n)),
                      TRT01A = rep(c("Placebo", "Drug 10"), n / 2), SAFFL = "Y",
                      SEX = rep(c("F", "M"), each = n / 2), stringsAsFactors = FALSE)
+  # (an enrolled subject with no treatment group: in the enrolled set, not the safety set)
   adsl$TRT01A[n] <- NA_character_
+  adsl$ENRLFL <- "Y"
+  adsl$SAFFL[n] <- "N"
   pc <- merge(adsl[c("USUBJID", "TRT01A")],
               data.frame(PARAMCD = "DRUGX", ATPT = c("1 hr", "2 hr"), ATPTN = 1:2, stringsAsFactors = FALSE))
   pc$AVAL <- round(stats::runif(nrow(pc), 1, 9), 2)
@@ -46,7 +49,7 @@ test_that("#1462 point 2: t_pk_conc leaves a subject with no group out, with one
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
-  msgs <- tc_run(d, "T-1", c("  name: tflspec_v1/t_pk_conc", "  population: SAF", "  from: ADPC",
+  msgs <- tc_run(d, "T-1", c("  name: tflspec_v1/t_pk_conc", "  population: ENRL", "  from: ADPC",
                              "  by: [TRT01A]", "  across: ATPT"))
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
 })
@@ -55,7 +58,7 @@ test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, 
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_listing_summary")
-  msgs <- tc_run(d, "T-2", c("  name: tflspec_v1/t_listing_summary", "  population: SAF", "  from: ADPC",
+  msgs <- tc_run(d, "T-2", c("  name: tflspec_v1/t_listing_summary", "  population: ENRL", "  from: ADPC",
                              "  by: [TRT01A]", "  param_var: PARAMCD", "  across: ATPT"))
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
 })
@@ -75,7 +78,7 @@ test_that("#1462 point 3: sample_dm_rows and sample_dm_fn have t_summary's Total
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
   suppressMessages(copy_series_templates(d, c("tflspec_v1/t_summary", "tflspec_v1/sample_dm_rows", "tflspec_v1/sample_dm_fn")))
-  common <- c("  population: SAF", "  by: [TRT01A]", "  total: true")
+  common <- c("  population: ENRL", "  by: [TRT01A]", "  total: true")
   a <- tc_text(d, "T-A1", c("  name: tflspec_v1/t_summary", common, "  continuous: [AGE]", "  categorical: [AGEGR1, SEX, RACE]"))
   b <- tc_text(d, "T-A2", c("  name: tflspec_v1/sample_dm_rows", common))
   e <- tc_text(d, "T-A3", c("  name: tflspec_v1/sample_dm_fn", common))

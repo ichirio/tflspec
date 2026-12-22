@@ -257,6 +257,20 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
   data
 }
 
+# The data without the rows that have no group: a missing value in any of the
+# columns `by`, as the tables count none of them in a group.  One message
+# says how many subjects (USUBJID, else records) are left out.  A step of a
+# data row's pipe, before a listing that makes a page of each group.
+#   adpc |> drop_no_group(c("TRT01A"))
+drop_no_group <- function(data, by) {
+  gone <- Reduce(`|`, lapply(by, function(v) is.na(data[[v]]) | as.character(data[[v]]) %in% ""))
+  if (!any(gone)) return(data)
+  n <- if ("USUBJID" %in% names(data)) length(unique(data$USUBJID[gone])) else sum(gone)
+  message(sprintf("%d %s with no %s left out.", n,
+                  if ("USUBJID" %in% names(data)) "subject(s)" else "record(s)", paste(by, collapse = "/")))
+  data[!gone, , drop = FALSE]
+}
+
 # The ids in front: the report, the analysis and its analysis set.  A cards
 # ARD stays one (class card), so the study ARD is one too and cards' own
 # tools (as_nested_list(), compare_ard()) take it.  Analyses run together
