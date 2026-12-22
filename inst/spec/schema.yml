@@ -793,22 +793,6 @@ rtf_style:
     header: {type: "map<string, object>", description: "rtf_header()'s style arguments: font, font_size_half_points, row_height_twips, markup, the cell padding, border, color."}
     footer: {type: "map<string, object>", description: "rtf_footer()'s style arguments, as header."}
 
-rtf_default_format:
-  package: rtfreporter
-  description: "The document's text defaults: removed in rtfreporter 0.9.0 (rtf_style()); an old SPEC's page.rtf_default_format is read as rtf_style's shared level. A legacy page key only: tflspec never writes a call to it."
-  args:
-    font_size_half_points: {type: integer}
-    row_height_twips: {type: integer}
-    cell_padding_left_twips: {type: integer}
-    cell_padding_right_twips: {type: integer}
-    cell_padding_top_twips: {type: integer}
-    cell_padding_bottom_twips: {type: integer}
-    markup: {type: "enum[script|relational|all|none]|list<enum[script|relational]>"}
-    title_format: {type: string}
-    footnote_format: {type: string}
-    title_width: {type: "number|string"}
-    footnote_width: {type: "number|string"}
-
 rtf_document:
   package: rtfreporter
   description: The document -- its font, watermark and program.

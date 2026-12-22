@@ -149,7 +149,7 @@
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
 #' the page of its copy of the series (`page_standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
-#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
+#' `rtf_style: font_size_half_points`, `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
 #' `tfl_report_code(output, setup = TRUE, study = )` refers to.
 #'
@@ -169,8 +169,9 @@
 tfl_report_setup_code <- function(spec) {
   if (inherits(spec, "tfl_study_spec")) {
     # (the same for every report of a study: kept while its spec files are
-    # as they were, tflspec#1392 -- tflplanner asks it for each report)
-    stamp <- .spec_files_stamp(spec$dir)
+    # as they were, tflspec#1392 -- tflplanner asks it for each report; its
+    # reports are in `spec`, no file of theirs is read here)
+    stamp <- .spec_files_stamp(spec$dir, outputs = FALSE)
     if (is.null(stamp)) return(.study_setup_code(spec))
     return(.keep_pure("study_setup_code", list(spec, .kept_state(), stamp),
                       function() .study_setup_code(spec)))

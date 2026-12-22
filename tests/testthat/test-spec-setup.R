@@ -27,7 +27,7 @@ su_tokens <- list(COMPANY = "Sample Pharma", GONE = tfl_unset())
 su_page <- function() {
   list(
     rtf_document = list(font_table = list(list(name = "Arial"))),
-    rtf_default_format = list(font_size_half_points = 16L),
+    rtf_style = list(font_size_half_points = 16L),
     # (a definition's own bands: its first / last lines, as the series' standard writes them)
     header = list(first = list(list(left = "{COMPANY}", right = "DRAFT"),
                                list(left = "Protocol: {STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}"),

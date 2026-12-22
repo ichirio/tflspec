@@ -5,8 +5,7 @@
 # each key one function and its arguments:
 #
 #   rtf_page, rtf_style               the page and the document's style,
-#                                     rtf_document()'s page and style (an
-#                                     old rtf_default_format: its shared level)
+#                                     rtf_document()'s page and style
 #   rtf_document                      font_table, watermark, program ...
 #   rtf_tables / rtf_figures          the content's own arguments
 #   rtf_titles / rtf_footnotes        their font size ...
@@ -230,29 +229,24 @@
 
 # The document's style as the page says it: rtfreporter's rtf_style()
 # arguments (page.rtf_style: its shared keys, and its sections table,
-# titles, footnotes, header, footer, each a map), over an old SPEC's
-# page.rtf_default_format, which is rtf_style()'s shared level
-# (rtfreporter#804: rtf_default_format() is deprecated)
+# titles, footnotes, header, footer, each a map)
 .page_style <- function(pg) {
-  old <- .page_args(pg$rtf_default_format)
-  new <- .page_args(pg$rtf_style)
-  for (s in intersect(.page_style_sections, names(new))) {
-    new[[s]] <- lapply(.page_args(new[[s]]), .page_call_value)
+  .page_old_format_check(pg)
+  out <- .page_args(pg$rtf_style)
+  for (s in intersect(.page_style_sections, names(out))) {
+    out[[s]] <- lapply(.page_args(out[[s]]), .page_call_value)
   }
-  out <- utils::modifyList(old, new)
   if (!is.null(out[["font"]])) out[["font"]] <- .font_slots_value(out[["font"]])
   out
 }
 .page_style_sections <- c("table", "titles", "footnotes", "header", "footer")
 
-# An old SPEC's page.rtf_default_format moved into page.rtf_style, as its
-# shared level (rtf_style's own keys win): what the sheets write
-.page_style_norm <- function(page) {
-  if (!is.list(page)) return(page)
-  old <- page$rtf_default_format
-  if (!is.list(old) || inherits(old, "tfl_unset") || !length(old)) return(page)
-  page$rtf_style <- utils::modifyList(as.list(old), as.list(page$rtf_style %||% list()))
-  page$rtf_default_format <- NULL
+# A page (`page`, a map of its keys; `who` names it) that still holds the
+# old key `rtf_default_format` stops: an old form, its keys are rtf_style's
+.page_old_format_check <- function(page, who = "page") {
+  if (is.list(page) && "rtf_default_format" %in% names(page)) {
+    .old_form_stop("page_rtf_default_format", who)
+  }
   page
 }
 

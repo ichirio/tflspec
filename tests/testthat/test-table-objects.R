@@ -83,7 +83,7 @@ test_that("the read stops of a table's object are the figure's", {
   expect_error(bad("  - {name: plan, calls: [], from_x: a}"), "from_x")
   expect_error(bad("  - {name: plan, from: ard}"), "calls")
   expect_error(bad("  - {name: plan, calls: []}"), "calls")
-  expect_error(bad("  - calls:", "      - table_plan: {cols: ARM}"), "comes with B-5")
+  expect_error(bad("  - calls:", "      - table_plan: {cols: ARM}"), "a content object needs `name:`", fixed = TRUE)
   expect_error(bad("  - {name: plan, from: [a, b], calls: [{table_plan: {}}]}"), "from")
 })
 

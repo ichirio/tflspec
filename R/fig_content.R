@@ -1358,7 +1358,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #' @param population The report's analysis set (a population id), or `NULL`:
 #'   its subjects row (`{id: adsl_sub, from: ADSL, population: <set>}`) the
 #'   records rows read.
-#' @return A list: `data` (the report's data rows, spec 1-10: an object of
+#' @return A list: `data` (the report's data rows: an object of
 #'   the design's steps a row, its steps the row's keys -- `where`,
 #'   `derive` -- or its `then:` R; a code step a row of `code:`; the x
 #'   axis's breaks too when the figure uses them), `analysis` (its

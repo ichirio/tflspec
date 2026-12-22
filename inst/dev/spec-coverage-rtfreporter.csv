@@ -385,7 +385,7 @@
 "rtfreporter","rtf_document","tokens","yes","page.tokens (+ OUTPUT_ID / OUTPUT_LABEL)","filled by tflspec"
 "rtfreporter","rtf_document","program_fallback","yes","page.rtf_document.program_fallback","schema.yml; R/spec_report.R"
 "rtfreporter","rtf_document","font_lang","yes","page.rtf_document.font_lang","schema.yml; R/spec_report.R"
-"rtfreporter","rtf_document","style","yes","page.rtf_style (an old SPEC's page.rtf_default_format read into it)","filled by tflspec"
+"rtfreporter","rtf_document","style","yes","page.rtf_style","filled by tflspec"
 "rtfreporter","rtf_document","file","yes","the study's RTF path (toc / settings)","filled by tflspec"
 "rtfreporter","rtf_figures","doc","yes","the pipe","filled by tflspec"
 "rtfreporter","rtf_figures","figures","yes","the content","filled by tflspec"
