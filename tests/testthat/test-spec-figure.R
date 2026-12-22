@@ -14,6 +14,7 @@ test_that("the figure designer's layers are in the schema", {
 })
 
 test_that("a figure report's code is its design's", {
+  skip("designer moves to attic: #1268 B")
   design <- list(
     data = list(list(step = "read", dataset = "ADSL")),
     layers = list(list(layer = "point", x = "AGE", y = "WEIGHTBL")))

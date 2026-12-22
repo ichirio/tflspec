@@ -703,6 +703,12 @@ tfl_read_fig_design <- function(path) {
 }
 
 .fig_design_from_list <- function(x, study_dir = NULL) {
+  # (a report's design keeps what its data rows make, #1268)
+  out <- .fig_design_from_list_(x, study_dir)
+  for (a in c("data_name", "objects")) attr(out, a) <- attr(x, a, exact = TRUE)
+  out
+}
+.fig_design_from_list_ <- function(x, study_dir = NULL) {
   # a design of type / style / args (tflspec 0.0.12): one whole-figure layer
   if (!is.null(x$type)) {
     return(tfl_fig_design(layers = list(list(
@@ -2036,6 +2042,9 @@ tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
 #' @keywords internal
 #' @export
 tfl_fig_data_name <- function(design) {
+  # (a report's design: the row its figure reads, .fig_design_of_output())
+  given <- attr(design, "data_name", exact = TRUE)
+  if (!is.null(given)) return(given)
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   st <- design$data %||% list()
   hit <- Filter(function(x) identical(x$step, "read"), st)
@@ -2230,6 +2239,10 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
   ds <- function(nm) if (!is.null(adam) && !is.null(nm)) adam[[toupper(nm)]]
   cols <- NULL          # the columns of df, as far as known
   objects <- list()     # stats objects: their columns (NULL = unknown)
+  # (a report's data rows and analysis items: made by its data part, #1268)
+  for (nm in attr(design, "objects")) objects[nm] <- list(NULL)
+  # (the design's `df` is the report's data row its code draws)
+  if (!is.null(attr(design, "data_name"))) objects["df"] <- list(NULL)
   check_fields <- function(p, part, kind) {
     f <- pieces[[kind]]$fields
     for (i in seq_len(nrow(f))) {
@@ -2583,8 +2596,9 @@ tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
 #'   ([tfl_fig_design()]).  `"items"`: the figure report's `data:` and
 #'   `content:` of function calls ([tfl_fig_content_from_design()]): a
 #'   list of `template`, `args` (the arguments the template was given),
-#'   `data`, `content` (each item `from = "template:<name>"`) and, for a
-#'   template that makes its own ARD (`forest_hr`), `analyses`.
+#'   `data` (data rows), `analysis` (its statistics as analysis items,
+#'   when it has some), `content` (each item `from = "template:<name>"`)
+#'   and, for a template that makes its own ARD (`forest_hr`), `analyses`.
 #' @param ... Not used.
 #' @return `tfl_fig_templates()`: a data frame (`template`, `kind`,
 #'   `label`, `parts`, `category`, `data`): `category` is the clinical
@@ -2641,6 +2655,7 @@ tfl_fig_template <- function(template, data = NULL, param = NULL, pop = NULL,
     args <- lapply(as.list(cl)[-c(1L, 2L)], eval, envir = parent.frame())
     out <- list(template = template, args = args, data = x$data,
                 content = .fig_mark_from(x$content, mark))
+    if (length(x$analysis)) out$analysis <- x$analysis
     if (!is.null(attr(d, "analyses"))) out$analyses <- attr(d, "analyses")
     return(out)
   }

@@ -45,7 +45,7 @@ test_that("a figure card's text the program writes as code is a `figure` row (SR
   d <- withr::local_tempdir()
   writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
                "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               "data: {source: code, steps: [{step: read, dataset: ADSL, where: 'AGE > 1'}]}",
+               "data: [{id: adsl_sub, from: ADSL, where: 'AGE > 1'}]",
                "content:",
                "  - scale_y_continuous: {labels: 'function(x) toupper(x)'}"),
              file.path(d, "F-1.yml"))
@@ -53,8 +53,8 @@ test_that("a figure card's text the program writes as code is a `figure` row (SR
   f <- r[r$item == "content$scale_y_continuous$args$labels", ]
   expect_identical(f$kind, "figure")
   expect_true(is.call(f$expr[[1L]][[1L]]))
-  # a figure data step's field of R
-  expect_identical(r$kind[r$item == "data$steps$1$where"], "field")
+  # a figure data row's field of R (#1268: rows, not steps)
+  expect_identical(r$kind[r$item == "data$adsl_sub$where"], "field")
 })
 
 test_that("a list of strings in a field of R is a row a string (SR1184)", {
