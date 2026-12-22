@@ -102,7 +102,8 @@ sample_shift_ard <- function(data, by, defs, param_var = "PARAMCD",
     # (blanks as NA and the call's variable's unused levels dropped, over all
     # the records, as the program of t_shift's calls does)
     dl <- dplyr::mutate(data, dplyr::across(dplyr::where(is.character), ~ dplyr::na_if(.x, "")),
-                        dplyr::across(dplyr::any_of(cl$variables) & dplyr::where(is.factor), droplevels))
+                        dplyr::across(dplyr::any_of(cl$variables) & dplyr::where(is.factor),
+                                      ~ drop_unused_levels(.x, if (isTRUE(missing)) missing_text)))
     for (i in seq_len(nrow(defs))) {
       d <- records(i, dl)
       a <- cards::ard_tabulate(d, by = dplyr::all_of(cl$by), variables = dplyr::all_of(cl$variables),

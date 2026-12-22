@@ -324,6 +324,16 @@ drop_no_group <- function(data, by) {
   data[!gone, , drop = FALSE]
 }
 
+# A factor without the levels no value has (droplevels()), except the levels
+# in `keep`: the item's missing_row label that the factor has itself stays,
+# with 0 (SR1378).  Other types as they are.
+#   drop_unused_levels(SEX, "Missing")
+drop_unused_levels <- function(x, keep = character()) {
+  if (!is.factor(x)) return(x)
+  lv <- levels(x)
+  factor(x, levels = lv[lv %in% c(as.character(x[!is.na(x)]), keep)], ordered = is.ordered(x))
+}
+
 # The missing value of a category as a level of its own, but only where there
 # is a missing value: a column of a table that counts the records with no
 # category (a shift table's category after baseline); `x` as it is when none
