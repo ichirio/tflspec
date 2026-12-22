@@ -1568,8 +1568,9 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   # not run)
   old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
   on.exit(.ctx_set(old), add = TRUE)
-  # (the program's setup sets cards' rounding; put back as it was)
-  old_cr <- options("cards.round_type")
+  # (the program's setup sets the study's rounding, cards' and rtfreporter's;
+  # put back as they were, or the next study in the session has them)
+  old_cr <- options("cards.round_type", "rtfreporter.rounding")
   on.exit(options(old_cr), add = TRUE)
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them

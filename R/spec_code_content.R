@@ -251,6 +251,12 @@ tfl_content_run <- function(output, data, study = NULL) {
                              "resolved, tfl_resolve_output(output, study)."),
                       output$id, paste(tpl$name, collapse = ", ")))
   }
+  # the study's rounding (sas when it says none), as its programs' setup sets
+  # it, for the run
+  if (is.list(study)) {
+    old_r <- .study_rounding_option(study)
+    on.exit(options(old_r), add = TRUE)
+  }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   # (and defined, for a table's plan that calls one: .spec_fun())

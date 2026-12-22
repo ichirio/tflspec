@@ -71,6 +71,7 @@
 \alias{.report_set}
 \alias{.review_empty}
 \alias{.review_levels}
+\alias{.rounding_default}
 \alias{.rounding_lines}
 \alias{.rv}
 \alias{.schema_formals}

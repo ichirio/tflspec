@@ -36,6 +36,7 @@
 "R/spec_parts.R",".is_part"
 "R/spec_parts.R",".parts_objects"
 "R/spec_report.R",".page_output_tokens_used"
+"R/spec_options.R",".rounding_default"
 "R/spec_setup.R",".study_rounding_option"
 "R/spec_study.R",".is_map"
 "R/spec_study.R",".outputs_dir"
