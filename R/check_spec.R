@@ -151,7 +151,7 @@
 #'   analysis, the function and argument, the figure's part and
 #'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`),
 #'   `message` and `settled_by`: `"user"` for a row only the user can settle (the company's
-#'   own `COMPANY` and `STATUS` still the series' sample words, say), `""` for every row a
+#'   own `COMPANY` still the series' sample word, say), `""` for every row a
 #'   rewritten report can settle.  Its attributes: `versions`, a data frame of the key
 #'   packages (`package`, `installed`, `NA` when not installed); `ids`, the
 #'   reports checked (the OK ones too); `kinds`, each report's kind, named
@@ -436,7 +436,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
           level = "error", message = .page_missing_text(miss))
     }
-    # (COMPANY or STATUS still the series' sample value, printed: SR1369, K29)
+    # (COMPANY still the series' sample value, printed: SR1369, K29)
     sm <- .page_sample_token_rows(ro, study, id)
     if (nrow(sm)) rows[[length(rows) + 1L]] <- sm
     # (a header that shows BIGN's N: the N check looks at that N only)

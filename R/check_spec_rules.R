@@ -13,7 +13,7 @@
 # (for this file and the PR that adds a rule; not shown to the user).
 .check_user_rules <- data.frame(
   part = "page",
-  item = "^[{](COMPANY|STATUS)[}]$",
+  item = "^[{]COMPANY[}]$",
   level = "warning",
   why = "the company's name and the study's status are the company's to give (options.yml tokens)",
   stringsAsFactors = FALSE)
