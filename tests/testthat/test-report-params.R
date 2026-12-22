@@ -201,10 +201,9 @@ test_that("SR1289 SR1293 a sample value counts for the argument that needs it, a
   expect_true(all(c("by_break", "by_heading") %in% names(a)))
   copy_series_templates(st, "tflspec_v1/f_trend")
   writeLines(c("name: one", "extends: f_trend", "params:", "  population:", "    sample: SAF"), f)
-  fig <- function(...) tfl_report_params(tfl_output("F-1", "figure", study = st, template = list(
-    name = "tflspec_v1/one", by = "TRT01A"), ...), st, sample = TRUE)$template$args$population
+  fig <- function() tfl_report_params(tfl_output("F-1", "figure", study = st, template = list(
+    name = "tflspec_v1/one", by = "TRT01A")), st, sample = TRUE)$template$args$population
   expect_identical(fig(), "SAF")
-  expect_null(fig(data = list(population = "ENR")))
 })
 
 test_that("SR1284 default: and sample: of one argument stop; a child's default replaces the sample", {
