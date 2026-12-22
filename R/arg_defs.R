@@ -529,8 +529,9 @@
 # subjects_by needs it, and population and subjects_in are not both on a
 # row) or `all`.  `add` is offered on a records row only; a subject-level
 # row with `add` is still accepted (it takes the columns of its analysis
-# set: .adata_add_from()), the screen just does not offer it.  The defaults are the ones the resolver applies to a
-# blank key: subjects_in adsl_sub, when the report has it above
+# set: .adata_add_from()), the screen just does not offer it.  The defaults
+# are the ones the resolver applies to a blank key: subjects_in adsl_sub,
+# when the report has it above
 # (.adata_subjects_in_default(), SR0237); subjects_by the study's subject
 # key, study.yml `keys: id`, else USUBJID (.adata_subjects_by(),
 # .subject_key()).

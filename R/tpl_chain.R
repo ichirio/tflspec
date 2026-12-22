@@ -527,8 +527,8 @@
 # is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
 # the definition (or "report") the rows come from, recorded in `from` by
 # id.  `rename`: a report's data rows (spec 1-10-17-3): a row of an id
-# already there with `new_id:` is renamed in place (.data_row_rename()); list(rows, from,
-# renamed: the old ids by their new ids)
+# already there with `new_id:` is renamed in place (.data_row_rename()).
+# list(rows, from, renamed: the old ids by their new ids)
 .rows_over <- function(base, over, nm = "report", from = character(), where = nm, rename = FALSE) {
   is_rows <- function(x) is.null(x) || (is.list(x) && !is.object(x) && is.null(names(x)))
   if (!is_rows(base) || !is_rows(over)) return(list(rows = over, from = character()))
@@ -1027,20 +1027,26 @@
     }
   }
   if (length(renamed)) {
-    code_of <- function(r, keys) as.character(unlist(lapply(r[intersect(keys, names(r))], function(v) {
-      if (inherits(v, "tfl_unset")) NULL else unclass(v)
-    })))
+    # (every value of a row, an item or a card: R by its parsed names, a text
+    # that is the id; `skip`: the keys read above, and the names of things)
+    skip_row <- c("id", "from", "subjects_in", "join")
+    skip_item <- c("id", "data", "denominator", "label", "note", "purpose", "reason")
+    cards <- out$content
     each <- c(lapply(rows, function(r) list(who = sprintf("data: %s", as.character(unlist(r[["id"]]))[1L]),
-                                            code = code_of(r, c("where", "derive", "then", "code")))),
+                                            x = r[setdiff(names(r), skip_row)])),
               lapply(if (is.list(an) && is.null(names(an))) an else list(), function(a) {
                 list(who = sprintf("analysis: %s", as.character(unlist(a[["id"]]))[1L] %||% "?"),
-                     code = if (is.list(a)) code_of(a, "where"))
-              }))
+                     x = if (is.list(a)) a[setdiff(names(a), skip_item)])
+              }),
+              lapply(if (is.list(cards) && !inherits(cards, "tfl_r") && is.null(names(cards))) cards else list(),
+                     function(it) {
+                       list(who = sprintf("content: %s", if (is.list(it)) it$fn %||% "a card" else "a card"),
+                            x = if (is.list(it)) it$args else NULL)
+                     }))
     for (e in each) for (old in names(renamed)) {
-      if (any(grepl(paste0("(^|[^A-Za-z0-9._])", gsub(".", "\\.", old, fixed = TRUE), "($|[^A-Za-z0-9._])"),
-                    e$code))) {
+      if (.tpl_reads_name(e$x, old)) {
         item <- c(item, paste0(e$who, ": R"))
-        msg <- c(msg, sprintf("R code reads `%s`, which is no data row (the data rows: %s)%s.", old,
+        msg <- c(msg, sprintf("`%s` is read here, and it is no data row (the data rows: %s)%s.", old,
                               paste(data_ids, collapse = ", "), was(old)))
       }
     }
@@ -1124,4 +1130,23 @@
     for (d in unique(stats::na.omit(jd))) if (!d %in% ids) bad(rid, "join", d)
   }
   list(item = item, msg = msg)
+}
+
+# Does any value in `x` (a list, as deep as it goes) read the name `old`: R
+# (`!r`, or a text that parses) by the names of its parsed code -- a string or
+# a comment is no name --, an R text that does not parse by its words, any
+# other text only when it is the name itself
+.tpl_reads_name <- function(x, old) {
+  if (is.null(x) || inherits(x, "tfl_unset")) return(FALSE)
+  if (is.data.frame(x) || (is.list(x) && !inherits(x, "tfl_r"))) {
+    return(any(vapply(unclass(x), .tpl_reads_name, NA, old = old)))
+  }
+  if (!is.character(x) && !inherits(x, "tfl_r")) return(FALSE)
+  v <- as.character(unclass(x))
+  is_r <- inherits(x, "tfl_r")
+  any(vapply(v[!is.na(v)], function(t) {
+    e <- tryCatch(parse(text = t, keep.source = FALSE), error = function(err) NULL)
+    if (!is.null(e)) return(old %in% all.names(e))
+    is_r && grepl(paste0("(^|[^A-Za-z0-9._])", gsub(".", "\\.", old, fixed = TRUE), "($|[^A-Za-z0-9._])"), t)
+  }, NA))
 }

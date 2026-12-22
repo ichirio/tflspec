@@ -103,21 +103,51 @@ test_that("a records row with no subjects_in follows the renamed subjects row; c
   expect_true(all(grepl("renamed to `my_adsl`", r$message, fixed = TRUE)))
 })
 
-test_that("a blank subjects_in keeps the same subjects after the rename (the counts are the same)", {
+# The data rows of a report's ARD program, run: the rows a report's `rec_sub`
+# and subjects row have.  The study's ADAE has 20 records of 5 subjects the
+# analysis set (SAF) leaves out; the template's rec_sub writes no subjects_in
+# (the blank default: the subjects of the analysis set)
+drn_counts <- function(d, id, data) {
+  writeLines(c(paste("id:", id), "kind: table", "label: Counts", "template:", "  name: tflspec_v1/t_hierarchy",
+               "  population: SAF", "  from: ADAE", "  by: TRT01A", "  hierarchy: [AEBODSYS, AEDECOD]",
+               sprintf("  col_header_n_data: %s", data[[1L]]), "data:", data[[2L]]),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  sh <- suppressMessages(tfl_sheets_from_yaml(d, templates = "expand"))
+  code <- tfl_ard_code(tfl_ard_spec(sh$ard), output_id = id, save = FALSE, part = "body")
+  at <- c(grep("^# ---- data ----", code), grep("^# ---- analyses ----", code))
+  env <- new.env(parent = asNamespace("dplyr"))
+  env$adae <- haven::read_xpt(file.path(d, "adam", "adae.xpt"))
+  env$adsl <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  env$blank_as_na <- function(x) x
+  for (e in parse(text = code[(at[1L] + 1L):(at[2L] - 1L)])) eval(e, env)
+  c(subjects = nrow(env[[if (identical(data[[1L]], "adsl_sub")) "adsl_sub" else "my_adsl"]]), records = nrow(env$rec_sub))
+}
+
+test_that("a blank subjects_in keeps the same subjects after the rename: the same counts, and not without the follow step", {
   skip_if_not_installed("haven")
   d <- drn_study()
+  adsl <- tflspec::adsl
+  ae <- tflspec::adae
+  out <- adsl$USUBJID[adsl$SAFFL != "Y"][1:5]
+  ae$USUBJID[1:20] <- rep(out, 4)
+  haven::write_xpt(tflspec:::.ai_chr(ae), file.path(d, "adam", "adae.xpt"))
   tf <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_hierarchy.yml")
   x <- readLines(tf)
-  x <- x[!grepl("^    subjects_in: adsl_sub$", x)]
-  writeLines(x, tf)
-  drn_write(d, "T-1", "  - {id: adsl_sub, new_id: my_adsl}")
-  r <- drn_resolve(d, "T-1")
-  rec <- r$ard$analysis_data[[2L]]
-  expect_identical(rec$id, "rec_sub")
-  expect_identical(rec$subjects_in, "my_adsl")
-  drn_write(d, "T-0", "  - {id: adsl_sub, where: !r AGE >= 0}")
-  r0 <- drn_resolve(d, "T-0")
-  expect_null(r0$ard$analysis_data[[2L]]$subjects_in)   # (the default, made when the program is)
+  writeLines(x[!grepl("^    subjects_in: adsl_sub$", x)], tf)
+  saf <- sum(ae$USUBJID %in% adsl$USUBJID[adsl$SAFFL == "Y"])
+  expect_lt(saf, nrow(ae))
+  # (no rename: the default keeps the analysis set's records)
+  base <- drn_counts(d, "T-0", list("adsl_sub", "  - {id: adsl_sub, where: !r AGE >= 0}"))
+  expect_identical(unname(base[["records"]]), saf)
+  # (renamed: the same subjects, the same records)
+  ren <- drn_counts(d, "T-1", list("my_adsl", "  - {id: adsl_sub, new_id: my_adsl, where: !r AGE >= 0}"))
+  expect_identical(ren[["subjects"]], base[["subjects"]])
+  expect_identical(ren[["records"]], base[["records"]])
+  # (the follow step off: every record, the counts differ: the test can fail)
+  testthat::local_mocked_bindings(.data_rows_subjects_follow = function(rows, renamed) rows, .package = "tflspec")
+  off <- drn_counts(d, "T-2", list("my_adsl", "  - {id: adsl_sub, new_id: my_adsl, where: !r AGE >= 0}"))
+  expect_identical(unname(off[["records"]]), nrow(ae))
+  expect_gt(off[["records"]], ren[["records"]])
 })
 
 test_that("new_id is a key of a data row in a file and a sheet, as the user wrote it", {
@@ -133,4 +163,39 @@ test_that("new_id is a key of a data row in a file and a sheet, as the user wrot
   dd <- tfl_arg_defs(fn = "data")
   expect_true("new_id" %in% dd$name)
   expect_true(nzchar(dd$label_ja[dd$name == "new_id"]) && nzchar(dd$help_ja[dd$name == "new_id"]))
+})
+
+test_that(".tpl_reads_name reads the names of parsed R, not strings, comments or texts", {
+  f <- tflspec:::.tpl_reads_name
+  expect_true(f(tfl_r("survfit2(Surv(t, c) ~ g, data = adtte_sub)"), "adtte_sub"))
+  expect_false(f(tfl_r("paste('adtte_sub', x) # adtte_sub"), "adtte_sub"))
+  expect_true(f(list(a = list(b = tfl_r("nrow(adtte_sub)"))), "adtte_sub"))
+  expect_true(f("adtte_sub", "adtte_sub"))
+  expect_false(f("rows of adtte_sub", "adtte_sub"))
+  expect_true(f(tfl_r("f(adtte_sub$"), "adtte_sub"))   # R that does not parse: by its words
+  expect_false(f(NULL, "adtte_sub"))
+})
+
+test_that("a rename is an error where R code, an analysis item or a card still reads the old id (km, hybrid, listing)", {
+  skip_if_not_installed("haven")
+  d <- drn_study()
+  one <- function(nm, old, new) {
+    id <- paste0("X-", nm)
+    writeLines(c(paste("id:", id), "label: Rename", ep_reports[[nm]], "data:",
+                 sprintf("  - {id: %s, new_id: %s}", old, new)),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  one("sample_km_fn", "adtte_sub", "my_rows")
+  one("sample_km_hybrid", "adtte_sub", "my_rows")
+  one("t_listing_summary", "rec_sub", "my_recs")
+  p <- tfl_check_spec(d, adam = FALSE)
+  e <- p[p$level == "error" & p$part == "template", , drop = FALSE]
+  for (nm in c("sample_km_fn", "sample_km_hybrid")) {
+    m <- e$message[e$output_id == paste0("X-", nm)]
+    expect_true(any(grepl("`adtte_sub` is read here.*renamed to `my_rows`", m)), info = nm)
+    expect_true(any(grepl("(analysis|content): .*: R$", e$item[e$output_id == paste0("X-", nm)])), info = nm)
+  }
+  e3 <- e[e$output_id == "X-t_listing_summary", , drop = FALSE]
+  expect_true(any(grepl("content: rework", e3$item, fixed = TRUE)))
+  expect_true(any(grepl("renamed to `my_recs`", e3$message, fixed = TRUE)))
 })
