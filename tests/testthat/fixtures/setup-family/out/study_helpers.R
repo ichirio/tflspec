@@ -73,9 +73,12 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 #   blank_as_na(adsl)
 # A missing value as a level of its own (a categorical variable's missing
 # row): NA becomes `label`, the last level; the other levels and their
-# order kept.  cards counts no NA, so the row needs a level.
+# order kept.  cards counts no NA, so the row needs a level.  Only where a
+# value is missing (over the whole table, not by group): `x` as it is when
+# none is (SR1378).
 #   missing_level(SEX, "Missing")
 missing_level <- function(x, label = "Missing") {
+  if (!anyNA(x)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
   x[is.na(x)] <- label
