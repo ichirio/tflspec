@@ -107,6 +107,12 @@
              "case>_sub, from: <DATASET>, population: <set>, where: <condition>, arrange: [<sort>]}`, ",
              "with its `steps` as the row's `then:`. The listing prints the last row"),
       "spec 9-3 (SR0021)"),
+    c("figure_data_map",
+      "a figure's `data:` map (`source: code` with `steps`, `code` or `stats`; `source: ard`)",
+      paste0("data must be a list of data rows (spec 1-10): `data: [{id: <name>, from: <DATASET>, ",
+             "population: <set>, where: <condition>, then: <R>}]`, a row of `code:` for R the keys ",
+             "cannot say; the content reads the rows by id"),
+      "spec 1-10 (SR0111, SR0112), #1268"),
     c("analysis_map", "a report's `analysis:` written as the map `{analyses: [...]}`",
       paste0("write `analysis:` as the list of the report's analyses ",
              "(`analysis: [{id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}]`)"),
@@ -270,7 +276,7 @@
              "(km_simple, forest_hr ...); a figure the design draws names ",
              "`[<series>/page_standard, <series>/style_figure]`"),
       "G3, plan 23 P11"),
-    c("old_template_name", "an old name of a template of the bundled series (before canon 12-14)",
+    c("old_template_name", "an old name of a template of the bundled series",
       paste0("write its new name (", .tpl_renamed_series, "/t_summary, f_km, page_standard ...); ",
              "tfl_spec_rename_templates(\"<study folder>\") rewrites the study's old names"),
       "12-14 names, spec SR1191"),
@@ -285,7 +291,7 @@
 
 # Why the old key `ard:` went (the report's map, a template SPEC's part, a
 # step of `extends`)
-.ard_why <- "a report's second step is its analysis step, which makes its ARD (canon 11-15, `ard:` -> `analysis:`)"
+.ard_why <- "a report's second step is its analysis step, which makes its ARD (`ard:` -> `analysis:`)"
 
 # The old form `id` as one line, "<was> is no longer read: <instead>." (a
 # check's problem text, where nothing stops; an old key's line in a file's

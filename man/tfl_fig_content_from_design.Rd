@@ -4,15 +4,24 @@
 \alias{tfl_fig_content_from_design}
 \title{A figure design as a figure report's content}
 \usage{
-tfl_fig_content_from_design(design)
+tfl_fig_content_from_design(design, population = NULL)
 }
 \arguments{
 \item{design}{A \code{\link[=tfl_fig_design]{tfl_fig_design()}} (or its list).}
+
+\item{population}{The report's analysis set (a population id), or \code{NULL}:
+its subjects row (\verb{\{id: adsl_sub, from: ADSL, population: <set>\}}) the
+records rows read.}
 }
 \value{
-A list: \code{data} (the report's \verb{data:}, its steps the design's,
-with the x axis's breaks as a \code{code} step when the figure uses them),
-\code{content} (the items: \code{\link[=tfl_item]{tfl_item()}} and \code{\link[=tfl_plot]{tfl_plot()}}), \code{template}.
+A list: \code{data} (the report's data rows, spec 1-10: an object of
+the design's steps a row, its steps the row's keys -- \code{where},
+\code{derive} -- or its \verb{then:} R; a code step a row of \verb{code:}; the x
+axis's breaks too when the figure uses them), \code{analysis} (its
+statistics steps -- survfit, summary ... -- as analysis items that are
+objects, \code{type: model} / \code{value} with \verb{code:} on \code{data}, as f_km's
+km_fit), \code{content} (the items: \code{\link[=tfl_item]{tfl_item()}} and \code{\link[=tfl_plot]{tfl_plot()}}),
+\code{template}.
 }
 \description{
 Converts a figure design of the designer (its pieces and \verb{plot:}

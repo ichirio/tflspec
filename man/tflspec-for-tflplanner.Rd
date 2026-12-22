@@ -33,6 +33,8 @@
 \alias{.ai_write_text}
 \alias{.ard_need}
 \alias{.ard_stop}
+\alias{.call_once_close}
+\alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
@@ -105,8 +107,6 @@
 \alias{.subject_data}
 \alias{.subject_key}
 \alias{.toc_fields}
-\alias{.tpl_alias_target}
-\alias{.tpl_aliases_of}
 \alias{.tpl_args_placed}
 \alias{.tpl_cl_rows}
 \alias{.tpl_get}
@@ -120,11 +120,9 @@
 \alias{.tpl_plot_routed}
 \alias{.tpl_plot_unused}
 \alias{.tpl_plot_unused_text}
-\alias{.tpl_ref_text}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
-\alias{.tpl_shift_params}
 \alias{.tpl_shown}
 \alias{.tpl_changed_args}
 \alias{.tpl_source_in}
@@ -228,11 +226,14 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
+\item \code{item}: for a \code{where} list (its conditions joined by \code{&}), 1 .. k, a
+map row each condition, in the list's order; \code{NA} for any other field
+(a \code{where} of one condition included).
 \item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
 \code{label_ja}: the key's GUI type, display attribute, the kind of data row
 it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list
-column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_by} the study's
-\code{keys: id}, else USUBJID) and label, from the data row's argument definitions
+column, as \code{\link[=tfl_arg_defs]{tfl_arg_defs()}} gives it: \code{subjects_in} \code{"adsl_sub"},
+\code{subjects_by} the study's \code{keys: id}, else USUBJID) and label, from the data row's argument definitions
 (\code{tfl_arg_defs(fn = "data")}): \code{tier} \code{required} or \code{key} shown on the
 card, \code{usual} or \code{other} folded; \code{NA} for a key with no definition
 (such as \code{when}).

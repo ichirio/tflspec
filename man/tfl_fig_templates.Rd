@@ -50,8 +50,7 @@ the swimmers draw no arms).}
 design keeps it.  A figure's subjects are its report's analysis set
 (its data's \verb{population:}): its program makes them and joins every dataset
 the design reads to them.  \code{forest_hr} names its own analysis data's
-set by it (\code{\link[=tfl_fig_forest_analyses]{tfl_fig_forest_analyses()}}); a whole-script template passes
-it to its type's function.}
+set by it (\code{\link[=tfl_fig_forest_analyses]{tfl_fig_forest_analyses()}}).}
 
 \item{time, censor, time_unit}{KM: the time, the censor variable (0 = the
 event), the unit the time is in for the analysis and the axis: AVAL is
@@ -93,10 +92,11 @@ own ARD (a relevel in the data step); \code{NULL}: the group's first level.}
 (\code{\link[=tfl_fig_design]{tfl_fig_design()}}).  \code{"items"}: the figure report's \verb{data:} and
 \verb{content:} of function calls (\code{\link[=tfl_fig_content_from_design]{tfl_fig_content_from_design()}}): a
 list of \code{template}, \code{args} (the arguments the template was given),
-\code{data}, \code{content} (each item \code{from = "template:<name>"}) and, for a
-template that makes its own ARD (\code{forest_hr}), \code{analyses}.}
+\code{data} (data rows), \code{analysis} (its statistics as analysis items,
+when it has some), \code{content} (each item \code{from = "template:<name>"})
+and, for a template that makes its own ARD (\code{forest_hr}), \code{analyses}.}
 
-\item{...}{For a whole-script template: the type's other arguments.}
+\item{...}{Not used.}
 }
 \value{
 \code{tfl_fig_templates()}: a data frame (\code{template}, \code{kind},
@@ -111,9 +111,5 @@ study's data can draw; \code{tfl_fig_template()}: a \code{tfl_fig_design}.
 A template fills a figure design's four parts at once -- its data steps,
 statistics, settings and layers -- for a kind of figure; each piece is
 then edited on its own (\code{\link[=tfl_fig_design]{tfl_fig_design()}}).  Sizes, line widths and
-colours come from the figure style standard (\code{\link[=tfl_fig_style]{tfl_fig_style()}}).  The
-templates of the types not yet in parts (forest, AE dot, butterfly,
-eDISH, sankey, sunburst) give a design of one \code{figure} layer: the
-type's whole script, with its arguments (\code{parts = FALSE} in
-\code{tfl_fig_templates()}; see \code{\link[=tfl_fig_schema]{tfl_fig_schema()}} for the arguments).
+colours come from the figure style standard (\code{\link[=tfl_fig_style]{tfl_fig_style()}}).
 }

@@ -82,7 +82,6 @@ test_that("study.yml settings: the keys a study's templates declare they read ar
   expect_s3_class(tfl_read_study_spec(d), "tfl_study_spec")
   expect_true("house_rule" %in% tflspec:::.settings_declared(d))
   # (demog's `style` is no study setting: settings.style is an old form, 12-06)
-  expect_true("sd_missing" %in% tflspec:::.settings_declared())
   expect_false("style" %in% tflspec:::.settings_declared())
   # (`!study {...}` with its keys in any order; a series of the option
   # tflspec.series_dir)

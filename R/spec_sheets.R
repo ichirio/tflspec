@@ -96,6 +96,8 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
 .output_adata_rows <- function(o, s) {
   lapply(.output_data_rows(o), function(a) {
     a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    # (a `where` list: its items as YAML in the cell, R/data_rows.R)
+    if (!is.null(a[["where"]])) a[["where"]] <- .where_cell(a[["where"]])
     m <- lapply(a, .sheet_cell)
     m$data_id <- m$id
     m$id <- NULL
@@ -448,7 +450,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                               "the steps are kept whole in content_more (YAML)"))
     }
     pset <- .planner_set(o, e[["population"]], tpl)
-    if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
+    tocset <- .na_scalar(unlist(e[["population"]]))
+    if (!is.na(tocset) && !identical(pset, tocset)) {
       .sheets_not_kept(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
                                       "%s, and the sheets' population column is the report's set"),
                                id, .na_scalar(unlist(e[["population"]])),
