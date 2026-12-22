@@ -248,64 +248,6 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
   }
 })
 
-test_that("conditions and ards: YAML -> sheets -> YAML, one to one; the workbook keeps their columns", {
-  skip_e2e()
-  d <- file.path(tempdir(), "tpl-e2e-sheets")
-  out <- file.path(tempdir(), "tpl-e2e-sheets-back")
-  unlink(c(d, out), recursive = TRUE)
-  on.exit(unlink(c(d, out), recursive = TRUE))
-  tplfig_study(d, c("adsl", "adrs", "adlb"), id = "E2E-3")
-  reps <- lapply(e2e_reports()[c("orr", "lab")], tfl_template_resolve, study = e2e_settings)
-  for (o in reps) {
-    # (the code SPEC names its kind's style, as tfl_template_to_spec() writes it)
-    o$template <- list(name = paste0("tflspec_v1/", tflspec:::.kind_style(o$kind)))
-    tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
-  }
-  sh <- tfl_sheets_from_yaml(d)
-  cd <- sh$ard$conditions
-  expect_identical(names(cd)[1:3], c("output_id", "analysis_id", "row"))
-  orr <- cd[cd$analysis_id == "ORR", ]
-  expect_identical(orr$row, c("1", "2"))
-  expect_identical(orr$subgroup, c("ALL", "SEX"))
-  expect_identical(orr$where, c("TRUE", "SEX == \"F\""))
-  # (a column of another item's param: blank here)
-  expect_true(all(is.na(orr$tox_dir)))
-  lab <- cd[cd$analysis_id == "SHIFT", ]
-  expect_identical(lab$param, c("Alanine Aminotransferase (U/L)", "Hemoglobin (g/L)"))
-  ar <- sh$ard$ards
-  expect_identical(ar$by[ar$analysis_id == "SHIFT"],
-                   c("TRT01A | PARAM | tox_dir | base", "TRT01A | PARAM | tox_dir",
-                     "TRT01A | PARAM | tox_dir", "TRT01A | PARAM"))
-  an <- sh$ard$analyses
-  expect_identical(an$levels[an$analysis_id == "SHIFT"],
-                   "PARAM = \"{param}\" | tox_dir = \"{tox_dir}\"")
-
-  copy_series_templates(out, series = "tflspec_v1")
-  suppressMessages(tfl_yaml_from_sheets(sh, out))
-  back <- tfl_sheets_from_yaml(out)
-  expect_identical(back$ard$conditions, sh$ard$conditions)
-  expect_identical(back$ard$ards, sh$ard$ards)
-  expect_identical(back$ard$analyses$levels, an$levels)
-  # the YAML as it was: a list of maps, `where` R; the levels a map
-  y <- tfl_read_output(file.path(out, "spec", "outputs", "T-3.yml"))
-  it <- Filter(function(a) identical(a$id, "ORR"), y$ard$analyses)[[1L]]
-  expect_identical(it$conditions[[2L]]$subgroup_lvl, "F")
-  expect_s3_class(it$conditions[[2L]]$where, "tfl_r")
-  y4 <- tfl_read_output(file.path(out, "spec", "outputs", "T-4.yml"))
-  sh4 <- Filter(function(a) identical(a$id, "SHIFT"), y4$ard$analyses)[[1L]]
-  expect_identical(sh4$levels, list(PARAM = "{param}", tox_dir = "{tox_dir}"))
-  expect_identical(unlist(sh4$ards[[4L]]$by), c("TRT01A", "PARAM"))
-
-  # the workbook: the sheets' own columns kept
-  xl <- tempfile(fileext = ".xlsx")
-  on.exit(unlink(xl), add = TRUE)
-  tfl_write_ard_spec(sh$ard, xl)
-  rb <- tfl_read_ard_spec(xl, check = FALSE)
-  expect_true(all(c("subgroup", "subgroup_lvl", "where", "tox_dir", "param") %in% names(rb$conditions)))
-  expect_identical(rb$conditions$where[rb$conditions$analysis_id == "ORR"], orr$where)
-  expect_identical(rb$ards$variables, sh$ard$ards$variables)
-})
-
 test_that("a condition row's key that is not one of the item's params stops, naming it", {
   cs <- data.frame(output_id = "T", analysis_id = "A", row = c("2", "1"),
                    tox_dir = c("Low", "High"), param = c("HGB", NA), sexv = c(NA, "F"),

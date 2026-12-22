@@ -13,10 +13,9 @@ tfl_normalize_code(
 )
 }
 \arguments{
-\item{spec}{A table definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}), or the path(s)
-of its workbook(s).}
+\item{spec}{A table definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}}).}
 
-\item{ard_spec}{The ARD definition (\code{\link[=tfl_read_ard_spec]{tfl_read_ard_spec()}}), for the
+\item{ard_spec}{The ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), for the
 hierarchy; \code{NULL} for none.}
 
 \item{output_id}{The table, when the definitions have several.}
