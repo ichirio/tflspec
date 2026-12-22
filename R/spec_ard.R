@@ -132,7 +132,7 @@
                p, "tflspec_ard_spec_error")
   }
   # the study's rounding, for cards' formats in the ARD program's setup
-  rnd <- .study_rounding(study)
+  rnd <- .study_rounding(study, default = FALSE)
   if (!is.null(rnd) && !"rounding" %in% ard$study$key) {
     ard$study <- rbind(ard$study, data.frame(key = "rounding", value = rnd, stringsAsFactors = FALSE))
   }

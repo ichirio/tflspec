@@ -989,7 +989,8 @@ blank_rows_by_rule:
       - column: key
         description: 'The fact: rounding (the study''s rounding, forced on every report:
           r round half to even, sas round half away from zero; the YAML spec holds it in
-          spec/options.yml `rounding:`; blank: none); output_path (the folder
+          spec/options.yml `rounding:`; blank: r; sas is the choice for numbers that are compared with
+          SAS output); output_path (the folder
           of the RTF files); program_dir (the folder of the programs, for {PROGRAM});
           ARD: id (the subject key; default USUBJID), source (R files of the study''s own
           analysis functions, relative to the study folder, | between them). The ARD''s
@@ -1194,8 +1195,9 @@ blank_rows_by_rule:
       - column: new_id
         description: 'In a template report: the row of this data_id (the template''s)
           is renamed to this, in place; its other columns apply to it as they are
-          written. A reference still on the old id is a check error. Not an id of
-          another row; blank: no rename.'
+          written. The template''s own references follow the new id; a reference
+          the report wrote with the old id is a check error. Not an id of another
+          row; blank: no rename.'
         example: my_adsl
   - sheet: analyses
     description: 'ARD: one analysis a row; each becomes one cards / cardx call in
