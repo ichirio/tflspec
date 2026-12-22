@@ -1134,6 +1134,15 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
   if (!nrow(b)) return(NULL)
+  # (several column variables, by: [TRT01A, SEX]: BIGN tabulates each; the
+  # headings' N are the first one's groups -- the others' rows would add
+  # the same subjects again, in the Total's sum)
+  k <- 1L
+  if ("variable" %in% names(b)) {
+    vr <- as.character(b$variable)
+    k <- length(unique(vr))
+    if (k > 1L) b <- b[vr %in% vr[[1L]], , drop = FALSE]
+  }
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
@@ -1147,6 +1156,8 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         !total %in% names(n)) {
     n <- c(n, stats::setNames(sum(n), total))
+    # (the Total of several column variables sits under Total____Total)
+    if (k > 1L) n <- c(n, stats::setNames(n[[total]], paste(rep(total, k), collapse = "____")))
   }
   list(n = n)
 }

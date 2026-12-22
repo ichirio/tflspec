@@ -372,3 +372,17 @@ test_that("SR1190 code lists also go on a variable only the item's calls (ards:)
   a <- r$ard[r$ard$analysis_id == "ALT" & r$ard$stat_name == "n" & shb_chr(r$ard$group3) == "ANRIND", ]
   expect_identical(unique(shb_chr(a$group3_level)), c("LOW", "NORMAL", "HIGH"))
 })
+
+test_that("SR0918 t_shift with by [TRT01A, SEX] and total: the Total column's heading has its N, not NA", {
+  shb_skip()
+  d <- shb_study(file.path(tempdir(), "shb-by2-total"))
+  on.exit(unlink(d, recursive = TRUE))
+  w <- character()
+  r <- withCallingHandlers(
+    shb_run(d, "S-9", shb_report("S-9", c("  by: [TRT01A, SEX]", "  total: true"))),
+    warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
+  txt <- readLines(r$rtf, warn = FALSE)
+  expect_false(any(grepl("N=NA", txt, fixed = TRUE)))
+  expect_true(any(grepl("Total", txt, fixed = TRUE)))
+  expect_false(any(grepl("printed as NA", w, fixed = TRUE)))
+})
