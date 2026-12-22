@@ -2035,9 +2035,19 @@
   .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
 }
 
+# (the `denominator` argument as a named one, or as the unnamed text
+# `denominator = x` of the method's defaults and of the row's `args`)
 .den_by_shown <- function(node, by) {
   i <- match("denominator", names(node$args))
   if (!is.na(i)) node$args[[i]] <- .den_shown(node$args[[i]], by)
+  rx <- "^denominator\\s*=\\s*"
+  for (j in which(vapply(node$args, function(a) is.character(a) && length(a) == 1L &&
+                           grepl(rx, a), NA))) {
+    node$args[[j]] <- .den_shown(sub(rx, "", node$args[[j]]), by)
+    nm <- names(node$args) %||% rep("", length(node$args))
+    nm[j] <- "denominator"
+    names(node$args) <- nm
+  }
   node
 }
 
