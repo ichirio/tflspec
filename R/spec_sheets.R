@@ -271,7 +271,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # the report sheet's), its key `rounding` the study's rounding as its one
   # reader gives it (.study_rounding(): spec/options.yml `rounding:`)
   settings <- s$study$settings %||% list()
-  rnd <- .study_rounding(s)
+  rnd <- .study_rounding(s, default = FALSE)
   study_sheet <- function() {
     st <- settings[setdiff(names(settings), c("file", "program"))]
     # (the study's rounding first, as next writes it)

@@ -12,8 +12,8 @@ table / report spec of the sheets (its \code{study} sheet's \code{rounding}, its
 \code{datasets} sheet).}
 }
 \value{
-A character vector, one element per line; \code{character()} when the
-study says no rounding and has no dataset.  With a dataset, the first
+A character vector, one element per line: the rounding's
+\code{options()} first (\code{r} when the study says none).  With a dataset, the first
 line says the study's \code{adam_levels}.
 }
 \description{

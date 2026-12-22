@@ -970,7 +970,8 @@ blank_rows_by_rule:
       - column: key
         description: 'The fact: rounding (the study''s rounding, forced on every report:
           r round half to even, sas round half away from zero; the YAML spec holds it in
-          spec/options.yml `rounding:`; blank: none); output_path (the folder
+          spec/options.yml `rounding:`; blank: r; sas is the choice for numbers that are compared with
+          SAS output); output_path (the folder
           of the RTF files); program_dir (the folder of the programs, for {PROGRAM});
           ARD: id (the subject key; default USUBJID), source (R files of the study''s own
           analysis functions, relative to the study folder, | between them). The ARD''s
