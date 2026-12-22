@@ -215,9 +215,9 @@
 #' guessed.  ARS requires a purpose: an analysis without one is written
 #' without it and [tfl_check_ars()] names it.
 #'
-#' @param ard_spec An ARD spec ([tfl_read_ard_spec()]).
+#' @param ard_spec An ARD spec ([tfl_ard_spec()]).
 #' @param table_spec,report_spec Optional table / report specs
-#'   ([tfl_read_table_spec()], [tfl_read_report_spec()]; one object may be
+#'   ([tfl_read_table_spec()], [tfl_table_spec()]; one object may be
 #'   given for both): the levels of a grouping, and each output's titles,
 #'   footnotes, header, footer and file.
 #' @param profile `"cdisc"`: the layout of CDISC's examples.  `"siera"`:
