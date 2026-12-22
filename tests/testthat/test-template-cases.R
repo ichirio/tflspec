@@ -54,6 +54,51 @@ test_that("#1462 point 2: t_pk_conc leaves a subject with no group out, with one
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
 })
 
+test_that("SR1380: t_pk_conc with a report's own then on pc_sub still leaves the subject with no group out; then: !unset takes the step away", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  tpl <- c("  name: tflspec_v1/t_pk_conc", "  population: ENRL", "  from: ADPC", "  by: [TRT01A]", "  across: ATPT")
+  own <- function(then) c("data:", "  - id: pc_sub", paste0("    then: ", then))
+  writeLines(c("id: T-1B", "kind: table", "label: x", "template:", tpl, own("!r 'dplyr::mutate(AVAL2 = AVAL * 2)'")),
+             file.path(d, "spec", "outputs", "T-1B.yml"))
+  msgs <- character()
+  withCallingHandlers(tfl_run_output("T-1B", dir = d),
+                      message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
+  writeLines(c("id: T-1C", "kind: table", "label: x", "template:", tpl, own("!unset")),
+             file.path(d, "spec", "outputs", "T-1C.yml"))
+  msgs <- character()
+  withCallingHandlers(suppressWarnings(try(tfl_run_output("T-1C", dir = d), silent = TRUE)),
+                      message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_equal(sum(grepl("left out", msgs, fixed = TRUE)), 0L)
+})
+
+test_that("SR1380: t_shift with the report's own rec_sub then (the worst record) keeps the Missing column, with and without missing_row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  rule <- "dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)"
+  for (mr in c("true", "false")) {
+    writeLines(c("id: T-M6", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_shift", "  by: [TRT01A]",
+                 "  total: true", "  post_total: true", paste0("  missing_row: ", mr),
+                 "data:", "  - id: rec_sub", paste0("    then: !r '", rule, "'")),
+               file.path(d, "spec", "outputs", "T-M6.yml"))
+    ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "T-M6", save = FALSE)))
+    ard <- ard[ard$stat_name %in% "n" & ard$analysis_id %in% "ALT", ]
+    gl <- grep("^group[0-9]+_level$", names(ard), value = TRUE)
+    chr <- function(col) vapply(col, function(z) if (length(z)) as.character(z)[1L] else NA_character_, "")
+    x <- data.frame(grp = chr(ard[[gl[1L]]]), post = chr(ard[[gl[length(gl)]]]), base = chr(ard$variable_level),
+                    n = as.integer(unlist(ard$stat)), stringsAsFactors = FALSE)
+    cells <- x[x$post %in% c("HIGH", "LOW", "NORMAL", "Missing"), ]
+    expect_equal(cells$n[cells$grp %in% "Placebo" & cells$post %in% "Missing" & cells$base %in% "HIGH"], 1L, info = mr)
+    expect_true(all(c("Placebo", "Drug 10") %in% cells$grp[cells$post %in% "Missing"]), info = mr)
+    expect_equal(sum(cells$n[cells$grp %in% "Placebo"]), 6L, info = mr)
+    expect_equal(sum(cells$n[cells$grp %in% "Drug 10"]), if (mr == "true") 5L else 4L, info = mr)
+  }
+})
+
 test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, with one message", {
   skip_on_cran()
   skip_if_not_installed("haven")
