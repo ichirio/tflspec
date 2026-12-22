@@ -1,0 +1,50 @@
+# A number written without quotes where the slot is a text: read as written
+# (#1459, SR1363).  Values people write: versions, study and protocol
+# numbers, report ids, code list values.
+
+yn_study <- function(root) {
+  d <- ep_study(root)
+  y <- readLines(file.path(d, "study.yml"), encoding = "UTF-8")
+  y <- sub("^study_id: .*", "study_id: 0123", y)
+  writeLines(c(y, "tokens:", "  VER: 1.10", "  PROTOCOL: 007", "  CUT: 2026-12-22"),
+             file.path(d, "study.yml"))
+  writeLines(c("id: 14.10", "kind: table", "label: 1.10",
+               "template:", "  name: tflspec_v1/t_dm_baseline", "  continuous: [AGE]", "  categorical: [SEX]",
+               "tokens:", "  DRAFT: 0123",
+               "page:", "  max_rows: 26", "  footnotes:", "    1: {left: 14.10}",
+               "codelists:", "  SEX:", "    - {value: 010, label: 1.10}"),
+             file.path(d, "spec", "outputs", "14.10.yml"))
+  d
+}
+
+test_that("an id, label, token, footnote and code list text written as 14.10, 1.10, 0123 or 007 is read as written (#1459)", {
+  skip_if_not_installed("haven")
+  d <- yn_study(withr::local_tempdir())
+  o <- tfl_read_output(file.path(d, "spec", "outputs", "14.10.yml"))
+  expect_identical(o$id, "14.10")
+  expect_identical(o$label, "1.10")
+  expect_identical(o$tokens$DRAFT, "0123")
+  expect_identical(o$page$footnotes[[1L]]$left, "14.10")
+  expect_identical(o$codelists$SEX[[1L]]$value, "010")
+  expect_identical(o$codelists$SEX[[1L]]$label, "1.10")
+  # (a number where a number is meant stays one)
+  expect_identical(o$page$max_rows, 26L)
+  s <- tfl_read_study_spec(d)$study
+  expect_identical(s$study_id, "0123")
+  expect_identical(s$tokens$VER, "1.10")
+  expect_identical(s$tokens$PROTOCOL, "007")
+  expect_null(attributes(s$tokens$VER))
+})
+
+test_that("a text read from an unquoted number is written back quoted, and read the same again (#1459)", {
+  skip_if_not_installed("haven")
+  d <- yn_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "14.10.yml")
+  o <- tfl_read_output(f)
+  g <- tempfile(fileext = ".yml")
+  tfl_write_output(o, g)
+  txt <- readLines(g, encoding = "UTF-8")
+  expect_true(any(grepl("^id: ['\"]14.10['\"]$", txt)))
+  expect_identical(tfl_read_output(g)$tokens, o$tokens)
+  expect_identical(tfl_read_output(g)$id, "14.10")
+})

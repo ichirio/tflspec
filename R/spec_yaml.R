@@ -518,6 +518,12 @@ tfl_read_output <- function(path) {
 }
 
 .yaml_load <- function(txt, handlers, label, file = NULL) {
+  # (a quick look at the text first: a number R would print differently has a
+  # leading zero or a zero after the point; a file with none is read as before)
+  if (!grepl("(?<![[:alnum:]_.])(0[0-9]+|[0-9]+[.][0-9]*0|[0-9][0-9_]*_[0-9_]+)(?![[:alnum:]_.])",
+             txt, perl = TRUE)) {
+    return(yaml::yaml.load(txt, handlers = if (length(handlers)) handlers, error.label = label))
+  }
   have <- names(handlers)
   add <- .yaml_num_handlers()
   handlers <- c(handlers, add[setdiff(names(add), have)])
