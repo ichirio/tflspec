@@ -3,18 +3,18 @@
 # and show their number and percentage for each group: an overview of
 # adverse events (any TEAE, serious, leading to discontinuation, related,
 # fatal, grade 3 or higher ...), the analysis sets (SAFFL, ITTFL ...), a
-# summary of deaths (canon 11-18, 12-11).  A row is a condition on the
+# summary of deaths.  A row is a condition on the
 # records of a dataset (`from`, the data row rec_sub: the subjects with at
 # least one record meeting it) or on the subjects themselves (adsl_sub: the
 # subjects meeting it), its `data`; rec_sub by default.  Not AE-specific:
 # the rows (events), the dataset (from) and the analysis set (population)
 # are arguments; the rows have no default, nor have from and where
-# (canon 12-11: the 70% rule; an AE overview's six rows are a later
+# (the 70% rule; an AE overview's six rows are a later
 # report template's).  from is needed only when a row reads rec_sub.
 # Fixed by its purpose: subjects counted (the ARD method `subjects`), one
 # row a condition in the order written, each row's analysis_id its id
 # (BIGN for the header's N), the rows flat, a row kept with 0.  Not in
-# this version (canon 11-18 E4): counts of events, the worst severity,
+# this version: counts of events, the worst severity,
 # risk differences.  Its content, in order: table_plan, plan_levels,
 # plan_labels, plan_cells, plan_total, plan_col_header,
 # plan_paginate_rows (each after table_plan has an `id:`: order, labels,
@@ -183,10 +183,10 @@ params:
     description: The most rows a page holds.
 derive:
   # the condition rows: each row's id its analysis_id, its condition and
-  # its data (a blank data: the item's, rec_sub; SR0944)
+  # its data (a blank data: the item's, rec_sub)
   event_conditions: {each: "{events}", to: {analysis_id: "{id}", where: "{where}", data: "{data}"}}
   # the rows' order and their labels (the labels are the table's, not the
-  # ARD's: canon 1.42)
+  # ARD's)
   event_ids: {each: "{events}", to: "{id}"}
   event_labels: {pairs: "{events}", key: id, value: label}
   event_header:

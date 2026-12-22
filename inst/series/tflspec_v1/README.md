@@ -6,7 +6,7 @@ A series is one folder of template SPECs, the version in its name
 - `series.yml`: the common file: `name`, `label`, `released`, `needs`, `fixes` and `values:`.
 - `templates/<name>.yml`: one template each; a report names it `tflspec_v1/<name>`.
 - `R/`: the series' own R functions (`package: tflspecv1` in `series.yml`), below.
-- The part SPEC files, the series' standards (canon 12-12): `options.yml` (the
+- The part SPEC files, the series' standards: `options.yml` (the
   company's tokens), `ard_methods.yml`, `ard_statistics.yml`, `code_templates.yml`
   and `setup_code.yml`. tflspec has no standards of its own: with no study it reads
   these through the series' folder (`tflspec::tfl_series_dir("tflspec_v1")`), and a
@@ -28,7 +28,7 @@ plus a `params:` block: argument definitions in the schema's shape (`type`, `inp
 
 ## Functions (R/)
 
-A series may bring R functions of its own (tflspec#1096). Any R works: a
+A series may bring R functions of its own. Any R works: a
 function becomes a card once its roxygen has a `@section tflspec:` (its
 definition in the function dictionary), and a study's `study_setup.R`
 loads them from its copy's `R/`. The functions here are samples of such
