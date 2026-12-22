@@ -28,7 +28,7 @@ params:
   by:
     default: [TRT01A]
     required: false
-    tier: usual
+    tier: key
     unset: stop
     help:
       en: "The column variable(s); the groups across.  TRT01A (the actual treatment) by default."
