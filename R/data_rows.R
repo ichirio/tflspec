@@ -53,6 +53,8 @@
   if (length(items) > 1L && any(!is.na(owner))) txt <- .tpl_and_owned(items, owner)
   out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
   if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
+  # (whose each condition is, for a screen: the template's and the report's apart)
+  if (length(items) > 1L && any(!is.na(owner))) attr(out, "tfl_where_owners") <- unname(owner)
   out
 }
 

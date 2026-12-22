@@ -74,6 +74,28 @@ test_that("SR1380: t_pk_conc with a report's own then on pc_sub still leaves the
   expect_equal(sum(grepl("left out", msgs, fixed = TRUE)), 0L)
 })
 
+test_that("SR1379: conditions of the template's and the report's row that leave no record: a message in the program, a warning row in the check", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  writeLines(c("id: T-N", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_pk_conc", "  population: SAF",
+               "  from: ADPC", "  by: [TRT01A]", "  across: ATPT", "  where: !r ATPT == \"1 hr\"",
+               "data:", "  - id: pc_sub", "    where: !r ATPT == \"2 hr\""),
+             file.path(d, "spec", "outputs", "T-N.yml"))
+  msgs <- character()
+  withCallingHandlers(suppressWarnings(try(tfl_run_output("T-N", dir = d), silent = TRUE)),
+                      message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+  hit <- grep("no record meets all the conditions", msgs, value = TRUE)
+  expect_length(hit, 1L)
+  expect_match(hit, "the template tflspec_v1/t_pk_conc: ATPT == \"1 hr\"", fixed = TRUE)
+  expect_match(hit, "the report: ATPT == \"2 hr\"", fixed = TRUE)
+  p <- suppressMessages(tfl_check_spec(d, "T-N", build = TRUE))
+  w <- p[p$item %in% "data.where", ]
+  expect_equal(nrow(w), 1L)
+  expect_identical(w$level, "warning")
+  expect_match(w$message, "ATPT == \"1 hr\".*ATPT == \"2 hr\"")
+})
+
 test_that("SR1380: t_shift with the report's own rec_sub then (the worst record) keeps the Missing column, with and without missing_row", {
   skip_on_cran()
   skip_if_not_installed("haven")

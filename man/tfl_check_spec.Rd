@@ -23,7 +23,10 @@ tfl_check_spec(
 listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
 does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}
-\code{"build"}.  A few seconds a report.  \code{FALSE} (default): the checks
+\code{"build"}.  A data row whose conditions (the template's and the
+report's, added together) leave no record is a \code{warning} row, item
+\code{"data.where"}, with the conditions and whose each is.  A few seconds a
+report.  \code{FALSE} (default): the checks
 above only.}
 
 \item{adam}{Where the data for the data check come from.  \code{TRUE}
