@@ -153,4 +153,3 @@
   }
   list(line = line, call = call_text, libs = needs_env$libs, pkgs = needs_env$pkgs)
 }
-

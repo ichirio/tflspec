@@ -19,4 +19,3 @@
   if (is.na(v) || identical(v, .fs_get(key, "km", .fig_style_builtin()))) return(NULL)
   if (.tpl_km_style_keys[[key]]) as.numeric(v) else v
 }
-
