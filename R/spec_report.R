@@ -433,15 +433,16 @@
   unique(unlist(regmatches(txt, gregexpr("(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})", txt, perl = TRUE))))
 }
 
-# A resolved report (`ro`) whose page prints COMPANY or STATUS with the value
-# the series gives as a sample (its options.yml `tokens:`: Sample Pharma, DRAFT
-# in tflspec_v1): the study gave none of its own, or the same.  A warning a
-# token, SR1369 (K29); the series' own default is what it is compared with.
+# A resolved report (`ro`) whose page prints COMPANY with the value the series
+# gives as a sample (its options.yml `tokens:`: Sample Pharma in tflspec_v1):
+# the study gave none of its own.  A warning, SR1369 (K29); the series' own
+# default is what it is compared with.  (Not STATUS: its sample word, DRAFT,
+# is what a real study prints until it is final.)
 .page_sample_token_rows <- function(ro, study, id) {
   dflt <- .page_args(study$series_tokens)
   have <- .page_args(ro$tokens)
   out <- .check_rows()
-  for (tk in intersect(c("COMPANY", "STATUS"), .page_tokens_printed(ro$page %||% list()))) {
+  for (tk in intersect("COMPANY", .page_tokens_printed(ro$page %||% list()))) {
     v <- as.character(unlist(have[[tk]]))[1L]
     d <- as.character(unlist(dflt[[tk]]))[1L]
     if (is.na(v) || is.na(d) || !identical(v, d)) next

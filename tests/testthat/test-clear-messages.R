@@ -14,7 +14,7 @@ cm_study <- function(report = NULL) {
   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
                "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
                "    label: Safety Population"), file.path(d, "spec", "data.yml"))
-  writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma}"), file.path(d, "spec", "options.yml"))
+  writeLines(c("rounding: sas", "tokens: {COMPANY: Acme Corp}"), file.path(d, "spec", "options.yml"))
   writeLines(report %||% c("id: T-1", "kind: table", "label: Demo", "template:",
                            "  name: tflspec_v1/t_summary", "  from: ADSL", "  population: SAF",
                            "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]"),

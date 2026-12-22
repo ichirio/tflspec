@@ -186,7 +186,7 @@ test_that("a YAML tag tflspec does not read stops, naming the line; known tags, 
   expect_no_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "Update tflspec")
 })
 
-test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' sample value (SR1369, K29)", {
+test_that("tfl_check_spec() warns while COMPANY prints the series' sample value, never for a STATUS DRAFT (SR1369, K29)", {
   d <- withr::local_tempdir("sample-tok")
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
@@ -201,17 +201,18 @@ test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' samp
     p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
     p[p$output_id %in% "T-14-1-1" & p$item %in% c("{COMPANY}", "{STATUS}"), , drop = FALSE]
   }
-  # the sample's page prints both: they are the series' values
+  # the sample's page prints both, the series' values: DRAFT is what a real
+  # study prints until it is final, so only the company is named
   p <- sample_rows()
-  expect_setequal(p$item, c("{COMPANY}", "{STATUS}"))
+  expect_identical(p$item, "{COMPANY}")
   expect_true(all(p$level == "warning" & p$part == "page"))
   expect_match(p$message[p$item == "{COMPANY}"], "prints \"Sample Pharma\", the series' sample value", fixed = TRUE)
-  # a COMPANY of its own: no row for it, STATUS stays
-  expect_identical(sample_rows("COMPANY: Acme Corp")$item, "{STATUS}")
+  # a COMPANY of its own: no row
+  expect_identical(nrow(sample_rows("COMPANY: Acme Corp")), 0L)
   # the series' own words are what is compared with, not DRAFT / Sample Pharma
   writeLines("tokens: {COMPANY: Demo Inc, STATUS: FINAL}",
              file.path(tflspec:::.study_series_root(d), "tflspec_v1", "options.yml"))
-  # (COMPANY is this series' sample now; STATUS DRAFT, the study's own, is not)
+  # (Demo Inc is this series' sample now)
   expect_identical(sample_rows(c("COMPANY: Demo Inc"))$item, "{COMPANY}")
   expect_identical(nrow(sample_rows(c("COMPANY: Acme Corp", "STATUS: DRAFT"))), 0L)
 })

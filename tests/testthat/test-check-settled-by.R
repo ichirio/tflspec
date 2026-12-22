@@ -1,7 +1,7 @@
 # tfl_check_spec(): the rows only the user can settle carry settled_by = "user"
 # (R/check_spec_rules.R, SR1369)
 
-test_that("the sample COMPANY / STATUS rows are the user's; every other row is not", {
+test_that("the sample COMPANY rows are the user's; every other row is not", {
   d <- withr::local_tempdir("settled")
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
@@ -11,14 +11,14 @@ test_that("the sample COMPANY / STATUS rows are the user's; every other row is n
   # (the column is the last: a reader of the first five by position is not moved)
   expect_identical(names(p), c("output_id", "part", "item", "level", "message", "settled_by"))
   user <- p[p$settled_by == "user", , drop = FALSE]
-  expect_setequal(user$item, c("{COMPANY}", "{STATUS}"))
+  expect_setequal(user$item, "{COMPANY}")
   expect_true(all(user$level == "warning"))
   expect_true(all(p$settled_by[p$settled_by != "user"] == ""))
   # a warning a draft can settle stays unmarked (the page's titles printed twice)
   expect_true(any(p$level == "warning" & p$item == "titles" & p$settled_by == ""))
   # tfl_check_reports(): the count; tfl_check_fix_text(): the user's rows are not for the agent
   rep <- tfl_check_reports(p)
-  expect_identical(rep$user[rep$output_id == "T-14-1-1"], 2L)
+  expect_identical(rep$user[rep$output_id == "T-14-1-1"], 1L)
   txt <- tfl_check_fix_text(p)
   expect_false(any(grepl("COMPANY", txt, fixed = TRUE)))
   expect_match(txt[["T-14-1-1"]], "titles", fixed = TRUE)
