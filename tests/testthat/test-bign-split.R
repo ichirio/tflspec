@@ -55,6 +55,14 @@ test_that("SR0134: a group with two different header Ns is an error; the same N 
   b$group1 <- "PARAMCD"
   b$group1_level <- I(as.list(c(rep("ALT", nrow(a)), "HGB")))
   expect_no_error(tfl_bign_values(b))
+  # two reports in one ARD, each its own N: two groups
+  two <- again(11)
+  two$output_id <- c(rep("T-1", nrow(a)), "T-2")
+  expect_no_error(tfl_bign_values(two))
+  # two variables with a value in common (TRT01A "Y", SAFFL "Y"): two groups
+  v <- again(11)
+  v$variable <- c(rep("ARM", nrow(a)), "SAFFL")
+  expect_no_error(tfl_bign_values(v))
   # no BIGN: nothing to compare
   expect_null(tfl_bign_values(a[4:5, ]))
 })

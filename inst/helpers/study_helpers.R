@@ -1138,9 +1138,10 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
   # one group with two different N: an error (the header would take the first).
-  # The same N twice is fine, and so are other groups of the BIGN (a page, a
-  # parameter, a stratum: its group columns tell them apart)
-  gc <- grep("^group[0-9]+(_level)?$", names(b), value = TRUE)
+  # The same N twice is fine.  Other rows are other groups: another report's,
+  # another variable's (TRT01A "Y" and SAFFL "Y"), a page, a parameter, a
+  # stratum (the group columns)
+  gc <- intersect(c("output_id", "variable", grep("^group[0-9]+(_level)?$", names(b), value = TRUE)), names(b))
   part <- if (length(gc)) do.call(paste, c(lapply(gc, function(k) vapply(
     b[[k]], function(x) paste(as.character(x), collapse = ","), "")), sep = "|")) else rep("", nrow(b))
   id <- paste(nm, part, sep = "|")
