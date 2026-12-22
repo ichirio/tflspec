@@ -224,16 +224,42 @@ test_that("guard: a report's fold and its file's read are kept across calls whil
   expect_identical(again$fold, 0L)
   expect_identical(again$read, 0L)
   expect_identical(p2, p1)
-  # (one report's file written again: that file read again; its fold made
-  # again, the study's spec files being new)
+  # (one report's file written again: that file read again and its fold made
+  # again; the other reports' folds are kept)
   f <- file.path(d, "spec", "outputs", "T-1.yml")
   writeLines(sub("^label: Subjects$", "label: Subjects again", readLines(f)), f)
   edited <- co_cold_counts(function() co_programs(d))
   p3 <- edited$value
   expect_identical(edited$read, 1L)
   expect_gt(edited$fold, 0L)
+  expect_lt(edited$fold, first$fold)
   expect_false(identical(p3[["T-1"]], p1[["T-1"]]))
   expect_identical(p3[["T-2"]], p1[["T-2"]])
+  # (a file of the study's series copy written again: every fold made again)
+  g <- list.files(file.path(d, "spec", "series"), "[.]yml$", recursive = TRUE, full.names = TRUE)[[1L]]
+  cat("# a note\n", file = g, append = TRUE)
+  expect_gte(co_cold_counts(function() co_programs(d))$fold, 4L)
+})
+
+test_that("a report's fold and the study's setup code read no report's file (tflplanner#1203)", {
+  co_skip()
+  skip_if_not_installed("rtfreporter")
+  clear <- function() rm(list = ls(tflspec:::.pure_memo, all.names = TRUE), envir = tflspec:::.pure_memo)
+  d <- co_study(3L)
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  make <- function() {
+    suppressWarnings(suppressMessages(list(
+      folds = lapply(outs, function(o) tflspec:::.tr_resolve_of(o, st)),
+      setup = tfl_report_setup_code(st))))
+  }
+  clear()
+  with_files <- make()
+  # (every report's file gone, nothing kept: the same folds, the same code --
+  # so another report's change cannot leave a kept one out of date)
+  unlink(file.path(d, "spec", "outputs"), recursive = TRUE)
+  clear()
+  expect_identical(make(), with_files)
 })
 
 test_that("guard: the folds of a report a call do not grow with the study's reports (#1392)", {
