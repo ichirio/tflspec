@@ -82,6 +82,32 @@ missing_level <- function(x, label = "Missing") {
   factor(x, levels = unique(c(lv, label)))
 }
 
+# A CSV file as a data frame that keeps the codes it holds (SR1371, SR1372).
+# Every cell is read as text (UTF-8, a byte-order mark dropped; an empty cell
+# and NA are missing).  A column is a number when all its cells are plain
+# numbers (12.0, -3, 1e-05) and none looks like a code: a leading zero before
+# a digit (001) or a whole number of more than 15 digits.  One code keeps the
+# column text.  T / F / TRUE / FALSE stay text.  Whole numbers that fit are
+# integer, as read.csv() has them; a column with nothing in it is logical NA.
+#   adsl <- read_csv_data("data/adam/adsl.csv")
+read_csv_data <- function(file) {
+  x <- utils::read.csv(file, colClasses = "character", na.strings = c("", "NA"),
+                       fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+  plain <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"
+  code <- "^[+-]?0[0-9]|^[+-]?[0-9]{16,}$"
+  for (v in names(x)) {
+    s <- x[[v]]
+    full <- trimws(s[!is.na(s)])
+    if (!length(full)) {
+      x[[v]] <- rep(NA, length(s))
+    } else if (all(grepl(plain, full)) && !any(grepl(code, full))) {
+      n <- as.numeric(trimws(s))
+      x[[v]] <- if (all(grepl("^[+-]?[0-9]+$", full)) && all(abs(n[!is.na(n)]) < 2^31)) as.integer(n) else n
+    }
+  }
+  x
+}
+
 blank_as_na <- function(data) {
   for (v in names(data)) {
     x <- data[[v]]
