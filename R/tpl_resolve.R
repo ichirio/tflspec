@@ -29,7 +29,7 @@
 #' content and page, and merges the report's own `data:` rows into the
 #' template's by id, key by key -- but a report row's `where:` is added to the
 #' template's conditions (both hold) and its `then:` runs before the template's
-#' step (`!unset` takes the template's away; SR1379, SR1380); a report row with
+#' step (`!unset` takes the template's away); a report row with
 #' `code:` makes the whole data, and replaces the template's row of its id.  The result is a plain
 #' report SPEC, as [tfl_read_output()] reads one.
 #'
