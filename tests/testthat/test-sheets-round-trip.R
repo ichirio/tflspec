@@ -266,6 +266,46 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
   rt_expect_same(d, drop = "ai", norm = norm)
 })
 
+test_that("a data row's where list: YAML -> sheets -> YAML is the same, the cell its YAML (#1383 C)", {
+  skip_if_not_installed("haven")
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "RT-W")
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  writeLines(c(
+    "id: T-W", "kind: table", "label: Adverse events",
+    "template:", "  name: [tflspec_v1/page_standard, tflspec_v1/style_table]",
+    "data:",
+    "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
+    "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub",
+    "    where: [!r TRTEMFL == \"Y\", !r AESER == \"Y\" | AESEV == \"SEVERE\"]",
+    "analysis:",
+    "  - id: AE", "    method: hierarchical", "    data: adae_sub", "    by: [TRT01A]",
+    "    variables: [AEBODSYS, AEDECOD]",
+    "content:", "  - normalize_ard: {hierarchy: [AEBODSYS, AEDECOD]}", "  - table_plan: {}",
+    "  - plan_stack_rows: {}"), file.path(d, "spec", "outputs", "T-W.yml"))
+  # (the report holds the joined condition, its items on it; written back
+  # as the list)
+  f <- file.path(d, "spec", "outputs", "T-W.yml")
+  o <- tfl_read_output(f)
+  w <- o$ard$analysis_data[[2L]]$where
+  expect_identical(as.character(unclass(w))[1L], "TRTEMFL == \"Y\" & (AESER == \"Y\" | AESEV == \"SEVERE\")")
+  tfl_write_output(o, f)
+  y <- rt_parse(paste(readLines(f), collapse = "\n"))
+  expect_identical(lapply(y$data[[2L]]$where, as.character),
+                   list("TRTEMFL == \"Y\"", "AESER == \"Y\" | AESEV == \"SEVERE\""))
+  sh <- rt_expect_same(d)
+  ad <- sh$ard$analysis_data %||% sh$analysis_data
+  cell <- ad$where[ad$data_id %in% "adae_sub"]
+  expect_identical(cell, "['TRTEMFL == \"Y\"', 'AESER == \"Y\" | AESEV == \"SEVERE\"']")
+  # (the sheet's ARD definition: the one condition)
+  norm <- tflspec:::.adata_sheet(list(analysis_data = ad))
+  expect_identical(norm$where[norm$data_id == "adae_sub"],
+                   "TRTEMFL == \"Y\" & (AESER == \"Y\" | AESEV == \"SEVERE\")")
+})
+
 test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the same", {
   skip_on_cran()
   skip_if_not_installed("haven")

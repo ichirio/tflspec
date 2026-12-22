@@ -285,7 +285,9 @@
 # unchanged
 .spec_part_cached <- function(f, part) {
   id <- paste(part, normalizePath(f, "/", mustWork = FALSE))
-  key <- as.character(file.mtime(f))
+  # (the time as a number: as.character() of a time asks for the time zone,
+  # milliseconds on Windows, and a part is asked for at each analysis)
+  key <- as.numeric(file.mtime(f))
   hit <- .series_part_cache[[id]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
   value <- .spec_part_read(f, part)
@@ -313,7 +315,7 @@
   f <- file.path(dir, p$file)
   if (!file.exists(f)) {
     .stop_part_missing(part, f, sprintf("Series %s (%s)", series, dir),
-                       sprintf("Put the series' %s there (the series holds its standards, canon 12-12).", p$file))
+                       sprintf("Put the series' %s there (the series holds its standards).", p$file))
   }
   .spec_part_cached(f, part)
 }

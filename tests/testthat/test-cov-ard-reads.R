@@ -8,6 +8,9 @@ cov_reads_study <- function() {
 
 cov_an <- function(id) list(list(id = id, method = "cards::ard_tabulate", data = "adsl_sub"))
 
+# an object item that reads the ARD (an ard_stats step of old, #1268)
+cov_est <- list(list(id = "est", type = "value", data = "adsl_sub", code = tfl_r("ard_stats(ard, \"HR\")")))
+
 cov_fig <- function(id, source = NULL, ...) {
   page <- if (!is.null(source)) list(report = list(ard_source = source)) else list()
   spec_output("figure", id, page = page, ...)
@@ -25,7 +28,7 @@ cov_row <- function(r, id) r[r$report == id, , drop = FALSE]
 
 test_that("reason \"no source\": a figure whose design reads an ARD and no source is chosen", {
   r <- tfl_ard_reads(cov_reads_study(),
-                     list(F1 = cov_fig("F1", data = list(steps = list(list(step = "ard_stats"))))))
+                     list(F1 = cov_fig("F1", ard = list(analyses = cov_est))))
   expect_identical(r$reason, "no source")
   expect_identical(r$kind, "source")
   cov_invariant(r)
@@ -117,8 +120,8 @@ test_that("reason \"lookup failed\": a template name that is not text", {
 # ---- the source's shapes ---------------------------------------------------
 
 test_that("a source of NA or an empty vector is no source", {
-  f1 <- cov_fig("F1", NA_character_, data = list(steps = list(list(step = "ard_stats"))))
-  f2 <- cov_fig("F2", character(), data = list(steps = list(list(step = "ard_stats"))))
+  f1 <- cov_fig("F1", NA_character_, ard = list(analyses = cov_est))
+  f2 <- cov_fig("F2", character(), ard = list(analyses = cov_est))
   f3 <- cov_fig("F3", NA_character_)
   r <- tfl_ard_reads(cov_reads_study(), list(F1 = f1, F2 = f2, F3 = f3))
   expect_identical(r$report, c("F1", "F2"))

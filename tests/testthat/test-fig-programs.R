@@ -140,6 +140,7 @@ test_that("a figure that joins ADSL orders a records data's arm by ADSL's", {
 })
 
 test_that("the preview (tfl_content_run) and the program give the figure's arms the same order", {
+  skip("designer moves to attic: #1268 B")
   skip_if_not_installed("ggplot2")
   steps <- list(list(step = "read", dataset = "ADTTE"))
   out <- spec_output("figure", "F-9", data = list(source = "code", steps = steps),
