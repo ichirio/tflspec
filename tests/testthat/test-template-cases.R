@@ -151,3 +151,29 @@ test_that("SR1376: the Missing column is after the categories and before Total",
   expect_true(at("HIGH") > 0 && at("HIGH") < at("NORMAL") && at("NORMAL") < at("Missing"))
   expect_lt(at("Missing"), at("Total"))
 })
+
+test_that("SR1376: a parameter with no category after baseline at all comes out, Missing alone; with a code list the categories are 0", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  lb <- haven::read_xpt(file.path(d, "adam", "adlb.xpt"))
+  lb$ANRIND <- NA_character_
+  haven::write_xpt(lb, file.path(d, "adam", "adlb.xpt"))
+  tpl <- c("template:", "  name: tflspec_v1/t_shift", "  by: [TRT01A]", "  total: true", "  post_total: true")
+  x <- tc_text(d, "T-M4", tpl[-1L])
+  expect_match(x, "Missing", fixed = TRUE)
+  expect_false(grepl("No observations", x, fixed = TRUE))
+  # the categories of the study's code list stay, with count 0, beside Missing
+  cl <- c("codelists:", "  ANRIND:", paste0("    - value: ", c("HIGH", "LOW", "NORMAL")),
+          "  BNRIND:", paste0("    - value: ", c("HIGH", "LOW", "NORMAL")))
+  writeLines(c("id: T-M5", "kind: table", "label: x", cl, tpl), file.path(d, "spec", "outputs", "T-M5.yml"))
+  ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "T-M5", save = FALSE)))
+  ard <- ard[ard$stat_name %in% "n" & ard$analysis_id %in% "ALT", ]
+  gl <- grep("^group[0-9]+_level$", names(ard), value = TRUE)
+  post <- vapply(ard[[gl[length(gl)]]], function(z) as.character(z)[1L], "")
+  expect_true(all(c("HIGH", "LOW", "NORMAL", "Missing") %in% post))
+  n <- as.integer(unlist(ard$stat))
+  expect_equal(sum(n[post %in% c("HIGH", "LOW", "NORMAL")]), 0L)
+  expect_gt(sum(n[post %in% "Missing"]), 0L)
+})
