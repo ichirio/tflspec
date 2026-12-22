@@ -3122,7 +3122,7 @@ coord_cartesian:
   label: {en: Visible range, ja: 表示の範囲}
   visible: [xlim, ylim, clip]
   args:
-    xlim: {type: "list<number|date>|r", label: {en: X range, ja: x の範囲}, help: "Two numbers, or two dates on a date axis, 2024-01-01 (NA: the data's)."}
+    xlim: {type: "list<number|date>|r", label: {en: X range, ja: x の範囲}, help: "Two numbers, or two dates on a date axis, YYYY-MM-DD (NA: the data's)."}
     ylim: {type: "list<number|date>|r", label: {en: Y range, ja: y の範囲}}
     clip: {type: "enum[on|off]", label: {en: Clip, ja: はみ出し}}
 
@@ -3722,8 +3722,8 @@ scale_x_date:
   label: {en: X axis (dates), ja: x 軸（日付）}
   visible: [date_breaks, date_labels, limits]
   args:
-    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, YYYY-MM-DD (NA: the data's); written as.Date(c(...))."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, YYYY-MM-DD; or date_breaks (\"1 month\")."}
 
 scale_y_date:
   package: ggplot2
@@ -3733,8 +3733,8 @@ scale_y_date:
   label: {en: Y axis (dates), ja: y 軸（日付）}
   visible: [date_breaks, date_labels, limits]
   args:
-    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, YYYY-MM-DD (NA: the data's); written as.Date(c(...))."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, YYYY-MM-DD; or date_breaks (\"1 month\")."}
 
 scale_x_datetime:
   package: ggplot2

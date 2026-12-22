@@ -14,11 +14,92 @@
 # subject's when `by:` is not written), after `where:` and `add:`, before
 # `derive:`; a key twice in the joined data, and a name the row has, stop the
 # program (SR1196, SR1197).
+#
+# `where:` is one condition, or a list of them (spec 1-10-17, tflspec#1383 C):
+#
+#   where: [!r 'PARAMCD == "{param}"', !r "{where}"]
+#     PARAMCD == "OS" & AVAL > 0
+#
+# the items left once the template is filled (an empty or blank one goes)
+# joined by " & ", an item whose own top is `|` or `||` in parentheses
+# (.tpl_and()); one item is that condition, none no condition.  The report
+# holds the joined text, its items on it (attribute "tfl_where_items"), so
+# the file is written back as the list; a sheet's cell holds the list as
+# YAML, `['PARAMCD == "OS"', 'AVAL > 0']`, which no condition of R starts
+# with, and is read back as the list (.where_cell(), .where_cell_items()).
+
+# A row's `where` as the report holds it: a list joined (NULL when no item
+# is left), anything else as it is
+.where_join <- function(w) {
+  if (!is.list(w) || inherits(w, c("tfl_r", "tfl_unset")) || !is.null(names(w))) return(w)
+  keep <- Filter(function(v) {
+    !is.null(v) && !inherits(v, "tfl_unset") && length(v) == 1L && !is.na(v) &&
+      nzchar(trimws(as.character(unclass(v))))
+  }, w)
+  if (!length(keep)) return(NULL)
+  items <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
+  # (a report's own row before its template fills it: joined once filled)
+  if (any(grepl(.tr_ref_re, items))) return(w)
+  txt <- do.call(.tpl_and, as.list(items))
+  out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
+  if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
+  out
+}
+
+# Conditions together (`&`), each in brackets when it is an "or"; NULL
+# when none
+.tpl_and <- function(...) {
+  x <- vapply(Filter(function(v) length(v) && !is.na(v[1L]) && nzchar(v[1L]), list(...)),
+              function(v) as.character(v)[1L], "")
+  if (length(x) < 2L) return(if (length(x)) x)
+  x <- vapply(x, function(v) {
+    e <- tryCatch(str2lang(v), error = function(err) NULL)
+    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
+  }, "")
+  paste(x, collapse = " & ")
+}
+
+# ... and as the file writes it: a joined list as its items (each `!r`)
+.where_split <- function(w) {
+  items <- attr(w, "tfl_where_items")
+  if (is.null(items)) items <- .where_cell_items(w)
+  if (is.null(items)) return(w)
+  lapply(items, tfl_r)
+}
+
+# A joined list's sheet cell: its items as a YAML list; anything else as it is
+.where_cell <- function(w) {
+  items <- attr(w, "tfl_where_items")
+  if (is.null(items)) return(w)
+  sq <- function(s) paste0("'", gsub("'", "''", s, fixed = TRUE), "'")
+  paste0("[", paste(vapply(items, sq, ""), collapse = ", "), "]")
+}
+
+# A sheet cell's items when it is a YAML list (`[...]`), else NULL
+.where_cell_items <- function(x) {
+  if (!is.character(x) || length(x) != 1L || is.na(x) || !grepl("^\\s*\\[.*\\]\\s*$", x)) return(NULL)
+  v <- tryCatch(yaml::yaml.load(x), error = function(e) NULL)
+  if (!is.list(v) && !is.character(v)) return(NULL)
+  v <- as.character(unlist(v))
+  v <- trimws(v[!is.na(v)])
+  v[nzchar(v)]
+}
+
+# A sheet's `where` cells, a YAML list joined (the condition the program
+# writes)
+.where_cells_joined <- function(x) {
+  vapply(x, function(v) {
+    items <- .where_cell_items(v)
+    if (is.null(items)) v else if (!length(items)) NA_character_ else do.call(.tpl_and, as.list(items))
+  }, "", USE.NAMES = FALSE)
+}
 
 # A data row as the file says it, as the report holds it
 .data_row_in <- function(e) {
   e <- .derive_map_in(e)
   if (!is.list(e) || inherits(e, "tfl_unset")) return(e)
+  if ("where" %in% names(e)) e["where"] <- list(.where_join(e[["where"]]))
+  if ("where" %in% names(e) && is.null(e[["where"]])) e[["where"]] <- NULL
   who <- paste0("data row ", as.character(unlist(e[["id"]]) %||% "?")[1L])
   lv <- e[["levels"]]
   if (is.list(lv) && !inherits(lv, "tfl_unset")) {
@@ -38,6 +119,7 @@
   one_text <- function(v) is.character(v) && length(v) == 1L && is.null(names(v)) && !is.na(v)
   if (one_text(e[["levels"]])) e[["levels"]] <- .levels_map(e[["levels"]])
   if (one_text(e[["join"]])) e[["join"]] <- .join_map(e[["join"]])
+  if (!is.null(e[["where"]])) e[["where"]] <- .where_split(e[["where"]])
   e
 }
 
