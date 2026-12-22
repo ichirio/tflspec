@@ -37,6 +37,19 @@
     r <- .records_sheet(x)
     if (nrow(r)) add(rep(NA_character_, nrow(r)), paste("record", r$record_id), r$where, r$dataset)
   }
+  # (one report's check, `output_id =`: the populations its data rows and
+  # analyses name are looked at too, as that report's rows, SR0417)
+  if (!study_rows && is.data.frame(x$populations) && nrow(x$populations)) {
+    used <- function(df) {
+      if (!nrow(df) || is.null(df$population_id)) return(data.frame(o = character(), p = character()))
+      df <- df[df$output_id %in% ids & !is.na(df$population_id), , drop = FALSE]
+      data.frame(o = df$output_id, p = df$population_id, stringsAsFactors = FALSE)
+    }
+    u <- unique(rbind(used(ad), used(a)))
+    u <- u[!duplicated(u$p), , drop = FALSE]
+    p <- x$populations[match(u$p, x$populations$population_id), , drop = FALSE]
+    if (nrow(p)) add(u$o, paste("population", p$population_id), p$where, p$dataset)
+  }
   if (nrow(ad)) {
     keep <- ad$output_id %in% ids
     add(ad$output_id[keep], paste("analysis data", ad$data_id[keep]), ad$where[keep],

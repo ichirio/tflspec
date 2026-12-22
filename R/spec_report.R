@@ -423,6 +423,37 @@
   unique(cols[!is.na(cols) & nzchar(cols)])
 }
 
+# The tokens `{NAME}` the page's bands (`pg`) print
+.page_tokens_printed <- function(pg) {
+  txt <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(band) {
+    m <- .page_args(pg[[band]])
+    unlist(lapply(m, function(ln) as.character(unlist(.page_args(ln)))))
+  }))
+  txt <- txt[!is.na(txt)]
+  unique(unlist(regmatches(txt, gregexpr("(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})", txt, perl = TRUE))))
+}
+
+# A resolved report (`ro`) whose page prints COMPANY or STATUS with the value
+# the series gives as a sample (its options.yml `tokens:`: Sample Pharma, DRAFT
+# in tflspec_v1): the study gave none of its own, or the same.  A warning a
+# token, SR1369 (K29); the series' own default is what it is compared with.
+.page_sample_token_rows <- function(ro, study, id) {
+  dflt <- .page_args(study$series_tokens)
+  have <- .page_args(ro$tokens)
+  out <- .check_rows()
+  for (tk in intersect(c("COMPANY", "STATUS"), .page_tokens_printed(ro$page %||% list()))) {
+    v <- as.character(unlist(have[[tk]]))[1L]
+    d <- as.character(unlist(dflt[[tk]]))[1L]
+    if (is.na(v) || is.na(d) || !identical(v, d)) next
+    out <- rbind(out, .check_rows(
+      output_id = id, part = "page", item = paste0("{", tk, "}"), level = "warning",
+      message = sprintf(paste0("{%s} prints \"%s\", the series' sample value. Give the real one in the ",
+                               "study's spec/options.yml (`tokens:`), or in the report's `tokens:`."),
+                        tk, v)))
+  }
+  out
+}
+
 # What to say of a token with no value (a row of .page_missing_tokens()), one
 # line each; `id`, the report, when the line names it
 .page_missing_text <- function(miss, id = NULL) {

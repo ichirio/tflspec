@@ -144,3 +144,58 @@ test_that("tfl_check_spec() warns when the template's where and the data row's w
   expect_identical(nrow(rows(FALSE, TRUE)), 0L)
 })
 
+test_that("a YAML tag tflspec does not read stops, naming the line; known tags, quotes and comments are fine (SR1362)", {
+  unk <- function(...) tflspec:::.yaml_tags_unknown(paste(c(...), collapse = "\n"))
+  u <- unk("a: 1", "total_label: !R toupper('all')", "b:", "  - !unsett", "c: [x, !bad y]")
+  expect_identical(u$line, c(2L, 4L, 5L)); expect_identical(u$tag, c("R", "unsett", "bad"))
+  expect_identical(nrow(unk("a: !r x != 1", "b: !r !is.na(x)", "c: !unset", "d: !series k", "e: !study k",
+                            "f: !fixed 3", "g: [!unset, !r y]", "h: 'a !bad'", "i: \"x: !bad\"",
+                            "j: 1 # !bad", "k: |", "  text !bad", "l: 2", "- !r a, !b")), 0L)
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "analysis:", "  total_label: !R toupper('all')"), f)
+  e <- expect_error(tflspec:::.yaml_read(f), "line 4: `!R`")
+  expect_match(conditionMessage(e), basename(f), fixed = TRUE)
+  expect_match(conditionMessage(e), "`!r` (R code)", fixed = TRUE)
+  expect_error(tfl_read_output(f), "line 4: `!R`")
+  # a file written by a newer tflspec says so, for a tag and for a key
+  writeLines(c("spec_version: 99", "id: T-1", "kind: table", "x: !new 1"), f)
+  expect_error(tflspec:::.yaml_read(f), "this tflspec reads up to")
+  d <- withr::local_tempdir()
+  write_study_yml(d, c("study_id: S-1", "packages:", "  tflspec: '99.1.0'", "mystery: 1"))
+  e <- keys_err(tfl_read_study_spec(d))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "written with tflspec 99.1.0; you have", fixed = TRUE)
+  # (not newer: no such line)
+  write_study_yml(d, c("study_id: S-1", "mystery: 1"))
+  expect_no_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "Update tflspec")
+})
+
+test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' sample value (SR1369, K29)", {
+  d <- withr::local_tempdir("sample-tok")
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  copy_series_parts(d)
+  f <- file.path(d, "outputs", "T-14-1-1.yml")
+  base <- readLines(f, warn = FALSE)
+  sample_rows <- function(tokens = character()) {
+    # (the sample report has a one-line `tokens: {...}` already: the report's own tokens go into it)
+    txt <- sub("^(tokens: \\{.*)\\}$", paste0("\\1, ", paste(tokens, collapse = ", "), "}"), base)
+    writeLines(if (length(tokens)) txt else base, f)
+    p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+    p[p$output_id %in% "T-14-1-1" & p$item %in% c("{COMPANY}", "{STATUS}"), , drop = FALSE]
+  }
+  # the sample's page prints both: they are the series' values
+  p <- sample_rows()
+  expect_setequal(p$item, c("{COMPANY}", "{STATUS}"))
+  expect_true(all(p$level == "warning" & p$part == "page"))
+  expect_match(p$message[p$item == "{COMPANY}"], "prints \"Sample Pharma\", the series' sample value", fixed = TRUE)
+  # a COMPANY of its own: no row for it, STATUS stays
+  expect_identical(sample_rows("COMPANY: Acme Corp")$item, "{STATUS}")
+  # the series' own words are what is compared with, not DRAFT / Sample Pharma
+  writeLines("tokens: {COMPANY: Demo Inc, STATUS: FINAL}",
+             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "options.yml"))
+  # (COMPANY is this series' sample now; STATUS DRAFT, the study's own, is not)
+  expect_identical(sample_rows(c("COMPANY: Demo Inc"))$item, "{COMPANY}")
+  expect_identical(nrow(sample_rows(c("COMPANY: Acme Corp", "STATUS: DRAFT"))), 0L)
+})
