@@ -47,7 +47,7 @@ tfl_output(
 \code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
 (the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
 
-\item{when}{A template report's own card only: the card's \verb{when:} (plan 18),
+\item{when}{A template report's own card only: the card's \verb{when:},
 placed when the template's param holds.  \code{"{x}"} or a named list of one
 (\code{list(x = value)}), as written; \code{tfl_template_resolve()} checks it.}
 
@@ -90,7 +90,7 @@ before any report (a list: \code{analyses}, and \code{analysis_data} for a figur
 \verb{list(name = , <argument> = ...)}, its name a series' definition
 (\code{"tflspec_v1/t_summary"}, \verb{<series>/<name>}: a layout or a
 style; several definitions of one series as a vector, a page style
-and a look: \code{c("tflspec_v1/page_standard", "tflspec_v1/style_table")}) or a registered template's, its arguments beside the name (or
+and a look: \code{c("tflspec_v1/page_standard", "tflspec_v1/style_table")}) or another template's, its arguments beside the name (or
 as \code{args = list(...)}).  The report is the
 template's chain folded with the report's own \code{data}, \code{analysis},
 \code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},

@@ -1,12 +1,12 @@
 # tflspec_v1/templates/f_box.yml
 # Purpose: To draw the distribution of a value over an ordered x, a box a
-# group at each x (canon 12-11): a lab, a vital sign or an efficacy value
+# group at each x: a lab, a vital sign or an efficacy value
 # or its change from baseline by visit, a PK concentration by time, ...
 # The box -- the quartiles (p25, median, p75), the mean and the N -- is
 # what the ARD holds, read with ard_stats(): the same quartiles as a table
 # of the same ARD statistics (cards' type 2, SAS's default).  The whiskers
-# and the outliers are the subjects' records (canon 12-11, "the whiskers
-# and the outliers from the subjects' data"): the records of each group and
+# and the outliers are the subjects' records (the whiskers
+# and the outliers come from the subjects' data): the records of each group and
 # x are joined to their box, a record beyond 1.5 times the box's height
 # from it is an outlier (whiskers tukey; range: none), and the whiskers end
 # at the lowest and the highest record that is not.  Not lab-specific: the
@@ -15,7 +15,7 @@
 # x is AVISIT by default (a visit, or a time: x_type continuous).  The
 # records kept besides the parameter are `where` (rec_sub's), the subjects
 # kept besides the analysis set `subject_where` (adsl_sub's), none by
-# default (canon 12-07).  x's order is the study's code list of it (the
+# default.  x's order is the study's code list of it (the
 # ARD's order of x, study$adam's levels), not an argument; the colours the
 # figure style's treatment palette (a group's own by `colours`).
 # The look shared with f_trend: the same x, by and figure style (line
@@ -33,7 +33,7 @@
 # render).  Its derive: names (not arguments) are worked out from the
 # arguments when the template is resolved; a card whose derived value is
 # nothing is left out.
-# No R in derive: (spec 6-8-6).
+# No R in derive:.
 name: f_box
 label: Box plot over x
 extends: [page_standard, style_figure]

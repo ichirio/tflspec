@@ -411,7 +411,7 @@ the levels of `adam_meta`:
 - `none` (the default, also when the key is not there): blanks as `NA`
   only.
 
-`codelists`, the value before 2026-11-22, is an error. The setup above
+`codelists`, an older value of this setting, is an error. The setup above
 was written under `define_spec`, so its first line says the setting
 and `study$adam` got the levels. Changing the study to `none`:
 

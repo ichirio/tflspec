@@ -11,13 +11,14 @@ label: "Demographics: a sample of an analysis function (use t_summary)"
 ai: false
 extends: t_summary
 params:
-  # (the source dataset, written even at the parent's default: SR1286)
+  # (the source dataset, written even at the parent's default)
   from:
     default: ADSL
   population:
     default: !series population_safety
     required: false
     tier: key
+    description: The analysis set adsl_sub keeps (data.yml's populations); the safety set by default.
     help:
       en: "The analysis set adsl_sub keeps (data.yml's populations); the safety set by default."
       ja: "adsl_sub に残す解析対象集団（data.yml の populations）。デフォルトは安全性解析対象集団です。"
@@ -61,5 +62,5 @@ analysis:
     missing: "{missing_row}"
     missing_text: "{missing_label}"
     formats: "{formats}"
-    # (`total` as t_summary's overall: given to the function under args:, #1103)
+    # (`total` as t_summary's overall: given to the function under args:)
     args: !r overall = {total}

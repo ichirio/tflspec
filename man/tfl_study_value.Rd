@@ -27,6 +27,6 @@ A study standard's value, as a template's reference to it reads it
 }
 \examples{
 s <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-tfl_study_value(s, "plan_cells.continuous")$from
+tfl_study_value(s, "plan_cells.categorical")$from
 }
 \keyword{internal}

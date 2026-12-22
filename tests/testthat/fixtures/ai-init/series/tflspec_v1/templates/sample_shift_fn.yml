@@ -12,7 +12,7 @@ label: "Shift from baseline: a sample of an analysis function (use t_shift)"
 ai: false
 extends: t_shift
 params:
-  # (the source datasets, written even at the parent's default: SR1286)
+  # (the source datasets, written even at the parent's default)
   from:
     default: ADLB
   subject_from:

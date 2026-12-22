@@ -835,7 +835,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
 #' The default name of a new object of a report
 #'
 #' The name a screen and the AI kit give an object a person adds to a
-#' report, so that both give the same (OBJECTS.md B-9): a data row
+#' report, so that both give the same: a data row
 #' `<dataset, lower case>_sub` (`adsl_sub`; `adsl_sub2`, `adsl_sub3` ...
 #' when the report has it), a new object `<kind>_<n>` (`plot_1`,
 #' `model_1`, `value_1`; a kind tflspec does not know, `obj_<n>`), the
