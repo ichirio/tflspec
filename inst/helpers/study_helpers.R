@@ -691,8 +691,12 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   met_in <- match.arg(met_in)
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
-  split_by <- ard$context %in% "hierarchical_worst"
-  term <- (ard$context %in% "hierarchical" | split_by) &
+  # (rows of a count with the number of events: the group MEASURE, after
+  # the by groups, splits them like the worst level)
+  measured <- Reduce(`|`, lapply(grep("^group[0-9]+$", names(ard), value = TRUE),
+                                  function(k) as.character(ard[[k]]) %in% "MEASURE"), FALSE)
+  split_by <- ard$context %in% "hierarchical_worst" | measured
+  term <- (ard$context %in% c("hierarchical", "hierarchical_count") | split_by) &
     !startsWith(as.character(ard$variable), "..")
   vars <- unique(as.character(ard$variable[term]))
   if (!any(term)) return(ard)
@@ -850,7 +854,7 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   ard
 }
 
-ard_hierarchical_or_none <- function(data, ...) {
+ard_hierarchical_or_none <- function(data, ..., events = NULL) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
     # the data, so the arm would have no column.  The denominator's groups
@@ -873,7 +877,8 @@ ard_hierarchical_or_none <- function(data, ...) {
     ard <- cards::ard_stack_hierarchical(data, ...)
     cl0 <- match.call()
     env0 <- parent.frame()
-    return(.any_row_with_no_term(ard, data, cl0, env0, ...))
+    ard <- .any_row_with_no_term(ard, data, cl0, env0, ...)
+    return(if (is.null(events)) ard else .with_events(ard, data, cl0, env0, events))
   }
   cl <- match.call()
   env <- parent.frame()
@@ -893,13 +898,66 @@ ard_hierarchical_or_none <- function(data, ...) {
   cl[[1L]] <- quote(cards::ard_stack_hierarchical)
   cl$data <- quote(.stand_in)
   cl$over_variables <- TRUE
+  cl$events <- NULL
   ard <- eval(cl, e)
   keep <- (over & ard$variable %in% "..ard_hierarchical_overall..") | ard$variable %in% by
   ard <- ard[keep, , drop = FALSE]
   ov <- ard$variable %in% "..ard_hierarchical_overall.."
   ard$stat[ov & ard$stat_name == "n"] <- list(0L)
   ard$stat[ov & ard$stat_name == "p"] <- list(0)
-  ard
+  if (is.null(events)) return(ard)
+  .with_events(ard, data, match.call(), env, events, none = TRUE)
+}
+
+# A nested count with the number of events (records) beside the number of
+# subjects: `ard` (cards::ard_stack_hierarchical()'s) and the events' rows
+# (cards::ard_stack_hierarchical_count()'s, the statistic `events`, the
+# context "hierarchical_count") in one ARD, a group MEASURE after `by`
+# whose levels are "n (%)" and `label`, so a table spreads each group's
+# columns by it.  The by variable's counts are left out (a header's N is
+# the BIGN item's); no records (`none`): the overall row's 0.
+.with_events <- function(ard, data, cl, env, label, none = FALSE) {
+  by <- all.vars(cl$by)
+  ard <- ard[!ard$variable %in% by, , drop = FALSE]
+  if (none) {
+    ev <- ard[ard$variable %in% "..ard_hierarchical_overall.." & ard$stat_name %in% "n", , drop = FALSE]
+  } else {
+    keep <- c("variables", "by", "denominator", "over_variables", "overall")
+    a <- as.list(cl)[-1L]
+    a <- a[names(a) %in% keep]
+    ev <- eval(as.call(c(list(quote(cards::ard_stack_hierarchical_count), data = data), a)), env)
+    ev <- ev[!ev$variable %in% by, , drop = FALSE]
+  }
+  ev$context <- "hierarchical_count"
+  ev$stat_name <- "events"
+  ev$stat_label <- "Events"
+  if (none) ev$stat <- rep(list(0L), nrow(ev))
+  out <- dplyr::bind_rows(.insert_measure(ard, length(by), "n (%)"),
+                          .insert_measure(ev, length(by), label))
+  class(out) <- c("card", setdiff(class(out), "card"))
+  out
+}
+
+# `a` with a group MEASURE (level `level`) after its first `nb` groups, the
+# groups after them one number up
+.insert_measure <- function(a, nb, level) {
+  a <- as.data.frame(a, stringsAsFactors = FALSE)
+  g <- grep("^group[0-9]+$", names(a), value = TRUE)
+  ng <- length(g)
+  rest <- setdiff(names(a), c(g, paste0(g, "_level")))
+  out <- data.frame(row.names = seq_len(nrow(a)))
+  for (p in seq_len(ng + 1L)) {
+    if (p == nb + 1L) {
+      out[[paste0("group", p)]] <- "MEASURE"
+      out[[paste0("group", p, "_level")]] <- rep(list(level), nrow(a))
+    } else {
+      src <- if (p <= nb) p else p - 1L
+      out[[paste0("group", p)]] <- a[[paste0("group", src)]]
+      out[[paste0("group", p, "_level")]] <- a[[paste0("group", src, "_level")]]
+    }
+  }
+  for (k in rest) out[[k]] <- a[[k]]
+  out
 }
 
 # A nested count (SOC / PT, and the any row with over_variables = TRUE)
