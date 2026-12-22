@@ -87,6 +87,7 @@ test_that("the data check names a partner that is not one to one, for a variable
 # a report of its own: ADVS made by `then` (a relabelled visit), shown by it and by AVISIT
 op_then <- function(then = TRUE, arrange = FALSE) {
   c("spec_version: 3", "id: T-9", "kind: table", "label: SYSBP by visit label",
+    "template:", "  name: [tflspec_v1/page_standard, tflspec_v1/style_table]",
     "data:", "  - id: adsl_saf", "    from: ADSL", "    population: SAF",
     "  - id: advs_saf", "    from: ADVS", "    subjects_in: adsl_saf",
     "    where: !r PARAMCD == \"SYSBP\"",
@@ -126,17 +127,19 @@ test_that("arrange and `then` on an ordered variable: order, arrange, text again
   skip_if_not_installed("haven")
   r <- op_code(op_then(then = TRUE, arrange = TRUE))
   at <- function(p) regexpr(p, r$code, fixed = TRUE)[[1L]]
-  first <- at("order_levels(c(\"AVISIT\"), one_to_one = TRUE)")
-  arr <- at("dplyr::arrange(AVISIT)")
-  txt <- at("order_levels(c(\"AVISIT\"), back_to_text = TRUE)")
+  first <- at("order_levels(\"AVISIT\", one_to_one = TRUE)")
+  arr <- at("arrange(AVISIT)")
+  txt <- at("order_levels(\"AVISIT\", back_to_text = TRUE)")
   thn <- at("mutate(VISL")
   again <- at("order_levels(c(\"VISL\", \"AVISIT\"), one_to_one = TRUE)")
-  expect_true(all(c(first, arr, txt, thn, again) > 0L))
-  expect_true(first < arr && arr < txt && txt < thn && thn < again)
+  prog <- substring(r$code, regexpr("advs_saf <- ", r$code, fixed = TRUE), regexpr("advs_saf <- ", r$code, fixed = TRUE) + 900L)
+  expect_true(all(c(first, arr, txt, thn, again) > 0L), info = prog)
+  expect_true(first < arr && arr < txt && txt < thn && thn < again, info = prog)
   # no `then`: as before (the step once, no text step)
   r2 <- op_code(op_then(then = FALSE, arrange = TRUE))
-  expect_false(grepl("back_to_text", r2$code, fixed = TRUE))
-  expect_identical(lengths(regmatches(r2$code, gregexpr("one_to_one = TRUE)", r2$code, fixed = TRUE))), 2L)
+  prog2 <- sub("(?s)# ---- analyses.*$", "", sub("(?s)^.*?advs_saf <- ", "", r2$code, perl = TRUE), perl = TRUE)
+  expect_false(grepl("back_to_text", prog2, fixed = TRUE))
+  expect_identical(lengths(regmatches(prog2, gregexpr("one_to_one = TRUE", prog2, fixed = TRUE))), 1L)
 })
 
 test_that("order_levels(back_to_text): only the variables the step ordered are text again", {
